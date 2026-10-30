@@ -40,18 +40,26 @@ jobs:
           unzip -q KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip -d "$tmp"
           cd "$GITHUB_WORKSPACE"
           test -f "$CANDIDATE_ROOT/apps/event-core/build/build.py"
+          test -f "$CANDIDATE_ROOT/apps/event-core/package-lock.json"
+          test -f "$CANDIDATE_ROOT/apps/event-core/server/package-lock.json"
+          test -f "$CANDIDATE_ROOT/apps/local-admin/package-lock.json"
+          grep -q '"typescript": "5.6.3"' "$CANDIDATE_ROOT/apps/event-core/package.json"
+          grep -q '"pg": "8.16.3"' "$CANDIDATE_ROOT/apps/event-core/server/package.json"
+          grep -q '"pg": "8.16.3"' "$CANDIDATE_ROOT/apps/local-admin/package.json"
           diff -qr "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25" "$tmp/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25"
           grep -q "host(inet_server_addr()) AS server_address" "$CANDIDATE_ROOT/apps/event-core/server/scripts/run-postgres16-acceptance.mjs"
           grep -q "async query(text, values)" "$CANDIDATE_ROOT/apps/event-core/server/tests/postgres-acceptance.mjs"
       - name: Local Admin unit and contract tests
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
-        run: npm test
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
       - name: Event Core regression tests and build
         shell: bash
         run: |
           set -euo pipefail
           cd "$CANDIDATE_ROOT/apps/event-core"
-          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund typescript@5.6.3
+          npm ci --ignore-scripts --no-audit --no-fund
           npm test
           npm run build
 
@@ -80,7 +88,7 @@ jobs:
           node-version: '22'
       - name: Install pinned PostgreSQL client dependency
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
-        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund pg@8.16.3
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run fail-closed PostgreSQL 16 acceptance
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
         env:
@@ -116,7 +124,7 @@ jobs:
           exit 1
       - name: Install pinned PostgreSQL client dependency
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
-        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund pg@8.16.3
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run guarded PostgreSQL 16 acceptance
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         env:
