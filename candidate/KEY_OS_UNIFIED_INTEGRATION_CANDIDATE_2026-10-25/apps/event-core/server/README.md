@@ -57,6 +57,8 @@ The endpoint denies requests unless one of the following is configured:
 - `VOICE_API_TOKEN`: bearer authentication for trusted server-to-server calls only. Never embed this token in the browser bundle.
 - `VOICE_TRUST_PROXY_AUTH=true`: intended only behind a trusted reverse proxy that authenticates the user's existing KEY OS session, strips any client-supplied `X-Authenticated-User` header, and injects that header from the authenticated session. Keep the Node service bound to a private interface; default bind is `127.0.0.1`.
 
+When `VOICE_TRUST_PROXY_AUTH=true`, the server now refuses to start unless `HOST` is `127.0.0.1`, `::1` or `localhost`. This supports only a same-host reverse proxy. A remote/container proxy requires a separately reviewed trusted-source allowlist and is not supported by this candidate. The proxy must still strip any inbound `X-Authenticated-User` value and inject it only after session validation. Keep proxy trust disabled until the host authentication and CSRF boundary is verified.
+
 The optional browser client is activated only when the host app explicitly configures `window.KEYVoiceCloudConfig = { enabled: true, endpoint: '/api/voice/transcribe', getAuthHeaders: async () => ({}) }`. `getAuthHeaders` should rely on the host app's session/CSRF mechanism, never a shared server secret. Cloud recording uses `getUserMedia`/`MediaRecorder`; when disabled, V46.7's browser recognition path remains available. The transcript enters the existing review-first voice pipeline and does not itself transition Event Core state.
 
 ### Required before enabling
