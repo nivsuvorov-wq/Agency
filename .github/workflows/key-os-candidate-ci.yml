@@ -37,12 +37,42 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/keyos-candidate"
           unzip -q "${CANDIDATE_ARCHIVE}" -d "${RUNNER_TEMP}/keyos-candidate"
           test -f "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}/README.md"
+      - name: Pin candidate direct dependencies
+        shell: bash
+        run: |
+          cd "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
+          git apply "${GITHUB_WORKSPACE}/ci/patches/pin-candidate-dependencies.patch"
+          grep -q '"typescript": "5.6.3"' apps/event-core/package.json
+          grep -q '"pg": "8.16.3"' apps/event-core/server/package.json
+          grep -q '"pg": "8.16.3"' apps/local-admin/package.json
+      - name: Generate lockfiles from exact direct dependencies
+        shell: bash
+        run: |
+          ROOT="${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
+          (cd "${ROOT}/apps/event-core" && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
+          (cd "${ROOT}/apps/event-core/server" && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
+          (cd "${ROOT}/apps/local-admin" && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
+          mkdir -p "${RUNNER_TEMP}/keyos-lockfiles/apps/event-core/server" "${RUNNER_TEMP}/keyos-lockfiles/apps/local-admin"
+          cp "${ROOT}/apps/event-core/package-lock.json" "${RUNNER_TEMP}/keyos-lockfiles/apps/event-core/package-lock.json"
+          cp "${ROOT}/apps/event-core/server/package-lock.json" "${RUNNER_TEMP}/keyos-lockfiles/apps/event-core/server/package-lock.json"
+          cp "${ROOT}/apps/local-admin/package-lock.json" "${RUNNER_TEMP}/keyos-lockfiles/apps/local-admin/package-lock.json"
+          (cd "${RUNNER_TEMP}/keyos-lockfiles" && find . -name package-lock.json -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - name: Upload dependency lockfile bootstrap artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KEY_OS_DEPENDENCY_LOCKFILES-${{ github.run_number }}
+          path: ${{ runner.temp }}/keyos-lockfiles/**
+          if-no-files-found: error
+          retention-days: 14
+      - name: Install exact locked dependencies
+        shell: bash
+        run: |
+          ROOT="${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
+          (cd "${ROOT}/apps/local-admin" && npm ci --ignore-scripts --no-audit --no-fund)
+          (cd "${ROOT}/apps/event-core" && npm ci --ignore-scripts --no-audit --no-fund)
       - name: Local Admin unit and contract tests
         working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
         run: npm test
-      - name: Install pinned Event Core static-analysis dependency
-        working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core
-        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund typescript@5.6.3
       - name: Event Core regression tests
         working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core
         run: npm test
