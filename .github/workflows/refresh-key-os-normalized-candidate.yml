@@ -111,9 +111,14 @@ jobs:
           find "${GITHUB_WORKSPACE}/${CANDIDATE_ROOT}" -type d -name node_modules -prune -exec rm -rf {} +
           mkdir -p "${GITHUB_WORKSPACE}/releases/internal"
           (cd "${GITHUB_WORKSPACE}/${CANDIDATE_ROOT}" && find apps -name package-lock.json -print0 | sort -z | xargs -0 sha256sum > "${GITHUB_WORKSPACE}/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256")
+          cd "${GITHUB_WORKSPACE}/candidate"
+          SOURCE_ROOT="KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25"
+          find "${SOURCE_ROOT}" -exec touch -t 198001010000 {} +
+          find "${SOURCE_ROOT}" -type f -print | LC_ALL=C sort | zip -D -X -q "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_A.zip" -@
+          find "${SOURCE_ROOT}" -type f -print | LC_ALL=C sort | zip -D -X -q "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_B.zip" -@
+          cmp -s "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_A.zip" "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_B.zip"
+          cp "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_A.zip" "${GITHUB_WORKSPACE}/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip"
           cd "${GITHUB_WORKSPACE}"
-          zip -qr "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.zip" "${CANDIDATE_ROOT}"
-          cp "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.zip" "releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip"
           (cd releases/internal && sha256sum KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip > KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256)
           SOURCE_BLOB=$(git rev-parse "HEAD:KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26 (1).zip")
           PATCH_BLOB=$(git rev-parse "HEAD:ci/patches/event-core-postgres-acceptance.patch")
@@ -131,6 +136,7 @@ jobs:
           - Direct dependency pins: TypeScript 5.6.3; pg 8.16.3
           - npm lockfile checksums: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256
           - Voice proxy bind guard: loopback-only when VOICE_TRUST_PROXY_AUTH=true
+          - Archive packaging: sorted file paths, fixed 1980-01-01 timestamps, zip -D -X; same-run byte reproducibility check passed
           - GitHub Actions run: ${GITHUB_RUN_ID} (run #${GITHUB_RUN_NUMBER})
           - Source commit before refresh: ${GITHUB_SHA}
 
@@ -157,4 +163,5 @@ jobs:
         if: success()
         run: |
           echo "Committed-source unit/build and PostgreSQL 16 acceptance passed; normalized archive and lockfile checksums refreshed." >> "${GITHUB_STEP_SUMMARY}"
+          echo "Archive was generated twice with fixed timestamps and sorted paths; byte-for-byte comparison passed." >> "${GITHUB_STEP_SUMMARY}"
           echo "Status remains INTERNAL_ONLY." >> "${GITHUB_STEP_SUMMARY}"
