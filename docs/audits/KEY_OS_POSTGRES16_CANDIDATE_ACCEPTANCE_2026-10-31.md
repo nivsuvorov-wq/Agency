@@ -3,8 +3,8 @@
 **Status:** INTERNAL_ONLY  
 **Record date:** 2026-10-31  
 **Candidate source:** `KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26 (1).zip`  
-**Workflow:** [KEY OS candidate CI run #24](https://github.com/nivsuvorov-wq/Agency/actions/runs/41143625007)  
-**Workflow commit:** `5bd6b13aeb1b0431ccea47ce6f4d81a111ec9fea`
+**Workflow:** [KEY OS candidate CI run #26](https://github.com/nivsuvorov-wq/Agency/actions/runs/41143759495)  
+**Workflow commit:** `1aa72b18950df26b26059ddef5d808bc84a76658`
 
 ## Immutable input
 
@@ -28,14 +28,14 @@ The PostgreSQL databases were ephemeral CI-only instances with synthetic fixture
 
 ## Normalized candidate artifact
 
-GitHub Actions artifact: `KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED-24`  
-Artifact ID: `13019773067`  
+GitHub Actions artifact: `KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED-26`  
+Artifact ID: `13020382756`  
 Retention expiry: 2026-11-13
 
 The artifact is an envelope ZIP containing the normalized candidate ZIP and its SHA-256 sidecar.
 
-- Envelope SHA-256: `5dd36a86945c51a6cd47985ce291f2e7036c9a34e0fda48e1133d13f569b268d`
-- Normalized candidate ZIP SHA-256: `ee71d322c88984903987f1e9e1e234b09038042679756be68efe45d3d42fb594`
+- Envelope SHA-256: `865ebad5f19ebcaeb16f9322cf126b5be7e4689ad9b3f53cf02de78e1f9c88c4`
+- Normalized candidate ZIP SHA-256: `937575414f36df0f53d39b8d1951fb90cdc5bb7a9b7ad8bfd8e6896405d84486`
 
 ## Acceptance harness corrections applied to the extracted candidate
 
@@ -47,7 +47,7 @@ These are test-harness corrections. They do not change production application be
 
 ## Provenance and limitations
 
-- The source ZIP committed to `main` remains unchanged. The workflow no longer runs once on `push` and again on `pull_request`; the PR event is the single automatic trigger, avoiding duplicate test executions.
+- The source ZIP committed to `main` remains unchanged. The workflow now uses the PR event as its single automatic trigger (plus manual dispatch), avoiding duplicate push/PR executions. Audit-document-only changes do not trigger the code-test workflow.
 - The normalized ZIP is built by the CI workflow from the immutable source ZIP plus the reviewed patch stored under `ci/patches/`.
 - The current acceptance result therefore proves the exact normalized candidate artifact, not a separately versioned canonical source release.
 - The CI runner and temporary databases are disposable. No deployment, production migration, production data access, or release action occurred.
