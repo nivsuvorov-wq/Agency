@@ -39,6 +39,7 @@ jobs:
           tmp=$(mktemp -d)
           unzip -q KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip -d "$tmp"
           cd "$GITHUB_WORKSPACE"
+          test -f "$CANDIDATE_ROOT/apps/event-core/build/build.py"
           diff -qr "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25" "$tmp/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25"
           grep -q "host(inet_server_addr()) AS server_address" "$CANDIDATE_ROOT/apps/event-core/server/scripts/run-postgres16-acceptance.mjs"
           grep -q "async query(text, values)" "$CANDIDATE_ROOT/apps/event-core/server/tests/postgres-acceptance.mjs"
