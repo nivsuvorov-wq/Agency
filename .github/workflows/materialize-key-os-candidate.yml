@@ -69,7 +69,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ROOT="${RUNNER_TEMP}/keyos-source/${CANDIDATE_ROOT}"
+          export ROOT="${RUNNER_TEMP}/keyos-source/${CANDIDATE_ROOT}"
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           const pins = [
