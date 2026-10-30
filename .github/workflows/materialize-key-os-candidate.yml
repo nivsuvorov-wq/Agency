@@ -146,6 +146,7 @@ jobs:
           find "${RUNNER_TEMP}/keyos-source/${CANDIDATE_ROOT}" -type d -name node_modules -prune -exec rm -rf {} +
           mkdir -p "${GITHUB_WORKSPACE}/candidate" "${GITHUB_WORKSPACE}/releases/internal" "${GITHUB_WORKSPACE}/docs/architecture"
           cp -a "${RUNNER_TEMP}/keyos-source/${CANDIDATE_ROOT}" "${GITHUB_WORKSPACE}/candidate/"
+          (cd "${GITHUB_WORKSPACE}/candidate/${CANDIDATE_ROOT}" && find apps -name package-lock.json -print0 | sort -z | xargs -0 sha256sum > "${GITHUB_WORKSPACE}/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256")
           cd "${RUNNER_TEMP}/keyos-source"
           zip -qr "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.zip" "${CANDIDATE_ROOT}"
           RELEASE_ZIP="${GITHUB_WORKSPACE}/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip"
@@ -164,6 +165,8 @@ jobs:
           - Original archive Git blob: ${SOURCE_BLOB}
           - Reviewed acceptance patch Git blob: ${PATCH_BLOB}
           - Normalized archive SHA-256: ${NORMALIZED_SHA}
+          - Direct dependency pins: TypeScript 5.6.3; pg 8.16.3
+          - npm lockfile checksums: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256
           - GitHub Actions run: ${GITHUB_RUN_ID} (run #${GITHUB_RUN_NUMBER})
           - Source import commit before this workflow: ${GITHUB_SHA}
 
@@ -171,6 +174,7 @@ jobs:
           - Candidate source tree: candidate/${CANDIDATE_ROOT}/
           - Reproducible internal archive: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip
           - SHA-256 sidecar: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256
+          - Dependency lockfile checksum manifest: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256
 
           ## Acceptance scope
           The workflow runs Local Admin unit/contract tests, Event Core regression tests and build, then both guarded PostgreSQL 16 acceptance suites against disposable databases with synthetic fixtures. The patch corrections are applied to the extracted source before tests and before the source tree/archive are committed.
