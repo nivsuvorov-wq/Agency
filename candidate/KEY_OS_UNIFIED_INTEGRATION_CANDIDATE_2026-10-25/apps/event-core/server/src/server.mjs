@@ -3,6 +3,7 @@ import { createIngressHandler } from './adapter.mjs';
 import { createVoiceTranscriptionHandler, getVoicePrincipal, VOICE_TRANSCRIPTION_MAX_BYTES } from './voice-transcription.mjs';
 import { createKeyHttpServer } from './http-server.mjs';
 import { createLeadRepository } from './repository.mjs';
+import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
 
 const required = ['DATABASE_URL', 'FORM_WEBHOOK_SECRET', 'INTERNAL_API_TOKEN'];
 const missing = required.filter((k) => !process.env[k]);
@@ -10,6 +11,8 @@ if (missing.length) {
   console.error(`Missing required environment variables: ${missing.join(', ')}`);
   process.exit(1);
 }
+const host = process.env.HOST || '127.0.0.1';
+assertSafeVoiceProxyBinding(host, process.env.VOICE_TRUST_PROXY_AUTH === 'true');
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true } });
 const repository = createLeadRepository(pool);
 const ingress = createIngressHandler({ repository, providerSecrets: { [process.env.FORM_PROVIDER_ID || 'external-form']: process.env.FORM_WEBHOOK_SECRET } });
@@ -22,7 +25,6 @@ const server = createKeyHttpServer({
   internalApiToken: process.env.INTERNAL_API_TOKEN
 });
 const port = Number(process.env.PORT || 8787);
-const host = process.env.HOST || '127.0.0.1';
 server.listen(port, host, () => console.log(`KEY ingress candidate listening on ${host}:${port}`));
 const shutdown = async () => { server.close(); await pool.end(); process.exit(0); };
 process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
