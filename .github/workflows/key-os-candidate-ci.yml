@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: '22.23.4'
       - name: Verify uploaded candidate archive
         shell: bash
         run: |
@@ -37,45 +37,8 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/keyos-candidate"
           unzip -q "${CANDIDATE_ARCHIVE}" -d "${RUNNER_TEMP}/keyos-candidate"
           test -f "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}/README.md"
-      - name: Pin candidate direct dependencies
-        shell: bash
-        run: |
-          cd "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const pins = [
-            ['apps/event-core/package.json', 'devDependencies', 'typescript', '5.6.3'],
-            ['apps/event-core/server/package.json', 'dependencies', 'pg', '8.16.3'],
-            ['apps/local-admin/package.json', 'dependencies', 'pg', '8.16.3']
-          ];
-          for (const [file, section, name, version] of pins) {
-            const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
-            pkg[section][name] = version;
-            fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
-          }
-          NODE
-          grep -q '"typescript": "5.6.3"' apps/event-core/package.json
-          grep -q '"pg": "8.16.3"' apps/event-core/server/package.json
-          grep -q '"pg": "8.16.3"' apps/local-admin/package.json
-      - name: Generate lockfiles from exact direct dependencies
-        shell: bash
-        run: |
-          ROOT="${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
-          (cd "${ROOT}/apps/event-core" && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
-          (cd "${ROOT}/apps/event-core/server" && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
-          (cd "${ROOT}/apps/local-admin" && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
-          mkdir -p "${RUNNER_TEMP}/keyos-lockfiles/apps/event-core/server" "${RUNNER_TEMP}/keyos-lockfiles/apps/local-admin"
-          cp "${ROOT}/apps/event-core/package-lock.json" "${RUNNER_TEMP}/keyos-lockfiles/apps/event-core/package-lock.json"
-          cp "${ROOT}/apps/event-core/server/package-lock.json" "${RUNNER_TEMP}/keyos-lockfiles/apps/event-core/server/package-lock.json"
-          cp "${ROOT}/apps/local-admin/package-lock.json" "${RUNNER_TEMP}/keyos-lockfiles/apps/local-admin/package-lock.json"
-          (cd "${RUNNER_TEMP}/keyos-lockfiles" && find . -name package-lock.json -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
-      - name: Upload dependency lockfile bootstrap artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: KEY_OS_DEPENDENCY_LOCKFILES-${{ github.run_number }}
-          path: ${{ runner.temp }}/keyos-lockfiles/**
-          if-no-files-found: error
-          retention-days: 14
+      - name: Prepare candidate with verified dependency lockfiles
+        run: bash "${GITHUB_WORKSPACE}/ci/scripts/prepare-candidate-dependencies.sh" "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
       - name: Install exact locked dependencies
         shell: bash
         run: |
@@ -114,16 +77,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: '22.23.4'
       - name: Verify and extract candidate archive
         shell: bash
         run: |
           echo "${CANDIDATE_SHA256}  ${CANDIDATE_ARCHIVE}" | sha256sum --check --strict
           mkdir -p "${RUNNER_TEMP}/keyos-candidate"
           unzip -q "${CANDIDATE_ARCHIVE}" -d "${RUNNER_TEMP}/keyos-candidate"
-      - name: Install pinned PostgreSQL client dependency
+      - name: Prepare candidate with verified dependency lockfiles
+        run: bash "${GITHUB_WORKSPACE}/ci/scripts/prepare-candidate-dependencies.sh" "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
+      - name: Install exact locked dependencies
         working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
-        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund pg@8.16.3
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run fail-closed disposable PostgreSQL acceptance
         working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
         env:
@@ -139,7 +104,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '22'
+          node-version: '22.23.4'
       - name: Start isolated PostgreSQL 16 on runner loopback
         shell: bash
         run: |
@@ -167,6 +132,8 @@ jobs:
           cd "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
           git apply "${GITHUB_WORKSPACE}/ci/patches/event-core-postgres-acceptance.patch"
           grep -q "host(inet_server_addr()) AS server_address" "apps/event-core/server/scripts/run-postgres16-acceptance.mjs"
+      - name: Prepare candidate with verified dependency lockfiles
+        run: bash "${GITHUB_WORKSPACE}/ci/scripts/prepare-candidate-dependencies.sh" "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
       - name: Build normalized candidate archive and record checksum
         shell: bash
         run: |
@@ -189,9 +156,9 @@ jobs:
             ${{ runner.temp }}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.sha256
           if-no-files-found: error
           retention-days: 90
-      - name: Install pinned PostgreSQL client dependency
+      - name: Install exact locked dependencies
         working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
-        run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund pg@8.16.3
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run guarded PostgreSQL 16 acceptance
         working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         env:
