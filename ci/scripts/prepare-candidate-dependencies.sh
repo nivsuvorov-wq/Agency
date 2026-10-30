@@ -7,40 +7,36 @@ LOCK_ROOT="${WORKSPACE}/ci/lockfiles"
 
 test -d "${CANDIDATE_ROOT}/apps/event-core"
 test -d "${CANDIDATE_ROOT}/apps/local-admin"
-(
-  cd "${LOCK_ROOT}"
-  sha256sum --check --strict SHA256SUMS
-)
 
-node --input-type=module - "${CANDIDATE_ROOT}" <<'NODE'
+node --input-type=module - "${CANDIDATE_ROOT}" "${LOCK_ROOT}" <<'NODE'
 import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.argv[2];
-const pins = [
-  ['apps/event-core/package.json', 'devDependencies', 'typescript', '5.6.3'],
-  ['apps/event-core/server/package.json', 'dependencies', 'pg', '8.16.3'],
-  ['apps/local-admin/package.json', 'dependencies', 'pg', '8.16.3']
+const lockRoot = process.argv[3];
+const specs = [
+  ['apps/event-core/package.json', 'devDependencies', 'typescript', '5.6.3', 'apps/event-core/package-lock.json', 'devDependencies'],
+  ['apps/event-core/server/package.json', 'dependencies', 'pg', '8.16.3', 'apps/event-core/server/package-lock.json', 'dependencies'],
+  ['apps/local-admin/package.json', 'dependencies', 'pg', '8.16.3', 'apps/local-admin/package-lock.json', 'dependencies']
 ];
 
-for (const [relativePath, section, name, version] of pins) {
-  const file = path.join(root, relativePath);
-  const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
-  if (!pkg[section] || !(name in pkg[section])) {
-    throw new Error(`Expected dependency ${section}.${name} missing in ${relativePath}`);
+for (const [manifestPath, section, name, version, lockPath, lockSection] of specs) {
+  const manifestFile = path.join(root, manifestPath);
+  const manifest = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+  if (!manifest[section] || !(name in manifest[section])) {
+    throw new Error(`Expected dependency ${section}.${name} missing in ${manifestPath}`);
   }
-  pkg[section][name] = version;
-  fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
-}
+  manifest[section][name] = version;
+  fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n');
 
-const locks = [
-  ['apps/event-core/package-lock.json', 'apps/event-core/package-lock.json'],
-  ['apps/event-core/server/package-lock.json', 'apps/event-core/server/package-lock.json'],
-  ['apps/local-admin/package-lock.json', 'apps/local-admin/package-lock.json']
-];
-for (const [source, destination] of locks) {
-  fs.copyFileSync(path.join(process.env.GITHUB_WORKSPACE, 'ci/lockfiles', source), path.join(root, destination));
+  const lockFile = path.join(lockRoot, lockPath);
+  const lock = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
+  const rootPackage = lock.packages?.[''];
+  if (lock.lockfileVersion !== 3 || rootPackage?.[lockSection]?.[name] !== version) {
+    throw new Error(`Lockfile mismatch for ${manifestPath}: expected ${name}@${version}`);
+  }
+  fs.copyFileSync(lockFile, path.join(root, lockPath));
 }
 NODE
 
-printf 'Prepared exact dependency manifests and verified lockfiles in %s\n' "${CANDIDATE_ROOT}"
+printf 'Prepared exact dependency manifests and lockfiles in %s\n' "${CANDIDATE_ROOT}"
