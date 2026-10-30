@@ -39,6 +39,8 @@ jobs:
           tmp=$(mktemp -d)
           unzip -q KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip -d "$tmp"
           cd "$GITHUB_WORKSPACE"
+          test -f "releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256"
+          (cd "$CANDIDATE_ROOT" && sha256sum --check "$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256")
           test -f "$CANDIDATE_ROOT/apps/event-core/build/build.py"
           test -f "$CANDIDATE_ROOT/apps/event-core/package-lock.json"
           test -f "$CANDIDATE_ROOT/apps/event-core/server/package-lock.json"
