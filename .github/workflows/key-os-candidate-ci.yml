@@ -41,7 +41,19 @@ jobs:
         shell: bash
         run: |
           cd "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
-          git apply "${GITHUB_WORKSPACE}/ci/patches/pin-candidate-dependencies.patch"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const pins = [
+            ['apps/event-core/package.json', 'devDependencies', 'typescript', '5.6.3'],
+            ['apps/event-core/server/package.json', 'dependencies', 'pg', '8.16.3'],
+            ['apps/local-admin/package.json', 'dependencies', 'pg', '8.16.3']
+          ];
+          for (const [file, section, name, version] of pins) {
+            const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+            pkg[section][name] = version;
+            fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\\n');
+          }
+          NODE
           grep -q '"typescript": "5.6.3"' apps/event-core/package.json
           grep -q '"pg": "8.16.3"' apps/event-core/server/package.json
           grep -q '"pg": "8.16.3"' apps/local-admin/package.json
