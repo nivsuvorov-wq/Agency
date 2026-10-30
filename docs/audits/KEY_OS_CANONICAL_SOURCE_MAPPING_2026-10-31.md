@@ -2,10 +2,10 @@
 
 **Date:** 2026-10-31  
 **Status:** STATIC REVIEW / DRAFT / INTERNAL_ONLY  
-**Reviewed source:** PR #5 branch `source/import-normalized-candidate-2026-10-31`  
-**Source import commit:** `1ba1421efe71c8d6f9a599d9f98a13ad0f39d25f`  
-**Normalized archive SHA-256:** `e154e07f380c851adedbfecfb7641c040dddde2d5827853a0ee87973e7f6a7f5`  
-**CI evidence:** materialization run [#8](https://github.com/nivsuvorov-wq/Agency/actions/runs/41145423018); committed-source acceptance [#12](https://github.com/nivsuvorov-wq/Agency/actions/runs/41145564970).
+**Reviewed source:** committed candidate tree in `main`; voice-proxy hardening ported from security branch  
+**Source baseline commit:** `61bf5757b53bf3f67fba32986515f386806b1dbb`  
+**Normalized archive SHA-256:** `bb143bc686bb1726f29c56d681d67708a9fdd0712c82af142b1badb69b759fc9`  
+**CI evidence:** refresh run [#3](https://github.com/nivsuvorov-wq/Agency/actions/runs/41146804586); committed-source acceptance [#21](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147133107).
 
 This document records observed source facts and recommendations. It does not approve a canonical schema, role policy, identity provider, multi-tenant commercial model, production migration, or deployment. The review is static and is not a penetration test, privacy/legal opinion, or proof of deployed-runtime behavior.
 
@@ -87,12 +87,12 @@ Severity is an engineering prioritization for this draft, not a statement that a
 - Local Admin `KeyOsService.updateLead()` records only resulting status/assignee; it does not preserve the before-state needed to prove reassignment history.
 - Define an audit contract, minimum before/after allowlist, application DB role, separate migration owner, read policy and retention before declaring audit immutable.
 
-**P1-2. Conditional voice proxy-auth spoofing risk**
+**P1-2. Conditional voice proxy-auth spoofing risk — partially hardened, not closed**
 
 - `getVoicePrincipal()` accepts `x-authenticated-user` whenever `VOICE_TRUST_PROXY_AUTH=true`.
-- The initial candidate allowed `HOST` override without checking it against proxy-header trust.
-- **PR #8 adds a startup guard**: when proxy trust is enabled, only `127.0.0.1`, `::1` or `localhost` bind values are accepted. Unit tests cover loopback and wildcard/non-loopback rejection.
-- Residual boundary: this supports a same-host proxy only. A local process can still connect to loopback; the proxy must strip inbound copies and inject the header only after session validation. Remote/container proxies require a separately reviewed source-IP/network allowlist and are not supported by this guard. CSRF/Origin and privacy controls remain open.
+- The maintained candidate calls `assertSafeVoiceProxyBinding()` before `server.listen()`: when proxy trust is enabled, only `127.0.0.1`, `::1` or `localhost` are accepted; wildcard, private and public bind addresses fail startup.
+- Unit tests cover loopback acceptance and wildcard/private/public rejection.
+- Residual boundary: this supports a same-host proxy only. A local process can still connect to loopback; the proxy must strip inbound copies and inject the header only after session validation. Remote/container proxies require a separately reviewed source-IP/network allowlist and are not supported by this guard. CSRF/Origin, consent and privacy controls remain open.
 - Keep `VOICE_TRUST_PROXY_AUTH=false` until the host session and CSRF boundary is implemented and verified.
 
 **P1-3. Duplicate PII in contact-conflict metadata**
