@@ -190,6 +190,6 @@ Do not return SQL errors, stack traces, provider payloads, session details or cr
 - Event Core auth primitives and CRM handler factory: fail-closed but disconnected from running server.
 - Event Core CRM SQL: no organization/membership scope.
 - Event Core audit trigger: protects against accidental row mutation but lacks production role separation.
-- Voice proxy-header trust: configuration-dependent; no bind/source allowlist enforcement.
+- Voice proxy-header trust: PR #8 adds a startup guard requiring loopback bind when enabled. This supports same-host proxy only; there is no remote source-IP allowlist, and CSRF/Origin plus host session integration remain open.
 
 **Release remains INTERNAL_ONLY.** This draft must be reviewed and approved before implementing a canonical session adapter or mounting protected CRM routes.
