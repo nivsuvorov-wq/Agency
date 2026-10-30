@@ -6,6 +6,8 @@ on:
       - '.github/workflows/key-os-candidate-ci.yml'
       - 'KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26 (1).zip'
       - 'ci/patches/**'
+      - 'ci/lockfiles/**'
+      - 'ci/scripts/**'
   workflow_dispatch:
 
 permissions:
