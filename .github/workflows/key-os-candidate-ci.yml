@@ -127,8 +127,9 @@ jobs:
           unzip -q "${CANDIDATE_ARCHIVE}" -d "${RUNNER_TEMP}/keyos-candidate"
       - name: Apply narrowly scoped inet-address normalization patch
         run: |
-          git apply --directory="${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}" "${GITHUB_WORKSPACE}/ci/patches/event-core-postgres-inet-host.patch"
-          grep -q "host(inet_server_addr()) AS server_address" "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}/apps/event-core/server/scripts/run-postgres16-acceptance.mjs"
+          cd "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
+          git apply "${GITHUB_WORKSPACE}/ci/patches/event-core-postgres-inet-host.patch"
+          grep -q "host(inet_server_addr()) AS server_address" "apps/event-core/server/scripts/run-postgres16-acceptance.mjs"
       - name: Install pinned PostgreSQL client dependency
         working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund pg@8.16.3
