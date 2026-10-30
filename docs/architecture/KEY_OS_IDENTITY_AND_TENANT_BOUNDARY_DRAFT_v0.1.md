@@ -138,12 +138,11 @@ External integrations do not impersonate a human agent.
 
 ## 10. Voice transcription boundary
 
-The current Event Core voice handler can accept an `x-authenticated-user` header when `VOICE_TRUST_PROXY_AUTH=true`. This is safe only if the backend is private and a trusted proxy strips inbound copies and writes the header after authentication.
+The current Event Core voice handler can accept an `x-authenticated-user` header when `VOICE_TRUST_PROXY_AUTH=true`. The maintained candidate now invokes `assertSafeVoiceProxyBinding()` before `server.listen()`: when proxy trust is enabled, `HOST` must be `127.0.0.1`, `::1` or `localhost`; wildcard, private and public bind values fail startup. Unit tests cover the loopback-only rule.
 
-Before enabling proxy trust:
-- enforce a private bind/network or an explicit trusted-proxy source allowlist;
-- reject public binding when proxy-header trust is enabled;
-- strip inbound `x-authenticated-user` at the edge and set it only after session validation;
+This is a narrow same-host boundary, not proof that the proxy itself is trusted. Before enabling proxy trust:
+- the same-host proxy must strip inbound `x-authenticated-user` and inject it only after session validation;
+- remote/container proxies require a separately reviewed source-IP/network allowlist and are not supported by this guard;
 - add CSRF/Origin protection for browser-triggered calls;
 - rate-limit by verified principal and add global abuse controls;
 - approve consent, external provider processing, retention and user disclosure for audio.
@@ -190,6 +189,6 @@ Do not return SQL errors, stack traces, provider payloads, session details or cr
 - Event Core auth primitives and CRM handler factory: fail-closed but disconnected from running server.
 - Event Core CRM SQL: no organization/membership scope.
 - Event Core audit trigger: protects against accidental row mutation but lacks production role separation.
-- Voice proxy-header trust: PR #8 adds a startup guard requiring loopback bind when enabled. This supports same-host proxy only; there is no remote source-IP allowlist, and CSRF/Origin plus host session integration remain open.
+- Voice proxy-header trust: startup now fails closed unless the service binds to loopback when proxy trust is enabled; remote/container proxy allowlisting, trusted session integration, header stripping verification, CSRF/Origin, rate limits and privacy/consent remain open.
 
 **Release remains INTERNAL_ONLY.** This draft must be reviewed and approved before implementing a canonical session adapter or mounting protected CRM routes.
