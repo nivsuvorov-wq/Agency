@@ -18,7 +18,9 @@ Private working repository for KEY, KEY OS and related internal systems.
 - `docs/agent-profession/` — agent profession passport and competency matrix.
 - `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` — preserved internal candidate source tree; Event Core and Local Admin remain separate applications and are not yet one production runtime.
 - `releases/internal/` — normalized internal candidate ZIP and SHA-256 manifests.
-- `.github/workflows/` — source-tree, static/unit/build and disposable PostgreSQL 16 acceptance workflows.
+- `.github/workflows/key-os-source-tree-ci.yml` — единственный активный CI: source integrity, byte-reproducible ZIP, unit/build и disposable PostgreSQL 16 acceptance.
+- `archive/ci-bootstrap/` — исторические workflow/patch/lockfile assets, не активная automation.
+- `docs/decisions/` — архитектурный реестр открытых решений.
 - `archive/` — original audit packages, reference materials and skills, preserved with provenance.
 - `ci/` — CI support scripts and exact dependency lockfiles used to reproduce candidate checks.
 
