@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createLeadScopeRepository } from '../src/lead-scope-repository.mjs';
+
+const agentId = 'a8b0d1e2-1234-4234-9234-123456789abc';
+const leadId = 'b8b0d1e2-1234-4234-9234-123456789abc';
+const principal = { userId: agentId, role: 'agent', active: true };
+
+test('lead list query is scoped in SQL to the trusted actor and bounded', async () => {
+  let captured;
+  const repo = createLeadScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [{ lead_id: leadId }] }; } });
+  const rows = await repo.listAssignedLeads(principal, { limit: 25 });
+  assert.equal(rows[0].lead_id, leadId);
+  assert.match(captured.sql, /l\.responsible_user_id = \$1::uuid/);
+  assert.match(captured.sql, /ORDER BY l\.received_at DESC, l\.lead_id DESC/);
+  assert.deepEqual(captured.values, [agentId, 25]);
+});
+
+test('single lead read enforces both lead ID and trusted actor in SQL', async () => {
+  let captured;
+  const repo = createLeadScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [] }; } });
+  assert.equal(await repo.getAssignedLead(principal, leadId), null);
+  assert.match(captured.sql, /l\.lead_id = \$1::uuid AND l\.responsible_user_id = \$2::uuid/);
+  assert.deepEqual(captured.values, [leadId, agentId]);
+});
+
+test('unapproved roles and malformed parameters are denied before database access', async () => {
+  let calls = 0;
+  const repo = createLeadScopeRepository({ async query() { calls++; return { rows: [] }; } });
+  for (const p of [
+    { ...principal, role: 'manager' }, { ...principal, role: 'admin' },
+    { ...principal, active: false }, { ...principal, userId: 'not-a-uuid' }
+  ]) await assert.rejects(repo.listAssignedLeads(p), (error) => error.status === 403);
+  await assert.rejects(repo.listAssignedLeads(principal, { limit: 1000 }), (error) => error.status === 403);
+  await assert.rejects(repo.listAssignedLeads(principal, { before: leadId }), (error) => error.status === 403);
+  await assert.rejects(repo.getAssignedLead(principal, 'not-a-uuid'), (error) => error.status === 403);
+  assert.equal(calls, 0);
+});
+
+test('two agents receive independently scoped lead queries; no cross-agent fallback', async () => {
+  const firstAgent = 'a8b0d1e2-1234-4234-9234-123456789abc';
+  const secondAgent = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const seen = [];
+  const repo = createLeadScopeRepository({
+    async query(sql, values) {
+      seen.push({ sql, values });
+      return { rows: [] };
+    }
+  });
+  assert.deepEqual(await repo.listAssignedLeads({ userId: firstAgent, role: 'agent', active: true }), []);
+  assert.deepEqual(await repo.listAssignedLeads({ userId: secondAgent, role: 'agent', active: true }), []);
+  assert.deepEqual(seen.map(x => x.values[0]), [firstAgent, secondAgent]);
+  assert.ok(seen.every(x => /responsible_user_id = \$1::uuid/.test(x.sql)));
+});
+
+test('database failures propagate and cannot be converted to unscoped results', async () => {
+  const repo = createLeadScopeRepository({ async query() { throw new Error('database unavailable'); } });
+  await assert.rejects(repo.listAssignedLeads(principal), /database unavailable/);
+  await assert.rejects(repo.getAssignedLead(principal, leadId), /database unavailable/);
+});
+
+
+test('lead pagination uses a composite receivedAt/leadId cursor without gaps by UUID alone', async () => {
+  let captured;
+  const repo = createLeadScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [] }; } });
+  const before = { receivedAt: '2026-10-20T10:00:00.000Z', leadId };
+  await repo.listAssignedLeads(principal, { limit: 10, before });
+  assert.match(captured.sql, /\(l\.received_at, l\.lead_id\) < \(\$3::timestamptz, \$4::uuid\)/);
+  assert.deepEqual(captured.values, [agentId, 10, before.receivedAt, leadId]);
+});

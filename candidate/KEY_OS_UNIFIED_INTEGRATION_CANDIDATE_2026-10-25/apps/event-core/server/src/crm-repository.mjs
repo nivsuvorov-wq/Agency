@@ -1,0 +1,144 @@
+const badInput = (message) => {
+  const error = new Error(message);
+  error.code = 'KEY_CRM_VALIDATION_ERROR';
+  return error;
+};
+
+const allowedChannels = new Set(['phone', 'messenger', 'email', 'meeting', 'other']);
+const allowedDirections = new Set(['inbound', 'outbound', 'internal']);
+const allowedPriorities = new Set(['low', 'normal', 'high', 'urgent']);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function requiredUuid(value, name) {
+  const id = requiredText(value, name, 80);
+  if (!UUID.test(id)) throw badInput(`invalid_${name}`);
+  return id;
+}
+
+function requiredText(value, name, max) {
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > max) {
+    throw badInput(`invalid_${name}`);
+  }
+  return value.trim();
+}
+function optionalText(value, name, max) {
+  if (value == null) return '';
+  if (typeof value !== 'string' || value.length > max) throw badInput(`invalid_${name}`);
+  return value.trim();
+}
+function validDate(value, name) {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) throw badInput(`invalid_${name}`);
+  return date.toISOString();
+}
+
+/**
+ * Atomic command for the first CRM vertical slice.
+ * actorId must come from a trusted authenticated server context; never from request JSON.
+ * This module intentionally exposes no HTTP route until authentication/RBAC is implemented.
+ */
+export function createCrmRepository(pool) {
+  return {
+    async recordInteractionAndCreateTask(command) {
+      const contactId = requiredUuid(command.contactId, 'contact_id');
+      const actorId = requiredUuid(command.actorId, 'actor_id');
+      const idempotencyKey = requiredText(command.idempotencyKey, 'idempotency_key', 200);
+      const channel = requiredText(command.channel, 'channel', 20);
+      const direction = requiredText(command.direction, 'direction', 20);
+      if (!allowedChannels.has(channel)) throw badInput('invalid_channel');
+      if (!allowedDirections.has(direction)) throw badInput('invalid_direction');
+
+      const occurredAt = validDate(command.occurredAt, 'occurred_at');
+      const taskTitle = requiredText(command.nextTask?.title, 'next_task_title', 200);
+      const dueAt = validDate(command.nextTask?.dueAt, 'next_task_due_at');
+      const assignedTo = requiredUuid(command.nextTask?.assignedTo || actorId, 'assigned_to');
+      const priority = command.nextTask?.priority || 'normal';
+      if (!allowedPriorities.has(priority)) throw badInput('invalid_priority');
+
+      const outcome = optionalText(command.outcome, 'outcome', 200);
+      const notes = optionalText(command.notes, 'notes', 5000);
+      const taskDescription = optionalText(command.nextTask?.description, 'task_description', 2000);
+      const leadId = command.leadId ? requiredUuid(command.leadId, 'lead_id') : null;
+
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        // Serialize the command key before reading prior state; this makes concurrent
+        // retries return the same result instead of racing into the unique constraint.
+        await client.query(
+          'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+          [`crm-command:${actorId}:${idempotencyKey}`]
+        );
+        const prior = await client.query(
+          `SELECT i.id AS interaction_id, t.id AS task_id
+           FROM key_interactions i
+           LEFT JOIN key_tasks t ON t.interaction_id=i.id
+           WHERE i.actor_id=$1 AND i.idempotency_key=$2`,
+          [actorId, idempotencyKey]
+        );
+        if (prior.rowCount) {
+          if (!prior.rows[0].task_id) throw new Error('idempotent_command_incomplete');
+          await client.query('COMMIT');
+          return {
+            duplicate: true,
+            interactionId: prior.rows[0].interaction_id,
+            taskId: prior.rows[0].task_id
+          };
+        }
+
+        // Lock contact row so deletion/identity mutation cannot race this command.
+        const contact = await client.query(
+          'SELECT id FROM key_contacts WHERE id=$1 FOR UPDATE',
+          [contactId]
+        );
+        if (!contact.rowCount) throw badInput('contact_not_found');
+
+        if (leadId) {
+          const lead = await client.query(
+            'SELECT lead_id FROM key_leads WHERE lead_id=$1 AND contact_id=$2',
+            [leadId, contactId]
+          );
+          if (!lead.rowCount) throw badInput('lead_not_found_for_contact');
+        }
+        const actor = await client.query(
+          'SELECT id FROM key_users WHERE id=$1 AND active=true',
+          [actorId]
+        );
+        if (!actor.rowCount) throw badInput('actor_not_active');
+        const assignee = await client.query(
+          'SELECT id FROM key_users WHERE id=$1 AND active=true',
+          [assignedTo]
+        );
+        if (!assignee.rowCount) throw badInput('assignee_not_active');
+
+        const interaction = await client.query(
+          `INSERT INTO key_interactions
+             (contact_id, lead_id, actor_id, idempotency_key, channel, direction,
+              outcome, notes, occurred_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+           RETURNING id`,
+          [contactId, leadId, actorId, idempotencyKey, channel, direction, outcome, notes, occurredAt]
+        );
+        const task = await client.query(
+          `INSERT INTO key_tasks
+             (contact_id, lead_id, interaction_id, title, description,
+              assigned_to, created_by, due_at, priority)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+           RETURNING id`,
+          [contactId, leadId, interaction.rows[0].id, taskTitle, taskDescription,
+            assignedTo, actorId, dueAt, priority]
+        );
+        await client.query('COMMIT');
+        return {
+          duplicate: false,
+          interactionId: interaction.rows[0].id,
+          taskId: task.rows[0].id
+        };
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+  };
+}

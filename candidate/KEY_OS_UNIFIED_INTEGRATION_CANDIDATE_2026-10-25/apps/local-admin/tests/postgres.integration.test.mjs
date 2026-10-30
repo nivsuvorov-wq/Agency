@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+
+const enabled = process.env.KEY_RUN_POSTGRES_INTEGRATION === '1' && Boolean(process.env.KEY_DATABASE_URL);
+
+test('PostgreSQL integration suite is explicitly gated', { skip: enabled ? false : 'Set KEY_RUN_POSTGRES_INTEGRATION=1 and KEY_DATABASE_URL to an isolated test database' }, async t => {
+  const { Pool } = await import('pg');
+  const { PostgresRepository } = await import('../src/repositories/postgres-repository.mjs');
+  const pool = new Pool({ connectionString: process.env.KEY_DATABASE_URL, max: 8, connectionTimeoutMillis: 5000, application_name: 'key-os-postgres-integration-tests' });
+  const orgA = randomUUID();
+  const orgB = randomUUID();
+  const userA = randomUUID();
+  const userB = randomUUID();
+  const now = new Date().toISOString();
+  const repoA = new PostgresRepository({ pool, organizationId: orgA, actorUserId: userA });
+  const repoB = new PostgresRepository({ pool, organizationId: orgB, actorUserId: userB });
+  const leadId = randomUUID();
+  const foreignLeadId = randomUUID();
+
+  async function seedOrg(orgId, userId, email, displayName) {
+    await pool.query('INSERT INTO organizations(id,name,status) VALUES ($1,$2,\'active\')', [orgId, `Integration ${displayName}`]);
+    await pool.query('INSERT INTO users(id,email,display_name,status,password_hash) VALUES ($1,$2,$3,\'active\',\'$test-only$not-a-real-password-hash\')', [userId, email, displayName]);
+    await pool.query('INSERT INTO organization_memberships(organization_id,user_id,role,status) VALUES ($1,$2,\'admin\',\'active\')', [orgId, userId]);
+  }
+  async function seedLead(repo, id, name = 'Synthetic integration lead') {
+    return repo.transaction(async tx => {
+      const item = await tx.insertLead({ id, name, phone: '+70000000000', email: '', source: 'integration-test', status: 'new', assignedTo: 'Не назначен', version: 1, createdAt: now, updatedAt: now });
+      await tx.recordAudit('lead.created.integration_test', 'lead', id, { synthetic: true });
+      return item;
+    });
+  }
+
+  try {
+    // The schema must already have been installed by the explicitly approved internal migration step.
+    const schema = await pool.query(`SELECT to_regclass('public.organizations') AS organizations, to_regclass('public.leads') AS leads, to_regclass('public.external_event_ledger') AS events, to_regclass('public.audit_log') AS audit`);
+    assert.ok(schema.rows[0].organizations && schema.rows[0].leads && schema.rows[0].events && schema.rows[0].audit, 'Draft schema is not migrated. Run the internal migration against a disposable database first.');
+
+    await seedOrg(orgA, userA, `key-os-${userA}@example.invalid`, 'Synthetic A');
+    await seedOrg(orgB, userB, `key-os-${userB}@example.invalid`, 'Synthetic B');
+
+    await t.test('organization scoping hides another organization’s leads', async () => {
+      await seedLead(repoA, leadId, 'Organization A lead');
+      await seedLead(repoB, foreignLeadId, 'Organization B lead');
+      const [a, b] = await Promise.all([repoA.list('leads'), repoB.list('leads')]);
+      assert.ok(a.items.some(x => x.id === leadId));
+      assert.ok(!a.items.some(x => x.id === foreignLeadId));
+      assert.ok(b.items.some(x => x.id === foreignLeadId));
+      assert.ok(!b.items.some(x => x.id === leadId));
+    });
+
+    await t.test('audit constraint failure rolls back the domain write', async () => {
+      const rollbackId = randomUUID();
+      await assert.rejects(() => repoA.transaction(async tx => {
+        await tx.insertLead({ id: rollbackId, name: 'Must roll back', phone: '+70000000001', email: '', source: 'integration-test', status: 'new', assignedTo: 'Не назначен', version: 1, createdAt: now, updatedAt: now });
+        await tx.recordAudit('x'.repeat(161), 'lead', rollbackId, { synthetic: true });
+      }));
+      const check = await pool.query('SELECT id FROM leads WHERE organization_id=$1 AND id=$2', [orgA, rollbackId]);
+      assert.equal(check.rowCount, 0, 'Lead remained after the audit insert failed');
+    });
+
+    await t.test('two simultaneous optimistic updates produce one winner and one conflict', async () => {
+      const updates = await Promise.all([
+        repoA.transaction(tx => tx.updateLead(leadId, 1, { status: 'qualified', updatedAt: new Date().toISOString() })),
+        repoA.transaction(tx => tx.updateLead(leadId, 1, { status: 'closed', updatedAt: new Date().toISOString() }))
+      ]);
+      assert.equal(updates.filter(x => x.kind === 'updated').length, 1);
+      assert.equal(updates.filter(x => x.kind === 'conflict').length, 1);
+      const current = await pool.query('SELECT version FROM leads WHERE organization_id=$1 AND id=$2', [orgA, leadId]);
+      assert.equal(current.rows[0].version, 2);
+    });
+
+    await t.test('concurrent duplicate event deliveries are idempotent and counted', async () => {
+      const externalEventId = `evt-${randomUUID()}`;
+      const deliveries = await Promise.all(Array.from({ length: 8 }, (_, index) => repoA.transaction(tx => tx.upsertEvent({
+        id: randomUUID(), provider: 'integration-test', externalEventId, type: 'lead.updated', leadId, status: 'accepted', createdAt: new Date(Date.now() + index).toISOString()
+      }))));
+      assert.equal(deliveries.filter(x => x.duplicate === false).length, 1);
+      assert.equal(deliveries.filter(x => x.duplicate === true).length, 7);
+      const event = await pool.query('SELECT delivery_count FROM external_event_ledger WHERE organization_id=$1 AND provider=$2 AND external_event_id=$3 AND event_type=$4', [orgA, 'integration-test', externalEventId, 'lead.updated']);
+      assert.equal(event.rowCount, 1);
+      assert.equal(event.rows[0].delivery_count, 8);
+    });
+
+    await t.test('database rejects assigning a lead to a member of another organization', async () => {
+      const badLeadId = randomUUID();
+      await assert.rejects(() => repoA.transaction(tx => tx.insertLead({ id: badLeadId, name: 'Cross-org assignment must fail', phone: '+70000000002', email: '', source: 'integration-test', status: 'new', assignedTo: userB, version: 1, createdAt: now, updatedAt: now })));
+      const check = await pool.query('SELECT id FROM leads WHERE organization_id=$1 AND id=$2', [orgA, badLeadId]);
+      assert.equal(check.rowCount, 0);
+    });
+
+    await t.test('inactive actor membership is rejected', async () => {
+      await pool.query("UPDATE organization_memberships SET status='suspended' WHERE organization_id=$1 AND user_id=$2", [orgA, userA]);
+      await assert.rejects(() => repoA.transaction(tx => tx.recordAudit('should.not.write', 'test', null, {})), /active_organization_membership_required/);
+      await pool.query("UPDATE organization_memberships SET status='active' WHERE organization_id=$1 AND user_id=$2", [orgA, userA]);
+    });
+
+    await t.test('inactive assignee is rejected before lead write', async () => {
+      const inactiveUser = randomUUID();
+      await pool.query("INSERT INTO users(id,email,display_name,status,password_hash) VALUES ($1,$2,$3,'active','$test-only$not-a-real-password-hash')", [inactiveUser, `inactive-${inactiveUser}@example.invalid`, 'Synthetic inactive member']);
+      await pool.query("INSERT INTO organization_memberships(organization_id,user_id,role,status) VALUES ($1,$2,'agent','suspended')", [orgA, inactiveUser]);
+      const badLeadId = randomUUID();
+      await assert.rejects(() => repoA.transaction(tx => tx.insertLead({ id: badLeadId, name: 'Inactive assignee must fail', phone: '+70000000003', email: '', source: 'integration-test', status: 'new', assignedTo: inactiveUser, version: 1, createdAt: now, updatedAt: now })), /active_organization_membership_required/);
+      const check = await pool.query('SELECT id FROM leads WHERE organization_id=$1 AND id=$2', [orgA, badLeadId]);
+      assert.equal(check.rowCount, 0);
+      await pool.query('DELETE FROM organization_memberships WHERE organization_id=$1 AND user_id=$2', [orgA, inactiveUser]);
+      await pool.query('DELETE FROM users WHERE id=$1', [inactiveUser]);
+    });
+  } finally {
+    // Only rows created by this test run are removed; never truncate shared tables.
+    await pool.query('DELETE FROM audit_log WHERE organization_id = ANY($1::uuid[])', [[orgA, orgB]]).catch(() => {});
+    await pool.query('DELETE FROM external_event_ledger WHERE organization_id = ANY($1::uuid[])', [[orgA, orgB]]).catch(() => {});
+    await pool.query('DELETE FROM tasks WHERE organization_id = ANY($1::uuid[])', [[orgA, orgB]]).catch(() => {});
+    await pool.query('DELETE FROM leads WHERE organization_id = ANY($1::uuid[])', [[orgA, orgB]]).catch(() => {});
+    await pool.query('DELETE FROM organization_memberships WHERE organization_id = ANY($1::uuid[])', [[orgA, orgB]]).catch(() => {});
+    await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [[userA, userB]]).catch(() => {});
+    await pool.query('DELETE FROM organizations WHERE id = ANY($1::uuid[])', [[orgA, orgB]]).catch(() => {});
+    await pool.end();
+  }
+});

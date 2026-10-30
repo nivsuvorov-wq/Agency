@@ -1,0 +1,153 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCrmRepository } from '../src/crm-repository.mjs';
+import { normalizePhoneKey } from '../src/repository.mjs';
+
+function mockPool({ failAssignee = false, failTask = false } = {}) {
+  const calls = [];
+  let interactionCount = 0;
+  let taskCount = 0;
+  const client = {
+    async query(sql, values = []) {
+      calls.push({ sql: String(sql), values });
+      if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rowCount: null, rows: [] };
+      if (String(sql).includes('pg_advisory_xact_lock')) return { rowCount: 1, rows: [] };
+      if (String(sql).includes('FROM key_interactions i')) {
+        return { rowCount: 0, rows: [] };
+      }
+      if (String(sql).includes('FROM key_contacts WHERE id=$1 FOR UPDATE')) {
+        return { rowCount: 1, rows: [{ id: values[0] }] };
+      }
+      if (String(sql).includes('FROM key_users WHERE id=$1 AND active=true')) {
+        if (failAssignee && values[0] === 'c8b0d1e2-1234-4234-9234-123456789abc') return { rowCount: 0, rows: [] };
+        return { rowCount: 1, rows: [{ id: values[0] }] };
+      }
+      if (String(sql).includes('INSERT INTO key_interactions')) {
+        interactionCount += 1;
+        return { rowCount: 1, rows: [{ id: `interaction-${interactionCount}` }] };
+      }
+      if (String(sql).includes('INSERT INTO key_tasks')) {
+        if (failTask) throw new Error('simulated_task_insert_failure');
+        taskCount += 1;
+        return { rowCount: 1, rows: [{ id: `task-${taskCount}` }] };
+      }
+      throw new Error(`Unexpected SQL in test: ${sql}`);
+    },
+    release() {}
+  };
+  return {
+    calls,
+    get interactionCount() { return interactionCount; },
+    get taskCount() { return taskCount; },
+    async connect() { return client; }
+  };
+}
+
+const command = {
+  contactId: 'a8b0d1e2-1234-4234-9234-123456789abc',
+  actorId: 'b8b0d1e2-1234-4234-9234-123456789abc',
+  idempotencyKey: 'call-2026-001',
+  channel: 'phone',
+  direction: 'outbound',
+  occurredAt: '2026-10-21T12:00:00.000Z',
+  outcome: 'connected',
+  notes: 'Discussed preferred property',
+  nextTask: {
+    title: 'Send shortlist',
+    dueAt: '2026-10-22T12:00:00.000Z',
+    assignedTo: 'b8b0d1e2-1234-4234-9234-123456789abc',
+    priority: 'normal'
+  }
+};
+
+test('CRM command validates input before opening a database connection', async () => {
+  const pool = mockPool();
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask({ ...command, channel: 'carrier-pigeon' }),
+    (error) => error?.code === 'KEY_CRM_VALIDATION_ERROR'
+  );
+  assert.equal(pool.calls.length, 0);
+});
+
+test('CRM command creates interaction and next task inside one transaction', async () => {
+  const pool = mockPool();
+  const repo = createCrmRepository(pool);
+  const result = await repo.recordInteractionAndCreateTask(command);
+  assert.equal(result.duplicate, false);
+  assert.equal(result.interactionId, 'interaction-1');
+  assert.equal(result.taskId, 'task-1');
+  const sql = pool.calls.map((call) => call.sql);
+  assert.equal(sql[0], 'BEGIN');
+  assert.ok(sql.some((entry) => entry.includes('INSERT INTO key_interactions')));
+  assert.ok(sql.some((entry) => entry.includes('INSERT INTO key_tasks')));
+  assert.equal(sql.at(-1), 'COMMIT');
+  assert.ok(sql.findIndex((entry) => entry.includes('INSERT INTO key_interactions')) <
+    sql.findIndex((entry) => entry.includes('INSERT INTO key_tasks')));
+});
+
+test('CRM command rolls back if the assignee is not active', async () => {
+  const pool = mockPool({ failAssignee: true });
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask({
+      ...command,
+      nextTask: { ...command.nextTask, assignedTo: 'c8b0d1e2-1234-4234-9234-123456789abc' }
+    }),
+    (error) => error?.code === 'KEY_CRM_VALIDATION_ERROR'
+  );
+  const sql = pool.calls.map((call) => call.sql);
+  assert.ok(sql.includes('ROLLBACK'));
+  assert.equal(pool.interactionCount, 0, 'assignee validation happens before any interaction is inserted');
+  assert.equal(pool.taskCount, 0, 'task is not inserted after assignee validation failure');
+});
+
+
+test('CRM command rolls back the interaction if next-task insertion fails', async () => {
+  const pool = mockPool({ failTask: true });
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask(command),
+    /simulated_task_insert_failure/
+  );
+  const sql = pool.calls.map((call) => call.sql);
+  assert.ok(sql.some((entry) => entry.includes('INSERT INTO key_interactions')));
+  assert.ok(sql.includes('ROLLBACK'));
+  assert.equal(pool.taskCount, 0);
+});
+
+
+test('phone identity normalization matches Russian 7/8/10-digit forms without collapsing unrelated formats', () => {
+  assert.equal(normalizePhoneKey('+7 (900) 123-45-67'), '9001234567');
+  assert.equal(normalizePhoneKey('8 900 123-45-67'), '9001234567');
+  assert.equal(normalizePhoneKey('9001234567'), '9001234567');
+  assert.equal(normalizePhoneKey(''), '');
+  assert.equal(normalizePhoneKey('letters only'), '');
+  assert.equal(normalizePhoneKey('12345'), '12345');
+  assert.equal(normalizePhoneKey('+7 900 123-45-67 доб. 123'), '79001234567123');
+  assert.equal(normalizePhoneKey('+1 900 123-45-67'), '19001234567');
+});
+
+
+test('Russian phone variants share one contact identity key', () => {
+  const keys = ['+7 (900) 123-45-67', '8 900 123-45-67', '9001234567'].map(normalizePhoneKey);
+  assert.deepEqual(keys, ['9001234567', '9001234567', '9001234567']);
+});
+
+
+test('CRM command rejects malformed resource UUIDs before opening a database connection', async () => {
+  const pool = mockPool();
+  const repo = createCrmRepository(pool);
+  for (const invalid of [
+    { contactId: 'not-a-uuid' },
+    { actorId: 'not-a-uuid' },
+    { leadId: 'not-a-uuid' },
+    { nextTask: { ...command.nextTask, assignedTo: 'not-a-uuid' } }
+  ]) {
+    await assert.rejects(
+      repo.recordInteractionAndCreateTask({ ...command, ...invalid }),
+      (error) => error?.code === 'KEY_CRM_VALIDATION_ERROR'
+    );
+  }
+  assert.equal(pool.calls.length, 0, 'invalid UUIDs must be rejected before database access');
+});

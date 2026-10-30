@@ -1,0 +1,13 @@
+{
+  "name": "key-os-minimal-core-v46-8-cloud-voice-candidate",
+  "version": "46.8.0-cloud-voice-candidate",
+  "private": true,
+  "description": "V46.7 voice integration and review-first voice intelligence candidate; internal-only.",
+  "scripts": {
+    "build": "python3 build/build.py",
+    "test": "python3 tests/test_cleanup_integrity.py && node tests/test_static_analysis.cjs && node tests/test_runtime_smoke.cjs && node tests/test_lead_first_task_regression.cjs && node tests/test_agent_command_regression.cjs && node tests/test_voice_controller.cjs && node tests/test_event_result_sheet.cjs && node --test --test-force-exit --test-concurrency=1 server/tests/*.test.mjs && node tests/test_voice_intelligence.cjs && node tests/test_voice_cloud_client.cjs"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3"
+  }
+}

@@ -1,0 +1,17 @@
+services:
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: key-os-postgres-acceptance
+    environment:
+      POSTGRES_DB: keyos_test
+      POSTGRES_USER: keyos_test
+      POSTGRES_PASSWORD: keyos_test_local_only
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keyos_test -d keyos_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    tmpfs:
+      - /var/lib/postgresql/data

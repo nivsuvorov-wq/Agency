@@ -1,0 +1,9 @@
+
+> key-os-minimal-core-v46-8-cloud-voice-candidate@46.8.0-cloud-voice-candidate build
+> python3 build/build.py
+
+Output: /mnt/data/KEY_OS_NEXT_SLICE_WORK_2026-10-26/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/release/KEY_OS_Event_Core_v46_8_Cloud_Voice_Candidate.jsx
+Bytes: 524781
+SHA256: fd7a6697be93565d1e57853b274ba38f6cb8a737e46a54fe1405f60fa31183e9
+Component integrity: PASS
+Release integrity: PASS

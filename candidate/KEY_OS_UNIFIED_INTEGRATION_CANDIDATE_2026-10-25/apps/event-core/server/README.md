@@ -1,0 +1,126 @@
+# KEY × K15 server ingress — implementation candidate
+
+**Status: not deployed; do not connect to production forms or store real client data until the release gate is passed.** This is a server-side integration scaffold, not a live CRM connector.
+
+## Included
+- Node.js 20+ HTTP ingress endpoint for signed external-form webhooks.
+- HMAC-SHA256 signature verification (`X-Key-Signature: sha256=<hex>`).
+- Input normalization and validation; landing URL cleanup; no raw payload logging.
+- PostgreSQL schema with contacts, leads, event history table and unique `(provider, submission_id)` idempotency key.
+- Transactional persistence example, contact matching by normalized phone/email, first-touch preservation, last-paid-touch update only when paid attribution is present.
+- Unit tests for validation, URL cleanup, signature verification and duplicate handling at the adapter contract level.
+
+## Important integration gap
+The actual form provider is unknown. Its webhook signature scheme, retry behavior, event envelope, and stable submission ID must be verified before writing a provider-specific mapper. The actual production CRM is also not identified; this scaffold writes to a PostgreSQL reference store and does not push records into an external CRM. Do not treat the reference store as the final CRM without an explicit architecture decision.
+
+## Local tests
+```bash
+npm test
+```
+
+## Environment
+Copy `.env.example` to a secure environment manager (do not commit secrets). Configure:
+- `DATABASE_URL`: PostgreSQL connection string.
+- `FORM_WEBHOOK_SECRET`: strong secret configured on the provider side.
+- `FORM_PROVIDER_ID`: stable provider key used in the webhook route.
+- `INTERNAL_API_TOKEN`: reserved internal token; direct lead ingestion is intentionally disabled until a trusted authenticated caller is defined.
+- `PORT`: optional, default 8787.
+- `PGSSL`: set to `disable` only for isolated local development; default expects TLS with certificate validation.
+
+Apply `sql/001_init.sql` only after database/privacy review. Run the service behind TLS, a firewall, request-rate limits, and a monitoring system. Rotate secrets if exposed.
+
+## Endpoint contract
+`POST /webhooks/forms/:provider`
+- Content-Type: `application/json`
+- Signature header: `X-Key-Signature: sha256=<HMAC-SHA256 of exact raw request body>`
+- Body: canonical contract in `../MARKETING_ANALYTICS_INTEGRATION_SPEC.md`.
+- `202`: accepted new submission; `200` with `duplicate:true`: idempotent replay; `401`: invalid signature; `422`: payload validation error; `503`: persistence error safe to retry.
+
+`GET /health` is a liveness check only, not a full dependency readiness check.
+
+## Still required before production
+1. Confirm provider and implement its exact signature/envelope adapter.
+2. Confirm final CRM and implement tested CRM sync; define source of truth and retry/dead-letter behavior.
+3. Add rate limiting, request timestamp/replay window if supported by provider, structured redacted logs, alerting and operational dashboard.
+4. Review concurrent contact creation and merge policy; test against a real PostgreSQL instance.
+5. Implement consent/legal basis, role-based access, retention/deletion, backups, restore test, and audit policy.
+6. Integrate Yandex Metrica success event only after confirmed form success; never include PII in analytics.
+7. Run end-to-end QA against a staging form, staging database and staging counter. Do not count test leads as marketing conversions.
+
+## Optional cloud voice transcription (V46.8 candidate)
+
+`POST /api/voice/transcribe` accepts a raw audio body (`audio/webm`, `audio/ogg`, `audio/wav`, `audio/mpeg`, `audio/mp4`, or supported aliases) up to 20 MiB and sends it to OpenAI Audio Transcriptions from the server. It returns only the transcript and model metadata; audio and transcript are not written to the database or logged by this handler. The route has a per-principal in-memory rate limit and a 45-second provider timeout. The default model is `gpt-transcribe`; override via `VOICE_TRANSCRIPTION_MODEL` only after evaluating the quality/cost tradeoff.
+
+### Authentication is a release blocker, not a frontend token
+
+The endpoint denies requests unless one of the following is configured:
+- `VOICE_API_TOKEN`: bearer authentication for trusted server-to-server calls only. Never embed this token in the browser bundle.
+- `VOICE_TRUST_PROXY_AUTH=true`: intended only behind a trusted reverse proxy that authenticates the user's existing KEY OS session, strips any client-supplied `X-Authenticated-User` header, and injects that header from the authenticated session. Keep the Node service bound to a private interface; default bind is `127.0.0.1`.
+
+The optional browser client is activated only when the host app explicitly configures `window.KEYVoiceCloudConfig = { enabled: true, endpoint: '/api/voice/transcribe', getAuthHeaders: async () => ({}) }`. `getAuthHeaders` should rely on the host app's session/CSRF mechanism, never a shared server secret. Cloud recording uses `getUserMedia`/`MediaRecorder`; when disabled, V46.7's browser recognition path remains available. The transcript enters the existing review-first voice pipeline and does not itself transition Event Core state.
+
+### Required before enabling
+1. Connect the real KEY OS authentication/session and CSRF controls to the reverse proxy or authenticated route.
+2. Keep `OPENAI_API_KEY` in the server's secret manager; never in HTML, JS, source control, or browser storage.
+3. Confirm consent notice, lawful basis, retention/deletion policy and provider data terms before recording real client conversations.
+4. Add a distributed rate limiter and request quotas at the gateway; current limiter is process-local.
+5. Run HTTPS browser/device tests (Chrome/Android, Safari/iOS, desktop) with real microphone permissions, supported MIME types, provider timeout, and malformed audio.
+6. Configure monitoring without transcript/audio/PII content, and complete security review before production.
+
+This is an integration candidate only. It is not deployed and must not be enabled in production until those gates pass.
+
+
+## First CRM vertical slice (internal-only foundation)
+
+Migration `sql/003_crm_interactions_tasks.sql` adds users, interaction history, and next-task records. The command service in `src/crm-repository.mjs` writes an interaction and its next task in one transaction, checks that the actor and assignee are active, locks the idempotency key, and returns the original result for a replay. It is deliberately **not wired to an HTTP route**: a trusted authentication/session adapter and deny-by-default RBAC are required before exposing client data or writes.
+
+Apply migrations in order on a disposable test database: `001_init.sql`, `003_crm_interactions_tasks.sql`, `004_responsible_user_fk.sql` after its manual preflight/reconciliation, `005_crm_audit_events.sql`, `006_audit_append_only.sql`, `007_phone_key_ru_normalization.sql`, then `008_scope_list_order_indexes.sql`. Before migration `007`, run `007_phone_key_ru_normalization_preflight.sql` and manually resolve any reported collisions. Migration `007` intentionally fails and rolls back if collisions remain; it never merges or deletes contacts automatically. Migration `006` adds database triggers that reject UPDATE, DELETE, and TRUNCATE against the audit ledger for ordinary SQL operations; database owners/superusers can still alter or disable triggers, so production role grants and monitoring remain required. Migration `002_phone_key_normalization.sql` is a forward migration for a database created with an earlier schema and must be run only after duplicate-phone preflight. Do not apply migrations to production from this candidate.
+
+### Disposable PostgreSQL acceptance environment
+
+Requirements: Docker Compose, Node.js 20+, npm access to install the declared `pg` dependency.
+
+```bash
+cd server
+npm install
+docker compose -f docker-compose.postgres-test.yml up -d --wait
+KEY_OS_TEST_DATABASE_URL='postgres://keyos_test:keyos_test_local_only@127.0.0.1:55432/keyos_test' \
+KEY_OS_ALLOW_DESTRUCTIVE_TESTS=1 PGSSL=disable npm run test:postgres:safe
+docker compose -f docker-compose.postgres-test.yml down -v
+```
+
+This compose file binds only to `127.0.0.1` and uses a disposable in-memory database volume. The safe runner verifies loopback host, exact disposable database/user, live PostgreSQL 16 version, an empty `public` schema, and absence of stale `keyos_it_*` schemas before it starts the acceptance harness. The harness creates temporary schemas and removes them afterward. The explicit opt-in flag is still required because the harness creates and drops database objects. Never use these credentials or this command against production or a database containing real client data. The PostgreSQL acceptance result remains unverified until the command has actually run successfully.
+
+### Authentication/RBAC primitives and automated gates
+
+`src/authz.mjs` now provides fail-closed primitives only: it accepts a host application's injected trusted session resolver and authoritative user lookup, rejects inactive/unknown-role users, exposes the actor ID from the resolved principal, and denies permissions unless an explicit policy is injected. It does **not** interpret arbitrary browser identity headers, implement a session provider, decide team/ownership scope, or enable CRM routes. The role/permission matrix remains a draft pending product-owner decisions and host-session integration.
+
+`.github/workflows/key-os-candidate-ci.yml` defines separate unit/build and disposable-PostgreSQL acceptance jobs. The PostgreSQL job is configured to run on GitHub Actions; it has not been executed from this local environment. A green local unit suite is not evidence of PostgreSQL transaction/concurrency acceptance.
+
+## Lead responsibility migration and scoped reads (internal candidate only)
+
+Before applying `sql/004_responsible_user_fk.sql`, run the read-only `sql/004_responsible_user_preflight.sql` against a reviewed non-production copy. It reports UUIDs that match existing users, unresolved UUIDs, blank values, and non-UUID legacy values. The migration preserves the legacy `responsible_id` column and only backfills `responsible_user_id` when the legacy value is a valid UUID matching an existing `key_users.id`. Names, emails, and unresolved UUIDs are left unmapped for manual reconciliation.
+
+`src/lead-scope-repository.mjs` is a query-level scope primitive for **agent-owned leads only**. The actor ID comes from the trusted principal supplied by the host. Role checks and ownership predicates are enforced before/inside the SQL query; manager/admin/operations access is denied because their policy has not been approved. This repository is not connected to HTTP routes. It does not establish contact ownership, task visibility, export policy, team membership, or full RBAC.
+
+PostgreSQL acceptance now includes a fixture proving the forward migration maps a matching UUID and leaves a legacy name untouched. These tests remain unverified until run against an actual disposable PostgreSQL database (locally or through GitHub Actions).
+
+
+### Task scope repository (not wired to routes)
+
+The task scope repository limits list, read, and status update operations to tasks joined to leads assigned to the trusted active agent. Unlinked tasks are excluded intentionally. Status changes now require a transaction-capable pool and write `key_audit_events` in the same transaction as the status mutation; if audit insertion fails, the status change rolls back. Repeating the current status is a no-op without a duplicate audit event. Route-level tests and live PostgreSQL acceptance remain required before enablement.
+
+See `../AUTHORIZATION_DECISION_REGISTER_V46_8.md` for unresolved owner decisions, including the current task-visibility policy mismatch. No role policy is approved by the candidate implementation.
+
+## CRM HTTP route factory (internal-only, not wired to the running server)
+
+`src/crm-http.mjs` exposes a framework-neutral handler for agent-scoped lead/task list and detail reads, contact detail reads, plus task-status updates. Contact detail requires an explicitly assigned lead for that contact and returns only ID, name, phone, email, and timestamps. Contact listing/search remains disabled. The handler accepts an injected trusted principal resolver and scoped repositories. `createAuthenticatedCrmHttpHandler` can adapt the existing trusted-session contract when the host provides a real `resolveSession` implementation and authoritative `loadUser` lookup.
+
+These routes are deliberately **not mounted in `src/server.mjs`**: this candidate has no verified host session provider, no approved manager/operations/admin policy, and no verified PostgreSQL acceptance run. The handler does not expose contact listing/search, exports, lead mutation, or tasks without a lead. Contact detail is exposed only through `src/contact-scope-repository.mjs`, whose SQL requires an assigned lead and omits attribution/raw metadata. Database errors are masked as `503`; resource scope is enforced by repository SQL.
+
+Run focused route/auth/scope tests:
+
+```bash
+cd server
+node --test --test-force-exit tests/crm-http.test.mjs tests/authz.test.mjs tests/contact-scope-repository.test.mjs tests/lead-scope-repository.test.mjs tests/task-scope-repository.test.mjs
+```

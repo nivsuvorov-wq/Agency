@@ -1,0 +1,140 @@
+name: KEY OS committed source tree CI
+
+on:
+  pull_request:
+    paths:
+      - 'candidate/**'
+      - 'releases/internal/**'
+      - 'docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md'
+      - '.github/workflows/key-os-source-tree-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: key-os-source-tree-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CANDIDATE_ROOT: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25
+
+jobs:
+  baseline:
+    name: Source integrity, unit tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify normalized release archive and source tree
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd releases/internal
+          sha256sum --check KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256
+          unzip -tq KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip
+          tmp=$(mktemp -d)
+          unzip -q KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip -d "$tmp"
+          cd "$GITHUB_WORKSPACE"
+          test -f "releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256"
+          (cd "$CANDIDATE_ROOT" && sha256sum --check "$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256")
+          test "$(wc -l < releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256)" -eq 3
+          test -f "$CANDIDATE_ROOT/apps/event-core/build/build.py"
+          test -f "$CANDIDATE_ROOT/apps/event-core/package-lock.json"
+          test -f "$CANDIDATE_ROOT/apps/event-core/server/package-lock.json"
+          test -f "$CANDIDATE_ROOT/apps/local-admin/package-lock.json"
+          grep -q '"typescript": "5.6.3"' "$CANDIDATE_ROOT/apps/event-core/package.json"
+          grep -q '"pg": "8.16.3"' "$CANDIDATE_ROOT/apps/event-core/server/package.json"
+          grep -q '"pg": "8.16.3"' "$CANDIDATE_ROOT/apps/local-admin/package.json"
+          diff -qr "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25" "$tmp/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25"
+          grep -q "host(inet_server_addr()) AS server_address" "$CANDIDATE_ROOT/apps/event-core/server/scripts/run-postgres16-acceptance.mjs"
+          grep -q "async query(text, values)" "$CANDIDATE_ROOT/apps/event-core/server/tests/postgres-acceptance.mjs"
+      - name: Local Admin unit and contract tests
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+      - name: Event Core regression tests and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$CANDIDATE_ROOT/apps/event-core"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run build
+
+  local-admin-postgres16:
+    name: Local Admin PostgreSQL 16 acceptance from committed source
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: key_os_test
+          POSTGRES_USER: key_os_test
+          POSTGRES_PASSWORD: key_os_test_only
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U key_os_test -d key_os_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install exact locked Local Admin dependencies
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run fail-closed PostgreSQL 16 acceptance
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        env:
+          KEY_DATABASE_URL: postgresql://key_os_test:key_os_test_only@127.0.0.1:55432/key_os_test
+          KEY_ALLOW_INTERNAL_MIGRATIONS: '1'
+        run: ./scripts/run-postgres-acceptance.sh
+
+  event-core-postgres16:
+    name: Event Core PostgreSQL 16 acceptance from committed source
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Start isolated PostgreSQL 16 on runner loopback
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --name keyos-eventcore-postgres --network host \
+            -e POSTGRES_DB=keyos_test \
+            -e POSTGRES_USER=keyos_test \
+            -e POSTGRES_PASSWORD=keyos_test_only \
+            postgres:16-alpine
+          for attempt in $(seq 1 30); do
+            if docker exec keyos-eventcore-postgres pg_isready -U keyos_test -d keyos_test; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs keyos-eventcore-postgres
+          exit 1
+      - name: Install exact locked Event Core server dependencies
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run guarded PostgreSQL 16 acceptance
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        env:
+          KEY_OS_TEST_DATABASE_URL: postgres://keyos_test:keyos_test_only@127.0.0.1:5432/keyos_test
+          KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
+          PGSSL: disable
+        run: npm run test:postgres:safe
+      - name: Stop isolated PostgreSQL container
+        if: always()
+        run: docker rm --force keyos-eventcore-postgres || true

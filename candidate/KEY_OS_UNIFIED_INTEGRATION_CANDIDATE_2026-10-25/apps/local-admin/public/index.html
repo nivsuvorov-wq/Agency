@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>KEY OS — локальная админка</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="KEY OS, главная">
+        <span class="brand-mark">K</span><span class="brand-copy"><strong>KEY OS</strong><small>CONTROL ROOM</small></span>
+      </a>
+      <div class="env-label"><span class="pulse"></span> LOCAL SANDBOX</div>
+      <div class="nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
+      <nav class="navigation" aria-label="Главная навигация">
+        <button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span> Обзор</button>
+        <button class="nav-item" data-view="leads"><span class="nav-icon">◉</span> Лиды <span class="nav-count" id="leadNavCount">—</span></button>
+        <button class="nav-item" data-view="tasks"><span class="nav-icon">✓</span> Задачи</button>
+        <button class="nav-item" data-view="events"><span class="nav-icon">↯</span> Журнал событий</button>
+        <button class="nav-item" data-view="audit"><span class="nav-icon">≡</span> Аудит действий</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-note"><span class="note-icon">ⓘ</span><div><strong>Изолированная среда</strong><p>Только синтетические данные. Production не подключён.</p></div></div>
+        <div class="user-mini"><div class="avatar">D</div><div><strong>Dev Admin</strong><small>Локальный режим</small></div><span class="online-dot"></span></div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>KEY OS</span><span class="crumb-slash">/</span><strong id="breadcrumbCurrent">Обзор</strong></div>
+        <div class="topbar-actions"><span class="mode-chip"><span class="mode-dot"></span> DEV · LOCAL ONLY</span><button class="icon-button" id="refreshBtn" title="Обновить данные" aria-label="Обновить данные">↻</button><div class="top-avatar">D</div></div>
+      </header>
+      <div class="page-wrap">
+        <section id="view-overview" class="view active">
+          <div class="page-heading"><div><p class="eyebrow">ПАНЕЛЬ УПРАВЛЕНИЯ</p><h1>Добро пожаловать в KEY OS</h1><p class="subheading">Локальная среда для проверки интерфейса и API перед интеграцией.</p></div><div class="date-display"><span class="date-icon">◷</span><span id="currentDate">Локальный режим</span></div></div>
+          <div class="notice-banner"><div class="notice-symbol">!</div><div><strong>Это тестовый стенд, не рабочая CRM</strong><p>Данные ниже демонстрационные. Не вводите реальные телефоны, email и сведения клиентов.</p></div><span class="notice-status">INTERNAL ONLY</span></div>
+          <div class="section-title-row"><div><h2>Состояние системы</h2><p>Ключевые показатели локального хранилища</p></div><span class="updated-label" id="lastUpdated">Ожидание API…</span></div>
+          <div class="stats-grid">
+            <article class="stat-card"><div class="stat-top"><span>Всего лидов</span><span class="stat-icon indigo">◉</span></div><div class="stat-value" id="statLeads">—</div><div class="stat-foot"><span class="tiny-dot indigo-bg"></span> Демо-записи</div></article>
+            <article class="stat-card"><div class="stat-top"><span>Открытые задачи</span><span class="stat-icon amber">✓</span></div><div class="stat-value" id="statTasks">—</div><div class="stat-foot"><span class="tiny-dot amber-bg"></span> Требуют внимания</div></article>
+            <article class="stat-card"><div class="stat-top"><span>Без срока</span><span class="stat-icon rose">◷</span></div><div class="stat-value" id="statUnscheduled">—</div><div class="stat-foot"><span class="tiny-dot rose-bg"></span> Требуют планирования</div></article>
+            <article class="stat-card"><div class="stat-top"><span>События в журнале</span><span class="stat-icon teal">↯</span></div><div class="stat-value" id="statEvents">—</div><div class="stat-foot"><span class="tiny-dot teal-bg"></span><span id="statDuplicates">0 повторов</span></div></article>
+          </div>
+          <div class="content-grid">
+            <section class="panel recent-panel"><div class="panel-heading"><div><h2>Последние лиды</h2><p>Пример текущей воронки</p></div><button class="text-button" data-go="leads">Все лиды <span>→</span></button></div><div class="table-wrap"><table><thead><tr><th>КЛИЕНТ</th><th>ИСТОЧНИК</th><th>СТАТУС</th><th>ДАТА</th></tr></thead><tbody id="recentLeads"><tr><td colspan="4" class="empty-cell">Загружаем…</td></tr></tbody></table></div></section>
+            <section class="panel health-panel"><div class="panel-heading"><div><h2>Среда разработки</h2><p>Проверка локального backend</p></div><span class="health-indicator" id="healthIndicator">●</span></div><div class="health-main"><div class="health-ring" id="healthRing"><span>DEV</span></div><div><strong id="healthStatus">Проверяем…</strong><p id="healthDescription">Запрашиваем /api/health</p></div></div><div class="health-list"><div><span>Хранилище</span><strong id="healthStorage">—</strong></div><div><span>Production-связь</span><strong class="safe-value">Отключена</strong></div><div><span>Режим данных</span><strong>Синтетические</strong></div></div><button class="outline-button full-width" id="healthCheckBtn">Проверить соединение <span>↗</span></button></section>
+          </div>
+          <section class="panel quick-panel"><div class="panel-heading"><div><h2>Быстрые действия</h2><p>Проверяйте типовые сценарии без подключения внешних сервисов</p></div></div><div class="quick-actions"><button class="quick-action" data-go="leads" data-modal="lead"><span class="quick-icon purple">＋</span><span><strong>Создать тестовый лид</strong><small>Проверить форму и API валидацию</small></span><span class="quick-arrow">→</span></button><button class="quick-action" data-go="tasks"><span class="quick-icon orange">✓</span><span><strong>Проверить задачи</strong><small>Статусы, сроки и планирование</small></span><span class="quick-arrow">→</span></button><button class="quick-action" data-go="events" data-modal="event"><span class="quick-icon blue">↯</span><span><strong>Отправить тестовое событие</strong><small>Проверить приём и дедупликацию</small></span><span class="quick-arrow">→</span></button></div></section>
+          <footer class="page-footer"><span>KEY OS · LOCAL ADMIN <b>v0.1.0</b></span><span>Работает только на этом компьютере</span></footer>
+        </section>
+
+        <section id="view-leads" class="view">
+          <div class="page-heading"><div><p class="eyebrow">CRM / ЛОКАЛЬНЫЙ СТЕНД</p><h1>Лиды</h1><p class="subheading">Синтетические записи для проверки API, фильтров и сценариев работы.</p></div><button class="primary-button" id="newLeadBtn"><span>＋</span> Новый тестовый лид</button></div>
+          <div class="toolbar"><label class="search-box"><span>⌕</span><input id="leadSearch" type="search" placeholder="Поиск по имени, email или телефону" autocomplete="off"></label><select id="leadStatusFilter" aria-label="Фильтр статуса"><option value="all">Все статусы</option><option value="new">Новый</option><option value="in_progress">В работе</option><option value="qualified">Квалифицирован</option><option value="closed">Закрыт</option></select><span class="toolbar-count" id="leadCount">— записей</span></div>
+          <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>КЛИЕНТ</th><th>КОНТАКТЫ</th><th>ИСТОЧНИК</th><th>ОТВЕТСТВЕННЫЙ</th><th>СТАТУС</th><th>ОБНОВЛЁН</th></tr></thead><tbody id="leadsTable"><tr><td colspan="6" class="empty-cell">Загружаем…</td></tr></tbody></table></div><div class="panel-actions"><button class="outline-button" id="loadMoreLeads" hidden>Загрузить ещё лиды</button></div></section><p class="panel-footnote">Поиск и фильтр применяются к уже загруженным записям. При необходимости загрузите следующую страницу.</p>
+          <div class="panel-footnote"><span>ⓘ</span> Вся информация хранится локально в <code>data/dev-store.json</code>. Не используйте персональные данные.</div>
+        </section>
+
+        <section id="view-tasks" class="view">
+          <div class="page-heading"><div><p class="eyebrow">CRM / ОПЕРАЦИОННЫЙ КОНТУР</p><h1>Задачи</h1><p class="subheading">Проверка жизненного цикла задач, назначения сроков и переходов статусов.</p></div><button class="primary-button" id="newTaskBtn"><span>＋</span> Новая тестовая задача</button></div>
+          <div class="toolbar"><label class="search-box"><span>⌕</span><input id="taskSearch" type="search" placeholder="Поиск по задаче или клиенту" autocomplete="off"></label><select id="taskStatusFilter" aria-label="Фильтр статуса задачи"><option value="all">Все статусы</option><option value="open">Открыта</option><option value="in_progress">В работе</option><option value="done">Выполнена</option><option value="cancelled">Отменена</option></select><span class="toolbar-count" id="taskCount">— задач</span></div>
+          <div class="task-grid" id="tasksGrid"><div class="panel empty-state">Загружаем задачи…</div></div><div class="panel-actions"><button class="outline-button" id="loadMoreTasks" hidden>Загрузить ещё задачи</button></div><p class="panel-footnote">Поиск и фильтр применяются к уже загруженным записям. При необходимости загрузите следующую страницу.</p>
+        </section>
+
+        <section id="view-events" class="view">
+          <div class="page-heading"><div><p class="eyebrow">ИНТЕГРАЦИИ / IDEMPOTENCY</p><h1>Журнал событий</h1><p class="subheading">Приём синтетических событий и проверка повторной доставки по ключу источник + ID + тип.</p></div><button class="primary-button" id="sendEventBtn"><span>↯</span> Отправить тестовое событие</button></div>
+          <div class="notice-banner compact-notice"><div class="notice-symbol">i</div><div><strong>Только имитация</strong><p>Этот endpoint не подключён к реальным формам, CRM или внешним вебхукам.</p></div></div>
+          <section class="panel table-panel"><div class="table-wrap"><table><thead><tr><th>СОБЫТИЕ</th><th>ИСТОЧНИК</th><th>ВНЕШНИЙ ID</th><th>ЛИД</th><th>ДОСТАВКИ</th><th>ВРЕМЯ</th></tr></thead><tbody id="eventsTable"><tr><td colspan="6" class="empty-cell">Загружаем…</td></tr></tbody></table></div><div class="panel-actions"><button class="outline-button" id="loadMoreEvents" hidden>Загрузить ещё события</button></div></section>
+        </section>
+
+        <section id="view-audit" class="view">
+          <div class="page-heading"><div><p class="eyebrow">КОНТРОЛЬ / TRACEABILITY</p><h1>Аудит действий</h1><p class="subheading">Локальная история изменений для отладки. Не является неизменяемым production-аудитом.</p></div><button class="outline-button" id="refreshAuditBtn">Обновить журнал ↻</button></div>
+          <section class="panel audit-panel"><div id="auditList" class="audit-list"><div class="empty-state">Загружаем журнал…</div></div><div class="panel-actions"><button class="outline-button" id="loadMoreAudit" hidden>Загрузить ещё записи</button></div></section>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-heading"><div><p class="eyebrow">LOCAL TEST DATA</p><h2 id="modalTitle">Создать запись</h2></div><button class="modal-close" id="modalClose" aria-label="Закрыть">×</button></div>
+      <form id="modalForm"><div id="modalFields" class="form-fields"></div><p class="form-error" id="formError" role="alert"></p><div class="modal-actions"><button type="button" class="outline-button" id="modalCancel">Отмена</button><button type="submit" class="primary-button" id="modalSubmit">Сохранить в локальный стенд</button></div></form>
+    </section>
+  </div>
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createPrincipalResolver, hasPermission, requirePermission, getTrustedActorId, requireResourceAccess } from '../src/authz.mjs';
+
+const userId = 'a8b0d1e2-1234-4234-9234-123456789abc';
+const sessionIdHash = 'a'.repeat(64);
+
+function resolverHarness({ session = { userId, sessionIdHash }, user = { id: userId, role: 'agent', active: true }, sessionError, userError } = {}) {
+  return createPrincipalResolver({
+    async resolveSession(request) {
+      assert.equal(request?.headers?.['x-user-id'], 'forged-user');
+      if (sessionError) throw sessionError;
+      return session;
+    },
+    async loadUser(id) {
+      assert.equal(id, userId);
+      if (userError) throw userError;
+      return user;
+    }
+  });
+}
+
+const requestWithForgedIdentityHeader = { headers: { 'x-user-id': 'forged-user', 'x-role': 'admin' } };
+
+test('trusted session resolves principal from authoritative user record, ignoring browser identity headers', async () => {
+  const resolvePrincipal = resolverHarness();
+  const principal = await resolvePrincipal(requestWithForgedIdentityHeader);
+  assert.deepEqual(principal, {
+    userId,
+    role: 'agent',
+    active: true,
+    authMethod: 'host-session',
+    sessionIdHash
+  });
+  assert.equal(Object.isFrozen(principal), true);
+  assert.equal(getTrustedActorId(principal), userId);
+});
+
+test('missing/malformed session is denied', async () => {
+  for (const session of [null, {}, { userId: 'not-a-uuid', sessionIdHash }, { userId, sessionIdHash: 'raw-session' }]) {
+    const resolvePrincipal = resolverHarness({ session });
+    await assert.rejects(resolvePrincipal(requestWithForgedIdentityHeader), (error) => error.status === 401);
+  }
+});
+
+test('disabled, unknown-role, mismatched, or unavailable user store fails closed', async () => {
+  const cases = [
+    { user: { id: userId, role: 'agent', active: false } },
+    { user: { id: userId, role: 'superuser', active: true } },
+    { user: { id: 'bbbbbbbb-1234-4234-9234-123456789abc', role: 'admin', active: true } },
+    { userError: new Error('database unavailable') },
+    { sessionError: new Error('session provider unavailable') }
+  ];
+  for (const options of cases) {
+    const resolvePrincipal = resolverHarness(options);
+    await assert.rejects(resolvePrincipal(requestWithForgedIdentityHeader), (error) => error.status === 401);
+  }
+});
+
+test('permission policy denies by default and rejects unknown roles', () => {
+  const agent = { userId, role: 'agent', active: true };
+  assert.equal(hasPermission(agent, 'crm.interaction.create'), false);
+  assert.equal(hasPermission(agent, 'crm.interaction.create', { 'crm.interaction.create': ['manager'] }), false);
+  assert.equal(hasPermission(agent, 'crm.interaction.create', { 'crm.interaction.create': ['agent'] }), true);
+  assert.equal(hasPermission({ ...agent, role: 'superuser' }, 'crm.interaction.create', { 'crm.interaction.create': ['superuser'] }), false);
+  assert.throws(() => requirePermission(agent, 'crm.interaction.create'), (error) => error.status === 403);
+});
+
+test('trusted actor ID cannot be obtained from inactive or malformed principal', () => {
+  assert.throws(() => getTrustedActorId({ userId, role: 'agent', active: false }), (error) => error.status === 401);
+  assert.throws(() => getTrustedActorId({ userId: 'browser-chosen-id', role: 'admin', active: true }), (error) => error.status === 401);
+});
+
+
+test('object-level access requires an authoritative positive check', async () => {
+  const principal = { userId, role: 'agent', active: true };
+  let received;
+  const result = await requireResourceAccess(principal, {
+    resourceType: 'contact', resourceId: 'contact-123', action: 'read'
+  }, async (request) => { received = request; return true; });
+  assert.equal(result, principal);
+  assert.deepEqual(received, {
+    actorId: userId, role: 'agent', resourceType: 'contact', resourceId: 'contact-123', action: 'read'
+  });
+  assert.equal(Object.isFrozen(received), true);
+});
+
+test('object-level access denies missing, false, malformed, and failing checkers', async () => {
+  const principal = { userId, role: 'agent', active: true };
+  const resource = { resourceType: 'contact', resourceId: 'contact-123', action: 'read' };
+  for (const checker of [undefined, async () => false, async () => { throw new Error('access store unavailable'); }]) {
+    await assert.rejects(requireResourceAccess(principal, resource, checker), (error) => error.status === 403);
+  }
+  await assert.rejects(requireResourceAccess(principal, { ...resource, resourceId: '' }, async () => true), (error) => error.status === 403);
+  await assert.rejects(requireResourceAccess({ ...principal, active: false }, resource, async () => true), (error) => error.status === 401);
+});

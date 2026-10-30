@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: acceptance target accepts only the declared disposable loopback target
+ok 1 - acceptance target accepts only the declared disposable loopback target
+  ---
+  duration_ms: 1.433751
+  type: 'test'
+  ...
+# Subtest: acceptance target requires explicit destructive-test opt-in
+ok 2 - acceptance target requires explicit destructive-test opt-in
+  ---
+  duration_ms: 1.196524
+  type: 'test'
+  ...
+# Subtest: acceptance target rejects non-loopback hosts
+ok 3 - acceptance target rejects non-loopback hosts
+  ---
+  duration_ms: 0.168684
+  type: 'test'
+  ...
+# Subtest: acceptance target rejects databases outside the exact disposable name
+ok 4 - acceptance target rejects databases outside the exact disposable name
+  ---
+  duration_ms: 0.23213
+  type: 'test'
+  ...
+# Subtest: acceptance target rejects unexpected database users
+ok 5 - acceptance target rejects unexpected database users
+  ---
+  duration_ms: 0.142915
+  type: 'test'
+  ...
+# Subtest: acceptance target rejects non-PostgreSQL URLs
+ok 6 - acceptance target rejects non-PostgreSQL URLs
+  ---
+  duration_ms: 0.129836
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 68.559674
