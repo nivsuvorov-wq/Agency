@@ -110,15 +110,15 @@ PostgreSQL acceptance считается пройденной только ес�
 
 ## 8. Фактическое состояние CI и source candidate на 2026-10-31
 
-В `main` исходный кандидат остаётся неизменённым ZIP. В отдельной feature branch PR #5 source tree уже распакован в `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/`, а внутренний normalized ZIP сохранён в `releases/internal/`.
+В `main` уже находится committed candidate source tree `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` и normalized internal ZIP `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip`.
 
-PR #4: [GitHub Actions run #44](https://github.com/nivsuvorov-wq/Agency/actions/runs/41145671318), commit `381bbfe6672c2c0adda57c873183c626d42b25cf`: static/unit/build, Local Admin PostgreSQL 16 acceptance и Event Core PostgreSQL 16 acceptance — PASS. Artifact `KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED-44` (ID `13021110746`); envelope SHA-256 `42b1913b41c894f8ffd8d4588f8bb1a1dfb5093a17b0b8eaf19e841890a40cfb`; внутренний ZIP SHA-256 `284346e22d495541bbd15a5246c47ac146c307fad5598a222d94c2ddda4fd721`.
+- Normalized ZIP SHA-256: `e154e07f380c851adedbfecfb7641c040dddde2d5827853a0ee87973e7f6a7f5`.
+- Committed source-tree parity, lockfile checksums, unit/build and PostgreSQL 16 acceptance без patch overlay: [run #12](https://github.com/nivsuvorov-wq/Agency/actions/runs/41145564970) — SUCCESS.
+- Полный CI после включения source tree в acceptance branch: [run #47](https://github.com/nivsuvorov-wq/Agency/actions/runs/41146096928) — SUCCESS; все три jobs PASS.
+- Повторная проверка merge commit source import: [run #48](https://github.com/nivsuvorov-wq/Agency/actions/runs/41146127494) — SUCCESS.
+- PR #4 и source import PR #5 уже merged в main. Текущий технический статус и release gates находятся в `docs/architecture/REPOSITORY_STATUS.md`.
 
-PR #5: committed source tree повторно прошёл CI **без patch overlay** — [run #12](https://github.com/nivsuvorov-wq/Agency/actions/runs/41145564970), все три jobs PASS. Release ZIP в feature branch: `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip`, SHA-256 `e154e07f380c851adedbfecfb7641c040dddde2d5827853a0ee87973e7f6a7f5`.
-
-Таким образом, исправления acceptance harness уже внесены в maintained candidate source в PR #5; исходный ZIP в `main` сохранён. Пройденная приёмка подтверждает конкретный кандидат и выбранные тесты, но не единый runtime, production authentication или cross-tenant isolation.
-
-
+Эти прогоны подтверждают только явно выполненные проверки на disposable PostgreSQL 16 и synthetic fixtures. Они не доказывают единую runtime архитектуру, production authentication, cross-tenant isolation, privacy/legal readiness или production readiness.
 ## 9. Фактические границы приложений, обнаруженные после получения исходников
 
 Подробности зафиксированы в `docs/audits/KEY_OS_RUNTIME_BOUNDARY_AUDIT_2026-10-31.md` в PR #4. Ключевые выводы для канонической модели:

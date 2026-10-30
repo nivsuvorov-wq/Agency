@@ -88,10 +88,12 @@ Event Core и Local Admin остаются разными кандидатами
 
 ## 5. CI and test scope
 
-Root workflows:
-- `.github/workflows/key-os-candidate-ci.yml` — archive integrity, pinned dependency preparation, tests/build, isolated PostgreSQL 16 acceptance, normalized artifact.
-- `.github/workflows/key-os-source-tree-ci.yml` — parity check between committed source tree and normalized ZIP, lockfile checksums, unit/build and PostgreSQL 16 acceptance.
-- `.github/workflows/materialize-key-os-candidate.yml` — controlled internal candidate materialization.
+Active workflow:
+- `.github/workflows/key-os-source-tree-ci.yml` — единственный канонический CI. Проверяет parity committed source tree и normalized ZIP, lockfile checksums, unit/build и обе PostgreSQL 16 acceptance suites. Запускается на pull request и push в main по изменениям candidate/release/workflow.
+- Checkout/setup-node actions закреплены полными commit SHA; Node закреплён на 22.23.4; PostgreSQL закреплён digest.
+- Concurrency не отменяет уже выполняющиеся acceptance runs.
+
+Historical bootstrap assets (archive-overlay workflow, materialization workflow, temporary patch and lockfiles) сохранены в `archive/ci-bootstrap/` для provenance, но удалены из активного workflow path. Одноразовый materialization workflow больше не имеет `contents: write` полномочий.
 
 Acceptance uses disposable PostgreSQL 16 and synthetic credentials/data. Workflows do not deploy, do not connect to production databases and do not run production migrations. Passing CI is evidence only for the commands actually run.
 
