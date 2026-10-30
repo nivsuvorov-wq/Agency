@@ -1,0 +1,10 @@
+diff --git a/apps/event-core/server/scripts/run-postgres16-acceptance.mjs b/apps/event-core/server/scripts/run-postgres16-acceptance.mjs
+--- a/apps/event-core/server/scripts/run-postgres16-acceptance.mjs
++++ b/apps/event-core/server/scripts/run-postgres16-acceptance.mjs
+@@ -14,7 +14,7 @@
+     SELECT current_database() AS database,
+            current_user AS username,
+            current_setting('server_version_num')::int AS version_num,
+-           inet_server_addr()::text AS server_address
++           host(inet_server_addr()) AS server_address
+   `);
