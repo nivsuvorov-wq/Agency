@@ -110,13 +110,13 @@ PostgreSQL acceptance считается пройденной только ес�
 
 ## 8. Фактическое состояние CI и source candidate на 2026-10-31
 
-Исходный код unified candidate по-прежнему хранится в репозитории как проверенный ZIP, а не как распакованные каталоги `apps/event-core` и `apps/local-admin` в корне GitHub repo. Root workflow извлекает ZIP в runner, проверяет SHA-256 и выполняет проверки по исходному архиву.
+В `main` исходный кандидат остаётся неизменённым ZIP. В отдельной feature branch PR #5 source tree уже распакован в `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/`, а внутренний normalized ZIP сохранён в `releases/internal/`.
 
-Ветка `ci/key-os-postgres16-acceptance-2026-10-31` содержит PR #4. Последний полный прогон на момент обновления — [GitHub Actions run #44](https://github.com/nivsuvorov-wq/Agency/actions/runs/41145671318), commit `381bbfe6672c2c0adda57c873183c626d42b25cf`: static/unit/build, Local Admin PostgreSQL 16 acceptance и Event Core PostgreSQL 16 acceptance — PASS.
+PR #4: [GitHub Actions run #44](https://github.com/nivsuvorov-wq/Agency/actions/runs/41145671318), commit `381bbfe6672c2c0adda57c873183c626d42b25cf`: static/unit/build, Local Admin PostgreSQL 16 acceptance и Event Core PostgreSQL 16 acceptance — PASS. Artifact `KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED-44` (ID `13021110746`); envelope SHA-256 `42b1913b41c894f8ffd8d4588f8bb1a1dfb5093a17b0b8eaf19e841890a40cfb`; внутренний ZIP SHA-256 `284346e22d495541bbd15a5246c47ac146c307fad5598a222d94c2ddda4fd721`.
 
-CI формирует нормализованный candidate ZIP с исправлениями acceptance harness и публикует его artifact `KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED-44` (artifact ID `13019424801`). SHA-256 внутреннего ZIP: `79bd3bc5adf16a82e15a3ba052272c2fe30e8db3d0d5197da7d1196c4958585b`. Исходный ZIP в `main` не переписывался; corrections пока применяются как проверяемый CI overlay.
+PR #5: committed source tree повторно прошёл CI **без patch overlay** — [run #12](https://github.com/nivsuvorov-wq/Agency/actions/runs/41145564970), все три jobs PASS. Release ZIP в feature branch: `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip`, SHA-256 `e154e07f380c851adedbfecfb7641c040dddde2d5827853a0ee87973e7f6a7f5`.
 
-Этот результат подтверждает прохождение конкретного кандидата и выбранных acceptance suites, но не подтверждает единый runtime, production authentication или cross-tenant isolation.
+Таким образом, исправления acceptance harness уже внесены в maintained candidate source в PR #5; исходный ZIP в `main` сохранён. Пройденная приёмка подтверждает конкретный кандидат и выбранные тесты, но не единый runtime, production authentication или cross-tenant isolation.
 
 
 ## 9. Фактические границы приложений, обнаруженные после получения исходников
@@ -127,7 +127,7 @@ CI формирует нормализованный candidate ZIP с испра
 - Event Core SQL не содержит `organizations`, `organization_memberships` или `organization_id`; его контакты, лиды, пользователи, задачи и аудит не tenant-scoped.
 - Local Admin active server напрямую создаёт `LocalJsonRepository`; PostgreSQL repository adapter и organization/authentication migrations являются отдельным draft path.
 - Local Admin и Event Core содержат несовпадающие доменные схемы leads/tasks/audit и разные identity contracts. Их нельзя объединять простым копированием таблиц.
-- В Local Admin live acceptance тестируются draft migrations на disposable PostgreSQL 16; это не делает эти migrations активным runtime schema.
+- В Local Admin live acceptance тестируются draft migrations на disposable PostgreSQL 16; тесты создают две организации и проверяют cross-org read/assignment isolation. Это подтверждает draft repository/schema, но не делает их active runtime schema.
 - Workflow #26 прошёл, но dependency lockfiles отсутствуют; текущая CI установка pg/TypeScript фиксирована явно как временный мост. Lockfiles, exact runtime/action/container pinning остаются отдельным hardening gate.
 
 **Архитектурное следствие:** прежде чем утверждать таблицы и миграции канонической модели, требуется выбрать единственного владельца backend/domain writes, identity/session provider и tenant boundary. До этого все предложенные сущности и ограничения в документе остаются DRAFT.
