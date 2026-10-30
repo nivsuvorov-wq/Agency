@@ -132,6 +132,28 @@ jobs:
           cd "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
           git apply "${GITHUB_WORKSPACE}/ci/patches/event-core-postgres-acceptance.patch"
           grep -q "host(inet_server_addr()) AS server_address" "apps/event-core/server/scripts/run-postgres16-acceptance.mjs"
+      - name: Build normalized candidate archive and record checksum
+        shell: bash
+        run: |
+          cd "${RUNNER_TEMP}/keyos-candidate"
+          zip -qr "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.zip" "${CANDIDATE_ROOT}"
+          sha256sum "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.zip" | tee "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.sha256"
+          {
+            echo "### Normalized candidate artifact"
+            echo "The archive contains the verified source ZIP with reviewed Event Core PostgreSQL acceptance harness corrections."
+            echo ""
+            echo "SHA-256:"
+            cat "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.sha256"
+          } >> "${GITHUB_STEP_SUMMARY}"
+      - name: Upload normalized candidate archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.zip
+            ${{ runner.temp }}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.sha256
+          if-no-files-found: error
+          retention-days: 14
       - name: Install pinned PostgreSQL client dependency
         working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         run: npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund pg@8.16.3
