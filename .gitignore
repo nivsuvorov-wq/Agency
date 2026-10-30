@@ -1,0 +1,46 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.secret/
+
+# Dependencies and build output
+node_modules/
+vendor/
+dist/
+build/
+coverage/
+.next/
+.nuxt/
+.cache/
+
+# Local state and databases
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.backup
+data/dev-store.json
+data/local/
+uploads/
+storage/
+
+# Logs and temporary files
+*.log
+logs/
+tmp/
+temp/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Editors
+.idea/
+.vscode/
