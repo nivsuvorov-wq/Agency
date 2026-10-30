@@ -117,6 +117,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          find "${RUNNER_TEMP}/keyos-source/${CANDIDATE_ROOT}" -type d -name node_modules -prune -exec rm -rf {} +
+          find "${RUNNER_TEMP}/keyos-source/${CANDIDATE_ROOT}" -type f \( -name package-lock.json -o -name npm-shrinkwrap.json \) -delete
           mkdir -p "${GITHUB_WORKSPACE}/candidate" "${GITHUB_WORKSPACE}/releases/internal" "${GITHUB_WORKSPACE}/docs/architecture"
           cp -a "${RUNNER_TEMP}/keyos-source/${CANDIDATE_ROOT}" "${GITHUB_WORKSPACE}/candidate/"
           cd "${RUNNER_TEMP}/keyos-source"
@@ -131,28 +133,29 @@ jobs:
           # KEY OS normalized candidate import — 2026-10-31
 
           ## Provenance
-          - Status: `INTERNAL_ONLY`
-          - Original source archive: `${CANDIDATE_ARCHIVE}`
-          - Original source archive SHA-256: `${CANDIDATE_SHA256}`
-          - Original archive Git blob: `${SOURCE_BLOB}`
-          - Reviewed acceptance patch Git blob: `${PATCH_BLOB}`
-          - Normalized archive SHA-256: `${NORMALIZED_SHA}`
-          - GitHub Actions run: `${GITHUB_RUN_ID}` (run #`${GITHUB_RUN_NUMBER}`)
-          - Source import commit before this workflow: `${GITHUB_SHA}`
+          - Status: INTERNAL_ONLY
+          - Original source archive: ${CANDIDATE_ARCHIVE}
+          - Original source archive SHA-256: ${CANDIDATE_SHA256}
+          - Original archive Git blob: ${SOURCE_BLOB}
+          - Reviewed acceptance patch Git blob: ${PATCH_BLOB}
+          - Normalized archive SHA-256: ${NORMALIZED_SHA}
+          - GitHub Actions run: ${GITHUB_RUN_ID} (run #${GITHUB_RUN_NUMBER})
+          - Source import commit before this workflow: ${GITHUB_SHA}
 
           ## Materialized files
-          - Candidate source tree: `candidate/${CANDIDATE_ROOT}/`
-          - Reproducible internal archive: `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip`
-          - SHA-256 sidecar: `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256`
+          - Candidate source tree: candidate/${CANDIDATE_ROOT}/
+          - Reproducible internal archive: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip
+          - SHA-256 sidecar: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256
 
           ## Acceptance scope
           The workflow runs Local Admin unit/contract tests, Event Core regression tests and build, then both guarded PostgreSQL 16 acceptance suites against disposable databases with synthetic fixtures. The patch corrections are applied to the extracted source before tests and before the source tree/archive are committed.
 
           ## Safety boundary
-          This import does not approve production use. No production database, credentials, real client PII, deployment, or production migration is used or authorized. Status remains `INTERNAL_ONLY`.
+          This import does not approve production use. No production database, credentials, real client PII, deployment, or production migration is used or authorized. Status remains INTERNAL_ONLY.
           EOF
-          git -C "${GITHUB_WORKSPACE}" add candidate "${GITHUB_WORKSPACE}/releases/internal" "${GITHUB_WORKSPACE}/docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md"
-          git -C "${GITHUB_WORKSPACE}" diff --cached --check
+          cd "${GITHUB_WORKSPACE}"
+          git add candidate releases/internal docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md
+          git diff --cached --check
           git -C "${GITHUB_WORKSPACE}" config user.name "github-actions[bot]"
           git -C "${GITHUB_WORKSPACE}" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C "${GITHUB_WORKSPACE}" commit -m "source: import normalized KEY OS candidate with PostgreSQL acceptance fixes"
