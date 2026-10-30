@@ -2,7 +2,7 @@
 
 Private working repository for KEY, KEY OS and related internal systems.
 
-> **Release status: INTERNAL_ONLY.** No component is approved for production without an explicit release decision and evidence that all applicable gates have passed.
+> **Release status: INTERNAL_ONLY.** The repository contains an internal candidate source snapshot and CI acceptance evidence. No component is approved for production.
 
 ## Principles
 - Client trust and accuracy before short-term conversion.
@@ -10,27 +10,30 @@ Private working repository for KEY, KEY OS and related internal systems.
 - Preserve source snapshots and provenance; never silently overwrite baselines.
 - Separate verified facts, hypotheses, proposals and owner-approved decisions.
 - Use synthetic fixtures; keep credentials and personal data out of Git.
+- A green CI run proves only the checks explicitly executed against that commit and environment.
 
 ## Repository map
-- `docs/architecture/` — architecture, repository status and integration decisions.
-- `docs/audits/` — readable technical audit reports.
+- `docs/architecture/` — architecture, repository status, canonical data-model drafts and integration decisions.
+- `docs/audits/` — readable technical audit reports and runtime-boundary review.
 - `docs/agent-profession/` — agent profession passport and competency matrix.
-- `archive/audit-packages/` — preserved audit and PostgreSQL acceptance ZIP packages.
-- `archive/reference-materials/` — diagnostic and mobile-development reference packages.
-- `archive/skills/` — preserved skills and methodology packages.
-- `apps/key-os/`, `apps/local-admin/` — reserved for verified, extracted source trees; not yet present in this repository snapshot.
-- `data/` — schemas and synthetic/reference data only.
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` — preserved internal candidate source tree; Event Core and Local Admin remain separate applications and are not yet one production runtime.
+- `releases/internal/` — normalized internal candidate ZIP and SHA-256 manifests.
+- `.github/workflows/` — source-tree, static/unit/build and disposable PostgreSQL 16 acceptance workflows.
+- `archive/` — original audit packages, reference materials and skills, preserved with provenance.
+- `ci/` — CI support scripts and exact dependency lockfiles used to reproduce candidate checks.
 
 See [repository status and technical inventory](docs/architecture/REPOSITORY_STATUS.md) and [archive index](archive/README.md).
 
 ## KEY OS safety boundary
-KEY OS remains **INTERNAL_ONLY**. Browser/localStorage prototypes are not suitable for real client personal data. Passing local tests does not establish production readiness. Authentication, authorization, organization scoping, PostgreSQL acceptance, privacy, backup/restore, monitoring, operations and end-to-end QA require evidence before release.
+KEY OS remains **INTERNAL_ONLY**. The normalized candidate is a source snapshot, not a production release or an approved unified runtime. The CI pipeline has passed static/unit/build checks and isolated PostgreSQL 16 acceptance for the committed candidate tree. These results do not prove production authentication, authorization, tenant isolation, migration safety, privacy, backup/restore, monitoring, operational readiness or end-to-end client workflows.
 
-V46.8 and the Local Admin/PostgreSQL vertical-slice candidate are separate candidate snapshots. Keep them separate until a documented integration decision is approved. Audit reports are historical evidence and must be revalidated against the exact source snapshot before implementation or release.
+Event Core and Local Admin are separate candidate components. Event Core CRM HTTP routes are not wired into the server runtime; trusted session ownership and approved object-level authorization policy remain integration gates. Local Admin PostgreSQL organization/auth migrations remain design drafts and are intentionally excluded from acceptance migration execution. See the architecture decision register for unresolved decisions.
+
+No real client personal data or production database was used. Do not use the candidate with real client data or deploy it.
 
 ## Working rules
-1. Read `docs/architecture/REPOSITORY_STATUS.md` and `archive/README.md` before technical work.
+1. Read the repository status, architecture decision register and archive index before technical work.
 2. Use branches and pull requests; do not push experiments directly to `main`.
 3. Preserve source archives and hashes. Mark proposals as proposals until explicitly approved.
 4. Never commit secrets, production exports, database dumps, real client PII or local state.
-5. Do not change release status or merge candidates without owner approval.
+5. Passing CI permits internal source maintenance only; it does not change `INTERNAL_ONLY` or authorize production migrations/deployment.
