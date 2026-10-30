@@ -108,8 +108,26 @@ PostgreSQL acceptance считается пройденной только ес�
 
 Успешная CI job не является production approval. Production gate остаётся закрытым до отдельной проверки privacy/security, backup/restore, мониторинга, эксплуатации и решения владельца.
 
-## 8. Блокеры до запуска CI на реальном коде
+## 8. Фактическое состояние CI и source candidate на 2026-10-31
 
-По состоянию на проверку GitHub `main` и ветки организации репозитория в них отсутствуют исходные каталоги `apps/event-core`, `apps/local-admin`, корневые package manifests и тестовые скрипты unified candidate. В репозитории находятся аудиты и архивы, но не распакованный source tree кандидата от 2026-10-25/26.
+Исходный код unified candidate по-прежнему хранится в репозитории как проверенный ZIP, а не как распакованные каталоги `apps/event-core` и `apps/local-admin` в корне GitHub repo. Root workflow извлекает ZIP в runner, проверяет SHA-256 и выполняет проверки по исходному архиву.
 
-Поэтому workflow, ссылающийся на эти каталоги, сейчас был бы заведомо красным или фиктивным. Сначала необходимо добавить в отдельную feature branch проверенное дерево unified candidate с manifest/checksums; затем добавить workflow и открыть PR. `main` и production остаются нетронутыми.
+Ветка `ci/key-os-postgres16-acceptance-2026-10-31` содержит PR #4. Последний полный прогон на момент обновления — [GitHub Actions run #26](https://github.com/nivsuvorov-wq/Agency/actions/runs/41143759495), commit `1aa72b18950df26b26059ddef5d808bc84a76658`: static/unit/build, Local Admin PostgreSQL 16 acceptance и Event Core PostgreSQL 16 acceptance — PASS.
+
+CI формирует нормализованный candidate ZIP с исправлениями acceptance harness и публикует его artifact `KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED-26` (artifact ID `13020382756`). SHA-256 внутреннего ZIP: `937575414f36df0f53d39b8d1951fb90cdc5bb7a9b7ad8bfd8e6896405d84486`. Исходный ZIP в `main` не переписывался; corrections пока применяются как проверяемый CI overlay.
+
+Этот результат подтверждает прохождение конкретного кандидата и выбранных acceptance suites, но не подтверждает единый runtime, production authentication или cross-tenant isolation.
+
+
+## 9. Фактические границы приложений, обнаруженные после получения исходников
+
+Подробности зафиксированы в `docs/audits/KEY_OS_RUNTIME_BOUNDARY_AUDIT_2026-10-31.md` в PR #4. Ключевые выводы для канонической модели:
+
+- Event Core V46.8 использует prototype-only localStorage на клиентской стороне; его CRM PostgreSQL server modules и fail-closed authorization primitives не подключены к активному серверному entrypoint.
+- Event Core SQL не содержит `organizations`, `organization_memberships` или `organization_id`; его контакты, лиды, пользователи, задачи и аудит не tenant-scoped.
+- Local Admin active server напрямую создаёт `LocalJsonRepository`; PostgreSQL repository adapter и organization/authentication migrations являются отдельным draft path.
+- Local Admin и Event Core содержат несовпадающие доменные схемы leads/tasks/audit и разные identity contracts. Их нельзя объединять простым копированием таблиц.
+- В Local Admin live acceptance тестируются draft migrations на disposable PostgreSQL 16; это не делает эти migrations активным runtime schema.
+- Workflow #26 прошёл, но dependency lockfiles отсутствуют; текущая CI установка pg/TypeScript фиксирована явно как временный мост. Lockfiles, exact runtime/action/container pinning остаются отдельным hardening gate.
+
+**Архитектурное следствие:** прежде чем утверждать таблицы и миграции канонической модели, требуется выбрать единственного владельца backend/domain writes, identity/session provider и tenant boundary. До этого все предложенные сущности и ограничения в документе остаются DRAFT.
