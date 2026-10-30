@@ -3,8 +3,8 @@
 **Status:** INTERNAL_ONLY  
 **Record date:** 2026-10-31  
 **Candidate source:** `KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26 (1).zip`  
-**Workflow:** [KEY OS candidate CI run #19](https://github.com/nivsuvorov-wq/Agency/actions/runs/41143277564)  
-**Workflow commit:** `4fc938e7e082ec9c03b172c4b05c16a3f62a6484`
+**Workflow:** [KEY OS candidate CI run #24](https://github.com/nivsuvorov-wq/Agency/actions/runs/41143625007)  
+**Workflow commit:** `5bd6b13aeb1b0431ccea47ce6f4d81a111ec9fea`
 
 ## Immutable input
 
@@ -28,14 +28,14 @@ The PostgreSQL databases were ephemeral CI-only instances with synthetic fixture
 
 ## Normalized candidate artifact
 
-GitHub Actions artifact: `KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED-19`  
-Artifact ID: `13018987510`  
+GitHub Actions artifact: `KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED-24`  
+Artifact ID: `13019773067`  
 Retention expiry: 2026-11-13
 
 The artifact is an envelope ZIP containing the normalized candidate ZIP and its SHA-256 sidecar.
 
-- Envelope SHA-256: `2295ba8b996b59c29e028d6f292ba6a875fc25091f5d81e1b61dd7a30bcf34c9`
-- Normalized candidate ZIP SHA-256: `2e1b2908a8f764235c4656a118803054ad9003d635694e8a3742ccea9e09c44a`
+- Envelope SHA-256: `5dd36a86945c51a6cd47985ce291f2e7036c9a34e0fda48e1133d13f569b268d`
+- Normalized candidate ZIP SHA-256: `ee71d322c88984903987f1e9e1e234b09038042679756be68efe45d3d42fb594`
 
 ## Acceptance harness corrections applied to the extracted candidate
 
@@ -47,7 +47,7 @@ These are test-harness corrections. They do not change production application be
 
 ## Provenance and limitations
 
-- The source ZIP committed to `main` remains unchanged.
+- The source ZIP committed to `main` remains unchanged. The workflow no longer runs once on `push` and again on `pull_request`; the PR event is the single automatic trigger, avoiding duplicate test executions.
 - The normalized ZIP is built by the CI workflow from the immutable source ZIP plus the reviewed patch stored under `ci/patches/`.
 - The current acceptance result therefore proves the exact normalized candidate artifact, not a separately versioned canonical source release.
 - The CI runner and temporary databases are disposable. No deployment, production migration, production data access, or release action occurred.
