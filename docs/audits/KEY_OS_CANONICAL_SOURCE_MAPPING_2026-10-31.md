@@ -90,9 +90,10 @@ Severity is an engineering prioritization for this draft, not a statement that a
 **P1-2. Conditional voice proxy-auth spoofing risk**
 
 - `getVoicePrincipal()` accepts `x-authenticated-user` whenever `VOICE_TRUST_PROXY_AUTH=true`.
-- `server.mjs` permits `HOST` to be overridden; there is no startup guard that prevents proxy-header trust while binding to a public interface, and no source-IP allowlist in this handler.
-- If the service is exposed directly with proxy trust enabled, a caller may supply the identity header. The default bind is loopback and the code comment requires a private trusted proxy, but that requirement is not enforced by startup.
-- Before enabling proxy trust, enforce a private ingress boundary (or fail closed), strip inbound copies at the proxy, add CSRF/Origin controls for browser-originated mutations, and test forged-header rejection. Keep `VOICE_TRUST_PROXY_AUTH=false` until then.
+- The initial candidate allowed `HOST` override without checking it against proxy-header trust.
+- **PR #6 adds a startup guard**: when proxy trust is enabled, only `127.0.0.1`, `::1` or `localhost` bind values are accepted. Unit tests cover loopback and wildcard/non-loopback rejection.
+- Residual boundary: this supports a same-host proxy only. A local process can still connect to loopback; the proxy must strip inbound copies and inject the header only after session validation. Remote/container proxies require a separately reviewed source-IP/network allowlist and are not supported by this guard. CSRF/Origin and privacy controls remain open.
+- Keep `VOICE_TRUST_PROXY_AUTH=false` until the host session and CSRF boundary is implemented and verified.
 
 **P1-3. Duplicate PII in contact-conflict metadata**
 
