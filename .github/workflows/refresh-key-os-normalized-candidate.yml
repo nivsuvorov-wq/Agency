@@ -26,7 +26,7 @@ jobs:
     timeout-minutes: 50
     services:
       local-admin-postgres:
-        image: postgres:16-alpine
+        image: postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
         env:
           POSTGRES_DB: key_os_test
           POSTGRES_USER: key_os_test
@@ -82,7 +82,7 @@ jobs:
             -e POSTGRES_DB=keyos_test \
             -e POSTGRES_USER=keyos_test \
             -e POSTGRES_PASSWORD=keyos_test_only \
-            postgres:16-alpine
+            postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
           for attempt in $(seq 1 30); do
             if docker exec keyos-eventcore-postgres pg_isready -U keyos_test -d keyos_test; then
               exit 0
@@ -108,6 +108,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          PREVIOUS_SHA=$(awk '{print $1}' "${GITHUB_WORKSPACE}/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256" 2>/dev/null || true)
           find "${GITHUB_WORKSPACE}/${CANDIDATE_ROOT}" -type d -name node_modules -prune -exec rm -rf {} +
           mkdir -p "${GITHUB_WORKSPACE}/releases/internal"
           (cd "${GITHUB_WORKSPACE}/${CANDIDATE_ROOT}" && find apps -name package-lock.json -print0 | sort -z | xargs -0 sha256sum > "${GITHUB_WORKSPACE}/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256")
@@ -123,6 +124,7 @@ jobs:
           SOURCE_BLOB=$(git rev-parse "HEAD:KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26 (1).zip")
           PATCH_BLOB=$(git rev-parse "HEAD:ci/patches/event-core-postgres-acceptance.patch")
           NORMALIZED_SHA=$(sha256sum "releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip" | awk '{print $1}')
+          if [[ "${PREVIOUS_SHA}" != "${NORMALIZED_SHA}" ]]; then
           cat > "docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md" <<EOF
           # KEY OS normalized candidate import — 2026-10-31
 
@@ -152,13 +154,18 @@ jobs:
           ## Safety boundary
           No production database, credentials, real client PII, deployment, or production migration is used or authorized. Status remains INTERNAL_ONLY.
           EOF
+          fi
           git add candidate releases/internal docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md
           git add -f "${CANDIDATE_ROOT}/apps/event-core/build/build.py"
           git diff --cached --check -- docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "release: refresh normalized KEY OS candidate after security hardening"
-          git push origin "HEAD:${REFRESH_BRANCH}"
+          if git diff --cached --quiet; then
+            echo "Normalized source and archive are unchanged; no release commit is necessary."
+          else
+            git commit -m "release: refresh normalized KEY OS candidate after security hardening"
+            git push origin "HEAD:${REFRESH_BRANCH}"
+          fi
       - name: Acceptance summary
         if: success()
         run: |
