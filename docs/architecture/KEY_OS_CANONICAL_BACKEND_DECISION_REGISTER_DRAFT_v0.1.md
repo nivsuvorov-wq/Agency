@@ -1,0 +1,152 @@
+# KEY OS — decision register: canonical backend and data ownership
+
+**Статус:** PROPOSAL / NOT APPROVED  
+**Дата:** 2026-10-31  
+**Основа:** runtime audit и source-to-canonical mapping в этой ветке.  
+**Правило:** решения ниже не считаются утверждёнными до явного решения владельца проекта. Документ нужен, чтобы не начинать реализацию на скрытых допущениях.
+
+## 1. Backend ownership
+
+### Варианты
+
+| Вариант | Плюсы | Ограничения и цена | Оценка |
+|---|---|---|---|
+| A. Развить Event Core server как единственный backend | Уже есть ingress, CRM repositories, interactions/tasks, audit и voice integration contracts | Нет tenant schema; host-session wiring отсутствует; CRM handler не подключён к активному server entrypoint; localStorage prototype нужно отделить от persistence | Технически возможно, но потребует существенной доработки безопасности и schema |
+| B. Развить Local Admin PostgreSQL path как единственный backend | Уже есть organization/membership draft schema, scoped PostgreSQL repository, optimistic version, transaction boundaries, migration runner | Active server пока JSON/local-only; auth/session runtime отсутствует; leads хранят контактные поля inline; нет полноценного activities/interactions aggregate | Ближе к org-scoped admin CRUD, но CRM домен придётся расширить |
+| C. Создать отдельный shared KEY OS backend, а оба приложения сделать клиентами | Ясный единственный владелец schema/domain rules; UI и backend можно выпускать независимо; не нужно объявлять один из прототипов production-ready | Больше начальной работы, третий deployable component и дополнительный контракт; риск overengineering без узкого vertical slice | Чистая долгосрочная граница, но не должна превращаться в преждевременную платформу |
+
+### Рекомендация для следующего проектного шага
+
+Не создавать сразу новый сервис и не выбирать приложение по названию. Сначала зафиксировать единый backend contract и собрать минимальный backend vertical slice из уже проверенных компонентов. Для первого среза достаточно: trusted principal -> organization membership -> assigned lead list/detail -> interaction + next task + audit transaction. После этого выбрать, в каком deployable host этот slice дешевле и безопаснее эксплуатировать.
+
+**Решение:** OPEN.  
+**Запрет до решения:** не подключать оба приложения к разным writable CRM repositories.
+
+## 2. Tenant/workspace model
+
+**Рекомендация:** включить `organization_id NOT NULL` во все tenant-owned business records с первого дня, даже если первая эксплуатация будет одной организацией KEY.
+
+Почему:
+- Event Core сейчас global-scoped.
+- Local Admin draft уже использует organizations/memberships и composite foreign keys.
+- Глобальная уникальность контактов/lead external keys может стать неверной при нескольких организациях.
+
+Неизвестно и требует решения:
+- одна юридическая организация KEY или несколько юридических лиц/брендов/рабочих пространств;
+- могут ли пользователи состоять в нескольких организациях;
+- есть ли системные сотрудники с доступом к нескольким организациям;
+- должен ли каталог застройщиков быть глобальным справочником или organization-owned копиями.
+
+**Решение:** OPEN.  
+**Безопасное поведение:** tenant-aware схема в дизайне; никаких tenant IDs не выводить из email, домена или client payload.
+
+## 3. Identity and session provider
+
+**Рекомендация:** отдельная server-side identity boundary; бизнес-приложения получают проверенный principal, но не разбирают произвольные browser headers как удостоверение личности.
+
+Обязательные свойства:
+- серверная проверка сессии и её отзыва;
+- membership lookup и active status;
+- CSRF/Origin защита для cookie-based browser sessions;
+- безопасное хранение password/session hashes, если собственная auth система будет выбрана;
+- MFA policy, reset/invitation flows, audit и rate limits;
+- никаких client-supplied `user_id`, `organization_id`, `role` как полномочий.
+
+Варианты provider (пока не сравнивались по цене/совместимости): существующий корпоративный identity provider; managed identity service; собственная auth implementation. Выбор откладывается до выяснения имеющихся аккаунтов, инфраструктуры и требований к MFA.
+
+**Решение:** OPEN.  
+**Запрет:** не включать draft auth_sessions migration в production и не строить самодельную авторизацию на основе localStorage.
+
+## 4. Role and visibility policy
+
+Уже зафиксированное проектное правило:
+- agent видит только назначенные ему обращения;
+- manager видит все обращения активной организации.
+
+Открытые вопросы:
+- может ли manager переназначать любые лиды или только в рамках команды;
+- кто видит unassigned leads и кто обязан их разбирать;
+- какие операции доступны operations;
+- кто управляет пользователями, memberships и настройками;
+- нужен ли read-only viewer;
+- кто читает audit log и кто может экспортировать данные.
+
+**Рекомендация:** проектировать permission matrix по действиям и resource scope, а не полагаться на названия ролей. Все неописанные действия — deny by default.
+
+**Решение:** частично задано; оставшиеся права OPEN.
+
+## 5. Canonical CRM lifecycle
+
+### Contact
+Рекомендуется отдельная сущность contact и несколько leads/покупательских сценариев на одного contact. Телефон/email — признаки сопоставления, но не абсолютное доказательство личности. Конфликтные совпадения направлять на ручное review.
+
+OPEN:
+- нормализация российского телефона;
+- политика совпадения по email/телефону;
+- правила merge/unmerge;
+- хранение нескольких телефонов/email;
+- retention/deletion и legal basis.
+
+### Lead
+Рекомендуется разделять lead (обращение/сценарий покупки) и contact (человек). Смена интереса/новый ЖК/новый период покупки может потребовать нового lead, а не перезаписи истории контакта.
+
+OPEN:
+- канонические статусы и допустимые переходы;
+- критерии квалификации/дисквалификации;
+- повторные обращения и связь между leads;
+- обязательные поля при закрытии.
+
+### Assignment
+Рекомендуется хранить assignment history: кто, кому, когда, почему назначил/снял/переназначил; current assignee может быть проекцией.
+
+OPEN:
+- unassigned triage owner;
+- SLA и эскалации;
+- reassignment permissions;
+- поведение при деактивации сотрудника.
+
+### Activities, tasks, audit, external events
+Не объединять в одну таблицу:
+- activity — взаимодействие с клиентом;
+- task — следующее действие;
+- audit — кто и что изменил в системе;
+- external event — входящая доставка/повтор/ошибка интеграции.
+
+OPEN:
+- обязательные activity types/outcomes;
+- task status lifecycle and reminders;
+- audit retention/read access/immutable DB role;
+- external event retry, dead-letter and replay policy.
+
+## 6. Canonical data ownership rules
+
+До появления migration runbook предлагаются следующие инварианты:
+1. У каждой бизнес-сущности ровно один writable owner.
+2. UI не пишет напрямую в localStorage/JSON как источник истины после подключения backend.
+3. Контакт и lead имеют разные IDs и жизненные циклы.
+4. Assignment history, activity, task, external delivery и audit — разные записи с разной семантикой.
+5. Все tenant-owned queries получают scope из trusted server principal.
+6. Все критические мутации выполняются транзакционно с actor, request ID и optimistic concurrency там, где пользователь может редактировать одну запись параллельно.
+7. Миграция не auto-merges неоднозначные contacts/users и не преобразует legacy text assignee в UUID без однозначного сопоставления.
+8. Схема и приложение fail closed: неизвестная роль, membership, resource scope или permission не получает доступ.
+
+## 7. Что можно делать автономно без бизнес-решения
+
+- укреплять воспроизводимость CI (lockfiles, exact runtime/action/container pins);
+- дополнять synthetic cross-tenant tests на draft schemas;
+- создавать migration mapping fixtures и reconciliation reports;
+- тестировать rollback, repeat-run, backup/restore harness на disposable DB;
+- проводить static security review без изменения production поведения;
+- формировать API contract draft и error semantics.
+
+## 8. Что нельзя решать за владельца
+
+- юридическую/коммерческую модель tenant/workspace;
+- выбор identity provider и MFA;
+- финальные роли и права, кроме уже заданного agent/manager scope;
+- сроки хранения/удаления PII;
+- согласия/правовые основания обработки;
+- правила распределения необработанных лидов и SLA;
+- production deployment, real client data migration, external exposure.
+
+**Статус документа остаётся PROPOSAL / NOT APPROVED.**
