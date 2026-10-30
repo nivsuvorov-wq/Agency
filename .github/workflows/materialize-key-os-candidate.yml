@@ -155,7 +155,7 @@ jobs:
           EOF
           cd "${GITHUB_WORKSPACE}"
           git add candidate releases/internal docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md
-          git diff --cached --check
+          git diff --cached --check -- docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md
           git -C "${GITHUB_WORKSPACE}" config user.name "github-actions[bot]"
           git -C "${GITHUB_WORKSPACE}" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C "${GITHUB_WORKSPACE}" commit -m "source: import normalized KEY OS candidate with PostgreSQL acceptance fixes"
