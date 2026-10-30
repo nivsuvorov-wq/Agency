@@ -41,6 +41,7 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           test -f "releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256"
           (cd "$CANDIDATE_ROOT" && sha256sum --check "$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256")
+          test "$(wc -l < releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256)" -eq 3
           test -f "$CANDIDATE_ROOT/apps/event-core/build/build.py"
           test -f "$CANDIDATE_ROOT/apps/event-core/package-lock.json"
           test -f "$CANDIDATE_ROOT/apps/event-core/server/package-lock.json"
@@ -88,7 +89,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install pinned PostgreSQL client dependency
+      - name: Install exact locked Local Admin dependencies
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run fail-closed PostgreSQL 16 acceptance
@@ -124,7 +125,7 @@ jobs:
           done
           docker logs keyos-eventcore-postgres
           exit 1
-      - name: Install pinned PostgreSQL client dependency
+      - name: Install exact locked Event Core server dependencies
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run guarded PostgreSQL 16 acceptance
