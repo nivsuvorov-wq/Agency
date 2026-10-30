@@ -51,7 +51,7 @@ jobs:
           for (const [file, section, name, version] of pins) {
             const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
             pkg[section][name] = version;
-            fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\\n');
+            fs.writeFileSync(file, JSON.stringify(pkg, null, 2) + '\n');
           }
           NODE
           grep -q '"typescript": "5.6.3"' apps/event-core/package.json
