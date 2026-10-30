@@ -35,3 +35,18 @@ diff --git a/apps/event-core/server/tests/postgres-acceptance.mjs b/apps/event-c
 +    [leadId, contactId, actorId, actorId]
    );
    const interaction = await client.query(
+diff --git a/apps/event-core/server/tests/postgres-acceptance.mjs b/apps/event-core/server/tests/postgres-acceptance.mjs
+--- a/apps/event-core/server/tests/postgres-acceptance.mjs
++++ b/apps/event-core/server/tests/postgres-acceptance.mjs
+@@ -46,6 +46,11 @@
+         connection.release();
+         throw error;
+       }
++    },
++    async query(text, values) {
++      const connection = await this.connect();
++      try { return await connection.query(text, values); }
++      finally { connection.release(); }
+     }
+   };
+ }
