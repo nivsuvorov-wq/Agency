@@ -1,0 +1,1000 @@
+{
+  "release": "45.7",
+  "scope": "Static dead-code audit and cleanup of the KEY OS Event Core V45.6 monolithic JSX bundle, followed by runtime smoke tests with mocked React/lucide modules.",
+  "source": {
+    "file": "KEY_OS_Event_Core_v45_6.jsx",
+    "bytes": 573623,
+    "sha256": "03b6fd8af08a30e769999b297661374c49c576ac66685f271e6f54834bcd9dab"
+  },
+  "result": {
+    "file": "KEY_OS_Event_Core_v45_7.jsx",
+    "bytes": 504099,
+    "sha256": "94df3171e32ab815f8f9eda9c509a6fb608f33e63013e937dd7aa6959775e499",
+    "bytes_removed_net": 69524,
+    "reduction_percent": 12.12
+  },
+  "changes": {
+    "unused_import_specifiers_removed": 23,
+    "unreferenced_function_declarations_removed": 50,
+    "overwritten_duplicate_function_implementation_removed": 1,
+    "unused_variable_declarations_removed": 38,
+    "unused_destructured_bindings_removed": 37,
+    "duplicate_global_registration_removed": 1,
+    "active_console_assert_calls_replaced_with_throwing_assertions": 15,
+    "stale_post_sale_contract_expectations_fixed": 2,
+    "test_runner_changed_to_inspect_test_return_values": true,
+    "intentionally_unused_positional_parameters_renamed_with_underscore": 2
+  },
+  "removed_symbols": {
+    "functions": [
+      "KEYAIHint",
+      "KEYCandidateUXAuditScreen",
+      "KEYInterviewIntelligenceScreen",
+      "KPILegendRow",
+      "LeadQualifyOutcomeSheet",
+      "ShiftTaskSheet",
+      "SummaryChip",
+      "actionForTask",
+      "buildAIClientContext",
+      "buildAIContactContext",
+      "buildAIPropertyContext",
+      "createNextAction",
+      "currentGreeting",
+      "daysBetween",
+      "getAgentAction",
+      "getAgentFocus",
+      "goProfile",
+      "hexToRgb",
+      "keyAIAdversarialContractTests",
+      "keyAIAgentDecision",
+      "keyAIRequest",
+      "keyAIRequirementDelta",
+      "keyAIStressScenarioTests",
+      "keyAuditDirectStageMutations",
+      "keyAuditEventCoreIntegration",
+      "keyAuditQualificationComponent",
+      "keyCanCreateContinuityEvent",
+      "keyCanonicalTransactionEvent",
+      "keyCommitKEYEvent",
+      "keyCommitShowingResult",
+      "keyEventCoreContractTests",
+      "keyEventTypeForSource",
+      "keyFormatRUB",
+      "keyIsTerminalStage",
+      "keyLifecycleStage",
+      "keyLifecycleState",
+      "keyMergeShowingLearning",
+      "keyNextStage",
+      "keyObjectChangeDecision",
+      "keyQualificationCommit",
+      "keyWorkflowEventFromAction",
+      "keyWorkflowMigrationInventory",
+      "keyWorkflowStep",
+      "lerpColor",
+      "nextActionByStage",
+      "pct",
+      "qualifyLead",
+      "shiftTask",
+      "stageId",
+      "stageLabel",
+      "startAgentFocus"
+    ],
+    "variables": [
+      "AGENT_ACTION_LABELS",
+      "AI_PRIORITIES",
+      "FUNNEL_CONVERSIONS",
+      "FUNNEL_STAGES_DATA",
+      "KEY_AGENT_COMMAND_MARKERS",
+      "KEY_AI_ACTIONS",
+      "KEY_AI_AGENT_PRIORITIES",
+      "KEY_AI_VERSION",
+      "KEY_CANDIDATE_UX_AUDIT",
+      "KEY_DERIVED_METRICS",
+      "KEY_EVENT_RULES",
+      "KEY_INTERVIEW_INTELLIGENCE",
+      "KEY_MINIMUM_INPUT",
+      "KEY_PRIMARY_NAV",
+      "KEY_TRANSACTION_OWNERS",
+      "KEY_WORKFLOW",
+      "KEY_WORKFLOW_BY_INDEX",
+      "QUALITY_ITEMS",
+      "STAGE_NEXT_ACTION_TEXT",
+      "STAGE_REASONS",
+      "STATUS_COLOR",
+      "STATUS_LABEL",
+      "TEMPERATURE",
+      "agendaEnd",
+      "agendaStart",
+      "agentFocusTask",
+      "agentPendingTasks",
+      "client",
+      "coll",
+      "demoTomorrow",
+      "hasRemainingWork",
+      "keyQualityGateOpen,setKeyQualityGateOpen",
+      "newState",
+      "normalizedClients",
+      "normalizedExtraction",
+      "setShiftSheet",
+      "st",
+      "timeSlots"
+    ],
+    "destructured_bindings": [
+      "activeClientsCount",
+      "bookingStageCount",
+      "callsCount",
+      "client",
+      "clients",
+      "events",
+      "latestCall",
+      "marketingSpend",
+      "missedCount",
+      "newLeadCount",
+      "onAI",
+      "onAdvance",
+      "onJumpBooking",
+      "onJumpCalls",
+      "onJumpMissed",
+      "onJumpToday",
+      "onManagement",
+      "onMessage",
+      "onOnboarding",
+      "onOpenNewLeads",
+      "onPlans",
+      "onProfile",
+      "onQualityGate",
+      "onSearch",
+      "onService",
+      "onToast",
+      "setDeals",
+      "setPotential",
+      "setProperties",
+      "setWorkMode",
+      "shiftSheet",
+      "source",
+      "taskConflicts",
+      "tasks",
+      "workMode"
+    ],
+    "imports": [
+      "Award",
+      "BarChart3",
+      "BookOpen",
+      "BriefcaseBusiness",
+      "Building2",
+      "CheckCircle2",
+      "Eye",
+      "EyeOff",
+      "FileCheck2",
+      "GraduationCap",
+      "KeyRound",
+      "Lock",
+      "LogOut",
+      "Pause",
+      "Pin",
+      "Play",
+      "RotateCcw",
+      "Send",
+      "ShieldAlert",
+      "ShieldCheck",
+      "TrendingUp",
+      "Trophy",
+      "Video"
+    ]
+  },
+  "architectural_integrity": {
+    "transition_and_projection_functions_byte_identical": [
+      "processKEYEvent",
+      "processKEYLeadEvent",
+      "processKEYQualificationEvent",
+      "processKEYSelectionEvent",
+      "processKEYShowingEvent",
+      "processKEYTransactionEvent",
+      "keyContinuityPolicy",
+      "keyApplyEventToClient",
+      "keyApplyInteractionResult",
+      "keyCanonicalEventType",
+      "keyMergeClientNeeds"
+    ],
+    "processKEYPostSaleEvent_body_unchanged_unused_client_binding_removed": true,
+    "agent_command_window_apis_preserved": true,
+    "semantic_layer_apis_v45_1_to_v45_6_preserved": true,
+    "export_default_preserved": true,
+    "named_exports_preserved": [
+      "MarketingEconomics",
+      "emitMarketingEconomicsEvent",
+      "CEOBusinessView"
+    ],
+    "stage_state_nextAction_transition_logic_rewritten": false,
+    "browser_visual_ui_tested": false
+  },
+  "verification": {
+    "typescript_jsx_transpile_diagnostics": 0,
+    "unused_diagnostics_with_noUnusedLocals_and_noUnusedParameters": 0,
+    "workflow_self_test": {
+      "ok": true,
+      "scenarios": [
+        "lifecycle",
+        "selection_showing",
+        "transactions"
+      ]
+    },
+    "full_lifecycle_contract_checks": {
+      "total": 27,
+      "passed": 27,
+      "failed": 0
+    },
+    "v45_6_decision_api_tests": {
+      "passed": 12,
+      "failed": 0
+    },
+    "mocked_runtime_smoke_test": true,
+    "release_gate": {
+      "status": "INTERNAL_ONLY",
+      "score": 58,
+      "critical_failed": 5,
+      "failed_checks": [
+        "object-lifecycle",
+        "persistence",
+        "auth",
+        "ai",
+        "qa"
+      ]
+    },
+    "reproducible_runtime_smoke_test": "tests/test_runtime_smoke.cjs",
+    "build_integrity_test": "tests/test_cleanup_integrity.py"
+  },
+  "limitations": [
+    "React rendered interactions were not tested in a browser; runtime smoke uses mocked React and icon modules.",
+    "Static dead-code detection cannot prove absence of undocumented external consumers that reach into non-exported lexical bindings by unsupported means.",
+    "The pre-existing application release gate remains INTERNAL_ONLY for object lifecycle, persistence, auth/RBAC, production AI and production QA."
+  ],
+  "removed_items_detail": [
+    {
+      "kind": "overwritten_duplicate_function",
+      "name": "keyAIAgentDecision",
+      "count": 1,
+      "line": 1523
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "normalizedExtraction",
+      "line": 10733
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "source",
+      "line": 9298
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "KEY_AGENT_COMMAND_MARKERS",
+      "line": 8834
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "client",
+      "line": 8774
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyAuditQualificationComponent",
+      "line": 8383
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyWorkflowMigrationInventory",
+      "line": 8364
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyAuditDirectStageMutations",
+      "line": 8351
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyEventCoreContractTests",
+      "line": 8316
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "newState",
+      "line": 7675
+    },
+    {
+      "kind": "unused_function",
+      "name": "goProfile",
+      "line": 7247
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "demoTomorrow",
+      "line": 7185
+    },
+    {
+      "kind": "unused_function",
+      "name": "qualifyLead",
+      "line": 6922
+    },
+    {
+      "kind": "unused_function",
+      "name": "shiftTask",
+      "line": 6696
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "hasRemainingWork",
+      "line": 6680
+    },
+    {
+      "kind": "unused_function",
+      "name": "startAgentFocus",
+      "line": 6264
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "shiftSheet",
+      "line": 6255
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "taskConflicts",
+      "line": 6012
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "keyQualityGateOpen,setKeyQualityGateOpen",
+      "line": 5984
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "setDeals",
+      "line": 5981
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "setProperties",
+      "line": 5979
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onToast",
+      "line": 5975
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onQualityGate",
+      "line": 5886
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onAI",
+      "line": 5886
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onService",
+      "line": 5886
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onOnboarding",
+      "line": 5886
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onManagement",
+      "line": 5886
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onPlans",
+      "line": 5886
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onProfile",
+      "line": 5886
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "marketingSpend",
+      "line": 5773
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "tasks",
+      "line": 5500
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "clients",
+      "line": 5500
+    },
+    {
+      "kind": "unused_function",
+      "name": "LeadQualifyOutcomeSheet",
+      "line": 5365
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "setPotential",
+      "line": 5090
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "latestCall",
+      "line": 4963
+    },
+    {
+      "kind": "unused_function",
+      "name": "SummaryChip",
+      "line": 4693
+    },
+    {
+      "kind": "unused_function",
+      "name": "ShiftTaskSheet",
+      "line": 4630
+    },
+    {
+      "kind": "unused_function",
+      "name": "KPILegendRow",
+      "line": 4491
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "tasks",
+      "line": 4408
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "clients",
+      "line": 4408
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "workMode",
+      "line": 4408
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onMessage",
+      "line": 4408
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onOpenNewLeads",
+      "line": 4408
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onJumpBooking",
+      "line": 4408
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onJumpCalls",
+      "line": 4408
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onJumpToday",
+      "line": 4408
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onJumpMissed",
+      "line": 4408
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "newLeadCount",
+      "line": 4408
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "bookingStageCount",
+      "line": 4408
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "activeClientsCount",
+      "line": 4408
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "callsCount",
+      "line": 4408
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "missedCount",
+      "line": 4408
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onAdvance",
+      "line": 4242
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "coll",
+      "line": 4156
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "timeSlots",
+      "line": 4104
+    },
+    {
+      "kind": "unused_function",
+      "name": "pct",
+      "line": 3851
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "AI_PRIORITIES",
+      "line": 3830
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "QUALITY_ITEMS",
+      "line": 3824
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "STAGE_REASONS",
+      "line": 3723
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "STAGE_NEXT_ACTION_TEXT",
+      "line": 3711
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "TEMPERATURE",
+      "line": 3705
+    },
+    {
+      "kind": "unused_function",
+      "name": "getAgentAction",
+      "line": 3676
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "AGENT_ACTION_LABELS",
+      "line": 3667
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyIsTerminalStage",
+      "line": 3637
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "STATUS_COLOR",
+      "line": 3598
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "STATUS_LABEL",
+      "line": 3597
+    },
+    {
+      "kind": "unused_function",
+      "name": "lerpColor",
+      "line": 3590
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "FUNNEL_CONVERSIONS",
+      "line": 3579
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "FUNNEL_STAGES_DATA",
+      "line": 3570
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "KEY_PRIMARY_NAV",
+      "line": 3463
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyAIStressScenarioTests",
+      "line": 3322
+    },
+    {
+      "kind": "unused_function",
+      "name": "currentGreeting",
+      "line": 3282
+    },
+    {
+      "kind": "unused_function",
+      "name": "KEYAIHint",
+      "line": 3247
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "KEY_AI_ACTIONS",
+      "line": 3214
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyAIRequest",
+      "line": 3203
+    },
+    {
+      "kind": "unused_function",
+      "name": "buildAIContactContext",
+      "line": 3182
+    },
+    {
+      "kind": "unused_function",
+      "name": "buildAIPropertyContext",
+      "line": 3155
+    },
+    {
+      "kind": "unused_function",
+      "name": "buildAIClientContext",
+      "line": 3117
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "KEY_DERIVED_METRICS",
+      "line": 3079
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "KEY_MINIMUM_INPUT",
+      "line": 3071
+    },
+    {
+      "kind": "unused_function",
+      "name": "createNextAction",
+      "line": 3046
+    },
+    {
+      "kind": "unused_function",
+      "name": "getAgentFocus",
+      "line": 3025
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "events",
+      "line": 3001
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "normalizedClients",
+      "line": 2742
+    },
+    {
+      "kind": "unused_function",
+      "name": "stageId",
+      "line": 2257
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyFormatRUB",
+      "line": 2247
+    },
+    {
+      "kind": "unused_function",
+      "name": "daysBetween",
+      "line": 2224
+    },
+    {
+      "kind": "unused_function",
+      "name": "KEYCandidateUXAuditScreen",
+      "line": 2128
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyAuditEventCoreIntegration",
+      "line": 2013
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyCanCreateContinuityEvent",
+      "line": 2004
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyCommitKEYEvent",
+      "line": 1965
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyWorkflowEventFromAction",
+      "line": 1939
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyQualificationCommit",
+      "line": 1915
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "client",
+      "line": 1711
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyLifecycleState",
+      "line": 1639
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyLifecycleStage",
+      "line": 1634
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyAIAdversarialContractTests",
+      "line": 1524
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyAIRequirementDelta",
+      "line": 1518
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "KEY_AI_AGENT_PRIORITIES",
+      "line": 1516
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyCanonicalTransactionEvent",
+      "line": 1409
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "KEY_TRANSACTION_OWNERS",
+      "line": 1102
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyCommitShowingResult",
+      "line": 1069
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyEventTypeForSource",
+      "line": 483
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "KEY_EVENT_RULES",
+      "line": 456
+    },
+    {
+      "kind": "unused_function",
+      "name": "KEYInterviewIntelligenceScreen",
+      "line": 125
+    },
+    {
+      "kind": "unused_import",
+      "name": "TrendingUp",
+      "line": 49
+    },
+    {
+      "kind": "unused_import",
+      "name": "ShieldAlert",
+      "line": 48
+    },
+    {
+      "kind": "unused_import",
+      "name": "BriefcaseBusiness",
+      "line": 47
+    },
+    {
+      "kind": "unused_import",
+      "name": "Building2",
+      "line": 46
+    },
+    {
+      "kind": "unused_import",
+      "name": "Lock",
+      "line": 45
+    },
+    {
+      "kind": "unused_import",
+      "name": "BookOpen",
+      "line": 44
+    },
+    {
+      "kind": "unused_import",
+      "name": "BarChart3",
+      "line": 43
+    },
+    {
+      "kind": "unused_import",
+      "name": "ShieldCheck",
+      "line": 42
+    },
+    {
+      "kind": "unused_import",
+      "name": "Video",
+      "line": 40
+    },
+    {
+      "kind": "unused_import",
+      "name": "RotateCcw",
+      "line": 39
+    },
+    {
+      "kind": "unused_import",
+      "name": "Award",
+      "line": 38
+    },
+    {
+      "kind": "unused_import",
+      "name": "Pause",
+      "line": 37
+    },
+    {
+      "kind": "unused_import",
+      "name": "Play",
+      "line": 36
+    },
+    {
+      "kind": "unused_import",
+      "name": "GraduationCap",
+      "line": 35
+    },
+    {
+      "kind": "unused_import",
+      "name": "LogOut",
+      "line": 34
+    },
+    {
+      "kind": "unused_import",
+      "name": "EyeOff",
+      "line": 33
+    },
+    {
+      "kind": "unused_import",
+      "name": "KeyRound",
+      "line": 31
+    },
+    {
+      "kind": "unused_import",
+      "name": "Trophy",
+      "line": 27
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "agentFocusTask",
+      "line": 5318
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "setWorkMode",
+      "line": 5312
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "setShiftSheet",
+      "line": 5310
+    },
+    {
+      "kind": "unused_binding_element",
+      "name": "onSearch",
+      "line": 4941
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "st",
+      "line": 3294
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "agendaEnd",
+      "line": 3243
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "agendaStart",
+      "line": 3242
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyNextStage",
+      "line": 2832
+    },
+    {
+      "kind": "unused_function",
+      "name": "hexToRgb",
+      "line": 2792
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "KEY_AI_VERSION",
+      "line": 2506
+    },
+    {
+      "kind": "unused_function",
+      "name": "nextActionByStage",
+      "line": 2476
+    },
+    {
+      "kind": "unused_function",
+      "name": "actionForTask",
+      "line": 2468
+    },
+    {
+      "kind": "unused_function",
+      "name": "stageLabel",
+      "line": 1705
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyObjectChangeDecision",
+      "line": 1617
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyMergeShowingLearning",
+      "line": 834
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "KEY_CANDIDATE_UX_AUDIT",
+      "line": 107
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "KEY_INTERVIEW_INTELLIGENCE",
+      "line": 44
+    },
+    {
+      "kind": "unused_import",
+      "name": "Eye",
+      "line": 30
+    },
+    {
+      "kind": "unused_import",
+      "name": "Pin",
+      "line": 29
+    },
+    {
+      "kind": "unused_import",
+      "name": "FileCheck2",
+      "line": 28
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "agentPendingTasks",
+      "line": 5115
+    },
+    {
+      "kind": "unused_function",
+      "name": "keyWorkflowStep",
+      "line": 2634
+    },
+    {
+      "kind": "unused_import",
+      "name": "Send",
+      "line": 38
+    },
+    {
+      "kind": "unused_import",
+      "name": "CheckCircle2",
+      "line": 37
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "KEY_WORKFLOW_BY_INDEX",
+      "line": 2629
+    },
+    {
+      "kind": "unused_variable_declaration",
+      "name": "KEY_WORKFLOW",
+      "line": 2617
+    }
+  ]
+}

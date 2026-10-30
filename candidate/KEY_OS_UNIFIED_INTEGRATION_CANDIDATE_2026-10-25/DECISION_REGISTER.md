@@ -1,0 +1,19 @@
+# KEY OS Integration Decision Register
+
+Status labels: `OPEN` = requires owner decision; `PROPOSED` = safe draft, not approved; `BLOCKED` = implementation must not proceed until resolved.
+
+| ID | Decision | Status | Proposed default | Why it matters |
+|---|---|---|---|---|
+| D-INT-01 | Canonical lead/contact/task/audit entities | BLOCKED | One canonical entity/table per concept; migrate rather than duplicate | Prevent split-brain records and divergent histories |
+| D-INT-02 | Session/authentication owner | BLOCKED | Trusted host session resolver + authoritative user lookup | No CRM routes without trustworthy principal |
+| D-INT-03 | Manager visibility | APPROVED (2026-10-25) | All leads within the manager's active organization; never across organizations | Explicit owner decision: company-wide visibility is required; tenant isolation remains mandatory |
+| D-INT-04 | Agent visibility | PROPOSED | Assigned leads and explicitly related entities only | Reduce cross-agent PII exposure |
+| D-INT-05 | Assignment | OPEN | Active agent membership in same organization; authorized supervisor only | Prevent assignment to arbitrary/inactive user IDs |
+| D-INT-06 | Lead status vocabulary/transitions | OPEN | Explicit state machine; no silent mapping | Admin and CRM currently diverge |
+| D-INT-07 | Contact dedupe/conflicts | PROPOSED | Org-scoped matching; do not overwrite conflicting populated values without review | Preserve trusted client data |
+| D-INT-08 | Interaction + task + audit atomicity | PROPOSED | One transaction when created as one workflow | Avoid incomplete history / lost next step |
+| D-INT-09 | Audit readers and fields | OPEN | Append-only; minimal necessary metadata; separate permissions | Audit is sensitive data too |
+| D-INT-10 | Data retention/export/deletion | BLOCKED | No production PII until policy approved | Legal/privacy/operational risk |
+| D-INT-11 | Voice processing consent and provider | BLOCKED for real data | Explicit consent; secrets server-side; separate browser/device gate | Audio/transcripts can contain sensitive PII |
+
+No row is considered approved without explicit owner confirmation.

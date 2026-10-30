@@ -1,0 +1,111 @@
+/**
+ * Fail-closed authentication/authorization primitives for KEY OS.
+ *
+ * This module deliberately does not parse browser identity headers or cookies itself.
+ * The host application must inject a trusted server-side session resolver and an
+ * authoritative user lookup. No CRM HTTP route is wired to these primitives yet.
+ */
+
+const KNOWN_ROLES = new Set(['agent', 'manager', 'admin', 'operations']);
+
+const denied = (code = 'unauthorized') => {
+  const error = new Error(code);
+  error.code = code;
+  error.status = code === 'forbidden' ? 403 : 401;
+  return error;
+};
+
+function validUserId(value) {
+  return typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+/**
+ * Resolves a trusted host session to an active KEY OS user.
+ * resolveSession must validate the session cryptographically/server-side and return
+ * { userId, sessionIdHash }; loadUser must query the authoritative user store.
+ * Raw cookies, tokens and session IDs are never copied into the principal.
+ */
+export function createPrincipalResolver({ resolveSession, loadUser }) {
+  if (typeof resolveSession !== 'function' || typeof loadUser !== 'function') {
+    throw new TypeError('trusted_session_resolver_and_user_lookup_required');
+  }
+
+  return async function resolvePrincipal(request) {
+    try {
+      const session = await resolveSession(request);
+      if (!session || !validUserId(session.userId) ||
+          typeof session.sessionIdHash !== 'string' ||
+          !/^[a-f0-9]{32,128}$/i.test(session.sessionIdHash)) {
+        throw denied();
+      }
+
+      const user = await loadUser(session.userId);
+      if (!user || user.id !== session.userId || user.active !== true ||
+          !KNOWN_ROLES.has(user.role)) {
+        throw denied();
+      }
+
+      return Object.freeze({
+        userId: user.id,
+        role: user.role,
+        active: true,
+        authMethod: 'host-session',
+        sessionIdHash: session.sessionIdHash.toLowerCase()
+      });
+    } catch {
+      // Fail closed for invalid/revoked sessions, disabled users, and auth-store outages.
+      throw denied();
+    }
+  };
+}
+
+/** Permission policy is injected by the application owner; absent policy denies all. */
+export function hasPermission(principal, permission, permissionPolicy = Object.freeze({})) {
+  if (!principal || principal.active !== true || !KNOWN_ROLES.has(principal.role) ||
+      typeof permission !== 'string' || !permission.trim()) return false;
+  const allowedRoles = permissionPolicy?.[permission];
+  return Array.isArray(allowedRoles) && allowedRoles.includes(principal.role);
+}
+
+export function requirePermission(principal, permission, permissionPolicy = Object.freeze({})) {
+  if (!hasPermission(principal, permission, permissionPolicy)) throw denied('forbidden');
+  return principal;
+}
+
+export function getTrustedActorId(principal) {
+  if (!principal || principal.active !== true || !validUserId(principal.userId) ||
+      !KNOWN_ROLES.has(principal.role)) throw denied();
+  return principal.userId;
+}
+
+export const KEY_OS_ROLES = Object.freeze([...KNOWN_ROLES]);
+
+/**
+ * Enforces object-level authorization through an application-owned access checker.
+ * The checker must evaluate the requested resource in the database (not trust client
+ * supplied owner/team fields). Missing, malformed, or failing checkers deny access.
+ */
+export async function requireResourceAccess(principal, { resourceType, resourceId, action }, accessChecker) {
+  if (!principal || principal.active !== true || !validUserId(principal.userId) ||
+      !KNOWN_ROLES.has(principal.role)) throw denied();
+  if (typeof resourceType !== 'string' || !resourceType.trim() ||
+      typeof resourceId !== 'string' || !resourceId.trim() ||
+      typeof action !== 'string' || !action.trim() || typeof accessChecker !== 'function') {
+    throw denied('forbidden');
+  }
+  let allowed = false;
+  try {
+    allowed = await accessChecker(Object.freeze({
+      actorId: principal.userId,
+      role: principal.role,
+      resourceType: resourceType.trim(),
+      resourceId: resourceId.trim(),
+      action: action.trim()
+    }));
+  } catch {
+    throw denied('forbidden');
+  }
+  if (allowed !== true) throw denied('forbidden');
+  return principal;
+}

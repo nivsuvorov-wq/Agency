@@ -1,0 +1,1014 @@
+{
+  "candidate": "KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25",
+  "created_at": "2026-10-25",
+  "release_status": "INTERNAL_ONLY",
+  "purpose": "isolated integration workspace; not a unified runtime",
+  "source_archives": [
+    {
+      "path": "/mnt/data/KEY_OS_BACKEND_REFACTOR_2026-10-23.zip",
+      "sha256": "f3e56952deb156f6832b7e37f509ec593b7af82af00ff4102653d201719fd34a"
+    },
+    {
+      "path": "/mnt/data/KEY_OS_V46_8_AUDIT_FIX.zip",
+      "sha256": "e7931e77fd68a1fb93f673f8305835fbedf069bbbdba3f18dc5ccf279ab6f012"
+    }
+  ],
+  "verification": {
+    "local_admin_tests": {
+      "total": 60,
+      "passed": 58,
+      "failed": 0,
+      "skipped": 2,
+      "note": "PostgreSQL-dependent tests remain skipped; skipped tests are not acceptance passes."
+    },
+    "event_core_tests": {
+      "total": 69,
+      "passed": 69,
+      "failed": 0,
+      "skipped": 0,
+      "note": "Full Event Core npm test rerun after R-01 wiring and PostgreSQL acceptance runner safety tests."
+    },
+    "event_core_build": {
+      "status": "PASS",
+      "bytes": 524781,
+      "sha256": "fd7a6697be93565d1e57853b274ba38f6cb8a737e46a54fe1405f60fa31183e9"
+    },
+    "postgres_live_acceptance": "NOT RUN: no Docker/Podman/PostgreSQL binaries; pg dependency not installed in current environment",
+    "production_database_contacted": false,
+    "real_client_data_used": false,
+    "event_core_server_tests": {
+      "total": 69,
+      "passed": 69,
+      "failed": 0,
+      "skipped": 0,
+      "note": "Event Core server unit/contract tests including six PostgreSQL acceptance runner guard tests."
+    },
+    "postgres_runner_guard": {
+      "status": "PASS",
+      "guard_tests": 6,
+      "no_opt_in_refusal": "PASS",
+      "live_connection": false
+    }
+  },
+  "files": [
+    {
+      "path": "DECISION_REGISTER.md",
+      "bytes": 2145,
+      "sha256": "4822a40f64545e9127f7e4cc4070a8bde8272a1e7bbb1b8b3b61363b0a6f57e5"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2511,
+      "sha256": "17cea7a6d9ee0980dc8973149f3d4c0725e27301e7bdd4caf801d1809ab20c75"
+    },
+    {
+      "path": "apps/event-core/.github/workflows/key-os-candidate-ci.yml",
+      "bytes": 1822,
+      "sha256": "23c50f18022e965b7feedf5c5d1a1d2c294db26f85cb357e85fea3c77d838b63"
+    },
+    {
+      "path": "apps/event-core/AUDIT_APPEND_ONLY_HARDENING_REPORT.md",
+      "bytes": 2965,
+      "sha256": "9672aa4746be3d99e472bbecb854e82bc1461f78a0f10ee2618f52974f96d68e"
+    },
+    {
+      "path": "apps/event-core/AUDIT_FIX_REPORT_2026-10-23.md",
+      "bytes": 9820,
+      "sha256": "58efa93fba27a0280497a29b71d60915b1cfeb015d06a15b9e4d6780d353cf80"
+    },
+    {
+      "path": "apps/event-core/AUTHORIZATION_DECISION_REGISTER_V46_8.md",
+      "bytes": 7171,
+      "sha256": "054b0eb49e1f98cdbda7fa5bc6f959e61218bd6d9fb051d18db41904ad60b3e6"
+    },
+    {
+      "path": "apps/event-core/AUTHZ_OBJECT_SCOPE_HARDENING_REPORT.md",
+      "bytes": 3209,
+      "sha256": "3eb52ce08b4da21d97a3d31867826bc59a4494218d7bc682801dcdfb041f3125"
+    },
+    {
+      "path": "apps/event-core/AUTH_RBAC_CONTRACT_DRAFT.md",
+      "bytes": 6224,
+      "sha256": "3adbda9b032fe9559376450044abf70cdb30f3be4d66a03fc95b08d0299cb6de"
+    },
+    {
+      "path": "apps/event-core/CONTACT_SCOPE_IMPLEMENTATION_REPORT.md",
+      "bytes": 2583,
+      "sha256": "317fbb0ce581007e02fd252cadf5be5cc315fbc7213982eab9235236d439910c"
+    },
+    {
+      "path": "apps/event-core/CRM_HTTP_ROUTE_FACTORY_REPORT.md",
+      "bytes": 3565,
+      "sha256": "44e0ecb9677e0b3f989c94b86930003a1d3bbf012d0f5bacfba3b39bb35f7c46"
+    },
+    {
+      "path": "apps/event-core/CRM_RESOURCE_SCOPE_DESIGN_DRAFT.md",
+      "bytes": 4152,
+      "sha256": "66cc78cdb27a3e2985d9e77fc3b68d60355351a4534094795d1dc90075bb1cf2"
+    },
+    {
+      "path": "apps/event-core/CRM_RESOURCE_SCOPE_IMPLEMENTATION_REPORT.md",
+      "bytes": 2988,
+      "sha256": "47431ceb7fc8713709f7905f6c21de5f466f630690a71aa4c3b3ab2965a99456"
+    },
+    {
+      "path": "apps/event-core/CRM_RESOURCE_SCOPE_IMPLEMENTATION_STATUS.md",
+      "bytes": 3922,
+      "sha256": "e13dc891b56c16824c457b64b8c998b5ca63d8792324f2f546f270d645cdd42b"
+    },
+    {
+      "path": "apps/event-core/MARKETING_ANALYTICS_INTEGRATION_SPEC.md",
+      "bytes": 5151,
+      "sha256": "8782a1a1409eca24d88433c83c9e473a2281a7affbd18989516214cfa560eb8c"
+    },
+    {
+      "path": "apps/event-core/POSTGRES_ACCEPTANCE_NOT_RUN_2026-10-23.txt",
+      "bytes": 235,
+      "sha256": "3237d17d2d725b13299ed749b093b96095e983dd6fbb9269f51bad263f77feff"
+    },
+    {
+      "path": "apps/event-core/README.md",
+      "bytes": 7727,
+      "sha256": "734684deffac75ee03c0b42bb1ed41fd35d15a579a0b5eec9ae56001bfb3f5dc"
+    },
+    {
+      "path": "apps/event-core/RELEASE_DECISION_AND_NEXT_GATE.md",
+      "bytes": 4491,
+      "sha256": "7084ed9a3e4d0f15fd83f5c43ea7f667d2be4b75c7768293765ced00e8d7f93a"
+    },
+    {
+      "path": "apps/event-core/SIMPLIFICATION_REPORT.md",
+      "bytes": 5796,
+      "sha256": "f7d4d91b8839f64c90a8b80daa43608f0482cf4cbe5c9e1e1df9cd62deea040c"
+    },
+    {
+      "path": "apps/event-core/TASK_RESOURCE_SCOPE_IMPLEMENTATION_REPORT.md",
+      "bytes": 3179,
+      "sha256": "aa4629cc875c466d18c9037a69a6db116e589e2a3856754e33b0487403d16579"
+    },
+    {
+      "path": "apps/event-core/TASK_SCOPE_ISOLATION_AND_TEST_STABILITY_REPORT.md",
+      "bytes": 2364,
+      "sha256": "fe6a35d912190692e13f25483daf60952cf296301b260e0553a4fbc4689dc4a2"
+    },
+    {
+      "path": "apps/event-core/TASK_STATUS_AUDIT_IMPLEMENTATION_REPORT.md",
+      "bytes": 3051,
+      "sha256": "f6b823c54c42c39194a34430e7ca3158a33ce1d014d611a4e79da076d19eb23f"
+    },
+    {
+      "path": "apps/event-core/TASK_VISIBILITY_POLICY_CANDIDATES_REPORT.md",
+      "bytes": 3388,
+      "sha256": "ed51d6ae9d5901fb3be464c913365a50c6616b4b2094e86e0e9eab51ba428128"
+    },
+    {
+      "path": "apps/event-core/TESTS_INDIVIDUAL_FINAL.txt",
+      "bytes": 15487,
+      "sha256": "de94c6f7eaa2f22809a626535f8fa01f884b84d0de033747c9b17f97a6a8a3c1"
+    },
+    {
+      "path": "apps/event-core/TEST_OUTPUT_ROOT_NPM_TEST_FINAL_2026-10-23.txt",
+      "bytes": 15112,
+      "sha256": "63660d9082722c8d8a27e1379b349b3c917b30c758cad803e0b46f179eb6aba8"
+    },
+    {
+      "path": "apps/event-core/TEST_OUTPUT_ROOT_NPM_TEST_TIMEOUT.txt",
+      "bytes": 14858,
+      "sha256": "afe5de71c3f181703cd36cebec52daa86ae40351f5c12d1c5ea6068c3ce9fab6"
+    },
+    {
+      "path": "apps/event-core/TEST_OUTPUT_ROOT_NPM_TEST_TIMEOUT_RETRY.txt",
+      "bytes": 14857,
+      "sha256": "866f415c8750d5a83a04c355e2ab75639d4d5ac51bda773fba11ef45582bdedb"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_Critical_Blockers_Audit_V45_8.json",
+      "bytes": 1381,
+      "sha256": "34fa630481e726b4151f0df11ac58b5fca2ee93ef881e2e35c76f58dd35e3d49"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_Critical_Blockers_Audit_V45_8.md",
+      "bytes": 6108,
+      "sha256": "eeec5f2425b893515dbb2a8b9a7fc7230204b4e4f3e592890ea5f7b21e4ade24"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_Dead_Code_Audit_V45_7.md",
+      "bytes": 5130,
+      "sha256": "41558ef403b6a44a13cf830c8988568c3de83f8c3f3491fd20c2c694fda89ab0"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_Event_Core_v45_7_Audit.json",
+      "bytes": 22170,
+      "sha256": "adbaba552ffeca78bca412f2dde3e5a13441994c36b2881a32ba4684b92f4eaf"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_Local_First_Audit_V45_9.json",
+      "bytes": 1225,
+      "sha256": "97bc0c05ff91e06170e31ac8f2a1a78f82ab9a1e03daa8bed0f0d790852d0992"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_Local_First_Audit_V45_9.md",
+      "bytes": 2595,
+      "sha256": "b513cd6a372750dbee419c7b28cb83b2b73fcb7a46f901bf69a400e3fab5626f"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_Structural_Refactor_Audit_V46_0.md",
+      "bytes": 7863,
+      "sha256": "52742b60405e08fd4f6818707a7906d0b511fa30e62cd9f79d2e3796ca59970f"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_V45_9_Agent_Command_Audit.md",
+      "bytes": 8763,
+      "sha256": "eb86ee52968ab6d21427b8190df2f3f5b98269880de886f4a2f8a5369b459fac"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_V45_9_Agent_Command_Fix_Report.md",
+      "bytes": 3771,
+      "sha256": "5e32fdc9d47deb38611a5047376d2ac0f3dcf402025a7cf4e1213b20c3534d4a"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_V46_1_Pure_Event_Decision_Refactor.md",
+      "bytes": 1516,
+      "sha256": "ecac475d69d3e8bb4481671aa5641e7f0c57669b347c1d2042788bbd8f676031"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_V46_2_Client_Filtering_Refactor.md",
+      "bytes": 1775,
+      "sha256": "147a8ea1cdbc56ae5a8604483cfcfddd90d62f7fab9fc4f6242c8e91ca058666"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_V46_3_Work_Queue_Refactor.md",
+      "bytes": 1508,
+      "sha256": "b1347cd2803de58d29b821a58785e9f3035a9a83dd5153e52f1a0af55bd50331"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_V46_4_Architecture_Inventory_and_Phone_Duplicate_Refactor.md",
+      "bytes": 4895,
+      "sha256": "c42855fbb31122d7c576ffb46229b31c99ae46baae6e57f484ca29d8215f24b8"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_V46_5_Lead_Assignment_Refactor.md",
+      "bytes": 2597,
+      "sha256": "2dff0eed6dad203f75aa826d0e1d7aa66ca9598fc3146628218427f8e03b695d"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_V46_6_Lead_First_Task_Projection.md",
+      "bytes": 2983,
+      "sha256": "fa77fb27a9b7aacd7dee192e420e706ce665b2dc42ab4af8ec9afd47c1a9bca7"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_V46_7_Voice_Integration_and_Intelligence.md",
+      "bytes": 2800,
+      "sha256": "f8885faa22f15215438a06440a84592a4f32ff5a95e99d972235eacb011f2d55"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_V46_8_Authz_CI_Hardening_Report.md",
+      "bytes": 2641,
+      "sha256": "765f611ce004d296686b04f78e2f0fd5fc2f2bf3931243ce93f8323a66cee0de"
+    },
+    {
+      "path": "apps/event-core/audit/KEY_OS_V46_8_Cloud_Voice_Integration.md",
+      "bytes": 1977,
+      "sha256": "0b6f1a70fab3ec88fcdc10a90d46df39baf93152ef6ada16e4649cd2f656da12"
+    },
+    {
+      "path": "apps/event-core/audit/reproduce_agent_command_redteam.cjs",
+      "bytes": 2171,
+      "sha256": "345220f27b2df06f783803366a8e5db6491517c9d8f047234c30104efbf2f4b8"
+    },
+    {
+      "path": "apps/event-core/build/build.py",
+      "bytes": 1245,
+      "sha256": "d768649ac9d2f501783526f900f29ef4abc7b01c3897017fd5eb20b0349660db"
+    },
+    {
+      "path": "apps/event-core/core/KEY_OS_Core_Base.jsx",
+      "bytes": 483807,
+      "sha256": "ed29a7b595e023d27aa23d3a7cf25199bfdf6c6e73d780315ba9d9615a5e5a69"
+    },
+    {
+      "path": "apps/event-core/deferred/01_object_link_v45_1.js",
+      "bytes": 2988,
+      "sha256": "5dc567f92559b7bc963409789818364ea07c8b5d96b55ccfebc623cecca662f1"
+    },
+    {
+      "path": "apps/event-core/deferred/02_objection_v45_2.js",
+      "bytes": 3917,
+      "sha256": "78489155ac4391ab351eb22a7a8211a8d1cd626ba9f02c79e358e322ea48b3e3"
+    },
+    {
+      "path": "apps/event-core/deferred/05_requirement_history_v45_5.js",
+      "bytes": 10763,
+      "sha256": "3185fe6b787441bca31195237399967c86edfcecf9ac92e9f5926f9bdffc8639"
+    },
+    {
+      "path": "apps/event-core/deferred/06_agent_requirement_decisions_v45_6.js",
+      "bytes": 5299,
+      "sha256": "0090563afd902a41d951f9ed452c0ecc6e61395abaf77d093337f47949f4d74e"
+    },
+    {
+      "path": "apps/event-core/deferred/KEY_OS_V44_Free_Form_Activity_Legacy.js",
+      "bytes": 4915,
+      "sha256": "7c48d1a40f6e7aab065234b0e875f1d9509eb09c0c1ff88367896f8633de8117"
+    },
+    {
+      "path": "apps/event-core/deferred/test_v45_6_legacy.js",
+      "bytes": 5150,
+      "sha256": "5e8fadab4c2853bc50f66f2bce19c5959c76ac65ef394f04c18327f1691062cb"
+    },
+    {
+      "path": "apps/event-core/manifest.json",
+      "bytes": 2994,
+      "sha256": "445b2df6cc0ede8e49aac28d3d41e372e25ef32b648234d71ccb71892ae3a08d"
+    },
+    {
+      "path": "apps/event-core/package.json",
+      "bytes": 820,
+      "sha256": "0e69c5998d100f4ed3b298478afaeeaf600039b5557195437298e2cfd5af9c4e"
+    },
+    {
+      "path": "apps/event-core/release/KEY_OS_Event_Core_v45_7.jsx",
+      "bytes": 504099,
+      "sha256": "94df3171e32ab815f8f9eda9c509a6fb608f33e63013e937dd7aa6959775e499"
+    },
+    {
+      "path": "apps/event-core/release/KEY_OS_Event_Core_v45_8.jsx",
+      "bytes": 516093,
+      "sha256": "c1390422e802cccf26b0047cecd372e568b3a345fb135b4ff832368414a9793e"
+    },
+    {
+      "path": "apps/event-core/release/KEY_OS_Event_Core_v45_9.jsx",
+      "bytes": 521683,
+      "sha256": "b05bc04732f3be9c9ab5e1ddaea7b18862ffe3571f48d34f537ea760d6f43d82"
+    },
+    {
+      "path": "apps/event-core/release/KEY_OS_Event_Core_v46_0_Minimal.jsx",
+      "bytes": 501930,
+      "sha256": "f65277245dd8ba8c06fd9a598aadb35678386594d6e8a9b614f9f57d12a64e91"
+    },
+    {
+      "path": "apps/event-core/release/KEY_OS_Event_Core_v46_7_Voice_Intelligence_Candidate.jsx",
+      "bytes": 512658,
+      "sha256": "f28aba266d369be3f16b4e698de8f851c7dd312b6085a498ed670f3a73b2707a"
+    },
+    {
+      "path": "apps/event-core/release/KEY_OS_Event_Core_v46_8_Cloud_Voice_Candidate.jsx",
+      "bytes": 524781,
+      "sha256": "fd7a6697be93565d1e57853b274ba38f6cb8a737e46a54fe1405f60fa31183e9"
+    },
+    {
+      "path": "apps/event-core/semantic/03_client_needs_v45_3.js",
+      "bytes": 8695,
+      "sha256": "cbf38e00c0bdb931c5f9eea456e99363a0aed0b8de61d95030a2b4fe0f51ff82"
+    },
+    {
+      "path": "apps/event-core/semantic/04_client_card_adapter_v45_4.js",
+      "bytes": 19687,
+      "sha256": "7bff44f5550946b56ff41ee3f3f8bc62c445b4ea0196a0df8089d07f82562a6c"
+    },
+    {
+      "path": "apps/event-core/semantic/05_voice_intelligence_v46_7.js",
+      "bytes": 6444,
+      "sha256": "938b6675df6f4001a8e53279e194faee5b16fc20ff7c99a7c8aaf6b8a29fb6cf"
+    },
+    {
+      "path": "apps/event-core/semantic/06_voice_cloud_client_v46_8.js",
+      "bytes": 6148,
+      "sha256": "5051207d78a4d87035ea44143cd8bec258491c252c582a5c2cabf61ce08bb527"
+    },
+    {
+      "path": "apps/event-core/server/.env.example",
+      "bytes": 870,
+      "sha256": "40f1088f417daa6804ddd602ca13263514614d55151d7b9306f2c1869decf488"
+    },
+    {
+      "path": "apps/event-core/server/ACCEPTANCE_TESTS.md",
+      "bytes": 3973,
+      "sha256": "66ebe95c2fe6dff868b191001a41345511e5abe183e5837c16e2b5e4b8950113"
+    },
+    {
+      "path": "apps/event-core/server/README.md",
+      "bytes": 13362,
+      "sha256": "acdabf507f781b1a2247e489f0ac4b55bb9f25dc087813a1e0120efa945df340"
+    },
+    {
+      "path": "apps/event-core/server/docker-compose.postgres-test.yml",
+      "bytes": 456,
+      "sha256": "42e091f409563a42eca42ef286e7867f926d912a145b2853d86a9110f535e9bf"
+    },
+    {
+      "path": "apps/event-core/server/package.json",
+      "bytes": 569,
+      "sha256": "6443a78ba5adb75401352d43ba32bc205a34b6924401b839e0347006e420f055"
+    },
+    {
+      "path": "apps/event-core/server/scripts/run-postgres16-acceptance.mjs",
+      "bytes": 3074,
+      "sha256": "01afef983eab2084ffd7c3dcdcfc4b835cf4b92654370ef5ec1acf018cf69cd4"
+    },
+    {
+      "path": "apps/event-core/server/sql/001_init.sql",
+      "bytes": 2714,
+      "sha256": "9d7695156fccd362d1b4ac02323194962bedd5a1a4e837bac58bc297e7006361"
+    },
+    {
+      "path": "apps/event-core/server/sql/002_phone_key_normalization.sql",
+      "bytes": 560,
+      "sha256": "3d7f6ededd30ed3a1e6b3dbae79ddee31e61bf4eb6c50a61fa0a53318817fae2"
+    },
+    {
+      "path": "apps/event-core/server/sql/003_crm_interactions_tasks.sql",
+      "bytes": 2541,
+      "sha256": "b8596d37d302c385e58ac5d1ac4ca7451612efeebeaabd3db696d0f4575434c9"
+    },
+    {
+      "path": "apps/event-core/server/sql/004_responsible_user_fk.sql",
+      "bytes": 1259,
+      "sha256": "2ac3a0b2af5d9622c377fa803753ae3fac9c94ce759ec52de61f3944a022cddf"
+    },
+    {
+      "path": "apps/event-core/server/sql/004_responsible_user_preflight.sql",
+      "bytes": 1983,
+      "sha256": "fcf4ac4407149253a4d4f6ebdf66950dee2950993eedb573a26bc6a0191cd5c1"
+    },
+    {
+      "path": "apps/event-core/server/sql/005_crm_audit_events.sql",
+      "bytes": 1180,
+      "sha256": "587b6718debb0c64af7f9142dfb4c2657e2933ccbc5f5aca5fc42c785cbab902"
+    },
+    {
+      "path": "apps/event-core/server/sql/006_audit_append_only.sql",
+      "bytes": 1299,
+      "sha256": "b688b8fe582a567131c9d2b1c884f9dd4fcf76376d529ba759804719522c43fd"
+    },
+    {
+      "path": "apps/event-core/server/sql/007_phone_key_ru_normalization.sql",
+      "bytes": 923,
+      "sha256": "fd8b6dd972d778aa50ee19aa8e1905e7832b1f76dd89c4d5c64bec98d1824681"
+    },
+    {
+      "path": "apps/event-core/server/sql/007_phone_key_ru_normalization_preflight.sql",
+      "bytes": 996,
+      "sha256": "78b28d315dc7fc1eb6c2a4196ca91d41830696569adc3fa871cd1dbd87bf8397"
+    },
+    {
+      "path": "apps/event-core/server/sql/008_scope_list_order_indexes.sql",
+      "bytes": 444,
+      "sha256": "a6e980b566dce62581207fc650bf5608ccf8198f88c1fc6fc3545289ff7a5360"
+    },
+    {
+      "path": "apps/event-core/server/src/adapter.mjs",
+      "bytes": 4958,
+      "sha256": "caa448895c73c8b55f24ff50a3f12e04fb3a96208a6cf08da366d741ab791e49"
+    },
+    {
+      "path": "apps/event-core/server/src/authz.mjs",
+      "bytes": 4261,
+      "sha256": "f0c8e185606f927fe71191480741fbb44735a6ef31b2b74a6004496597111a6f"
+    },
+    {
+      "path": "apps/event-core/server/src/contact-scope-repository.mjs",
+      "bytes": 1496,
+      "sha256": "a3b6ddffea3262e672dd6197b727dc018a2170603436dfc1bb8a40caccb7f9bc"
+    },
+    {
+      "path": "apps/event-core/server/src/crm-http.mjs",
+      "bytes": 6537,
+      "sha256": "be0d107f619f4aa2fa428097b0217ecc614e2e58aace09e2ed56060fade9b87d"
+    },
+    {
+      "path": "apps/event-core/server/src/crm-repository.mjs",
+      "bytes": 6045,
+      "sha256": "16a791935cfbaae55d040af6e8dd117a77ed9db778b4f6d501fa1a2a99f1d179"
+    },
+    {
+      "path": "apps/event-core/server/src/http-server.mjs",
+      "bytes": 3898,
+      "sha256": "349f8c2b0c6ed9187d7af14284df8d24ade56711d3b9d6627caab2bebda46ff2"
+    },
+    {
+      "path": "apps/event-core/server/src/lead-scope-repository.mjs",
+      "bytes": 2851,
+      "sha256": "5740b0023fa85227f19fa269b3344d8a64b7ab4573569614a59a18591a63f7ed"
+    },
+    {
+      "path": "apps/event-core/server/src/postgres-test-safety.mjs",
+      "bytes": 1529,
+      "sha256": "a13c80d91e4eaed0f228c7c6cb2760489da5fa9161063a2e262a0291db41b706"
+    },
+    {
+      "path": "apps/event-core/server/src/repository.mjs",
+      "bytes": 8151,
+      "sha256": "5cb7db38dbffd245b2afb6a9fd4d37b101056732f7661be919cbfc9c005d70d8"
+    },
+    {
+      "path": "apps/event-core/server/src/server.mjs",
+      "bytes": 1538,
+      "sha256": "ee76a8398bd98456a94b71619a14fcfd5a50569c79b0db7340763f681828380c"
+    },
+    {
+      "path": "apps/event-core/server/src/task-scope-repository.mjs",
+      "bytes": 6620,
+      "sha256": "b738fbdd56fb6d50ae29dc3f8b0d3b6020a285f83b48b6c2aace9d092c5a7c53"
+    },
+    {
+      "path": "apps/event-core/server/src/voice-transcription.mjs",
+      "bytes": 4986,
+      "sha256": "221246244f33e73566a37b3655f577bf56cfb3c972ff10844136b0ec7c02d57e"
+    },
+    {
+      "path": "apps/event-core/server/tests/adapter.test.mjs",
+      "bytes": 3597,
+      "sha256": "73c81fcbe7955852e95e4da27dfce7c88110b0d9be22911d30150c2f30460bd5"
+    },
+    {
+      "path": "apps/event-core/server/tests/authz.test.mjs",
+      "bytes": 4794,
+      "sha256": "7590143f74e816f49db34be08db56ba710c242945a3307b061d178b17891b9c9"
+    },
+    {
+      "path": "apps/event-core/server/tests/contact-scope-repository.test.mjs",
+      "bytes": 2029,
+      "sha256": "bb4701031163ec49c8dad6b5ebe9cd98a667a19c6d01731a4f8458c2602023da"
+    },
+    {
+      "path": "apps/event-core/server/tests/crm-http.test.mjs",
+      "bytes": 7977,
+      "sha256": "ee84581843b7ff9b8d05ff168a996d4699c7d6586ca60fd415603a6c296b820c"
+    },
+    {
+      "path": "apps/event-core/server/tests/crm-repository.test.mjs",
+      "bytes": 6204,
+      "sha256": "7f71817a9ba7bd02b0edf1ec1fc8de1279a42b3e042027e5601d64ce4b567635"
+    },
+    {
+      "path": "apps/event-core/server/tests/http-server.test.mjs",
+      "bytes": 3127,
+      "sha256": "7c57ad3bcb72564fa63bfb067c0e963a814168eca5eabbc00fd5958752067fe7"
+    },
+    {
+      "path": "apps/event-core/server/tests/lead-scope-repository.test.mjs",
+      "bytes": 3870,
+      "sha256": "d4ee90cfed390797e3a3e44feab8ca84a64a04c3537e6a6c90413c23a13b3cd6"
+    },
+    {
+      "path": "apps/event-core/server/tests/postgres-acceptance.mjs",
+      "bytes": 24782,
+      "sha256": "3ce1564131a50d40d7037deac4e07f85f13cb794d3c3996b2af3f5af680e7142"
+    },
+    {
+      "path": "apps/event-core/server/tests/postgres-test-safety.test.mjs",
+      "bytes": 1687,
+      "sha256": "14ec3f12cbf58d0c2221bff563f95d44176e4bf8be18249b50632d53d496a75e"
+    },
+    {
+      "path": "apps/event-core/server/tests/repository.test.mjs",
+      "bytes": 3119,
+      "sha256": "18a107d1d52b46c04bd02cb30f1cd5b87cf70622f3f82ea1b83aef9e8b5429e9"
+    },
+    {
+      "path": "apps/event-core/server/tests/schema.test.mjs",
+      "bytes": 4452,
+      "sha256": "07d3364946489059eaeb6526b6fac46fad75c0077b99ddd8094e1a1812084526"
+    },
+    {
+      "path": "apps/event-core/server/tests/server-wiring.test.mjs",
+      "bytes": 600,
+      "sha256": "e35e66e40bbcda0e55e4fdf7b6f48d5e84f9f3a728286d7d2d45d64b418502ec"
+    },
+    {
+      "path": "apps/event-core/server/tests/task-scope-repository.test.mjs",
+      "bytes": 8174,
+      "sha256": "b547ba430015b23afbbaa5d661af98ced3f144d4e1c190c4a990d01d81ca6338"
+    },
+    {
+      "path": "apps/event-core/server/tests/voice-transcription.test.mjs",
+      "bytes": 2668,
+      "sha256": "458a00c13efd6c7563a6c57d94a123e32c246056f17171e7c02a5ae7e27a417c"
+    },
+    {
+      "path": "apps/event-core/tests/_release_path.cjs",
+      "bytes": 821,
+      "sha256": "25e1c83b285ecd5f3b361cc36f67ac50fcb3e7ce5de59ed74498843d0bcad83d"
+    },
+    {
+      "path": "apps/event-core/tests/test_agent_command_regression.cjs",
+      "bytes": 5098,
+      "sha256": "4a868fa7f711c531eb72ef4cc5e13ffa3849620c0f0fdc70dea3df6a077cdbcf"
+    },
+    {
+      "path": "apps/event-core/tests/test_cleanup_integrity.py",
+      "bytes": 1848,
+      "sha256": "3d5ea4d1096f13385c1468ade36d2d2666e6d4fad14672dd0bd2e47bd099aa30"
+    },
+    {
+      "path": "apps/event-core/tests/test_event_result_sheet.cjs",
+      "bytes": 4469,
+      "sha256": "61ff4fcf7fb7be17315768f7efd3abd13c0d225020d915b5c24954761461f68b"
+    },
+    {
+      "path": "apps/event-core/tests/test_lead_first_task_regression.cjs",
+      "bytes": 9462,
+      "sha256": "ede48eef4c885d0f2ebea62dc2440ba26ae31a5eaf73e5307a31146092a464ff"
+    },
+    {
+      "path": "apps/event-core/tests/test_runtime_smoke.cjs",
+      "bytes": 23542,
+      "sha256": "dc596cc75bba1b9e308b6b4f8d2194293edbd39d6ea89b636132d22cb6fa27ac"
+    },
+    {
+      "path": "apps/event-core/tests/test_static_analysis.cjs",
+      "bytes": 1673,
+      "sha256": "4c5076f362f5b7591886f703dfdc72ad1e89fc0ebd70d8b89e2cc07afb80caa7"
+    },
+    {
+      "path": "apps/event-core/tests/test_voice_cloud_client.cjs",
+      "bytes": 4831,
+      "sha256": "a309aa9e1a177631453808a265eb7f412d5e1a6b85553a32d2226d68b67a7346"
+    },
+    {
+      "path": "apps/event-core/tests/test_voice_controller.cjs",
+      "bytes": 2793,
+      "sha256": "fea3c29e0dadcaf28a0010abecc72307a2abe78a0f8ec7fd9b6a83307702a316"
+    },
+    {
+      "path": "apps/event-core/tests/test_voice_controller_cloud.cjs",
+      "bytes": 6740,
+      "sha256": "92939d8951987712914651622d5b14b1022f3207cf4cf7adc9fe5df21c8f755c"
+    },
+    {
+      "path": "apps/event-core/tests/test_voice_intelligence.cjs",
+      "bytes": 4864,
+      "sha256": "87c6de989bdf4a383fd2077f9429db0013baa593f559e92085bec3b864de2d8f"
+    },
+    {
+      "path": "apps/local-admin/.github/workflows/postgres-acceptance.yml",
+      "bytes": 1479,
+      "sha256": "0072fe30936014b0aa8a6b03addd5512dd9e44387de26abf2effa9243a0122b3"
+    },
+    {
+      "path": "apps/local-admin/.gitignore",
+      "bytes": 86,
+      "sha256": "405e23dd9285da227f9c3d2e716e26d5bb1d4017fe6adc934f33b6c17fbc57bf"
+    },
+    {
+      "path": "apps/local-admin/AUTHENTICATION_DESIGN_CHECKPOINT_2026-10-23.md",
+      "bytes": 1774,
+      "sha256": "b809a2786219ce0295c70631a2a6cf4f3a69f7648de5493f1a53f537351d28e1"
+    },
+    {
+      "path": "apps/local-admin/AUTH_SCHEMA_CHECKPOINT_2026-10-23.md",
+      "bytes": 1926,
+      "sha256": "c8688f742ae7ac0ac2285a476587cbd84bbb9c2834a6b2728715f3f906273b82"
+    },
+    {
+      "path": "apps/local-admin/LOCAL_ADMIN_BUILD_REPORT.md",
+      "bytes": 8975,
+      "sha256": "a6e756219577b923549508b0adac9e28f8129f5799b3de5ad082bdadd914efd5"
+    },
+    {
+      "path": "apps/local-admin/POSTGRES_ACCEPTANCE_BLOCKER_REPORT.md",
+      "bytes": 1493,
+      "sha256": "530399afb65711ab0aa2d2a25a34c07dd0ff52e04ed9590350c9bb559a40bdcd"
+    },
+    {
+      "path": "apps/local-admin/POSTGRES_ACCEPTANCE_HARNESS_CHECKPOINT_2026-10-23.md",
+      "bytes": 3206,
+      "sha256": "9f32824a253a6275ec730eca27c49e59060d37c3258fb0cf1d02ec6ebfccb81a"
+    },
+    {
+      "path": "apps/local-admin/POSTGRES_ACCEPTANCE_RUNBOOK_2026-10-23.md",
+      "bytes": 5194,
+      "sha256": "18d9f391865c0a763c6088b86bb7cfaa82a22733e9f3ec52d63d2d96a2ca6d3e"
+    },
+    {
+      "path": "apps/local-admin/POSTGRES_AUTHORIZATION_CHECKPOINT_2026-10-23.md",
+      "bytes": 2453,
+      "sha256": "c597f56ae8e83d875c141c17ec58be96c9123638d7028320921635c55fd5c26f"
+    },
+    {
+      "path": "apps/local-admin/POSTGRES_HARDENING_CHECKPOINT_2026-10-23.md",
+      "bytes": 2801,
+      "sha256": "c21c13f412bb44aae4a52c53a6e7713007ad8a6c9b5962a21fc6ff2f26c676c9"
+    },
+    {
+      "path": "apps/local-admin/POSTGRES_STATIC_AUDIT_2026-10-23.md",
+      "bytes": 7451,
+      "sha256": "a09774882f8da90daf44d51029bc89e8e45725c26f0cdb878f24894b17015741"
+    },
+    {
+      "path": "apps/local-admin/POSTGRES_STATIC_REVIEW_2026-10-23.md",
+      "bytes": 1901,
+      "sha256": "52a476efd74643f5368f48858cc81e8a9688164df6003d9bc4e0f127b01fd9ff"
+    },
+    {
+      "path": "apps/local-admin/README.md",
+      "bytes": 9720,
+      "sha256": "fffe73e414b1296a75e5f30f4cfc280a74a2c7d0835244556750abbac4365e52"
+    },
+    {
+      "path": "apps/local-admin/compose.postgres-test.yml",
+      "bytes": 474,
+      "sha256": "f7a131815f31b0a90e9c23af095e3825c24a9853c7c7d98e494682aca827479f"
+    },
+    {
+      "path": "apps/local-admin/data/seed.json",
+      "bytes": 2424,
+      "sha256": "fd413b4a4fe9a65e546149207dc62777c7fb95986e153f26984c7be1c9ed2b28"
+    },
+    {
+      "path": "apps/local-admin/docs/ARCHITECTURE_AND_ACCEPTANCE.md",
+      "bytes": 12959,
+      "sha256": "fff3876a682b6f286a75e3247448973f6b53f0f9994b6664ae7a8626773826da"
+    },
+    {
+      "path": "apps/local-admin/docs/REPOSITORY_CONTRACT.md",
+      "bytes": 7712,
+      "sha256": "882eccc5716d9874f9d26389bc6cade2598930630448e0b58aca6884cee8a8f7"
+    },
+    {
+      "path": "apps/local-admin/docs/SCALING_BLUEPRINT.md",
+      "bytes": 16100,
+      "sha256": "9479dffba836e4e1d9c197d65d279afe13361052f7774e3e2b54c5950fe69610"
+    },
+    {
+      "path": "apps/local-admin/docs/architecture/API_LIST_CONTRACT_DRAFT_2026-10-23.md",
+      "bytes": 5899,
+      "sha256": "85f655a8a978d3ee5e90188edcf56502490468efdef75b2dfe1750da71c03b77"
+    },
+    {
+      "path": "apps/local-admin/docs/db/MIGRATION_HISTORY_AND_AUTH_PREFLIGHT_2026-10-23.md",
+      "bytes": 2073,
+      "sha256": "4142a0632e38e6c90b9b26fc7139a1ab7d21d28e4a07ceeab4238de460b9e27d"
+    },
+    {
+      "path": "apps/local-admin/docs/db/migrations/001_team_scaling_schema_draft.sql",
+      "bytes": 8103,
+      "sha256": "49cc3745cb0818916a1db04b8da7bde8e2ad321c11b4d2f15f0dca034128c785"
+    },
+    {
+      "path": "apps/local-admin/docs/db/migrations/002_auth_credentials_sessions_draft.sql",
+      "bytes": 3754,
+      "sha256": "85d2445af0502b6ac17a6985250a85012b136905db43ae24d790acd239f7c6ba"
+    },
+    {
+      "path": "apps/local-admin/docs/decisions/ACCESS_POLICY_PRELIMINARY.md",
+      "bytes": 7172,
+      "sha256": "7df27df375443caee2873490fd2a8dc2cb4354f6265b9c80a5f8cace82583af2"
+    },
+    {
+      "path": "apps/local-admin/docs/operations/TOOL_EXECUTION_POLICY.md",
+      "bytes": 6245,
+      "sha256": "74fdf575f0cab08942194641e835d04d5e9f5abb7e7f72eccae25a78089c70d5"
+    },
+    {
+      "path": "apps/local-admin/docs/security/AUTHENTICATION_ACCEPTANCE_CHECKLIST.md",
+      "bytes": 11365,
+      "sha256": "38dd90e1a0b2c458d56650e4841dfd15ef16a408bc3d59e6f44027dcac316988"
+    },
+    {
+      "path": "apps/local-admin/docs/security/AUTHENTICATION_ARCHITECTURE_DRAFT.md",
+      "bytes": 20275,
+      "sha256": "1d8b4c802e58a5d478b38b538d2802aa5cd1537cfd37d4b4a776e385f48acdd8"
+    },
+    {
+      "path": "apps/local-admin/docs/security/AUTHENTICATION_THREAT_MODEL.md",
+      "bytes": 3414,
+      "sha256": "753666f7beefbb7988f20a36871e0a7b664ec6d1f208a1ac9b5f52aadcba06cb"
+    },
+    {
+      "path": "apps/local-admin/docs/security/ROLE_AUTHORIZATION_DRAFT.md",
+      "bytes": 3690,
+      "sha256": "eed2e87704d45fa5d6b547c5d6dcf3168fa8854dce159d3762d2e805399e6413"
+    },
+    {
+      "path": "apps/local-admin/docs/security/ROLE_POLICY_DECISIONS_REQUIRED_2026-10-23.md",
+      "bytes": 3793,
+      "sha256": "cbb82bd061b10a30d75d3ac921e5bb0ae4d3d2039523c915f331f5619fb04008"
+    },
+    {
+      "path": "apps/local-admin/docs/testing/POSTGRES_INTEGRATION_ACCEPTANCE.md",
+      "bytes": 2680,
+      "sha256": "49864cb1de614408792c09ef12354a3959c879194b94c2e226adf7cf964485d1"
+    },
+    {
+      "path": "apps/local-admin/evidence/STATIC_TEST_OUTPUT_2026-10-23.txt",
+      "bytes": 8752,
+      "sha256": "5163bbb734a2b7e3a82501d43237f2034bb51723117eeffdf0f46df7910bf3bf"
+    },
+    {
+      "path": "apps/local-admin/manifest.json",
+      "bytes": 2455,
+      "sha256": "79d8a26bc326a17cbce6cc9456a14573c683ed37da09f7a32e3e159eba9a2f6c"
+    },
+    {
+      "path": "apps/local-admin/package.json",
+      "bytes": 555,
+      "sha256": "122eb2b33e201533addeec0936d301ad789afb7e0c96f264f79e04b711a11c27"
+    },
+    {
+      "path": "apps/local-admin/public/app.js",
+      "bytes": 22660,
+      "sha256": "688c77661bc47b1add85b9472b17aec8b57c88755deb43f4961e1654f74e6aea"
+    },
+    {
+      "path": "apps/local-admin/public/index.html",
+      "bytes": 14308,
+      "sha256": "b1a505cd53e2a1b96184c0d29a4c22ec10b4a74987f874b677cafed7992ebb6c"
+    },
+    {
+      "path": "apps/local-admin/public/styles.css",
+      "bytes": 17604,
+      "sha256": "51024643f3185b9f2a17496e35d00ce464efef57a514f59c9c82d68d18c23bcb"
+    },
+    {
+      "path": "apps/local-admin/run-local.cmd",
+      "bytes": 39,
+      "sha256": "ebd2bb4549e9c5937c3fb40e5a490460143087e1bc1810bc8db1098b388690cc"
+    },
+    {
+      "path": "apps/local-admin/run-local.sh",
+      "bytes": 62,
+      "sha256": "ba75c336d903c10ddba06e995198ca2424caa75d2662839fc93adc0372e3123b"
+    },
+    {
+      "path": "apps/local-admin/scripts/assert-postgres-migration-history-rollback.mjs",
+      "bytes": 942,
+      "sha256": "44fbb6821e419d8a45d10fe05711cf9db42816669030b0cb7df74c6f192ec3b2"
+    },
+    {
+      "path": "apps/local-admin/scripts/assert-postgres-migration-rollback.mjs",
+      "bytes": 930,
+      "sha256": "579727dbad17e9660e6a48630a1d0db2d225e199f3b9e39d21add6459ffff236"
+    },
+    {
+      "path": "apps/local-admin/scripts/migrate-postgres.mjs",
+      "bytes": 2762,
+      "sha256": "4c5f9117dbcd8802d296563ddf1ce6be3f4991d797aa03a8015ef16c025b2983"
+    },
+    {
+      "path": "apps/local-admin/scripts/run-postgres-acceptance.sh",
+      "bytes": 6175,
+      "sha256": "ffe2cef81e0a7f6f995f13dd0cfec1a876214526c5a0a9efcc532f2dd363dd37"
+    },
+    {
+      "path": "apps/local-admin/scripts/verify-artifact.sh",
+      "bytes": 569,
+      "sha256": "5ea3c1b8eac11d62d14d67c33641d7a3206a54269bc0b5328ab0c3f58e60fd80"
+    },
+    {
+      "path": "apps/local-admin/src/application/key-os-service.mjs",
+      "bytes": 6465,
+      "sha256": "3440b843fa71e08a9bfa053ae282db2846937f256a66d1b8f756cec24db6fb7b"
+    },
+    {
+      "path": "apps/local-admin/src/application/list-pagination.mjs",
+      "bytes": 3106,
+      "sha256": "f70e3ecc23bc95cf26f3c8edec3aa1fadfdee90930d291ff0faf30de26bbba5f"
+    },
+    {
+      "path": "apps/local-admin/src/db/migration-integrity.mjs",
+      "bytes": 689,
+      "sha256": "b00fd2f1af437ab54be499141d70792e008d66ea09311d47056dd05c23c3503c"
+    },
+    {
+      "path": "apps/local-admin/src/repositories/local-json-repository.mjs",
+      "bytes": 4298,
+      "sha256": "8de704c7e0f7d51d9b3817035a01b97a5e4369f674c555d2f3344bc237af55f5"
+    },
+    {
+      "path": "apps/local-admin/src/repositories/postgres-repository.mjs",
+      "bytes": 17082,
+      "sha256": "849f9a40b412babf43f3bc8c262332b2e9c651053fbaa439e7e0156f7bfe894b"
+    },
+    {
+      "path": "apps/local-admin/src/server.mjs",
+      "bytes": 7471,
+      "sha256": "a8a8bc7fa022eea4799f363df73e97886d8b62ebbbb0944057e8dd499cd377f9"
+    },
+    {
+      "path": "apps/local-admin/src/store.mjs",
+      "bytes": 2057,
+      "sha256": "32a3138b6f8eac0c982a4bb9bf7f5960c8c1618af0fa1a5bbc4bb24186b72e9c"
+    },
+    {
+      "path": "apps/local-admin/tests/application-service.test.mjs",
+      "bytes": 7122,
+      "sha256": "747dfcf2e2116e754cd05f1b021a3dc58105b0f96740d5f81ffe7cc9e6af393e"
+    },
+    {
+      "path": "apps/local-admin/tests/list-pagination.test.mjs",
+      "bytes": 2783,
+      "sha256": "c7fceb9bbe429636505b80b5a71636faf4d2f0887fb34ed4010d17328232f25e"
+    },
+    {
+      "path": "apps/local-admin/tests/local-admin.test.mjs",
+      "bytes": 9948,
+      "sha256": "17e39d0ce5054cbbd31abaa33520b9c37186e8c903a12a01a0ac790c9f4b79e9"
+    },
+    {
+      "path": "apps/local-admin/tests/migration-contract.test.mjs",
+      "bytes": 6019,
+      "sha256": "9b08b8231d88732f6c4c6a54033baeb776f283914a5f14b2712a0260778247e0"
+    },
+    {
+      "path": "apps/local-admin/tests/postgres-auth-schema.integration.test.mjs",
+      "bytes": 6619,
+      "sha256": "1ea7a1cec2f1a808707f2daf9e20de0178d17b28e7b77418451c7a51f590c1db"
+    },
+    {
+      "path": "apps/local-admin/tests/postgres-repository.contract.test.mjs",
+      "bytes": 17714,
+      "sha256": "abb8bdfd83f32dae719bbc5a619a618f2ae8593c0b009983ed7eb3b38c08bc79"
+    },
+    {
+      "path": "apps/local-admin/tests/postgres.integration.test.mjs",
+      "bytes": 9078,
+      "sha256": "a5e936f291d449995de3c6122106eefbc6900b2bae5c8a959b99d6c6a949a933"
+    },
+    {
+      "path": "docs/IMPLEMENTATION_STATUS_2026-10-25.md",
+      "bytes": 3449,
+      "sha256": "ac797b969a7e97b78e5538bdeedfcd85dd522b2639fdc9a54747626435a8b636"
+    },
+    {
+      "path": "docs/INTEGRATION_GATE_MATRIX.md",
+      "bytes": 3547,
+      "sha256": "9152be9b5f1393943fd5cac717cd3ce43c9312aebafed21db126e18bdc3f2195"
+    },
+    {
+      "path": "docs/MANAGER_VISIBILITY_DECISION_AND_TESTS_2026-10-25.md",
+      "bytes": 2037,
+      "sha256": "88f453001bab689b2c594a70fcb507bbf141728f0015959fcf6ba19de94e3cfa"
+    },
+    {
+      "path": "docs/POSTGRES16_VERTICAL_SLICE_PREPARATION_2026-10-26.md",
+      "bytes": 4767,
+      "sha256": "15a2e771a1f664db0acdf4005da60dccdf41123b601d52d6c5f8b696a140682d"
+    },
+    {
+      "path": "docs/REMEDIATION_R01_2026-10-26.md",
+      "bytes": 3097,
+      "sha256": "6d475b43e5adad21e83422764f8f27429bb0e48432b88820fd53739e019792bc"
+    },
+    {
+      "path": "docs/UNIFICATION_AUDIT_BASELINE.md",
+      "bytes": 16583,
+      "sha256": "d372542cc04790ae38e2b9b29358277f72bbaa83051e80805a06cb2a2b67297a"
+    },
+    {
+      "path": "docs/UNIFIED_DOMAIN_API_CONTRACT_DRAFT.md",
+      "bytes": 17948,
+      "sha256": "fe2e9b999c63ad7ab242c6046929ef477fa7800560d012607ab8301f32b04359"
+    },
+    {
+      "path": "evidence/ADMIN_TEST_OUTPUT.txt",
+      "bytes": 13099,
+      "sha256": "fc4cc0347999afe0daa835427a05f5725ef6890d1f058f71914b4dbc9442b196"
+    },
+    {
+      "path": "evidence/CRM_BUILD_OUTPUT.txt",
+      "bytes": 423,
+      "sha256": "5c00fc8b6b7cffade2ff85d7e49d51eaab1348d31a800f8b3c456133084d5946"
+    },
+    {
+      "path": "evidence/CRM_TEST_OUTPUT.txt",
+      "bytes": 15111,
+      "sha256": "6a421297387d4dbedde1749b172a45d89da9fc10177c762369afa645208fec90"
+    },
+    {
+      "path": "evidence/CRM_TEST_OUTPUT_R01_2026-10-26.txt",
+      "bytes": 16436,
+      "sha256": "bdbf33480e335627860abffc26e0b2d841ada7c4bc8b0b2b40b48be999707d40"
+    },
+    {
+      "path": "evidence/POSTGRES16_RUNNER_FAIL_CLOSED_CHECK_2026-10-26.txt",
+      "bytes": 190,
+      "sha256": "a679329ff72a4ce3f3e6b472992c027ac3ce1afaf9951e32fa06fae087d28957"
+    },
+    {
+      "path": "evidence/POSTGRES16_RUNNER_UNIT_TESTS_2026-10-26.txt",
+      "bytes": 14781,
+      "sha256": "5778f29affaebd2efa0f0a3737bafe23b2007bb533bca2ad5d59d816ad88010b"
+    },
+    {
+      "path": "evidence/POSTGRES16_SAFETY_TESTS_2026-10-26.txt",
+      "bytes": 1219,
+      "sha256": "c4bb2d0079d5ca9390df093725691ed0a43769669f6d12d3c86a81b7170b712a"
+    },
+    {
+      "path": "scripts/verify-baselines.sh",
+      "bytes": 742,
+      "sha256": "1675b917a2eeaf5f107c86f07530a5e4c170d4c40a8c5372aea809619b2d0a9a"
+    }
+  ],
+  "updated_at": "2026-10-26",
+  "change_note": "Added fail-closed PostgreSQL 16 acceptance runner and guard tests; recorded environment blocker; no schema applied and no routes enabled.",
+  "latest_follow_up": {
+    "date": "2026-10-26",
+    "issue": "Prepare safe PostgreSQL 16 vertical-slice acceptance after R-01 fix",
+    "status": "PREPARED; LIVE_POSTGRES_ACCEPTANCE_NOT_RUN",
+    "test": "Event Core 69/69; Event Core server 69/69; Local Admin 58 passed, 2 PostgreSQL-dependent skipped; runner guard 6/6",
+    "release_status": "INTERNAL_ONLY"
+  }
+}

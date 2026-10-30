@@ -1,0 +1,5 @@
+
+> key-os-marketing-ingress-candidate@0.1.0 test:postgres:safe
+> node scripts/run-postgres16-acceptance.mjs
+
+REFUSED: set KEY_OS_ALLOW_DESTRUCTIVE_TESTS=1 to confirm disposable test intent.
