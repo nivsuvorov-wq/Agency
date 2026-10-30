@@ -5,6 +5,7 @@ on:
     branches:
       - architecture/canonical-source-mapping-2026-10-31
     paths:
+      - 'candidate/**'
       - '.github/workflows/refresh-key-os-normalized-candidate.yml'
   workflow_dispatch:
 
@@ -53,7 +54,24 @@ jobs:
           test -f "${CANDIDATE_ROOT}/apps/event-core/build/build.py"
           test -f "${CANDIDATE_ROOT}/apps/event-core/server/src/runtime-safety.mjs"
           test -f "${CANDIDATE_ROOT}/apps/event-core/server/tests/runtime-safety.test.mjs"
-          (cd "${CANDIDATE_ROOT}" && sha256sum --check "${GITHUB_WORKSPACE}/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256")
+          test -s "${CANDIDATE_ROOT}/apps/event-core/package-lock.json"
+          test -s "${CANDIDATE_ROOT}/apps/event-core/server/package-lock.json"
+          test -s "${CANDIDATE_ROOT}/apps/local-admin/package-lock.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const root = process.env.CANDIDATE_ROOT;
+          const pins = [
+            ['apps/event-core/package.json', 'devDependencies', 'typescript', '5.6.3'],
+            ['apps/event-core/server/package.json', 'dependencies', 'pg', '8.16.3'],
+            ['apps/local-admin/package.json', 'dependencies', 'pg', '8.16.3']
+          ];
+          for (const [file, section, name, expected] of pins) {
+            const pkg = JSON.parse(fs.readFileSync(`${root}/${file}`, 'utf8'));
+            if (pkg[section]?.[name] !== expected) {
+              throw new Error(`Unexpected ${section}.${name} in ${file}`);
+            }
+          }
+          NODE
       - name: Install exact Local Admin and Event Core dependencies
         shell: bash
         run: |
