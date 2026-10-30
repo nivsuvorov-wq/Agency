@@ -48,6 +48,15 @@ Evidence:
 
 Observed state: Local Admin has a tested PostgreSQL draft path, but its live application process remains local JSON + local-only request checks.
 
+Tenant-scope evidence in the draft PostgreSQL path:
+- `apps/local-admin/tests/postgres.integration.test.mjs` creates two synthetic organizations and verifies that each repository list hides the other organization's leads.
+- The same suite verifies that the database rejects assigning a lead to a member of another organization, rejects inactive memberships/assignees, and tests audit/domain-write rollback, optimistic concurrency and event-delivery idempotency.
+- This is meaningful evidence for the Local Admin draft repository/schema, but it does not change the active JSON server boundary.
+
+Contrast with Event Core:
+- `assertContactScope()` in `apps/event-core/server/tests/postgres-acceptance.mjs` verifies agent-to-assigned-lead contact visibility within one schema.
+- It does not create two organizations or test organization_id scoping; Event Core SQL has no organization_id, so this is actor/resource scope, not tenant isolation.
+
 ## 3. Duplicate and incompatible domain ownership
 
 | Domain | Event Core candidate | Local Admin candidate | Integration consequence |
