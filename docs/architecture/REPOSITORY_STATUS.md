@@ -1,111 +1,132 @@
 # KEY OS — состояние репозитория и техническая инвентаризация
 
-**Дата инвентаризации:** 2026-10-31  
-**Ветка-источник:** `main`  
-**Рабочая ветка сортировки:** `chore/key-os-repository-organization-2026-10-31`  
-**Релизный статус:** `INTERNAL_ONLY` — production запрещён до отдельного решения владельца и закрытия release gates.
+**Дата обновления:** 2026-10-31  
+**Текущая базовая ветка:** `main`  
+**Release status:** `INTERNAL_ONLY` — production запрещён до отдельного решения владельца и закрытия release gates.
 
-## 1. Объём и ограничения инвентаризации
+## 1. Что изменилось с первоначальной инвентаризации
 
-Проверено дерево GitHub-репозитория, прочитаны доступные Markdown-документы и их разделы с результатами, дефектами, методикой и ограничениями проверки.
+Первоначальная инвентаризация была выполнена до восстановления исходного дерева кандидата. После неё в `main` добавлены:
+- исходное дерево `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/`;
+- нормализованный внутренний ZIP в `releases/internal/`;
+- root GitHub Actions workflows для source integrity, unit/build и PostgreSQL 16 acceptance;
+- CI lockfiles и проверяемые checksum manifests.
 
-В текущем дереве `main` обнаружены документы, ZIP-архивы и базовые файлы репозитория. Каталогов `apps/key-os/`, `packages/`, `scripts/`, `tests/`, `training/` и других каталогов, перечисленных в карте README, в фактическом дереве на момент инвентаризации нет.
+Исходный кандидат содержит отдельные приложения Event Core и Local Admin. Это **не** означает, что они уже объединены в единый runtime или что одна из систем утверждена как production backend.
 
-**Ограничение:** содержимое бинарных ZIP-архивов через доступный GitHub-коннектор прочитать/распаковать не удалось. Их наличие, размер и Git blob SHA проверены по дереву Git; внутренние файлы и содержимое не подтверждены. Поэтому этот документ не утверждает, что исходный код KEY OS восстановлен или изучен полностью.
+## 2. Подтверждённая source baseline
 
-## 2. Фактическое содержимое до сортировки
+| Артефакт | Значение | Статус |
+|---|---|---|
+| Candidate directory | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` | Сохранён в Git |
+| Normalized ZIP | `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip` | Internal artifact |
+| ZIP SHA-256 | `e154e07f380c851adedbfecfb7641c040dddde2d5827853a0ee87973e7f6a7f5` | Проверен в CI |
+| Lockfile checksum manifest | `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256` | 3 lockfiles проверены |
+| Dependency pins | TypeScript `5.6.3`; pg `8.16.3` | Exact versions in candidate CI |
+| CI run | [run #47](https://github.com/nivsuvorov-wq/Agency/actions/runs/41146096928) | SUCCESS |
+| Source-tree run | [run #12](https://github.com/nivsuvorov-wq/Agency/actions/runs/41145564970) | SUCCESS |
 
-| Файл | Размер | SHA Git blob | Тип / назначение по имени и связанным документам |
-|---|---:|---|---|
-| `22.10. Key OS.md` | 31 385 B | `3282fa8e71d5826002bc1ecf32e15f3947ea8f8a` | Первичный аудит V46.8 и задание на исправления D-01… |
-| `KEY_OS_V46_8_REAUDIT_ROUND2.md` | 29 852 B | `02d0f40f449a883c51c8b9ab0b4a476587bc2438` | Повторный аудит после исправлений, раунд 2 |
-| `KEY_OS_BACKEND_ADMIN_AUDIT_2026-10-24.md` | 48 199 B | `5a9a63f9391169f890a719b17229ab178612db96` | Аудит отдельного Local Admin/backend-кандидата |
-| `KEY_OS_TRANSACTIONAL_AUDIT_2026-10-22.zip` | 1 030 052 B | `8c055267c90274f89456fef7f7481c3bf2c259db` | ZIP-пакет аудита; внутреннее содержимое не проверено |
-| `KEY_OS_POSTGRES_ACCEPTANCE_HARNESS_CHECKPOINT_2026-10-23.zip` | 122 416 B | `bb222ec80efd0dd5adc1c04d1b12960680e03d9e` | ZIP-пакет PostgreSQL acceptance harness; внутреннее содержимое не проверено |
-| `Диагностика багов.zip` | 361 277 B | `b6bd5cf51b380029144f033d9b6a176dc1a43acb` | Архив по имени — диагностические материалы; содержимое не проверено |
-| `Скил улучшение операционной.zip` | 361 277 B | `b6bd5cf51b380029144f033d9b6a176dc1a43acb` | **Побайтно тот же Git blob**, что и «Диагностика багов.zip»; дубликат по SHA, не удалять без решения |
-| `Разработка моб приложений.zip` | 267 093 B | `a0f00afe8f770f0c37eca136bb8b6e6d1deac0cd` | Архив по имени — материалы мобильной разработки; содержимое не проверено |
-| `22.10. Key OS.md` и аудиты | — | — | Markdown-источники доступны для анализа; не заменяют исходный код и исполняемые тесты |
+Run #47 проверил один commit и завершил успешно:
+- Static, unit tests and build;
+- Local Admin PostgreSQL 16 acceptance;
+- Event Core PostgreSQL 16 acceptance.
 
-## 3. Выводы из прочитанных аудитов
+Run #12 отдельно проверил уже закоммиченное source tree, ZIP/source parity, lockfile checksums и обе PostgreSQL 16 acceptance suites без временного patch overlay.
 
-### 3.1. V46.8 Event Core / Cloud Voice
+Это подтверждает воспроизводимость именно перечисленных CI-проверок на disposable PostgreSQL 16 с синтетическими тестовыми данными. Это не security certification, не нагрузочное тестирование и не production acceptance.
 
-Последний доступный повторный аудит — раунд 2. Он сообщает:
-- D-01, D-02, D-03 и D-12 подтверждены как исправленные в проверенных условиях;
-- D-04 исправлен частично;
-- D-08 реализован, но остаётся риск пагинации;
-- D-05 и D-06 в рабочем пути не действуют из-за R-01;
-- новые дефекты: R-01 высокий P0; R-02, R-03, R-04 средние; R-05, R-06 низкие;
-- C-01…C-08 и N-01…N-03 из предыдущего задания продолжают воспроизводиться по описанию аудита;
-- PostgreSQL acceptance, миграции 007/008, EXPLAIN, реальные браузер/микрофон, внешний speech API и нагрузка не проверены.
+## 3. Состав и границы кандидата
 
-**Главный блокер:** R-01 — фактический `server.mjs` содержит встроенную старую логику приёма заявок вместо использования исправленного `repository.mjs`. До устранения R-01 миграцию 007 применять нельзя.
+### 3.1 Event Core
+В source tree находятся:
+- клиентская Event Core сборка и legacy/deferred modules;
+- Node.js server, PostgreSQL repository, SQL migrations и unit/contract/acceptance tests;
+- lead ingress, scoped lead/task/contact repositories, CRM handler primitives и voice transcription handler.
 
-Остаточные вопросы и дефекты, перечисленные в раунде 2:
-- R-01: дублированная логика приёма заявок обходит репозиторий;
-- R-02: `clear()` во время голосовой записи не освобождает микрофон;
-- R-03: резервная копия при нечитаемом localStorage может не создаться, а исходные данные могут быть перезаписаны;
-- R-04: составной курсор может терять микросекунды и пропускать записи;
-- R-05: эффективность индексов задач не измерена;
-- R-06: контактные персональные данные дублируются в `raw_metadata.contactConflicts`.
+Критические ограничения:
+- CRM HTTP handler намеренно не подключён в `server.mjs`;
+- `authz.mjs` ожидает trusted host session resolver и authoritative user lookup;
+- manager/admin/operations visibility не выводится из названия роли; отсутствующая policy должна закрывать доступ;
+- task visibility policy требует явного выбора и не должна приниматься молча;
+- tenant/organization scoping не реализован как сквозная модель Event Core SQL;
+- голосовой trust-proxy режим безопасен только за приватным ingress, который удаляет внешние spoofed identity headers;
+- rate limiting в voice handler хранится в памяти процесса и не является распределённым/устойчивым механизмом.
 
-### 3.2. Local Admin / Backend
+Следствие: Event Core CRM API не готов к включению в пользовательский runtime без интеграции trusted auth, tenant/resource policy, CSRF/mutation protection, маршрутизации и отдельной приёмки.
 
-Аудит от 2026-10-24 относится к отдельному архивному кандидату Local Admin. В отчёте указаны:
-- 40 тестов: 38 пройдены, 0 упало, 2 PostgreSQL-зависимых пропущены;
-- проверены локальный сервер, устойчивость к обрывам, повреждённый файл и имитация PostgreSQL-пула;
-- живая PostgreSQL, браузер, Windows launcher, реальные нагрузки и аутентификация не проверены; аутентификация не реализована;
-- 7 дефектов работающего локального кода и 4 дефекта подготовленного, но не подключённого PostgreSQL-адаптера.
+### 3.2 Local Admin
+В source tree сохранены Local Admin server, JSON/local repository, PostgreSQL adapter, migration runner, SQL design artifacts и tests.
 
-Приоритетные замечания:
-- BA-01: повторные события вытесняют значимую историю аудита;
-- BA-02: повторная доставка не восстанавливает связь события с лидом;
-- BA-03: миграционный скрипт не защищает целевую БД и не сверяет хеши миграций;
-- BA-04: CI не запускает основные тесты на все релевантные изменения и PR;
-- BA-05: два экземпляра на одном JSON-файле теряют записи;
-- BA-08…BA-10: ошибки авторизации, несовместимость контракта UI/адаптеров и недостатки SQL в PostgreSQL-адаптере.
+Критические ограничения:
+- текущий Local Admin runtime остаётся local/JSON-oriented; PostgreSQL migration/auth design не следует считать действующим runtime path;
+- `001_team_scaling_schema_draft.sql` и `002_auth_credentials_sessions_draft.sql` — design drafts; acceptance runner проверяет, что они пропускаются, а не внедряет их в production;
+- организация/tenant, session ownership, credential enrollment/reset, permissions и data retention требуют завершённого решения и отдельной реализации;
+- локальный JSON prototype не предназначен для хранения реальных клиентских PII в многопользовательском production.
 
-**Важно:** этот кандидат не следует автоматически объединять с V46.8. В README репозитория прямо сказано, что V46.8 и PostgreSQL vertical-slice — отдельные кандидаты до документированного решения об интеграции.
+### 3.3 Отдельность кандидатов
+Event Core и Local Admin остаются разными кандидатами. Нельзя:
+- параллельно назначать двум системам владельца одних и тех же leads/tasks/audit;
+- считать Local Admin migrations действующим PostgreSQL backend только потому, что их SQL файлы существуют;
+- подключать Event Core CRM routes без host-owned identity/session resolver;
+- применять draft migrations в production.
 
-## 4. Архитектурная оценка на текущих данных
+## 4. Архитектурные решения и открытые вопросы
 
-1. В репозитории представлены как минимум два разных технологических кандидата: V46.8 Event Core/Cloud Voice и Local Admin/PostgreSQL adapter.
-2. Аудиты показывают расхождения между исходниками, фактическим серверным путём и тестовыми контурами. «Тесты прошли» не доказывает, что проверена реальная сборка или сквозной пользовательский путь.
-3. PostgreSQL-адаптер и CRM routes не следует считать действующим production backend: в аудитах отмечено, что роуты не подключены, реальный session resolver/authentication отсутствует, живая БД не принималась.
-4. Локальное хранилище и browser/localStorage-прототип не предназначены для реальных персональных данных клиентов.
-5. Необходимо сначала установить точный состав исходников, их связь с архивами и базовую версию, затем выбрать единый кандидат. Нельзя сливать архитектуры «по наличию файлов».
+В `docs/architecture/` находятся draft canonical data model, source-to-canonical mapping и backend decision register. Они сохраняют статусы OPEN/PROPOSED/BLOCKED и не являются утверждённой архитектурой.
 
-## 5. Рекомендуемая структура репозитория
+Ключевые блокирующие решения:
+1. Один authoritative owner для leads, contacts, tasks, activities и audit writes.
+2. Tenant boundary и правила manager/agent visibility.
+3. Identity provider, trusted session resolver, session lifecycle и CSRF protection.
+4. CRM lifecycle/status mapping и разрешённые переходы.
+5. Lead assignment, task ownership/visibility и reassignment policy.
+6. Audit readers, минимизация PII в audit metadata, retention/export/deletion.
+7. Voice ingress, consent, provider policy, rate limiting, retention and access controls.
+8. Миграционный путь от Local Admin JSON и Event Core schema к единой канонической модели без потери истории.
 
-- `docs/architecture/` — архитектура, статус, решения, границы интеграции.
-- `docs/audits/` — читаемые Markdown-отчёты аудитов.
-- `docs/agent-profession/` — паспорт и матрица компетенций агента.
-- `archive/audit-packages/` — неизменённые исходные ZIP-пакеты аудитов и acceptance harness.
-- `archive/reference-materials/` — ZIP-материалы по диагностике и мобильной разработке.
-- `archive/skills/` — ZIP-скиллы и методические материалы.
-- `apps/key-os/` — только после распаковки и проверки фактических исходников; пока каталог не создаётся фиктивно.
-- `apps/local-admin/` — только после подтверждения состава и статуса отдельного кандидата.
+Пока эти вопросы не закрыты, source tree остаётся internal candidate only.
 
-Перемещение архивов не изменяет их содержимое. SHA blob должен сохраниться. Оригиналы не удаляются.
+## 5. CI and test scope
 
-## 6. Порядок дальнейшей работы
+Root workflows:
+- `.github/workflows/key-os-candidate-ci.yml` — archive integrity, pinned dependency preparation, tests/build, isolated PostgreSQL 16 acceptance, normalized artifact.
+- `.github/workflows/key-os-source-tree-ci.yml` — parity check between committed source tree and normalized ZIP, lockfile checksums, unit/build and PostgreSQL 16 acceptance.
+- `.github/workflows/materialize-key-os-candidate.yml` — controlled internal candidate materialization.
 
-### Шаг 1 — восстановить полный source baseline
-Получить распакованное дерево исходников V46.8 и Local Admin/PG candidate, проверить manifest и SHA256, определить соответствие каждому аудиту. Не смешивать два кандидата.
+Acceptance uses disposable PostgreSQL 16 and synthetic credentials/data. Workflows do not deploy, do not connect to production databases and do not run production migrations. Passing CI is evidence only for the commands actually run.
 
-### Шаг 2 — зафиксировать архитектурную карту
-Для каждого кандидата определить entrypoints, модули, хранилища, API, UI, тесты, миграции, интеграционные швы и неработающие/неподключённые части.
+## 6. Historical audit evidence
 
-### Шаг 3 — сверить дефекты с текущим кодом
-Перепроверить приоритетные дефекты по точным версиям исходников. Статусы из отчётов считать историческими свидетельствами, а не подтверждением состояния текущего `main`.
+Historical V46.8 and Local Admin audits remain relevant as provenance, but their statuses must be revalidated against this exact source snapshot. Previously reported issues include:
+- Event Core server path bypassing repository logic;
+- microphone release lifecycle;
+- localStorage corruption/data-loss handling;
+- composite cursor precision;
+- unmeasured task index effectiveness;
+- duplicated PII in raw metadata;
+- Local Admin audit event loss/replay association;
+- unsafe migration target handling;
+- incomplete CI and concurrent JSON write hazards;
+- auth/contract/SQL issues.
 
-### Шаг 4 — согласовать рабочую базовую линию
-Выбрать, какой кандидат служит исходной основой. Любое объединение — только отдельным планом интеграции с критериями приёмки и возможностью отката.
+The source import and PostgreSQL acceptance runs do not by themselves prove that every historical issue is resolved. Use `docs/audits/KEY_OS_RUNTIME_BOUNDARY_AUDIT_2026-10-31.md` and source mapping documents for the current cross-component view.
 
-### Шаг 5 — вернуться к утверждённой продуктовой последовательности KEY
-Сначала проектирование и проверка рабочего места агента на основе паспорта профессии и матрицы; затем интерфейс агента; только после приёмки — CRM/данные/аналитика/интеграции/AI. Технические блокеры и риски безопасности при этом не игнорируются.
+## 7. Repository archives
 
-## 7. Release gate
+Original audit and reference ZIPs remain preserved under `archive/`. Their Git blob identity is retained where moved. Duplicate blobs are documented and must not be deleted solely because names differ or match.
 
-До отдельного решения владельца статус остаётся `INTERNAL_ONLY`. Никакие локальные тесты, статический аудит или успешная сборка сами по себе не дают права использовать систему с реальными клиентскими персональными данными или выпускать её в production.
+The normalized candidate ZIP is a separate reproducible internal artifact. Its SHA-256 is checked in CI. Do not overwrite it in place; create a new versioned artifact for future source changes.
+
+## 8. Release gate
+
+Status remains `INTERNAL_ONLY`. Before any production use, require at minimum:
+- owner-approved canonical backend/domain ownership and lifecycle;
+- trusted authentication/session integration and authorization policy;
+- tenant isolation tests across all reads/writes and roles;
+- reviewed migration plan, backup/restore rehearsal and rollback evidence;
+- privacy/consent/retention/deletion rules, especially for voice and audit data;
+- secrets management, logging/monitoring/alerting and incident procedures;
+- end-to-end client workflow tests, load/performance checks and operational runbook;
+- explicit owner release decision.
+
+No production DB, real client PII, production secrets, deployment or production migration was used in the CI acceptance described above.
