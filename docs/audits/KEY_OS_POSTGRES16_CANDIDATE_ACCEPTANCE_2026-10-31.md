@@ -3,8 +3,8 @@
 **Status:** INTERNAL_ONLY  
 **Record date:** 2026-10-31  
 **Candidate source:** `KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26 (1).zip`  
-**Workflow:** [KEY OS candidate CI run #26](https://github.com/nivsuvorov-wq/Agency/actions/runs/41143759495)  
-**Workflow commit:** `1aa72b18950df26b26059ddef5d808bc84a76658`
+**Workflow:** [KEY OS candidate CI run #43](https://github.com/nivsuvorov-wq/Agency/actions/runs/41145537251)  
+**Workflow commit:** `3490ae7d88ae49ceadaac060e3b055a0ee7275cc`
 
 ## Immutable input
 
@@ -28,14 +28,14 @@ The PostgreSQL databases were ephemeral CI-only instances with synthetic fixture
 
 ## Normalized candidate artifact
 
-GitHub Actions artifact: `KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED-26`  
-Artifact ID: `13020382756`  
+GitHub Actions artifact: `KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED-43`  
+Artifact ID: `13019424801`  
 Retention expiry: 2026-11-13
 
 The artifact is an envelope ZIP containing the normalized candidate ZIP and its SHA-256 sidecar.
 
-- Envelope SHA-256: `865ebad5f19ebcaeb16f9322cf126b5be7e4689ad9b3f53cf02de78e1f9c88c4`
-- Normalized candidate ZIP SHA-256: `937575414f36df0f53d39b8d1951fb90cdc5bb7a9b7ad8bfd8e6896405d84486`
+- Envelope SHA-256: `86b252299d439f33eb51b768308bbe79346d00ee54f9181683f00328a086f3e5`
+- Normalized candidate ZIP SHA-256: `79bd3bc5adf16a82e15a3ba052272c2fe30e8db3d0d5197da7d1196c4958585b`
 
 ## Acceptance harness corrections applied to the extracted candidate
 
@@ -47,8 +47,8 @@ These are test-harness corrections. They do not change production application be
 
 ## Provenance and limitations
 
-- The source ZIP committed to `main` remains unchanged. The workflow now uses the PR event as its single automatic trigger (plus manual dispatch), avoiding duplicate push/PR executions. Audit-document-only changes do not trigger the code-test workflow.
-- The normalized ZIP is built by the CI workflow from the immutable source ZIP plus the reviewed patch stored under `ci/patches/`.
+- The source ZIP committed to `main` remains unchanged. The workflow now uses the PR event as its single automatic trigger (plus manual dispatch), avoids duplicate push/PR executions, and does not cancel an in-progress acceptance run when a new commit arrives. Node is pinned to 22.23.4; checkout/setup-node/upload-artifact actions are pinned to full commit SHAs.
+- The normalized ZIP is built by the CI workflow from the immutable source ZIP plus the reviewed patch stored under `ci/patches/`, exact package manifest pins, and three committed npm lockfiles under `ci/lockfiles/`.
 - The current acceptance result therefore proves the exact normalized candidate artifact, not a separately versioned canonical source release.
 - The CI runner and temporary databases are disposable. No deployment, production migration, production data access, or release action occurred.
 - Passing this workflow is not production approval.
@@ -59,3 +59,13 @@ These are test-harness corrections. They do not change production application be
 2. Re-run acceptance from that canonical artifact and verify its checksum independently.
 3. Audit schema/migration safety, authorization boundaries, tenant isolation, audit integrity, event replay and operational recovery on a clean checkout.
 4. Keep `INTERNAL_ONLY` until all release gates are independently accepted.
+
+
+## Dependency reproducibility update — run #43
+
+- Three lockfiles were generated using Node v22.23.4 / npm 10.9.9, reviewed, committed under `ci/lockfiles/`, and are copied into the extracted candidate by `ci/scripts/prepare-candidate-dependencies.sh`.
+- Direct versions are pinned: TypeScript 5.6.3 and pg 8.16.3 in both server packages.
+- All three app package roots now install via `npm ci`; the CI no longer resolves transitive dependencies afresh on every run.
+- The normalized artifact now contains 234 candidate entries, including all three lockfiles.
+- The workflow uses `cancel-in-progress: false`, so a later branch update does not cancel an already-running acceptance job.
+- Remaining reproducibility hardening: pin `postgres:16-alpine` to an immutable image digest and decide whether to pin the full Node patch line in a checked-in toolchain file.
