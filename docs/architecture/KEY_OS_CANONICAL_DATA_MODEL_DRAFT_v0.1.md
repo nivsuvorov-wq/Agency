@@ -112,9 +112,9 @@ PostgreSQL acceptance считается пройденной только ес�
 
 Исходный код unified candidate по-прежнему хранится в репозитории как проверенный ZIP, а не как распакованные каталоги `apps/event-core` и `apps/local-admin` в корне GitHub repo. Root workflow извлекает ZIP в runner, проверяет SHA-256 и выполняет проверки по исходному архиву.
 
-Ветка `ci/key-os-postgres16-acceptance-2026-10-31` содержит PR #4. Последний полный прогон на момент обновления — [GitHub Actions run #43](https://github.com/nivsuvorov-wq/Agency/actions/runs/41145537251), commit `3490ae7d88ae49ceadaac060e3b055a0ee7275cc`: static/unit/build, Local Admin PostgreSQL 16 acceptance и Event Core PostgreSQL 16 acceptance — PASS.
+Ветка `ci/key-os-postgres16-acceptance-2026-10-31` содержит PR #4. Последний полный прогон на момент обновления — [GitHub Actions run #44](https://github.com/nivsuvorov-wq/Agency/actions/runs/41145671318), commit `381bbfe6672c2c0adda57c873183c626d42b25cf`: static/unit/build, Local Admin PostgreSQL 16 acceptance и Event Core PostgreSQL 16 acceptance — PASS.
 
-CI формирует нормализованный candidate ZIP с исправлениями acceptance harness и публикует его artifact `KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED-43` (artifact ID `13019424801`). SHA-256 внутреннего ZIP: `79bd3bc5adf16a82e15a3ba052272c2fe30e8db3d0d5197da7d1196c4958585b`. Исходный ZIP в `main` не переписывался; corrections пока применяются как проверяемый CI overlay.
+CI формирует нормализованный candidate ZIP с исправлениями acceptance harness и публикует его artifact `KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED-44` (artifact ID `13019424801`). SHA-256 внутреннего ZIP: `79bd3bc5adf16a82e15a3ba052272c2fe30e8db3d0d5197da7d1196c4958585b`. Исходный ZIP в `main` не переписывался; corrections пока применяются как проверяемый CI overlay.
 
 Этот результат подтверждает прохождение конкретного кандидата и выбранных acceptance suites, но не подтверждает единый runtime, production authentication или cross-tenant isolation.
 
