@@ -1,14 +1,6 @@
 name: KEY OS candidate CI
 
 on:
-  push:
-    branches:
-      - ci/key-os-postgres16-acceptance-2026-10-31
-    paths:
-      - '.github/workflows/key-os-candidate-ci.yml'
-      - 'KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26 (1).zip'
-      - 'ci/patches/**'
-      - 'docs/audits/KEY_OS_POSTGRES16_CANDIDATE_ACCEPTANCE_2026-10-31.md'
   pull_request:
     paths:
       - '.github/workflows/key-os-candidate-ci.yml'
