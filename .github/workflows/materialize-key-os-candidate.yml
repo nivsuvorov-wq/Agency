@@ -80,7 +80,7 @@ jobs:
           for (const [file, section, name, version] of pins) {
             const pkg = JSON.parse(fs.readFileSync(`${process.env.ROOT}/${file}`, 'utf8'));
             pkg[section][name] = version;
-            fs.writeFileSync(`${process.env.ROOT}/${file}`, JSON.stringify(pkg, null, 2) + '\\n');
+            fs.writeFileSync(`${process.env.ROOT}/${file}`, JSON.stringify(pkg, null, 2) + '\n');
           }
           NODE
           (cd "${ROOT}/apps/event-core" && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
