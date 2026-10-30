@@ -125,10 +125,10 @@ jobs:
           echo "${CANDIDATE_SHA256}  ${CANDIDATE_ARCHIVE}" | sha256sum --check --strict
           mkdir -p "${RUNNER_TEMP}/keyos-candidate"
           unzip -q "${CANDIDATE_ARCHIVE}" -d "${RUNNER_TEMP}/keyos-candidate"
-      - name: Apply narrowly scoped inet-address normalization patch
+      - name: Apply reviewed PostgreSQL acceptance harness fixes
         run: |
           cd "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
-          git apply "${GITHUB_WORKSPACE}/ci/patches/event-core-postgres-inet-host.patch"
+          git apply "${GITHUB_WORKSPACE}/ci/patches/event-core-postgres-acceptance.patch"
           grep -q "host(inet_server_addr()) AS server_address" "apps/event-core/server/scripts/run-postgres16-acceptance.mjs"
       - name: Install pinned PostgreSQL client dependency
         working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
