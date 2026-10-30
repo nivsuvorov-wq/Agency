@@ -25,7 +25,7 @@ diff --git a/apps/event-core/server/tests/postgres-acceptance.mjs b/apps/event-c
    );
    const repository = createContactScopeRepository(scopedPool(freshSchema));
    const visible = await repository.getContactForAssignedLead({ userId: actorA, role: 'agent', active: true }, contactId);
-@@ -400,8 +400,8 @@
+@@ -400,7 +400,7 @@
    await client.query(
      `INSERT INTO key_leads
         (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
