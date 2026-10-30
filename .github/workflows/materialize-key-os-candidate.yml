@@ -65,15 +65,40 @@ jobs:
           git apply "${GITHUB_WORKSPACE}/ci/patches/event-core-postgres-acceptance.patch"
           grep -q "host(inet_server_addr()) AS server_address" apps/event-core/server/scripts/run-postgres16-acceptance.mjs
           grep -q "async query(text, values)" apps/event-core/server/tests/postgres-acceptance.mjs
+      - name: Pin direct dependencies and generate lockfiles
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="${RUNNER_TEMP}/keyos-source/${CANDIDATE_ROOT}"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const pins = [
+            ['apps/event-core/package.json', 'devDependencies', 'typescript', '5.6.3'],
+            ['apps/event-core/server/package.json', 'dependencies', 'pg', '8.16.3'],
+            ['apps/local-admin/package.json', 'dependencies', 'pg', '8.16.3']
+          ];
+          for (const [file, section, name, version] of pins) {
+            const pkg = JSON.parse(fs.readFileSync(`${process.env.ROOT}/${file}`, 'utf8'));
+            pkg[section][name] = version;
+            fs.writeFileSync(`${process.env.ROOT}/${file}`, JSON.stringify(pkg, null, 2) + '\\n');
+          }
+          NODE
+          (cd "${ROOT}/apps/event-core" && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
+          (cd "${ROOT}/apps/event-core/server" && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
+          (cd "${ROOT}/apps/local-admin" && npm install --package-lock-only --ignore-scripts --no-audit --no-fund)
+      - name: Install exact locked dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="${RUNNER_TEMP}/keyos-source/${CANDIDATE_ROOT}"
+          (cd "${ROOT}/apps/local-admin" && npm ci --ignore-scripts --no-audit --no-fund)
+          (cd "${ROOT}/apps/event-core" && npm ci --ignore-scripts --no-audit --no-fund)
       - name: Local Admin unit and contract tests
         working-directory: ${{ runner.temp }}/keyos-source/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
         run: npm test
       - name: Event Core regression tests and build
-        shell: bash
+        working-directory: ${{ runner.temp }}/keyos-source/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core
         run: |
-          set -euo pipefail
-          cd "${RUNNER_TEMP}/keyos-source/${CANDIDATE_ROOT}/apps/event-core"
-          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund typescript@5.6.3
           npm test
           npm run build
       - name: Local Admin PostgreSQL 16 acceptance
@@ -81,7 +106,6 @@ jobs:
         run: |
           set -euo pipefail
           cd "${RUNNER_TEMP}/keyos-source/${CANDIDATE_ROOT}/apps/local-admin"
-          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund pg@8.16.3
           KEY_DATABASE_URL=postgresql://key_os_test:key_os_test_only@127.0.0.1:55432/key_os_test \
             KEY_ALLOW_INTERNAL_MIGRATIONS=1 ./scripts/run-postgres-acceptance.sh
       - name: Start isolated Event Core PostgreSQL 16 on runner loopback
@@ -101,6 +125,9 @@ jobs:
           done
           docker logs keyos-eventcore-postgres
           exit 1
+      - name: Install exact Event Core server dependencies
+        working-directory: ${{ runner.temp }}/keyos-source/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Event Core PostgreSQL 16 acceptance
         working-directory: ${{ runner.temp }}/keyos-source/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         env:
@@ -108,7 +135,6 @@ jobs:
           KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
           PGSSL: disable
         run: |
-          npm install --no-save --no-package-lock --ignore-scripts --no-audit --no-fund pg@8.16.3
           npm run test:postgres:safe
       - name: Stop isolated Event Core PostgreSQL container
         if: always()
@@ -118,7 +144,6 @@ jobs:
         run: |
           set -euo pipefail
           find "${RUNNER_TEMP}/keyos-source/${CANDIDATE_ROOT}" -type d -name node_modules -prune -exec rm -rf {} +
-          find "${RUNNER_TEMP}/keyos-source/${CANDIDATE_ROOT}" -type f \( -name package-lock.json -o -name npm-shrinkwrap.json \) -delete
           mkdir -p "${GITHUB_WORKSPACE}/candidate" "${GITHUB_WORKSPACE}/releases/internal" "${GITHUB_WORKSPACE}/docs/architecture"
           cp -a "${RUNNER_TEMP}/keyos-source/${CANDIDATE_ROOT}" "${GITHUB_WORKSPACE}/candidate/"
           cd "${RUNNER_TEMP}/keyos-source"
