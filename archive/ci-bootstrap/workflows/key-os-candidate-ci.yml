@@ -1,0 +1,173 @@
+name: KEY OS candidate CI
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/key-os-candidate-ci.yml'
+      - 'KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26 (1).zip'
+      - 'ci/patches/**'
+      - 'ci/lockfiles/**'
+      - 'ci/scripts/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: key-os-candidate-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CANDIDATE_ARCHIVE: KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26 (1).zip
+  CANDIDATE_SHA256: 1bfa83f56df22e3a88212ee39cfd5b9496a520590c94234e3b1e9dbadedd0dbc
+  CANDIDATE_ROOT: KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25
+
+jobs:
+  baseline:
+    name: Static, unit tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.4'
+      - name: Verify uploaded candidate archive
+        shell: bash
+        run: |
+          echo "${CANDIDATE_SHA256}  ${CANDIDATE_ARCHIVE}" | sha256sum --check --strict
+          mkdir -p "${RUNNER_TEMP}/keyos-candidate"
+          unzip -q "${CANDIDATE_ARCHIVE}" -d "${RUNNER_TEMP}/keyos-candidate"
+          test -f "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}/README.md"
+      - name: Prepare candidate with verified dependency lockfiles
+        run: bash "${GITHUB_WORKSPACE}/ci/scripts/prepare-candidate-dependencies.sh" "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
+      - name: Install exact locked dependencies
+        shell: bash
+        run: |
+          ROOT="${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
+          (cd "${ROOT}/apps/local-admin" && npm ci --ignore-scripts --no-audit --no-fund)
+          (cd "${ROOT}/apps/event-core" && npm ci --ignore-scripts --no-audit --no-fund)
+      - name: Local Admin unit and contract tests
+        working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: npm test
+      - name: Event Core regression tests
+        working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core
+        run: npm test
+      - name: Event Core build and release integrity
+        working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core
+        run: npm run build
+
+  local-admin-postgres16:
+    name: Local Admin PostgreSQL 16 acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
+        env:
+          POSTGRES_DB: key_os_test
+          POSTGRES_USER: key_os_test
+          POSTGRES_PASSWORD: key_os_test_only
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U key_os_test -d key_os_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.4'
+      - name: Verify and extract candidate archive
+        shell: bash
+        run: |
+          echo "${CANDIDATE_SHA256}  ${CANDIDATE_ARCHIVE}" | sha256sum --check --strict
+          mkdir -p "${RUNNER_TEMP}/keyos-candidate"
+          unzip -q "${CANDIDATE_ARCHIVE}" -d "${RUNNER_TEMP}/keyos-candidate"
+      - name: Prepare candidate with verified dependency lockfiles
+        run: bash "${GITHUB_WORKSPACE}/ci/scripts/prepare-candidate-dependencies.sh" "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
+      - name: Install exact locked dependencies
+        working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run fail-closed disposable PostgreSQL acceptance
+        working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        env:
+          KEY_DATABASE_URL: postgresql://key_os_test:key_os_test_only@127.0.0.1:55432/key_os_test
+          KEY_ALLOW_INTERNAL_MIGRATIONS: '1'
+        run: ./scripts/run-postgres-acceptance.sh
+
+  event-core-postgres16:
+    name: Event Core PostgreSQL 16 acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.4'
+      - name: Start isolated PostgreSQL 16 on runner loopback
+        shell: bash
+        run: |
+          docker run --detach --name keyos-eventcore-postgres --network host \
+            -e POSTGRES_DB=keyos_test \
+            -e POSTGRES_USER=keyos_test \
+            -e POSTGRES_PASSWORD=keyos_test_only \
+            postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
+          for attempt in $(seq 1 30); do
+            if docker exec keyos-eventcore-postgres pg_isready -U keyos_test -d keyos_test; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs keyos-eventcore-postgres
+          exit 1
+      - name: Verify and extract candidate archive
+        shell: bash
+        run: |
+          echo "${CANDIDATE_SHA256}  ${CANDIDATE_ARCHIVE}" | sha256sum --check --strict
+          mkdir -p "${RUNNER_TEMP}/keyos-candidate"
+          unzip -q "${CANDIDATE_ARCHIVE}" -d "${RUNNER_TEMP}/keyos-candidate"
+      - name: Apply reviewed PostgreSQL acceptance harness fixes
+        run: |
+          cd "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
+          git apply "${GITHUB_WORKSPACE}/ci/patches/event-core-postgres-acceptance.patch"
+          grep -q "host(inet_server_addr()) AS server_address" "apps/event-core/server/scripts/run-postgres16-acceptance.mjs"
+      - name: Prepare candidate with verified dependency lockfiles
+        run: bash "${GITHUB_WORKSPACE}/ci/scripts/prepare-candidate-dependencies.sh" "${RUNNER_TEMP}/keyos-candidate/${CANDIDATE_ROOT}"
+      - name: Build normalized candidate archive and record checksum
+        shell: bash
+        run: |
+          cd "${RUNNER_TEMP}/keyos-candidate"
+          zip -qr "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.zip" "${CANDIDATE_ROOT}"
+          sha256sum "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.zip" | tee "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.sha256"
+          {
+            echo "### Normalized candidate artifact"
+            echo "The archive contains the verified source ZIP with reviewed Event Core PostgreSQL acceptance harness corrections."
+            echo ""
+            echo "SHA-256:"
+            cat "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.sha256"
+          } >> "${GITHUB_STEP_SUMMARY}"
+      - name: Upload normalized candidate archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.zip
+            ${{ runner.temp }}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED.sha256
+          if-no-files-found: error
+          retention-days: 90
+      - name: Install exact locked dependencies
+        working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run guarded PostgreSQL 16 acceptance
+        working-directory: ${{ runner.temp }}/keyos-candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        env:
+          KEY_OS_TEST_DATABASE_URL: postgres://keyos_test:keyos_test_only@127.0.0.1:5432/keyos_test
+          KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
+          PGSSL: disable
+        run: npm run test:postgres:safe
+      - name: Stop isolated PostgreSQL container
+        if: always()
+        run: docker rm --force keyos-eventcore-postgres || true
