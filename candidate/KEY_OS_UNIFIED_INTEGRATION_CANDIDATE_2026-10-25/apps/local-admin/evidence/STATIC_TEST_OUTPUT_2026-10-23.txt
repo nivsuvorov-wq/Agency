@@ -1,0 +1,254 @@
+
+> key-os-local-admin@0.1.0-internal test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# Subtest: application service owns validation and preserves audit on successful domain operations
+ok 1 - application service owns validation and preserves audit on successful domain operations
+  ---
+  duration_ms: 11.175311
+  type: 'test'
+  ...
+# Subtest: application service keeps event idempotency identity scoped to provider and event type
+ok 2 - application service keeps event idempotency identity scoped to provider and event type
+  ---
+  duration_ms: 7.267111
+  type: 'test'
+  ...
+# Subtest: optimistic concurrency rejects stale lead updates without writing audit
+ok 3 - optimistic concurrency rejects stale lead updates without writing audit
+  ---
+  duration_ms: 9.426292
+  type: 'test'
+  ...
+# Subtest: updates require an explicit expected version
+ok 4 - updates require an explicit expected version
+  ---
+  duration_ms: 4.47134
+  type: 'test'
+  ...
+# Subtest: rejects no-op patches and unsupported payload fields without changing versions or audit
+ok 5 - rejects no-op patches and unsupported payload fields without changing versions or audit
+  ---
+  duration_ms: 5.260694
+  type: 'test'
+  ...
+# Subtest: serves admin UI and explicitly identifies local-only mode
+ok 6 - serves admin UI and explicitly identifies local-only mode
+  ---
+  duration_ms: 139.565602
+  type: 'test'
+  ...
+# Subtest: creates a synthetic lead and rejects invalid contact payloads
+ok 7 - creates a synthetic lead and rejects invalid contact payloads
+  ---
+  duration_ms: 21.465525
+  type: 'test'
+  ...
+# Subtest: deduplicates the same external event and counts repeat deliveries
+ok 8 - deduplicates the same external event and counts repeat deliveries
+  ---
+  duration_ms: 19.094581
+  type: 'test'
+  ...
+# Subtest: creates task without inventing a due date and updates task status
+ok 9 - creates task without inventing a due date and updates task status
+  ---
+  duration_ms: 10.7008
+  type: 'test'
+  ...
+# Subtest: rejects unsupported methods, foreign Host and oversized payloads
+ok 10 - rejects unsupported methods, foreign Host and oversized payloads
+  ---
+  duration_ms: 18.38161
+  type: 'test'
+  ...
+# Subtest: rejects non-object JSON and invalid lead statuses without writing data
+ok 11 - rejects non-object JSON and invalid lead statuses without writing data
+  ---
+  duration_ms: 7.698947
+  type: 'test'
+  ...
+# Subtest: requires timezone-qualified task due dates and safely rejects malformed origins
+ok 12 - requires timezone-qualified task due dates and safely rejects malformed origins
+  ---
+  duration_ms: 7.287931
+  type: 'test'
+  ...
+# Subtest: API rejects no-op patches and unknown request fields with structured errors
+ok 13 - API rejects no-op patches and unknown request fields with structured errors
+  ---
+  duration_ms: 6.254397
+  type: 'test'
+  ...
+# Subtest: writes local data atomically and records audit entries
+ok 14 - writes local data atomically and records audit entries
+  ---
+  duration_ms: 7.386376
+  type: 'test'
+  ...
+# Subtest: draft migrations do not commit outside the migration runner transaction
+ok 15 - draft migrations do not commit outside the migration runner transaction
+  ---
+  duration_ms: 4.446594
+  type: 'test'
+  ...
+# Subtest: migration runner records history before committing the same transaction
+ok 16 - migration runner records history before committing the same transaction
+  ---
+  duration_ms: 1.122004
+  type: 'test'
+  ...
+# Subtest: migration runner serializes concurrent migration attempts with a session advisory lock
+ok 17 - migration runner serializes concurrent migration attempts with a session advisory lock
+  ---
+  duration_ms: 0.989589
+  type: 'test'
+  ...
+# Subtest: auth schema draft stores password hashes and server-side token digests only
+ok 18 - auth schema draft stores password hashes and server-side token digests only
+  ---
+  duration_ms: 2.404213
+  type: 'test'
+  ...
+# Subtest: PostgreSQL integration fixtures mark their credentials as test-only hashes
+ok 19 - PostgreSQL integration fixtures mark their credentials as test-only hashes
+  ---
+  duration_ms: 1.028205
+  type: 'test'
+  ...
+# Subtest: PostgreSQL auth schema constraints are explicitly gated
+ok 20 - PostgreSQL auth schema constraints are explicitly gated # SKIP Set KEY_RUN_POSTGRES_INTEGRATION=1 and KEY_DATABASE_URL to an isolated test database
+  ---
+  duration_ms: 0.608557
+  type: 'test'
+  ...
+# Subtest: PostgresRepository uses a SQL transaction and rolls back if audit persistence fails
+ok 21 - PostgresRepository uses a SQL transaction and rolls back if audit persistence fails
+  ---
+  duration_ms: 2.248303
+  type: 'test'
+  ...
+# Subtest: PostgresRepository scopes optimistic updates by organization and expected version
+ok 22 - PostgresRepository scopes optimistic updates by organization and expected version
+  ---
+  duration_ms: 0.67209
+  type: 'test'
+  ...
+# Subtest: PostgresRepository refuses missing or malformed organization scope
+ok 23 - PostgresRepository refuses missing or malformed organization scope
+  ---
+  duration_ms: 0.154347
+  type: 'test'
+  ...
+# Subtest: PostgresRepository rejects inactive actor membership before invoking transaction work
+ok 24 - PostgresRepository rejects inactive actor membership before invoking transaction work
+  ---
+  duration_ms: 1.049977
+  type: 'test'
+  ...
+# Subtest: PostgresRepository rejects inactive organization before invoking transaction work
+ok 25 - PostgresRepository rejects inactive organization before invoking transaction work
+  ---
+  duration_ms: 0.551183
+  type: 'test'
+  ...
+# Subtest: PostgresRepository rejects inactive assignee before inserting lead
+ok 26 - PostgresRepository rejects inactive assignee before inserting lead
+  ---
+  duration_ms: 0.210651
+  type: 'test'
+  ...
+# Subtest: PostgresRepository refuses missing actor identity
+ok 27 - PostgresRepository refuses missing actor identity
+  ---
+  duration_ms: 0.161638
+  type: 'test'
+  ...
+# Subtest: PostgresRepository refuses list reads for an inactive actor membership
+ok 28 - PostgresRepository refuses list reads for an inactive actor membership
+  ---
+  duration_ms: 0.447589
+  type: 'test'
+  ...
+# Subtest: PostgresRepository refuses dashboard reads for an inactive actor membership
+ok 29 - PostgresRepository refuses dashboard reads for an inactive actor membership
+  ---
+  duration_ms: 0.519676
+  type: 'test'
+  ...
+# Subtest: agent lead list is filtered to the authenticated assignee in SQL
+ok 30 - agent lead list is filtered to the authenticated assignee in SQL
+  ---
+  duration_ms: 0.523051
+  type: 'test'
+  ...
+# Subtest: agent cannot read organization-wide audit log
+ok 31 - agent cannot read organization-wide audit log
+  ---
+  duration_ms: 0.273814
+  type: 'test'
+  ...
+# Subtest: agent dashboard aggregates only assigned leads and related records without audit details
+ok 32 - agent dashboard aggregates only assigned leads and related records without audit details
+  ---
+  duration_ms: 0.753871
+  type: 'test'
+  ...
+# Subtest: agent cannot create a lead while create permissions remain unapproved
+ok 33 - agent cannot create a lead while create permissions remain unapproved
+  ---
+  duration_ms: 0.250929
+  type: 'test'
+  ...
+# Subtest: agent cannot reassign a lead even by manually supplying assignedTo
+ok 34 - agent cannot reassign a lead even by manually supplying assignedTo
+  ---
+  duration_ms: 0.321193
+  type: 'test'
+  ...
+# Subtest: agent lead update SQL restricts mutation to leads assigned to that actor
+ok 35 - agent lead update SQL restricts mutation to leads assigned to that actor
+  ---
+  duration_ms: 0.532285
+  type: 'test'
+  ...
+# Subtest: undefined viewer policy fails closed before organization data is queried
+ok 36 - undefined viewer policy fails closed before organization data is queried
+  ---
+  duration_ms: 0.279171
+  type: 'test'
+  ...
+# Subtest: agent task list is restricted through assigned lead in SQL
+ok 37 - agent task list is restricted through assigned lead in SQL
+  ---
+  duration_ms: 0.239914
+  type: 'test'
+  ...
+# Subtest: agent event list hides unlinked and other agents events in SQL
+ok 38 - agent event list hides unlinked and other agents events in SQL
+  ---
+  duration_ms: 0.139826
+  type: 'test'
+  ...
+# Subtest: agent direct lead lookup includes assignee predicate
+ok 39 - agent direct lead lookup includes assignee predicate
+  ---
+  duration_ms: 0.195929
+  type: 'test'
+  ...
+# Subtest: PostgreSQL integration suite is explicitly gated
+ok 40 - PostgreSQL integration suite is explicitly gated # SKIP Set KEY_RUN_POSTGRES_INTEGRATION=1 and KEY_DATABASE_URL to an isolated test database
+  ---
+  duration_ms: 0.534828
+  type: 'test'
+  ...
+1..40
+# tests 40
+# suites 0
+# pass 38
+# fail 0
+# cancelled 0
+# skipped 2
+# todo 0
+# duration_ms 1627.948302

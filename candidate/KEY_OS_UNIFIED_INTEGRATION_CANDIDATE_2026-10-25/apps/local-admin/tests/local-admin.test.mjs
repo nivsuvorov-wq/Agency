@@ -1,0 +1,143 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import http from 'node:http';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+let server; let base; let temp;
+async function waitForServer(url) {
+  for (let i = 0; i < 80; i++) {
+    try { const r = await fetch(`${url}/api/health`); if (r.ok) return; } catch {}
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error('Local server did not start');
+}
+async function api(route, options = {}) {
+  const r = await fetch(`${base}${route}`, { ...options, headers: { ...(options.body ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) } });
+  const body = await r.json(); return { status: r.status, body };
+}
+
+test.before(async () => {
+  temp = await mkdtemp(path.join(os.tmpdir(), 'key-os-local-admin-'));
+  const seedPath = path.join(root, 'data', 'seed.json');
+  const port = 44000 + Math.floor(Math.random() * 15000);
+  server = spawn(process.execPath, [path.join(root, 'src', 'server.mjs')], { cwd: root, env: { ...process.env, HOST: '127.0.0.1', PORT: String(port), KEY_LOCAL_DATA_FILE: path.join(temp, 'store.json'), KEY_LOCAL_SEED_FILE: seedPath }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let stderr = ''; server.stderr.on('data', d => stderr += d.toString());
+  base = `http://127.0.0.1:${port}`;
+  try { await waitForServer(base); } catch (error) { server.kill(); throw new Error(`${error.message}: ${stderr}`); }
+});
+test.after(async () => { if (server && server.exitCode === null) { server.kill('SIGTERM'); await Promise.race([once(server, 'exit'), new Promise(resolve => setTimeout(resolve, 1000))]); } if (temp) await rm(temp, { recursive: true, force: true }); });
+
+test('serves admin UI and explicitly identifies local-only mode', async () => {
+  const page = await fetch(base); const html = await page.text();
+  assert.equal(page.status, 200); assert.match(html, /LOCAL SANDBOX/); assert.match(html, /Не вводите реальные телефоны/);
+  assert.match(html, /data-go="leads">Все лиды/);
+  assert.match(html, /data-go="leads" data-modal="lead"/);
+  assert.match(html, /Отправить тестовое событие/);
+  const health = await api('/api/health'); assert.equal(health.body.mode, 'LOCAL_DEMO_ONLY'); assert.equal(health.body.productionConnected, false);
+});
+
+test('creates a synthetic lead and rejects invalid contact payloads', async () => {
+  const bad = await api('/api/leads', { method: 'POST', body: JSON.stringify({ name: 'Bad test' }) }); assert.equal(bad.status, 422);
+  const created = await api('/api/leads', { method: 'POST', body: JSON.stringify({ name: 'API Test Lead', email: 'api@example.test', source: 'test-suite' }) });
+  assert.equal(created.status, 201); assert.equal(created.body.item.name, 'API Test Lead');
+  const list = await api('/api/leads'); assert.ok(list.body.items.some(x => x.id === created.body.item.id));
+});
+
+test('deduplicates the same external event and counts repeat deliveries', async () => {
+  const payload = { provider: 'test-provider', externalEventId: 'same-event-1', type: 'test.ping' };
+  const first = await api('/api/events/ingest', { method: 'POST', body: JSON.stringify(payload) });
+  const second = await api('/api/events/ingest', { method: 'POST', body: JSON.stringify(payload) });
+  assert.equal(first.status, 202); assert.equal(first.body.duplicate, false);
+  assert.equal(second.status, 200); assert.equal(second.body.duplicate, true); assert.equal(second.body.item.deliveryCount, 2);
+  const otherProvider = await api('/api/events/ingest', { method: 'POST', body: JSON.stringify({ ...payload, provider: 'another-provider' }) });
+  assert.equal(otherProvider.status, 202); assert.equal(otherProvider.body.duplicate, false);
+  const list = await api('/api/events'); assert.equal(list.body.items.filter(e => e.provider === payload.provider && e.externalEventId === payload.externalEventId).length, 1); assert.equal(list.body.items.filter(e => e.externalEventId === payload.externalEventId).length, 2);
+});
+
+test('creates task without inventing a due date and updates task status', async () => {
+  const leads = await api('/api/leads'); const lead = leads.body.items[0];
+  const created = await api('/api/tasks', { method: 'POST', body: JSON.stringify({ leadId: lead.id, title: 'Test unscheduled task' }) });
+  assert.equal(created.status, 201); assert.equal(created.body.item.dueAt, null); assert.equal(created.body.item.unscheduled, true);
+  const updated = await api(`/api/tasks/${created.body.item.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done', expectedVersion: created.body.item.version }) });
+  assert.equal(updated.status, 200); assert.equal(updated.body.item.status, 'done');
+});
+
+test('rejects unsupported methods, foreign Host and oversized payloads', async () => {
+  assert.equal((await fetch(`${base}/api/leads`, { method: 'DELETE' })).status, 404);
+  const port = new URL(base).port;
+  const foreignHost = await new Promise((resolve, reject) => { const req = http.request({ hostname: '127.0.0.1', port, path: '/api/health', method: 'GET', headers: { host: 'evil.example' } }, res => { res.resume(); res.on('end', () => resolve(res.statusCode)); }); req.on('error', reject); req.end(); });
+  assert.equal(foreignHost, 403);
+  const foreignOrigin = await fetch(`${base}/api/health`, { headers: { origin: 'https://evil.example' } }); assert.equal(foreignOrigin.status, 403);
+  const noJson = await fetch(`${base}/api/leads`, { method: 'POST', body: '{}' }); assert.equal(noJson.status, 415);
+  const tooLarge = await fetch(`${base}/api/leads`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'x'.repeat(70000), phone: 'demo' }) }); assert.equal(tooLarge.status, 413);
+});
+
+
+test('rejects non-object JSON and invalid lead statuses without writing data', async () => {
+  const primitive = await fetch(`${base}/api/leads`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: 'null' });
+  assert.equal(primitive.status, 400);
+  const array = await fetch(`${base}/api/leads`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '[]' });
+  assert.equal(array.status, 400);
+  const invalidStatus = await api('/api/leads', { method: 'POST', body: JSON.stringify({ name: 'Invalid status test', phone: 'demo', status: 'won' }) });
+  assert.equal(invalidStatus.status, 422);
+  assert.equal(invalidStatus.body.error, 'invalid_status');
+});
+
+test('requires timezone-qualified task due dates and safely rejects malformed origins', async () => {
+  const leads = await api('/api/leads'); const lead = leads.body.items[0];
+  const ambiguous = await api('/api/tasks', { method: 'POST', body: JSON.stringify({ leadId: lead.id, title: 'Ambiguous date', dueAt: '2026-10-25T10:30' }) });
+  assert.equal(ambiguous.status, 422);
+  const explicitZone = await api('/api/tasks', { method: 'POST', body: JSON.stringify({ leadId: lead.id, title: 'Explicit timezone', dueAt: '2026-10-25T10:30:00+03:00' }) });
+  assert.equal(explicitZone.status, 201);
+  assert.equal(explicitZone.body.item.dueAt, '2026-10-25T07:30:00.000Z');
+  const malformedOrigin = await fetch(`${base}/api/health`, { headers: { origin: 'not a valid origin' } });
+  assert.equal(malformedOrigin.status, 403);
+});
+
+test('API rejects no-op patches and unknown request fields with structured errors', async () => {
+  const leads = await api('/api/leads');
+  const lead = leads.body.items[0];
+  const noOp = await api(`/api/leads/${encodeURIComponent(lead.id)}`, { method: 'PATCH', body: JSON.stringify({ expectedVersion: lead.version }) });
+  assert.equal(noOp.status, 422);
+  assert.equal(noOp.body.error, 'no_changes');
+  const unknown = await api('/api/leads', { method: 'POST', body: JSON.stringify({ name: 'Unknown field test', phone: 'demo', isAdmin: true }) });
+  assert.equal(unknown.status, 422);
+  assert.equal(unknown.body.error, 'unsupported_fields');
+});
+
+test('writes local data atomically and records audit entries', async () => {
+  const created = await api('/api/leads', { method: 'POST', body: JSON.stringify({ name: 'Persist Test', phone: '+7 900 000-00-00' }) });
+  assert.equal(created.status, 201);
+  const audit = await api('/api/audit'); assert.ok(audit.body.items.some(x => x.action === 'lead.created' && x.entityId === created.body.item.id));
+  const store = JSON.parse(await readFile(path.join(temp, 'store.json'), 'utf8')); assert.ok(store.leads.some(x => x.id === created.body.item.id));
+});
+
+test('list API supports keyset pagination and rejects invalid query parameters', async () => {
+  const first = await api('/api/leads?limit=1');
+  assert.equal(first.status, 200);
+  assert.equal(first.body.items.length, 1);
+  assert.equal(first.body.page.limit, 1);
+  assert.equal(typeof first.body.page.hasMore, 'boolean');
+  if (first.body.page.hasMore) {
+    assert.equal(typeof first.body.page.nextCursor, 'string');
+    const second = await api('/api/leads?limit=1&cursor=' + encodeURIComponent(first.body.page.nextCursor));
+    assert.equal(second.status, 200);
+    assert.equal(second.body.items.length, 1);
+    assert.notEqual(second.body.items[0].id, first.body.items[0].id);
+  }
+  const invalidLimit = await api('/api/leads?limit=101');
+  assert.equal(invalidLimit.status, 400);
+  assert.equal(invalidLimit.body.error, 'invalid_limit');
+  const unsupported = await api('/api/leads?status=new');
+  assert.equal(unsupported.status, 400);
+  assert.equal(unsupported.body.error, 'unsupported_filter');
+  const badCursor = await api('/api/leads?cursor=not-a-valid-cursor');
+  assert.equal(badCursor.status, 400);
+  assert.equal(badCursor.body.error, 'invalid_cursor');
+});

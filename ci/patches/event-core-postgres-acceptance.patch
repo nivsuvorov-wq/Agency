@@ -1,0 +1,52 @@
+diff --git a/apps/event-core/server/scripts/run-postgres16-acceptance.mjs b/apps/event-core/server/scripts/run-postgres16-acceptance.mjs
+--- a/apps/event-core/server/scripts/run-postgres16-acceptance.mjs
++++ b/apps/event-core/server/scripts/run-postgres16-acceptance.mjs
+@@ -34,7 +34,7 @@
+     SELECT current_database() AS database,
+            current_user AS username,
+            current_setting('server_version_num')::int AS version_num,
+-           inet_server_addr()::text AS server_address
++           host(inet_server_addr()) AS server_address
+   `);
+   const row = identity.rows[0];
+   if (row.database !== 'keyos_test' || row.username !== 'keyos_test') {
+
+diff --git a/apps/event-core/server/tests/postgres-acceptance.mjs b/apps/event-core/server/tests/postgres-acceptance.mjs
+--- a/apps/event-core/server/tests/postgres-acceptance.mjs
++++ b/apps/event-core/server/tests/postgres-acceptance.mjs
+@@ -374,8 +374,8 @@
+   await client.query(
+     `INSERT INTO key_leads
+        (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
+-     VALUES ($1,$2,'contact-scope-test','contact-scope-a',now(),$3,$3)`,
+-    [randomUUID(), contactId, actorA]
++     VALUES ($1,$2,'contact-scope-test','contact-scope-a',now(),$3::text,$4::uuid)`,
++    [randomUUID(), contactId, actorA, actorA]
+   );
+   const repository = createContactScopeRepository(scopedPool(freshSchema));
+   const visible = await repository.getContactForAssignedLead({ userId: actorA, role: 'agent', active: true }, contactId);
+@@ -400,7 +400,7 @@
+   await client.query(
+     `INSERT INTO key_leads
+        (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
+-     VALUES ($1,$2,'audit-test','audit-status-lead',now(),$3,$3)`,
+-    [leadId, contactId, actorId]
++     VALUES ($1,$2,'audit-test','audit-status-lead',now(),$3::text,$4::uuid)`,
++    [leadId, contactId, actorId, actorId]
+   );
+   const interaction = await client.query(
+diff --git a/apps/event-core/server/tests/postgres-acceptance.mjs b/apps/event-core/server/tests/postgres-acceptance.mjs
+--- a/apps/event-core/server/tests/postgres-acceptance.mjs
++++ b/apps/event-core/server/tests/postgres-acceptance.mjs
+@@ -46,6 +46,11 @@
+         connection.release();
+         throw error;
+       }
++    },
++    async query(text, values) {
++      const connection = await this.connect();
++      try { return await connection.query(text, values); }
++      finally { connection.release(); }
+     }
+   };
+ }

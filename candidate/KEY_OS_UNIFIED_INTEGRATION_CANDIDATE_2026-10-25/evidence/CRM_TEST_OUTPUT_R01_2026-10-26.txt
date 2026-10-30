@@ -1,0 +1,448 @@
+
+> key-os-minimal-core-v46-8-cloud-voice-candidate@46.8.0-cloud-voice-candidate test
+> python3 tests/test_cleanup_integrity.py && node tests/test_static_analysis.cjs && node tests/test_runtime_smoke.cjs && node tests/test_lead_first_task_regression.cjs && node tests/test_agent_command_regression.cjs && node tests/test_voice_controller.cjs && node tests/test_event_result_sheet.cjs && node --test --test-force-exit --test-concurrency=1 server/tests/*.test.mjs && node tests/test_voice_intelligence.cjs && node tests/test_voice_cloud_client.cjs
+
+46.8.0-cloud-voice-candidate assembly integrity: PASS
+Static analysis: PASS (0 parser diagnostics; 0 unused locals/parameters)
+V46.6 minimal runtime smoke: PASS
+Client phone duplicate detection: 7 assertions passed
+Lead assignment decisions: 4 scenario groups passed
+Work queue priority/order/deduplication/cap: 5 assertions passed
+Agent command red-team: 12/12
+Object lifecycle validation/transitions: 9 assertions passed
+Prototype repository: 13 assertions passed
+Workflow tests: 3/3; full lifecycle checks: 27/27
+Release gate: INTERNAL_ONLY, score 58; server persistence, auth, production AI and production QA remain blocked.
+Lead first-task creation projection: 5 assertions passed
+Showing conflict and free-slot regression: 12 assertions passed
+Agent command regression: PASS
+Red-team: 12/12
+Shared voice controller: PASS (start, transcript, stop)
+Event result sheet simulation: PASS (voice transcript -> edit -> submit callback)
+Unsupported-browser voice fallback: PASS
+TAP version 13
+# Subtest: normalizes canonical form payload and strips PII query params from landing URL
+ok 1 - normalizes canonical form payload and strips PII query params from landing URL
+  ---
+  duration_ms: 1.604748
+  type: 'test'
+  ...
+# Subtest: rejects payload without stable submission ID and contact channel
+ok 2 - rejects payload without stable submission ID and contact channel
+  ---
+  duration_ms: 0.331469
+  type: 'test'
+  ...
+# Subtest: verifies HMAC signature
+ok 3 - verifies HMAC signature
+  ---
+  duration_ms: 0.668618
+  type: 'test'
+  ...
+# Subtest: ingress rejects bad signature and safely accepts duplicate delivery
+ok 4 - ingress rejects bad signature and safely accepts duplicate delivery
+  ---
+  duration_ms: 0.427124
+  type: 'test'
+  ...
+# Subtest: identity conflicts are returned as non-retryable 409 responses
+ok 5 - identity conflicts are returned as non-retryable 409 responses
+  ---
+  duration_ms: 0.817592
+  type: 'test'
+  ...
+# Subtest: trusted session resolves principal from authoritative user record, ignoring browser identity headers
+ok 6 - trusted session resolves principal from authoritative user record, ignoring browser identity headers
+  ---
+  duration_ms: 2.765738
+  type: 'test'
+  ...
+# Subtest: missing/malformed session is denied
+ok 7 - missing/malformed session is denied
+  ---
+  duration_ms: 0.538341
+  type: 'test'
+  ...
+# Subtest: disabled, unknown-role, mismatched, or unavailable user store fails closed
+ok 8 - disabled, unknown-role, mismatched, or unavailable user store fails closed
+  ---
+  duration_ms: 0.461245
+  type: 'test'
+  ...
+# Subtest: permission policy denies by default and rejects unknown roles
+ok 9 - permission policy denies by default and rejects unknown roles
+  ---
+  duration_ms: 0.25189
+  type: 'test'
+  ...
+# Subtest: trusted actor ID cannot be obtained from inactive or malformed principal
+ok 10 - trusted actor ID cannot be obtained from inactive or malformed principal
+  ---
+  duration_ms: 0.142624
+  type: 'test'
+  ...
+# Subtest: object-level access requires an authoritative positive check
+ok 11 - object-level access requires an authoritative positive check
+  ---
+  duration_ms: 0.258099
+  type: 'test'
+  ...
+# Subtest: object-level access denies missing, false, malformed, and failing checkers
+ok 12 - object-level access denies missing, false, malformed, and failing checkers
+  ---
+  duration_ms: 0.394385
+  type: 'test'
+  ...
+# Subtest: contact read is constrained in SQL by an explicitly assigned lead and returns minimized fields
+ok 13 - contact read is constrained in SQL by an explicitly assigned lead and returns minimized fields
+  ---
+  duration_ms: 1.550096
+  type: 'test'
+  ...
+# Subtest: contact scope rejects malformed IDs and non-agent principals before querying
+ok 14 - contact scope rejects malformed IDs and non-agent principals before querying
+  ---
+  duration_ms: 0.521917
+  type: 'test'
+  ...
+# Subtest: contact outside assigned-lead scope returns no record
+ok 15 - contact outside assigned-lead scope returns no record
+  ---
+  duration_ms: 0.170607
+  type: 'test'
+  ...
+# Subtest: lead and task list/detail routes pass trusted principal to scoped repositories
+ok 16 - lead and task list/detail routes pass trusted principal to scoped repositories
+  ---
+  duration_ms: 1.856947
+  type: 'test'
+  ...
+# Subtest: contact detail is delegated to the contact-scoped repository; listing/search remains disabled
+ok 17 - contact detail is delegated to the contact-scoped repository; listing/search remains disabled
+  ---
+  duration_ms: 0.758753
+  type: 'test'
+  ...
+# Subtest: status mutation fails closed when host CSRF/Origin guard is not configured or rejects the request
+ok 18 - status mutation fails closed when host CSRF/Origin guard is not configured or rejects the request
+  ---
+  duration_ms: 0.254153
+  type: 'test'
+  ...
+# Subtest: status update accepts only supported values and delegates scoped update
+ok 19 - status update accepts only supported values and delegates scoped update
+  ---
+  duration_ms: 0.306302
+  type: 'test'
+  ...
+# Subtest: unauthenticated and unsupported roles fail closed before repository access
+ok 20 - unauthenticated and unsupported roles fail closed before repository access
+  ---
+  duration_ms: 0.326612
+  type: 'test'
+  ...
+# Subtest: invalid query/resource IDs are rejected and database errors are masked
+ok 21 - invalid query/resource IDs are rejected and database errors are masked
+  ---
+  duration_ms: 0.691883
+  type: 'test'
+  ...
+# Subtest: unknown routes and unsupported methods do not expose CRM data
+ok 22 - unknown routes and unsupported methods do not expose CRM data
+  ---
+  duration_ms: 0.162255
+  type: 'test'
+  ...
+# Subtest: authenticated handler resolves identity from trusted session and authoritative user
+ok 23 - authenticated handler resolves identity from trusted session and authoritative user
+  ---
+  duration_ms: 0.363127
+  type: 'test'
+  ...
+# Subtest: list routes parse composite time/id cursors and reject legacy UUID-only cursors
+ok 24 - list routes parse composite time/id cursors and reject legacy UUID-only cursors
+  ---
+  duration_ms: 0.837292
+  type: 'test'
+  ...
+# Subtest: CRM command validates input before opening a database connection
+ok 25 - CRM command validates input before opening a database connection
+  ---
+  duration_ms: 1.628003
+  type: 'test'
+  ...
+# Subtest: CRM command creates interaction and next task inside one transaction
+ok 26 - CRM command creates interaction and next task inside one transaction
+  ---
+  duration_ms: 0.739935
+  type: 'test'
+  ...
+# Subtest: CRM command rolls back if the assignee is not active
+ok 27 - CRM command rolls back if the assignee is not active
+  ---
+  duration_ms: 0.248624
+  type: 'test'
+  ...
+# Subtest: CRM command rolls back the interaction if next-task insertion fails
+ok 28 - CRM command rolls back the interaction if next-task insertion fails
+  ---
+  duration_ms: 0.322966
+  type: 'test'
+  ...
+# Subtest: phone identity normalization matches Russian 7/8/10-digit forms without collapsing unrelated formats
+ok 29 - phone identity normalization matches Russian 7/8/10-digit forms without collapsing unrelated formats
+  ---
+  duration_ms: 0.180692
+  type: 'test'
+  ...
+# Subtest: Russian phone variants share one contact identity key
+ok 30 - Russian phone variants share one contact identity key
+  ---
+  duration_ms: 0.918714
+  type: 'test'
+  ...
+# Subtest: CRM command rejects malformed resource UUIDs before opening a database connection
+ok 31 - CRM command rejects malformed resource UUIDs before opening a database connection
+  ---
+  duration_ms: 0.453984
+  type: 'test'
+  ...
+# Subtest: aborted JSON upload does not crash the server and health remains available
+ok 32 - aborted JSON upload does not crash the server and health remains available
+  ---
+  duration_ms: 106.402162
+  type: 'test'
+  ...
+# Subtest: signed webhook still accepts a valid request with 202
+ok 33 - signed webhook still accepts a valid request with 202
+  ---
+  duration_ms: 12.658884
+  type: 'test'
+  ...
+# Subtest: JSON ingress body over 256 KiB still returns 413
+ok 34 - JSON ingress body over 256 KiB still returns 413
+  ---
+  duration_ms: 7.1811
+  type: 'test'
+  ...
+# Subtest: lead list query is scoped in SQL to the trusted actor and bounded
+ok 35 - lead list query is scoped in SQL to the trusted actor and bounded
+  ---
+  duration_ms: 1.276723
+  type: 'test'
+  ...
+# Subtest: single lead read enforces both lead ID and trusted actor in SQL
+ok 36 - single lead read enforces both lead ID and trusted actor in SQL
+  ---
+  duration_ms: 1.15474
+  type: 'test'
+  ...
+# Subtest: unapproved roles and malformed parameters are denied before database access
+ok 37 - unapproved roles and malformed parameters are denied before database access
+  ---
+  duration_ms: 0.681647
+  type: 'test'
+  ...
+# Subtest: two agents receive independently scoped lead queries; no cross-agent fallback
+ok 38 - two agents receive independently scoped lead queries; no cross-agent fallback
+  ---
+  duration_ms: 0.300042
+  type: 'test'
+  ...
+# Subtest: database failures propagate and cannot be converted to unscoped results
+ok 39 - database failures propagate and cannot be converted to unscoped results
+  ---
+  duration_ms: 0.335035
+  type: 'test'
+  ...
+# Subtest: lead pagination uses a composite receivedAt/leadId cursor without gaps by UUID alone
+ok 40 - lead pagination uses a composite receivedAt/leadId cursor without gaps by UUID alone
+  ---
+  duration_ms: 0.5242
+  type: 'test'
+  ...
+# Subtest: acceptance target accepts only the declared disposable loopback target
+ok 41 - acceptance target accepts only the declared disposable loopback target
+  ---
+  duration_ms: 1.112907
+  type: 'test'
+  ...
+# Subtest: acceptance target requires explicit destructive-test opt-in
+ok 42 - acceptance target requires explicit destructive-test opt-in
+  ---
+  duration_ms: 1.037653
+  type: 'test'
+  ...
+# Subtest: acceptance target rejects non-loopback hosts
+ok 43 - acceptance target rejects non-loopback hosts
+  ---
+  duration_ms: 0.555527
+  type: 'test'
+  ...
+# Subtest: acceptance target rejects databases outside the exact disposable name
+ok 44 - acceptance target rejects databases outside the exact disposable name
+  ---
+  duration_ms: 0.174883
+  type: 'test'
+  ...
+# Subtest: acceptance target rejects unexpected database users
+ok 45 - acceptance target rejects unexpected database users
+  ---
+  duration_ms: 0.135364
+  type: 'test'
+  ...
+# Subtest: acceptance target rejects non-PostgreSQL URLs
+ok 46 - acceptance target rejects non-PostgreSQL URLs
+  ---
+  duration_ms: 0.130197
+  type: 'test'
+  ...
+# Subtest: public lead ingress does not overwrite populated contact fields and records conflicts for review
+ok 47 - public lead ingress does not overwrite populated contact fields and records conflicts for review
+  ---
+  duration_ms: 1.846192
+  type: 'test'
+  ...
+# Subtest: fresh schema strips every non-ASCII digit with an unambiguous regex class
+ok 48 - fresh schema strips every non-ASCII digit with an unambiguous regex class
+  ---
+  duration_ms: 4.527222
+  type: 'test'
+  ...
+# Subtest: forward migration rebuilds phone_key and its unique index
+ok 49 - forward migration rebuilds phone_key and its unique index
+  ---
+  duration_ms: 1.288061
+  type: 'test'
+  ...
+# Subtest: provider identity is derived from the verified route, not payload fields
+ok 50 - provider identity is derived from the verified route, not payload fields
+  ---
+  duration_ms: 1.207739
+  type: 'test'
+  ...
+# Subtest: repository serializes submissions and contact identity keys, refusing cross-contact auto-merge
+ok 51 - repository serializes submissions and contact identity keys, refusing cross-contact auto-merge
+  ---
+  duration_ms: 1.580782
+  type: 'test'
+  ...
+# Subtest: task status mutations require an audit ledger migration
+ok 52 - task status mutations require an audit ledger migration
+  ---
+  duration_ms: 1.462954
+  type: 'test'
+  ...
+# Subtest: audit append-only migration blocks UPDATE, DELETE, and TRUNCATE at the database trigger layer
+ok 53 - audit append-only migration blocks UPDATE, DELETE, and TRUNCATE at the database trigger layer
+  ---
+  duration_ms: 1.052045
+  type: 'test'
+  ...
+# Subtest: Russian phone normalization migration aligns 7/8/10-digit variants and preflight reports collisions
+ok 54 - Russian phone normalization migration aligns 7/8/10-digit variants and preflight reports collisions
+  ---
+  duration_ms: 9.247725
+  type: 'test'
+  ...
+# Subtest: scope list ordering migration declares matching compound cursor indexes
+ok 55 - scope list ordering migration declares matching compound cursor indexes
+  ---
+  duration_ms: 1.12159
+  type: 'test'
+  ...
+# Subtest: live ingress server wires the hardened createLeadRepository implementation
+ok 56 - live ingress server wires the hardened createLeadRepository implementation
+  ---
+  duration_ms: 0.777662
+  type: 'test'
+  ...
+# Subtest: task list is bounded and joins assigned lead in SQL
+ok 57 - task list is bounded and joins assigned lead in SQL
+  ---
+  duration_ms: 2.931777
+  type: 'test'
+  ...
+# Subtest: single task read is actor-scoped; status update requires transactional audit
+ok 58 - single task read is actor-scoped; status update requires transactional audit
+  ---
+  duration_ms: 0.746374
+  type: 'test'
+  ...
+# Subtest: status mutation fails closed when transaction support is unavailable
+ok 59 - status mutation fails closed when transaction support is unavailable
+  ---
+  duration_ms: 0.392662
+  type: 'test'
+  ...
+# Subtest: audit failure rolls back the task status mutation
+ok 60 - audit failure rolls back the task status mutation
+  ---
+  duration_ms: 0.279741
+  type: 'test'
+  ...
+# Subtest: unapproved roles, invalid IDs, bad limits, and invalid statuses fail before database access
+ok 61 - unapproved roles, invalid IDs, bad limits, and invalid statuses fail before database access
+  ---
+  duration_ms: 0.462587
+  type: 'test'
+  ...
+# Subtest: two agents receive independently scoped task queries; no cross-agent fallback
+ok 62 - two agents receive independently scoped task queries; no cross-agent fallback
+  ---
+  duration_ms: 0.334484
+  type: 'test'
+  ...
+# Subtest: task visibility policy must be explicit and allowlisted
+ok 63 - task visibility policy must be explicit and allowlisted
+  ---
+  duration_ms: 0.191699
+  type: 'test'
+  ...
+# Subtest: visibility policy candidates compile to distinct SQL predicates
+ok 64 - visibility policy candidates compile to distinct SQL predicates
+  ---
+  duration_ms: 0.255765
+  type: 'test'
+  ...
+# Subtest: database failures propagate without unscoped fallback
+ok 65 - database failures propagate without unscoped fallback
+  ---
+  duration_ms: 0.491511
+  type: 'test'
+  ...
+# Subtest: task pagination uses a composite createdAt/id cursor
+ok 66 - task pagination uses a composite createdAt/id cursor
+  ---
+  duration_ms: 0.382947
+  type: 'test'
+  ...
+# Subtest: voice transcription rejects missing auth and unsupported content types
+ok 67 - voice transcription rejects missing auth and unsupported content types
+  ---
+  duration_ms: 1.051344
+  type: 'test'
+  ...
+# Subtest: voice transcription sends bounded audio to provider and returns text without storing it
+ok 68 - voice transcription sends bounded audio to provider and returns text without storing it
+  ---
+  duration_ms: 16.333801
+  type: 'test'
+  ...
+# Subtest: voice transcription maps provider errors safely and applies per-principal rate limits
+ok 69 - voice transcription maps provider errors safely and applies per-principal rate limits
+  ---
+  duration_ms: 0.581987
+  type: 'test'
+  ...
+1..69
+# tests 69
+# suites 0
+# pass 69
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 854.82509
+Voice intelligence: PASS (intent, facts, corrections, review flags, semantic update deferral, composer transcript/state integration)
+Cloud voice client: PASS (recording, transcript, cleanup, constructor failure, pending cancellation, duplicate start)

@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { assertMigrationChecksum, sha256Text } from '../src/db/migration-integrity.mjs';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('draft migrations do not commit outside the migration runner transaction', async () => {
+  const dir = path.join(root, 'docs', 'db', 'migrations');
+  const files = (await fs.readdir(dir)).filter(name => /^\d+_.*\.sql$/.test(name));
+  assert.ok(files.length > 0, 'at least one numbered migration must exist');
+  for (const file of files) {
+    const sql = await fs.readFile(path.join(dir, file), 'utf8');
+    assert.doesNotMatch(sql, /^\s*(BEGIN|COMMIT|ROLLBACK)\s*;/im, `${file} must not own transaction boundaries`);
+  }
+});
+
+test('migration runner records history before committing the same transaction', async () => {
+  const runner = await fs.readFile(path.join(root, 'scripts', 'migrate-postgres.mjs'), 'utf8');
+  assert.match(runner, /await client\.query\('BEGIN'\)[\s\S]*await client\.query\(sql\)[\s\S]*INSERT INTO key_os_schema_migrations[\s\S]*await client\.query\('COMMIT'\)/);
+  assert.match(runner, /await client\.query\('ROLLBACK'\)/);
+});
+
+
+test('migration runner serializes concurrent migration attempts with a session advisory lock', async () => {
+  const runner = await fs.readFile(path.join(root, 'scripts/migrate-postgres.mjs'), 'utf8');
+  assert.match(runner, /pg_advisory_lock/);
+  assert.match(runner, /pg_advisory_unlock/);
+  assert.match(runner, /lockAcquired/);
+});
+
+test('auth schema draft stores password hashes and server-side token digests only', async () => {
+  const migration = await fs.readFile(path.join(root, 'docs/db/migrations/002_auth_credentials_sessions_draft.sql'), 'utf8');
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS password_hash text/i);
+  assert.match(migration, /users_active_requires_password_hash/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS auth_sessions/i);
+  assert.match(migration, /token_hash bytea NOT NULL/i);
+  assert.match(migration, /csrf_token_hash bytea NOT NULL/i);
+  assert.match(migration, /octet_length\(token_hash\) = 32/i);
+  assert.match(migration, /octet_length\(csrf_token_hash\) = 32/i);
+  assert.match(migration, /auth_sessions_token_hash_unique UNIQUE \(token_hash\)/i);
+  assert.match(migration, /idle_expires_at <= absolute_expires_at/i);
+  assert.match(migration, /auth_sessions_revocation_pair/i);
+  assert.match(migration, /WHERE revoked_at IS NULL/i);
+  assert.doesNotMatch(migration, /\b(password|session_token|csrf_token)\s+text\s+NOT NULL/i, 'raw password/session/CSRF tokens must not be stored');
+  assert.doesNotMatch(migration, /^\s*(BEGIN|COMMIT|ROLLBACK)\s*;/im, 'runner owns transaction boundaries');
+});
+
+test('PostgreSQL integration fixtures mark their credentials as test-only hashes', async () => {
+  const integration = await fs.readFile(path.join(root, 'tests/postgres.integration.test.mjs'), 'utf8');
+  assert.match(integration, /password_hash/);
+  assert.match(integration, /test-only/i);
+  assert.equal((integration.match(/INSERT INTO users/g) ?? []).length, (integration.match(/INSERT INTO users\([^)]*password_hash/g) ?? []).length, 'every active-user integration fixture must provide a test-only password_hash');
+});
+
+
+test('migration runner records and verifies immutable SHA-256 checksums', async () => {
+  const runner = await fs.readFile(path.join(root, 'scripts', 'migrate-postgres.mjs'), 'utf8');
+  assert.match(runner, /sha256Text/);
+  assert.match(await fs.readFile(path.join(root, 'src/db/migration-integrity.mjs'), 'utf8'), /createHash\('sha256'\)/);
+  assert.match(runner, /checksum_sha256 text/);
+  const integrity = await fs.readFile(path.join(root, 'src/db/migration-integrity.mjs'), 'utf8');
+  assert.match(integrity, /migration_checksum_missing/);
+  assert.match(integrity, /migration_checksum_mismatch/);
+  assert.match(integrity, /do_not_backfill_from_current_file/);
+  assert.match(runner, /INSERT INTO key_os_schema_migrations\(version, checksum_sha256\)/);
+  assert.match(runner, /assertMigrationChecksum\(file, recordedChecksum, checksum\)/);
+});
+
+test('auth migration fails closed when active users have no provisioned password hash', async () => {
+  const migration = await fs.readFile(path.join(root, 'docs/db/migrations/002_auth_credentials_sessions_draft.sql'), 'utf8');
+  assert.match(migration, /WHERE status = 'active' AND password_hash IS NULL/i);
+  assert.match(migration, /auth_migration_preflight_failed/);
+  assert.match(migration, /Never silently deactivate existing users/i);
+  assert.match(migration, /Provision credentials through an approved enrollment\/reset flow/i);
+});
+
+
+test('migration checksum integrity accepts exact bytes and rejects modified or unknown history', () => {
+  const sql = 'SELECT 1;\n';
+  const checksum = sha256Text(sql);
+  assert.match(checksum, /^[a-f0-9]{64}$/);
+  assert.equal(assertMigrationChecksum('001_test.sql', checksum, sha256Text(sql)), true);
+  assert.throws(() => assertMigrationChecksum('001_test.sql', checksum, sha256Text('SELECT 2;\n')), /migration_checksum_mismatch/);
+  assert.throws(() => assertMigrationChecksum('001_test.sql', null, checksum), /migration_checksum_missing.*do_not_backfill_from_current_file/);
+});
+
+
+test('PostgreSQL acceptance runner checks rollback when migration-history INSERT fails', async () => {
+  const runner = await fs.readFile(path.join(root, 'scripts/run-postgres-acceptance.sh'), 'utf8');
+  const checker = await fs.readFile(path.join(root, 'scripts/assert-postgres-migration-history-rollback.mjs'), 'utf8');
+  assert.match(runner, /intentional_migration_history_insert_failure/);
+  assert.match(runner, /998_test_history_insert_failure\.sql/);
+  assert.match(runner, /assert-postgres-migration-history-rollback\.mjs/);
+  assert.match(checker, /key_os_migration_history_insert_probe/);
+  assert.match(checker, /history_row/);
+});

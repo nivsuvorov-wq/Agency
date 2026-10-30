@@ -1,0 +1,60 @@
+{
+  "project": "KEY OS Local Admin",
+  "version": "0.1.0-internal",
+  "status": "INTERNAL_ONLY",
+  "environment": "localhost-only",
+  "productionConnected": false,
+  "externalIntegrationsEnabled": false,
+  "runtime": "Node.js >=20; active local runtime uses built-in modules; PostgreSQL draft adapter requires pg dependency",
+  "entrypoints": {
+    "server": "src/server.mjs",
+    "admin": "public/index.html",
+    "styles": "public/styles.css",
+    "client": "public/app.js"
+  },
+  "storage": {
+    "type": "local JSON file",
+    "seed": "data/seed.json",
+    "runtimeFile": "data/dev-store.json",
+    "atomicFileReplacement": true,
+    "productionSuitable": false
+  },
+  "api": [
+    "GET /api/health",
+    "GET /api/dashboard",
+    "GET /api/leads",
+    "POST /api/leads",
+    "PATCH /api/leads/:id",
+    "GET /api/tasks",
+    "POST /api/tasks",
+    "PATCH /api/tasks/:id",
+    "GET /api/events",
+    "POST /api/events/ingest",
+    "GET /api/audit"
+  ],
+  "testCommand": "npm test",
+  "releaseGate": "INTERNAL_ONLY: loopback and synthetic data only; PostgreSQL migrations/live acceptance, auth/session runtime, authorization, organization isolation, browser QA and security review remain required.",
+  "architecture": {
+    "httpLayer": "src/server.mjs",
+    "applicationService": "src/application/key-os-service.mjs",
+    "repositoryAdapter": "src/repositories/local-json-repository.mjs (active); src/repositories/postgres-repository.mjs (draft, unconnected)",
+    "storageImplementation": "src/store.mjs",
+    "status": "local JSON runtime remains active; PostgreSQL repository and auth/session schema are drafts; pagination contract implemented in isolated refactor branch; no auth/session runtime; real PostgreSQL acceptance not verified",
+    "repositoryContract": "docs/REPOSITORY_CONTRACT.md",
+    "authenticationSchemaDraft": "docs/db/migrations/002_auth_credentials_sessions_draft.sql",
+    "toolExecutionPolicy": "docs/operations/TOOL_EXECUTION_POLICY.md"
+  },
+  "apiListContract": {
+    "response": "{ items, page: { limit, hasMore, nextCursor } }",
+    "defaultLimit": 50,
+    "maxLimit": 100,
+    "pagination": "keyset cursor; collection-bound base64url token; stable timestamp DESC, id ASC",
+    "filters": [
+      "limit",
+      "cursor"
+    ],
+    "unsupportedFiltersFailClosed": true,
+    "serverSideSearchAndStatusFilters": "deferred",
+    "ui": "load more controls; client-side search/status filters only cover loaded records"
+  }
+}
