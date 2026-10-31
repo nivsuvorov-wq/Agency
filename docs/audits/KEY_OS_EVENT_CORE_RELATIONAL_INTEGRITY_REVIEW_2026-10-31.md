@@ -116,7 +116,7 @@ Application checks and transaction policy must enforce active membership and all
 | RI-04 | Task lead may differ from interaction lead | Medium / policy-dependent | Current repository writes the same lead ID | Owner decision on task context before enforcing equality |
 | RI-05 | One-task-per-interaction is implicit in UNIQUE | Medium / policy-dependent | Database enforces one-to-one relation | Confirm intended cardinality |
 | RI-06 | Actor/assignee FKs do not enforce active status or role | Medium / policy-dependent | Current command checks active user | Define role and reassignment policy; revalidate at write time |
-| RI-07 | Event Core identity indexes are global | Critical for multi-organization use | Current candidate is not tenant-aware | Resolve tenant model and uniqueness namespace before shared use |
+| RI-07 | Event Core phone/email identity indexes are globally unique within the agency | Policy-dependent | Current single-agency model uses one global namespace | Confirm whether shared family phone/email values are valid and require review instead of hard uniqueness |
 | RI-08 | Generic audit entity references and free-text event actor | Medium | Application contract and tests | Define actor/service identity and audit envelope |
 | RI-09 | Local Admin membership FKs do not encode active/role checks | Medium / policy-dependent | Application layer is expected to validate | Add negative tests at service/transaction boundary |
 
@@ -124,7 +124,7 @@ Severity is a prioritization for future integration, not a claim of an observed 
 
 ## 5. Recommended implementation order — not approved
 
-1. Resolve backend/domain-write ownership and tenant boundary first. Do not add tenant migrations to Event Core before those decisions.
+1. The single-agency / single-legal-entity boundary is owner-decided. Resolve backend/domain-write ownership before selecting or applying canonical migrations; do not add tenant migrations.
 2. Decide the task cardinality and whether task lead context must equal interaction lead context.
 3. The proposed branch now adds an identifier-only read-only preflight and a fail-closed migration that aborts when existing mismatches are found.
 4. The proposed migration adds composite foreign keys for interaction→lead/contact and task→lead/contact, plus task→interaction/contact. It does not add tenant scope or select a canonical backend.
@@ -150,7 +150,7 @@ Still intentionally **open / not implemented**:
 - Whether a task may target a different lead belonging to the same contact than the interaction's lead (RI-04).
 - Whether one interaction should always have at most one task (RI-05); current schema still enforces UNIQUE, but this is not owner approval.
 - Active-user/role enforcement at the database boundary (RI-06).
-- Tenant-aware identity uniqueness (RI-07), actor/audit contract (RI-08), and Local Admin membership active/role rules (RI-09).
+- Contact identity uniqueness policy for shared phone/email values (RI-07), actor/audit contract (RI-08), and Local Admin draft-only membership checks (RI-09; not part of the target model).
 
 All proposed tests use direct SQL against disposable PostgreSQL 16 with synthetic data. They do not prove active HTTP/session security or production readiness.
 
