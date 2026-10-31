@@ -104,7 +104,7 @@ Provider ingress ─────────────────────
 - `exchange_claim`;
 - при необходимости `system_release` для деактивации сотрудника после утверждения политики.
 
-Каждая запись содержит lead, previous assignee user, new assignee user, actor user, event type, timestamp, reason и request/idempotency reference. Текущий ответственный на lead — проекция текущего состояния, а не замена истории.
+Каждая запись содержит lead, previous assignee user, new assignee user, actor user, event type, timestamp, request/idempotency reference и reason (nullable для первичного назначения, mandatory для переназначения). Текущий ответственный на lead — проекция текущего состояния, а не замена истории.
 
 ### 4.4 Не смешивать activity, task, audit и external event
 
@@ -281,6 +281,13 @@ Generic lead update не может менять assignee, lifecycle status ил
 9. Новый inbound lead создаётся один раз в `unassigned/intake`.
 10. Manager assignment сохраняет actor/time/history.
 11. Manager reassignment сохраняет прежнего владельца и activities; по каждой открытой task менеджер отдельно выбирает нового исполнителя, а handoff выполняется атомарно и аудируется.
+12. Один contact с двумя leads, назначенными разным agents: оба агента читают общий contact через свой lead, но не видят чужие leads и их private history.
+13. Task доступна assignee и current lead owner; агент вне обоих scope получает deny.
+14. Task assignee может отличаться от lead owner; task read не открывает полный lead/contact context.
+15. Переназначение lead требует отдельного выбора recipient для каждой открытой task; пропущенный выбор или ошибка одной передачи откатывает всю операцию.
+16. Reassignment без reason отклоняется до записи; initial assignment без reason допускается.
+17. Same-agent assignment возвращает no-op и не добавляет assignment-history/audit row.
+18. Совпадающий phone/email создаёт warning/manual-review candidate; никакого автоматического merge или silent link.
 12. Invalid transition возвращает conflict/validation error и не меняет данные.
 13. Do-not-contact закрывается с `do_not_contact` и не попадает в exchange.
 14. Два параллельных exchange claim дают ровно одного победителя.
