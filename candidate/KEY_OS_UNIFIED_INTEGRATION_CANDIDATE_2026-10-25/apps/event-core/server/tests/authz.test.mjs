@@ -36,25 +36,43 @@ test('trusted session resolves principal from authoritative user record, ignorin
   assert.equal(getTrustedActorId(principal), userId);
 });
 
-test('missing/malformed session is denied', async () => {
+test('missing/malformed session is denied as an authentication failure', async () => {
   for (const session of [null, {}, { userId: 'not-a-uuid', sessionIdHash }, { userId, sessionIdHash: 'raw-session' }]) {
     const resolvePrincipal = resolverHarness({ session });
     await assert.rejects(resolvePrincipal(requestWithForgedIdentityHeader), (error) => error.status === 401);
   }
 });
 
-test('disabled, unknown-role, mismatched, or unavailable user store fails closed', async () => {
+test('disabled, unknown-role, and mismatched user records are denied as authentication failures', async () => {
   const cases = [
     { user: { id: userId, role: 'agent', active: false } },
     { user: { id: userId, role: 'superuser', active: true } },
-    { user: { id: 'bbbbbbbb-1234-4234-9234-123456789abc', role: 'admin', active: true } },
-    { userError: new Error('database unavailable') },
-    { sessionError: new Error('session provider unavailable') }
+    { user: { id: 'bbbbbbbb-1234-4234-9234-123456789abc', role: 'admin', active: true } }
   ];
   for (const options of cases) {
     const resolvePrincipal = resolverHarness(options);
     await assert.rejects(resolvePrincipal(requestWithForgedIdentityHeader), (error) => error.status === 401);
   }
+});
+
+test('session provider and authoritative user-store outages return 503 without exposing dependency errors', async () => {
+  for (const options of [
+    { sessionError: new Error('session provider unavailable') },
+    { userError: new Error('database password or connection detail') }
+  ]) {
+    const resolvePrincipal = resolverHarness(options);
+    await assert.rejects(resolvePrincipal(requestWithForgedIdentityHeader), (error) => {
+      assert.equal(error.status, 503);
+      assert.equal(error.message, 'authentication_service_unavailable');
+      assert.equal(error.message.includes('password'), false);
+      return true;
+    });
+  }
+});
+
+test('an explicitly invalid session response remains 401', async () => {
+  const resolvePrincipal = resolverHarness({ sessionError: Object.assign(new Error('invalid session'), { status: 401 }) });
+  await assert.rejects(resolvePrincipal(requestWithForgedIdentityHeader), (error) => error.status === 401);
 });
 
 test('permission policy denies by default and rejects unknown roles', () => {
@@ -70,7 +88,6 @@ test('trusted actor ID cannot be obtained from inactive or malformed principal',
   assert.throws(() => getTrustedActorId({ userId, role: 'agent', active: false }), (error) => error.status === 401);
   assert.throws(() => getTrustedActorId({ userId: 'browser-chosen-id', role: 'admin', active: true }), (error) => error.status === 401);
 });
-
 
 test('object-level access requires an authoritative positive check', async () => {
   const principal = { userId, role: 'agent', active: true };
