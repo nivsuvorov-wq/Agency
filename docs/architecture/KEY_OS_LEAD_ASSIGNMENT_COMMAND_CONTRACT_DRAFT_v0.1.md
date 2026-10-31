@@ -57,7 +57,7 @@ One database transaction must perform all of the following:
 5. Compare its current assignee with `expectedCurrentAssigneeId`; reject stale commands without mutation.
 6. Lock and verify the target user row: it exists, is active, and has authoritative role `agent`; hold the lock through commit so concurrent deactivation/role change cannot invalidate the check mid-command.
 7. Compare current and target assignee. If they are the same agent, return a no-op result without assignment/history/audit writes (after authorization and expected-assignee validation). For a reassignment to a different agent, require a non-empty reason before any mutation.
-8. Update the lead's current `responsible_user_id` (and any legacy compatibility field only under a documented invariant).
+8. Update only the lead's current `responsible_user_id`. Do not read, write, dual-write, normalize, backfill, null, or otherwise modify legacy `responsible_id`; preserve its value byte-for-byte until Issue #45's external consumer inventory and a separately reviewed retirement/rollback plan are complete.
 9. Append one assignment-history row containing lead, previous assignee, new assignee, actor, timestamp, and request/correlation ID.
 10. Append the corresponding audit event.
 11. Commit once. If history or audit insertion fails, roll back the lead update.
@@ -70,7 +70,7 @@ Do not update/delete historical assignment rows. Enforce append-only behavior at
 
 The lead row remains the fast authorization source:
 - `responsible_user_id`: nullable current agent user ID;
-- legacy `responsible_id`: compatibility field only, if still required by existing schema. Its synchronization rule must be explicit and tested.
+- legacy `responsible_id`: compatibility field preserved unchanged. The assignment command MUST NOT read, write, dual-write, normalize, backfill, set NULL, or otherwise modify it. No synchronization rule is authorized; preserve the existing value byte-for-byte until Issue #45's external consumer inventory and a separately reviewed retirement/rollback plan are complete.
 
 ### Assignment history
 
