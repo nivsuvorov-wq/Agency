@@ -88,7 +88,7 @@ Current implementation behavior:
 
 Test status: merged PR #35 includes PostgreSQL 16 acceptance with one contact linked to two leads assigned to different agents; each agent can read the shared contact through their own lead, while cross-agent lead/history access remains denied. Main CI run #41208718954 passed.
 
-Approved access rule: keep contact reads reachable only through at least one authorized assigned lead. Do not add unrestricted contact search/list, contact-level edits, merge or export as a side effect of shared identity. Manager agency-wide lead reads must not expose contact details. Add explicit tests for one contact with leads assigned to two different agents, including direct-ID and alternate-route isolation.
+Approved access rule: keep contact reads reachable only through at least one authorized assigned lead. Do not add unrestricted contact search/list, contact-level edits, merge or export as a side effect of shared identity. Manager agency-wide lead reads must not expose contact details. The two-agent/two-lead shared-contact case is now covered by merged PostgreSQL acceptance in PR #35; retain direct-ID and alternate-route isolation in future regression coverage.
 
 ### 4.3 Tasks
 
@@ -143,8 +143,8 @@ The following must be executable tests before any CRM route is mounted:
 | Agent requests an unassigned intake lead | Deny |
 | Eligible agent requests inactive-exchange preview before claim | Allow only the approved minimum preview fields; until approved/implemented, deny |
 | Agent requests contact details or full history through an exchange lead before successful claim | Deny; any separate contact read through another assigned lead follows the owner-approved contact rule |
-| Manager requests any lead in the agency, including another agent's or unassigned lead | Allow; candidate PR #29 implements read scope, not assignment UI/commands |
-| Manager assigns an unassigned lead to an active agent | Allow only after the separate assignment command, history schema and audit transaction are implemented; PR #29 does not provide this |
+| Manager requests any lead in the agency, including another agent's or unassigned lead | Allow; internal candidate PR #37 implements SQL-scoped manager list/detail reads, including unassigned leads; this is not production route activation |
+| Manager assigns an unassigned lead to an active agent | Business rule is owner-decided; runtime assignment command, history schema and atomic audit transaction remain unimplemented (see merged command contract and issue #34) |
 | Two managers race to assign one lead | Exactly one assignment succeeds |
 | Reassignment without reason | Deny; reason is mandatory |
 | Contact has leads assigned to two agents | Each agent can read the shared contact through their own assigned lead; neither gains the other's lead/history |
@@ -161,33 +161,29 @@ The following must be executable tests before any CRM route is mounted:
 
 All tests must run against both unit-level policy checks and disposable PostgreSQL acceptance. Route-level tests must use the actual trusted session adapter once one is selected.
 
-## 7. Owner decisions still required
+## 7. Remaining owner decisions
 
-| Decision ID | Question | Recommended safe interim behavior |
+| Decision ID | Question | Safe interim boundary |
 |---|---|---|
-| AUTH-02 | Are contacts shared across agents through any assigned lead, or is there one primary owner? | Keep access only through assigned leads; no contact list/search |
-| AUTH-14 | What exact lead preview is visible to eligible agents before claiming an inactive-exchange lead? | No contact PII, private notes or full history before successful claim; minimum preview fields require approval |
-| AUTH-03 | Which task visibility predicate is correct? | No production task route; keep policy explicit |
-| AUTH-04 | Can agents assign tasks to teammates? | Self-assignment only if task creation is enabled; otherwise no cross-agent assignment |
-| AUTH-05 | Are standalone tasks without leads needed? | Deny/exclude |
-| AUTH-06 | Does the agency need teams in addition to the owner-decided manager-wide lead visibility? | No team model in the initial single-agency scope; manager lead reads are agency-wide |
+| AUTH-14 | What exact lead preview is visible to eligible agents before claiming an inactive-exchange lead? | Deny preview until approved; no contact PII, private notes or full history before successful claim; exact minimum fields require approval |
+| AUTH-04 | Which roles may create/delegate tasks to another employee, and which recipients are eligible? | Do not infer general agent-to-agent delegation. Manager's per-task handoff is limited to an authorized lead reassignment and remains disabled until recipient policy is approved |
 | AUTH-07 | Does admin need exceptional access to client data? | No CRM data access by default |
 | AUTH-08 | What exact work does operations perform? | No client-data access until minimum fields/actions are specified |
 | AUTH-09 | Who may search, count, report, and export? | Same record scope as direct reads; exports denied |
 | AUTH-10 | What are valid task status transitions and who may perform them? | Keep current allowlist only as technical validation, not approved lifecycle policy |
 | AUTH-13 | What happens to leads/tasks when an agent is disabled or transferred? | Block silent reassignment; require audited manager workflow |
 
-These are business-policy decisions. The document does not mark any of them approved.
+Contact-sharing, task read visibility, standalone-task exclusion and the no-team single-agency boundary are already owner-decided; they are not open questions.
 
 ## 8. Implementation sequence after approval
 
-1. Approve contact-sharing and task-visibility rules for the initial agent slice.
-2. Implement the owner-decided manager agency-wide lead view and manual triage/assignment workflow; do not introduce team membership.
-3. Define operations job and admin data-access boundary before granting those roles.
-4. Add only the minimum schema required by approved rules; provide read-only preflight and safe forward migration.
-5. Implement SQL-scoped repositories and transactional audited commands.
-6. Add negative tests for IDOR, list/search/count/export, assignment races, disabled users and audit rollback.
-7. Integrate trusted authentication, CSRF/Origin protection and route-level tests.
+1. Close D-01 canonical backend/domain-write ownership and D-03/D-04 trusted identity/session/CSRF integration; the current session resolver is an isolated proof, not a complete login system.
+2. Preserve the already owner-decided and candidate-tested agent/manager lead scope, shared-contact read rule and task executor-OR-lead-owner read rule; do not reopen them as policy questions.
+3. Define task status transitions/mutation capabilities, eligible task-handoff recipients, minimum manager handoff fields and the atomic reassignment transaction.
+4. Define the inactive-exchange preview field policy and the contact collision/manual-review workflow.
+5. Only after those gates, implement manager assignment/reassignment and per-task handoff commands on the one selected backend, with history, idempotency, audit and rollback tests.
+6. Add negative tests for IDOR, list/search/count/export, assignment races, disabled users and audit rollback across the actual trusted session adapter.
+7. Define operations job and admin data-access boundary before granting those roles.
 8. Complete privacy/security, retention, backup/recovery and operational acceptance.
 
 Do not implement all roles in one release. Start with the smallest approved agent workflow, then manager assignment/triage, then any narrowly defined support roles.
