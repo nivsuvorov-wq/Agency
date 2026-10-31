@@ -90,12 +90,12 @@ Event Core и Local Admin остаются разными кандидатами
 
 ## 4. Архитектурные решения и открытые вопросы
 
-В `docs/architecture/` находятся draft canonical data model, source-to-canonical mapping и backend decision register. Они сохраняют статусы OPEN/PROPOSED/BLOCKED и не являются утверждённой архитектурой.
+В `docs/architecture/` находятся draft canonical data model, source-to-canonical mapping, backend decision register, role/permission matrix, lead assignment contract, concurrency/versioning proposal и task-recipient eligibility proposal. Эти документы сохраняют статусы OPEN/PROPOSED/BLOCKED и не являются утверждённой полной архитектурой.
 
 Ключевые блокирующие решения и реализации:
 1. **D-01 решён:** Event Core — единственный CRM backend/API/persistence owner; Local Admin — клиент и не пишет CRM независимо.
 2. Внутренняя граница доступа: завершить D-05 action policy и HTTP-level agent/manager resource-scope tests в едином агентстве.
-3. D-03/D-04: выбрать фактический identity provider, реализовать единую session authority, trusted principal, session lifecycle и CSRF/Origin protection. Provider-neutral proposal: `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md`; D-03 остаётся OPEN, D-04 — PROPOSED.
+3. D-03/D-04: выбрать фактический identity provider, реализовать единую session authority, trusted principal, session lifecycle и CSRF/Origin protection. Provider-neutral proposal: `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md`; sourced shortlist: `docs/security/KEY_OS_IDENTITY_PROVIDER_EVALUATION_DRAFT_2026-10-31.md`; D-03 остаётся OPEN, D-04 — PROPOSED.
 4. CRM lifecycle/status mapping и разрешённые переходы.
 5. Lead assignment, task handoff, legacy assignee-field invariant and idempotency retention.
 6. Audit readers, минимизация PII в audit metadata, DB grants, retention/export/deletion and backup/restore.
