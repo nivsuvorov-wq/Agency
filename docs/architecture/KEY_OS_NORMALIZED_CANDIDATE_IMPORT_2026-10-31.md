@@ -6,13 +6,13 @@
 - Original source archive SHA-256: 1bfa83f56df22e3a88212ee39cfd5b9496a520590c94234e3b1e9dbadedd0dbc
 - Original archive Git blob: c24b953bbc8c392d728ba245eef530bf668fdab4
 - Reviewed acceptance patch Git blob: f135535a4c1466ea490c5c743c9a7d045b5ac055
-- Normalized archive SHA-256: 1ff461aa123df21e7e31f33038782fd0491cf3445ed566154bbf93baa08c4277
+- Normalized archive SHA-256: bc081238a47df19c61ca34fa3311ffd57c151038362b63e72aa58a5c18a91fde
 - Direct dependency pins: TypeScript 5.6.3; pg 8.16.3
 - npm lockfile checksums: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256
 - Voice proxy bind guard: loopback-only when VOICE_TRUST_PROXY_AUTH=true
 - Archive packaging: sorted file paths, fixed 1980-01-01 timestamps, zip -D -X; same-run byte reproducibility check passed
-- GitHub Actions run: 41194985234 (run #22)
-- Source commit before refresh: a8c08769e49ebc1b33aa5a6c624bf001ddeed3e7
+- GitHub Actions run: 41195232614 (run #23)
+- Source commit before refresh: 39dc694cc9f3f191d5a92921288198835c8a91e2
 
 ## Materialized files
 - Candidate source tree: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/
