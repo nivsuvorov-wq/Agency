@@ -47,20 +47,20 @@ Legend: **Proposed** = candidate policy for owner review; **Denied by default** 
 | Read inactive-exchange preview before claim | Proposed: minimum preview only; exact fields OPEN | Owner-decided agency-wide lead read; field policy still applies | Denied by default | Denied by default |
 | Assign an unassigned lead | Denied | Owner-decided: yes, manager manually assigns to an active agent | Denied by default | Separate decision |
 | Reassign an assigned lead | Denied | Owner-decided: manager-only; preserve history and audit | Denied by default | Denied |
-| Read contact details | Only through an accessible assigned lead; contact-sharing rule unresolved | Denied by default in current candidate; agency-wide lead read does not grant contact detail access | Separate audited permission | Minimum fields only after use case approval |
+| Read contact details | If at least one linked lead is assigned to the agent; no cross-lead private history inheritance | Denied by default; manager lead read does not grant contact detail access | Separate audited permission | Minimum fields only after use case approval |
 | Read interaction history/notes | Accessible assigned lead only; sensitive-note policy unresolved | Separate explicit decision; lead-wide read does not grant interaction/task/private-note access | Denied by default | Denied by default |
 | Create interaction | Proposed: accessible lead/contact | Separate decision; not implied by read access | Separate decision | Denied by default |
 | Change lead stage/status | Proposed: assigned lead, within approved transition graph | Separate explicit permission; not implied by agency-wide read | Separate decision | Denied by default |
-| Create task | Proposed: own lead; assignee policy unresolved | Task ownership/visibility policy unresolved | Separate decision | Separate decision |
-| Assign task to another employee | Denied by default | Denied by default until delegation policy is approved | Denied by default | Denied by default |
-| Change task status | Proposed: visible task only; transition graph unresolved | Task visibility and transition policy unresolved | Denied by default | Separate decision |
+| Create task | On an accessible lead, subject to separate create-task capability; task assignee may differ from lead owner | Separate capability; not implied by lead read | Separate decision | Separate decision |
+| Assign task to another employee | Explicit task-delegation capability; permitted recipient must be an eligible active employee | Manager chooses each open-task recipient during lead reassignment; no automatic bulk transfer | Denied by default | Denied by default |
+| Change task status | Visible task only, subject to separately approved transition capability | Separate capability; not implied by lead read | Denied by default | Separate decision |
 | Merge/archive/delete records | Denied | Separate decision with reason and audit | Denied by default | Denied |
 | View aggregate metrics without PII | Own metrics | Agency metrics without PII | Agency aggregate | Limited operational metrics |
 | Export client data | Denied | Denied by default | Separate explicit permission, approval and audit | Denied |
 | Manage users and roles | No | No | Proposed: yes, audited | No |
 | Configure integrations/secrets | No | No | No by default; separate technical permission | Separate scoped permission; secret values never readable |
 
-No row marked “Proposed” is an active permission. This matrix must be approved before it is converted into an executable policy.
+Rows marked “Proposed” still require explicit capability design. Owner-decided business scope is not itself proof that runtime permission enforcement exists; implement and test before enabling.
 
 ## 4. Record scope rules and edge cases
 
@@ -123,7 +123,7 @@ Operations is not a generic “support can see everything” role. Before granti
 
 ## 5. Data and audit requirements
 
-Before implementing manager triage/assignment commands or delegated-task access:
+Before implementing manager triage/assignment commands or the approved task workflow:
 - assignment history with actor, prior/current assignee, reason and timestamp;
 - explicit triage/claim semantics for unassigned leads;
 - task assignment history if task delegation is allowed;
@@ -148,13 +148,13 @@ The following must be executable tests before any CRM route is mounted:
 | Agent lists leads | Only their assigned leads |
 | Agent requests an unassigned intake lead | Deny |
 | Eligible agent requests inactive-exchange preview before claim | Allow only the approved minimum preview fields; until approved/implemented, deny |
-| Agent requests contact details or full history through an exchange lead before successful claim | Deny; any separate access through another assigned lead follows the unresolved contact/task policy |
+| Agent requests contact details or full history through an exchange lead before successful claim | Deny; any separate access through another assigned lead follows the owner-approved contact-sharing rule and task predicate |
 | Manager requests any lead in the agency, including another agent's or unassigned lead | Allow; candidate PR #29 implements read scope, not assignment UI/commands |
 | Manager assigns an unassigned lead to an active agent | Allow only after the separate assignment command, history schema and audit transaction are implemented; PR #29 does not provide this |
 | Two managers race to assign one lead | Exactly one assignment succeeds |
-| Reassignment without reason (if reason required) | Deny |
-| Contact has leads assigned to two agents | Match the explicitly approved contact-sharing policy |
-| Agent requests task assigned to another agent | Match approved task policy; no implicit access |
+| Reassignment without reason | Deny; reason is mandatory |
+| Contact has leads assigned to two agents | Each agent can read the shared contact through their own assigned lead; neither gains the other's lead/history |
+| Agent requests task assigned to another agent | Allow only if requester is current lead owner; otherwise deny |
 | Task without lead | Deny until a separate ownership policy is approved |
 | Browser supplies actor/role/owner/team/assignee fields | Ignore or reject; never elevate |
 | Admin manages a user account | Allow only approved admin capability; no automatic CRM read access |
