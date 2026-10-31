@@ -43,8 +43,8 @@
 - проверяет входные поля;
 - идемпотентно создаёт interaction + next task в одной транзакции;
 - проверяет active actor/assignee;
-- baseline `main` не пишет audit в той же транзакции; отдельный candidate PR #30 добавляет atomic interaction + next-task + audit и строгий replay/conflict handling (CI PostgreSQL 16 прошёл на PR head, но не включено в `main`);
-- candidate PR #29 добавляет manager-wide lead read scope, включая unassigned leads; это не assignment command и не полноценная triage UI;
+- baseline `main` не пишет audit в той же транзакции; candidate PR #30 (head `3093f774`) добавляет atomic interaction + next-task + audit и строгий replay/conflict handling; workflow `41198972632` прошёл 4/4 jobs, включая Event Core PostgreSQL 16 acceptance, но изменения не включены в `main`;
+- candidate PR #29 (head `5ba9a8e3`) добавляет manager-wide lead read scope, включая unassigned leads; workflow `41192647520` прошёл 4/4 jobs, включая Event Core и Local Admin PostgreSQL 16 acceptance; это не assignment command и не полноценная triage UI;
 - manager assign/reassign, assignment history, lifecycle и three-day exchange остаются не реализованы.
 
 ### CRM HTTP handler and authz
@@ -62,7 +62,7 @@
 - не содержит реального session provider и не реализует полный permission matrix.
 
 ### Relational integrity follow-up
-В PR #15 существует кандидатная migration 009 с composite FK для связей interaction/task/contact/lead и direct-SQL negative tests. Ветка PR #15 прошла committed-source CI, включая PostgreSQL 16 acceptance, но изменения ещё не считаются частью текущего `main` до их merge. Перед использованием Event Core следует включить эту проверку в принятую source baseline.
+В PR #15 существует кандидатная migration 009 с composite FK для связей interaction/task/contact/lead и direct-SQL negative tests. PR head `182afea0` прошёл workflow `41200465770` (3/3 jobs, включая Event Core PostgreSQL 16 acceptance), но изменения ещё не считаются частью текущего `main` до merge. Перед использованием Event Core следует включить эту проверку в принятую source baseline.
 
 ## 3. Local Admin — что подтверждено исходниками
 
