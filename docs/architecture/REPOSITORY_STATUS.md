@@ -1,6 +1,6 @@
 # KEY OS — состояние репозитория и техническая инвентаризация
 
-**Дата обновления:** 2026-10-31  
+**Дата обновления:** 2026-11-01  
 **Текущая базовая ветка:** `main`  
 **Release status:** `INTERNAL_ONLY` — production запрещён до отдельного решения владельца и закрытия release gates.
 
@@ -15,6 +15,8 @@
 **Merged manager lead-read/auth baseline:** PR #37 is merged into `main`; main push CI run [#41208281694](https://github.com/nivsuvorov-wq/Agency/actions/runs/41208281694) passed all 4 jobs. Managers can read all agency leads, including unassigned leads; agents remain scoped to assigned leads; auth dependency outages return generic 503 while invalid sessions remain 401. General manager task/contact access and CRM writes remain denied.
 
 **Merged CRM audit atomicity baseline:** PR #38 is merged into `main`; main push CI run [#41208718954](https://github.com/nivsuvorov-wq/Agency/actions/runs/41208718954) passed all 4 jobs. PostgreSQL acceptance applies migration 009 and verifies relational constraints/preflight rollback; CRM interaction, follow-up task and both audit events commit atomically; exact idempotent replay and audit rollback are tested. See `KEY_OS_CRM_AUDIT_CANDIDATE_IMPORT_2026-10-31.md`.
+
+**Merged voice response hardening:** PR #59 is merged into `main`; post-merge CI run [#41246025122](https://github.com/nivsuvorov-wq/Agency/actions/runs/41246025122) passed 12/12 jobs across Node 22.23.4, 24.x and 26.x, including Event Core and Local Admin PostgreSQL 16 acceptance plus the opaque-session resolver suite. Event Core voice provider JSON is now streamed with a 64 KiB cap; oversized/unneeded bodies are cancelled; provider stream timeouts remain 504; handler timeout/limiter configuration is validated; the process-local limiter has a 10,000-principal ceiling with expiry pruning. Deterministic source ZIP SHA-256: `529a74aa2f19894d98359f476cd52c4455f3811d4f200b970b2425e2c47b3957`; identical ZIP artifacts were uploaded for all three Node lines (30-day retention).
 
 ## 1. Что изменилось с первоначальной инвентаризации
 
@@ -106,7 +108,7 @@ D-01 закрывает только вопрос владельца backend. О
 
 Active workflow:
 - `.github/workflows/key-os-source-tree-ci.yml` — единственный канонический CI. Проверяет parity committed source tree и normalized ZIP, lockfile checksums, unit/build и обе PostgreSQL 16 acceptance suites. Запускается на pull request и push в main по изменениям candidate/release/workflow.
-- Checkout/setup-node actions закреплены полными commit SHA; Node compatibility matrix: 22.23.4, 24.x и 26.x; PostgreSQL 16.15 закреплён digest. После merge CI matrix run [#41245380978](https://github.com/nivsuvorov-wq/Agency/actions/runs/41245380978) завершился SUCCESS: 12/12 jobs, включая source integrity/unit/build и обе PostgreSQL 16 acceptance suites для всех трёх Node lines.
+- Checkout/setup-node/upload-artifact actions закреплены полными commit SHA; Node compatibility matrix: 22.23.4, 24.x и 26.x; PostgreSQL 16.15 закреплён digest. Последний post-merge CI run [#41246025122](https://github.com/nivsuvorov-wq/Agency/actions/runs/41246025122) завершился SUCCESS: 12/12 jobs. Source integrity/unit/build и обе PostgreSQL 16 acceptance suites проходят для всех трёх Node lines; точный ZIP текущего source tree пересобирается детерминированно и прикладывается как Actions artifact.
 - Concurrency не отменяет уже выполняющиеся acceptance runs.
 
 Historical bootstrap assets (archive-overlay, materialization and refresh workflows, temporary patches and lockfiles) сохранены в `archive/ci-bootstrap/` для provenance, но удалены из активного workflow path. Ни один из них не является действующим workflow.
