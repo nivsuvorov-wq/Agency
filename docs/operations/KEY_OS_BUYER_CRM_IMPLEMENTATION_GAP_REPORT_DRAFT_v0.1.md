@@ -167,3 +167,12 @@ The owner has resolved the following policy questions. They are approved busines
 - Contact merge procedure, duplicate-review lifecycle and schema constraints require design before changing the current unique indexes.
 - Exchange pre-claim preview fields remain unresolved; do not infer contact access from preview visibility.
 - These decisions do not authorize production migration, route activation, real client data or deployment.
+
+
+## Current lifecycle and authorization decision gates (2026-10-31)
+
+- D-01 is resolved: Event Core is the sole CRM backend/API/persistence owner; Local Admin is client-only. The buyer lifecycle contract was corrected to remove stale wording that treated backend selection as open.
+- D-03/D-04 and executable D-05 remain open/proposed (Issue #46). A minimum action-permission catalogue exists as a review draft; it does not grant runtime permissions.
+- The buyer lead lifecycle status/stage graph, close/reopen/complete permissions, exchange preview and calendar are tracked in Issue #49. These lead lifecycle transitions are distinct from task-status transitions in Issue #47.
+- Manager per-task handoff recipient eligibility is tracked in Issue #48; active agents only is a recommendation, not approved.
+- Candidate source review found the atomic interaction + follow-up repository method does not verify that the lead is currently assigned to the actor. Before an agent route is exposed, derive actor from trusted principal and add a lead-owner predicate/lock in the same transaction with a reassignment race test. The handler remains unmounted.
