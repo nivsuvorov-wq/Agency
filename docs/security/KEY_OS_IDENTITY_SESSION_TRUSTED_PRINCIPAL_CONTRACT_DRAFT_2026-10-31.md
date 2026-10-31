@@ -122,7 +122,7 @@ After session validation and authoritative employee lookup, Event Core construct
   userId: "<KEY OS UUID>",
   role: "agent | manager | admin | operations",
   active: true,
-  authMethod: "oidc | native",
+  authMethod: "server-session",
   assurance: "<verified authentication assurance>",
   sessionIdHash: "<hash/reference only>"
 }
@@ -130,7 +130,7 @@ After session validation and authoritative employee lookup, Event Core construct
 
 Rules:
 - `userId` comes from the KEY OS employee record, never from a client field or an unverified IdP claim.
-- `role` and permissions come from KEY OS authoritative records/policy. IdP groups may inform provisioning only through an explicit reviewed mapping; they do not directly authorize CRM actions.
+- `role` comes from the KEY OS authoritative employee record. The principal intentionally does not carry a mutable/client-supplied `permissions` array: each action is evaluated through the server-side permission policy (`hasPermission` in the current candidate). Missing policy denies the action. IdP groups may inform provisioning only through an explicit reviewed mapping; they do not directly authorize CRM actions.
 - `active` must be checked on every protected request or through a separately justified, tightly bounded revocation mechanism.
 - No raw session token, password, provider access token, refresh token, email, phone, or full identity claims are copied into the principal.
 - The principal is immutable for the request lifetime.
@@ -138,7 +138,7 @@ Rules:
 - Missing resolver, malformed principal, unknown role or missing permission policy fails closed.
 - Distinguish invalid/expired/revoked session (401), authenticated but disallowed action/resource (403), and identity/session/database dependency outage (503). Do not leak whether a protected resource exists.
 
-The existing `authz.mjs` already approximates this contract. Before implementation, reconcile its current `authMethod: 'host-session'` and `sessionIdHash` fields with the final provider-neutral naming without expanding the principal to contain secrets or unreviewed claims.
+The existing `authz.mjs` already approximates this contract: it resolves an active KEY OS user, freezes a principal, stores only `sessionIdHash`, and evaluates permissions separately through an injected server-side policy. Its current `authMethod: 'host-session'` is a candidate implementation label; `server-session` is the proposed provider-neutral contract name. The candidate does not currently provide the proposed `assurance` field, and that gap must be resolved in the security review without copying raw IdP claims or tokens into the principal.
 
 ## 7. Authorization separation (D-05 remains open)
 
