@@ -121,25 +121,42 @@ async function assertResponsibleUserMigration() {
   assert.equal(unresolved.responsible_user_id, null, 'legacy text values must not be guessed or overwritten');
 }
 
-async function assertPhoneUniqueness() {
+async function assertDuplicateContactIdentifiersAllowed() {
   await client.query(
     `INSERT INTO key_contacts (name, phone, email)
-     VALUES ('Test A', '+7 (999) 000-00-00', 'a@example.test')`
+     VALUES ('Shared Phone A', '+7 (999) 000-00-00', 'shared-phone-a@example.test'),
+            ('Shared Phone B', '7 999 000 00 00', 'shared-phone-b@example.test')`
   );
-  const row = await client.query(
-    `SELECT phone_key FROM key_contacts WHERE email='a@example.test'`
+  const phoneRows = await client.query(
+    `SELECT id, phone_key FROM key_contacts
+     WHERE email IN ('shared-phone-a@example.test','shared-phone-b@example.test')
+     ORDER BY email`
   );
-  assert.equal(row.rows[0].phone_key, '9990000000');
+  assert.equal(phoneRows.rowCount, 2);
+  assert.equal(phoneRows.rows[0].phone_key, phoneRows.rows[1].phone_key,
+    'same normalized phone may exist on distinct contact records');
 
-  await assert.rejects(
-    client.query(
-      `INSERT INTO key_contacts (name, phone, email)
-       VALUES ('Test B', '7 999 000 00 00', 'b@example.test')`
-    ),
-    (error) => error?.code === '23505'
+  await client.query(
+    `INSERT INTO key_contacts (name, phone, email)
+     VALUES ('Shared Email A', '+7 999 000-00-01', 'shared@example.test'),
+            ('Shared Email B', '+7 999 000-00-02', 'SHARED@example.test')`
   );
+  const emailRows = await client.query(
+    `SELECT id FROM key_contacts WHERE lower(email)=lower('shared@example.test')`
+  );
+  assert.equal(emailRows.rowCount, 2, 'same normalized email may exist on distinct contact records');
+
+  const indexes = await client.query(
+    `SELECT indexname, indexdef FROM pg_indexes
+     WHERE schemaname=current_schema()
+       AND indexname IN ('key_contacts_phone_key_uq','key_contacts_email_uq',
+                         'key_contacts_phone_key_idx','key_contacts_email_lower_idx')`
+  );
+  assert.equal(indexes.rows.some(row => row.indexname === 'key_contacts_phone_key_uq'), false);
+  assert.equal(indexes.rows.some(row => row.indexname === 'key_contacts_email_uq'), false);
+  assert.ok(indexes.rows.some(row => row.indexname === 'key_contacts_phone_key_idx' && !/CREATE UNIQUE INDEX/i.test(row.indexdef)));
+  assert.ok(indexes.rows.some(row => row.indexname === 'key_contacts_email_lower_idx' && !/CREATE UNIQUE INDEX/i.test(row.indexdef)));
 }
-
 
 async function assertRussianPhoneNormalization() {
   const forms = [
@@ -147,23 +164,33 @@ async function assertRussianPhoneNormalization() {
     { phone: '8 900 123-45-67', email: 'ru-phone-8@example.test', submissionId: 'ru-phone-8' },
     { phone: '9001234567', email: 'ru-phone-10@example.test', submissionId: 'ru-phone-10' }
   ];
+  const results = [];
   for (const [index, form] of forms.entries()) {
-    await createLeadRepository(scopedPool(freshSchema)).acceptLead(leadFixture({
+    results.push(await createLeadRepository(scopedPool(freshSchema)).acceptLead(leadFixture({
       provider: 'provider-ru-phone-normalization',
       submissionId: form.submissionId,
       contact: { name: `Russian Phone ${index}`, phone: form.phone, email: form.email }
-    }));
+    })));
   }
+  assert.deepEqual(results.map(result => result.identityWarningCount), [0, 1, 2],
+    'each later matching submission creates a warning instead of auto-linking');
+
   const contacts = await client.query(
     `SELECT count(*)::int AS n FROM key_contacts WHERE phone_key='9001234567'`
   );
-  assert.equal(contacts.rows[0].n, 1, 'three Russian phone formats must resolve to one contact');
+  assert.equal(contacts.rows[0].n, 3, 'three Russian phone formats must create three distinct contacts');
   const leads = await client.query(
     `SELECT count(*)::int AS n, count(DISTINCT contact_id)::int AS contacts
      FROM key_leads WHERE provider='provider-ru-phone-normalization'`
   );
   assert.equal(leads.rows[0].n, 3, 'all distinct submissions must be retained');
-  assert.equal(leads.rows[0].contacts, 1, 'all three submissions must reference the same contact');
+  assert.equal(leads.rows[0].contacts, 3, 'each submission keeps its own contact until manual merge');
+  const warnings = await client.query(
+    `SELECT count(*)::int AS n FROM key_contact_identity_warnings w
+     JOIN key_leads l ON l.lead_id=w.lead_id
+     WHERE l.provider='provider-ru-phone-normalization' AND w.match_type='phone'`
+  );
+  assert.equal(warnings.rows[0].n, 3);
 }
 
 async function assertRussianPhoneMigrationCollisionRollback() {
@@ -292,17 +319,25 @@ async function assertConcurrentContactCreation() {
   ]);
   assert.equal(results.length, 2);
   assert.equal(results.filter((result) => !result.duplicate).length, 2);
+  assert.deepEqual(results.map(result => result.identityWarningCount).sort(), [0, 1]);
   const contactCount = await client.query(
     `SELECT count(*)::int AS n FROM key_contacts WHERE phone_key='9997776655'`
   );
-  assert.equal(contactCount.rows[0].n, 1, 'parallel submissions for one identity must create one contact');
+  assert.equal(contactCount.rows[0].n, 2, 'parallel distinct submissions must keep separate contact records');
   const leadRows = await client.query(
     `SELECT count(*)::int AS n, count(DISTINCT contact_id)::int AS contacts
      FROM key_leads WHERE provider='provider-concurrency'
        AND submission_id IN ('concurrent-submission-a','concurrent-submission-b')`
   );
   assert.equal(leadRows.rows[0].n, 2, 'both distinct submissions must be retained');
-  assert.equal(leadRows.rows[0].contacts, 1, 'both submissions must link to the same contact');
+  assert.equal(leadRows.rows[0].contacts, 2, 'each submission must reference its own contact');
+  const warningRows = await client.query(
+    `SELECT count(*)::int AS n FROM key_contact_identity_warnings w
+     JOIN key_leads l ON l.lead_id=w.lead_id
+     WHERE l.provider='provider-concurrency'
+       AND l.submission_id IN ('concurrent-submission-a','concurrent-submission-b')`
+  );
+  assert.equal(warningRows.rows[0].n, 2, 'the later submission records phone and email match evidence');
 }
 
 async function assertConcurrentIdempotency() {
@@ -326,41 +361,59 @@ async function assertConcurrentIdempotency() {
   assert.equal(rows.rows[0].n, 1, 'parallel duplicate deliveries must persist one lead');
 }
 
-async function assertIdentityConflictDoesNotMerge() {
+async function assertIdentityCollisionWarningsDoNotMerge() {
   const repository = createLeadRepository(scopedPool(freshSchema));
-  await client.query(
+  const existing = await client.query(
     `INSERT INTO key_contacts (name, phone, email)
      VALUES ('Identity A', '+7 999 111-00-01', 'identity-a@example.test'),
-            ('Identity B', '+7 999 111-00-02', 'identity-b@example.test')`
+            ('Identity B', '+7 999 111-00-02', 'identity-b@example.test')
+     RETURNING id, name, phone, email`
   );
+  const contactA = existing.rows.find(row => row.email === 'identity-a@example.test');
+  const contactB = existing.rows.find(row => row.email === 'identity-b@example.test');
   const conflictLead = leadFixture({
     provider: 'provider-identity-conflict',
     submissionId: 'identity-conflict-submission',
     contact: { name: 'Do Not Merge', phone: '+7 999 111-00-01', email: 'identity-b@example.test' }
   });
-  await assert.rejects(
-    repository.acceptLead(conflictLead),
-    (error) => error?.code === 'KEY_CONTACT_IDENTITY_CONFLICT'
-  );
-  const count = await client.query(
-    `SELECT count(*)::int AS n FROM key_leads
-     WHERE provider=$1 AND submission_id=$2`,
+  const result = await repository.acceptLead(conflictLead);
+  assert.equal(result.duplicate, false);
+  assert.equal(result.identityWarningCount, 2,
+    'phone match to A and email match to B must create two review candidates');
+
+  const leadRow = await client.query(
+    `SELECT l.lead_id, l.contact_id, c.name, c.phone, c.email
+     FROM key_leads l JOIN key_contacts c ON c.id=l.contact_id
+     WHERE l.provider=$1 AND l.submission_id=$2`,
     [conflictLead.provider, conflictLead.submissionId]
   );
-  assert.equal(count.rows[0].n, 0, 'conflicting identity must not create a lead');
-  const contacts = await client.query(
-    `SELECT name, phone, email FROM key_contacts
-     WHERE email IN ('identity-a@example.test','identity-b@example.test')
-     ORDER BY email`
-  );
-  assert.equal(contacts.rowCount, 2, 'both source contacts must remain intact');
-  assert.deepEqual(
-    contacts.rows.map((row) => row.name).sort(),
-    ['Identity A', 'Identity B'],
-    'conflicting contacts must not be merged or overwritten'
-  );
-}
+  assert.equal(leadRow.rowCount, 1);
+  assert.notEqual(leadRow.rows[0].contact_id, contactA.id);
+  assert.notEqual(leadRow.rows[0].contact_id, contactB.id);
+  assert.equal(leadRow.rows[0].name, 'Do Not Merge');
+  assert.equal(leadRow.rows[0].email, 'identity-b@example.test');
 
+  const warnings = await client.query(
+    `SELECT matched_contact_id, match_type
+     FROM key_contact_identity_warnings
+     WHERE lead_id=$1 ORDER BY match_type`,
+    [leadRow.rows[0].lead_id]
+  );
+  assert.deepEqual(warnings.rows, [
+    { matched_contact_id: contactB.id, match_type: 'email' },
+    { matched_contact_id: contactA.id, match_type: 'phone' }
+  ]);
+
+  const preserved = await client.query(
+    `SELECT name, phone, email FROM key_contacts
+     WHERE id IN ($1,$2) ORDER BY email`,
+    [contactA.id, contactB.id]
+  );
+  assert.deepEqual(preserved.rows, [
+    { name: 'Identity A', phone: '+7 999 111-00-01', email: 'identity-a@example.test' },
+    { name: 'Identity B', phone: '+7 999 111-00-02', email: 'identity-b@example.test' }
+  ], 'source contacts must remain untouched');
+}
 
 async function assertContactScope() {
   const contact = await client.query(
@@ -1011,12 +1064,13 @@ try {
   await client.query(await sql('../sql/007_phone_key_ru_normalization.sql'));
   await client.query(await sql('../sql/008_scope_list_order_indexes.sql'));
   await client.query(await sql('../sql/009_relational_integrity_constraints.sql'));
-  await assertPhoneUniqueness();
+  await client.query(await sql('../sql/010_contact_identity_warnings_manual_review.sql'));
+  await assertDuplicateContactIdentifiersAllowed();
   await assertRussianPhoneNormalization();
   await assertLeadIdempotency();
   await assertConcurrentContactCreation();
   await assertConcurrentIdempotency();
-  await assertIdentityConflictDoesNotMerge();
+  await assertIdentityCollisionWarningsDoNotMerge();
   await assertCrmInteractionTaskAtomicity();
   await assertCrmRelationalIntegrity();
   await assertContactScope();
