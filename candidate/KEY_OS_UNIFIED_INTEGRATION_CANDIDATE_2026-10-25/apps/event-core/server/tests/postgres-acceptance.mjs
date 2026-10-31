@@ -416,7 +416,7 @@ async function assertLeadScopeIsolation() {
      VALUES
        ($1,$4,'lead-scope-test','assigned-a',now(),$5::text,$5::uuid),
        ($2,$4,'lead-scope-test','assigned-b',now(),$6::text,$6::uuid),
-       ($3,$4,'lead-scope-test','unassigned',now(),NULL,NULL)`,
+       ($3,$4,'lead-scope-test','unassigned',now(),'',NULL)`,
     [leadA, leadB, unassignedLead, contactId, actorA, actorB]
   );
 
