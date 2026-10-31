@@ -1,0 +1,310 @@
+# KEY OS — buyer CRM lifecycle contract (draft v0.1)
+
+**Status:** DESIGN DRAFT / INTERNAL_ONLY  
+**Date:** 2026-10-31  
+**Depends on:** `KEY_OS_BUYER_OPERATING_PROCESS_DRAFT_v0.1.md`, canonical data model draft v0.1, architecture decision register.  
+**Purpose:** translate the buyer operating process into an API-neutral lifecycle contract. This document is not an approved database migration or runtime implementation.
+
+## 1. Contract boundaries
+
+This draft defines:
+- the difference between lifecycle status and journey stage;
+- allowed status/stage transitions and required outcomes;
+- assignment, reassignment and inactive-exchange claim behavior;
+- call-attempt semantics for the three-distinct-days rule;
+- minimum command/API behavior and acceptance scenarios.
+
+It does not select the canonical backend, identity provider, production schema or runtime. Those architecture decisions remain open. It does not authorize real customer data, deployment or migrations.
+
+## 2. Separate lifecycle status from journey stage
+
+A single status field must not represent both "where the buyer is in the journey" and "whether the lead is currently being worked".
+
+### 2.1 Lifecycle status
+
+| Status key | Meaning | Active agent queue? | Exchange? | Terminal? |
+|---|---|---:|---:|---:|
+| `unassigned` | New request is waiting for manager assignment | No | No | No |
+| `active` | Assigned and being actively handled | Yes | No | No |
+| `paused` | Buyer asked to pause or agreed to resume later | No, except due follow-up | No | No |
+| `inactive_exchange` | Three unanswered calls on three distinct local calendar days | No | Yes | No |
+| `closed` | Request ended without a completed transaction | No | No | Yes |
+| `completed` | Transaction reached the agency's confirmed completion milestone | No | No | Yes |
+
+Do not create separate lifecycle statuses for every call outcome. Call outcomes belong to activities; the lifecycle status changes only when the lead's operational state changes.
+
+### 2.2 Journey stage
+
+| Stage key | Label | Purpose |
+|---|---|---|
+| `intake` | Новая заявка | Capture source, request and received time |
+| `first_contact` | Первый контакт | Establish contact and agree a next step |
+| `qualification` | Выявление потребности | Understand purchase task and criteria |
+| `search` | Подбор вариантов | Verify offers and prepare a relevant shortlist |
+| `presentation` | Презентация / просмотр | Present alternatives and record feedback |
+| `decision` | Принятие решения | Resolve questions and compare options |
+| `reservation` | Бронирование | Confirm reservation terms and deadlines |
+| `transaction` | Сделка | Coordinate signing, payment and required steps |
+| `aftercare` | Завершение / сопровождение | Confirm completion and agreed aftercare |
+
+Stage is a business-progress marker, not a forecast or a conversion score. A lead may remain at the same stage for multiple activities. Moving stage requires an evidenced outcome, not merely elapsed time or a sent message.
+
+### 2.3 Close reason
+
+When status becomes `closed`, a structured reason is mandatory:
+
+- `not_relevant` — request is no longer relevant;
+- `not_a_fit` — service/property request is outside the agency's scope;
+- `do_not_contact` — buyer explicitly prohibited further contact;
+- `invalid_contact` — contact details are invalid;
+- `duplicate_request` — duplicate lead was linked to a canonical contact/lead;
+- `buyer_declined` — buyer explicitly declined further work;
+- `other` — requires a short explanation.
+
+`unreachable` is not a close reason: it maps to `inactive_exchange`, so another agent may take over. A buyer's do-not-contact request must never be routed to the exchange.
+
+## 3. Initial status and stage
+
+- A newly accepted inbound request is created as `status=unassigned`, `stage=intake`.
+- It becomes `status=active`, `stage=first_contact` only when a manager assigns an eligible agent.
+- The initial source, original provider payload reference, received timestamp and submitted request text are preserved.
+- A request with an invalid or prohibited contact is not silently discarded; it is recorded with an explicit outcome and handled under the applicable close reason.
+
+## 4. Allowed lifecycle transitions
+
+| From | To | Actor / trigger | Required data |
+|---|---|---|---|
+| `unassigned` | `active` | Manager assigns an active agent | New assignee, actor, timestamp, reason |
+| `active` | `paused` | Responsible agent records buyer-requested/agreed pause | Pause reason and next review/follow-up date, if agreed |
+| `paused` | `active` | Responsible agent resumes, or manager reassigns and resumes | Resume reason and next action |
+| `active` | `inactive_exchange` | System evaluates the third unanswered call on a third distinct local calendar day | Three qualifying call activities; transition event |
+| `inactive_exchange` | `active` | Any eligible agent successfully claims the lead | New assignee and exchange-claim event |
+| `active` | `closed` | Responsible agent or manager, subject to final permission policy | Mandatory close reason; explanation for `other` |
+| `paused` | `closed` | Responsible agent or manager, subject to final permission policy | Mandatory close reason |
+| `active` | `completed` | Authorized user confirms completion milestone | Completion date and evidence/reference |
+| `completed` | `active` | Manager-approved correction/reopen only | Reopen reason and audit event |
+| `closed` | `active` | Manager-approved reopen only | Reopen reason and audit event |
+
+No direct transition from `unassigned` to `inactive_exchange` or `completed`. No transition from `inactive_exchange` to `closed` just because no agent has claimed it. No automatic reopen of a closed lead from an inbound provider duplicate.
+
+The transition table is proposed. Final permission to close/reopen and the exact completion milestone remain open policy decisions.
+
+## 5. Stage transition rules
+
+1. `intake → first_contact`: manager assignment has succeeded.
+2. `first_contact → qualification`: two-way contact established and buyer agrees to discuss the request; a missed call does not qualify.
+3. `qualification → search`: sufficient requirements are recorded to begin a meaningful search. Unknown values remain unknown; do not invent a budget or urgency.
+4. `search → presentation`: at least one option has been checked against current available source information and selected for presentation.
+5. `presentation → decision`: buyer feedback on presented options is recorded.
+6. `decision → reservation`: buyer explicitly chooses an option and requests/accepts reservation steps.
+7. `reservation → transaction`: reservation is confirmed by the developer/provider and its terms/deadline are recorded.
+8. `transaction → aftercare`: the agency's agreed completion milestone is confirmed and recorded.
+
+Backward movement is allowed when facts change (for example, a selected unit becomes unavailable or requirements change), but it requires a reason and audit event. Stage may remain unchanged while status changes to `paused` or `inactive_exchange`.
+
+## 6. Call-attempt rule: three distinct days
+
+### 6.1 Qualifying attempt
+
+A qualifying attempt is an outbound phone activity with:
+- channel `phone`;
+- direction `outbound`;
+- outcome `no_answer`;
+- an actual occurrence timestamp;
+- the actor who made the call.
+
+Messages, emails, internal notes, inbound missed calls and invalid-number outcomes do not count as an unanswered outbound call.
+
+### 6.2 Distinct-day calculation
+
+- Count distinct local calendar dates containing at least one qualifying unanswered outbound call.
+- Multiple calls on the same local date count as one day.
+- The three dates must be distinct.
+- The date is evaluated in the agency's configured timezone. Recommended agency timezone for the Voronezh operation: `Europe/Moscow`; this is a configuration recommendation, not an already-set system value.
+- The first-attempt target is 5 minutes from CRM receipt during the configured working calendar. The exact working hours and holiday calendar remain open configuration.
+- No second call two hours later is part of this rule. The owner clarified: three calls on three different days.
+
+### 6.3 Sequence and state change
+
+- Day 1: first outbound call attempt within the 5-minute target during working hours.
+- Day 2: second outbound call attempt.
+- Day 3: third outbound call attempt.
+- If all three are unanswered, the system changes status to `inactive_exchange` and exposes the lead in the exchange.
+
+The next-day follow-up task must use the configured agency calendar/timezone. Do not silently interpret "next day" as 24 hours later.
+
+### 6.4 Transactional behavior
+
+When recording an unanswered call:
+1. Save the activity.
+2. Recalculate qualifying distinct dates for that lead using the agency's timezone.
+3. If the threshold has reached three and the lead is still `active`, atomically change status to `inactive_exchange`, clear current assignee, append an assignment-release/history event if required by the canonical model, and write an audit event.
+4. Commit the activity and status change together.
+5. If audit or state update fails, roll back the whole command.
+
+The system must not count the same activity twice on retry. Activity creation needs an idempotency key scoped to actor/command or provider event.
+
+## 7. Assignment and inactive-lead exchange
+
+### 7.1 Manager assignment
+
+- New requests appear in a shared `unassigned` queue visible to the manager.
+- Manager manually assigns an active agent.
+- Assignment and audit history are appended; current assignee is updated in the same transaction.
+- Agents do not see unassigned requests.
+- An agent cannot change the current assignee through ordinary lead update.
+
+### 7.2 Manager reassignment
+
+- Only manager-controlled reassignment is allowed for an owned active lead.
+- The previous and new assignee, actor, timestamp and reason are retained.
+- Reassignment never deletes or rewrites contact, lead, activity or task history.
+- Concurrent stale reassignment must fail with a conflict rather than overwrite the latest owner.
+
+### 7.3 Exchange claim
+
+- Every eligible active agent can see leads with `status=inactive_exchange`.
+- Claim is an explicit command, not a generic update to `assigned_to`.
+- The first successful claim wins. The claim transaction locks/conditionally updates the lead only if it remains in `inactive_exchange` and unassigned.
+- Successful claim sets `status=active`, `stage=first_contact` only if no meaningful two-way contact has ever occurred; otherwise preserve the existing stage, assigns the claiming agent and appends an assignment-history/audit event.
+- A second concurrent claim receives a conflict/already-claimed result and must refresh.
+- The full interaction and task history remains visible to the new responsible agent within the authorized employee access scope.
+- No workload-based automatic capacity scoring is introduced in this increment. Agents self-assess whether they are free before claiming; if a formal availability flag is later needed, specify it separately.
+
+## 8. Minimum domain fields and records
+
+The canonical model draft already separates contacts, leads, assignments, activities, tasks, audit events and external events. Preserve that separation.
+
+### Lead (minimum additions/contract fields)
+- `id`, `contact_id`;
+- `source`, provider/source identifiers and original request snapshot/reference;
+- `status`, `stage`, optional `close_reason`;
+- `current_assignee_user_id` (or the final canonical equivalent);
+- `received_at`, `created_at`, `updated_at`, `version`;
+- optional `completed_at`, `paused_until`.
+
+### Assignment history
+- lead;
+- previous assignee and new assignee;
+- actor user;
+- event type: `manager_assign`, `manager_reassign`, `exchange_claim`, `release_to_exchange`;
+- reason, timestamp, request/idempotency identifier.
+
+### Activity
+- lead/contact;
+- actor user;
+- channel, direction, outcome;
+- occurred_at and created_at;
+- safe notes (no unnecessary sensitive data);
+- idempotency key.
+
+### Task
+- lead;
+- title, due_at, status, created_by, created_at, updated_at;
+- task responsibility should inherit the lead's current responsible agent for the first slice. This follows the existing Local Admin draft direction and architecture recommendation D-07, but remains a proposal until D-07 is approved. Avoid supporting two competing task-owner rules.
+
+### Audit event
+- actor, event type, entity type/id, timestamp, request id and allowlisted before/after fields;
+- do not copy full contact details, full notes, audio or tokens into audit payloads.
+
+## 9. Command/API contract (names illustrative, not existing routes)
+
+Use explicit business commands rather than generic unrestricted PATCH operations.
+
+| Command | Authorized actor | Preconditions | Atomic result |
+|---|---|---|---|
+| `createInboundLead` | Trusted provider ingress / authorized manager fallback | Valid provider mapping, idempotency key, required contact/request fields | Contact link or conflict review, lead in `unassigned/intake`, external event recorded |
+| `assignLead` | Manager | Lead unassigned; target is active agent user in same agency | Current owner + immutable assignment event + audit |
+| `reassignLead` | Manager | Lead active; expected version/current owner matches | New owner + history + audit |
+| `recordActivity` | Responsible agent / manager with scope | Actor can access lead; valid channel/outcome | Activity; optionally next task; no-answer evaluation; audit for sensitive transition |
+| `claimExchangeLead` | Eligible active agent | Lead still in exchange; caller is active agent user | Atomic ownership + status active + history + audit |
+| `changeLeadStage` | Responsible agent / manager | Transition allowed; evidence/required data supplied | Stage + version + audit |
+| `pauseLead` | Responsible agent / manager | Active lead; pause reason | Paused status + next follow-up if agreed + audit |
+| `closeLead` | Permission to be finalized | Allowed current status; close reason mandatory | Closed status + reason + audit |
+| `completeLead` | Permission to be finalized | Transaction completion evidence | Completed status/date + audit |
+
+Suggested error outcomes:
+- `401 unauthorized`;
+- `403 forbidden`;
+- `404 not_found` for inaccessible or missing resources (avoid IDOR disclosure);
+- `409 conflict` for stale version, concurrent claim or invalid current-state transition;
+- `422 validation_error` for missing reason/required transition data;
+- `503 dependency_unavailable` for a provider or persistence dependency outage, with retryable ingress state where applicable.
+
+These names are proposed contract vocabulary, not a claim that routes or handlers already exist.
+
+## 10. Minimum role behavior for the first slice
+
+| Action | Manager | Agent |
+|---|---:|---:|
+| View unassigned queue | Yes | No |
+| Assign a new lead | Yes | No |
+| View all leads in the agency | Yes | No |
+| View own assigned leads | Yes | Yes |
+| View another agent's active lead | Yes | No |
+| Reassign an owned lead | Yes | No |
+| View inactive exchange | Yes | Yes |
+| Claim an exchange lead | No, unless separately assigned as agent | Yes, self-claim |
+| Record activity on own lead | Yes | Yes |
+| Change stage on own lead | Yes | Yes, within transition rules |
+| Change another agent's lead | Yes | No |
+| Read agency-wide audit | Pending role policy | No by default |
+
+This is a proposed minimum policy aligned with the existing preliminary access-policy document. Manager/admin split, close/reopen permissions, and whether a manager can also be an assigned agent require final role-policy alignment. Backend authorization is mandatory; hiding controls in the UI is insufficient.
+
+## 11. Basic manager and agent work queues
+
+### Manager
+- New/unassigned requests ordered by received_at.
+- First-call SLA overdue during working hours.
+- Active leads grouped by responsible agent and stage.
+- Leads with no next task.
+- Leads in inactive exchange and claim history.
+- Paused leads with a due follow-up.
+- Closed/completed counts and recorded reasons.
+
+### Agent
+- My active leads, ordered by next task due / received time.
+- My overdue and due-today tasks.
+- Inactive exchange with explicit claim action.
+- Recently claimed leads.
+- No access to another agent's active leads or unassigned queue.
+
+No conversion quotas or performance targets are prescribed before baseline data exists.
+
+## 12. Acceptance scenarios before implementation
+
+1. New lead from a provider is stored once despite duplicate event delivery.
+2. New lead enters `unassigned/intake` and is visible to manager, not agents.
+3. Manager assignment changes it to `active/first_contact` and appends history/audit.
+4. Agent A cannot view or mutate agent B's active lead by list, search, task, dashboard or direct ID.
+5. Agent cannot change assignee through generic update payload.
+6. One unanswered call on each of three distinct local dates moves the lead to the exchange.
+7. Three unanswered calls on one date count as one distinct day and do not move the lead to the exchange.
+8. A message, inbound missed call or invalid phone does not count toward the three-call threshold.
+9. A buyer do-not-contact request closes with `do_not_contact` and never enters exchange.
+10. A concurrent pair of exchange claims results in exactly one winner and one conflict.
+11. A manager reassignment preserves every prior activity/task and records previous/new owner.
+12. An audit-write failure rolls back the associated sensitive state transition.
+13. A retried activity command does not duplicate the call or increment the distinct-day count twice.
+14. A buyer response after an exchange claim resumes active work without losing prior history.
+15. Stage cannot advance without the defined exit evidence; a justified backward transition is audited.
+16. A lead cannot be marked completed without the configured completion milestone/evidence.
+
+## 13. Open decisions and implementation gates
+
+These remain explicitly unresolved; this draft does not silently approve them:
+
+- D-01: canonical backend/domain-write owner.
+- D-02: one agency and one legal entity; owner-decided, no multi-tenant model.
+- D-03/D-04: trusted identity/session authority and principal contract.
+- D-05: final role/permission matrix, including manager/admin and close/reopen.
+- D-06: canonical assignment history contract and current assignee reference.
+- D-07: task responsibility inheritance (recommended for first slice, not approved).
+- D-08: contact identity, duplicate and conflict-resolution policy.
+- D-09/D-10: activity/external-event/audit retention and immutable audit controls.
+- Agency timezone and exact working calendar for SLA calculations.
+- Final definition of transaction completion for `completed`.
+- Provider-specific ingress contract and manual fallback behavior.
+
+Safe next technical work: turn this contract into synthetic fixtures and acceptance scenarios, compare the existing Local Admin draft and Event Core candidate field-by-field, and produce a gap report. Do not create or apply production migrations, wire the CRM HTTP handler, or use real customer data until the architecture and security gates are resolved.
