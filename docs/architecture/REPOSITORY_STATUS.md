@@ -188,3 +188,8 @@ The minimum action capability catalogue and route acceptance matrix are drafted 
 ## 13. Task recipient eligibility gate (2026-10-31)
 
 Issue #48 and `docs/architecture/KEY_OS_TASK_RECIPIENT_ELIGIBILITY_DECISION_DRAFT_2026-10-31.md` track the unresolved recipient role set for per-task lead handoff. Active agents only is the conservative recommendation, not owner-approved. The recipient may differ from the new lead owner; every open task requires an explicit selection; recipient active/role state must be revalidated inside the transaction. No handoff route or migration is implemented.
+
+
+## 14. Buyer lifecycle and D-05 policy gates (2026-10-31)
+
+The buyer lifecycle contract now reflects the owner-approved D-01 backend decision (Event Core only; Local Admin client-only). Lead status/stage transitions and lifecycle permissions are tracked separately in Issue #49; task status transitions in #47; task recipient eligibility in #48. The minimum D-05 action catalogue is drafted but not approved. Source review identified that `crm-repository.mjs::recordInteractionAndCreateTask` does not enforce current lead assignment to the actor; this must be fixed transactionally before any agent interaction route is exposed. All CRM writes remain unmounted/INTERNAL_ONLY.
