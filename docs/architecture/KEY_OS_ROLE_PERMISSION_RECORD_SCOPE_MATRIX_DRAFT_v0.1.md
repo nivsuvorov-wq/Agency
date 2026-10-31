@@ -215,7 +215,7 @@ Do not implement all roles in one release. Start with the smallest approved agen
 Remain `INTERNAL_ONLY`. This draft changes no code, database schema, runtime permission, migration, or release status. Do not mount CRM routes or use production personal data based on this document.
 
 
-## 8. Owner decisions applied (2026-10-31)
+## 11. Owner decisions applied (2026-10-31)
 
 - **Contact model:** one shared contact identity may link to multiple leads. An agent's contact read is allowed if at least one linked lead is assigned to that agent; no access to other agents' leads or their private records follows from that contact link. Manager lead-read scope does not grant contact details.
 - **Multiple agents:** permitted for one client across distinct leads/deals; there is no single contact-level responsible agent.
