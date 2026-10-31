@@ -170,13 +170,15 @@ The proposed candidate branch / PR #13 (`test/tenant-isolation-acceptance-2026-1
 
 The role and tenant tests passed against disposable PostgreSQL 16 in [refresh run #17](https://github.com/nivsuvorov-wq/Agency/actions/runs/41149598894) and repeat run [#18](https://github.com/nivsuvorov-wq/Agency/actions/runs/41149608951). The candidate branch is not merged into main yet.
 
+A follow-up branch, `test/pagination-scope-acceptance-2026-10-31`, adds a repository-level negative test that reuses a manager-issued lead cursor in two agent contexts and a second organization. The expected result remains constrained by each repository's organization and agent-assignment predicates. This is cursor-context regression coverage, not proof of an authenticated HTTP pagination route; the cursor is a position marker, not an authorization credential. Its payload is base64-encoded rather than signed, so a client can alter pagination position, but row visibility must remain enforced by SQL scope.
+
 Still **not proven**:
 - complete viewer/operations role matrix and every permission combination;
-- search and pagination-cursor IDOR resistance;
+- search/filter IDOR resistance (no integrated search path has been accepted);
 - tenant isolation through active HTTP routes and a trusted session principal;
 - Event Core tenant isolation (its CRM SQL remains without organization scope).
 
-These are remaining test/architecture gaps, not evidence of a confirmed exploit. The PostgreSQL repository is not wired into the active Local Admin HTTP server, and the candidate still has no end-to-end trusted identity/tenant runtime. Do not describe these tests as full tenant-isolation acceptance.
+These are remaining test/architecture gaps, not evidence of a confirmed exploit. The PostgreSQL repository is not wired into the active Local Admin HTTP server, and the candidate still has no end-to-end trusted identity/tenant runtime. Do not describe these tests as full tenant-isolation acceptance. The cursor follow-up remains pending its committed-source CI run.
 
 ## 6. Acceptance gates for the first shared synthetic-data vertical slice
 
