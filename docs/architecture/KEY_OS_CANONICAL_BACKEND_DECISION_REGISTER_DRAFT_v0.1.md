@@ -3,7 +3,7 @@
 **Статус:** PROPOSAL / NOT APPROVED  
 **Дата:** 2026-10-31  
 **Основа:** runtime audit и source-to-canonical mapping в этой ветке.  
-**Правило:** решения ниже не считаются утверждёнными до явного решения владельца проекта. Документ нужен, чтобы не начинать реализацию на скрытых допущениях.
+**Правило:** предложения ниже не считаются утверждёнными до явного решения владельца проекта. Бизнес-граница «одно агентство / одно юридическое лицо» уже утверждена и здесь не пересматривается.
 
 ## 1. Backend ownership
 
@@ -11,13 +11,13 @@
 
 | Вариант | Плюсы | Ограничения и цена | Оценка |
 |---|---|---|---|
-| A. Развить Event Core server как единственный backend | Уже есть ingress, CRM repositories, interactions/tasks, audit и voice integration contracts | Нет tenant schema; host-session wiring отсутствует; CRM handler не подключён к активному server entrypoint; localStorage prototype нужно отделить от persistence | Технически возможно, но потребует существенной доработки безопасности и schema |
-| B. Развить Local Admin PostgreSQL path как единственный backend | Уже есть organization/membership draft schema, scoped PostgreSQL repository, optimistic version, transaction boundaries, migration runner | Active server пока JSON/local-only; auth/session runtime отсутствует; leads хранят контактные поля inline; нет полноценного activities/interactions aggregate | Ближе к org-scoped admin CRUD, но CRM домен придётся расширить |
+| A. Развить Event Core server как единственный backend | Уже есть ingress, CRM repositories, interactions/tasks, audit и voice integration contracts | Host-session wiring отсутствует; CRM handler не подключён к активному server entrypoint; localStorage prototype нужно отделить от persistence | Сильный CRM-домен, но потребует доработки auth, runtime и transactional gaps |
+| B. Развить Local Admin PostgreSQL path как единственный backend | Есть PostgreSQL repository, optimistic version, transaction boundaries и migration runner | Active server пока JSON/local-only; auth/session runtime отсутствует; leads хранят контактные поля inline; нет полноценного activities/interactions aggregate; draft organizations/memberships вне утверждённого scope | Полезные технические patterns, но потребуется упростить модель и расширить CRM-домен |
 | C. Создать отдельный shared KEY OS backend, а оба приложения сделать клиентами | Ясный единственный владелец schema/domain rules; UI и backend можно выпускать независимо; не нужно объявлять один из прототипов production-ready | Больше начальной работы, третий deployable component и дополнительный контракт; риск overengineering без узкого vertical slice | Чистая долгосрочная граница, но не должна превращаться в преждевременную платформу |
 
 ### Рекомендация для следующего проектного шага
 
-Не создавать сразу новый сервис и не выбирать приложение по названию. Сначала зафиксировать единый backend contract и собрать минимальный backend vertical slice из уже проверенных компонентов. Для первого среза достаточно: trusted principal -> organization membership -> assigned lead list/detail -> interaction + next task + audit transaction. После этого выбрать, в каком deployable host этот slice дешевле и безопаснее эксплуатировать.
+Не создавать сразу новый сервис и не выбирать приложение по названию. Сначала зафиксировать единый backend contract и собрать минимальный backend vertical slice из уже проверенных компонентов. Для первого среза достаточно: trusted principal -> agent-scoped lead list/detail -> interaction + next task + audit transaction -> manager verification. После этого выбрать, в каком deployable host этот slice дешевле и безопаснее эксплуатировать.
 
 **Решение:** OPEN.  
 **Запрет до решения:** не подключать оба приложения к разным writable CRM repositories.
