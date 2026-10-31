@@ -21,9 +21,9 @@
 - Provider/source attribution and idempotent inbound lead acceptance.
 - Interaction and task schema.
 - Atomic interaction + next-task repository command in the current `main` baseline.
-- Candidate PR #30 adds interaction + next-task + audit in one transaction, full normalized-payload idempotency replay and same-key/different-payload conflict; PostgreSQL 16 CI passed on that PR head, but it is not in `main`.
+- Candidate PR #30 (head `3093f774`) adds interaction + next-task + audit in one transaction, full normalized-payload idempotency replay and same-key/different-payload conflict; workflow `41198972632` passed 4/4 jobs, including Event Core PostgreSQL 16 acceptance. It is not in `main`.
 - Authz primitives that require a trusted host session resolver.
-- Agent assigned-only reads in baseline; candidate PR #29 adds manager-wide lead reads including unassigned leads, with PostgreSQL acceptance. This is read scope only, not assignment/triage commands.
+- Agent assigned-only reads in baseline; candidate PR #29 (head `5ba9a8e3`) adds manager-wide lead reads including unassigned leads; workflow `41192647520` passed 4/4 jobs, including Event Core and Local Admin PostgreSQL 16 acceptance. This is read scope only, not assignment/triage commands.
 - Framework-neutral CRM HTTP handler remains unmounted; candidate audit event table.
 
 ### Gaps for buyer workflow
@@ -36,7 +36,7 @@
 - No three-distinct-days no-answer exchange logic.
 - No atomic exchange claim.
 - In `main`, activity + next task + audit are not yet one atomic command. Candidate PR #30 closes this repository-level gap on its own branch; it is not yet part of the integrated `main` baseline.
-- Direct SQL relational constraints require the migration 009 candidate in PR #15; not part of main until merged.
+- Direct SQL relational constraints require migration 009 candidate PR #15 (head `182afea0`); workflow `41200465770` passed 3/3 jobs, including Event Core PostgreSQL 16 acceptance; not part of `main` until merged.
 - Current phone/email uniqueness and identity matching require review; no blind merge.
 
 ## 3. Подтверждённые элементы Local Admin
