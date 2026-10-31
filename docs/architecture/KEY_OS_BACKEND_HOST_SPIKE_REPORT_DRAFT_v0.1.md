@@ -96,10 +96,10 @@
 | Отдельные contacts/leads | Да | Нет в draft lead model |
 | Interactions/tasks | Да | Нет полноценной CRM activity model |
 | Provider ingress/idempotency | Есть | External event draft |
-| Manager/agent resource scope | Нужна реализация/интеграция | Есть role-scoped PG patterns |
+| Manager/agent resource scope | Agent assigned-only in baseline; manager agency-wide lead reads in candidate PR #29 (not `main`); manager contact/task reads denied | Есть role-scoped PG patterns в multi-tenant draft |
 | Trusted session runtime | Нет | Нет |
 | Assignment history/lifecycle/exchange | Нет | Нет |
-| Audit transaction for CRM activity | Требует объединения | Есть pattern, не полный buyer workflow |
+| Audit transaction for CRM activity | Baseline `main`: не atomic; candidate PR #30: interaction + next task + audit atomic (not `main`) | Есть pattern, не полный buyer workflow |
 | Применимость к одному агентству | Близкая доменная модель | Придётся убирать tenant draft layer |
 
 Не использовать произвольный числовой score: security gates не компенсируются количеством функций.
