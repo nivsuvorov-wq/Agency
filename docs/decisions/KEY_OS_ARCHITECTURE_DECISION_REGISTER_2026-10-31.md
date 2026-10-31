@@ -10,13 +10,13 @@
 | ID | Decision | Current state | Recommended direction for review | Blocks |
 |---|---|---|---|---|
 | D-01 | Canonical backend/domain-write owner | OPEN | One shared backend/API owns all business writes; UIs remain separate clients | All integration |
-| D-02 | Tenant/workspace model | OPEN | Explicit organization scope from the first shared schema, even if KEY starts with one organization | Schema, identity, access |
-| D-03 | Identity/session authority | OPEN | One server-side session authority; session resolves an active membership and organization context | Protected API |
-| D-04 | Principal contract | OPEN | user + membership + organization + permission set + session state | Every protected request |
-| D-05 | Role and permission matrix | OPEN | Permission-based actions; agent assigned scope; manager/admin organization scope; operations and viewer explicitly defined | RBAC |
+| D-02 | Business/organization boundary | OWNER-DECIDED | One agency, one legal entity; no multi-tenant or organization/membership layer | Scope/schema |
+| D-03 | Identity/session authority | OPEN | One server-side session authority resolves an active user | Protected API |
+| D-04 | Trusted principal contract | OPEN | user + effective role/permissions + verified session state; no organization/membership context | Every protected request |
+| D-05 | Role and permission matrix | PARTIALLY DECIDED | Agent sees assigned leads; manager sees all agency leads; remaining action permissions stay open | RBAC |
 | D-06 | Lead assignment lifecycle | OPEN | Current assignee plus immutable assignment history and actor/reason | Lead routing |
 | D-07 | Task responsibility | OPEN | Choose either inherited lead responsibility or independent task assignee; do not support both implicitly | Task schema/API |
-| D-08 | Contact identity and dedupe | OPEN | Tenant-scoped normalized keys; conflict review instead of automatic merge | Contacts/PII |
+| D-08 | Contact identity and dedupe | OPEN | Normalize phone/email within the single agency; review conflicts instead of automatic merge | Contacts/PII |
 | D-09 | Activity, external events and audit | OPEN | Three separate contracts with different retention and permissions | History/integrations |
 | D-10 | Audit immutability and retention | OPEN | Separate DB owner/migration role; app role append-only; allowlisted payloads and tested backup/retention | Sensitive writes |
 | D-11 | Developer/development/property catalog | OPEN | Canonical reference entities with source and verification timestamp; avoid free-text property identifiers | Property domain |
@@ -33,49 +33,50 @@
 - Both candidates define overlapping leads/tasks/audit concepts.
 
 **Options**
-1. Make Event Core server the canonical backend and port tenant/auth/domain capabilities into it.
-2. Make Local Admin PostgreSQL draft the canonical backend and port contact/attribution/activity domain into it.
+1. Make Event Core server the canonical backend and port the required auth/domain capabilities into it.
+2. Adapt Local Admin PostgreSQL draft to the single-agency model and port contact/attribution/activity domain into it.
 3. Create a separately named shared API/domain service and have both UIs become clients.
 
 **Recommendation**
-One backend owns all domain writes and authorization. Keep Event Core and Local Admin as separate UI/workspace clients. The Local Admin PostgreSQL draft is a useful security/schema starting point; Event Core is the richer CRM domain source. Neither current runtime is production-ready.
+One backend owns all domain writes and authorization. Keep Event Core and Local Admin as separate UI/workspace clients. Event Core is currently the richer CRM domain source; Local Admin contains useful transaction/concurrency patterns but its organization/membership model is outside the approved scope. Neither current runtime is production-ready.
 
 **Acceptance**
 One API contract, one persistence owner, one migration history, one audit writer. No parallel write paths.
 
-### D-02 — Tenant/workspace model
+### D-02 — Business/organization boundary
 
-**Question**
-Is KEY initially one legal organization/workspace, or must the product support multiple organizations/workspaces (for example, future franchise/partner/team separation)?
+**Owner decision — approved:** KEY OS is for one real estate agency operating through one legal entity. It is not a SaaS product for multiple independent agencies or a platform for multiple legal entities.
 
-**Recommendation**
-Regardless of initial count, every tenant-owned row in the shared backend should carry an explicit organization scope. This is a technical recommendation, not approval of a multi-tenant commercial model.
+Do not design or implement multi-tenancy, organization switching, cross-organization memberships, mandatory organizations/memberships tables, or organization_id on every business table merely for a hypothetical future SaaS scenario.
+
+Internal security remains mandatory: server authentication, employee roles, agent/manager resource scope, audit, PII protection, transactional mutations and concurrency control.
 
 **Acceptance**
-Two-organization PostgreSQL tests prove cross-tenant reads, writes, foreign keys, events and audit are isolated.
+- No mandatory organizations, memberships or organization_id in the canonical model.
+- PostgreSQL acceptance proves agent A cannot read or mutate agent B's assigned leads.
+- Manager can read all leads within this one agency; no external-company data model exists.
+- Shared legal entity does not grant every employee unrestricted client-data access.
 
 ### D-03 / D-04 — Identity provider, session authority and principal
 
 **Options**
 1. Native KEY accounts with server-side opaque sessions.
 2. Existing company identity provider/SSO.
-3. A managed identity provider with KEY-managed organization memberships.
+3. A managed identity provider.
 
 **Recommendation**
 Select one authority; do not build parallel local logins in each app. Regardless of provider, the API must resolve a trusted server-side principal.
 
 **Minimum principal**
 - `user_id`
-- `organization_id`
-- `membership_id`
-- role/permissions derived from the active membership
+- effective role/permissions derived from authoritative user/account records
 - session identifier/hash and session state
 - authentication method and relevant assurance metadata
 
-The session must be revalidated for revocation, idle/absolute expiry, user status, membership status and organization status. An organization selector from the client is only a request to switch context; the server must validate membership before issuing/accepting that context.
+The session must be revalidated for revocation, idle/absolute expiry and active user status. Client-supplied user IDs or roles are never authority.
 
 **Acceptance**
-Forged user/role/org headers and payload fields do not change the principal. Revoked session, inactive user, suspended organization or removed membership is denied on the next protected request.
+Forged user/role headers and payload fields do not change the principal. Revoked session or inactive user is denied on the next protected request.
 
 ### D-05 — Roles and permissions
 
@@ -106,10 +107,10 @@ A role-action matrix with positive and negative tests for each action and organi
 **Recommendation**
 Store current assignee on the lead for fast authorization and a separate immutable assignment history:
 - organization, lead, previous assignee, new assignee;
-- actor membership, timestamp, reason/source;
+- actor user ID, timestamp, reason/source;
 - request/idempotency ID.
 
-Assignment target must be an active agent membership in the same organization. Unassigned leads belong to manager/admin triage; agents do not see them.
+Assignment target must be an active agent user. Unassigned leads are visible to the manager for triage and hidden from agents.
 
 **Acceptance**
 Reassignment and audit/history commit atomically; stale concurrent reassignment produces a conflict, not lost history.
@@ -134,11 +135,11 @@ One canonical rule in schema, service, SQL predicates, UI and tests. No policy e
 ### D-08 — Contact identity and deduplication
 
 **Recommendation**
-Normalize phone/email into explicit identity keys within the chosen organization scope. When phone and email resolve to different contacts, create a reviewable conflict; do not auto-merge. Keep conflict metadata minimal and avoid copying raw PII into lead metadata.
+Normalize phone/email into explicit identity keys within the single agency. When phone and email resolve to different contacts, create a reviewable conflict; do not auto-merge. Keep conflict metadata minimal and avoid copying raw PII into lead metadata.
 
 **Open points**
 - Can one person share a phone/email with family members?
-- Can a contact belong to multiple leads and multiple organizations?
+- Can a contact belong to multiple active buyer leads?
 - Who may merge/split contacts and what history must be preserved?
 - What is the correction/deletion workflow?
 
@@ -171,7 +172,7 @@ Keep proxy trust disabled until the server is private, inbound identity headers 
 ### D-13 — External provider ownership
 
 **Recommendation**
-Provider credentials and provider IDs must resolve server-side to an organization and allowed event types. A webhook payload must never choose its tenant. Idempotency keys must be scoped to that organization/provider.
+Provider credentials and provider IDs must resolve server-side to this agency and allowed event types. A webhook payload must never choose the owning agency or an employee. Idempotency keys must be scoped to provider/credential.
 
 ## 3. Minimum decisions required before implementation
 
@@ -179,7 +180,7 @@ Before implementing the first shared backend vertical slice, resolve D-01 throug
 
 ## 4. Safe work that can continue without architecture approval
 
-- Expand synthetic PostgreSQL acceptance to two organizations and cross-tenant negative tests on the chosen canonical path.
+- Expand synthetic PostgreSQL acceptance to two-agent resource isolation within the single agency.
 - Create source-to-canonical mapping and collision reports; do not migrate real data.
 - Define API contracts, error codes and test fixtures without wiring protected routes.
 - Add static checks for secrets, migrations and runtime configuration.
@@ -188,7 +189,7 @@ Before implementing the first shared backend vertical slice, resolve D-01 throug
 ## 5. Explicitly not approved
 
 - Canonical backend selection.
-- Commercial multi-tenant model.
+- Any future multi-agency/SaaS model (excluded from current scope).
 - Identity provider and credential policy.
 - Full role/permission matrix.
 - Independent task assignment.
