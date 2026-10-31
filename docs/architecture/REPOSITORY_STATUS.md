@@ -153,3 +153,13 @@ No production DB, real client PII, production secrets, deployment or production 
 ## 9. Owner-approved task visibility/shared-contact implementation closure
 
 Issue #32 was implemented by merged PR #35 and verified again in the merged current-main baseline (PR #38; main CI run #41208718954). The executable PostgreSQL acceptance now covers two agents, two leads linked to one contact, executor-versus-lead-owner task visibility, unrelated-agent denial, no inherited lead/contact history access, and standalone-task exclusion. Issue #32 can be closed as completed. Remaining task handoff and lead assignment work is separately tracked in issue #34; this closure does not claim that workflow is implemented.
+
+
+## 10. Remaining work after the 2026-10-31 integration batch
+
+- **Issue #33 — contact identity collisions:** design proposal is committed at `KEY_OS_CONTACT_IDENTITY_REVIEW_DESIGN_DRAFT_2026-10-31.md`. It documents the verified silent auto-attachment behavior and global phone/email uniqueness gap. No schema/index changes were made; issue remains open for policy approval and implementation.
+- **Issue #34 — manager assignment and task handoff:** contract is documented, but runtime command/history are not implemented. D-01, production identity/session/CSRF, legacy assignee-field invariant, audit grants/retention, idempotency retention and task-recipient eligibility remain gates.
+- **PR #26 — high-performance agency operating model:** remains draft and explicitly unapproved; do not treat the strategy concept as final business model or financial plan.
+- **D-01 recommendation:** Event Core is the strongest existing technical host candidate because it already has an active PostgreSQL server path and now passes the first CRM vertical-slice proofs. This remains a recommendation, not an owner decision. Do not activate CRM routes or create a third backend before completing the remaining gates and making the D-01 decision.
+
+The architecture/status/matrix documents were updated after main CI run #41208718954. Those commits are documentation-only; the workflow is scoped to source/release/workflow paths and was not re-run for the documentation changes. No runtime source, schema, migration, deployment or production data changed in those documentation commits.
