@@ -106,7 +106,7 @@ D-01 закрывает только вопрос владельца backend. О
 
 Active workflow:
 - `.github/workflows/key-os-source-tree-ci.yml` — единственный канонический CI. Проверяет parity committed source tree и normalized ZIP, lockfile checksums, unit/build и обе PostgreSQL 16 acceptance suites. Запускается на pull request и push в main по изменениям candidate/release/workflow.
-- Checkout/setup-node actions закреплены полными commit SHA; Node закреплён на 22.23.4; PostgreSQL закреплён digest.
+- Checkout/setup-node actions закреплены полными commit SHA; Node compatibility matrix: 22.23.4, 24.x и 26.x; PostgreSQL 16.15 закреплён digest. После merge CI matrix run [#41245380978](https://github.com/nivsuvorov-wq/Agency/actions/runs/41245380978) завершился SUCCESS: 12/12 jobs, включая source integrity/unit/build и обе PostgreSQL 16 acceptance suites для всех трёх Node lines.
 - Concurrency не отменяет уже выполняющиеся acceptance runs.
 
 Historical bootstrap assets (archive-overlay, materialization and refresh workflows, temporary patches and lockfiles) сохранены в `archive/ci-bootstrap/` для provenance, но удалены из активного workflow path. Ни один из них не является действующим workflow.
