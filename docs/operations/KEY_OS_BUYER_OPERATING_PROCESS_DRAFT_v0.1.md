@@ -105,7 +105,7 @@ For each distinct calendar day:
 4. After three unanswered calls on three different days, active handling ends.
 
 After the third unsuccessful attempt:
-- Lead status becomes **Не удалось связаться**.
+- Lead lifecycle status becomes `inactive_exchange` (display label: **Не удалось связаться**); this is not the terminal `closed` status.
 - Lead is removed from the agent's active-work queue.
 - Lead enters the **Биржа неактивных лидов**.
 - Contact, source, requirements, assignment history, activities and tasks remain stored.
