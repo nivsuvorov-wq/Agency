@@ -348,23 +348,26 @@ Add these cases to the existing lead-assignment acceptance suite:
 - This contract does not settle standalone task policy, task creation permissions, or general manager task visibility.
 
 
-## 13.7 Verified implementation gap in the preserved Event Core candidate (2026-10-31)
+## 13.7 Verified implementation status in the preserved Event Core candidate (2026-10-31)
 
-Inspected the committed candidate source and migrations on `main`; these are source facts, not a backend selection:
+Inspected the committed candidate source, migrations and merged acceptance on `main`. These are source facts, not a decision that Event Core is the canonical production backend:
 
-- `server/sql/003_crm_interactions_tasks.sql` defines task status values `open`, `completed`, and `cancelled`; the current candidate's open-task predicate is therefore `status = 'open'`.
-- The same migration allows `lead_id` to be NULL, makes `assigned_to` NOT NULL, and gives each task one unique `interaction_id`. Standalone tasks exist in the schema but remain outside the approved first-slice visibility/handoff policy.
-- The migration has no task-assignment history relation.
-- `server/src/task-scope-repository.mjs` currently allowlists `lead_owner`, `task_assignee`, and `lead_owner_and_assignee`; it does **not** implement the owner-approved `lead_owner OR task_assignee` predicate. The current module therefore cannot yet be configured to enforce the approved task visibility rule.
-- `server/src/contact-scope-repository.mjs` already implements the shared-contact read predicate using `EXISTS` over at least one lead assigned to the requesting agent. The current PostgreSQL acceptance covers one assigned lead, not the two-agents/two-leads shared-contact edge case.
-- The candidate README states that CRM HTTP routes are not wired into the server runtime.
+- `server/sql/003_crm_interactions_tasks.sql` defines task status values `open`, `completed`, and `cancelled`; the current open-task predicate for the candidate handoff design is `status = 'open'`.
+- The same migration permits nullable `lead_id`, requires `assigned_to`, and gives each task one unique `interaction_id`. Standalone tasks exist in the schema but remain excluded from the approved first-slice agent task visibility and lead-linked handoff policy.
+- `server/src/task-scope-repository.mjs` now enforces `task.assigned_to = actor OR linked_lead.responsible_user_id = actor` through a mandatory join to the linked lead. The same predicate is used for task list and direct-ID detail. This candidate read behavior was merged through PR #35; PostgreSQL 16 acceptance covers executor-only, lead-owner-only, unrelated-agent denial and standalone-task exclusion.
+- `server/src/contact-scope-repository.mjs` enforces shared-contact reads through `EXISTS` over at least one lead assigned to the requesting agent. Merged acceptance covers one contact linked to two leads assigned to different agents; neither agent gains access to the other's lead/private history through the shared contact.
+- PR #37 adds manager lead list/detail reads across the agency, including unassigned leads, while preserving agent assigned-only scope. Auth dependency outages return generic 503; invalid/revoked sessions remain 401. This is still an internal candidate proof.
+- PR #36 supplies an isolated opaque-session resolver proof (hashed tokens, revocation/expiry and active-user recheck), but not login/token issuance, cookie-setting middleware, CSRF/Origin protection, MFA, recovery or production host wiring.
+- PR #38 validates the interaction + next-task + audit transaction, exact idempotent replay and audit rollback in disposable PostgreSQL 16. It does not implement lead assignment history or manager handoff.
+- CRM HTTP routes remain unmounted; the repository remains `INTERNAL_ONLY`.
 
-### Required candidate implementation work (not yet performed)
+### Remaining candidate work and release gates
 
-1. Add an explicit `lead_owner_or_assignee` predicate using a parenthesized SQL `OR` over the linked lead's current owner and the task's `assigned_to`; retain the mandatory linked-lead join.
-2. Add unit tests for executor-only visibility, lead-owner-only visibility, both matching, neither matching, and denial of standalone tasks.
-3. Add PostgreSQL acceptance with two agents, two leads linked to one contact, and a task assigned to agent A under a lead owned by agent B. Verify A and B can read the task, an unrelated agent cannot, and neither gains access to the other's lead or private history.
-4. Add task-assignment history and the atomic per-task handoff command only after D-01 and the trusted identity/permission boundary are closed.
-5. Keep CRM routes unmounted and the candidate `INTERNAL_ONLY` until the complete authorization and runtime gates pass.
+1. Implement append-only lead assignment history and the manager-only assignment/reassignment command, including same-agent no-op, optional initial reason, mandatory reassignment reason and stale-owner conflict.
+2. Implement the exact per-task handoff map in the same transaction: manager explicitly chooses one recipient for every open task, stale task-set/version conflicts roll back the whole operation, and task assignment history/audit commit atomically.
+3. Do not infer eligible task recipients. The recipient role set remains OPEN; active agents only is a safe proposal, not an owner decision. Keep the command disabled until this is approved.
+4. Resolve D-01 canonical backend/domain-write ownership and D-03/D-04 trusted identity/session/CSRF/Origin integration before mounting any CRM route.
+5. Define task status mutation permissions separately from read visibility; the candidate only supports an explicit assignee-only mutation policy, not a complete approved lifecycle matrix.
+6. Preserve the exchange preview field gate, contact collision/manual-review gate, audit DB privilege/retention gate and `INTERNAL_ONLY` release status.
 
-The above is a verified gap list and implementation plan. It does not claim that the owner-approved task policy is already enforced by the candidate code.
+The merged read-scope tests do not prove assignment/handoff, production authentication, route-level authorization or production readiness.
