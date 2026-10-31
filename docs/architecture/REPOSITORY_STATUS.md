@@ -33,7 +33,7 @@
 | Refresh acceptance | [run #1](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147866081) | SUCCESS |
 | Proposed tenant-isolation PostgreSQL 16 acceptance | [run #17](https://github.com/nivsuvorov-wq/Agency/actions/runs/41149598894) | SUCCESS; feature branch only |
 | Repeat tenant-isolation acceptance | [run #18](https://github.com/nivsuvorov-wq/Agency/actions/runs/41149608951) | SUCCESS; feature branch only |
-| PR #13 committed-source CI | [run #36](https://github.com/nivsuvorov-wq/Agency/actions/runs/41149340948) | SUCCESS; earlier candidate revision |
+| PR #13 final committed-source CI | [run #43](https://github.com/nivsuvorov-wq/Agency/actions/runs/41149862673) | SUCCESS; 3/3 jobs |
 
 Main run #35 проверил текущий commit `8e1ad7f454a231f975e0c423bc1f1e18e0dbd730`:
 - normalized ZIP/source parity и lockfile checksums;
@@ -46,7 +46,7 @@ Main run #35 проверил текущий commit `8e1ad7f454a231f975e0c423bc1
 
 PR #10 run #33 подтверждает тот же security candidate до merge в main. Refresh run #1 сформировал normalized ZIP из committed source и проверил его byte-for-byte воспроизводимость.
 
-PR #13 feature-branch runs #17 and #18 additionally verified direct-ID isolation, task/audit/event scoping, cross-organization task FK, provider-event idempotency, forged organization context, and manager/agent visibility. They refreshed a separate proposed ZIP; this artifact is not yet the main release.
+PR #13 feature-branch runs #17 and #18 additionally verified direct-ID isolation, task/audit/event scoping, cross-organization task FK, provider-event idempotency, forged organization context, and manager/agent visibility. Final committed-source run #43 passed all 3 jobs against the refreshed proposed ZIP. This artifact is not yet the main release.
 
 Это подтверждает воспроизводимость именно перечисленных CI-проверок на disposable PostgreSQL 16 с синтетическими тестовыми данными. Это не security certification, не нагрузочное тестирование и не production acceptance.
 
