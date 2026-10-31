@@ -18,6 +18,8 @@
 
 **Merged voice response hardening:** PR #59 is merged into `main`; post-merge CI run [#41246025122](https://github.com/nivsuvorov-wq/Agency/actions/runs/41246025122) passed 12/12 jobs across Node 22.23.4, 24.x and 26.x, including Event Core and Local Admin PostgreSQL 16 acceptance plus the opaque-session resolver suite. Event Core voice provider JSON is now streamed with a 64 KiB cap; oversized/unneeded bodies are cancelled; provider stream timeouts remain 504; handler timeout/limiter configuration is validated; the process-local limiter has a 10,000-principal ceiling with expiry pruning. Deterministic source ZIP SHA-256: `529a74aa2f19894d98359f476cd52c4455f3811d4f200b970b2425e2c47b3957`; identical ZIP artifacts were uploaded for all three Node lines (30-day retention).
 
+**Merged natural test shutdown:** PR #61 is merged into `main`; post-merge CI run [#41246338819](https://github.com/nivsuvorov-wq/Agency/actions/runs/41246338819) passed 12/12 jobs on Node 22.23.4, 24.x and 26.x after removing `--test-force-exit` from Event Core and server test scripts. The test runner now has to close naturally; this removes a mechanism that could conceal leaked timers/sockets/handles.
+
 ## 1. Что изменилось с первоначальной инвентаризации
 
 Первоначальная инвентаризация была выполнена до восстановления исходного дерева кандидата. После неё в `main` добавлены:
@@ -108,7 +110,7 @@ D-01 закрывает только вопрос владельца backend. О
 
 Active workflow:
 - `.github/workflows/key-os-source-tree-ci.yml` — единственный канонический CI. Проверяет parity committed source tree и normalized ZIP, lockfile checksums, unit/build и обе PostgreSQL 16 acceptance suites. Запускается на pull request и push в main по изменениям candidate/release/workflow.
-- Checkout/setup-node/upload-artifact actions закреплены полными commit SHA; Node compatibility matrix: 22.23.4, 24.x и 26.x; PostgreSQL 16.15 закреплён digest. Последний post-merge CI run [#41246025122](https://github.com/nivsuvorov-wq/Agency/actions/runs/41246025122) завершился SUCCESS: 12/12 jobs. Source integrity/unit/build и обе PostgreSQL 16 acceptance suites проходят для всех трёх Node lines; точный ZIP текущего source tree пересобирается детерминированно и прикладывается как Actions artifact.
+- Checkout/setup-node/upload-artifact actions закреплены полными commit SHA; Node compatibility matrix: 22.23.4, 24.x и 26.x; PostgreSQL 16.15 закреплён digest. Последний post-merge CI run [#41246338819](https://github.com/nivsuvorov-wq/Agency/actions/runs/41246338819) завершился SUCCESS: 12/12 jobs; он также подтвердил естественное завершение Event Core test runner без `--test-force-exit`. Source integrity/unit/build и обе PostgreSQL 16 acceptance suites проходят для всех трёх Node lines; точный ZIP текущего source tree пересобирается детерминированно и прикладывается как Actions artifact.
 - Concurrency не отменяет уже выполняющиеся acceptance runs.
 
 Historical bootstrap assets (archive-overlay, materialization and refresh workflows, temporary patches and lockfiles) сохранены в `archive/ci-bootstrap/` для provenance, но удалены из активного workflow path. Ни один из них не является действующим workflow.
