@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { createCrmRepository } from '../src/crm-repository.mjs';
 import { normalizePhoneKey } from '../src/repository.mjs';
 
-function mockPool({ failAssignee = false, failTask = false } = {}) {
+function mockPool({ failAssignee = false, failTask = false, failAuditAt = 0 } = {}) {
   const calls = [];
   let interactionCount = 0;
   let taskCount = 0;
+  let auditCount = 0;
   const client = {
     async query(sql, values = []) {
       calls.push({ sql: String(sql), values });
@@ -31,6 +32,11 @@ function mockPool({ failAssignee = false, failTask = false } = {}) {
         taskCount += 1;
         return { rowCount: 1, rows: [{ id: `task-${taskCount}` }] };
       }
+      if (String(sql).includes('INSERT INTO key_audit_events')) {
+        auditCount += 1;
+        if (failAuditAt === auditCount) throw new Error('simulated_audit_insert_failure');
+        return { rowCount: 1, rows: [] };
+      }
       throw new Error(`Unexpected SQL in test: ${sql}`);
     },
     release() {}
@@ -39,6 +45,7 @@ function mockPool({ failAssignee = false, failTask = false } = {}) {
     calls,
     get interactionCount() { return interactionCount; },
     get taskCount() { return taskCount; },
+    get auditCount() { return auditCount; },
     async connect() { return client; }
   };
 }
@@ -81,9 +88,33 @@ test('CRM command creates interaction and next task inside one transaction', asy
   assert.equal(sql[0], 'BEGIN');
   assert.ok(sql.some((entry) => entry.includes('INSERT INTO key_interactions')));
   assert.ok(sql.some((entry) => entry.includes('INSERT INTO key_tasks')));
+  assert.equal(sql.filter((entry) => entry.includes('INSERT INTO key_audit_events')).length, 2);
   assert.equal(sql.at(-1), 'COMMIT');
   assert.ok(sql.findIndex((entry) => entry.includes('INSERT INTO key_interactions')) <
     sql.findIndex((entry) => entry.includes('INSERT INTO key_tasks')));
+  assert.ok(sql.findIndex((entry) => entry.includes('INSERT INTO key_tasks')) <
+    sql.findIndex((entry) => entry.includes('INSERT INTO key_audit_events')));
+  const auditCalls = pool.calls.filter((call) => call.sql.includes('INSERT INTO key_audit_events'));
+  assert.equal(auditCalls[0].values[1], 'interaction-1');
+  assert.equal(auditCalls[1].values[1], 'task-1');
+  assert.ok(auditCalls.every((call) => call.values[3] === command.idempotencyKey));
+  assert.ok(auditCalls.every((call) => !call.values[2].includes(command.notes)));
+  assert.ok(auditCalls.every((call) => !call.values[2].includes(command.nextTask.title)));
+});
+
+test('CRM command rolls back interaction and task if either audit append fails', async () => {
+  const pool = mockPool({ failAuditAt: 2 });
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask(command),
+    /simulated_audit_insert_failure/
+  );
+  const sql = pool.calls.map((call) => call.sql);
+  assert.ok(sql.some((entry) => entry.includes('INSERT INTO key_interactions')));
+  assert.ok(sql.some((entry) => entry.includes('INSERT INTO key_tasks')));
+  assert.equal(pool.auditCount, 2, 'the second audit append is attempted and fails');
+  assert.ok(sql.includes('ROLLBACK'));
+  assert.equal(sql.includes('COMMIT'), false, 'the transaction must not commit without both audit events');
 });
 
 test('CRM command rolls back if the assignee is not active', async () => {
