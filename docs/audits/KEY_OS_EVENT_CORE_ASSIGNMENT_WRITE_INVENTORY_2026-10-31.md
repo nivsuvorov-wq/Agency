@@ -80,3 +80,14 @@ A database-enforced monotonic row version is preferable to `updated_at` as a con
 - This audit does not prove there are no external reporting, BI, export or manually operated SQL consumers of `responsible_id`; those must be checked before retiring or changing the legacy column.
 - The source tree is a candidate implementation, not a production deployment.
 - No source code, SQL migration, schema, runtime route or production configuration was changed by this audit.
+
+
+## 7. External compatibility gate — tracked separately
+
+This source inventory does not inspect external BI/analytics, scheduled reports, spreadsheet imports, CSV/XLSX exports, data warehouses, downstream integrations, ad-hoc SQL or operator procedures. Therefore it cannot establish that legacy `responsible_id` has no consumers outside the Event Core server tree.
+
+The required real-world consumer inventory is tracked in [Issue #45](https://github.com/nivsuvorov-wq/Agency/issues/45) and linked from assignment implementation [Issue #34](https://github.com/nivsuvorov-wq/Agency/issues/34).
+
+Until that evidence is complete and reviewed, preserve `responsible_id` unchanged: no dual-write, type/nullability change, repurpose, repeat backfill or drop. This external gate does not prevent preparation of an Event Core command that reads/writes only the UUID field under an approved migration; it does prevent claiming legacy-field retirement or compatibility completeness.
+
+Issue #45 requires named consumer owners, exact data sources/queries, representation expectations, refresh/criticality and a tested compatibility/rollback plan. Repository code search alone cannot close it.
