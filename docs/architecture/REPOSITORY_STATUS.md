@@ -183,3 +183,8 @@ All above are documentation/design updates. No runtime source, SQL, schema, migr
 ## 12. D-05 action-policy refinement (2026-10-31)
 
 The minimum action capability catalogue and route acceptance matrix are drafted in `docs/security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md`; it is not owner-approved. A bounded review of `crm-repository.mjs` also found that interaction + follow-up creation checks active actor and matching lead/contact, but does not check current lead assignment to actor. The HTTP handler is unmounted; before exposing the action, actor identity must be principal-derived and lead assignment must be locked/rechecked in the same transaction with a race test against reassignment. No runtime source changed.
+
+
+## 13. Task recipient eligibility gate (2026-10-31)
+
+Issue #48 and `docs/architecture/KEY_OS_TASK_RECIPIENT_ELIGIBILITY_DECISION_DRAFT_2026-10-31.md` track the unresolved recipient role set for per-task lead handoff. Active agents only is the conservative recommendation, not owner-approved. The recipient may differ from the new lead owner; every open task requires an explicit selection; recipient active/role state must be revalidated inside the transaction. No handoff route or migration is implemented.
