@@ -9,7 +9,7 @@
 
 | ID | Decision | Current state | Recommended direction for review | Blocks |
 |---|---|---|---|---|
-| D-01 | Canonical backend/domain-write owner | OPEN | One shared backend/API owns all business writes; UIs remain separate clients | All integration |
+| D-01 | Canonical backend/domain-write owner | OWNER-DECIDED | Event Core is the sole CRM backend/API and persistence owner; Local Admin is client-only | All CRM integration |
 | D-02 | Business/organization boundary | OWNER-DECIDED | One agency, one legal entity; no multi-tenant or organization/membership layer | Scope/schema |
 | D-03 | Identity/session authority | OPEN | One server-side session authority resolves an active user | Protected API |
 | D-04 | Trusted principal contract | OPEN | user + effective role/permissions + verified session state; no organization/membership context | Every protected request |
@@ -27,21 +27,17 @@
 
 ### D-01 — Canonical backend and domain-write owner
 
-**Observed**
-- Event Core has contact/attribution/interaction-rich CRM tables and an ingress server, but CRM routes are not wired into the active server.
-- Local Admin has an organization/membership-oriented PostgreSQL draft and repository tests, but its active server still uses Local JSON and has no runtime authentication. That multi-organization draft is outside the approved target scope.
-- Both candidates define overlapping leads/tasks/audit concepts.
+**Owner decision — approved 2026-10-31:** Event Core is the sole canonical CRM backend, API and persistence owner. All CRM domain writes (contacts, leads, assignments, activities/interactions, tasks and audit records) must pass through Event Core. Local Admin remains a client/interface and may call the Event Core API; it must not maintain an independent CRM write path or competing source of truth.
 
-**Options**
-1. Make Event Core server the canonical backend and port the required auth/domain capabilities into it.
-2. Adapt Local Admin PostgreSQL draft to the single-agency model and port contact/attribution/activity domain into it.
-3. Create a separately named shared API/domain service and have both UIs become clients.
-
-**Recommendation**
-One backend owns all domain writes and authorization. Keep Event Core and Local Admin as separate UI/workspace clients. Event Core is currently the richer CRM domain source; Local Admin contains useful transaction/concurrency patterns but its organization/membership model is outside the approved scope. Neither current runtime is production-ready.
+**Implementation boundaries**
+- Port the required trusted identity/session, authorization and protected CRM route capabilities into Event Core before exposing protected CRM operations.
+- Local Admin's local JSON and draft PostgreSQL repository are not canonical CRM persistence. Its organization/membership model remains outside the approved single-agency scope.
+- Reuse useful Local Admin interaction/concurrency patterns only by explicit adaptation into Event Core; do not run dual writes or merge schemas wholesale.
+- One API contract, one persistence owner, one migration history and one audit writer.
+- Event Core is selected as the architectural owner, **not declared production-ready**. CRM routes remain unwired and release status remains INTERNAL_ONLY.
 
 **Acceptance**
-One API contract, one persistence owner, one migration history, one audit writer. No parallel write paths.
+All CRM writes have one Event Core path; Local Admin cannot independently mutate canonical CRM data; protected operations derive identity and permissions from a trusted server-side principal; no parallel write paths.
 
 ### D-02 — Business/organization boundary
 
