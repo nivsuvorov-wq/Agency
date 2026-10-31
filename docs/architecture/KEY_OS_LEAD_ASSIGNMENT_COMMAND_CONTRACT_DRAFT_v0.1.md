@@ -291,7 +291,7 @@ For a reassignment, extend the lead command with a complete per-task recipient m
 
 Where:
 - `expectedOpenTaskIds` is the exact set of open task IDs shown to the manager for this decision.
-- `taskAssignments` contains exactly one entry for every ID in `expectedOpenTaskIds`; each entry includes the task ID, expected current executor (nullable), and selected new executor.
+- `taskAssignments` contains exactly one entry for every ID in `expectedOpenTaskIds`; each entry includes the task ID, expected current executor (nullable), expected task version token (candidate: exact `updated_at` value), and selected new executor.
 - Selecting the task's current executor is allowed and means "keep this task with its current executor"; the manager still makes an explicit choice for that task.
 - The eligible recipient roles are not yet owner-decided. Safe interim proposal: active agents only; do not enable other roles until a separate task-delegation capability and visibility rule are approved.
 - Duplicate task IDs, missing task IDs, extra task IDs, inactive/non-agent recipients, tasks belonging to another lead, or tasks that are no longer open cause the entire command to fail without writes.
@@ -305,7 +305,7 @@ A true reassignment and its task handoff are one logical business operation and 
 2. Lock the lead and verify `expectedCurrentAssigneeId`.
 3. Read and lock the current open-task set for that lead in stable task-ID order.
 4. Compare the locked set with `expectedOpenTaskIds`. If any task was added, removed, completed, cancelled or otherwise changed out of the open set since the manager reviewed it, return a conflict and require a fresh review.
-5. Validate that `taskAssignments` is a one-to-one, complete mapping of that exact set. Compare each task's current executor with its submitted expected executor; stale values conflict rather than overwrite. Lock all distinct selected recipient user rows in stable user-ID order and verify active state and the explicitly approved task-assignment capability. Until recipient roles are approved, the safe proposal is active agents only.
+5. Validate that `taskAssignments` is a one-to-one, complete mapping of that exact set. Compare each task's current executor and version token with the submitted expected values; any stale value conflicts rather than overwrites. The version token must change on every task mutation that can make the manager's handoff review stale; the current candidate has `updated_at`, but a dedicated monotonic row version may be preferable if timestamp precision/semantics are insufficient. Lock all distinct selected recipient user rows in stable user-ID order and verify active state and the explicitly approved task-assignment capability. Until recipient roles are approved, the safe proposal is active agents only.
 6. Validate the mandatory non-blank reassignment reason before the first mutation.
 7. Update the lead's current assignee and each open task's selected executor. Preserve closed/completed task assignments and history.
 8. Append one lead-assignment history record, one task-assignment history record per task whose executor actually changes, and the corresponding audit event(s), using the same transaction.
@@ -344,7 +344,7 @@ Add these cases to the existing lead-assignment acceptance suite:
 - Eligible recipient roles for task delegation remain OPEN; active agents only is a safe interim proposal, not an owner decision.
 - Task-assignment history table shape and audit event taxonomy must be confirmed against the canonical backend before migrations.
 - The exact minimal task fields shown to the manager in the handoff view must be field-allowlisted.
-- Request idempotency must fingerprint the complete normalized task map as well as the lead assignment fields. Reuse of the same key with a different recipient map must return a conflict without writes.
+- Request idempotency must fingerprint the complete normalized task map as well as the lead assignment fields, including each task's expected executor/version token and selected recipient. Reuse of the same key with a different recipient map or expected version must return a conflict without writes.
 - This contract does not settle standalone task policy, task creation permissions, or general manager task visibility.
 
 
