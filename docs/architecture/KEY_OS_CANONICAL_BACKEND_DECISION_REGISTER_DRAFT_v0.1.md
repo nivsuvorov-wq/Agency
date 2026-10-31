@@ -78,7 +78,7 @@
 
 **Рекомендация:** проектировать permission matrix по действиям и resource scope, а не полагаться на названия ролей. Все неописанные действия — deny by default.
 
-**Решение:** agent assigned-only and manager agency-wide lead visibility (including unassigned) are OWNER-DECIDED; implementation is merged in PR #37 and validated by main CI run #41208718954. Assignment/reassignment commands and all other permissions remain OPEN.
+**Решение:** agent assigned-only and manager agency-wide lead visibility (including unassigned) are OWNER-DECIDED. Candidate-source implementation is in `main` through PR #37 and passed its main CI run [#41208281694](https://github.com/nivsuvorov-wq/Agency/actions/runs/41208281694) (4/4 jobs). This remains an internal candidate proof, not production route activation or backend selection. Manager contact/task reads and assignment/reassignment commands remain separately gated.
 
 ## 5. Canonical CRM lifecycle
 
