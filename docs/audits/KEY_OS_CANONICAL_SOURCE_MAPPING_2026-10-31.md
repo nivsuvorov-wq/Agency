@@ -11,14 +11,14 @@ This document records observed source facts and recommendations. The owner has a
 
 ## 1. Executive conclusion
 
-The source package is reproducible and selected PostgreSQL 16 acceptance paths pass. **Domain ownership is now decided; trusted identity and protected runtime wiring are the next blockers.**
+The source package is reproducible and selected PostgreSQL 16 acceptance paths pass. **Domain ownership and business boundary are decided; trusted identity and protected runtime wiring are the next blockers.**
 
 There are two application candidates with different persistence and security boundaries:
 
-- Event Core has the richer CRM model (contact identity, attribution, interactions, tasks, audit events), but its SQL schema has no organization/membership boundary and its CRM HTTP factory is not wired into the running server.
-- Local Admin has an organization/membership-aware PostgreSQL draft and two-organization repository tests, but its active HTTP server still constructs Local JSON storage and has no authentication middleware. Its PostgreSQL adapter and auth migrations are draft-only.
+- Event Core has the richer CRM model (contact identity, attribution, interactions, tasks, audit events), but its CRM HTTP factory is not wired into the running server.
+- Local Admin has a local JSON active server and a separate PostgreSQL/authentication draft. That draft contains multi-organization constructs which are outside the approved single-agency scope.
 
-Therefore, the two schemas must not be merged by table copying. **Event Core is the approved sole CRM backend and write owner.** Local Admin remains a client only; its independent CRM write path is out of scope. Next: close identity/session and trusted-principal contracts, then implement the Event Core protected API. Keep `INTERNAL_ONLY`.
+Therefore, the two schemas must not be merged by table copying. **Event Core is the approved sole CRM backend and write owner.** Local Admin remains a client only; its independent CRM write path is out of scope. Next: close identity/session and trusted-principal contracts, complete the necessary action permissions, then implement the Event Core protected API. Keep `INTERNAL_ONLY`.
 
 ## 2. Source-to-canonical mapping
 
@@ -27,25 +27,25 @@ The canonical entities below refer to the proposal in `docs/architecture/KEY_OS_
 | Canonical concept | Event Core candidate | Local Admin candidate | Mapping / unresolved issue |
 |---|---|---|---|
 | Agency/legal entity | One agency / one legal entity; no organization table is required | Local Admin draft contains organizations | Do not port the Local Admin multi-organization model into the approved canonical scope |
-| User | `key_users`: global role, active flag | `users`: global identity/status | Likely one global user identity; do not duplicate user rows per organization |
-| Membership | No membership entity | `organization_memberships`: org + user + role + status | Use one KEY OS employee record and explicit action permissions; no membership or organization context is required |
-| Session | No complete production session lifecycle in active Event Core runtime; PR #36 is an isolated opaque-session proof | Local Admin auth/session migrations are drafts, not active runtime | Implement one provider-neutral Event Core session authority; use the D-03/D-04 contract. No organization/membership context is required |
-| Contact | `key_contacts`: name, phone, email, first/last touch, normalized phone key | Lead table embeds name/phone/email; no matching contact aggregate | Split Local Admin lead contact fields into canonical contacts only with explicit dedupe/collision review |
-| Lead | `key_leads`: contact FK, provider IDs, received time, UTM, property, interest, qualification, status, responsible user | `leads`: org, contact fields inline, source/status, assignee, creator/updater, version | Preserve Event Core attribution and contact relation; define one status lifecycle and one assignment owner; do not add organization scope |
-| Assignment history | Current `responsible_user_id` only | Current `assigned_to_user_id` only | Neither candidate preserves reassignment history; canonical `lead_assignments` or immutable assignment events are required |
+| User | `key_users`: global role, active flag | `users`: global identity/status | One KEY OS employee identity; define lifecycle and action permissions |
+| Membership | No membership entity | `organization_memberships` in draft only | Membership/organization layer is not part of the canonical single-agency model |
+| Session | No complete production session lifecycle; PR #36 is an isolated opaque-session proof | Local Admin auth/session migrations are drafts, not active runtime | Implement one provider-neutral Event Core session authority using the D-03/D-04 contract |
+| Contact | `key_contacts`: name, phone, email, first/last touch, normalized phone key | Lead table embeds name/phone/email; no matching contact aggregate | Preserve shared contact identity; define collision review, manual merge/split and privacy-safe audit |
+| Lead | `key_leads`: contact FK, provider IDs, received time, UTM, property, interest, qualification, status, responsible user | `leads`: contact fields inline, source/status, assignee, creator/updater, version; draft has organization fields | Preserve Event Core attribution and contact relation; define canonical status lifecycle and assignment history; do not add organization scope |
+| Assignment history | Current `responsible_user_id` only | Current `assigned_to_user_id` only | Neither candidate preserves reassignment history; immutable assignment events/history are required |
 | Activity / interaction | `key_interactions`: actor, contact/lead, channel, direction, outcome, notes, occurred time | No equivalent business-activity aggregate | Retain as canonical activity; do not confuse it with technical audit or external delivery events |
-| Task | `key_tasks`: interaction required, lead optional, separate assignee and creator | `tasks`: lead-linked, due/status/version; draft SQL has `assigned_to_user_id`, but service/repository mapping does not use it | Owner-approved rule: independent task assignee; Local Admin's older inherited-assignee policy is not canonical. Atomic per-task handoff implementation remains open |
-| External event / delivery ledger | `key_lead_events` plus provider/submission uniqueness on `key_leads` | `external_event_ledger`: provider/event idempotency, delivery count and processing status | Keep integration delivery ledger separate from business activity and audit history |
-| Audit | `key_audit_events`: actor, event/entity, before/after JSON, request ID, occurred time; append-only trigger | `audit_log`: actor, action, entity, request ID, details, created time | Unify event envelope, actor context, retention and read permissions; Local Admin draft has no DB-level append-only guard |
+| Task | `key_tasks`: interaction required, lead optional, separate assignee and creator | `tasks`: lead-linked, due/status/version; draft SQL has `assigned_to_user_id`, but service/repository mapping does not use it | Owner-approved independent task assignee and per-task handoff rules apply; atomic handoff implementation remains open |
+| External event / delivery ledger | `key_lead_events` plus provider/submission uniqueness on `key_leads` | `external_event_ledger` draft | Keep integration delivery ledger separate from business activity and audit history |
+| Audit | `key_audit_events`: actor, event/entity, before/after JSON, request ID, occurred time; append-only trigger | `audit_log` draft | Unify event envelope, actor context, retention and read permissions; Local Admin draft has no DB-level append-only guard |
 | Development / property | `key_leads.property` is a text value (default `K15`) | No equivalent catalog in current draft | Move to a distinct developer/development/property domain; avoid free-text as a canonical foreign key |
 
 ### 2.1 Important field and lifecycle mismatches
 
 1. **Lead status:** Event Core and Local Admin use different status vocabularies and lifecycle assumptions. Define canonical state transitions, not just a string translation.
 2. **Task status:** Local Admin uses `open / in_progress / done / cancelled`; Event Core uses `open / completed / cancelled`. Define the mapping and whether completion is reversible.
-3. **Task responsibility:** the owner-approved rule is an independent task assignee, which may differ from the current lead owner. Task visibility is executor OR current lead owner; during lead reassignment the manager chooses every open task recipient individually. Local Admin's older inherited-assignee rule is not canonical and must not be ported.
-4. **Roles:** Event Core uses `agent / manager / admin / operations`; Local Admin uses `admin / manager / agent / viewer`. Neither list is a canonical permission model.
-5. **Contact uniqueness:** Event Core phone/email unique indexes are global. The remaining gap is the owner-approved warning/manual-review flow, normalization and audited manual merge; no tenant uniqueness scope is required.
+3. **Task responsibility:** the owner-approved rule is an independent task assignee, which may differ from the current lead owner. Task visibility is executor OR current lead owner; during lead reassignment the manager chooses every open task recipient individually. Local Admin's older inherited-assignee policy is not canonical and must not be ported.
+4. **Roles:** Event Core uses `agent / manager / admin / operations`; Local Admin uses `admin / manager / agent / viewer`. Neither list is a complete action-permission model.
+5. **Contact uniqueness:** Event Core phone/email unique indexes are global within the one-agency database. The remaining gap is the owner-approved warning/manual-review flow, normalization and audited manual merge; no tenant uniqueness scope is required.
 6. **Assignment:** both candidates store only current assignee. Historical changes, transfer reason, actor and timestamp are not represented as a first-class history.
 7. **Audit:** Local Admin records only post-update values for lead updates; Event Core's interaction+task command does not append an audit event. Audit coverage is therefore not equivalent across candidate paths.
 
@@ -67,8 +67,7 @@ Severity is an engineering prioritization for this draft, not a statement that a
 - Local Admin active HTTP runtime has no session middleware.
 - Local Admin `auth_sessions` is a design migration only; no login/session resolver, credential enrollment/reset or revocation runtime is wired.
 - Event Core `authz.mjs` requires injected `resolveSession` and `loadUser`; the CRM route factory is not mounted.
-- The Event Core principal shape currently has user ID and global role, but no organization ID or membership ID.
-- Result: there is no shared, proven identity boundary for the two clients.
+- Result: there is no production-proven identity boundary for the client and API.
 
 **P0-3. Identity and resource authorization are not yet end-to-end**
 
@@ -121,8 +120,8 @@ Severity is an engineering prioritization for this draft, not a statement that a
 
 ### P2 — required for reliable operations
 
-- External provider identity is configured in Event Core as a provider secret map; there is no canonical provider-to-organization mapping.
-- Event Core `key_lead_events.actor_id` is free text with a default system actor, not a verified user/service membership identity.
+- External provider credentials are configured in Event Core as a provider secret map; define a canonical provider/credential-to-agency and allowed-event-type mapping. The agency is fixed by server-side configuration, never chosen by webhook payload.
+- Event Core `key_lead_events.actor_id` is free text with a default system actor, not a verified user/service identity.
 - Voice transcription sends audio to an external provider. The code does not persist audio/transcript, but product consent, purpose, legal basis, provider processing, retention and user disclosure remain open.
 - Migration history/checksum protection exists in the Local Admin draft migrator, but the migrations themselves remain design artifacts and must be reviewed against the canonical model before adoption.
 - Error responses are generally sanitized in the Event Core CRM handler and ingress path; this does not compensate for the missing runtime wiring/authentication boundary.
@@ -134,13 +133,14 @@ Severity is an engineering prioritization for this draft, not a statement that a
 3. The trusted principal is derived from the validated session and authoritative `key_users` row; client-supplied user, role, permission or assignee fields never establish authority.
 4. Role templates do not imply blanket permissions. Every action is explicitly authorized, and resource scope is enforced in repository/database queries.
 5. Agent and manager lead visibility follows the owner-approved single-agency policy; task and contact visibility preserve their separately approved constraints.
-6. Assignment targets must be eligible active agent users; reassignment records previous/new assignee, actor, time and reason atomically with audit/history.
+6. Lead assignment targets must be eligible active agent users; reassignment records previous/new assignee, actor, time and reason atomically with audit/history.
 7. Task assignee is independent of lead responsibility; task visibility is executor OR current lead owner. During lead reassignment, the manager chooses each open task recipient individually.
 8. Activities, external delivery events and audit events are separate concepts.
 9. Audit writes are atomic with domain writes; the application DB role cannot UPDATE/DELETE/TRUNCATE audit rows; migration owner is separate; backups and retention are defined.
 10. Audit payloads use allowlisted fields and do not duplicate phone/email/notes/audio by default.
 11. Contact matching uses the one-agency identity namespace; phone/email collision warns for manual review, and merge is explicit, manual and audited.
 12. Browser localStorage and local JSON are not sources of truth for real client PII.
+
 ## 5. Approved backend ownership and source mapping approach
 
 1. **Event Core owns canonical CRM writes and persistence.** Its current PostgreSQL CRM schema is the starting domain foundation, subject to reviewed migrations and lifecycle/identity decisions.
@@ -150,18 +150,20 @@ Severity is an engineering prioritization for this draft, not a statement that a
 5. Before any real data movement, produce explicit mapping/collision reports: phone/email collisions, duplicate contacts, status conversion, unassigned leads, invalid assignees, missing actors and orphan tasks.
 6. Build protected vertical slices only after D-03/D-04 and required D-05 permissions are resolved.
 
-This recommendation is not an architecture approval. The source-to-canonical mapping must be reviewed before implementation.
+This mapping is a technical working draft, not approval of a complete canonical schema or data migration.
 
 ## 6. Acceptance gates for the first shared synthetic-data vertical slice
 
-- Two organizations, at least two agents per organization, one manager/admin per organization and synthetic contacts/leads.
-- Trusted session -> active membership -> selected organization principal; inactive/revoked user or membership denied immediately.
-- Agent A cannot list/read/update agent B's lead, contact, tasks, activities or audit by list, search, cursor or direct ID.
-- A user cannot switch organization by changing body/query/header/cursor.
-- Manager/admin can read and reassign only inside their organization; assignee must be an active agent membership in that organization.
-- Reassignment history and audit commit atomically with the lead change; audit failure rolls back the domain write.
+- One synthetic agency dataset with at least two agents, one manager and synthetic contacts/leads/tasks.
+- Trusted session resolves the active KEY OS user; inactive, expired or revoked sessions are denied immediately.
+- Agent A cannot list/read/update agent B's lead, contact, tasks, activities or audit by list, search, cursor or direct ID, except the separately approved shared-contact visibility rule.
+- A shared contact linked to leads owned by two agents does not expose the other agent's lead, activities or tasks.
+- Manager can read all agency leads, but manager-wide lead read does not imply unrestricted contact details, tasks or audit access.
+- Lead reassignment history and audit commit atomically with the lead change; audit failure rolls back the domain write.
 - Interaction + next task + audit are one transaction and idempotent under concurrent retries.
-- External webhook idempotency is scoped to the provider's organization mapping.
+- Task read is granted to executor OR current lead owner only; task visibility alone does not grant inherited lead/contact/private-history access.
+- Per-task task handoff is atomic with lead reassignment; stale task-set/version conflicts require manager review; no silent bulk transfer.
+- External webhook idempotency is scoped to the configured provider credential and event identity; webhook payload cannot select agency or employee.
 - App DB role cannot mutate audit rows; separate owner/migration role is tested.
 - Error responses do not reveal inaccessible resource existence, SQL details or PII.
 - All tests run against disposable PostgreSQL 16; no real PII, production secrets or production database.
