@@ -1,0 +1,55 @@
+name: Rebuild normalized KEY OS internal candidate archive
+
+on:
+  push:
+    branches:
+      - ops/rebuild-normalized-archive-v1
+    paths:
+      - 'releases/internal/REBUILD_NORMALIZED_ARCHIVE_TRIGGER.md'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rebuild-normalized-key-os-archive
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ops/rebuild-normalized-archive-v1
+      - name: Rebuild deterministic archive from committed candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25"
+          ARCHIVE="$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip"
+          CHECKSUM="$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256"
+
+          test -d "$ROOT"
+          find "$ROOT" -type d -name node_modules -prune -exec rm -rf {} +
+          find "$ROOT" -exec touch -t 198001010000 {} +
+          cd "$GITHUB_WORKSPACE/candidate"
+          find "KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25" -type f -print | LC_ALL=C sort | zip -D -X -q "$RUNNER_TEMP/rebuilt-normalized.zip" -@
+          install -m 0644 "$RUNNER_TEMP/rebuilt-normalized.zip" "$ARCHIVE"
+          cd "$GITHUB_WORKSPACE/releases/internal"
+          sha256sum KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip > "$CHECKSUM"
+          unzip -tq KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip
+          sha256sum --check KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256
+      - name: Commit rebuilt archive and checksum to the isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256
+          if git diff --cached --quiet; then
+            echo "Archive already matches committed source."
+            exit 0
+          fi
+          git commit -m "build: regenerate normalized KEY OS candidate archive"
+          git push origin HEAD:ops/rebuild-normalized-archive-v1
