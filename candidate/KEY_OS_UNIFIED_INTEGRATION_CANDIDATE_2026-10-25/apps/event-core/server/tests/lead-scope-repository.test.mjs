@@ -24,6 +24,62 @@ test('single lead read enforces both lead ID and trusted actor in SQL', async ()
   assert.deepEqual(captured.values, [leadId, agentId]);
 });
 
+test('manager lead list reads the agency queue including unassigned leads without agent-only filtering', async () => {
+  let captured;
+  const manager = { userId: agentId, role: 'manager', active: true };
+  const repo = createLeadScopeRepository({
+    async query(sql, values) {
+      captured = { sql, values };
+      return { rows: [{ lead_id: leadId, responsible_user_id: null }] };
+    }
+  });
+  const rows = await repo.listAllLeadsForManager(manager, { limit: 25 });
+  assert.equal(rows[0].lead_id, leadId);
+  assert.equal(rows[0].responsible_user_id, null);
+  assert.doesNotMatch(captured.sql, /responsible_user_id\s*=\s*\$/);
+  assert.match(captured.sql, /ORDER BY l\.received_at DESC, l\.lead_id DESC/);
+  assert.deepEqual(captured.values, [25]);
+});
+
+test('manager can read a lead by ID regardless of assignment, with bounded identifier validation', async () => {
+  let captured;
+  const manager = { userId: agentId, role: 'manager', active: true };
+  const repo = createLeadScopeRepository({
+    async query(sql, values) { captured = { sql, values }; return { rows: [{ lead_id: leadId, responsible_user_id: null }] }; }
+  });
+  const row = await repo.getLeadForManager(manager, leadId);
+  assert.equal(row.lead_id, leadId);
+  assert.doesNotMatch(captured.sql, /responsible_user_id\s*=\s*\$/);
+  assert.deepEqual(captured.values, [leadId]);
+});
+
+test('manager list supports the same stable composite cursor', async () => {
+  let captured;
+  const manager = { userId: agentId, role: 'manager', active: true };
+  const repo = createLeadScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [] }; } });
+  const before = { receivedAt: '2026-10-20T10:00:00.000Z', leadId };
+  await repo.listAllLeadsForManager(manager, { limit: 10, before });
+  assert.match(captured.sql, /\(l\.received_at, l\.lead_id\) < \(\$2::timestamptz, \$3::uuid\)/);
+  assert.deepEqual(captured.values, [10, before.receivedAt, leadId]);
+});
+
+test('manager read methods reject agents, admin, operations and inactive principals before database access', async () => {
+  let calls = 0;
+  const repo = createLeadScopeRepository({ async query() { calls++; return { rows: [] }; } });
+  for (const p of [
+    principal,
+    { ...principal, role: 'admin' },
+    { ...principal, role: 'operations' },
+    { ...principal, role: 'manager', active: false },
+    { ...principal, role: 'manager', userId: 'not-a-uuid' }
+  ]) {
+    await assert.rejects(repo.listAllLeadsForManager(p), (error) => error.status === 403);
+    await assert.rejects(repo.getLeadForManager(p, leadId), (error) => error.status === 403);
+  }
+  await assert.rejects(repo.getLeadForManager({ ...principal, role: 'manager' }, 'not-a-uuid'), (error) => error.status === 403);
+  assert.equal(calls, 0);
+});
+
 test('unapproved roles and malformed parameters are denied before database access', async () => {
   let calls = 0;
   const repo = createLeadScopeRepository({ async query() { calls++; return { rows: [] }; } });
