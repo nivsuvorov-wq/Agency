@@ -90,7 +90,7 @@ Event Core и Local Admin остаются разными кандидатами
 
 ## 4. Архитектурные решения и открытые вопросы
 
-В `docs/architecture/` находятся draft canonical data model, source-to-canonical mapping, backend decision register, role/permission matrix, lead assignment contract, concurrency/versioning proposal и task-recipient eligibility proposal. Эти документы сохраняют статусы OPEN/PROPOSED/BLOCKED и не являются утверждённой полной архитектурой.
+В `docs/architecture/` находятся draft canonical data model, source-to-canonical mapping, backend decision register, role/permission matrix, lead assignment contract, assignment history/idempotency schema proposal, concurrency/versioning proposal, task-recipient eligibility proposal и Event Core assignment write-path audit. Эти документы сохраняют статусы OPEN/PROPOSED/BLOCKED и не являются утверждённой полной архитектурой.
 
 Ключевые блокирующие решения и реализации:
 1. **D-01 решён:** Event Core — единственный CRM backend/API/persistence owner; Local Admin — клиент и не пишет CRM независимо.
