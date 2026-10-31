@@ -296,29 +296,27 @@ No conversion quotas or performance targets are prescribed before baseline data 
 16. A lead cannot be marked completed without the configured completion milestone/evidence.
 17. Before an exchange claim commits, an eligible agent sees only the approved preview fields; contact details, private notes and full activity/task history are not exposed by guessed IDs or alternate list/search routes.
 18. A non-claiming agent cannot access the exchange lead's contact details or full interaction/task history through that exchange lead, including by guessed direct IDs; any separate access through another assigned lead follows the owner-approved shared-contact rule and task-visibility predicate. Successful claim changes the agent's lead scope only after the transaction commits.
-19. Task visibility, cross-agent delegation and per-task handoff on lead reassignment are owner-decided. They remain unimplemented until the task authorization and handoff transaction are designed and tested; do not implement a bulk automatic transfer.
+19. Task visibility and shared-contact read scope are implemented in the internal candidate source and covered by merged PostgreSQL acceptance (PR #35 and PR #37): a task is visible to its executor OR the current lead owner, while shared-contact reads remain gated by at least one lead assigned to the requesting agent. This does not implement manager handoff, general task-delegation commands or task-status permissions. Per-task handoff during lead reassignment remains unimplemented until the recipient policy and atomic transaction are approved and tested; do not implement a bulk automatic transfer.
 
 ## 13. Open decisions and implementation gates
 
-The following implementation decisions remain unresolved; owner-approved business rules are recorded in section 13 and must not be re-opened as undecided:
+The following implementation decisions remain unresolved; owner-approved business rules are recorded in section 14 and must not be re-opened as undecided:
 
-- D-01: canonical backend/domain-write owner.
-- D-02: one agency and one legal entity; owner-decided, no multi-tenant model.
-- D-03/D-04: trusted identity/session authority and principal contract.
-- D-05: final role/permission matrix, including manager/admin and close/reopen.
-- Exchange preview: exact fields visible before claim, and whether any contact identifiers are exposed (OPEN; security recommendation is minimum preview/no contact PII before claim).
-- D-06: canonical assignment history contract and current assignee reference.
-- D-07: task assignee, task visibility and per-task handoff are owner-decided; implementation and authorization details remain open.
-- D-08: collision response is owner-decided (warning + manual review; manual merge only); detailed canonical identity, review queue and merge procedure remain open.
-- D-09/D-10: activity/external-event/audit retention and immutable audit controls.
+- D-03/D-04: identity/session authority, provider choice and trusted-principal contract.
+- D-05: executable action-permission matrix, including manager/admin capabilities and close/reopen.
+- Exchange preview: exact pre-claim fields and whether any contact identifiers may be exposed (OPEN; minimum preview/no contact PII is a security recommendation, not an approved field policy).
+- D-06: assignment-history schema, canonical current-assignee field, legacy-field compatibility invariant and atomic assignment command.
+- D-07: task-status mutation policy, eligible handoff recipients and atomic manager per-task handoff implementation. Task read visibility is already implemented and tested in the internal candidate (PR #35 / #37).
+- D-08: normalization, durable review queue, conflict resolution and manual merge/split procedure. The owner-approved rule is warning + manual review; automatic merge is prohibited.
+- D-09/D-10: activity/external-event/audit permissions, DB grants, retention, backup and recovery controls.
 - Agency timezone and exact working calendar for SLA calculations.
 - Final definition of transaction completion for `completed`.
 - Provider-specific ingress contract and manual fallback behavior.
 
-Safe next technical work: turn this contract into synthetic fixtures and acceptance scenarios, compare the existing Local Admin draft and Event Core candidate field-by-field, and produce a gap report. Do not create or apply production migrations, wire the CRM HTTP handler, or use real customer data until the architecture and security gates are resolved.
+Safe next technical work: turn the approved Event Core domain model into synthetic fixtures and acceptance scenarios; verify field mapping, legacy-data reconciliation and the remaining implementation gaps. Local Admin is a client only, not a competing CRM write path. Do not create or apply production migrations, wire protected CRM routes, or use real customer data until the identity/session, permission, assignment, contact-review and audit gates are resolved.
 
 
-## 13. Owner-approved access and task decisions (2026-10-31)
+## 14. Owner-approved access and task decisions (2026-10-31)
 
 The following rules were explicitly approved by the owner and supersede any earlier OPEN/recommendation wording in this draft:
 
@@ -331,4 +329,4 @@ The following rules were explicitly approved by the owner and supersede any earl
 7. **Same-agent assignment:** explicit no-op. Return current state without new assignment-history or audit records. Idempotency receipt behavior remains governed by the separate command contract.
 8. **Duplicate phone/email:** matching normalized phone or email produces a warning/review candidate, never an automatic merge or destructive deduplication. Merge is a separate explicit manual operation with audit and relationship checks.
 
-Implementation remains blocked by canonical backend/identity decisions and by the exact manager task permissions, task-recipient constraints, merge workflow and exchange-preview field policy. These decisions do not authorize runtime changes or production data operations.
+Implementation remains blocked by D-03/D-04 identity and session design, D-05 executable action permissions, D-06 assignment history/current-assignee compatibility and command implementation, D-07 eligible task-recipient policy and atomic handoff, D-08 contact review/merge workflow, exchange-preview field policy, and D-09/D-10 audit controls. D-01 (Event Core as the sole CRM backend) and D-02 (single agency/legal entity) are owner-decided. None of these drafts authorizes production routes, migrations or real customer data operations.
