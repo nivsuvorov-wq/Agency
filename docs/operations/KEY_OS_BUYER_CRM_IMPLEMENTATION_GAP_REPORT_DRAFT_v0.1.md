@@ -107,8 +107,8 @@ PR #39 исправил документацию по фактическому t
 
 | Решение | Состояние | Почему блокирует |
 |---|---|---|
-| D-01 Canonical backend/domain-write owner | OPEN; Event Core — кандидат, не утверждение | Нельзя безопасно подключать CRM write routes или создавать второй write path |
-| D-03/D-04 Identity, session authority и trusted principal | OPEN; session resolver — только proof | Нельзя защищать production CRM routes |
+| D-01 Canonical backend/domain-write owner | OWNER-DECIDED: Event Core — единственный CRM backend/API/persistence owner; Local Admin — клиент | Нельзя создавать независимый CRM write path в Local Admin; protected routes всё ещё заблокированы identity/authorization gates |
+| D-03/D-04 Identity, session authority и trusted principal | D-03 OPEN; D-04 PROPOSED CONTRACT. Есть изолированный session proof и provider-neutral design proposal; provider не выбран | Нельзя защищать production CRM routes до выбора authority, реализации session lifecycle, CSRF/Origin и HTTP-level acceptance |
 | D-05 Полная role/action permission matrix | PARTIALLY DECIDED | Недостаточно определить доступ только по названию роли |
 | D-06 Lead assignment lifecycle | Политика частично утверждена; runtime/history отсутствуют | Нет безопасной маршрутизации лидов |
 | D-07 Task handoff | Бизнес-правило утверждено; детали eligibility/atomic protocol открыты | Переназначение не должно оставлять частично переданные задачи |
@@ -131,8 +131,8 @@ PR #39 исправил документацию по фактическому t
 Порядок ниже — рекомендуемая зависимостями последовательность, а не обещание сроков.
 
 ### Шаг 1. Зафиксировать архитектурные контракты до write implementation
-1. Принять D-01: один backend и один владелец всех CRM writes.
-2. Принять D-03/D-04: identity/session authority и trusted principal.
+1. D-01 уже утверждён: Event Core — единственный backend/write owner; Local Admin остаётся клиентом.
+2. Закрыть D-03/D-04: выбрать фактический identity/session authority и утвердить trusted-principal contract. Provider-neutral proposal: `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md` (в PR #43, не считать слитым до merge).
 3. Закрыть необходимые части D-05: action permissions для lead/contact/task/activity/audit.
 4. Определить canonical assignee field и invariant между legacy `responsible_id` и `responsible_user_id`.
 5. Уточнить task recipient eligibility, handoff protocol и idempotency semantics.
@@ -226,4 +226,4 @@ CI run #41208718954: 4/4 jobs на соответствующем source baselin
 
 **Не готово:** полноценный buyer CRM lifecycle, назначение и переназначение лидов, exchange, duplicate-review, интерфейсы, production security/operations и сквозной клиентский процесс.
 
-Следующий безопасный технический приоритет — закрыть D-01/D-03/D-04/D-05 и legacy assignee invariant, затем реализовать назначение лида и атомарный handoff. До этого source/schema changes, активирование routes и production use не выполнять.
+Следующий безопасный технический приоритет — закрыть D-03/D-04/D-05 и legacy assignee invariant, затем реализовать назначение лида и атомарный handoff. D-01 уже решён; он не должен повторно блокировать архитектурную работу. До этого source/schema changes, активирование routes и production use не выполнять.
