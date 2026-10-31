@@ -49,7 +49,7 @@ Apply `sql/001_init.sql` only after database/privacy review. Run the service beh
 
 ## Optional cloud voice transcription (V46.8 candidate)
 
-`POST /api/voice/transcribe` accepts a raw audio body (`audio/webm`, `audio/ogg`, `audio/wav`, `audio/mpeg`, `audio/mp4`, or supported aliases) up to 20 MiB and sends it to OpenAI Audio Transcriptions from the server. It returns only the transcript and model metadata; audio and transcript are not written to the database or logged by this handler. The route has a per-principal in-memory rate limit and a 45-second provider timeout. The default model is `gpt-transcribe`; override via `VOICE_TRANSCRIPTION_MODEL` only after evaluating the quality/cost tradeoff.
+`POST /api/voice/transcribe` accepts a raw audio body (`audio/webm`, `audio/ogg`, `audio/wav`, `audio/mpeg`, `audio/mp4`, or supported aliases) up to 20 MiB and sends it to OpenAI Audio Transcriptions from the server. It returns only the transcript and model metadata; audio and transcript are not written to the database or logged by this handler. The route has a per-principal in-memory rate limit (hard-capped at 10,000 active principals) and a 45-second provider timeout. Provider response bodies are streamed with a 64 KiB hard limit; oversized bodies are cancelled rather than buffered without bound. Invalid timeout/limiter configuration fails at handler creation. The in-memory limiter is only a process-local guard, not a shared quota or production rate-limit boundary. The default model is `gpt-transcribe`; override via `VOICE_TRANSCRIPTION_MODEL` only after evaluating the quality/cost tradeoff.
 
 ### Authentication is a release blocker, not a frontend token
 

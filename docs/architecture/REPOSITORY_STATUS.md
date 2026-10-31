@@ -133,7 +133,7 @@ The source import and PostgreSQL acceptance runs do not by themselves prove that
 
 Original audit and reference ZIPs remain preserved under `archive/`. Their Git blob identity is retained where moved. Duplicate blobs are documented and must not be deleted solely because names differ or match.
 
-The normalized candidate ZIP is a separate reproducible internal artifact. Its SHA-256 is checked in CI. Do not overwrite it in place; create a new versioned artifact for future source changes.
+The versioned ZIPs under `releases/internal/` are immutable historical snapshots with committed SHA-256 manifests; do not overwrite them or compare current source against an older snapshot. For each candidate-source CI run, the workflow deterministically rebuilds a ZIP from the exact committed source tree, verifies ZIP integrity, records SHA-256, and uploads it as a 30-day GitHub Actions artifact named by commit and Node line. Promote an accepted source snapshot into a new versioned internal release archive only after its CI acceptance is green; preserve the historical archives and manifests.
 
 ## 8. Release gate
 
