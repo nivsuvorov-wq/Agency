@@ -307,7 +307,6 @@ The following implementation decisions remain unresolved; owner-approved busines
 - D-03/D-04: trusted identity/session authority and principal contract.
 - D-05: final role/permission matrix, including manager/admin and close/reopen.
 - Exchange preview: exact fields visible before claim, and whether any contact identifiers are exposed (OPEN; security recommendation is minimum preview/no contact PII before claim).
-- D-07: task visibility and per-task handoff behavior are OWNER-DECIDED; implementation details remain open (recipient validation, manager capability, atomicity, audit and claim/reassignment edge cases).
 - D-06: canonical assignment history contract and current assignee reference.
 - D-07: task assignee, task visibility and per-task handoff are owner-decided; implementation and authorization details remain open.
 - D-08: collision response is owner-decided (warning + manual review; manual merge only); detailed canonical identity, review queue and merge procedure remain open.
