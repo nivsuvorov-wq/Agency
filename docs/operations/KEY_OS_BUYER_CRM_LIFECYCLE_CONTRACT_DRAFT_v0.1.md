@@ -173,6 +173,9 @@ The system must not count the same activity twice on retry. Activity creation ne
 - After successful claim, the full interaction and task history may be read only within the approved employee access scope; contact/task policy must be checked separately and must not be inferred from lead visibility.
 - No workload-based automatic capacity scoring is introduced in this increment. Agents self-assess whether they are free before claiming; if a formal availability flag is later needed, specify it separately.
 
+
+**Manager visibility remains unresolved:** the proposed role table in section 10 currently says managers can view the inactive exchange, but Issue #50 does not define a manager-specific pre-claim preview or approve manager claim/override. Do not treat the manager-wide lead-read primitive as permission to view exchange-specific PII, tasks, notes or full history. Resolve whether managers receive the same minimal preview, a separate operational view, or no exchange queue view beyond existing lead-read scope; then update this table and Issue #50 together.
+
 ## 8. Minimum domain fields and records
 
 The canonical model draft already separates contacts, leads, assignments, activities, tasks, audit events and external events. Preserve that separation.
