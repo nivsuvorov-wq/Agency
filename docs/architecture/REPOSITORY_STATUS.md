@@ -216,3 +216,12 @@ The cross-issue decision boundary and dependency order are now recorded in [`KEY
 
 
 **2026-10-31 follow-up:** added `KEY_OS_CRM_FIRST_SLICE_RELEASE_GATE_REGISTER_2026-10-31.md` (G0–G10) and corrected the buyer lifecycle contract so manager inactive-exchange visibility is OPEN under Issue #50 rather than implicitly approved. Related issue trackers #33, #34, #45, #46 and #48 now cross-link the register; #49 and #50 record the cross-document correction. No runtime/schema/migration/production change. PR #43 remains Draft/open.
+
+
+## CI and branch status — 2026-10-31
+
+PR #43 head `61d848236e4c5fcee0884efe129d5b2c4ee7107a`: CI run [#41227633637](https://github.com/nivsuvorov-wq/Agency/actions/runs/41227633637) completed 4/4 jobs successfully (source integrity/unit/build; Event Core PG16; Local Admin PG16; opaque-session resolver unit/PG16). This is committed-source validation, not proof that proposed gates/features are implemented.
+
+PR #26 head `06897aa1cea14110144266bd122bdafa39cc3013`: no workflow run was triggered for the documentation-only research files; branch comparison is 23 commits ahead / 22 behind `main`, and GitHub currently reports it unmergeable. Do not merge; synchronize and review conflicts separately first.
+
+Both PRs remain open Draft/unmerged. No production changes.
