@@ -73,6 +73,21 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
           npm run build
+      - name: Event Core server unit and contract tests
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+      - name: Verify byte-reproducible archive from committed source
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/$CANDIDATE_ROOT"
+          find "$ROOT" -type d -name node_modules -prune -exec rm -rf {} +
+          find "$ROOT" -exec touch -t 198001010000 {} +
+          cd "$GITHUB_WORKSPACE/candidate"
+          find "KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25" -type f -print | LC_ALL=C sort | zip -D -X -q "$RUNNER_TEMP/rebuilt-normalized.zip" -@
+          cmp -s "$RUNNER_TEMP/rebuilt-normalized.zip" "$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip"
 
   local-admin-postgres16:
     name: Local Admin PostgreSQL 16 acceptance from committed source

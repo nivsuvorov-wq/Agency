@@ -4,6 +4,8 @@
 **Текущая базовая ветка:** `main`  
 **Release status:** `INTERNAL_ONLY` — production запрещён до отдельного решения владельца и закрытия release gates.
 
+**Candidate hardening branch:** `security/voice-proxy-boundary-2026-10-31`; normalized archive refreshed from source commit `e1a6b9fe6108cda10ec1a60e5c951cfe5d8e525a`.
+
 ## 1. Что изменилось с первоначальной инвентаризации
 
 Первоначальная инвентаризация была выполнена до восстановления исходного дерева кандидата. После неё в `main` добавлены:
@@ -20,11 +22,11 @@
 |---|---|---|
 | Candidate directory | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` | Сохранён в Git |
 | Normalized ZIP | `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip` | Internal artifact |
-| ZIP SHA-256 | `e154e07f380c851adedbfecfb7641c040dddde2d5827853a0ee87973e7f6a7f5` | Проверен в CI |
+| ZIP SHA-256 | `e60e5b74dafb59719410e235a4e5fcd115b45adbbd049f99a6713ab3e8279414` | Проверен в CI |
 | Lockfile checksum manifest | `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256` | 3 lockfiles проверены |
 | Dependency pins | TypeScript `5.6.3`; pg `8.16.3` | Exact versions in candidate CI |
-| CI run | [run #47](https://github.com/nivsuvorov-wq/Agency/actions/runs/41146096928) | SUCCESS |
-| Source-tree run | [run #12](https://github.com/nivsuvorov-wq/Agency/actions/runs/41145564970) | SUCCESS |
+| CI run | [main push run #19](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147077464) | SUCCESS |
+| Refresh acceptance | [run #1](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147866081) | SUCCESS |
 
 Run #47 проверил один commit и завершил успешно:
 - Static, unit tests and build;
@@ -49,7 +51,7 @@ Run #12 отдельно проверил уже закоммиченное sour
 - manager/admin/operations visibility не выводится из названия роли; отсутствующая policy должна закрывать доступ;
 - task visibility policy требует явного выбора и не должна приниматься молча;
 - tenant/organization scoping не реализован как сквозная модель Event Core SQL;
-- голосовой trust-proxy режим безопасен только за приватным ingress, который удаляет внешние spoofed identity headers;
+- при `VOICE_TRUST_PROXY_AUTH=true` startup guard разрешает только loopback bind (`127.0.0.1`, `::1`, `localhost`); это поддерживает same-host proxy, но не доказывает доверенность proxy и не заменяет header stripping, session validation и CSRF/Origin;
 - rate limiting в voice handler хранится в памяти процесса и не является распределённым/устойчивым механизмом.
 
 Следствие: Event Core CRM API не готов к включению в пользовательский runtime без интеграции trusted auth, tenant/resource policy, CSRF/mutation protection, маршрутизации и отдельной приёмки.
@@ -93,7 +95,7 @@ Active workflow:
 - Checkout/setup-node actions закреплены полными commit SHA; Node закреплён на 22.23.4; PostgreSQL закреплён digest.
 - Concurrency не отменяет уже выполняющиеся acceptance runs.
 
-Historical bootstrap assets (archive-overlay workflow, materialization workflow, temporary patch and lockfiles) сохранены в `archive/ci-bootstrap/` для provenance, но удалены из активного workflow path. Одноразовый materialization workflow больше не имеет `contents: write` полномочий.
+Historical bootstrap assets (archive-overlay, materialization and refresh workflows, temporary patches and lockfiles) сохранены в `archive/ci-bootstrap/` для provenance, но удалены из активного workflow path. Ни один из них не является действующим workflow.
 
 Acceptance uses disposable PostgreSQL 16 and synthetic credentials/data. Workflows do not deploy, do not connect to production databases and do not run production migrations. Passing CI is evidence only for the commands actually run.
 

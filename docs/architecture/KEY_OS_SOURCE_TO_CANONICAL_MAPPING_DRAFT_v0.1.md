@@ -2,7 +2,7 @@
 
 **Статус:** DRAFT / INTERNAL_ONLY  
 **Дата:** 2026-10-31  
-**Основа:** normalized internal archive SHA-256 `e154e07f380c851adedbfecfb7641c040dddde2d5827853a0ee87973e7f6a7f5`  
+**Основа:** normalized internal archive SHA-256 `e60e5b74dafb59719410e235a4e5fcd115b45adbbd049f99a6713ab3e8279414`  
 **Связанные документы:** `KEY_OS_CANONICAL_DATA_MODEL_DRAFT_v0.1.md`; runtime audit в PR #4.
 
 Документ фиксирует соответствие фактически найденных структур. Это не инструкция переносить данные и не утверждение целевой схемы.
