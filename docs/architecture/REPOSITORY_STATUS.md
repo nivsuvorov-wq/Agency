@@ -90,17 +90,17 @@ Event Core и Local Admin остаются разными кандидатами
 
 В `docs/architecture/` находятся draft canonical data model, source-to-canonical mapping и backend decision register. Они сохраняют статусы OPEN/PROPOSED/BLOCKED и не являются утверждённой архитектурой.
 
-Ключевые блокирующие решения:
-1. Один authoritative owner для leads, contacts, tasks, activities и audit writes.
-2. Внутренняя граница доступа: правила manager/agent visibility и resource scope в едином агентстве.
-3. Identity provider, trusted session resolver, session lifecycle и CSRF protection.
-4. CRM lifecycle/status mapping и разрешённые переходы.
-5. Lead assignment, task ownership/visibility и reassignment policy.
-6. Audit readers, минимизация PII в audit metadata, retention/export/deletion.
-7. Voice ingress, consent, provider policy, rate limiting, retention and access controls.
-8. Миграционный путь от Local Admin JSON и Event Core schema к единой канонической модели без потери истории.
+Архитектурные решения и блокирующие вопросы:
+- **D-01 OWNER-DECIDED:** Event Core — единственный CRM backend/API/persistence owner; Local Admin — client/interface only, без независимых CRM writes.
+- Внутренняя граница доступа: правила manager/agent visibility и resource scope в едином агентстве.
+- D-03 identity/session authority, D-04 trusted principal и CSRF/Origin для cookie-authenticated mutations.
+- CRM lifecycle/status mapping и разрешённые переходы.
+- Lead assignment, task ownership/visibility и reassignment policy; отдельные command-level permission gates.
+- Audit readers, минимизация PII в audit metadata, retention/export/deletion.
+- Voice ingress, consent, provider policy, rate limiting, retention and access controls.
+- Миграционный путь от Local Admin JSON и Event Core schema к единой канонической модели без потери истории.
 
-Пока эти вопросы не закрыты, source tree остаётся internal candidate only.
+D-01 закрывает только вопрос владельца backend. Остальные gates остаются открыты; source tree остаётся INTERNAL_ONLY.
 
 ## 5. CI and test scope
 
@@ -138,7 +138,7 @@ The normalized candidate ZIP is a separate reproducible internal artifact. Its S
 ## 8. Release gate
 
 Status remains `INTERNAL_ONLY`. Before any production use, require at minimum:
-- owner-approved canonical backend/domain ownership and lifecycle;
+- canonical backend ownership is already owner-decided (Event Core only); the remaining domain lifecycle and operational contracts must be approved and tested;
 - trusted authentication/session integration and authorization policy;
 - agent/manager resource-scope tests across protected reads/writes and roles;
 - reviewed migration plan, backup/restore rehearsal and rollback evidence;
@@ -157,9 +157,9 @@ Issue #32 was implemented by merged PR #35 and verified again in the merged curr
 
 ## 10. Remaining work after the 2026-10-31 integration batch
 
-- **Issue #33 — contact identity collisions:** design proposal is committed at `KEY_OS_CONTACT_IDENTITY_REVIEW_DESIGN_DRAFT_2026-10-31.md`. It documents the verified silent auto-attachment behavior and global phone/email uniqueness gap. No schema/index changes were made; issue remains open for policy approval and implementation.
-- **Issue #34 — manager assignment and task handoff:** contract is documented, but runtime command/history are not implemented. D-01, production identity/session/CSRF, legacy assignee-field invariant, audit grants/retention, idempotency retention and task-recipient eligibility remain gates.
+- **Issue #33 — contact identity collisions:** the design proposal is committed at `KEY_OS_CONTACT_IDENTITY_REVIEW_DESIGN_DRAFT_2026-10-31.md`. Draft PR #52 adds an isolated collision-safe intake/review-case proof; its latest CI run [#41231087495](https://github.com/nivsuvorov-wq/Agency/actions/runs/41231087495) passed unit and disposable PostgreSQL 16 acceptance. The spike is not in the canonical candidate, has no reviewer queue/merge workflow and does not change canonical indexes; issue remains open.
+- **Issue #34 — manager assignment and task handoff:** isolated technical proof is in draft PR #51; its latest reported CI run [#41229616112](https://github.com/nivsuvorov-wq/Agency/actions/runs/41229616112) passed 12/12 unit tests and disposable PostgreSQL 16 acceptance. It is not part of the canonical candidate or production runtime. D-01 is owner-decided (Event Core only); D-03/D-04 identity/session/CSRF, D-05 action policy, legacy assignee-field invariant, audit grants/retention, idempotency retention and task-recipient eligibility remain gates.
 - **PR #26 — high-performance agency operating model:** remains draft and explicitly unapproved; do not treat the strategy concept as final business model or financial plan.
-- **D-01 recommendation:** Event Core is the strongest existing technical host candidate because it already has an active PostgreSQL server path and now passes the first CRM vertical-slice proofs. This remains a recommendation, not an owner decision. Do not activate CRM routes or create a third backend before completing the remaining gates and making the D-01 decision.
+- **D-01 owner decision (2026-10-31):** Event Core is the sole canonical CRM backend/API/persistence owner; Local Admin is client-only and must not write CRM data independently. This selects architectural ownership, not production readiness. CRM routes remain unwired; do not create a third backend or activate protected routes before D-03/D-04/D-05 and the remaining release gates are closed.
 
 The architecture/status/matrix documents were updated after main CI run #41208718954. Those commits are documentation-only; the workflow is scoped to source/release/workflow paths and was not re-run for the documentation changes. No runtime source, schema, migration, deployment or production data changed in those documentation commits.

@@ -30,7 +30,7 @@ See [repository status and technical inventory](docs/architecture/REPOSITORY_STA
 ## KEY OS safety boundary
 KEY OS remains **INTERNAL_ONLY**. The normalized candidate is a source snapshot, not a production release or an approved unified runtime. The CI pipeline has passed static/unit/build checks and isolated PostgreSQL 16 acceptance for the committed candidate tree. These results do not prove production authentication, agent/manager resource authorization, migration safety, privacy, backup/restore, monitoring, operational readiness or end-to-end client workflows.
 
-Event Core and Local Admin are separate candidate components. Event Core CRM HTTP routes are not wired into the server runtime; trusted session ownership and approved object-level authorization policy remain integration gates. Local Admin PostgreSQL organization/auth migrations remain design drafts and are intentionally excluded from acceptance migration execution. See the architecture decision register for unresolved decisions.
+**D-01 owner decision (2026-10-31):** Event Core is the sole canonical CRM backend/API/persistence owner; Local Admin is client/interface only and must not write CRM data independently. They remain separate candidate applications, not one production runtime. Event Core CRM HTTP routes are not wired into the server runtime; trusted session ownership, D-05 action policy and approved object-level authorization remain integration gates. Local Admin PostgreSQL organization/auth migrations remain design drafts and are intentionally excluded from acceptance migration execution. See the architecture decision register for unresolved decisions.
 
 No real client personal data or production database was used. Do not use the candidate with real client data or deploy it.
 
