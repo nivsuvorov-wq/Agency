@@ -1,6 +1,8 @@
 # KEY OS — source-to-canonical mapping matrix
 
-**Статус:** DRAFT / INTERNAL_ONLY  
+**Статус:** DRAFT / INTERNAL_ONLY
+
+**Scope:** KEY OS is one agency / one legal entity. Multi-tenant and cross-organization modeling are excluded by owner decision.  
 **Дата:** 2026-10-31  
 **Основа:** normalized internal archive SHA-256 `e60e5b74dafb59719410e235a4e5fcd115b45adbbd049f99a6713ab3e8279414`  
 **Связанные документы:** `KEY_OS_CANONICAL_DATA_MODEL_DRAFT_v0.1.md`; runtime audit в PR #4.
@@ -11,9 +13,9 @@
 
 | Домен | Event Core | Local Admin | Предлагаемая каноническая модель | Статус / риск |
 |---|---|---|---|---|
-| Организация | отсутствует | `organizations` в draft migration | `organizations` | Event Core не tenant-aware; миграция требует заполнения organization scope |
+| Организация / tenant | отсутствует | `organizations` в draft migration | Не переносить как доменную сущность | Local Admin draft содержит multi-tenant модель вне утверждённого target scope |
 | Пользователь | `key_users` | `users` в draft migration | `users` | Нужна политика identity merge и источник UUID; email не является достаточным доказательством совпадения |
-| Членство | отсутствует; роль хранится на `key_users.role` | `organization_memberships` | `organization_memberships` | Роль должна быть membership-scoped; нельзя автоматически переносить global role в membership |
+| Членство | отсутствует; роль хранится на `key_users.role` | `organization_memberships` | Не требуется в single-agency модели | Роли и активность сотрудников принадлежат единому пользовательскому контуру; membership IDs не переносить |
 | Контакт | `key_contacts` отдельная сущность | отдельного contact aggregate в draft нет; phone/email лежат в `leads` | `contacts` + `leads` | Нужны дедупликация, повторные обращения, согласие/основание обработки и политика объединения PII |
 | Лид | `key_leads` с `contact_id`, attribution, qualification, assignment | `leads` с name/phone/email, status, assignee, version | `leads` с FK на `contacts` | Различаются статусы, поля, ID и границы уникальности; прямое копирование небезопасно |
 | Назначение | `responsible_id` text + `responsible_user_id` UUID | `assigned_to_user_id` в `leads` | `lead_assignments` + current assignee projection | В Event Core есть legacy text; нужна reconciliation, история назначения сейчас не канонизирована |
@@ -30,7 +32,7 @@
 Event Core уже разделяет контакт и обращение: несколько лидов могут ссылаться на один contact. Local Admin draft хранит имя, телефон и email непосредственно в lead. Нельзя выбрать один вариант только по удобству кода. Для KEY рекомендуется отдельная сущность контакта и несколько обращений, но потребуется политика разрешения дублей и ручного merge review.
 
 ### Identity vs membership
-Event Core хранит роль в `key_users`. Local Admin draft разделяет `users` и `organization_memberships`. Каноническая модель должна назначать роль на уровне membership, если допускается несколько организаций/команд. Никакого автоматического переноса роли без таблицы соответствий не выполнять.
+Event Core хранит роль в `key_users`. Local Admin draft разделяет `users` и `organization_memberships`. В утверждённой модели одного агентства отдельная membership сущность не нужна. Требуется согласовать единую user identity, жизненный цикл сотрудника, роль и active/disabled state. Никакого автоматического переноса роли без таблицы соответствий не выполнять.
 
 ### Assignment
 Event Core содержит свободный текст `responsible_id` и nullable UUID `responsible_user_id`; preflight/migration специально оставляют нераспознанные legacy значения без догадок. Local Admin draft содержит current assignee и creator/updater IDs, но не полноценную историю назначений. Каноническая `lead_assignments` должна сохранять события назначения/снятия/переназначения, actor, reason и время.
@@ -43,7 +45,7 @@ Event Core содержит свободный текст `responsible_id` и nu
 Рекомендация для обсуждения (не утверждённое решение):
 1. Один backend владеет schema, repositories, transactions, authz и audit.
 2. Event Core и Local Admin становятся разными клиентами/модулями этого backend, а не независимыми CRM persistence owners.
-3. Организационный scope обязателен для всех business records с самого начала; текущая single-organization настройка не должна создавать global tables, которые позже придётся разделять.
+3. Не добавлять organization/tenant/membership слой в canonical model для гипотетического SaaS-сценария.
 4. Контакт — отдельный aggregate; lead — конкретное обращение/сценарий покупки; assignment history, activities, tasks, external delivery ledger и audit trail — отдельные сущности.
 5. Каталог застройщиков/ЖК/корпусов/квартир/цен/акций — отдельный bounded context с provenance, source timestamp, verification status и историей изменения.
 
@@ -52,7 +54,6 @@ Event Core содержит свободный текст `responsible_id` и nu
 | Решение | Что необходимо определить | Безопасное поведение до решения |
 |---|---|---|
 | Backend owner | Кто единственный владеет CRM writes и DB schema | Не включать параллельные write paths |
-| Tenant scope | Одна организация KEY или несколько организаций/workspaces | Включать organization_id в целевую модель; не придумывать tenant mapping старых строк |
 | Identity provider | Где живут users, sessions, revocation, MFA | Не создавать production login на базе draft tables |
 | Contact dedupe | Phone/email normalization, conflicts, manual review | Не auto-merge конфликтующие контакты |
 | Lead lifecycle | Статусы, переходы, закрытие, повторное обращение | Сохранять source status; не делать silent remapping |
@@ -70,7 +71,7 @@ Event Core содержит свободный текст `responsible_id` и nu
 - задачу без interaction и задачу, связанная с interaction;
 - повторные external deliveries;
 - несколько audit событий для одного lead/task;
-- две организации с одинаковыми локальными идентификаторами в отдельных тестовых fixtures.
+- двух сотрудников с разными правами и leads, включая unassigned lead для проверки manager visibility.
 
 Для каждой записи сформировать: source row -> target row(s) -> transform rule -> reconciliation outcome -> rollback evidence. До утверждения правил использовать только synthetic data.
 
@@ -82,7 +83,7 @@ Event Core содержит свободный текст `responsible_id` и nu
 - Количество записей и контрольные суммы до/после сверяются.
 - Повторный запуск миграции идемпотентен.
 - Rollback проверен на disposable PostgreSQL 16.
-- Cross-tenant negative tests проходят.
+- Agent/manager resource-scope negative tests проходят в одном агентстве.
 - Migration runbook и операторская процедура reconciliation готовы.
 
 **До выполнения этих условий никакой перенос реальных клиентских данных не разрешён.**
