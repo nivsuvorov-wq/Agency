@@ -92,13 +92,13 @@ Event Core и Local Admin остаются разными кандидатами
 
 В `docs/architecture/` находятся draft canonical data model, source-to-canonical mapping и backend decision register. Они сохраняют статусы OPEN/PROPOSED/BLOCKED и не являются утверждённой архитектурой.
 
-Ключевые блокирующие решения:
-1. Один authoritative owner для leads, contacts, tasks, activities и audit writes.
-2. Внутренняя граница доступа: правила manager/agent visibility и resource scope в едином агентстве.
-3. Identity provider, trusted session resolver, session lifecycle и CSRF protection.
+Ключевые блокирующие решения и реализации:
+1. **D-01 решён:** Event Core — единственный CRM backend/API/persistence owner; Local Admin — клиент и не пишет CRM независимо.
+2. Внутренняя граница доступа: завершить D-05 action policy и HTTP-level agent/manager resource-scope tests в едином агентстве.
+3. D-03/D-04: выбрать фактический identity provider, реализовать единую session authority, trusted principal, session lifecycle и CSRF/Origin protection. Provider-neutral proposal: `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md`; D-03 остаётся OPEN, D-04 — PROPOSED.
 4. CRM lifecycle/status mapping и разрешённые переходы.
-5. Lead assignment, task ownership/visibility и reassignment policy.
-6. Audit readers, минимизация PII в audit metadata, retention/export/deletion.
+5. Lead assignment, task handoff, legacy assignee-field invariant and idempotency retention.
+6. Audit readers, минимизация PII в audit metadata, DB grants, retention/export/deletion and backup/restore.
 7. Voice ingress, consent, provider policy, rate limiting, retention and access controls.
 8. Миграционный путь от Local Admin JSON и Event Core schema к единой канонической модели без потери истории.
 
