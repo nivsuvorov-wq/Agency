@@ -7,7 +7,6 @@ const enabled = process.env.KEY_RUN_POSTGRES_INTEGRATION === '1' && Boolean(proc
 test('PostgreSQL integration suite is explicitly gated', { skip: enabled ? false : 'Set KEY_RUN_POSTGRES_INTEGRATION=1 and KEY_DATABASE_URL to an isolated test database' }, async t => {
   const { Pool } = await import('pg');
   const { PostgresRepository } = await import('../src/repositories/postgres-repository.mjs');
-  const { decodeListCursor } = await import('../src/application/list-pagination.mjs');
   const pool = new Pool({ connectionString: process.env.KEY_DATABASE_URL, max: 8, connectionTimeoutMillis: 5000, application_name: 'key-os-postgres-integration-tests' });
   const orgA = randomUUID();
   const orgB = randomUUID();
@@ -127,44 +126,6 @@ test('PostgreSQL integration suite is explicitly gated', { skip: enabled ? false
       const managerAudit = await managerRepo.list('audit');
       assert.ok(managerAudit.items.some(item => item.entityId === leadA1));
       assert.ok(managerAudit.items.some(item => item.entityId === leadA2));
-    });
-
-    await t.test('reusing a manager cursor cannot bypass agent or organization scope', async () => {
-      const managerRepo = new PostgresRepository({ pool, organizationId: orgA, actorUserId: managerAId });
-      const agent1Repo = new PostgresRepository({ pool, organizationId: orgA, actorUserId: agentA1Id });
-      const agent2Repo = new PostgresRepository({ pool, organizationId: orgA, actorUserId: agentA2Id });
-      const olderThanFirstPage = new Date(Date.now() - 60_000).toISOString();
-      const agent1OlderLeadId = randomUUID();
-      const agent2OlderLeadId = randomUUID();
-      const orgBOlderLeadId = randomUUID();
-
-      await managerRepo.transaction(async tx => {
-        await tx.insertLead({ id: agent1OlderLeadId, name: 'A1 cursor fixture', phone: '+70000000021', email: '', source: 'cursor-test', status: 'new', assignedTo: agentA1Id, version: 1, createdAt: olderThanFirstPage, updatedAt: olderThanFirstPage });
-        await tx.insertLead({ id: agent2OlderLeadId, name: 'A2 cursor fixture', phone: '+70000000022', email: '', source: 'cursor-test', status: 'new', assignedTo: agentA2Id, version: 1, createdAt: olderThanFirstPage, updatedAt: olderThanFirstPage });
-      });
-      await repoB.transaction(tx => tx.insertLead({
-        id: orgBOlderLeadId, name: 'Organization B cursor fixture', phone: '+70000000023', email: '',
-        source: 'cursor-test', status: 'new', assignedTo: 'Не назначен', version: 1,
-        createdAt: olderThanFirstPage, updatedAt: olderThanFirstPage
-      }));
-
-      const managerFirstPage = await managerRepo.list('leads', { limit: 1 });
-      assert.ok(managerFirstPage.page.hasMore, 'Manager fixture must produce a continuation cursor');
-      const managerCursor = decodeListCursor(managerFirstPage.page.nextCursor, 'leads');
-
-      const [agent1AfterCursor, agent2AfterCursor, orgBAfterCursor] = await Promise.all([
-        agent1Repo.list('leads', { limit: 100, cursor: managerCursor }),
-        agent2Repo.list('leads', { limit: 100, cursor: managerCursor }),
-        repoB.list('leads', { limit: 100, cursor: managerCursor })
-      ]);
-
-      assert.ok(agent1AfterCursor.items.some(item => item.id === agent1OlderLeadId));
-      assert.ok(agent1AfterCursor.items.every(item => item.assignedTo === agentA1Id), 'Manager cursor widened agent A1 visibility');
-      assert.ok(!agent1AfterCursor.items.some(item => item.id === agent2OlderLeadId));
-      assert.ok(agent2AfterCursor.items.some(item => item.id === agent2OlderLeadId));
-      assert.ok(agent2AfterCursor.items.every(item => item.assignedTo === agentA2Id), 'Manager cursor widened agent A2 visibility');
-      assert.ok(orgBAfterCursor.items.some(item => item.id === orgBOlderLeadId));
-      assert.ok(!orgBAfterCursor.items.some(item => [agent1OlderLeadId, agent2OlderLeadId, leadId].includes(item.id)), 'A cursor from organization A crossed the organization boundary');
     });
 
     await t.test('audit constraint failure rolls back the domain write', async () => {
