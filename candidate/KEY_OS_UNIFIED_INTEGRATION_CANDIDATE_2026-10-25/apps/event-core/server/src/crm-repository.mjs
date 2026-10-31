@@ -71,7 +71,8 @@ export function createCrmRepository(pool) {
         const prior = await client.query(
           `SELECT i.id AS interaction_id, t.id AS task_id,
                   i.contact_id, i.lead_id, i.channel, i.direction, i.outcome, i.notes,
-                  i.occurred_at, t.title AS task_title, t.description AS task_description,
+                  i.occurred_at, t.contact_id AS task_contact_id, t.lead_id AS task_lead_id,
+                  t.created_by AS task_created_by, t.title AS task_title, t.description AS task_description,
                   t.assigned_to, t.due_at, t.priority,
                   audit.interaction_audit_count, audit.task_audit_count
            FROM key_interactions i
@@ -108,6 +109,9 @@ export function createCrmRepository(pool) {
             existing.outcome === outcome &&
             existing.notes === notes &&
             sameTimestamp(existing.occurred_at, occurredAt) &&
+            existing.task_contact_id === contactId &&
+            (existing.task_lead_id ?? null) === leadId &&
+            existing.task_created_by === actorId &&
             existing.task_title === taskTitle &&
             existing.task_description === taskDescription &&
             existing.assigned_to === assignedTo &&
