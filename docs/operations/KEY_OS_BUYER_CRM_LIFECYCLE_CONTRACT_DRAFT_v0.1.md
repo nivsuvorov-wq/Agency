@@ -164,11 +164,13 @@ The system must not count the same activity twice on retry. Activity creation ne
 ### 7.3 Exchange claim
 
 - Every eligible active agent can see leads with `status=inactive_exchange`.
+- **Pre-claim data scope is OPEN.** The fact that an agent may see/claim an exchange item does not yet authorize access to the full contact record, phone/email, private notes or complete activity/task history before a successful claim.
+- **Security recommendation, NOT APPROVED:** show only the minimum queue preview needed to assess a claim; keep contact details and full history unavailable until the claim commits and the lead is assigned to that agent. Confirm the exact preview fields and exception policy before implementation.
 - Claim is an explicit command, not a generic update to `assigned_to`.
 - The first successful claim wins. The claim transaction locks/conditionally updates the lead only if it remains in `inactive_exchange` and unassigned.
 - Successful claim sets `status=active`, `stage=first_contact` only if no meaningful two-way contact has ever occurred; otherwise preserve the existing stage, assigns the claiming agent and appends an assignment-history/audit event.
 - A second concurrent claim receives a conflict/already-claimed result and must refresh.
-- The full interaction and task history remains visible to the new responsible agent within the authorized employee access scope.
+- After successful claim, the full interaction and task history may be read only within the approved employee access scope; contact/task policy must be checked separately and must not be inferred from lead visibility.
 - No workload-based automatic capacity scoring is introduced in this increment. Agents self-assess whether they are free before claiming; if a formal availability flag is later needed, specify it separately.
 
 ## 8. Minimum domain fields and records
@@ -299,6 +301,8 @@ These remain explicitly unresolved; this draft does not silently approve them:
 - D-02: one agency and one legal entity; owner-decided, no multi-tenant model.
 - D-03/D-04: trusted identity/session authority and principal contract.
 - D-05: final role/permission matrix, including manager/admin and close/reopen.
+- Exchange preview: exact fields visible before claim, and whether any contact identifiers are exposed (OPEN; security recommendation is minimum preview/no contact PII before claim).
+- D-07: task ownership, task visibility and open-task behavior on reassignment/claim (OPEN; no implicit transfer until approved).
 - D-06: canonical assignment history contract and current assignee reference.
 - D-07: task responsibility inheritance (recommended for first slice, not approved).
 - D-08: contact identity, duplicate and conflict-resolution policy.
