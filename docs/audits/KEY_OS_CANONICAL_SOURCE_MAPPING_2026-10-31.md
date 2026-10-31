@@ -34,7 +34,7 @@ The canonical entities below refer to the proposal in `docs/architecture/KEY_OS_
 | Lead | `key_leads`: contact FK, provider IDs, received time, UTM, property, interest, qualification, status, responsible user | `leads`: org, contact fields inline, source/status, assignee, creator/updater, version | Preserve Event Core attribution and contact relation; define one status lifecycle and one assignment owner; do not add organization scope |
 | Assignment history | Current `responsible_user_id` only | Current `assigned_to_user_id` only | Neither candidate preserves reassignment history; canonical `lead_assignments` or immutable assignment events are required |
 | Activity / interaction | `key_interactions`: actor, contact/lead, channel, direction, outcome, notes, occurred time | No equivalent business-activity aggregate | Retain as canonical activity; do not confuse it with technical audit or external delivery events |
-| Task | `key_tasks`: interaction required, lead optional, separate assignee and creator | `tasks`: lead-linked, due/status/version; draft SQL has `assigned_to_user_id`, but service/repository mapping does not use it | Conflict: Event Core permits independent task assignment; Local Admin policy says tasks inherit lead responsibility. Decide before migration |
+| Task | `key_tasks`: interaction required, lead optional, separate assignee and creator | `tasks`: lead-linked, due/status/version; draft SQL has `assigned_to_user_id`, but service/repository mapping does not use it | Owner-approved rule: independent task assignee; Local Admin's older inherited-assignee policy is not canonical. Atomic per-task handoff implementation remains open |
 | External event / delivery ledger | `key_lead_events` plus provider/submission uniqueness on `key_leads` | `external_event_ledger`: provider/event idempotency, delivery count and processing status | Keep integration delivery ledger separate from business activity and audit history |
 | Audit | `key_audit_events`: actor, event/entity, before/after JSON, request ID, occurred time; append-only trigger | `audit_log`: actor, action, entity, request ID, details, created time | Unify event envelope, actor context, retention and read permissions; Local Admin draft has no DB-level append-only guard |
 | Development / property | `key_leads.property` is a text value (default `K15`) | No equivalent catalog in current draft | Move to a distinct developer/development/property domain; avoid free-text as a canonical foreign key |
@@ -129,19 +129,18 @@ Severity is an engineering prioritization for this draft, not a statement that a
 
 ## 4. Data protection and audit invariants for the canonical design
 
-1. Tenant-owned business rows carry `organization_id NOT NULL`.
-2. Cross-tenant foreign keys include `organization_id` in the FK.
-3. The server principal contains `user_id`, `organization_id`, `membership_id`, role/permissions, session identity and active state.
-4. Every protected read/write revalidates active user + active membership + active organization and includes organization scope in SQL.
-5. Assignment targets must be active agent memberships in the same organization; every reassignment records previous/new assignee, actor, time and reason.
-6. Task ownership is explicit and consistent with the approved lead-assignment policy.
-7. Activities, external delivery events and audit events are separate concepts.
-8. Audit writes are atomic with domain writes; application role cannot UPDATE/DELETE/TRUNCATE audit rows; migration owner is separate; backups/retention are defined.
-9. Audit payloads use allowlisted fields and do not duplicate phone/email/notes/audio by default.
-10. Contact matching and uniqueness are tenant-scoped unless a separate global identity model is explicitly approved.
-11. Client-provided user, role, organization, membership or assignee fields are never proof of authority.
+1. The canonical product serves one agency and one legal entity; no `organization_id`, organization membership or tenant-switching layer is required.
+2. Every protected request resolves an active KEY OS employee through the one Event Core server-side session authority.
+3. The trusted principal is derived from the validated session and authoritative `key_users` row; client-supplied user, role, permission or assignee fields never establish authority.
+4. Role templates do not imply blanket permissions. Every action is explicitly authorized, and resource scope is enforced in repository/database queries.
+5. Agent and manager lead visibility follows the owner-approved single-agency policy; task and contact visibility preserve their separately approved constraints.
+6. Assignment targets must be eligible active agent users; reassignment records previous/new assignee, actor, time and reason atomically with audit/history.
+7. Task assignee is independent of lead responsibility; task visibility is executor OR current lead owner. During lead reassignment, the manager chooses each open task recipient individually.
+8. Activities, external delivery events and audit events are separate concepts.
+9. Audit writes are atomic with domain writes; the application DB role cannot UPDATE/DELETE/TRUNCATE audit rows; migration owner is separate; backups and retention are defined.
+10. Audit payloads use allowlisted fields and do not duplicate phone/email/notes/audio by default.
+11. Contact matching uses the one-agency identity namespace; phone/email collision warns for manual review, and merge is explicit, manual and audited.
 12. Browser localStorage and local JSON are not sources of truth for real client PII.
-
 ## 5. Approved backend ownership and source mapping approach
 
 1. **Event Core owns canonical CRM writes and persistence.** Its current PostgreSQL CRM schema is the starting domain foundation, subject to reviewed migrations and lifecycle/identity decisions.
