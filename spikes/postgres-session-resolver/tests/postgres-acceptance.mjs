@@ -3,6 +3,8 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { Client } from 'pg';
 import { createPostgresSessionResolver } from '../postgres-session-resolver.mjs';
+import { createPostgresUserLoader } from '../postgres-user-loader.mjs';
+import { createPrincipalResolver } from '../../../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/authz.mjs';
 
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 if (!connectionString || process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS !== '1') {
@@ -49,6 +51,8 @@ try {
   );
   const pool = { query: (sql, values) => client.query(sql, values) };
   const resolve = createPostgresSessionResolver({ pool });
+  const loadUser = createPostgresUserLoader({ pool });
+  const resolvePrincipal = createPrincipalResolver({ resolveSession: resolve, loadUser });
 
   const validToken = token();
   await client.query(
@@ -57,6 +61,9 @@ try {
   );
   const valid = await resolve({ headers: { cookie: `key_os_session=${validToken}` } });
   assert.deepEqual(valid, { userId, sessionIdHash: hash(validToken) });
+  const principal = await resolvePrincipal({ headers: { cookie: `key_os_session=${validToken}`, 'x-user-id': randomUUID(), 'x-role': 'admin' } });
+  assert.deepEqual(principal, { userId, role: 'agent', active: true, authMethod: 'host-session', sessionIdHash: hash(validToken) });
+  assert.equal(Object.isFrozen(principal), true);
 
   const revokedToken = token();
   await client.query(
@@ -74,7 +81,7 @@ try {
 
   await client.query('UPDATE key_users SET active=false WHERE id=$1', [userId]);
   assert.equal(await resolve({ headers: { cookie: `key_os_session=${validToken}` } }), null);
-  console.log('PASS: PostgreSQL 16 valid, revoked, expired and inactive-user session checks');
+  console.log('PASS: PostgreSQL 16 session, authoritative user lookup and trusted principal checks');
 } finally {
   if (created) await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});
   await client.end().catch(() => {});
