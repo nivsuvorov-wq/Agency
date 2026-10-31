@@ -14,7 +14,7 @@
 
 **Merged manager lead-read/auth baseline:** PR #37 is merged into `main`; main push CI run [#41208281694](https://github.com/nivsuvorov-wq/Agency/actions/runs/41208281694) passed all 4 jobs. Managers can read all agency leads, including unassigned leads; agents remain scoped to assigned leads; auth dependency outages return generic 503 while invalid sessions remain 401. General manager task/contact access and CRM writes remain denied.
 
-**CRM audit atomicity candidate:** branch `integration/crm-interaction-audit-2026-10-31`, archive `releases/internal/KEY_OS_CANDIDATE_CRM_AUDIT_2026-10-31.zip`. Candidate CI run [#41208571270](https://github.com/nivsuvorov-wq/Agency/actions/runs/41208571270) passed all 4 jobs. It restores the relational-integrity migration 009 to the PostgreSQL acceptance path and adds atomic interaction/task/audit writes, strict idempotent replay checks and audit rollback tests. Pending PR review/merge; see `KEY_OS_CRM_AUDIT_CANDIDATE_IMPORT_2026-10-31.md`.
+**Merged CRM audit atomicity baseline:** PR #38 is merged into `main`; main push CI run [#41208718954](https://github.com/nivsuvorov-wq/Agency/actions/runs/41208718954) passed all 4 jobs. PostgreSQL acceptance applies migration 009 and verifies relational constraints/preflight rollback; CRM interaction, follow-up task and both audit events commit atomically; exact idempotent replay and audit rollback are tested. See `KEY_OS_CRM_AUDIT_CANDIDATE_IMPORT_2026-10-31.md`.
 
 ## 1. Что изменилось с первоначальной инвентаризации
 
@@ -36,7 +36,7 @@
 | Relational integrity ZIP | `releases/internal/KEY_OS_CANDIDATE_RELATIONAL_INTEGRITY_2026-10-31.zip` | Merged; SHA-256 `61e3bb1cf7ec91be525f89370e9c4054c93dff3f8d138bc9ebcfc4c3d4f9d88c` |
 | Task visibility ZIP | `releases/internal/KEY_OS_CANDIDATE_TASK_VISIBILITY_2026-10-31.zip` | Merged; SHA-256 `34918c9697c4529c978b7af5e7defd2ccac7b8685d8e4e9b3e7063fa9721ef3d` |
 | Manager lead-read ZIP | `releases/internal/KEY_OS_CANDIDATE_MANAGER_LEAD_READ_2026-10-31.zip` | Merged; SHA-256 `d71d7df821ab3c0d0078f3de4e9a4a627ac74a2cda05d5c6e218d40394723993` |
-| CRM audit atomicity ZIP | `releases/internal/KEY_OS_CANDIDATE_CRM_AUDIT_2026-10-31.zip` | Candidate branch; SHA-256 `4cda3b6a641ec95ab18217b8a55f77ae1409ee47f98c9ee1af548d98b8aba43f` |
+| CRM audit atomicity ZIP | `releases/internal/KEY_OS_CANDIDATE_CRM_AUDIT_2026-10-31.zip` | Merged; SHA-256 `4cda3b6a641ec95ab18217b8a55f77ae1409ee47f98c9ee1af548d98b8aba43f` |
 | Lockfile checksum manifest | `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256` | 3 lockfiles проверены |
 | Dependency pins | TypeScript `5.6.3`; pg `8.16.3` | Exact versions in candidate CI |
 | CI run | [main push run #19](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147077464) | SUCCESS |
