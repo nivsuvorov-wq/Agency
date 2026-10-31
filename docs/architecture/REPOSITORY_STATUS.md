@@ -6,6 +6,8 @@
 
 **Candidate hardening branch:** `security/voice-proxy-boundary-2026-10-31`; normalized archive refreshed from source commit `e1a6b9fe6108cda10ec1a60e5c951cfe5d8e525a`.
 
+**Proposed relational-integrity follow-up:** `fix/event-core-relational-integrity-2026-10-31` — new versioned archive `releases/internal/KEY_OS_CANDIDATE_RELATIONAL_INTEGRITY_2026-10-31.zip`, SHA-256 `61e3bb1cf7ec91be525f89370e9c4054c93dff3f8d138bc9ebcfc4c3d4f9d88c`. This branch-only candidate passed committed-source CI run #57 (3/3 jobs); see the versioned provenance document. The prior normalized archive remains preserved unchanged.
+
 ## 1. Что изменилось с первоначальной инвентаризации
 
 Первоначальная инвентаризация была выполнена до восстановления исходного дерева кандидата. После неё в `main` добавлены:
