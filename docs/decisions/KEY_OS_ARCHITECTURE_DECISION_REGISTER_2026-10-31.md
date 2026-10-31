@@ -171,7 +171,7 @@ The command must derive actor and role from the trusted server principal, rechec
 **Implementation still open**
 - Eligible task-recipient set and behavior when manager chooses the current assignee again.
 - Atomic command/transaction combining lead reassignment with every open-task recipient choice; partial handoff must roll back.
-- Task status transition graph and per-transition action permissions; tracked in [Issue #47](https://github.com/nivsuvorov-wq/Agency/issues/47). Current code accepts terminal-state reversals, but this is not an approved policy. Do not mount status mutation until resolved.
+- Task status transition graph and per-transition action permissions; tracked in [Issue #47](https://github.com/nivsuvorov-wq/Agency/issues/47) and specified in the [task status transition policy draft](../architecture/KEY_OS_TASK_STATUS_TRANSITION_POLICY_DRAFT_2026-10-31.md). Current code accepts terminal-state reversals, but this is not an approved policy. Do not mount status mutation until resolved.
 - Audit payload and behavior during exchange claim.
 
 **Acceptance**
