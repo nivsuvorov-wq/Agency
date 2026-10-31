@@ -84,11 +84,11 @@ Current implementation behavior:
 - Therefore, if the same contact has separate leads assigned to two agents, both agents can read the shared contact record.
 - Contact listing/search is not implemented in the scoped repository.
 
-Decision required: does a contact become shared across all agents who have any assigned lead for that person, or does the agency require one primary contact owner with controlled collaboration? Manager contact access remains a separate policy decision and is denied by default; manager lead visibility alone is not sufficient.
+**OWNER-DECIDED (2026-10-31):** the contact is a shared canonical identity linked to multiple leads. An agent may read the contact record when at least one lead linked to that contact is currently assigned to that agent. Access is not inherited across another agent's leads, interactions or tasks. Manager-wide lead read does not grant contact-detail access; manager contact access remains separately denied by default unless a distinct permission is approved.
 
 Test status: current repository tests verify basic assigned-lead gating, minimized contact fields, malformed-ID denial and non-agent denial. They do not resolve the multi-lead/shared-contact case; add an explicit acceptance test only after the sharing policy is decided.
 
-Recommended safe interim rule: do not add contact search/list, contact-level edits, merge, export, or unrestricted direct reads. Keep agent contact reads reachable only through an authorized assigned lead until the owner chooses the sharing model. Manager agency-wide lead reads must not expose contact details. Test duplicate and multi-lead cases explicitly.
+Approved access rule: keep contact reads reachable only through at least one authorized assigned lead. Do not add unrestricted contact search/list, contact-level edits, merge or export as a side effect of shared identity. Manager agency-wide lead reads must not expose contact details. Add explicit tests for one contact with leads assigned to two different agents, including direct-ID and alternate-route isolation.
 
 ### 4.3 Tasks
 
@@ -97,7 +97,7 @@ Three existing candidate predicates are available:
 - `task_assignee`: visible when the task is assigned to the agent; a linked lead is still required.
 - `lead_owner_and_assignee`: both the linked lead owner and task assignee must be the agent.
 
-No task predicate is approved. Existing test fixtures select `lead_owner` only for regression continuity; that is not a product decision.
+**OWNER-DECIDED (2026-10-31):** use `lead_owner OR task_assignee`: a task is visible to its assignee and to the current responsible agent of its linked lead. Existing `lead_owner`-only fixtures are insufficient and must be expanded.
 
 Decision required:
 - Can a task be delegated to another agent while the lead remains with its responsible agent?
@@ -105,7 +105,7 @@ Decision required:
 - Who may reassign, cancel, reopen, or complete a task?
 - Are tasks without a lead supported? They are currently excluded from agent scope.
 
-Recommendation: keep tasks linked to a lead in the first CRM slice. Do not permit cross-agent task assignment until the delegated-task visibility and context policy is defined. Do not silently pick a predicate at runtime. Manager lead-wide read does not grant task reads; task visibility and manager task access remain separately gated.
+Owner-approved: tasks may be delegated to another agent. The assignee sees the task; the current lead owner also sees it. Task visibility alone does not grant full lead/contact access. On lead reassignment, the manager chooses the recipient of each open task individually; no automatic bulk transfer. Manager task access remains separately gated and is not implied by agency-wide lead read. Keep tasks linked to a lead in the first CRM slice.
 
 ### 4.4 Manager agency-wide lead scope
 
@@ -214,3 +214,16 @@ Do not implement all roles in one release. Start with the smallest approved agen
 ## 10. Release status
 
 Remain `INTERNAL_ONLY`. This draft changes no code, database schema, runtime permission, migration, or release status. Do not mount CRM routes or use production personal data based on this document.
+
+
+## 8. Owner decisions applied (2026-10-31)
+
+- **Contact model:** one shared contact identity may link to multiple leads. An agent's contact read is allowed if at least one linked lead is assigned to that agent; no access to other agents' leads or their private records follows from that contact link. Manager lead-read scope does not grant contact details.
+- **Multiple agents:** permitted for one client across distinct leads/deals; there is no single contact-level responsible agent.
+- **Task predicate:** task visible to its assignee OR the current responsible agent of the linked lead. This replaces the earlier unresolved predicate alternatives.
+- **Task reassignment:** manager selects the recipient separately for every open task when the lead is reassigned. No automatic bulk transfer. The task remains visible under the approved predicate; manager must resolve recipient explicitly.
+- **Assignment reason:** mandatory for reassignment, optional for initial assignment.
+- **Same-agent request:** no-op, without new history/audit rows.
+- **Duplicate identity:** normalized phone/email collision warns for manual review; merge is manual only, never automatic.
+
+Still open: exact manager task actions, permitted task-recipient set, the detailed task handoff UI/transaction, contact merge workflow and exchange preview fields. Do not infer permissions from this matrix until implemented and tested.
