@@ -702,13 +702,13 @@ async function assertCrmInteractionTaskAtomicity() {
   await assert.rejects(
     repository.recordInteractionAndCreateTask({
       ...command,
-      idempotencyKey: 'interaction-task-invalid-assignee',
+      idempotencyKey: 'interaction-task-cross-user-assignment',
       nextTask: { ...command.nextTask, assignedTo: randomUUID() }
     }),
-    (error) => error?.code === 'KEY_CRM_VALIDATION_ERROR'
+    (error) => error?.code === 'KEY_CRM_VALIDATION_ERROR' && /cross_user_task_assignment_not_approved/.test(error.message)
   );
   const after = await client.query('SELECT count(*)::int AS n FROM key_interactions WHERE contact_id=$1', [contactId]);
-  assert.equal(after.rows[0].n, before.rows[0].n, 'failed command must roll back the interaction');
+  assert.equal(after.rows[0].n, before.rows[0].n, 'unapproved cross-user assignment must not create an interaction');
 }
 
 try {
