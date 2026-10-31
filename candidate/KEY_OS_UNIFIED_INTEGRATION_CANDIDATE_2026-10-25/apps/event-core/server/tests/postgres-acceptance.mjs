@@ -593,6 +593,22 @@ async function assertCrmInteractionTaskAtomicity() {
   assert.equal(auditPayload.includes(command.outcome), false, 'audit payload must not copy free-text outcome');
   assert.equal(auditPayload.includes(command.nextTask.description), false, 'audit payload must not copy task description');
 
+  await assert.rejects(
+    repository.recordInteractionAndCreateTask({ ...command, outcome: 'different outcome' }),
+    error => error?.code === 'KEY_CRM_IDEMPOTENCY_CONFLICT' && error.status === 409
+  );
+  const unchanged = await client.query(
+    `SELECT i.outcome, count(t.id)::int AS task_count
+     FROM key_interactions i LEFT JOIN key_tasks t ON t.interaction_id=i.id
+     WHERE i.actor_id=$1 AND i.idempotency_key=$2
+     GROUP BY i.id`,
+    [actorId, command.idempotencyKey]
+  );
+  assert.equal(unchanged.rows.length, 1);
+  assert.equal(unchanged.rows[0].outcome, command.outcome);
+  assert.equal(unchanged.rows[0].task_count, 1,
+    'same idempotency key with changed payload must not mutate or duplicate prior work');
+
   // A pre-existing command with only one audit event is corruption, not a valid replay.
   // Seed a partial historical state directly; the append-only ledger permits inserts only.
   const partialKey = 'interaction-task-partial-audit';
