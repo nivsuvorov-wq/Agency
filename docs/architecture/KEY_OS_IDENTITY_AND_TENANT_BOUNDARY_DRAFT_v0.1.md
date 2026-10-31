@@ -71,12 +71,12 @@ The current Local Admin `auth_sessions` migration is only a schema draft. There 
 Prefer permission checks over scattered role-name comparisons.
 
 Example permission names (proposal only):
-- `lead.read.assigned`, `lead.read.organization`
+- `lead.read.assigned`, `lead.read.agency`
 - `lead.create`, `lead.update.assigned`, `lead.assign`, `lead.reassign`
-- `contact.read.assigned`, `contact.search.organization`, `contact.merge`, `contact.export`
+- `contact.read.assigned`, `contact.search.agency`, `contact.merge`, `contact.export`
 - `activity.create`, `activity.read.assigned`
 - `task.create`, `task.read.assigned`, `task.update.assigned`, `task.reassign`
-- `audit.read.organization`, `audit.export`
+- `audit.read.agency`, `audit.export`
 - `user.invite`, `user.suspend`, `user.role.change`
 - `integration.configure`, `integration.ingest`, `integration.replay`
 
@@ -169,7 +169,7 @@ Do not return SQL errors, stack traces, provider payloads or session details. Lo
 | Runtime DB role updates/deletes/truncates audit | Database denies |
 | Forged proxy identity header from untrusted source | Deny |
 | CSRF or invalid Origin on cookie-auth mutation | Deny; no state change |
-| Duplicate webhook delivery | Idempotent within organization/provider scope |
+| Duplicate webhook delivery | Idempotent within provider-credential scope |
 | Concurrent interaction/task retry | One logical result; one audit event |
 
 ## 13. Current implementation status
