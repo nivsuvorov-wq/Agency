@@ -117,9 +117,9 @@ Before relying on CI as a long-term release gate, add and review lockfiles, pin 
 ## 8. Next implementation sequence
 
 1. Freeze current candidate and acceptance record; retain `INTERNAL_ONLY`.
-2. Approve canonical backend ownership and identity/session contracts in the decision register.
-3. Produce a source-to-canonical mapping matrix for every table/field and list destructive/ambiguous transformations.
-4. Implement a single backend vertical slice: trusted session -> agent-scoped lead list/detail -> interaction + next task + audit transaction -> manager verification.
+2. D-01 backend ownership is already owner-approved. Resolve D-03 provider/session authority and review the D-04 trusted-principal contract; do not treat the draft contract as approval.
+3. Reconcile the source-to-canonical mapping matrix for every table/field and list destructive/ambiguous transformations.
+4. Complete D-05 action permissions and required D-06 through D-10 command/audit contracts, then implement one backend vertical slice: trusted session -> agent-scoped lead list/detail -> interaction + next task + audit transaction -> manager verification.
 5. Add two-agent resource-scope and manager-visibility PostgreSQL tests before any UI connection.
 6. Connect one UI workflow to the backend; remove localStorage/JSON as business-data source of truth only after server parity and recovery tests.
 7. Run security/privacy, backup/restore, browser/device and operational pilot gates.
