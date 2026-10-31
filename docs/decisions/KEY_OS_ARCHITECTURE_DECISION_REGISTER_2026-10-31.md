@@ -114,16 +114,45 @@ A role-action matrix with positive and negative tests for each action and agent/
 
 ### D-06 — Lead assignment lifecycle
 
-**Recommendation**
-Store current assignee on the lead for fast authorization and a separate immutable assignment history:
-- lead, previous assignee, new assignee;
-- actor user ID, timestamp, reason/source;
-- request/idempotency ID.
+**OWNER-DECIDED (2026-10-31)**
 
-Assignment target must be an active agent user. Unassigned leads are visible to the manager for triage and hidden from agents.
+- New inbound leads remain unassigned until a manager explicitly assigns an active agent.
+- Manager may assign an unassigned lead and reassign an assigned lead; agents cannot assign or reassign leads.
+- Initial assignment reason is optional. Reassignment reason is mandatory and must be non-blank after server-side normalization.
+- Assigning a lead to its current agent is a no-op: return the current state without new assignment-history/audit rows or task redistribution.
+- A real reassignment preserves all historical activities, tasks, notes and audit history.
+- During a real reassignment, the manager explicitly selects a recipient for every open task individually. Silent bulk transfer is prohibited; this handoff is also governed by D-07.
+- Lead owner and all selected open-task executor changes must commit atomically. Partial handoff is prohibited.
+- Current lead owner and task executor remain distinct concepts. Task visibility is executor OR current lead owner.
+
+**Required implementation contract**
+
+Store the current responsible agent on the lead for scoped authorization and append a separate immutable assignment history containing:
+- lead ID, previous assignee and new assignee;
+- trusted actor user ID and server/database timestamp;
+- optional initial-assignment reason or mandatory reassignment reason;
+- request/correlation ID, with idempotency receipt semantics defined separately.
+
+The command must derive actor and role from the trusted server principal, recheck actor and target active/role state inside the write transaction, compare expected current assignee/version, lock affected records in deterministic order, and atomically update lead, selected open tasks, histories and allowlisted audit events. Same-agent no-op and stale/concurrent commands must not create partial writes.
+
+**Implementation still open**
+
+- D-03 identity/session authority and D-04 trusted-principal acceptance.
+- Complete D-05 action permissions and actual protected HTTP route enforcement.
+- Eligible task-recipient role set; active-agents-only is a proposal, not an owner-approved policy.
+- Exact idempotency key/fingerprint and receipt-retention contract.
+- Audit schema/append-only database grants/retention and legacy `responsible_id` external-consumer compatibility.
+- Migration, rollback, concurrency, failure-injection and PostgreSQL acceptance; no production migration is authorized.
 
 **Acceptance**
-Reassignment and audit/history commit atomically; stale concurrent reassignment produces a conflict, not lost history.
+
+- Initial assignment to an active agent succeeds with an optional reason.
+- Reassignment without a non-blank reason is rejected before writes.
+- Same-agent assignment returns a no-op and creates no history/audit/task changes.
+- Reassignment requires an explicit recipient choice for each exact open task; no silent bulk transfer.
+- Stale lead/task versions, changed open-task set, inactive/ineligible recipients or any write/history/audit failure roll back the complete command.
+- Concurrent commands have one winner; retries follow the separately approved idempotency contract.
+- Existing activity, task, note and audit history remains intact.
 
 ### D-07 — Task assignee, visibility and reassignment handoff
 
