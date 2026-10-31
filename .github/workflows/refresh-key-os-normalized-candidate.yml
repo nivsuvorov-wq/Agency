@@ -77,8 +77,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          (cd "${CANDIDATE_ROOT}/apps/local-admin" && npm ci --ignore-scripts --no-audit --no-fund)
-          (cd "${CANDIDATE_ROOT}/apps/event-core" && npm ci --ignore-scripts --no-audit --no-fund)
+          (cd "${CANDIDATE_ROOT}/apps/local-admin" && npm ci --ignore-scripts --no-audit --no-fund && npm audit --audit-level=high)
+          (cd "${CANDIDATE_ROOT}/apps/event-core" && npm ci --ignore-scripts --no-audit --no-fund && npm audit --audit-level=high)
       - name: Local Admin unit and contract tests
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
         run: npm test
@@ -112,7 +112,9 @@ jobs:
           exit 1
       - name: Install exact Event Core server dependencies
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
-        run: npm ci --ignore-scripts --no-audit --no-fund
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm audit --audit-level=high
       - name: Event Core PostgreSQL 16 acceptance
         working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
         env:
