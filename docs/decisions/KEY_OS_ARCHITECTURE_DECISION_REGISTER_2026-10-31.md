@@ -55,24 +55,38 @@ Internal security remains mandatory: server authentication, employee roles, agen
 
 ### D-03 / D-04 — Identity provider, session authority and principal
 
-**Options**
-1. Native KEY accounts with server-side opaque sessions.
-2. Existing company identity provider/SSO.
-3. A managed identity provider.
+**Status:** D-03 OPEN; D-04 PROPOSED CONTRACT. See `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md`.
 
-**Recommendation**
-Select one authority; do not build parallel local logins in each app. Regardless of provider, the API must resolve a trusted server-side principal.
+**Provider options**
+1. Existing corporate identity provider via OIDC/SSO, if already operated and it meets the documented acceptance criteria.
+2. Managed identity provider, if no suitable corporate provider exists and hosting, data-location, contract and operating risks are acceptable.
+3. Native KEY OS accounts only if external identity is unsuitable; this requires a separate credential, MFA, recovery and abuse-prevention design.
 
-**Minimum principal**
-- `user_id`
-- effective role/permissions derived from authoritative user/account records
-- session identifier/hash and session state
-- authentication method and relevant assurance metadata
+No provider is selected. The provider-neutral contract is safe design work, not approval of a vendor, credentials, hosting or production deployment.
 
-The session must be revalidated for revocation, idle/absolute expiry and active user status. Client-supplied user IDs or roles are never authority.
+**Proposed authority separation**
+- Authentication provider proves the human's authentication.
+- KEY OS employee records remain authoritative for employee existence, active/suspended state and application role.
+- One Event Core session authority issues, validates, rotates and revokes application sessions for all clients.
+- Local Admin is a client and must not maintain a separate session or CRM authorization authority.
+
+**Proposed minimum principal**
+- KEY OS `user_id`, resolved from the server-side session and authoritative employee row;
+- current KEY OS role and verified active state;
+- authentication method/assurance metadata;
+- opaque session reference/hash only, never the raw token;
+- action permissions evaluated through the explicit D-05 policy, not copied blindly from IdP claims.
+
+OIDC identity mapping uses immutable `(issuer, subject)`, not email. No automatic account linking by matching email. Browser sessions use opaque random secrets, hash-only server storage, secure HttpOnly cookies, revocation and expiry. State-changing requests require explicit Origin and session-bound CSRF checks. Exact timeouts and MFA policy remain open.
 
 **Acceptance**
-Forged user/role headers and payload fields do not change the principal. Revoked session or inactive user is denied on the next protected request.
+- Forged identity/role headers and payload fields never change the principal.
+- Unknown issuer/tenant, invalid OIDC response, expired/revoked session and inactive KEY OS user are denied.
+- Session-store/user-store outage is distinguishable from invalid credentials.
+- Session token is never persisted or logged in raw form.
+- CSRF/Origin checks protect every browser mutation.
+- Principal does not grant unrestricted resource access; repository-level scope tests remain mandatory.
+- The actual Event Core HTTP server, not only an isolated resolver unit, is covered before protected routes are mounted.
 
 ### D-05 — Roles and permissions
 
@@ -187,7 +201,7 @@ D-01 is owner-decided. Before implementing protected CRM routes or new CRM write
 
 - Any alternative or parallel CRM backend/domain-write owner alongside Event Core.
 - Any future multi-agency/SaaS model (excluded from current scope).
-- Identity provider and credential policy.
+- Identity provider selection, provider credentials, MFA exceptions and exact session timeout values.
 - Full role/permission matrix.
 - Independent task assignment.
 - Contact merge policy.
