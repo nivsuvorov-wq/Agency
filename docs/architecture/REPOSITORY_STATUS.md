@@ -4,6 +4,8 @@
 **Текущая базовая ветка:** `main`  
 **Release status:** `INTERNAL_ONLY` — production запрещён до отдельного решения владельца и закрытия release gates.
 
+**Candidate hardening branch:** `security/voice-proxy-boundary-2026-10-31`; normalized archive refreshed from source commit `e1a6b9fe6108cda10ec1a60e5c951cfe5d8e525a`.
+
 ## 1. Что изменилось с первоначальной инвентаризации
 
 Первоначальная инвентаризация была выполнена до восстановления исходного дерева кандидата. После неё в `main` добавлены:
@@ -20,11 +22,11 @@
 |---|---|---|
 | Candidate directory | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` | Сохранён в Git |
 | Normalized ZIP | `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip` | Internal artifact |
-| ZIP SHA-256 | `bb143bc686bb1726f29c56d681d67708a9fdd0712c82af142b1badb69b759fc9` | Проверен в CI |
+| ZIP SHA-256 | `e60e5b74dafb59719410e235a4e5fcd115b45adbbd049f99a6713ab3e8279414` | Проверен в CI |
 | Lockfile checksum manifest | `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256` | 3 lockfiles проверены |
 | Dependency pins | TypeScript `5.6.3`; pg `8.16.3` | Exact versions in candidate CI |
 | CI run | [main push run #19](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147077464) | SUCCESS |
-| Source-tree run | [post-hardening run #21](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147133107) | SUCCESS |
+| Refresh acceptance | [run #1](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147866081) | SUCCESS |
 
 Run #47 проверил один commit и завершил успешно:
 - Static, unit tests and build;
