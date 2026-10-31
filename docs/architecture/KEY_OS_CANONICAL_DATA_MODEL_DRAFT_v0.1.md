@@ -33,14 +33,15 @@ KEY OS должна иметь один канонический backend-кон�
 
 1. Все бизнес-таблицы принадлежат единому агентству; не добавлять `organization_id` ради гипотетического SaaS-сценария.
 2. Внешние ключи обеспечивают целостность ссылок; cross-tenant composite FK не требуются.
-3. Уникальность телефонов/email определяется политикой дедупликации контактов; один человек может иметь несколько лидов.
-4. Каждый запрос получает actor и разрешённый resource scope из доверенного серверного контекста, а не из client payload.
-5. Проверка роли и permissions выполняется сервером на каждом защищённом маршруте. UI-скрытие кнопок не является контролем доступа.
-6. Смена ответственного, статуса, критичных полей и прав фиксируется в audit trail с actor, target, operation, timestamp и безопасным diff.
-7. Повторная доставка внешнего события идемпотентна и не должна вытеснять значимые audit events.
-8. Удаление и архивирование контактов/лидов регулируются отдельной политикой хранения и юридической проверкой; hard delete не вводить по умолчанию.
-9. RLS может быть дополнительной защитой, но не заменяет обязательную проверку scope в приложении.
-10. Секреты, пароли и bearer-токены не хранятся в открытом виде; в БД хранится только безопасный хеш/идентификатор сессии.
+3. Совпадение нормализованных телефона/email вызывает предупреждение и ручную проверку; автоматическое объединение запрещено. Совпадающие значения могут быть общими (например, семейный телефон/email), поэтому жёсткая уникальность каждого значения не является утверждённым бизнес-правилом.
+4. Один contact может иметь несколько leads, назначенных разным agents. Агент читает shared contact только если хотя бы один связанный lead назначен ему; это не даёт доступа к чужим leads, их activities или tasks.
+5. Каждый запрос получает actor и разрешённый resource scope из доверенного серверного контекста, а не из client payload.
+6. Проверка роли и permissions выполняется сервером на каждом защищённом маршруте. UI-скрытие кнопок не является контролем доступа.
+7. Смена ответственного, статуса, критичных полей и прав фиксируется в audit trail с actor, target, operation, timestamp и безопасным diff.
+8. Повторная доставка внешнего события идемпотентна и не должна вытеснять значимые audit events.
+9. Удаление и архивирование контактов/лидов регулируются отдельной политикой хранения и юридической проверкой; hard delete не вводить по умолчанию.
+10. RLS может быть дополнительной защитой, но не заменяет обязательную проверку scope в приложении.
+11. Секреты, пароли и bearer-токены не хранятся в открытом виде; в БД хранится только безопасный хеш/идентификатор сессии.
 
 ## 4. Контракт авторизации
 
@@ -134,3 +135,12 @@ PostgreSQL acceptance считается пройденной только ес�
 Дополнительно: CI теперь закрепляет Node v22.23.4 и GitHub Actions по полным commit SHA; в workflow установлено `cancel-in-progress: false`, чтобы новый commit не отменял выполняющийся acceptance. PostgreSQL image `postgres:16-alpine` пока остаётся tag reference и должен быть закреплён по immutable digest до строгого reproducibility gate.
 
 PR #4 и source import PR #5 merged в main. Архитектурные решения остаются DRAFT / OPEN; публикация исходников и CI не утверждает canonical backend и не меняет `INTERNAL_ONLY`.
+
+
+## Owner-approved contact and task invariants (2026-10-31)
+
+- A contact is a shared identity record; it may be linked to multiple leads and agents may serve the same client through distinct leads/deals.
+- Agent contact read is allowed only when at least one linked lead is currently assigned to that agent. Contact sharing does not grant access to other agents' leads, activities or tasks. Manager-wide lead read does not grant contact details.
+- Task visibility is `task assignee OR current responsible agent of linked lead`. Task assignee may differ from lead owner; task access alone does not grant unrestricted lead/contact context.
+- During lead reassignment, manager selects the recipient of every open task individually. No automatic bulk transfer. Each handoff choice must be persisted and audited.
+- A normalized phone/email collision creates a warning/manual-review candidate. Contacts merge only through an explicit manual, audited operation; never automatically.
