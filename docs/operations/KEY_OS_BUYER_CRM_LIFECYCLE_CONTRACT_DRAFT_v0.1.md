@@ -203,7 +203,9 @@ The canonical model draft already separates contacts, leads, assignments, activi
 ### Task
 - lead;
 - title, due_at, status, created_by, created_at, updated_at;
-- task responsibility should inherit the lead's current responsible agent for the first slice. This follows the existing Local Admin draft direction and architecture recommendation D-07, but remains a proposal until D-07 is approved. Avoid supporting two competing task-owner rules.
+- `assignee_user_id`: employee responsible for execution; may differ from the lead's current responsible agent.
+- task visibility predicate: `task.assignee_user_id = actor.user_id OR linked_lead.current_assignee_user_id = actor.user_id`.
+- on lead reassignment, manager selects an eligible recipient separately for every open task; persist each selection and audit it. Do not bulk-transfer automatically.
 
 ### Audit event
 - actor, event type, entity type/id, timestamp, request id and allowlisted before/after fields;
@@ -307,8 +309,8 @@ The following implementation decisions remain unresolved; owner-approved busines
 - Exchange preview: exact fields visible before claim, and whether any contact identifiers are exposed (OPEN; security recommendation is minimum preview/no contact PII before claim).
 - D-07: task visibility and per-task handoff behavior are OWNER-DECIDED; implementation details remain open (recipient validation, manager capability, atomicity, audit and claim/reassignment edge cases).
 - D-06: canonical assignment history contract and current assignee reference.
-- D-07: task responsibility inheritance (recommended for first slice, not approved).
-- D-08: contact identity, duplicate and conflict-resolution policy.
+- D-07: task assignee, task visibility and per-task handoff are owner-decided; implementation and authorization details remain open.
+- D-08: collision response is owner-decided (warning + manual review; manual merge only); detailed canonical identity, review queue and merge procedure remain open.
 - D-09/D-10: activity/external-event/audit retention and immutable audit controls.
 - Agency timezone and exact working calendar for SLA calculations.
 - Final definition of transaction completion for `completed`.
