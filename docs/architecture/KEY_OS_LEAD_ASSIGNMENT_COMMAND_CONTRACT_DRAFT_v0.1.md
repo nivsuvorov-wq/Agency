@@ -164,7 +164,7 @@ For a given idempotency scope:
 
 Prefer a unique scope of:
 
-`(organization_id, actor_membership_id, command_type, request_id)`
+`(actor_user_id, command_type, request_id)`
 
 Rationale:
 - organization prevents collisions across organizations;
