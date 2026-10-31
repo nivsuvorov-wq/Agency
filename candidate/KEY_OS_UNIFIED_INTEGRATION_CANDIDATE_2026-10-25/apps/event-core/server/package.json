@@ -5,7 +5,7 @@
   "description": "Reference server-side ingress for KEY x K15 external form submissions; not deployed",
   "type": "module",
   "scripts": {
-    "test": "node --test --test-force-exit --test-concurrency=1 tests/*.test.mjs",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "start": "node src/server.mjs",
     "test:postgres": "node tests/postgres-acceptance.mjs",
     "test:postgres:safe": "node scripts/run-postgres16-acceptance.mjs"
