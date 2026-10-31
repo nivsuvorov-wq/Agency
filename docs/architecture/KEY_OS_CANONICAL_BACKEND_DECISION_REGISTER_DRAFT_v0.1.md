@@ -12,7 +12,7 @@
 | Вариант | Плюсы | Ограничения и цена | Оценка |
 |---|---|---|---|
 | A. Развить Event Core server как единственный backend | Уже есть ingress, CRM repositories, interactions/tasks, audit и voice integration contracts | Нет tenant schema; host-session wiring отсутствует; CRM handler не подключён к активному server entrypoint; localStorage prototype нужно отделить от persistence | Технически возможно, но потребует существенной доработки безопасности и schema |
-| B. Развить Local Admin PostgreSQL path как единственный backend | Уже есть organization/membership draft schema, scoped PostgreSQL repository, optimistic version, transaction boundaries, migration runner | Active server пока JSON/local-only; auth/session runtime отсутствует; leads хранят контактные поля inline; нет полноценного activities/interactions aggregate | Ближе к org-scoped admin CRUD, но CRM домен придётся расширить |
+| B. Развить Local Admin PostgreSQL path как единственный backend | Уже есть organization/membership draft schema, scoped PostgreSQL repository, optimistic version, transaction boundaries, migration runner | Active server пока JSON/local-only; auth/session runtime отсутствует; leads хранят контактные поля inline; нет полноценного activities/interactions aggregate | Ближе к scoped admin CRUD, но CRM домен придётся расширить |
 | C. Создать отдельный shared KEY OS backend, а оба приложения сделать клиентами | Ясный единственный владелец schema/domain rules; UI и backend можно выпускать независимо; не нужно объявлять один из прототипов production-ready | Больше начальной работы, третий deployable component и дополнительный контракт; риск overengineering без узкого vertical slice | Чистая долгосрочная граница, но не должна превращаться в преждевременную платформу |
 
 ### Рекомендация для следующего проектного шага
@@ -58,7 +58,7 @@
 - может ли manager переназначать любые лиды или только в рамках команды;
 - кто видит unassigned leads и кто обязан их разбирать;
 - какие операции доступны operations;
-- кто управляет пользователями, memberships и настройками;
+- кто управляет пользователями и настройками;
 - нужен ли read-only viewer;
 - кто читает audit log и кто может экспортировать данные.
 
@@ -119,7 +119,7 @@ OPEN:
 5. Все бизнес-запросы получают actor и разрешённый resource scope из trusted server principal.
 6. Все критические мутации выполняются транзакционно с actor, request ID и optimistic concurrency там, где пользователь может редактировать одну запись параллельно.
 7. Миграция не auto-merges неоднозначные contacts/users и не преобразует legacy text assignee в UUID без однозначного сопоставления.
-8. Схема и приложение fail closed: неизвестная роль, membership, resource scope или permission не получает доступ.
+8. Схема и приложение fail closed: неизвестная роль, resource scope или permission не получает доступ.
 
 ## 7. Что можно делать автономно без бизнес-решения
 
