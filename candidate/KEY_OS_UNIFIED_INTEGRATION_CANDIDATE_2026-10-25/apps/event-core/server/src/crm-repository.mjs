@@ -3,6 +3,12 @@ const badInput = (message) => {
   error.code = 'KEY_CRM_VALIDATION_ERROR';
   return error;
 };
+const inaccessibleLead = () => Object.assign(new Error('not_found'), {
+  code: 'KEY_CRM_NOT_FOUND', status: 404
+});
+const forbiddenActor = () => Object.assign(new Error('forbidden'), {
+  code: 'KEY_CRM_FORBIDDEN', status: 403
+});
 
 const allowedChannels = new Set(['phone', 'messenger', 'email', 'meeting', 'other']);
 const allowedDirections = new Set(['inbound', 'outbound', 'internal']);
@@ -132,23 +138,96 @@ export function createCrmRepository(pool) {
           };
         }
 
-        // Lock contact row so deletion/identity mutation cannot race this command.
+        // Lock the lead first and prove current assignment before any replay result is returned.
+        // This serializes interaction creation with manager reassignment: whichever transaction
+        // locks the lead first determines whether the actor is still its responsible agent.
+        const lead = await client.query(
+          `SELECT lead_id FROM key_leads
+           WHERE lead_id=$1 AND contact_id=$2 AND responsible_user_id=$3
+           FOR UPDATE`,
+          [leadId, contactId, actorId]
+        );
+        if (!lead.rowCount) throw inaccessibleLead();
+
+        // Keep the global CRM lock order lead -> contact -> user.
         const contact = await client.query(
           'SELECT id FROM key_contacts WHERE id=$1 FOR UPDATE',
           [contactId]
         );
-        if (!contact.rowCount) throw badInput('contact_not_found');
+        if (!contact.rowCount) throw inaccessibleLead();
 
-        const lead = await client.query(
-          'SELECT lead_id FROM key_leads WHERE lead_id=$1 AND contact_id=$2',
-          [leadId, contactId]
-        );
-        if (!lead.rowCount) throw badInput('lead_not_found_for_contact');
         const actor = await client.query(
-          'SELECT id FROM key_users WHERE id=$1 AND active=true',
+          `SELECT id FROM key_users
+           WHERE id=$1 AND active=true AND role='agent'
+           FOR SHARE`,
           [actorId]
         );
-        if (!actor.rowCount) throw badInput('actor_not_active');
+        if (!actor.rowCount) throw forbiddenActor();
+
+        // Revalidate current authorization before returning an idempotent replay.
+        const prior = await client.query(
+          `SELECT i.id AS interaction_id, t.id AS task_id,
+                  i.contact_id, i.lead_id, i.channel, i.direction, i.outcome, i.notes,
+                  i.occurred_at, t.contact_id AS task_contact_id, t.lead_id AS task_lead_id,
+                  t.created_by AS task_created_by, t.title AS task_title, t.description AS task_description,
+                  t.assigned_to, t.due_at, t.priority,
+                  audit.interaction_audit_count, audit.task_audit_count
+           FROM key_interactions i
+           LEFT JOIN key_tasks t ON t.interaction_id=i.id
+           LEFT JOIN LATERAL (
+             SELECT
+               count(*) FILTER (
+                 WHERE a.event_type='interaction.recorded'
+                   AND a.entity_type='interaction' AND a.entity_id=i.id
+               )::int AS interaction_audit_count,
+               count(*) FILTER (
+                 WHERE a.event_type='task.created'
+                   AND a.entity_type='task' AND a.entity_id=t.id
+               )::int AS task_audit_count
+             FROM key_audit_events a
+             WHERE a.actor_id=i.actor_id AND a.request_id=i.idempotency_key
+           ) AS audit ON TRUE
+           WHERE i.actor_id=$1 AND i.idempotency_key=$2`,
+          [actorId, idempotencyKey]
+        );
+        if (prior.rowCount) {
+          if (!prior.rows[0].task_id) throw new Error('idempotent_command_incomplete');
+          if (prior.rows[0].interaction_audit_count !== 1 || prior.rows[0].task_audit_count !== 1) {
+            throw new Error('idempotent_command_audit_incomplete');
+          }
+          const existing = prior.rows[0];
+          const sameTimestamp = (value, expected) =>
+            value instanceof Date ? value.toISOString() === expected : new Date(value).toISOString() === expected;
+          const samePayload =
+            existing.contact_id === contactId &&
+            (existing.lead_id ?? null) === leadId &&
+            existing.channel === channel &&
+            existing.direction === direction &&
+            existing.outcome === outcome &&
+            existing.notes === notes &&
+            sameTimestamp(existing.occurred_at, occurredAt) &&
+            existing.task_contact_id === contactId &&
+            (existing.task_lead_id ?? null) === leadId &&
+            existing.task_created_by === actorId &&
+            existing.task_title === taskTitle &&
+            existing.task_description === taskDescription &&
+            existing.assigned_to === assignedTo &&
+            sameTimestamp(existing.due_at, dueAt) &&
+            existing.priority === priority;
+          if (!samePayload) {
+            const conflict = new Error('idempotency_key_reused_with_different_payload');
+            conflict.code = 'KEY_CRM_IDEMPOTENCY_CONFLICT';
+            conflict.status = 409;
+            throw conflict;
+          }
+          await client.query('COMMIT');
+          return {
+            duplicate: true,
+            interactionId: prior.rows[0].interaction_id,
+            taskId: prior.rows[0].task_id
+          };
+        }
+
         const interaction = await client.query(
           `INSERT INTO key_interactions
              (contact_id, lead_id, actor_id, idempotency_key, channel, direction,
