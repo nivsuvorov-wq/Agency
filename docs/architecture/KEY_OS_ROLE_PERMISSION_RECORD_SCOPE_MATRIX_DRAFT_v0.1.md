@@ -75,7 +75,7 @@ Candidate baseline:
 - The first successful authorized assignment must be atomic to prevent two managers assigning the same lead concurrently.
 - Disabled-agent/offboarding records must remain visible to an authorized manager for controlled transfer; they must not be silently reassigned.
 
-Current implementation evidence (candidate branch status as of 2026-10-31): agent lead list/detail reads are SQL-scoped to `responsible_user_id = principal.userId`. Candidate PR #29 adds manager lead list/detail scope across the agency, including unassigned leads (head `5ba9a8e3`, workflow `41192647520` passed 4/4 jobs); it is not in `main`. This is read scope only: no manager triage UI, assignment command, inactive-exchange preview or claim command is implemented by PR #29. Agent exchange preview must be a separate narrowly scoped capability, not a relaxation of assigned-lead scope.
+Current implementation evidence in `main` (2026-10-31): PR #37 implements SQL-scoped agent lead list/detail reads and manager lead list/detail reads across the agency, including unassigned leads. Main CI run #41208718954 passed 4/4 jobs. This is read scope only: no manager triage UI, assignment command, inactive-exchange preview or claim command is implemented. Agent exchange preview must be a separate narrowly scoped capability, not a relaxation of assigned-lead scope.
 
 ### 4.2 Contacts and duplicate identity
 
@@ -86,23 +86,18 @@ Current implementation behavior:
 
 **OWNER-DECIDED (2026-10-31):** the contact is a shared canonical identity linked to multiple leads. An agent may read the contact record when at least one lead linked to that contact is currently assigned to that agent. Access is not inherited across another agent's leads, interactions or tasks. Manager-wide lead read does not grant contact-detail access; manager contact access remains separately denied by default unless a distinct permission is approved.
 
-Test status: current repository tests verify basic assigned-lead gating, minimized contact fields, malformed-ID denial and non-agent denial. They do not yet cover the now owner-decided multi-lead/shared-contact case; add explicit acceptance tests for two agents with distinct leads linked to one contact.
+Test status: merged PR #35 includes PostgreSQL 16 acceptance with one contact linked to two leads assigned to different agents; each agent can read the shared contact through their own lead, while cross-agent lead/history access remains denied. Main CI run #41208718954 passed.
 
 Approved access rule: keep contact reads reachable only through at least one authorized assigned lead. Do not add unrestricted contact search/list, contact-level edits, merge or export as a side effect of shared identity. Manager agency-wide lead reads must not expose contact details. Add explicit tests for one contact with leads assigned to two different agents, including direct-ID and alternate-route isolation.
 
 ### 4.3 Tasks
 
-Three existing candidate predicates are available:
-- `lead_owner`: visible when the linked lead belongs to the agent.
-- `task_assignee`: visible when the task is assigned to the agent; a linked lead is still required.
-- `lead_owner_and_assignee`: both the linked lead owner and task assignee must be the agent.
-
-**OWNER-DECIDED (2026-10-31):** use `lead_owner OR task_assignee`: a task is visible to its assignee and to the current responsible agent of its linked lead. Existing `lead_owner`-only fixtures are insufficient and must be expanded.
+**Merged implementation (PR #35):** task visibility is `lead_owner OR task_assignee`, with mandatory linked-lead join. Same predicate is used for list and direct-ID detail. PostgreSQL 16 acceptance covers executor-only, lead-owner-only, unrelated agent, shared contact, and standalone-task exclusion. Main CI #41208718954 passed.
 
 Still open:
 - Who may cancel, reopen, or complete a task, and which transitions are allowed?
-- Are tasks without a lead supported? They are currently excluded from agent scope.
-- Exact atomic command/transaction and audit contract for per-task handoff during lead reassignment.
+- Standalone tasks remain excluded from the first-slice agent task policy.
+- Exact atomic command/transaction and audit implementation for per-task handoff during lead reassignment (contract exists; runtime command does not).
 
 Owner-approved: tasks may be delegated to another agent. The assignee sees the task; the current lead owner also sees it. Task visibility alone does not grant full lead/contact access. On lead reassignment, the manager chooses the recipient of each open task individually; no automatic bulk transfer. Manager has only a narrowly scoped handoff capability to view and select recipients for open tasks linked to the lead currently being reassigned; this does not grant general task read or unrelated task access. Keep tasks linked to a lead in the first CRM slice.
 
