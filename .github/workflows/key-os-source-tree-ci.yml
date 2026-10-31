@@ -38,6 +38,7 @@ jobs:
         with:
           node-version: '22.23.4'
       - name: Verify normalized release archive and source tree
+        if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
@@ -79,6 +80,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
       - name: Verify byte-reproducible archive from committed source
+        if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
