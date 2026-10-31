@@ -50,9 +50,10 @@ No manager action to silently unassign a lead is defined. No agent self-claim or
 
 One database transaction must perform all of the following:
 
-1. Resolve the actor from the trusted server principal; re-read the actor's current active state and authoritative manager role/capability inside the command transaction. A stale session claim alone is insufficient.
-2. Lock the actor's user row against concurrent deactivation/role change for the duration of the command (exact SQL lock mode is implementation-specific).
-3. Lock the lead row (`SELECT ... FOR UPDATE`).
+1. Resolve only the actor's user ID from the trusted server principal; never accept actor identity or role from the command payload.
+2. Lock the actor's user row inside the transaction; fail closed if the row is missing.
+3. Re-read and validate the actor's current active state, authoritative manager role and explicit command capability while holding that lock. A stale session claim alone is insufficient; retain the lock through commit so concurrent deactivation/role change cannot invalidate authorization mid-command.
+4. Lock the lead row (`SELECT ... FOR UPDATE`).
 4. Compare its current assignee with `expectedCurrentAssigneeId`; reject stale commands without mutation.
 5. Lock and verify the target user row: it exists, is active, and has authoritative role `agent`; hold the lock through commit so concurrent deactivation/role change cannot invalidate the check mid-command.
 6. Compare current and target assignee; apply the explicitly approved same-assignee behavior (currently OPEN).
