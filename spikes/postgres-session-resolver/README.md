@@ -6,7 +6,7 @@
 
 - A browser presents one opaque 32-byte random base64url cookie value.
 - The database stores only its SHA-256 hash.
-- A session is accepted only when it is unexpired, not revoked, and belongs to an active KEY user.
+- A session is accepted only when it is unexpired, not revoked, and belongs to an active KEY user; the schema rejects expiry at or before session creation.
 - The resolver returns only the user ID and token hash for the existing trusted-principal adapter.
 - Missing, malformed, duplicate, and oversized cookie values are rejected before a database query.
 
