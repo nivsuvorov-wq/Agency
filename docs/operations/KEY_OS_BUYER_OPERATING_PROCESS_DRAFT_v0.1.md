@@ -184,7 +184,7 @@ Do not set conversion targets or agent quotas without observed baseline data. Fi
 - **Buyer asks not to be contacted:** stop outbound attempts and apply a distinct do-not-contact outcome; do not send the lead to the exchange for another agent to call.
 - **Buyer says request is no longer relevant:** close with the explicit reason; do not label it unreachable.
 - **Duplicate request from the same person:** preserve one contact and link the separate request/lead where appropriate; do not merge automatically when identity is uncertain.
-- **Agent unavailable or leaves the team:** manager reassigns; all history remains.
+- **Agent is deactivated or leaves the agency:** manager follows the audited transfer process; all history remains.
 - **Buyer changes requirements:** update the requirement snapshot/history and continue under the same responsible agent unless manager decides otherwise.
 - **Developer offer changes or is unavailable:** verify again, explain the change and update the shortlist; do not present stale terms as current.
 - **Integration delivery fails:** expose failure and retry state; do not silently discard the request.
