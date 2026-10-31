@@ -103,9 +103,9 @@ Severity is an engineering prioritization for this draft, not a statement that a
 
 **P1-4. Session lifecycle and browser protections are incomplete**
 
-- Local Admin `auth_sessions` references only `users(id)`; it does not persist the selected active organization/membership.
-- A user may have multiple memberships/roles. The principal must bind a request to an active membership and selected organization, and revalidate user, membership and organization status on protected operations.
-- The active organization must not be accepted from an untrusted request field.
+- The Event Core production login/session lifecycle is not implemented; PR #36 proves only an isolated opaque-session resolver path.
+- Secure cookie delivery, session rotation/logout lifecycle, idle/absolute expiry configuration, CSRF/Origin checks and actual HTTP-server integration remain open.
+- The provider-neutral contract is documented in `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md`; provider selection remains open.
 
 **P1-5. Assignment and task ownership policies are not unified**
 
@@ -115,9 +115,9 @@ Severity is an engineering prioritization for this draft, not a statement that a
 
 **P1-6. Contact collision handling is incomplete**
 
-- Event Core contact lookup uses normalized phone/email and global unique indexes.
-- The conflict handler correctly refuses an automatic merge when phone and email resolve to different contacts, but its identity namespace is not tenant-scoped.
-- Canonical matching must define per-organization uniqueness, normalization, manual conflict resolution and privacy-safe audit.
+- Event Core contact lookup uses normalized phone/email and global unique indexes within the one-agency database.
+- The remaining requirement is the owner-approved warning/manual-review workflow, normalization, explicit manual merge/split, conflict resolution and privacy-safe audit.
+- Do not weaken the current unique constraints until the review-state model and rollback-safe tests are designed.
 
 ### P2 — required for reliable operations
 
