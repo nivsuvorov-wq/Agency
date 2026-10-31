@@ -145,8 +145,8 @@ jobs:
           (cd releases/internal && sha256sum KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip > KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256)
           (cd releases/internal && sha256sum --check KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256)
           (cd "${CANDIDATE_ROOT}" && sha256sum --check "${GITHUB_WORKSPACE}/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256")
-          SOURCE_BLOB=$(git rev-parse "HEAD:KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26 (1).zip")
-          PATCH_BLOB=$(git rev-parse "HEAD:ci/patches/event-core-postgres-acceptance.patch")
+          SOURCE_BLOB=$(git rev-parse "HEAD:archive/audit-packages/KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26.zip")
+          PATCH_BLOB=$(git rev-parse "HEAD:archive/ci-bootstrap/patches/event-core-postgres-acceptance.patch")
           NORMALIZED_SHA=$(sha256sum "releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip" | awk '{print $1}')
           if [[ "${PREVIOUS_SHA}" != "${NORMALIZED_SHA}" ]]; then
           cat > "docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md" <<EOF
@@ -154,7 +154,7 @@ jobs:
 
           ## Provenance
           - Status: INTERNAL_ONLY
-          - Original source archive: ${CANDIDATE_ARCHIVE:-KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26 (1).zip}
+          - Original source archive: ${CANDIDATE_ARCHIVE:-archive/audit-packages/KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26.zip}
           - Original source archive SHA-256: 1bfa83f56df22e3a88212ee39cfd5b9496a520590c94234e3b1e9dbadedd0dbc
           - Original archive Git blob: ${SOURCE_BLOB}
           - Reviewed acceptance patch Git blob: ${PATCH_BLOB}
