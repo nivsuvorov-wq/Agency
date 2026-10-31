@@ -17,7 +17,7 @@
 
 ### Рекомендация для следующего проектного шага
 
-Не создавать сразу новый сервис и не выбирать приложение по названию. Сначала зафиксировать единый backend contract и собрать минимальный backend vertical slice из уже проверенных компонентов. Для первого среза достаточно: trusted principal -> organization membership -> assigned lead list/detail -> interaction + next task + audit transaction. После этого выбрать, в каком deployable host этот slice дешевле и безопаснее эксплуатировать.
+Не создавать сразу новый сервис и не выбирать приложение по названию. Сначала зафиксировать единый backend contract и собрать минимальный backend vertical slice из уже проверенных компонентов. Для первого среза достаточно: trusted employee principal -> role/resource authorization -> assigned lead list/detail -> interaction + next task + audit transaction. После этого выбрать, в каком deployable host этот slice дешевле и безопаснее эксплуатировать.
 
 **Решение:** OPEN.  
 **Запрет до решения:** не подключать оба приложения к разным writable CRM repositories.
