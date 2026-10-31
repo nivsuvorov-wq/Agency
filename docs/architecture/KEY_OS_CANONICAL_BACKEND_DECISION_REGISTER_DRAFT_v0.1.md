@@ -37,8 +37,8 @@
 - есть ли системные сотрудники с доступом к нескольким организациям;
 - должен ли каталог застройщиков быть глобальным справочником или organization-owned копиями.
 
-**Решение:** OPEN.  
-**Безопасное поведение:** tenant-aware схема в дизайне; никаких tenant IDs не выводить из email, домена или client payload.
+**Решение:** OWNER-DECIDED для single-agency boundary.  
+**Безопасное поведение:** не принимать organization/tenant ID от клиента как полномочие; actor и resource scope вычисляются сервером.
 
 ## 3. Identity and session provider
 
