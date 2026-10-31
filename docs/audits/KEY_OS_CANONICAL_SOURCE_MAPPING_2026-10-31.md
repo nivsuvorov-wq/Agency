@@ -152,6 +152,25 @@ Severity is an engineering prioritization for this draft, not a statement that a
 
 This recommendation is not an architecture approval. The source-to-canonical mapping must be reviewed before implementation.
 
+## 6. Current automated test evidence and remaining gaps
+
+The current Local Admin PostgreSQL integration suite uses two synthetic organizations and admin principals. It currently verifies:
+- organization-scoped lead list results;
+- rejection of assigning a lead to a member of another organization;
+- active-membership checks and rejection of inactive actors/assignees;
+- optimistic concurrency (one update wins, one conflicts);
+- idempotent concurrent deliveries within one organization;
+- transaction rollback when the audit write violates a database constraint.
+
+The suite does **not yet prove**:
+- direct-ID isolation for leads and tasks across organizations;
+- organization-scoped reads for task, audit and external-event collections;
+- idempotency isolation when two organizations receive the same provider/event key;
+- agent-vs-manager visibility and cross-agent IDOR denial;
+- tenant isolation through HTTP routes, search, pagination cursors or a trusted session principal.
+
+These are test gaps, not evidence of a confirmed exploit. The PostgreSQL repository is not wired into the active Local Admin HTTP server, and the candidate still has no end-to-end trusted identity/tenant runtime. Do not describe the current two-organization tests as full tenant-isolation acceptance.
+
 ## 6. Acceptance gates for the first shared synthetic-data vertical slice
 
 - Two organizations, at least two agents per organization, one manager/admin per organization and synthetic contacts/leads.
