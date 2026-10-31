@@ -11,6 +11,7 @@
 - npm lockfile checksums: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256
 - Voice proxy bind guard: loopback-only when VOICE_TRUST_PROXY_AUTH=true
 - Archive packaging: sorted file paths, fixed 1980-01-01 timestamps, zip -D -X; same-run byte reproducibility check passed
+- Refresh automation: one-time branch-scoped workflow passed and was removed after archive regeneration; the standard source-integrity CI remains the release gate
 - GitHub Actions run: 41194374053 (run #20)
 - Source commit before refresh: 56b7a5e6cb32e5bfc4791a600004acea414d8f54
 
