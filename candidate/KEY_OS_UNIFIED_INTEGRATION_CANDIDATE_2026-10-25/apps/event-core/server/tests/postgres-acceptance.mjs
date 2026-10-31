@@ -576,6 +576,54 @@ async function assertCrmInteractionTaskAtomicity() {
   assert.equal(rows.rows[0].interactions, 1, 'one command must create one interaction');
   assert.equal(rows.rows[0].tasks, 1, 'one command must create one next task');
 
+  const auditRows = await client.query(
+    `SELECT event_type, entity_type, entity_id, after_state, request_id
+     FROM key_audit_events
+     WHERE actor_id=$1 AND request_id=$2
+     ORDER BY event_type`,
+    [actorId, command.idempotencyKey]
+  );
+  assert.deepEqual(auditRows.rows.map((row) => row.event_type), ['interaction.recorded', 'task.created']);
+  assert.deepEqual(auditRows.rows.map((row) => row.entity_type), ['interaction', 'task']);
+  assert.deepEqual(auditRows.rows.map((row) => row.request_id), [command.idempotencyKey, command.idempotencyKey]);
+  const auditPayload = JSON.stringify(auditRows.rows.map((row) => row.after_state));
+  assert.equal(auditPayload.includes(command.notes), false, 'audit payload must not copy interaction notes');
+  assert.equal(auditPayload.includes(command.nextTask.title), false, 'audit payload must not copy task title');
+
+  // A failure on the second audit append must roll back both domain rows and the first audit row.
+  await client.query(`
+    CREATE FUNCTION test_reject_task_created_audit() RETURNS trigger
+    LANGUAGE plpgsql AS $
+    BEGIN
+      IF NEW.event_type = 'task.created' THEN
+        RAISE EXCEPTION 'simulated_audit_insert_failure';
+      END IF;
+      RETURN NEW;
+    END;
+    $`);
+  await client.query(`
+    CREATE TRIGGER test_reject_task_created_audit
+    BEFORE INSERT ON key_audit_events
+    FOR EACH ROW EXECUTE FUNCTION test_reject_task_created_audit()`);
+  const failedAuditCommand = { ...command, idempotencyKey: 'interaction-task-audit-failure' };
+  try {
+    await assert.rejects(
+      repository.recordInteractionAndCreateTask(failedAuditCommand),
+      /simulated_audit_insert_failure/
+    );
+  } finally {
+    await client.query('DROP TRIGGER test_reject_task_created_audit ON key_audit_events');
+    await client.query('DROP FUNCTION test_reject_task_created_audit()');
+  }
+  const rolledBack = await client.query(
+    `SELECT
+       (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1 AND idempotency_key=$2) AS interactions,
+       (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$1 AND request_id=$2) AS audits`,
+    [actorId, failedAuditCommand.idempotencyKey]
+  );
+  assert.equal(rolledBack.rows[0].interactions, 0, 'audit failure must roll back interaction');
+  assert.equal(rolledBack.rows[0].audits, 0, 'audit failure must roll back earlier audit append');
+
   const before = await client.query('SELECT count(*)::int AS n FROM key_interactions WHERE contact_id=$1', [contactId]);
   await assert.rejects(
     repository.recordInteractionAndCreateTask({
