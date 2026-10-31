@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | D-01 | Canonical backend/domain-write owner | OWNER-DECIDED | Event Core is the sole CRM backend/API and persistence owner; Local Admin is client-only | All CRM integration |
 | D-02 | Business/organization boundary | OWNER-DECIDED | One agency, one legal entity; no multi-tenant or organization/membership layer | Scope/schema |
-| D-03 | Identity/session authority | OPEN | One server-side session authority resolves an active user | Protected API |
+| D-03 | Identity/session authority | OWNER-DECIDED (2026-10-31) | Native KEY OS employee accounts: each employee has an individual login and password; Event Core owns credential verification and opaque server-side sessions. No external SSO/managed IdP dependency in the initial model. Login identifier and credential lifecycle details remain open. | Protected API |
 | D-04 | Trusted principal contract | OPEN | user + effective role/permissions + verified session state; no organization/membership context | Every protected request |
 | D-05 | Role and permission matrix | PARTIALLY DECIDED | Agent sees assigned leads; manager sees all agency leads; remaining action permissions stay open | RBAC |
 | D-06 | Lead assignment lifecycle | PARTIALLY OWNER-DECIDED | Manager assigns/reassigns; initial reason optional, reassignment reason mandatory; same-agent no-op; atomic current state/history/audit | Lead routing |
@@ -55,18 +55,16 @@ Internal security remains mandatory: server authentication, employee roles, agen
 
 ### D-03 / D-04 — Identity provider, session authority and principal
 
-**Options**
-1. Native KEY accounts with server-side opaque sessions.
-2. Existing company identity provider/SSO.
-3. A managed identity provider.
+**D-03 owner decision — approved 2026-10-31:** Use native KEY OS employee accounts. Every employee receives an individual login and password. Event Core is the sole authority for credential verification and server-side session lifecycle. Do not make initial access dependent on Google/Microsoft/another external SSO or managed identity provider. Do not create separate authentication stores in Event Core and Local Admin.
 
-**Recommendation**
-Select one authority; do not build parallel local logins in each app. Regardless of provider, the API must resolve a trusted server-side principal.
+**Explicitly not decided:** whether the login identifier is email or a separately assigned username; password enrollment/reset process; invitation/bootstrap ownership; MFA; session idle/absolute lifetimes; rate-limit and lockout thresholds; production secret and email-delivery services. Do not silently infer these from this decision.
+
+**D-04 remains OPEN.** The trusted-principal contract and HTTP integration must be completed and tested before protected routes are mounted.
 
 **Minimum principal**
 - `user_id`
-- effective role/permissions derived from authoritative user/account records
-- session identifier/hash and session state
+- effective role/permissions derived from authoritative employee account records
+- session identifier/hash and verified session state
 - authentication method and relevant assurance metadata
 
 The session must be revalidated for revocation, idle/absolute expiry and active user status. Client-supplied user IDs or roles are never authority.
