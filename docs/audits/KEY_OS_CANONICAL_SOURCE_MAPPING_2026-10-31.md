@@ -2,10 +2,10 @@
 
 **Date:** 2026-10-31  
 **Status:** STATIC REVIEW / DRAFT / INTERNAL_ONLY  
-**Reviewed source:** committed candidate tree in `main`; voice-proxy hardening ported from security branch  
-**Source baseline commit:** `61bf5757b53bf3f67fba32986515f386806b1dbb`  
-**Normalized archive SHA-256:** `bb143bc686bb1726f29c56d681d67708a9fdd0712c82af142b1badb69b759fc9`  
-**CI evidence:** refresh run [#3](https://github.com/nivsuvorov-wq/Agency/actions/runs/41146804586); committed-source acceptance [#21](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147133107).
+**Reviewed source:** committed candidate tree in `main` after PR #10 security hardening  
+**Source baseline commit:** `8e1ad7f454a231f975e0c423bc1f1e18e0dbd730`  
+**Normalized archive SHA-256:** `e60e5b74dafb59719410e235a4e5fcd115b45adbbd049f99a6713ab3e8279414`  
+**CI evidence:** main acceptance [run #35](https://github.com/nivsuvorov-wq/Agency/actions/runs/41148246827); security PR acceptance [run #33](https://github.com/nivsuvorov-wq/Agency/actions/runs/41148142639).
 
 This document records observed source facts and recommendations. It does not approve a canonical schema, role policy, identity provider, multi-tenant commercial model, production migration, or deployment. The review is static and is not a penetration test, privacy/legal opinion, or proof of deployed-runtime behavior.
 
@@ -151,6 +151,28 @@ Severity is an engineering prioritization for this draft, not a statement that a
 5. Build the first vertical slice only after backend owner, tenant model, identity/session and task/assignment policy are approved.
 
 This recommendation is not an architecture approval. The source-to-canonical mapping must be reviewed before implementation.
+
+## 6. Current automated test evidence and remaining gaps
+
+The Local Admin PostgreSQL integration suite uses two synthetic organizations and admin principals. Main's original suite verified organization-scoped lead lists, same-organization event idempotency, foreign-organization assignee rejection, active membership, optimistic concurrency and audit rollback.
+
+The proposed candidate branch `test/tenant-isolation-acceptance-2026-10-31` extends that suite and its PostgreSQL 16 run #15 verifies:
+- direct-ID `getLead` isolation across organizations;
+- direct-ID `getTask` isolation across organizations;
+- organization-scoped task, audit and external-event collection reads;
+- rejection of a task linked to a lead from another organization;
+- idempotency isolation when two organizations receive the same provider/event key;
+- rejection when a user from organization B is presented as the actor for organization A.
+
+The additional tests passed against disposable PostgreSQL 16 in [refresh run #15](https://github.com/nivsuvorov-wq/Agency/actions/runs/41148963418). The candidate branch is not merged into main yet.
+
+Still **not proven**:
+- real PostgreSQL agent-vs-agent authorization and full role matrix;
+- search and pagination-cursor IDOR resistance;
+- tenant isolation through active HTTP routes and a trusted session principal;
+- Event Core tenant isolation (its CRM SQL remains without organization scope).
+
+These are remaining test/architecture gaps, not evidence of a confirmed exploit. The PostgreSQL repository is not wired into the active Local Admin HTTP server, and the candidate still has no end-to-end trusted identity/tenant runtime. Do not describe these tests as full tenant-isolation acceptance.
 
 ## 6. Acceptance gates for the first shared synthetic-data vertical slice
 
