@@ -78,8 +78,14 @@ export function createCrmRepository(pool) {
            LEFT JOIN key_tasks t ON t.interaction_id=i.id
            LEFT JOIN LATERAL (
              SELECT
-               count(*) FILTER (WHERE a.event_type='interaction.recorded')::int AS interaction_audit_count,
-               count(*) FILTER (WHERE a.event_type='task.created')::int AS task_audit_count
+               count(*) FILTER (
+                 WHERE a.event_type='interaction.recorded'
+                   AND a.entity_type='interaction' AND a.entity_id=i.id
+               )::int AS interaction_audit_count,
+               count(*) FILTER (
+                 WHERE a.event_type='task.created'
+                   AND a.entity_type='task' AND a.entity_id=t.id
+               )::int AS task_audit_count
              FROM key_audit_events a
              WHERE a.actor_id=i.actor_id AND a.request_id=i.idempotency_key
            ) AS audit ON TRUE
