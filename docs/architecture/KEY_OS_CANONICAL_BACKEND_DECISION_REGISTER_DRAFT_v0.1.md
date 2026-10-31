@@ -17,7 +17,7 @@
 
 ### Рекомендация для следующего проектного шага
 
-Не создавать сразу новый сервис и не выбирать приложение по названию. Сначала зафиксировать единый backend contract и собрать минимальный backend vertical slice из уже проверенных компонентов. Для первого среза достаточно: trusted employee principal -> role/resource authorization -> assigned lead list/detail -> interaction + next task + audit transaction. После этого выбрать, в каком deployable host этот slice дешевле и безопаснее эксплуатировать.
+Не создавать сразу новый сервис и не выбирать приложение по названию. Сначала зафиксировать единый backend contract и собрать минимальный backend vertical slice из уже проверенных компонентов. Для первого среза достаточно: trusted employee principal -> role/resource authorization -> agent assigned-only and manager agency-wide lead reads -> interaction + next task + audit transaction. После этого выбрать, в каком deployable host этот slice дешевле и безопаснее эксплуатировать.
 
 **Решение:** OPEN.  
 **Запрет до решения:** не подключать оба приложения к разным writable CRM repositories.
@@ -56,7 +56,7 @@
 
 Открытые вопросы:
 - какие ограничения/основания требуются для переназначения лидов manager;
-- кто видит unassigned leads и кто обязан их разбирать;
+- visibility unassigned leads: OWNER-DECIDED — manager sees all agency leads, including unassigned; operational queue SLA and escalation remain OPEN;
 - какие операции доступны operations;
 - кто управляет пользователями и настройками;
 - нужен ли read-only viewer;
@@ -64,7 +64,7 @@
 
 **Рекомендация:** проектировать permission matrix по действиям и resource scope, а не полагаться на названия ролей. Все неописанные действия — deny by default.
 
-**Решение:** частично задано; оставшиеся права OPEN.
+**Решение:** agent assigned-only and manager agency-wide lead visibility (including unassigned) are OWNER-DECIDED; implementation evidence is in candidate PR #29, not `main`. Assignment/reassignment commands and all other permissions remain OPEN.
 
 ## 5. Canonical CRM lifecycle
 
