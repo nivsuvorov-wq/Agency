@@ -109,7 +109,7 @@ After the third unsuccessful attempt:
 - Lead is removed from the agent's active-work queue.
 - Lead enters the **Биржа неактивных лидов**.
 - Contact, source, requirements, assignment history, activities and tasks remain stored.
-- Any available agent can claim the lead.
+- An eligible active agent may claim the lead; the exact claimant role/active-state rule and pre-claim field allowlist are tracked in Issue #50 and are not yet approved.
 - Claiming creates a new assignment-history entry and assigns the lead to exactly one agent. A lead cannot be claimed by two agents concurrently.
 
 If the buyer responds later, the lead returns to active handling with its history intact. The new owner records the renewed contact and next step.
@@ -235,8 +235,8 @@ Do not add these fields to one overloaded JSON metadata object. Keep operational
 - Exact work calendar, weekends and holidays for the 5-minute target.
 - Whether the buyer receives a text message after an unanswered call, and its approved wording.
 - Exact stage/status enum names and allowed transitions in the canonical API.
-- Whether inactive-exchange visibility is limited to all active agents or only agents marked available in a future capacity model. For v0.1, “any free/available agent may claim” follows the owner's instruction; no capacity algorithm is assumed.
-- Which fields an agent may see before claiming an exchange lead. Security recommendation (not approved): minimum queue preview only; do not expose contact details, private notes or full history until a successful claim and assignment.
+- Exact claimant role/active-state eligibility, former-owner reclaim and manager override remain open in Issue #50. “Eligible agent” must not be interpreted as every active employee; no capacity algorithm is assumed.
+- Which fields an agent may see before claiming an exchange lead, and what happens to open tasks on claim, are tracked in Issue #50. Security recommendation (not approved): minimum queue preview only; do not expose contact details, private notes or full history until a successful claim and assignment. Do not silently transfer tasks on claim.
 - Provider-specific webhook/API contracts and manual fallback procedures.
 - Legal review of consent, personal-data processing, retention and communication restrictions before real client data is used.
 
@@ -255,4 +255,9 @@ These decisions are authoritative and replace earlier unresolved recommendations
 - **Same-agent reassignment request:** no-op; no duplicate history or audit event.
 - **Phone/email collision:** warn and send for manual review. Never automatically merge contacts. Any merge is a separate manual, audited action.
 
-The detailed access predicates, allowed task recipients, manager task capabilities and manual merge procedure must be specified before implementation. These are design gates, not permission to expose contact/task data broadly.
+The detailed access predicates, allowed task recipients, manager task capabilities, exchange preview/claim policy (Issue #50), and manual merge procedure must be specified before implementation. The manager's per-task reassignment rule does not automatically define task behavior on exchange claim. These are design gates, not permission to expose contact/task data broadly.
+
+
+## 14. Exchange claim decision tracker (2026-10-31)
+
+Pre-claim preview fields, claimant eligibility, former-owner reclaim, manager override and open-task behavior on exchange claim are tracked in [Issue #50](https://github.com/nivsuvorov-wq/Agency/issues/50) and `../architecture/KEY_OS_INACTIVE_EXCHANGE_PREVIEW_AND_CLAIM_POLICY_DRAFT_2026-10-31.md`. The conservative recommendation is metadata-only preview and retaining existing task assignees, but neither is owner-approved. Do not interpret “eligible agent” as every active employee, and do not extend manager per-task handoff to exchange claim by assumption.
