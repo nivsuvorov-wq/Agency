@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { createPrincipalResolver } from '../../../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/authz.mjs';
+import { createAuthenticatedCrmHttpHandler } from '../../../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs';
 import { createPostgresSessionResolver } from '../postgres-session-resolver.mjs';
 import { createPostgresUserLoader } from '../postgres-user-loader.mjs';
 
@@ -78,4 +79,36 @@ test('database outage fails closed before returning a principal', async () => {
     loadUser: async () => { throw new Error('database unavailable'); }
   });
   await assert.rejects(resolvePrincipal({ headers: {} }), error => error.status === 503 && error.message === 'authentication_service_unavailable');
+});
+
+
+test('CRM HTTP boundary maps invalid sessions to 401 and auth-store outages to 503', async () => {
+  const repositories = {
+    leadRepository: {
+      async listAssignedLeads() { throw new Error('must not reach lead repository'); },
+      async getAssignedLead() { throw new Error('must not reach lead repository'); }
+    },
+    taskRepository: {
+      async listAssignedTasks() { throw new Error('must not reach task repository'); },
+      async getAssignedTask() { throw new Error('must not reach task repository'); }
+    }
+  };
+
+  const unavailable = createAuthenticatedCrmHttpHandler({
+    ...repositories,
+    resolveSession: async () => ({ userId, sessionIdHash: 'a'.repeat(64) }),
+    loadUser: async () => { throw new Error('private database connection details'); }
+  });
+  const unavailableResponse = await unavailable({ method: 'GET', url: '/api/crm/leads' });
+  assert.equal(unavailableResponse.status, 503);
+  assert.deepEqual(unavailableResponse.body, { error: 'crm_temporarily_unavailable' });
+
+  const invalid = createAuthenticatedCrmHttpHandler({
+    ...repositories,
+    resolveSession: async () => { throw Object.assign(new Error('invalid session'), { status: 401 }); },
+    loadUser: async () => ({ id: userId, role: 'agent', active: true })
+  });
+  const invalidResponse = await invalid({ method: 'GET', url: '/api/crm/leads' });
+  assert.equal(invalidResponse.status, 401);
+  assert.deepEqual(invalidResponse.body, { error: 'unauthorized' });
 });
