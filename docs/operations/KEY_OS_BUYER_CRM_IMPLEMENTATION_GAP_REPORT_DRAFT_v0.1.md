@@ -176,3 +176,8 @@ The owner has resolved the following policy questions. They are approved busines
 - The buyer lead lifecycle status/stage graph, close/reopen/complete permissions, exchange preview and calendar are tracked in Issue #49. These lead lifecycle transitions are distinct from task-status transitions in Issue #47.
 - Manager per-task handoff recipient eligibility is tracked in Issue #48; active agents only is a recommendation, not approved.
 - Candidate source review found the atomic interaction + follow-up repository method does not verify that the lead is currently assigned to the actor. Before an agent route is exposed, derive actor from trusted principal and add a lead-owner predicate/lock in the same transaction with a reassignment race test. The handler remains unmounted.
+
+
+## Consolidated release-gate register (2026-10-31)
+
+The shared dependencies, owner-approved invariants, unresolved decisions and route-level stop conditions across Issues #33, #34 and #45–#50 are consolidated in [`KEY_OS_CRM_FIRST_SLICE_RELEASE_GATE_REGISTER_2026-10-31.md`](../architecture/KEY_OS_CRM_FIRST_SLICE_RELEASE_GATE_REGISTER_2026-10-31.md). Important boundary: the interaction + follow-up repository transaction is not yet safe to expose to an agent route because it does not prove current lead ownership inside the transaction; task status remains blocked by Issue #47; exchange preview/claim remains blocked by Issues #49–#50; manager handoff remains blocked by Issues #46, #48 and #45. The register is design control only and does not authorize implementation or release.
