@@ -178,3 +178,8 @@ The PR #43 documentation changes do not modify runtime source, SQL schema, migra
 - Agency business model and financial assumptions remain unconfirmed. PR #26 now includes a project diagnostic register; no hiring, advertising, budget, KPI or segment commitment follows from that draft.
 
 All above are documentation/design updates. No runtime source, SQL, schema, migration, active route, production configuration or production data was changed by this documentation batch.
+
+
+## 12. D-05 action-policy refinement (2026-10-31)
+
+The minimum action capability catalogue and route acceptance matrix are drafted in `docs/security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md`; it is not owner-approved. A bounded review of `crm-repository.mjs` also found that interaction + follow-up creation checks active actor and matching lead/contact, but does not check current lead assignment to actor. The HTTP handler is unmounted; before exposing the action, actor identity must be principal-derived and lead assignment must be locked/rechecked in the same transaction with a race test against reassignment. No runtime source changed.
