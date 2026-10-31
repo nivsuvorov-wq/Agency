@@ -1,0 +1,191 @@
+name: KEY OS candidate refresh and PostgreSQL 16 acceptance
+
+on:
+  push:
+    branches:
+      - security/voice-proxy-boundary-2026-10-31
+    paths:
+      - 'candidate/**'
+      - '.github/workflows/refresh-key-os-candidate-temp.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: key-os-candidate-refresh-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CANDIDATE_ROOT: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25
+  REFRESH_BRANCH: security/voice-proxy-boundary-2026-10-31
+
+jobs:
+  refresh-and-accept:
+    name: Test committed source, refresh internal ZIP and checksum
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    services:
+      local-admin-postgres:
+        image: postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
+        env:
+          POSTGRES_DB: key_os_test
+          POSTGRES_USER: key_os_test
+          POSTGRES_PASSWORD: key_os_test_only
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U key_os_test -d key_os_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.4'
+      - name: Guard branch and verify source/lockfile baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${GITHUB_REF_NAME}" = "${REFRESH_BRANCH}"
+          test -f "${CANDIDATE_ROOT}/apps/event-core/build/build.py"
+          test -f "${CANDIDATE_ROOT}/apps/event-core/server/src/runtime-safety.mjs"
+          test -f "${CANDIDATE_ROOT}/apps/event-core/server/tests/runtime-safety.test.mjs"
+          test -s "${CANDIDATE_ROOT}/apps/event-core/package-lock.json"
+          test -s "${CANDIDATE_ROOT}/apps/event-core/server/package-lock.json"
+          test -s "${CANDIDATE_ROOT}/apps/local-admin/package-lock.json"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const root = process.env.CANDIDATE_ROOT;
+          const pins = [
+            ['apps/event-core/package.json', 'devDependencies', 'typescript', '5.6.3'],
+            ['apps/event-core/server/package.json', 'dependencies', 'pg', '8.16.3'],
+            ['apps/local-admin/package.json', 'dependencies', 'pg', '8.16.3']
+          ];
+          for (const [file, section, name, expected] of pins) {
+            const pkg = JSON.parse(fs.readFileSync(`${root}/${file}`, 'utf8'));
+            if (pkg[section]?.[name] !== expected) {
+              throw new Error(`Unexpected ${section}.${name} in ${file}`);
+            }
+          }
+          NODE
+      - name: Install exact Local Admin and Event Core dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd "${CANDIDATE_ROOT}/apps/local-admin" && npm ci --ignore-scripts --no-audit --no-fund)
+          (cd "${CANDIDATE_ROOT}/apps/event-core" && npm ci --ignore-scripts --no-audit --no-fund)
+      - name: Local Admin unit and contract tests
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: npm test
+      - name: Event Core regression tests and build
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core
+        run: |
+          npm test
+          npm run build
+      - name: Local Admin PostgreSQL 16 migration and repository acceptance
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        env:
+          KEY_DATABASE_URL: postgresql://key_os_test:key_os_test_only@127.0.0.1:55432/key_os_test
+          KEY_ALLOW_INTERNAL_MIGRATIONS: '1'
+        run: ./scripts/run-postgres-acceptance.sh
+      - name: Start isolated Event Core PostgreSQL 16 on runner loopback
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --name keyos-eventcore-postgres --network host \
+            -e POSTGRES_DB=keyos_test \
+            -e POSTGRES_USER=keyos_test \
+            -e POSTGRES_PASSWORD=keyos_test_only \
+            postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
+          for attempt in $(seq 1 30); do
+            if docker exec keyos-eventcore-postgres pg_isready -U keyos_test -d keyos_test; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs keyos-eventcore-postgres
+          exit 1
+      - name: Install exact Event Core server dependencies
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Event Core PostgreSQL 16 acceptance
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        env:
+          KEY_OS_TEST_DATABASE_URL: postgres://keyos_test:keyos_test_only@127.0.0.1:5432/keyos_test
+          KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
+          PGSSL: disable
+        run: npm run test:postgres:safe
+      - name: Stop isolated Event Core PostgreSQL container
+        if: always()
+        run: docker rm --force keyos-eventcore-postgres || true
+      - name: Refresh normalized archive, lockfile checksums and provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          PREVIOUS_SHA=$(awk '{print $1}' "${GITHUB_WORKSPACE}/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256" 2>/dev/null || true)
+          find "${GITHUB_WORKSPACE}/${CANDIDATE_ROOT}" -type d -name node_modules -prune -exec rm -rf {} +
+          mkdir -p "${GITHUB_WORKSPACE}/releases/internal"
+          (cd "${GITHUB_WORKSPACE}/${CANDIDATE_ROOT}" && find apps -name package-lock.json -print0 | sort -z | xargs -0 sha256sum > "${GITHUB_WORKSPACE}/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256")
+          cd "${GITHUB_WORKSPACE}/candidate"
+          SOURCE_ROOT="KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25"
+          find "${SOURCE_ROOT}" -exec touch -t 198001010000 {} +
+          find "${SOURCE_ROOT}" -type f -print | LC_ALL=C sort | zip -D -X -q "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_A.zip" -@
+          find "${SOURCE_ROOT}" -type f -print | LC_ALL=C sort | zip -D -X -q "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_B.zip" -@
+          cmp -s "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_A.zip" "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_B.zip"
+          cp "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_A.zip" "${GITHUB_WORKSPACE}/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip"
+          cd "${GITHUB_WORKSPACE}"
+          (cd releases/internal && sha256sum KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip > KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256)
+          SOURCE_BLOB=$(git rev-parse "HEAD:archive/audit-packages/KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26.zip")
+          PATCH_BLOB=$(git rev-parse "HEAD:archive/ci-bootstrap/patches/event-core-postgres-acceptance.patch")
+          NORMALIZED_SHA=$(sha256sum "releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip" | awk '{print $1}')
+          if [[ "${PREVIOUS_SHA}" != "${NORMALIZED_SHA}" ]]; then
+          cat > "docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md" <<EOF
+          # KEY OS normalized candidate import — 2026-10-31
+
+          ## Provenance
+          - Status: INTERNAL_ONLY
+          - Original source archive: ${CANDIDATE_ARCHIVE:-archive/audit-packages/KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26.zip}
+          - Original source archive SHA-256: 1bfa83f56df22e3a88212ee39cfd5b9496a520590c94234e3b1e9dbadedd0dbc
+          - Original archive Git blob: ${SOURCE_BLOB}
+          - Reviewed acceptance patch Git blob: ${PATCH_BLOB}
+          - Normalized archive SHA-256: ${NORMALIZED_SHA}
+          - Direct dependency pins: TypeScript 5.6.3; pg 8.16.3
+          - npm lockfile checksums: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256
+          - Voice proxy bind guard: loopback-only when VOICE_TRUST_PROXY_AUTH=true
+          - Archive packaging: sorted file paths, fixed 1980-01-01 timestamps, zip -D -X; same-run byte reproducibility check passed
+          - GitHub Actions run: ${GITHUB_RUN_ID} (run #${GITHUB_RUN_NUMBER})
+          - Source commit before refresh: ${GITHUB_SHA}
+
+          ## Materialized files
+          - Candidate source tree: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/
+          - Reproducible internal archive: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip
+          - SHA-256 sidecar: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256
+          - Dependency lockfile checksum manifest: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256
+
+          ## Acceptance scope
+          Local Admin unit/contract tests, Event Core regression tests and build, Local Admin PostgreSQL 16 migration/repository acceptance, and Event Core PostgreSQL 16 acceptance run against disposable databases with synthetic fixtures. The candidate source is tested directly; no patch overlay is used.
+
+          ## Safety boundary
+          No production database, credentials, real client PII, deployment, or production migration is used or authorized. Status remains INTERNAL_ONLY.
+          EOF
+          fi
+          git add candidate releases/internal docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md
+          git add -f "${CANDIDATE_ROOT}/apps/event-core/build/build.py"
+          git diff --cached --check -- docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git diff --cached --quiet; then
+            echo "Normalized source and archive are unchanged; no release commit is necessary."
+          else
+            git commit -m "release: refresh normalized KEY OS candidate after security hardening"
+            git push origin "HEAD:${REFRESH_BRANCH}"
+          fi
+      - name: Acceptance summary
+        if: success()
+        run: |
+          echo "Committed-source unit/build and PostgreSQL 16 acceptance passed; normalized archive and lockfile checksums refreshed." >> "${GITHUB_STEP_SUMMARY}"
+          echo "Archive was generated twice with fixed timestamps and sorted paths; byte-for-byte comparison passed." >> "${GITHUB_STEP_SUMMARY}"
+          echo "Status remains INTERNAL_ONLY." >> "${GITHUB_STEP_SUMMARY}"
