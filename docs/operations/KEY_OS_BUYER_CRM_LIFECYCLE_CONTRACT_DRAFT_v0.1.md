@@ -296,7 +296,7 @@ No conversion quotas or performance targets are prescribed before baseline data 
 16. A lead cannot be marked completed without the configured completion milestone/evidence.
 17. Before an exchange claim commits, an eligible agent sees only the approved preview fields; contact details, private notes and full activity/task history are not exposed by guessed IDs or alternate list/search routes.
 18. A non-claiming agent cannot access the exchange lead's contact details or full interaction/task history through that exchange lead, including by guessed direct IDs; any separate access through another assigned lead follows the owner-approved shared-contact rule and task-visibility predicate. Successful claim changes the agent's lead scope only after the transaction commits.
-19. Task visibility, cross-agent delegation and per-task handoff on lead reassignment are owner-decided. They remain unimplemented until the task authorization and handoff transaction are designed and tested; do not implement a bulk automatic transfer.
+19. Task visibility and shared-contact read scope are implemented in the internal candidate source and covered by merged PostgreSQL acceptance (PR #35 and PR #37): a task is visible to its executor OR the current lead owner, while shared-contact reads remain gated by at least one lead assigned to the requesting agent. This does not implement manager handoff, general task-delegation commands or task-status permissions. Per-task handoff during lead reassignment remains unimplemented until the recipient policy and atomic transaction are approved and tested; do not implement a bulk automatic transfer.
 
 ## 13. Open decisions and implementation gates
 
@@ -308,7 +308,7 @@ The following implementation decisions remain unresolved; owner-approved busines
 - D-05: final role/permission matrix, including manager/admin and close/reopen.
 - Exchange preview: exact fields visible before claim, and whether any contact identifiers are exposed (OPEN; security recommendation is minimum preview/no contact PII before claim).
 - D-06: canonical assignment history contract and current assignee reference.
-- D-07: task assignee, task visibility and per-task handoff are owner-decided; implementation and authorization details remain open.
+- D-07: task assignee, task visibility and per-task handoff are owner-decided. Candidate task read scope is implemented and tested (PR #35 / #37); task-status mutation policy, eligible recipients and atomic manager handoff remain open.
 - D-08: collision response is owner-decided (warning + manual review; manual merge only); detailed canonical identity, review queue and merge procedure remain open.
 - D-09/D-10: activity/external-event/audit retention and immutable audit controls.
 - Agency timezone and exact working calendar for SLA calculations.
