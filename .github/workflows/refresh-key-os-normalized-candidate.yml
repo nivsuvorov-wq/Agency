@@ -155,6 +155,11 @@ jobs:
           cp "${RUNNER_TEMP}/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_A.zip" "${GITHUB_WORKSPACE}/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip"
           cd "${GITHUB_WORKSPACE}"
           (cd releases/internal && sha256sum KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip > KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256)
+          mkdir -p "${RUNNER_TEMP}/keyos-archive-verify"
+          unzip -q "releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip" -d "${RUNNER_TEMP}/keyos-archive-verify"
+          diff -qr "${CANDIDATE_ROOT}" "${RUNNER_TEMP}/keyos-archive-verify/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25"
+          (cd releases/internal && sha256sum --check KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256)
+          (cd "${CANDIDATE_ROOT}" && sha256sum --check "${GITHUB_WORKSPACE}/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256")
           SOURCE_BLOB=$(git rev-parse "HEAD:archive/audit-packages/KEY_OS_POSTGRES16_VERTICAL_SLICE_PREP_2026-10-26.zip")
           PATCH_BLOB=$(git rev-parse "HEAD:archive/ci-bootstrap/patches/event-core-postgres-acceptance.patch")
           NORMALIZED_SHA=$(sha256sum "releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip" | awk '{print $1}')
@@ -211,4 +216,5 @@ jobs:
         run: |
           echo "Committed-source unit/build and PostgreSQL 16 acceptance passed; normalized archive and lockfile checksums refreshed." >> "${GITHUB_STEP_SUMMARY}"
           echo "Archive was generated twice with fixed timestamps and sorted paths; byte-for-byte comparison passed." >> "${GITHUB_STEP_SUMMARY}"
+          echo "Extracted ZIP equals committed source tree; archive and lockfile SHA-256 manifests verified." >> "${GITHUB_STEP_SUMMARY}"
           echo "Status remains INTERNAL_ONLY." >> "${GITHUB_STEP_SUMMARY}"
