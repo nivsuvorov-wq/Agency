@@ -64,6 +64,7 @@ const command = {
   notes: 'Discussed preferred property',
   nextTask: {
     title: 'Send shortlist',
+    description: 'Send supporting materials',
     dueAt: '2026-10-22T12:00:00.000Z',
     assignedTo: 'b8b0d1e2-1234-4234-9234-123456789abc',
     priority: 'normal'
@@ -103,6 +104,8 @@ test('CRM command creates interaction and next task inside one transaction', asy
   assert.ok(auditCalls.every((call) => call.values[3] === command.idempotencyKey));
   assert.ok(auditCalls.every((call) => !call.values[2].includes(command.notes)));
   assert.ok(auditCalls.every((call) => !call.values[2].includes(command.nextTask.title)));
+  assert.ok(auditCalls.every((call) => !call.values[2].includes(command.outcome)));
+  assert.ok(auditCalls.every((call) => !call.values[2].includes(command.nextTask.description)));
 });
 
 test('CRM idempotent replay fails closed when the expected audit pair is incomplete', async () => {
