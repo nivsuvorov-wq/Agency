@@ -9,7 +9,7 @@
 
 ## 1. Operating principles
 
-1. One buyer has one responsible agent at a time.
+1. Each lead has one current responsible agent. One buyer/contact may have multiple leads or deals handled by different agents.
 2. The manager owns the unassigned intake queue and manually assigns new requests.
 3. The manager controls reassignment. A reassignment must preserve the complete contact, activity, task and document history.
 4. The buyer should not have to repeat information already recorded.
