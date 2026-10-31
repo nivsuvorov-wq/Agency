@@ -40,7 +40,8 @@ Purpose: make one state-changing command replay-safe without storing a raw clien
 | command_type | text | allowlisted, non-empty |
 | request_key | text | bounded, non-empty |
 | payload_sha256 | char(64) | lowercase hex SHA-256 of canonical normalized command |
-| result | jsonb | identifiers and terminal outcome only; no PII/free text |
+| status | text | processing/completed; pending row exists only inside uncommitted transaction |
+| result | jsonb NULL | terminal identifiers/outcome only; required when completed; no PII/free text |
 | created_at | timestamptz | DB time |
 
 Unique key: (actor_id, command_type, request_key).
@@ -50,7 +51,9 @@ Rules:
 - Same unique key + different hash returns 409 conflict without domain writes.
 - The hash covers lead ID, expected current owner, target owner, expected lead version, reassignment reason, complete open-task ID set, each task's expected executor/version and selected recipient.
 - Canonicalization sorts task entries by UUID and normalizes UUID/text values before hashing.
-- The receipt is committed in the same transaction as domain updates, histories and audit events.
+- Insert a processing receipt as the first transactional write, before assignment-history rows that reference it. Complete it exactly once with result/status at the end of the same transaction.
+- A trigger permits only processing + NULL result -> completed + non-NULL result; all other UPDATE, DELETE and TRUNCATE operations are rejected. After commit, the receipt is immutable.
+- The pending row is uncommitted and invisible to other transactions; a concurrent insert with the same unique key waits on the unique constraint. After the first transaction commits, the retry reads the completed receipt; if the first rolls back, the retry can insert its own.
 - A failed transaction leaves no receipt.
 - Receipt retention and backup/restore semantics remain OPEN. Do not expire receipts until the legitimate retry horizon and disaster-recovery behavior are approved.
 
@@ -81,15 +84,14 @@ Purpose: immutable record of each task executor transition during a lead handoff
 
 Proposed columns:
 - id uuid PRIMARY KEY;
-- task_id uuid NOT NULL;
-- lead_id uuid NOT NULL;
+- task_id uuid NOT NULL REFERENCES key_tasks(id) ON DELETE RESTRICT;
 - previous_assignee_id uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT;
 - new_assignee_id uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT;
 - actor_id uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT;
 - command_receipt_id uuid NOT NULL REFERENCES key_command_receipts(id) ON DELETE RESTRICT;
 - occurred_at timestamptz NOT NULL DEFAULT clock_timestamp().
 
-Require a composite FK (task_id, lead_id) -> key_tasks(id, lead_id) with ON DELETE RESTRICT (add a matching unique constraint on key_tasks(id, lead_id) if PostgreSQL requires it despite id already being unique). Also add UNIQUE(command_receipt_id, task_id).
+Also add UNIQUE(command_receipt_id, task_id). The command must verify inside the transaction that each task is currently linked to the lead being reassigned; the history row keeps task_id only and resolves its lead through key_tasks. This avoids duplicating a mutable lead_id into history.
 
 Rules:
 - Insert a history row only when executor actually changes.
@@ -101,8 +103,9 @@ Rules:
 ## 4. Append-only enforcement
 
 Use dedicated trigger guards on both assignment-history relations and command receipts:
-- reject UPDATE and DELETE;
-- reject TRUNCATE;
+- reject UPDATE and DELETE on history relations;
+- reject all UPDATE on completed command receipts; permit only the one-way processing-to-completed transition with a non-null result;
+- reject DELETE and TRUNCATE on all three relations;
 - application role receives INSERT/SELECT only where operationally needed;
 - separate migration/owner role controls DDL;
 - production role grants must be tested with the exact runtime DB role.
@@ -111,21 +114,20 @@ Existing audit append-only triggers are not sufficient to protect new history re
 
 ## 5. Proposed transaction protocol
 
-1. Begin transaction.
-2. Acquire idempotency serialization for actor_id + command_type + request_key; load any prior receipt.
-3. If prior receipt exists, compare payload hash and return stored result or conflict.
-4. Revalidate actor from trusted server context; lock actor user row and require active manager + explicit approved capability.
-5. Lock lead row FOR UPDATE; compare expected current owner and row_version.
-6. Lock and read every currently open lead-linked task in deterministic UUID order; compare exact IDs, current executor and row_version against command.
-7. Lock all distinct target user rows in deterministic UUID order; validate active state and the explicitly approved recipient policy.
-8. Validate reason and all invariants before first domain mutation.
-9. Update lead responsible_user_id; update only tasks whose assigned_to changes.
-10. Insert one lead history row; insert task history rows only for actual executor changes.
-11. Append allowlisted audit events with identifiers only; do not copy contact PII, task titles/descriptions, notes or raw request payload.
-12. Insert terminal command receipt with payload hash and minimal result.
-13. Commit once.
+1. Begin transaction and insert a processing command receipt with actor, command type, request key and payload hash as the first transactional write.
+2. If the unique key already exists, wait for the competing transaction, read the completed receipt, compare payload hash and return its stored result or a conflict.
+3. For a newly inserted receipt, lock actor user row and require active manager plus explicit approved capability; actor ID comes from trusted server context.
+4. Lock lead row FOR UPDATE; compare expected current owner and row_version.
+5. Lock and read every currently open lead-linked task in deterministic UUID order; compare exact IDs, current executor and row_version against command.
+6. Lock all distinct target user rows in deterministic UUID order; validate active state and the explicitly approved recipient policy.
+7. Validate reason and all invariants before first domain mutation.
+8. Update lead responsible_user_id; update only tasks whose assigned_to changes.
+9. Insert one lead history row; insert task history rows only for actual executor changes.
+10. Append allowlisted audit events with identifiers only; do not copy contact PII, task titles/descriptions, notes or raw request payload.
+11. Complete the receipt with terminal result/status. The database trigger allows this one transition only.
+12. Commit once.
 
-Any failure rolls back all lead/task changes, history, audit and receipt. A same-agent no-op must not update the lead, increment row version, create a history/audit record or trigger task handoff; it may return an explicit no-op response after validating the expected state. Whether the no-op stores an idempotency receipt remains an implementation detail to align with the owner-approved "no new history/audit" rule; if stored, it must not create a domain mutation or audit row.
+Any failure rolls back all lead/task changes, history, audit and receipt. A same-agent no-op must not update the lead, increment row version, create history/audit rows or trigger task handoff. It may complete an idempotency receipt with a no-op result after validating the expected state; this preserves exact retry semantics without creating assignment history or audit.
 
 ## 6. Migration plan — proposal only
 
@@ -155,7 +157,7 @@ Any failure rolls back all lead/task changes, history, audit and receipt. A same
 - First assignment creates one lead history, one audit event and one receipt; no task handoff.
 - Reassignment creates one lead history and one task history per actually changed task.
 - A task kept with current executor creates no redundant task history.
-- Same-agent no-op creates no domain writes, version increments, history or audit. Receipt behavior must be consistent with the chosen no-op idempotency rule.
+- Same-agent no-op creates no domain writes, version increments, history or audit; it may store a completed no-op command receipt for safe replay.
 - Blank reassignment reason rejects before any write.
 - Same idempotency key/same normalized payload returns the original result.
 - Same key/changed task map, version, reason or target conflicts.
