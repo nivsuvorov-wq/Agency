@@ -23,12 +23,15 @@ A successful authentication/session resolution should produce an immutable princ
 
 
 | `role` | Role within the agency | Authoritative employee account / role store |
-| `permissions` | Effective permission set | Server-side policy evaluation |
 | `sessionIdHash` | Non-secret session reference | Verified server-side session |
-| `authMethod` | Authentication method | Session/auth provider |
+| `authMethod` | KEY OS authentication boundary (`server-session`) | Verified server-side session context |
 | `active` | Principal is currently valid | Revalidated user account state |
 
 Do not accept any of these fields from JSON body, query string, localStorage, unsigned cookies or arbitrary headers.
+
+**Permission-model clarification:** the principal does not carry a client-provided or blindly copied `permissions` array. The current Event Core candidate evaluates each action through `hasPermission(principal, permission, permissionPolicy)`; the policy is injected server-side and absence of a policy denies the action. Keep authorization as a per-action server-side decision unless a separate reviewed contract introduces a versioned effective-permission snapshot. IdP groups/claims do not directly grant CRM capabilities.
+
+The candidate currently labels `authMethod` as `host-session`. The provider-neutral contract should describe the KEY OS authentication boundary as `server-session`; the upstream IdP/protocol and verified assurance are separate authentication context, not a browser-controlled principal field. This is a proposed naming clarification, not a claim that the current source has been changed.
 
 ## 3. Proposed request trust chain
 
