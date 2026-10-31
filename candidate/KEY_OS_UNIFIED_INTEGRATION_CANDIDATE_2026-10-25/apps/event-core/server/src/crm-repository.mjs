@@ -51,6 +51,7 @@ export function createCrmRepository(pool) {
       const taskTitle = requiredText(command.nextTask?.title, 'next_task_title', 200);
       const dueAt = validDate(command.nextTask?.dueAt, 'next_task_due_at');
       const assignedTo = requiredUuid(command.nextTask?.assignedTo || actorId, 'assigned_to');
+      if (assignedTo !== actorId) throw badInput('cross_user_task_assignment_not_approved');
       const priority = command.nextTask?.priority || 'normal';
       if (!allowedPriorities.has(priority)) throw badInput('invalid_priority');
 
@@ -150,12 +151,6 @@ export function createCrmRepository(pool) {
           [actorId]
         );
         if (!actor.rowCount) throw badInput('actor_not_active');
-        const assignee = await client.query(
-          'SELECT id FROM key_users WHERE id=$1 AND active=true',
-          [assignedTo]
-        );
-        if (!assignee.rowCount) throw badInput('assignee_not_active');
-
         const interaction = await client.query(
           `INSERT INTO key_interactions
              (contact_id, lead_id, actor_id, idempotency_key, channel, direction,
