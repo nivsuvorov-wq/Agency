@@ -49,6 +49,7 @@ Legend: **Proposed** = candidate policy for owner review; **Denied by default** 
 | Read contact details | Only through an accessible lead; contact-sharing rule unresolved | Agency-wide lead visibility; contact-sharing and field policy still required | Separate audited permission | Minimum fields only after use case approval |
 | Read interaction history/notes | Accessible lead only; sensitive-note policy unresolved | Agency-wide lead visibility; sensitive-note policy unresolved | Denied by default | Denied by default |
 | Create interaction | Proposed: accessible lead/contact | Separate decision; not implied by read access | Separate decision | Denied by default |
+| Change lead stage/status | Proposed: assigned lead, within approved transition graph | Separate explicit permission; not implied by agency-wide read | Separate decision | Denied by default |
 | Create task | Proposed: own lead; assignee policy unresolved | Task ownership/visibility policy unresolved | Separate decision | Separate decision |
 | Assign task to another employee | Denied by default | Denied by default until delegation policy is approved | Denied by default | Denied by default |
 | Change task status | Proposed: visible task only; transition graph unresolved | Task visibility and transition policy unresolved | Denied by default | Separate decision |
@@ -107,7 +108,7 @@ Recommendation: keep tasks linked to a lead in the first CRM slice. Do not permi
 
 The owner-approved rule is that the manager can read all leads within the one agency, regardless of assignment. This includes unassigned leads and leads assigned to any agent. The manager manually assigns new enquiries from the common queue; reassignment is also manager-controlled and must preserve history.
 
-This does not automatically grant permission to export/delete client data, read every sensitive note, manage user accounts, configure secrets or change system settings. Those are separate capabilities and remain denied until explicitly defined.
+This does not automatically grant permission to create interactions, change lead stage/status, create or reassign tasks, export/delete client data, read every sensitive note, manage user accounts, configure secrets or change system settings. Those are separate capabilities and remain denied until explicitly defined.
 
 No team hierarchy or team-membership table is required for the current single-agency workflow. If a future business process introduces teams, that is a separate scope decision.
 
