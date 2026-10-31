@@ -1,0 +1,146 @@
+# KEY OS — Lead assignment command contract (draft v0.1)
+
+**Status:** DRAFT / NOT APPROVED FOR RUNTIME / INTERNAL_ONLY  
+**Date:** 2026-10-31  
+**Scope:** one agency, one legal entity. No team or multi-tenant model.
+
+## 1. Purpose
+
+Specify the smallest safe server-side command for the owner-decided workflow:
+- manager sees all leads in the agency, including unassigned leads;
+- manager manually assigns a new enquiry to one active agent;
+- only manager may reassign an already assigned lead;
+- agent sees only leads currently assigned to that agent;
+- assignment history and client activity are preserved.
+
+This document is a contract proposal, not an implementation or permission grant. It does not select the canonical backend (D-01), identity provider (D-03), or complete permission matrix (D-05).
+
+## 2. Command boundary
+
+Proposed command:
+
+`assignLead({ leadId, targetAgentId, expectedCurrentAssigneeId, requestId, reason? })`
+
+Trusted server context supplies the actor principal. The command must not accept actor ID, role, permission, or current assignee as authority from browser payload.
+
+- `leadId`: required UUID.
+- `targetAgentId`: required UUID of an active user whose authoritative role is `agent`.
+- `expectedCurrentAssigneeId`: nullable expected value used for optimistic concurrency. Null means the manager expects the lead to be unassigned.
+- `requestId`: server-validated idempotency/correlation identifier; exact format and retention remain implementation decisions.
+- `reason`: optional pending owner decision. Do not make it mandatory until the owner approves the rule.
+
+The authenticated principal must have the explicit `lead.assign` or `lead.reassign` capability. Until the executable policy exists, the command remains unavailable.
+
+## 3. State transition
+
+Allowed initial transitions:
+
+| Current lead assignee | Requested target | Result |
+|---|---|---|
+| Unassigned | Active agent | Assign |
+| Active agent A | Active agent B | Reassign |
+| Any state | Inactive/non-agent user | Reject |
+| Expected assignee differs from current | Any target | Conflict; no write |
+| Lead does not exist or is inaccessible | Any target | Non-enumerating not-found/denied response |
+
+No manager action to silently unassign a lead is defined. No agent self-claim or exchange claim is part of this command. The three-calls/three-days inactive-exchange workflow remains a separate business process and must not be conflated with manager assignment.
+
+## 4. Transactional write sequence
+
+One database transaction must perform all of the following:
+
+1. Resolve and validate the trusted active manager principal and command permission.
+2. Lock the lead row (`SELECT ... FOR UPDATE`).
+3. Compare its current assignee with `expectedCurrentAssigneeId`; reject stale commands without mutation.
+4. Verify the target user exists, is active, and has role `agent`.
+5. Update the lead's current `responsible_user_id` (and any legacy compatibility field only under a documented invariant).
+6. Append one assignment-history row containing lead, previous assignee, new assignee, actor, timestamp, and request/correlation ID.
+7. Append the corresponding audit event.
+8. Commit once. If history or audit insertion fails, roll back the lead update.
+
+Do not update/delete historical assignment rows. Enforce append-only behavior at the database permission/trigger boundary, not only in application code.
+
+## 5. Data contract proposal
+
+### Current state
+
+The lead row remains the fast authorization source:
+- `responsible_user_id`: nullable current agent user ID;
+- legacy `responsible_id`: compatibility field only, if still required by existing schema. Its synchronization rule must be explicit and tested.
+
+### Assignment history
+
+Proposed append-only relation `key_lead_assignments`:
+
+| Field | Meaning | Requirement |
+|---|---|---|
+| `id` | History row ID | UUID primary key |
+| `lead_id` | Assigned lead | FK to lead |
+| `previous_assignee_id` | Prior agent | Nullable for first assignment |
+| `new_assignee_id` | New agent | FK to user; active-agent check at command time |
+| `actor_id` | Manager who issued command | FK to user |
+| `assigned_at` | Event time | Server/database timestamp |
+| `request_id` | Request correlation/idempotency | Unique scope and retention to be decided |
+| `reason` | Optional explanation | Nullable until policy is approved |
+
+Do not add organization, membership, or team identifiers.
+
+### Audit event
+
+Use the existing audit ledger contract only after confirming its exact schema and transaction behavior. Payload should contain identifiers and the assignment transition, not copied contact details, notes, or raw request bodies.
+
+## 6. Required authorization and data-scope rules
+
+- Agent list/detail queries remain restricted to `responsible_user_id = principal.userId`.
+- Manager list/detail queries may read all leads within this single agency, including rows where `responsible_user_id IS NULL`.
+- Only the manager permission may invoke assignment/reassignment.
+- Admin and operations receive no assignment or CRM-data permission by implication.
+- All list, detail, search, count, dashboard and export paths must apply the same role/resource policy.
+- Client-supplied `responsible_user_id`, `responsible_id`, actor ID or role must never override the trusted command context.
+
+## 7. Acceptance tests
+
+Run against unit policy tests and disposable PostgreSQL 16 before mounting any CRM route.
+
+1. Manager lists assigned and unassigned leads.
+2. Agent list excludes all leads assigned to other agents and all unassigned leads.
+3. Agent cannot fetch another agent's lead by guessed UUID.
+4. Manager assigns an unassigned lead to an active agent; current state, history and audit all commit.
+5. Manager reassigns A to B; prior and new assignees and actor are preserved.
+6. Inactive or non-agent target is rejected with no writes.
+7. Agent/admin/operations attempt assignment; denied before mutation.
+8. Two managers race to assign one unassigned lead; exactly one succeeds.
+9. Two managers race to reassign the same lead using the same expected prior assignee; one succeeds, the stale command conflicts.
+10. History insert failure rolls back current assignee change.
+11. Audit insert failure rolls back current assignee change and history insert.
+12. Repeated request ID returns the documented idempotent result and does not append duplicate history.
+13. Browser-supplied actor, role, or assignee fields cannot change the trusted actor or bypass policy.
+14. Search/count/dashboard queries do not leak records outside the requesting role's scope.
+
+## 8. Open decisions and implementation gates
+
+| Item | State | Safe handling |
+|---|---|---|
+| One agency / one legal entity | OWNER-DECIDED | No tenant/team layer |
+| Manager reads all agency leads, including unassigned | OWNER-DECIDED | Implement only after trusted auth and route acceptance |
+| Manager manually assigns and controls reassignment | OWNER-DECIDED | Dedicated audited command; no generic lead update |
+| Assignment history | Required by owner workflow / design | Preserve prior/current assignee and actor/time |
+| Assignment reason mandatory or optional | OPEN | Keep optional; do not block assignment |
+| Request ID/idempotency uniqueness and retention | OPEN | Define before implementation |
+| Canonical backend/domain-write owner (D-01) | OPEN | No production implementation |
+| Trusted identity/session authority (D-03/D-04) | OPEN | No protected route wiring |
+| Exact role capability names and policy (D-05) | PARTIALLY DECIDED | Do not grant runtime permissions from this draft |
+| Audit schema, append-only DB grants and retention (D-09/D-10) | OPEN | Verify before command implementation |
+| Legacy `responsible_id` synchronization | OPEN | Do not change compatibility behavior without migration/test |
+
+## 9. Implementation order
+
+1. Close D-01 and trusted identity/session contract.
+2. Confirm the exact audit schema and legacy assignee-field invariant.
+3. Add a read-only migration preflight for assignment history.
+4. Add migration and repository command on the canonical backend only.
+5. Add concurrency, rollback, idempotency and role-scope PostgreSQL acceptance.
+6. Mount route only after CSRF/Origin, session, permission, resource scope and error handling are accepted.
+7. Connect the UI with a dedicated manager queue and a single explicit assignment action.
+
+No production migration, data mutation, CRM route activation or release-status change is authorized by this draft.
