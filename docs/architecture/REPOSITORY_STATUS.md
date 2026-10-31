@@ -6,7 +6,9 @@
 
 **Candidate hardening branch:** `security/voice-proxy-boundary-2026-10-31`; normalized archive refreshed from source commit `e1a6b9fe6108cda10ec1a60e5c951cfe5d8e525a`.
 
-**Proposed relational-integrity follow-up:** `fix/event-core-relational-integrity-2026-10-31` — new versioned archive `releases/internal/KEY_OS_CANDIDATE_RELATIONAL_INTEGRITY_2026-10-31.zip`, SHA-256 `61e3bb1cf7ec91be525f89370e9c4054c93dff3f8d138bc9ebcfc4c3d4f9d88c`. This branch-only candidate passed committed-source CI run #57 (3/3 jobs); see the versioned provenance document. The prior normalized archive remains preserved unchanged.
+**Merged relational-integrity baseline:** Event Core migration 009, identifier-only preflight and PostgreSQL direct-SQL acceptance are now in `main` via PR #15. Main push CI run [#41206946260](https://github.com/nivsuvorov-wq/Agency/actions/runs/41206946260) passed all 3 jobs. The prior normalized archive remains preserved; the versioned relational-integrity archive is retained as provenance.
+
+**Task visibility candidate:** branch `fix/task-visibility-owner-rule-2026-10-31`, versioned archive `releases/internal/KEY_OS_CANDIDATE_TASK_VISIBILITY_2026-10-31.zip`. Candidate CI run [#41207431578](https://github.com/nivsuvorov-wq/Agency/actions/runs/41207431578) passed all 3 jobs, including the new executor-OR-current-lead-owner PostgreSQL acceptance. This remains a candidate branch pending review/merge; see `KEY_OS_TASK_VISIBILITY_CANDIDATE_IMPORT_2026-10-31.md`.
 
 ## 1. Что изменилось с первоначальной инвентаризации
 
