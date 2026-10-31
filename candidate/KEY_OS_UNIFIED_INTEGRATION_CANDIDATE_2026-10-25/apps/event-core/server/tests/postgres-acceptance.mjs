@@ -593,14 +593,14 @@ async function assertCrmInteractionTaskAtomicity() {
   // A failure on the second audit append must roll back both domain rows and the first audit row.
   await client.query(`
     CREATE FUNCTION test_reject_task_created_audit() RETURNS trigger
-    LANGUAGE plpgsql AS $
+    LANGUAGE plpgsql AS $$
     BEGIN
       IF NEW.event_type = 'task.created' THEN
         RAISE EXCEPTION 'simulated_audit_insert_failure';
       END IF;
       RETURN NEW;
     END;
-    $`);
+    $$`);
   await client.query(`
     CREATE TRIGGER test_reject_task_created_audit
     BEFORE INSERT ON key_audit_events
