@@ -87,7 +87,7 @@ Rules:
 - Unknown role denies.
 - Resource access is evaluated in SQL or through a trusted repository access checker.
 - Agent scope is assigned leads and only related records.
-- Manager/admin organization scope must be explicitly approved.
+- Manager agency-wide lead scope is owner-approved; admin access to CRM records remains deny-by-default until each action/resource permission is explicitly approved. No tenant/organization selector exists in the single-agency model.
 - Viewer/operations remain denied until their permission sets are defined.
 - Client-side visibility never grants access.
 
