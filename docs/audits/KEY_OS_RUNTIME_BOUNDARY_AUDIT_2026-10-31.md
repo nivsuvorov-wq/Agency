@@ -79,7 +79,7 @@ Do not copy data between these structures until the mapping, source-of-truth rul
 - Local Admin's PostgreSQL adapter expects organization and actor IDs from trusted context; those values must never be accepted directly from browser payloads.
 - The two applications currently do not share a proven principal/session contract.
 
-Required target: one server-side principal containing `user_id`, effective role/permission set, active status and verified session state. Protected repository queries must derive actor/resource scope from that principal. No organization or membership context is required. The identity/session provider and revocation behavior must be explicitly selected.
+Required target: one provider-neutral Event Core session authority and immutable server-side principal containing the KEY OS `user_id`, current KEY OS role, verified active status, authentication method/assurance metadata and an opaque session reference/hash. Protected repository queries must derive actor/resource scope from that principal. No organization or membership context is required. The provider is not selected; the evaluation, session lifecycle, cookie, CSRF/Origin and acceptance contract are documented in `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md`. D-03 remains OPEN and D-04 remains a proposal until reviewed and approved.
 
 ## 5. What CI #26 actually proves
 
