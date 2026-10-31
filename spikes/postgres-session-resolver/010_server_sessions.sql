@@ -12,7 +12,6 @@ CREATE TABLE IF NOT EXISTS key_sessions (
   expires_at timestamptz NOT NULL,
   revoked_at timestamptz,
   last_seen_at timestamptz,
-  CONSTRAINT key_sessions_expiry_after_creation CHECK (expires_at > created_at),
   CONSTRAINT key_sessions_revoked_after_creation CHECK (revoked_at IS NULL OR revoked_at >= created_at)
 );
 
