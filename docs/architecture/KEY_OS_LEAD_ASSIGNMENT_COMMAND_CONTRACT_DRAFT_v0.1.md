@@ -13,7 +13,7 @@ Specify the smallest safe server-side command for the owner-decided workflow:
 - agent sees only leads currently assigned to that agent;
 - assignment history and client activity are preserved.
 
-This document is a contract proposal, not an implementation or permission grant. It does not select the canonical backend (D-01), identity provider (D-03), or complete permission matrix (D-05).
+This document is a contract proposal, not an implementation or permission grant. D-01 is owner-decided: Event Core is the sole CRM backend/API/persistence owner and Local Admin is client-only. D-03 identity provider/session authority remains open, D-04 trusted-principal contract is proposed, and D-05 is not complete.
 
 ## 2. Command boundary
 
@@ -142,7 +142,7 @@ Run against unit policy tests and disposable PostgreSQL 16 before mounting any C
 | Same-agent assignment behavior | OWNER-DECIDED | No-op; no new history/audit rows |
 | Actor/target role-state race handling | Required technical invariant | Recheck and lock authoritative user rows inside the write transaction |
 | Request ID/idempotency uniqueness and retention | OPEN | Define before implementation |
-| Canonical backend/domain-write owner (D-01) | OPEN | No production implementation |
+| Canonical backend/domain-write owner (D-01) | OWNER-DECIDED | Event Core only; Local Admin is client-only; this contract remains unimplemented |
 | Trusted identity/session authority (D-03/D-04) | OPEN | No protected route wiring |
 | Exact role capability names and policy (D-05) | PARTIALLY DECIDED | Do not grant runtime permissions from this draft |
 | Audit schema, append-only DB grants and retention (D-09/D-10) | OPEN | Verify before command implementation |
@@ -150,7 +150,7 @@ Run against unit policy tests and disposable PostgreSQL 16 before mounting any C
 
 ## 9. Implementation order
 
-1. Close D-01 and trusted identity/session contract.
+1. Resolve D-03 identity/session authority and review D-04 trusted-principal contract; D-01 is already owner-decided.
 2. Confirm the exact audit schema and legacy assignee-field invariant.
 3. Add a read-only migration preflight for assignment history.
 4. Add migration and repository command on the canonical backend only.
@@ -224,7 +224,7 @@ The existing `key_audit_events.request_id` is correlation metadata, not an idemp
 
 ## 11. Verified against the current Event Core candidate (2026-10-31)
 
-This section records repository facts, not owner-approved policy changes. The inspected source is the Event Core candidate on the manager-read branch; it is not proof that Event Core has been selected as the canonical backend (D-01).
+This section records repository facts, not owner-approved policy changes. Event Core is owner-approved as the canonical backend (D-01); the inspected source facts still do not prove production route wiring or readiness.
 
 ### Current lead and user schema
 
@@ -251,7 +251,7 @@ Verified in `server/sql/005_crm_audit_events.sql` and `006_audit_append_only.sql
 
 ### Required before runtime implementation
 
-1. Decide whether Event Core is the canonical domain-write backend (D-01).
+1. D-01 is already owner-decided: Event Core is the canonical domain-write backend. Do not create a second CRM write owner.
 2. Define the legacy-field synchronization invariant for `responsible_id` and `responsible_user_id`; add tests for assign, reassign, and rollback.
 3. Design the assignment-history relation and constraints, including FK/delete behavior and append-only enforcement.
 4. Confirm application DB role privileges for audit/history inserts and denial of mutation.
@@ -274,7 +274,7 @@ The command remains a design draft. Canonical backend, trusted identity/session 
 
 ## 13. Owner-approved task visibility and reassignment handoff
 
-This section translates the owner's task decisions into an executable design contract. It does not authorize runtime wiring while D-01, trusted identity/session and the complete permission policy remain open.
+This section translates the owner's task decisions into an executable design contract. It does not authorize runtime wiring while D-03/D-04 identity/session, the complete D-05 permission policy, and implementation acceptance remain open.
 
 ### 13.1 Visibility
 
@@ -367,7 +367,7 @@ The earlier gap list in this section has been superseded by merged PR #35. The c
 1. The manager's minimal open-task handoff view and atomic per-task reassignment command are not implemented.
 2. Lead-assignment and task-assignment history relations are not implemented.
 3. Eligible task reassignment recipient roles remain OPEN. Active agents only is a safe proposal, not an owner decision.
-4. CRM HTTP routes remain unmounted. Trusted production session lifecycle, CSRF/Origin protection, complete permission boundary and D-01 canonical backend decision remain gates.
+4. CRM HTTP routes remain unmounted. Trusted production session lifecycle, CSRF/Origin protection, complete D-05 permission boundary and end-to-end route acceptance remain gates.
 5. The candidate acceptance uses disposable PostgreSQL and synthetic records. It is not production deployment or production security certification.
 
 **Status correction:** task read visibility and shared-contact two-agent/two-lead isolation are implemented in the candidate and were covered by merged PR #35. Do not describe these specific read-scope rules as outstanding. Do not infer that lead assignment, task handoff, manager task access, or production route wiring is implemented.
