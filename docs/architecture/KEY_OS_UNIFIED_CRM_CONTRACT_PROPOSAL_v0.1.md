@@ -77,9 +77,9 @@ Provider ingress ─────────────────────
 
 - Contact — человек, его контактные каналы и предпочтения связи.
 - Lead — отдельный запрос покупателя со своим источником, требованиями, ответственным и lifecycle.
-- Один человек может иметь несколько leads.
-- Совпадение телефона или email — сигнал для поиска, но не абсолютное доказательство личности.
-- Неоднозначные совпадения направляются на ручную проверку; автоматический merge не включать до утверждения правил.
+- Один человек может иметь несколько leads, включая разные сделки, которые ведут разные agents.
+- Contact является общей сущностью, но агент читает его только если хотя бы один связанный lead назначен этому агенту. Это не открывает ему чужие leads, activities или tasks; manager-wide lead read не даёт contact-detail access.
+- Совпадение нормализованных телефона/email создаёт warning и manual-review candidate. Автоматический merge запрещён; объединение возможно только вручную, с проверками связей и audit.
 - Не дублировать без необходимости полный PII payload в lead, activity notes и audit.
 
 ### 4.2 Lead — минимальные поля
@@ -195,8 +195,8 @@ Scope проверяется в SQL/repository query, а не только в UI
 | `leads.update.assigned` | Да | Да |
 | `leads.change_stage.assigned` | Да | Да |
 | `activities.create.assigned` | Да | Да |
-| `tasks.read.assigned` | Да | Да |
-| `tasks.update.assigned` | Да | Да |
+| `tasks.read.scoped` | Только открытые tasks lead в процессе reassignment (узкое handoff право) | Task assignee OR current responsible agent of linked lead |
+| `tasks.update.scoped` | Только явное per-task handoff; остальные действия по отдельным permissions | Task assignee OR current responsible agent, в пределах отдельной transition policy |
 | `leads.close` | Да | Требует решения |
 | `leads.reopen` | Да | Нет |
 | `audit.read.all` | Да, отдельное разрешение | Нет по умолчанию |
@@ -236,11 +236,16 @@ Generic lead update не может менять assignee, lifecycle status ил
 8. Повторный запрос с тем же idempotency key возвращает исходный результат.
 9. Ошибки concurrency явны; UI обновляет данные после conflict, а не перезаписывает их молча.
 
-## 11. Task ownership — D-07 остаётся открытым
+## 11. Task ownership and visibility — owner-decided, implementation open
 
-**Рекомендация для первого среза (НЕ УТВЕРЖДЕНО):** follow-up tasks по умолчанию назначаются текущему ответственному за lead. При manager reassignment открытые follow-up tasks могут переходить новому ответственному одной транзакцией с audit. Закрытые задачи не переписываются. Специализированная задача другому сотруднику может появиться позже как отдельный сценарий с явным назначением.
+**OWNER-DECIDED (2026-10-31):**
+- Each task has its own assignee; the assignee may differ from the current lead owner.
+- A task is visible to its assignee OR the current responsible agent of its linked lead.
+- Task visibility does not grant unrestricted access to the lead, contact, other leads, or their private histories.
+- During lead reassignment, the manager explicitly chooses the recipient of each open task individually. No automatic bulk transfer is allowed. Every choice must be persisted and audited.
+- Manager receives a narrow capability to view and choose recipients for open tasks linked to the lead being reassigned; this does not grant general task read or task lifecycle permissions.
 
-Это уменьшает путаницу на старте, но не считается утверждённым решением. D-07 остаётся OPEN: task owner, visibility, cross-agent delegation и поведение открытых задач при reassignment/exchange claim нельзя реализовывать по этой рекомендации без отдельного утверждения. Не реализовывать одновременно скрытое наследование и произвольное независимое назначение.
+**Implementation remains OPEN:** define eligible task recipients, manager handoff UI/command, atomicity between lead reassignment and all task handoff choices, rollback behavior, audit events, and task behavior during exchange claim. A partial handoff must not commit. Completed/cancelled tasks remain historical and are not reassigned.
 
 ## 12. Минимальные экраны/очереди
 
@@ -275,7 +280,7 @@ Generic lead update не может менять assignee, lifecycle status ил
 ### Lifecycle / assignment
 9. Новый inbound lead создаётся один раз в `unassigned/intake`.
 10. Manager assignment сохраняет actor/time/history.
-11. Manager reassignment сохраняет прежнего владельца, activities и tasks.
+11. Manager reassignment сохраняет прежнего владельца и activities; по каждой открытой task менеджер отдельно выбирает нового исполнителя, а handoff выполняется атомарно и аудируется.
 12. Invalid transition возвращает conflict/validation error и не меняет данные.
 13. Do-not-contact закрывается с `do_not_contact` и не попадает в exchange.
 14. Два параллельных exchange claim дают ровно одного победителя.
@@ -340,8 +345,8 @@ Generic lead update не может менять assignee, lifecycle status ил
 | D-04 | Trusted principal contract | PROPOSED | Утвердить user/role/permissions/session fields |
 | D-05 | Permission matrix и роли | PARTIALLY DEFINED | Утвердить admin/operations/close/reopen/users |
 | D-06 | Assignment history | PROPOSED | Утвердить canonical event model |
-| D-07 | Task ownership | OPEN | Наследование lead assignee или независимый assignee |
-| D-08 | Contact identity/dedupe | OPEN | Нормализация, conflict review, merge/unmerge |
+| D-07 | Task assignee, visibility and per-task handoff | OWNER-DECIDED | Task assignee OR lead owner; manager chooses each open task recipient on reassignment; atomic/audit implementation details open |
+| D-08 | Contact collision and merge policy | PARTIALLY OWNER-DECIDED | Warning + manual review; manual merge only; canonical review/merge workflow details open |
 | D-09 | Activity, external event, retention | OPEN | Outcomes, payload scope, retry and retention |
 | D-10 | Audit immutability and retention | OPEN | DB privileges, retention, readers, backup/restore |
 | D-12 | Voice boundary | OPEN | Отдельное решение по proxy/session/consent/retention |
@@ -359,3 +364,14 @@ Generic lead update не может менять assignee, lifecycle status ил
 - Не считать CI PASS подтверждением production readiness.
 - Не добавлять multi-tenant/organizations/memberships/organization_id без нового решения владельца.
 - Release status остаётся `INTERNAL_ONLY`.
+
+
+## Owner decisions applied (2026-10-31)
+
+- Contact access is scoped by assigned leads; multiple agents may work with one client through distinct leads/deals.
+- Task visibility is assignee OR current lead owner; task assignee may differ from lead owner.
+- Manager selects each open task recipient individually during lead reassignment; no automatic bulk transfer.
+- Initial assignment reason is optional; reassignment reason is mandatory. Assigning to the current agent is a no-op with no new history/audit event.
+- Phone/email collision warns for manual review; contact merge is manual only, never automatic.
+
+These are approved business rules. Backend/identity, detailed task handoff, contact review/merge implementation and exchange preview fields remain technical/policy gates.
