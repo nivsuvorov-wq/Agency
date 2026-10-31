@@ -7,18 +7,18 @@
 **Normalized archive SHA-256:** `bb143bc686bb1726f29c56d681d67708a9fdd0712c82af142b1badb69b759fc9`  
 **CI evidence:** refresh run [#3](https://github.com/nivsuvorov-wq/Agency/actions/runs/41146804586); committed-source acceptance [#21](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147133107).
 
-This document records observed source facts and recommendations. It does not approve a canonical schema, role policy, identity provider, multi-tenant commercial model, production migration, or deployment. The review is static and is not a penetration test, privacy/legal opinion, or proof of deployed-runtime behavior.
+This document records observed source facts and recommendations. The owner has approved Event Core as the sole CRM backend/API/persistence owner (D-01) and one agency/one legal entity (D-02). This does not approve a complete canonical schema, identity provider, full role policy, production migration or deployment. The review is static and is not a penetration test, privacy/legal opinion, or proof of deployed-runtime behavior.
 
 ## 1. Executive conclusion
 
-The source package is now reproducible and its selected PostgreSQL 16 acceptance paths pass. The next blocker is not build quality: it is **domain ownership and trusted identity**.
+The source package is reproducible and selected PostgreSQL 16 acceptance paths pass. **Domain ownership is now decided; trusted identity and protected runtime wiring are the next blockers.**
 
 There are two application candidates with different persistence and security boundaries:
 
 - Event Core has the richer CRM model (contact identity, attribution, interactions, tasks, audit events), but its SQL schema has no organization/membership boundary and its CRM HTTP factory is not wired into the running server.
 - Local Admin has an organization/membership-aware PostgreSQL draft and two-organization repository tests, but its active HTTP server still constructs Local JSON storage and has no authentication middleware. Its PostgreSQL adapter and auth migrations are draft-only.
 
-Therefore, the two schemas must not be merged by table copying. The next safe step is to approve one backend/domain-write owner and one identity/session contract, then produce a field-level migration specification. Keep `INTERNAL_ONLY`.
+Therefore, the two schemas must not be merged by table copying. **Event Core is the approved sole CRM backend and write owner.** Local Admin remains a client only; its independent CRM write path is out of scope. Next: close identity/session and trusted-principal contracts, then implement the Event Core protected API. Keep `INTERNAL_ONLY`.
 
 ## 2. Source-to-canonical mapping
 
@@ -142,13 +142,14 @@ Severity is an engineering prioritization for this draft, not a statement that a
 11. Client-provided user, role, organization, membership or assignee fields are never proof of authority.
 12. Browser localStorage and local JSON are not sources of truth for real client PII.
 
-## 5. Recommended source mapping approach
+## 5. Approved backend ownership and source mapping approach
 
-1. Treat Local Admin's organization/membership model as a **candidate security foundation**, not as an approved or active backend.
-2. Preserve Event Core's richer contact, attribution and interaction domain; map it into canonical entities rather than copying its tables unchanged.
-3. Keep external delivery/idempotency ledger separate from user activity and audit.
-4. Create explicit mapping and collision reports before any data movement: phone/email collisions, duplicate contacts, status conversion, unassigned leads, invalid assignees, missing actors and orphan tasks.
-5. Build the first vertical slice only after backend owner, tenant model, identity/session and task/assignment policy are approved.
+1. **Event Core owns canonical CRM writes and persistence.** Its current PostgreSQL CRM schema is the starting domain foundation, subject to reviewed migrations and lifecycle/identity decisions.
+2. Local Admin remains a client/interface. It must not write contacts, leads, tasks, interactions or audit independently. Any Local Admin workflow must call the Event Core API.
+3. Do not port Local Admin organizations, memberships or organization-scoped constraints into the canonical single-agency model. Reuse transaction/concurrency patterns only after adapting and testing them in Event Core.
+4. Keep external delivery/idempotency ledger separate from user activity and audit.
+5. Before any real data movement, produce explicit mapping/collision reports: phone/email collisions, duplicate contacts, status conversion, unassigned leads, invalid assignees, missing actors and orphan tasks.
+6. Build protected vertical slices only after D-03/D-04 and required D-05 permissions are resolved.
 
 This recommendation is not an architecture approval. The source-to-canonical mapping must be reviewed before implementation.
 
@@ -168,4 +169,4 @@ This recommendation is not an architecture approval. The source-to-canonical map
 
 ## 7. Open decisions — do not infer approval
 
-The companion document `docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md` records the owner decisions required before schema consolidation. Until then, all canonical mapping and security contracts remain draft.
+D-01 (Event Core as sole CRM backend/write owner) and D-02 (single agency/single legal entity) are owner-approved. D-03/D-04 identity/session and trusted principal, D-05 action permissions, and detailed implementation contracts for D-06 through D-10 remain open or partially decided as recorded in `docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md`. Canonical mapping remains a draft where those details are unresolved.
