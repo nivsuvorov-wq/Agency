@@ -1,0 +1,48 @@
+name: Temporary KEY OS normalized archive refresh
+
+on:
+  push:
+    branches:
+      - fix/crm-interaction-audit-atomicity-v1
+    paths:
+      - '.github/workflows/key-os-archive-refresh-temp.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: key-os-archive-refresh-temp
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Rebuild normalized candidate archive deterministically
+        shell: bash
+        run: |
+          set -euo pipefail
+          ROOT="$GITHUB_WORKSPACE/candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25"
+          find "$ROOT" -type d -name node_modules -prune -exec rm -rf {} +
+          find "$ROOT" -exec touch -t 198001010000 {} +
+          cd "$GITHUB_WORKSPACE/candidate"
+          find "KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25" -type f -print | LC_ALL=C sort | zip -D -X -q "$RUNNER_TEMP/rebuilt-normalized.zip" -@
+          cp "$RUNNER_TEMP/rebuilt-normalized.zip" "$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip"
+          cd "$GITHUB_WORKSPACE/releases/internal"
+          sha256sum KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip > KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256
+      - name: Commit refreshed archive and checksum
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256
+          if git diff --cached --quiet; then
+            echo "Archive already matches committed candidate source."
+            exit 0
+          fi
+          git commit -m "build: refresh normalized candidate archive"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
