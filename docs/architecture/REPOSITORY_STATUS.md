@@ -97,7 +97,7 @@ Event Core и Local Admin остаются разными кандидатами
 2. Внутренняя граница доступа: завершить D-05 action policy и HTTP-level agent/manager resource-scope tests в едином агентстве.
 3. D-03/D-04: выбрать фактический identity provider, реализовать единую session authority, trusted principal, session lifecycle и CSRF/Origin protection. Provider-neutral proposal: `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md`; sourced shortlist: `docs/security/KEY_OS_IDENTITY_PROVIDER_EVALUATION_DRAFT_2026-10-31.md`; D-03 остаётся OPEN, D-04 — PROPOSED.
 4. CRM lifecycle/status mapping и разрешённые переходы.
-5. Lead assignment, task handoff, legacy assignee-field invariant and idempotency retention.
+5. Implement manager lead assignment/history and atomic per-task handoff; complete external-consumer check for legacy `responsible_id`; implement row-version/idempotency and recipient eligibility.
 6. Audit readers, минимизация PII в audit metadata, DB grants, retention/export/deletion and backup/restore.
 7. Voice ingress, consent, provider policy, rate limiting, retention and access controls.
 8. Миграционный путь от Local Admin JSON и Event Core schema к единой канонической модели без потери истории.
@@ -154,13 +154,13 @@ No production DB, real client PII, production secrets, deployment or production 
 
 ## 9. Owner-approved task visibility/shared-contact implementation closure
 
-Issue #32 was implemented by merged PR #35 and verified again in the merged current-main baseline (PR #38; main CI run #41208718954). The executable PostgreSQL acceptance now covers two agents, two leads linked to one contact, executor-versus-lead-owner task visibility, unrelated-agent denial, no inherited lead/contact history access, and standalone-task exclusion. Issue #32 can be closed as completed. Remaining task handoff and lead assignment work is separately tracked in issue #34; this closure does not claim that workflow is implemented.
+Issue #32 was implemented by merged PR #35 and verified again in the merged current-main baseline (PR #38; main CI run #41208718954). The four CI jobs on that source commit all passed, including Event Core PostgreSQL 16 acceptance, Local Admin PostgreSQL 16 acceptance, opaque-session resolver tests, and source integrity/unit/build checks. The executable PostgreSQL acceptance now covers two agents, two leads linked to one contact, executor-versus-lead-owner task visibility, unrelated-agent denial, no inherited lead/contact history access, and standalone-task exclusion. Issue #32 can be closed as completed. Remaining task handoff and lead assignment work is separately tracked in issue #34; this closure does not claim that workflow is implemented.
 
 
 ## 10. Remaining work after the 2026-10-31 integration batch
 
 - **Issue #33 — contact identity collisions:** design proposal is committed at `KEY_OS_CONTACT_IDENTITY_REVIEW_DESIGN_DRAFT_2026-10-31.md`. It documents the verified silent auto-attachment behavior and global phone/email uniqueness gap. No schema/index changes were made; issue remains open for policy approval and implementation.
-- **Issue #34 — manager assignment and task handoff:** contract is documented, but runtime command/history are not implemented. production identity/session/CSRF, legacy assignee-field invariant, audit grants/retention, idempotency retention and task-recipient eligibility remain gates.
+- **Issue #34 — manager assignment and task handoff:** 51-file Event Core source inventory is complete in `docs/audits/KEY_OS_EVENT_CORE_ASSIGNMENT_WRITE_INVENTORY_2026-10-31.md`. No assignment/reassignment runtime command or history relation exists. `responsible_user_id` is the technical candidate canonical assignee field; preserve legacy `responsible_id` without dual-write pending external BI/reporting/export consumer verification. Row-version proposal and task-recipient eligibility options are documented. Production identity/session/CSRF, D-05 action permissions, audit grants/retention, idempotency retention and recipient policy remain gates.
 - **PR #26 — high-performance agency operating model:** remains draft and explicitly unapproved; do not treat the strategy concept as final business model or financial plan.
 - **D-01 owner decision:** Event Core is the sole canonical CRM backend/API/persistence owner. Local Admin remains a client only and must not independently write CRM data. This does not make Event Core production-ready: CRM routes remain unwired, and trusted identity/session, permissions, legacy assignee invariant, audit controls and release gates remain open. Do not create a third backend or enable protected CRM routes before those gates are closed.
 
