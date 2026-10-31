@@ -197,9 +197,13 @@ jobs:
           if git diff --cached --quiet; then
             echo "Normalized source and archive are unchanged; no release commit is necessary."
           else
-            git commit -m "release: refresh normalized KEY OS candidate after security hardening"
             git fetch origin "${REFRESH_BRANCH}"
-            git rebase FETCH_HEAD
+            REMOTE_SHA=$(git rev-parse FETCH_HEAD)
+            if [[ "${REMOTE_SHA}" != "${GITHUB_SHA}" ]]; then
+              echo "Branch moved after tests; refusing to publish an archive for a stale source commit." >&2
+              exit 1
+            fi
+            git commit -m "release: refresh normalized KEY OS candidate after security hardening"
             git push origin "HEAD:${REFRESH_BRANCH}"
           fi
       - name: Acceptance summary
