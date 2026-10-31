@@ -11,7 +11,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 function requiredUuid(value, name) {
   const id = requiredText(value, name, 80);
   if (!UUID.test(id)) throw badInput(`invalid_${name}`);
-  return id;
+  return id.toLowerCase();
 }
 
 function requiredText(value, name, max) {
