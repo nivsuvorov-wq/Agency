@@ -27,7 +27,7 @@ Trusted server context supplies the actor principal. The command must not accept
 - `targetAgentId`: required UUID of an active user whose authoritative role is `agent`.
 - `expectedCurrentAssigneeId`: nullable expected value used for optimistic concurrency. Null means the manager expects the lead to be unassigned.
 - `requestId`: server-validated idempotency/correlation identifier; exact format and retention remain implementation decisions.
-- `reason`: optional pending owner decision. Do not make it mandatory until the owner approves the rule.
+- `reason`: optional for initial assignment (`expectedCurrentAssigneeId = null`); mandatory for reassignment (`expectedCurrentAssigneeId` identifies the current owner and target differs). Validate server-side; reject missing/blank reassignment reason before writes.
 
 The authenticated principal must have the explicit `lead.assign` or `lead.reassign` capability. Until the executable policy exists, the command remains unavailable.
 
@@ -39,7 +39,7 @@ Allowed initial transitions:
 |---|---|---|
 | Unassigned | Active agent | Assign |
 | Active agent A | Active agent B (B differs from A) | Reassign |
-| Active agent A | Same agent A | OPEN: define as explicit no-op or reject; must not create duplicate history/audit rows |
+| Active agent A | Same agent A | No-op: return current state; create no assignment-history or audit row |
 | Any state | Inactive/non-agent user | Reject |
 | Expected assignee differs from current | Any target | Conflict; no write |
 | Lead does not exist or is inaccessible | Any target | Non-enumerating not-found/denied response |
@@ -56,7 +56,7 @@ One database transaction must perform all of the following:
 4. Lock the lead row (`SELECT ... FOR UPDATE`).
 5. Compare its current assignee with `expectedCurrentAssigneeId`; reject stale commands without mutation.
 6. Lock and verify the target user row: it exists, is active, and has authoritative role `agent`; hold the lock through commit so concurrent deactivation/role change cannot invalidate the check mid-command.
-7. Compare current and target assignee; apply the explicitly approved same-assignee behavior (currently OPEN).
+7. Compare current and target assignee. If they are the same agent, return a no-op result without assignment/history/audit writes (after authorization and expected-assignee validation). For a reassignment to a different agent, require a non-empty reason before any mutation.
 8. Update the lead's current `responsible_user_id` (and any legacy compatibility field only under a documented invariant).
 9. Append one assignment-history row containing lead, previous assignee, new assignee, actor, timestamp, and request/correlation ID.
 10. Append the corresponding audit event.
@@ -85,7 +85,7 @@ Proposed append-only relation `key_lead_assignments`:
 | `actor_id` | Manager who issued command | FK to user |
 | `assigned_at` | Event time | Server/database timestamp |
 | `request_id` | Request correlation/idempotency | Unique scope and retention to be decided |
-| `reason` | Optional explanation | Nullable until policy is approved |
+| `reason` | Explanation for reassignment | Nullable for initial assignment; required for reassignment |
 
 Do not add organization, membership, or team identifiers.
 
@@ -131,8 +131,8 @@ Run against unit policy tests and disposable PostgreSQL 16 before mounting any C
 | Manager reads all agency leads, including unassigned | OWNER-DECIDED | Implement only after trusted auth and route acceptance |
 | Manager manually assigns and controls reassignment | OWNER-DECIDED | Dedicated audited command; no generic lead update |
 | Assignment history | Required by owner workflow / design | Preserve prior/current assignee and actor/time |
-| Assignment reason mandatory or optional | OPEN | Keep optional; do not block assignment |
-| Same-agent assignment behavior | OPEN | Decide no-op versus reject; never create duplicate history/audit |
+| Assignment reason | OWNER-DECIDED | Optional for first assignment; mandatory for reassignment |
+| Same-agent assignment behavior | OWNER-DECIDED | No-op; no new history/audit rows |
 | Actor/target role-state race handling | Required technical invariant | Recheck and lock authoritative user rows inside the write transaction |
 | Request ID/idempotency uniqueness and retention | OPEN | Define before implementation |
 | Canonical backend/domain-write owner (D-01) | OPEN | No production implementation |
@@ -188,7 +188,7 @@ Compare a deterministic normalized representation of all fields that affect the 
 - lead ID;
 - target agent user ID;
 - expected current assignee user ID (including explicit null);
-- reason, if the owner later makes reason part of the command contract.
+- reason (required for reassignment; absent/null for initial assignment).
 
 Normalization rules (case, whitespace, omitted versus null values) must be specified before implementation. Do not compare raw JSON serialization or property order. Do not store raw request bodies in the audit ledger. A request fingerprint or equivalent command receipt may be used, but its canonicalization, cryptographic construction, secret/key rotation and privacy properties require a separate implementation review.
 
@@ -252,3 +252,14 @@ Verified in `server/sql/005_crm_audit_events.sql` and `006_audit_append_only.sql
 6. Keep command unavailable until trusted manager identity and explicit assignment capability are enforced.
 
 No schema, migration, runtime, or permission behavior is changed by this verification note.
+
+
+## 12. Owner-approved assignment rules (2026-10-31)
+
+1. **Initial assignment:** reason is optional. The manager may assign an unassigned lead without entering an explanation.
+2. **Reassignment:** reason is mandatory and must be non-empty after server-side normalization. Reject before any writes if absent or blank. Persist the reason in assignment history; audit payload should include only the approved reason field if the audit policy permits it, never contact PII or free-form client notes.
+3. **Same-agent request:** when the target equals the current assignee and the expected-current-assignee check succeeds, the operation is a no-op. Return the current assignment; do not create assignment history or audit events. It must not be misclassified as a reassignment and does not require a reassignment reason.
+4. **Open tasks:** this command contract does not itself bulk-transfer tasks. Lead reassignment must be coordinated with the separately approved manager decision for each open task. Before runtime implementation, define whether task recipient choices are submitted as part of one atomic reassignment command or as a separately locked/audited workflow; partial handoff is not acceptable.
+5. **Duplicate contact data:** phone/email collision behavior is warning plus manual review; no automatic merge. This belongs to contact identity/merge commands, not `assignLead`.
+
+The command remains a design draft. Canonical backend, trusted identity/session source, exact task-handoff transaction, idempotency receipt/retention and audit DB privileges remain implementation gates.
