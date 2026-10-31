@@ -70,7 +70,7 @@ Severity is an engineering prioritization for this draft, not a statement that a
 - The Event Core principal shape currently has user ID and global role, but no organization ID or membership ID.
 - Result: there is no shared, proven identity boundary for the two clients.
 
-**P0-3. Event Core CRM schema is not tenant-scoped**
+**P0-3. Identity and resource authorization are not yet end-to-end**
 
 - Event Core SQL has no `organizations`, `organization_memberships` or `organization_id` on contacts, leads, users, interactions, tasks or audit events.
 - Its agent assignment filters provide actor/resource scoping within one schema; they do not provide cross-organization isolation.
@@ -101,7 +101,7 @@ Severity is an engineering prioritization for this draft, not a statement that a
 - This duplicates contact PII outside the contact record and increases the number of places requiring access, retention and deletion controls.
 - Prefer a conflict record containing field names, conflict state and references to the canonical contact/submission; avoid copying raw values unless an approved workflow requires them.
 
-**P1-4. Session is not bound to membership context**
+**P1-4. Session lifecycle and browser protections are incomplete**
 
 - Local Admin `auth_sessions` references only `users(id)`; it does not persist the selected active organization/membership.
 - A user may have multiple memberships/roles. The principal must bind a request to an active membership and selected organization, and revalidate user, membership and organization status on protected operations.
@@ -113,7 +113,7 @@ Severity is an engineering prioritization for this draft, not a statement that a
 - Task schema, service code, repository mapping and decision register disagree about independent task assignee versus inherited lead responsibility.
 - Do not implement reassignment or task visibility in a shared API until the policy is resolved and negative cross-agent tests exist.
 
-**P1-6. Contact matching is not organization-aware**
+**P1-6. Contact collision handling is incomplete**
 
 - Event Core contact lookup uses normalized phone/email and global unique indexes.
 - The conflict handler correctly refuses an automatic merge when phone and email resolve to different contacts, but its identity namespace is not tenant-scoped.
