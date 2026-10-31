@@ -1,169 +1,229 @@
 # KEY OS — buyer CRM implementation gap report (single-agency model)
 
-**Версия:** 0.2  
+**Версия:** 0.3  
 **Статус:** SOURCE REVIEW / PROPOSAL / INTERNAL_ONLY  
-**Дата:** 2026-10-31  
-**Scope:** один бизнес-контур агентства и одно юридическое лицо. Multi-tenant/SaaS не проектируется.
+**Дата сверки:** 2026-10-31  
+**Базовая ветка:** `main`  
+**Scope:** одно агентство и одно юридическое лицо. Multi-tenant/SaaS не проектируется.
 
-## 1. Краткий вывод
+> Этот документ описывает разрыв между buyer operating process и подтверждённым состоянием репозитория. Наличие контракта, теста или candidate-кода не означает готовность production CRM. Статусы ниже относятся к проверенному `main`, если явно не указано иное.
 
-В репозитории есть полезные технические заготовки, но buyer workflow ещё не собран в единый работающий CRM backend.
+## 1. Итог
 
-- **Event Core** ближе к CRM domain: отдельные contacts/leads, provider attribution, interactions, tasks, PostgreSQL ingress path и idempotency. CRM HTTP handler не подключён к active server; trusted session provider, manager commands, lifecycle и assignment history отсутствуют.
-- **Local Admin** полезен как источник role-scoped SQL queries, optimistic concurrency и transactional audit patterns. Его active server использует local JSON; PostgreSQL adapter/schema — draft. В draft присутствуют organizations/memberships и tenant constraints, которые не соответствуют owner-decided single-agency scope. Не переносить их в canonical model.
-- **Один backend должен владеть всеми CRM writes.** Два независимых writable runtime недопустимы.
+Технический фундамент buyer CRM частично собран и проверен, но сквозная операционная CRM ещё не реализована и не готова к production.
 
-Предпочтительный технический host для следующего spike — Event Core server; окончательное D-01 не утверждено.
+В `main` уже подтверждены:
+- отдельные контакты и лиды, входящий provider attribution/idempotency;
+- ограничение чтения лидов для агента и менеджера;
+- безопасная видимость задач в рамках утверждённого правила;
+- relational integrity для проверяемых сценариев;
+- атомарная запись interaction + next task + двух audit events, включая replay/conflict и rollback acceptance.
 
-## 2. Подтверждённые элементы Event Core
+Ключевые отсутствующие части:
+- production authentication/session lifecycle и подключение CRM HTTP routes;
+- каноническое назначение/переназначение лидов и история назначений;
+- полный buyer lifecycle, SLA и обмен неактивных лидов;
+- duplicate-review/manual-merge workflow;
+- полноценный интерфейс менеджера и агента, реальные интеграции и операционная аналитика;
+- production security, audit governance, backup/restore, monitoring и release gates.
 
-- Separate contacts and leads.
-- Provider/source attribution and idempotent inbound lead acceptance.
-- Interaction and task schema.
-- Atomic interaction + next-task repository command in the current `main` baseline.
-- Candidate PR #30 (head `3093f774`) adds interaction + next-task + audit in one transaction, full normalized-payload idempotency replay and same-key/different-payload conflict; workflow `41198972632` passed 4/4 jobs, including Event Core PostgreSQL 16 acceptance. It is not in `main`.
-- Authz primitives that require a trusted host session resolver.
-- Agent assigned-only reads in baseline; candidate PR #29 (head `5ba9a8e3`) adds manager-wide lead reads including unassigned leads; workflow `41192647520` passed 4/4 jobs, including Event Core and Local Admin PostgreSQL 16 acceptance. This is read scope only, not assignment/triage commands.
-- Framework-neutral CRM HTTP handler remains unmounted; candidate audit event table.
+**Не следует начинать с новых AI-ассистентов, сложной аналитики или масштабных интеграций.** Следующий разумный шаг — закрыть базовые контракты и сделать воспроизводимыми основные операции и показатели.
 
-### Gaps for buyer workflow
-- CRM handler is not mounted in active HTTP server.
-- No real session resolver / login lifecycle.
-- Existing principal is user/role based, but permission policy is injected and not complete.
-- Manager-wide lead read scope including unassigned leads is implemented in candidate PR #29, not yet in `main`; this does not grant manager contact/task reads (both remain denied), and contact list/search remain disabled. Dedicated triage UI/queue workflow and assignment/reassignment commands remain absent.
-- No canonical assignment history.
-- No buyer lifecycle status/stage transitions matching buyer contract.
-- No three-distinct-days no-answer exchange logic.
-- No atomic exchange claim.
-- Exchange pre-claim preview/data scope is not specified; do not assume queue visibility grants access to contact PII or full history.
-- In `main`, activity + next task + audit are not yet one atomic command. Candidate PR #30 closes this repository-level gap on its own branch; it is not yet part of the integrated `main` baseline.
-- Direct SQL relational constraints require migration 009 candidate PR #15 (head `182afea0`); workflow `41200465770` passed 3/3 jobs, including Event Core PostgreSQL 16 acceptance; not part of `main` until merged.
-- Current phone/email uniqueness and identity matching require review; no blind merge.
-- Task assignee, visibility and per-task recipient choice on lead reassignment are OWNER-DECIDED (D-07); implementation details and task behavior during exchange claim remain OPEN. No bulk automatic transfer is allowed.
+## 2. Источники и способ сверки
 
-## 3. Подтверждённые элементы Local Admin
+Основные документы:
+- `docs/operations/KEY_OS_BUYER_OPERATING_PROCESS_DRAFT_v0.1.md` — клиентский процесс покупателя.
+- `docs/operations/KEY_OS_BUYER_CRM_LIFECYCLE_CONTRACT_DRAFT_v0.1.md` — lifecycle и CRM-контракт.
+- `docs/architecture/REPOSITORY_STATUS.md` — технический baseline.
+- `docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md` — открытые и утверждённые решения.
+- `docs/architecture/KEY_OS_LEAD_ASSIGNMENT_COMMAND_CONTRACT_DRAFT_v0.1.md` — назначение и handoff.
+- `docs/architecture/KEY_OS_ROLE_PERMISSION_RECORD_SCOPE_MATRIX_DRAFT_v0.1.md` — границы доступа.
+- `docs/architecture/KEY_OS_CONTACT_IDENTITY_REVIEW_DESIGN_DRAFT_2026-10-31.md` — collisions и ручная проверка.
+- `docs/audits/KEY_OS_RUNTIME_BOUNDARY_AUDIT_2026-10-31.md` и `docs/audits/KEY_OS_CANONICAL_SOURCE_MAPPING_2026-10-31.md` — runtime и source boundaries.
 
-- Local JSON active demo server.
-- PostgreSQL repository draft with transaction wrapper and rollback.
-- Manager/agent role-aware SQL scope for lead/task reads.
-- Optimistic version updates and conflict results.
-- Audit insert inside transaction.
-- Pagination cursor does not replace SQL resource scope.
-- PostgreSQL acceptance patterns for synthetic records.
+Состояние кода сверено по merged PR #15 и #35–#39, а также текущему `main`. Исторические описания candidate PR #29/#30 и PR #15 как ещё не влитых больше не являются актуальным статусом.
 
-### What not to carry into canonical KEY OS
-- organizations/memberships tables;
-- mandatory organization_id on every business row (not part of the single-agency target);
-- composite tenant FKs and cross-organization idempotency;
-- multi-tenant organization selection (not part of the single-agency target);
-- inline contact fields as the permanent canonical contact model.
+## 3. Подтверждено в main
 
-These are artifacts of a draft that targeted a different business boundary. Preserve source history; do not perform destructive changes to candidate files or migrations. The canonical single-agency schema should be designed separately.
-
-## 4. Buyer workflow coverage
-
-| Capability | Event Core | Local Admin | Required canonical result |
-|---|---|---|---|
-| Separate contact and lead | Present | Missing in draft | Contact + multiple leads |
-| Inbound provider idempotency | Present | Event ledger draft | One lead per provider event key |
-| Manager agency-wide lead read (incl. unassigned) | Candidate PR #29; not in `main` | Manager-wide list pattern | Manager sees all leads; assignment is a separate command |
-| Agent assigned-only list/detail | Partial candidate repositories | Present in PG draft | SQL-scoped by current assignee |
-| Assignment history | Missing | Missing | Append-only assignment events |
-| Reassignment | Missing | Limited current field update | Manager command + history + audit |
-| Activities | Interactions present | Missing | Phone/message/meeting records |
-| Next tasks | Present | Present | Explicit task lifecycle and ownership |
-| Three distinct no-answer days | Missing | Missing | Distinct local dates, one per day |
-| Inactive exchange | Missing | Missing | Status + release event |
-| Atomic exchange claim | Missing | Missing | First successful claim wins |
-| Activity + next-task + audit transaction | Candidate PR #30; not in `main` | Transactional audit pattern | Atomic interaction/task/audit with replay protection |
-| Trusted session | Host contract only | Missing | One server-side session authority |
-| Permission matrix | Partial helpers | Role checks | Explicit action permissions |
-| Search and dashboard scope | Incomplete | Partial scoped patterns | Same access rules on all read paths |
-
-## 5. Canonical single-agency data changes required
-
-1. Users/sessions: internal employee accounts, role/permissions, server-side session state.
-2. Contacts: separate human identity and contact channels; ambiguity review, no automatic merge.
-3. Leads: buyer request and lifecycle independent of contact.
-4. Lead assignment history: previous/new user, actor, reason, timestamp, request ID.
-5. Activities: typed interactions and outcomes, including qualifying phone no-answer.
-6. Tasks: due date, status, assignee and explicit ownership rule.
-7. Audit: actor, entity, operation, timestamp, safe diff, request ID; append-only permissions.
-8. External events: provider event key, delivery state/count, retry and idempotency.
-9. Outbox: external side effects after commit.
-
-No organization/tenant membership model is required for the current single-agency version. Internal employee-level access remains mandatory.
-
-## 6. Implementation order
-
-### Slice 0 — freeze the single-agency contract
-- Confirm one agency / one legal entity as the business boundary (owner-decided).
-- Select one canonical backend owner (D-01 open).
-- Select trusted session authority (D-03 open).
-- Approve action permissions (D-05 partially open).
-- Resolve task ownership (D-07).
-- Define contact identity and duplicate review (D-08).
-
-### Slice 1 — secure employee context
-- trusted session resolver;
-- active user lookup;
-- permission map;
-- assigned-agent and manager resource scope;
-- CSRF/Origin for cookie mutation;
-- synthetic cross-agent negative tests.
-
-### Slice 2 — minimum buyer CRM commands
-- inbound lead acceptance;
-- manager assign/reassign;
-- record activity + next task;
-- lifecycle stage/status transition;
-- three distinct unanswered call dates;
-- inactive exchange and atomic claim;
-- audit and idempotency.
-
-### Slice 3 — minimum interface
-- manager queue;
-- agent assigned leads;
-- buyer card and activity timeline;
-- tasks;
-- exchange;
-- conflict/error/loading states.
-
-### Slice 4 — integrations and reporting
-- source integrations one by one;
-- basic operational counters first;
-- KPI/attribution after data quality is proven.
-
-## 7. Safety and release gates
-
-- No production schema changes or production migrations.
-- No real client PII in candidate or synthetic tests.
-- No dual writable CRM.
-- No local JSON/localStorage as persistent CRM.
-- No provider ingress without server-side credential mapping and idempotency.
-- No CRM HTTP route without trusted session, permission and resource-scope tests.
-- No multi-tenant schema work unless the owner changes the business boundary.
-- Release status remains `INTERNAL_ONLY`.
-
-
-## Owner decisions received (2026-10-31) — impact on implementation gaps
-
-The owner has resolved the following policy questions. They are approved business rules, not evidence that the candidate code already implements them:
-
-| Area | Owner decision | Required implementation / test |
+| Область | Подтверждённое состояние | Что это НЕ означает |
 |---|---|---|
-| Contact identity/access | One shared contact linked to multiple leads; agent may read it only when at least one linked lead is assigned to that agent. | SQL-level contact access through assigned-lead existence; test two agents on separate leads for the same contact, including guessed IDs and search/list paths. Manager lead read must not expose contact details. |
-| Multiple agents per client | Allowed across distinct leads and deals. | Do not model a single responsible agent at contact level; enforce one current owner per lead. |
-| Task visibility | Task assignee OR current responsible agent of linked lead. | Implement and test the OR predicate at SQL/repository boundary; task access alone must not grant unrestricted lead/contact access. |
-| Open tasks on reassignment | Manager chooses the recipient of every open task individually. | Build an explicit per-task handoff step; persist each choice and audit it. No automatic bulk transfer. Ensure lead reassignment and task handoff cannot leave partial/ambiguous ownership. |
-| Assignment reason | Optional on initial assignment; mandatory on reassignment. | Server-side validation before writes; persist reason with reassignment history. |
-| Same-agent assignment | No-op, no new history/audit. | Test exact no-write behavior after authorization and expected-owner validation. |
-| Phone/email collisions | Warn and route to manual review; merge manually only. | Current hard-unique phone/email indexes do not satisfy the workflow and may block shared family values. Design review-state and identity model before schema changes; never auto-merge. |
+| Contacts и leads | Раздельные сущности; один контакт может быть связан с несколькими лидами | Нет готового duplicate-review и merge workflow |
+| Inbound | Provider/source attribution и idempotent inbound acceptance присутствуют | Нет подключённых production-каналов и provider credential governance |
+| Lead reads | Агент читает назначенные ему лиды; менеджер — все лиды агентства, включая неназначенные (PR #37) | Нет manager assignment/reassignment command; manager lead-read не открывает автоматически контакты или задачи |
+| Task reads | Исполнитель ИЛИ текущий ответственный связанного лида; standalone tasks исключены (PR #35) | Чтение задачи не даёт права менять её или читать связанный лид/контакт |
+| Shared contact scope | PostgreSQL acceptance проверяет двух агентов, два лида и общий контакт; доступ к чужому лиду/контакту не наследуется | Это не готовый полноценный contact search/list UI |
+| Relational integrity | Migration 009 и прямые SQL acceptance/preflight rollback влиты (PR #15; повторно проверены в PR #38) | Не доказывает production migration/recovery readiness |
+| Interaction + next task + audit | Одна транзакция; два audit events; exact replay, same-key conflict и rollback проверены (PR #38) | Нет полного activity lifecycle/UI и production audit governance |
+| Session resolver | Изолированный opaque-session proof проверяет hash-only token storage, expiry/revocation/inactive user (PR #36) | Не production login/session issuance, rotation, logout, cookie middleware или active server wiring |
+| CI | Main CI run #41208718954 прошёл 4/4 jobs для source baseline PR #38 | Последующие docs-only commits PR #39 не запускали CI; это не security certification и не production acceptance |
 
-### Remaining implementation gates
+PR #39 исправил документацию по фактическому task read scope. Issue #32 закрыта после реализации и проверки; её не следует возвращать в список открытых задач.
 
-- D-01 canonical backend/domain-write owner and trusted identity/session source remain unresolved.
-- Exact manager task capabilities, task-recipient eligibility, atomic reassignment + per-task handoff protocol, and task behavior during exchange claim require detailed design.
-- Contact merge procedure, duplicate-review lifecycle and schema constraints require design before changing the current unique indexes.
-- Exchange pre-claim preview fields remain unresolved; do not infer contact access from preview visibility.
-- These decisions do not authorize production migration, route activation, real client data or deployment.
+## 4. Buyer operating process: покрытие
+
+Процесс покупателя описан как последовательность этапов. Для каждого этапа в целевой системе должны быть определены действия агента, обязательные данные CRM, результат, условие перехода, следующий шаг и ответственный.
+
+| Этап процесса | Требуемый результат | Текущее покрытие |
+|---|---|---|
+| 1. Новый лид из канала | Зафиксирован источник, событие не создаёт дубль при повторной доставке | Частично: ingress primitives есть; production channel integrations отсутствуют |
+| 2. Первый контакт | Зафиксирована попытка/результат; соблюдается SLA первого ответа | Частично: interaction write foundation есть; SLA timer, breach tracking и операционный контроль не реализованы |
+| 3. Выявление потребностей | Структурированный buyer brief и подтверждённые критерии | Не подтверждено как сквозной workflow |
+| 4. Подбор вариантов | Короткий список с объяснением соответствия и компромиссов | Не реализовано как CRM workflow; property catalog открыт |
+| 5. Презентация/просмотр | Зафиксированы показы, обратная связь и следующий шаг | Interaction/task foundation есть; end-to-end stage workflow отсутствует |
+| 6. Решение | Зафиксированы решение, возражения и дальнейшее действие | Не реализовано как проверяемый lifecycle |
+| 7. Бронирование | Контроль статуса, сроков и ответственных | Не реализовано |
+| 8. Сделка | Контроль этапов и документов без потери истории | Не реализовано |
+| 9. Завершение и сопровождение | Закрытие процесса и запланированный follow-up | Не реализовано |
+
+### Lifecycle и правила, которые ещё предстоит реализовать
+
+В lifecycle contract описаны состояния лида: `unassigned`, `active`, `paused`, `inactive_exchange`, `closed`, `completed`, а также девять этапов buyer journey. Наличие этих значений в документации не означает, что они уже являются исполняемой моделью в backend.
+
+Требуется:
+- формализовать допустимые переходы статусов и этапов, причины и обязательные поля;
+- реализовать первый контакт и контроль целевого ответа в течение 5 минут в рабочее время — согласно operating process draft;
+- реализовать правило отсутствия ответа после попыток связи в течение трёх различных календарных дней, с корректной локальной датой/часовым поясом;
+- реализовать release в `inactive_exchange`, безопасную очередь обмена и атомарный claim: первый успешный claim выигрывает;
+- определить доступные поля preview до claim; видимость очереди сама по себе не даёт доступ к PII и полной истории.
+
+## 5. Утверждённые правила владельца и статус реализации
+
+Эти правила считаются утверждённой политикой. Это не утверждение, что весь соответствующий runtime уже готов.
+
+| Правило | Утверждённая политика | Реализация |
+|---|---|---|
+| Один бизнес-контур | Одно агентство, одно юридическое лицо; multi-tenant исключён (D-02) | Учтено в целевом scope |
+| Общий контакт | Контакт может иметь несколько лидов разных агентов; агент видит контакт только при наличии хотя бы одного назначенного ему связанного лида | Базовый SQL/acceptance proof есть; duplicate workflow и полный UI отсутствуют |
+| Несколько агентов на клиента | Допускаются по разным лидам/сделкам; ответственный назначается на лид, не на контакт | Модель доступа частично проверена |
+| Видимость задачи | Исполнитель задачи ИЛИ текущий ответственный связанного лида | Реализовано и проверено для чтения; standalone tasks исключены |
+| Переназначение лида | Менеджер выбирает получателя каждой открытой задачи отдельно; массовый автоматический перенос запрещён | Не реализовано |
+| Причина назначения | При первом назначении необязательна; при переназначении обязательна | Требует серверной валидации и history |
+| Повторное назначение тому же агенту | No-op без новых history/audit records | Требует command и теста |
+| Дубли телефона/email | Предупреждение и ручная проверка; merge только вручную и с аудитом | Дизайн есть; runtime/schema workflow отсутствует |
+
+## 6. Критические архитектурные решения и блокеры
+
+Открытые решения из decision register нельзя считать утверждёнными рекомендациями.
+
+| Решение | Состояние | Почему блокирует |
+|---|---|---|
+| D-01 Canonical backend/domain-write owner | OPEN; Event Core — кандидат, не утверждение | Нельзя безопасно подключать CRM write routes или создавать второй write path |
+| D-03/D-04 Identity, session authority и trusted principal | OPEN; session resolver — только proof | Нельзя защищать production CRM routes |
+| D-05 Полная role/action permission matrix | PARTIALLY DECIDED | Недостаточно определить доступ только по названию роли |
+| D-06 Lead assignment lifecycle | Политика частично утверждена; runtime/history отсутствуют | Нет безопасной маршрутизации лидов |
+| D-07 Task handoff | Бизнес-правило утверждено; детали eligibility/atomic protocol открыты | Переназначение не должно оставлять частично переданные задачи |
+| D-08 Contact identity | Политика утверждена; normalization/review/merge procedure открыты | Текущие hard-unique phone/email constraints не реализуют ручную проверку |
+| D-09/D-10 Activity, external event, audit governance | OPEN | Нужны отдельные контракты, права, retention и recovery |
+| D-11 Property catalog | OPEN | Нельзя строить надёжный каталог и аналитику на неканонических free-text identifiers |
+| D-13 Provider credential mapping | OPEN | Входящий webhook не должен сам выбирать владельца данных/сотрудника |
+
+Дополнительный технический блокер: legacy `key_leads.responsible_id` и `responsible_user_id` пока не имеют доказанного единого ongoing invariant. Перед write command необходимо определить canonical field, backfill/compatibility strategy и исключить расхождение значений.
+
+Также остаются открытыми:
+- idempotency retention/result replay contract для команд;
+- production DB grants и разделение migration/app/audit roles;
+- audit reader, retention/export/deletion и безопасный payload allowlist;
+- backup/restore rehearsal и recovery objectives;
+- поведение задач при exchange claim и точный список допустимых получателей handoff.
+
+## 7. Последовательность реализации
+
+Порядок ниже — рекомендуемая зависимостями последовательность, а не обещание сроков.
+
+### Шаг 1. Зафиксировать архитектурные контракты до write implementation
+1. Принять D-01: один backend и один владелец всех CRM writes.
+2. Принять D-03/D-04: identity/session authority и trusted principal.
+3. Закрыть необходимые части D-05: action permissions для lead/contact/task/activity/audit.
+4. Определить canonical assignee field и invariant между legacy `responsible_id` и `responsible_user_id`.
+5. Уточнить task recipient eligibility, handoff protocol и idempotency semantics.
+6. Уточнить contact collision/manual review/merge lifecycle до изменения уникальных индексов.
+
+**Критерий готовности:** решения записаны в decision register; API contract, authorization matrix и acceptance scenarios непротиворечивы. Никаких production migrations на этом шаге.
+
+### Шаг 2. Завершить безопасные базовые команды
+1. Initial lead assignment + append-only assignment history.
+2. Reassignment с обязательной причиной.
+3. Per-task recipient selection для каждой открытой задачи.
+4. Одна транзакция для lead owner + task handoffs + history + audit; stale version/task set даёт conflict и требует повторного решения менеджера.
+5. Contact collision warning/manual review; ручное объединение только после отдельного безопасного design и audit.
+6. Командная idempotency/replay/conflict.
+
+**Критерий готовности:** PostgreSQL acceptance доказывает atomicity, rollback, no-op same-agent, stale conflict, cross-agent isolation и отсутствие автоматического bulk handoff.
+
+### Шаг 3. Реализовать buyer lifecycle
+1. Статусы и девять этапов с разрешёнными переходами.
+2. Activities и outcomes, включая квалифицирующие no-answer attempts.
+3. SLA первого ответа и измерение breach.
+4. Три различных календарных дня без ответа.
+5. Inactive exchange и атомарный claim.
+6. Полная история и audit для каждого значимого перехода.
+
+**Критерий готовности:** тесты на граничные даты/часовые пояса, повторы событий, конкурентные claim и запрещённые переходы; все действия имеют owner и next task.
+
+### Шаг 4. Подключить интерфейс
+- manager queue/unassigned leads;
+- agent assigned leads;
+- buyer card, contact scope и activity timeline;
+- task list и per-task handoff;
+- lifecycle/stage controls;
+- exchange preview/claim;
+- явные loading, empty, conflict, validation и error states.
+
+**Критерий готовности:** интерфейс не обходит API policy; доступы и ошибки подтверждены end-to-end тестами.
+
+### Шаг 5. Интеграции и базовые показатели
+- подключать Yandex Direct, landing pages, CIAN и Avito по одному после определения provider ownership, credential mapping, idempotency и retry;
+- сначала считать проверяемые операционные показатели: входящие лиды, скорость первого ответа, доля контакта, назначение, просроченные задачи, переходы и причины потерь;
+- KPI, атрибуцию и прогнозы строить только после проверки качества исходных данных.
+
+**Критерий готовности:** повторная доставка не создаёт дублей; ошибки интеграций видимы и повторяемы; цифры сверяются с первичными событиями.
+
+### Шаг 6. Production readiness и ограниченный пилот
+Только после закрытия предыдущих шагов:
+- production authentication/session lifecycle, CSRF/Origin и секреты;
+- DB role grants, audit immutability/retention и PII policy;
+- backup/restore rehearsal, monitoring, alerting и incident runbook;
+- end-to-end, load/performance и security tests;
+- отдельное решение владельца о пилоте/релизе с лимитами и stop conditions.
+
+## 8. Что не делать сейчас
+
+- Не активировать CRM HTTP routes до trusted auth/session и resource-scope tests.
+- Не создавать второй writable CRM/backend и не переносить одновременно writes в Event Core и Local Admin.
+- Не менять production schema/indexes до contact identity и assignee invariants.
+- Не запускать реальные provider webhooks без server-side credential mapping.
+- Не помещать реальные клиентские PII в тесты, candidate snapshots или публичные артефакты.
+- Не переносить Local Admin organizations/memberships и tenant constraints в canonical single-agency model.
+- Не строить сложную AI-аналитику поверх непроверенных данных и не автоматизировать неустойчивые процессы.
+- Не трактовать PR #26 как утверждённую бизнес-модель, финансовый план или техническую спецификацию: он остаётся draft.
+
+## 9. Release status и доказательства
+
+**Release status: `INTERNAL_ONLY`. Production use запрещён до отдельного решения владельца и закрытия release gates.**
+
+Подтверждённые merged changes:
+- PR #15 — relational integrity / migration 009 acceptance.
+- PR #35 — task read visibility.
+- PR #36 — isolated opaque-session resolver proof.
+- PR #37 — manager-wide lead reads and auth error distinction.
+- PR #38 — atomic interaction + next task + audit.
+- PR #39 — documentation reconciliation.
+
+CI run #41208718954: 4/4 jobs на соответствующем source baseline. PR #39 содержал документационные изменения; из-за path filters CI не запускался на docs-only commits. Успешный CI не означает production readiness.
+
+Открытые связанные задачи:
+- [Issue #33 — contact identity collisions / manual review](https://github.com/nivsuvorov-wq/Agency/issues/33)
+- [Issue #34 — manager lead assignment and per-task handoff](https://github.com/nivsuvorov-wq/Agency/issues/34)
+- [PR #26 — high-performance agency operating model (draft, unapproved)](https://github.com/nivsuvorov-wq/Agency/pull/26)
+
+---
+
+## 10. Краткий контрольный вывод
+
+**Готово:** ограниченная техническая основа contacts/leads, ingress idempotency, базовые read scopes, task visibility, relational integrity и атомарная запись interaction/task/audit — подтверждены в main и acceptance tests.
+
+**Частично:** auth/session proof, контактный доступ, inbound integrations, audit и activity foundation. Каждый из этих пунктов имеет существенные production ограничения.
+
+**Не готово:** полноценный buyer CRM lifecycle, назначение и переназначение лидов, exchange, duplicate-review, интерфейсы, production security/operations и сквозной клиентский процесс.
+
+Следующий безопасный технический приоритет — закрыть D-01/D-03/D-04/D-05 и legacy assignee invariant, затем реализовать назначение лида и атомарный handoff. До этого source/schema changes, активирование routes и production use не выполнять.
