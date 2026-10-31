@@ -74,7 +74,7 @@ When status becomes `closed`, a structured reason is mandatory:
 
 | From | To | Actor / trigger | Required data |
 |---|---|---|---|
-| `unassigned` | `active` | Manager assigns an active agent | New assignee, actor, timestamp, reason |
+| `unassigned` | `active` | Manager assigns an active agent | New assignee, actor and timestamp; reason optional |
 | `active` | `paused` | Responsible agent records buyer-requested/agreed pause | Pause reason and next review/follow-up date, if agreed |
 | `paused` | `active` | Responsible agent resumes, or manager reassigns and resumes | Resume reason and next action |
 | `active` | `inactive_exchange` | System evaluates the third unanswered call on a third distinct local calendar day | Three qualifying call activities; transition event |
@@ -157,7 +157,7 @@ The system must not count the same activity twice on retry. Activity creation ne
 ### 7.2 Manager reassignment
 
 - Only manager-controlled reassignment is allowed for an owned active lead.
-- The previous and new assignee, actor, timestamp and reason are retained.
+- The previous and new assignee, actor and timestamp are retained; a reason is mandatory for reassignment.
 - Reassignment never deletes or rewrites contact, lead, activity or task history.
 - Concurrent stale reassignment must fail with a conflict rather than overwrite the latest owner.
 
@@ -315,3 +315,19 @@ These remain explicitly unresolved; this draft does not silently approve them:
 - Provider-specific ingress contract and manual fallback behavior.
 
 Safe next technical work: turn this contract into synthetic fixtures and acceptance scenarios, compare the existing Local Admin draft and Event Core candidate field-by-field, and produce a gap report. Do not create or apply production migrations, wire the CRM HTTP handler, or use real customer data until the architecture and security gates are resolved.
+
+
+## 13. Owner-approved access and task decisions (2026-10-31)
+
+The following rules were explicitly approved by the owner and supersede any earlier OPEN/recommendation wording in this draft:
+
+1. **Shared contact identity, lead-scoped access:** one canonical contact may be linked to multiple leads. An employee may read the shared contact only when they are the responsible agent for at least one lead linked to that contact. A contact does not become globally visible merely because another employee has access. Manager-wide lead read does not by itself grant contact-detail access.
+2. **Multiple agents per client:** permitted across distinct leads and deals. Do not enforce one agent per contact. Each lead has its own current responsible agent and access boundary.
+3. **Task visibility:** a task is visible to its assignee and the current responsible agent of its linked lead. This is the approved OR rule, not the earlier candidate predicates requiring both conditions. Manager task access remains a separate permission and is not inferred from manager lead read.
+4. **Task delegation:** task assignee may differ from lead owner. The task assignee receives task access; full lead/contact context remains subject to the assigned-lead contact policy and must not be granted implicitly by task visibility.
+5. **Reassignment task handling:** on lead reassignment, the manager decides the recipient of each open task individually. No silent automatic transfer, no implicit retention as the sole task owner, and no blanket transfer of every open task. Record the manager's decision and audit it. Exact allowed recipient set and behavior for a task left with its existing assignee must be enforced consistently with the visibility rule.
+6. **Assignment reason:** mandatory on reassignment; optional on first assignment.
+7. **Same-agent assignment:** explicit no-op. Return current state without new assignment-history or audit records. Idempotency receipt behavior remains governed by the separate command contract.
+8. **Duplicate phone/email:** matching normalized phone or email produces a warning/review candidate, never an automatic merge or destructive deduplication. Merge is a separate explicit manual operation with audit and relationship checks.
+
+Implementation remains blocked by canonical backend/identity decisions and by the exact manager task permissions, task-recipient constraints, merge workflow and exchange-preview field policy. These decisions do not authorize runtime changes or production data operations.
