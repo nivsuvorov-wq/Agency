@@ -129,7 +129,7 @@ Existing audit append-only triggers are not sufficient to protect new history re
 10. Complete the receipt with terminal result/status. The database trigger allows this one transition only.
 11. Commit once.
 
-Lock order is actor user row → command receipt/idempotency key → lead row → task rows sorted by task UUID → distinct target user rows sorted by user UUID. All assignment/handoff code paths must follow this order. Any failure rolls back all lead/task changes, history, audit and receipt. A same-agent no-op must not update the lead, increment row version, create history/audit rows or trigger task handoff. It may complete an idempotency receipt with a no-op result after validating the expected state; this preserves exact retry semantics without creating assignment history or audit.
+Proposed lock order is actor user row → command receipt/idempotency key → lead row → task rows sorted by task UUID → distinct target user rows sorted by user UUID. This ordering has a critical precondition: the actor-role set and recipient-role set must be disjoint, otherwise two commands can each lock their manager actor row and then wait for the other manager as a selected recipient (A→B / B→A), producing a deadlock. Option A in Issue #48 (manager actor, active-agent recipients) is role-disjoint; options that allow managers as recipients are not proven safe under this order. If a broader recipient policy is selected, redesign user-row locking (including actor revalidation and idempotency ordering) or use a reviewed deadlock-safe protocol before implementation. Add a cross-manager recipient race/deadlock test. All assignment/handoff code paths must follow one proven global order. Any failure rolls back all lead/task changes, history, audit and receipt. A same-agent no-op must not update the lead, increment row version, create history/audit rows or trigger task handoff. It may complete an idempotency receipt with a no-op result after validating the expected state; this preserves exact retry semantics without creating assignment history or audit.
 
 ## 6. Migration plan — proposal only
 
@@ -169,6 +169,7 @@ Lock order is actor user row → command receipt/idempotency key → lead row �
 - Concurrent task status change is observed after row lock; a changed open-task set/version conflicts.
 - Concurrent lead-linked task insertion is serialized by lead row lock/FK key-share conflict; test both race orders.
 - Inactive or ineligible recipient rejects whole command; eligibility policy must be approved before these tests are treated as normative.
+- If the approved recipient set overlaps manager actors, two commands cross-selecting each other must not deadlock; test lock ordering or the reviewed alternative protocol. Under active-agent-only, verify managers are rejected as recipients.
 - Injected failure at each lead/task/history/audit/receipt write rolls back all state.
 - Runtime DB role cannot UPDATE/DELETE/TRUNCATE audit/history/receipt tables.
 - Replaying a successful request after actor deactivation or manager/capability revocation is denied before returning the stored result.
