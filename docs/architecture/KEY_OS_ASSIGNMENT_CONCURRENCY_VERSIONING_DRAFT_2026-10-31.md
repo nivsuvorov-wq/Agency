@@ -83,14 +83,14 @@ The server does not trust any actor, role, permission or effective current state
 
 ### Transaction
 
-1. Begin transaction and acquire the command idempotency lock/receipt.
-2. Lock the actor user row; revalidate active status, manager role and explicit capability.
+1. Begin transaction; lock the actor user row and revalidate active status, manager role and explicit reassignment capability. Keep this lock through commit; actor identity comes only from the trusted server principal.
+2. Acquire/insert the idempotency receipt for `(actor, command type, request key)`. If a completed receipt already exists, compare the complete normalized payload and return its result or a conflict only after current authorization has been revalidated. A deactivated actor or revoked capability cannot retrieve a stored result through replay.
 3. Lock the lead row.
 4. Compare current owner and `row_version` with expected values. Conflict if either differs.
 5. Read and lock the complete current open-task set for the lead in deterministic task-ID order.
 6. Compare exact task IDs, current executor IDs, statuses and row versions with the command. Any missing, extra, duplicate, closed, reassigned or changed task conflicts.
 7. Validate every selected recipient against the approved eligibility policy. Until that policy is decided, the command stays disabled; active agents only remains a proposal.
-8. Validate mandatory reassignment reason before the first mutation.
+8. Validate mandatory reassignment reason before the first domain mutation.
 9. Update the lead and each task whose selected recipient differs from its current executor.
 10. Append lead history, task history for actual executor changes, and allowlisted audit events using the same transaction.
 11. Persist the terminal idempotency result in the same transaction.
@@ -101,8 +101,8 @@ Any stale version, changed open-task set, ineligible recipient, history/audit/id
 ## 5. Lock order and deadlock control
 
 Use one lock order across all code paths:
-1. command receipt/idempotency key;
-2. actor user row;
+1. actor user row;
+2. command receipt/idempotency key;
 3. lead row;
 4. task rows sorted by task UUID;
 5. distinct target user rows sorted by user UUID.
@@ -111,7 +111,7 @@ If the chosen user-row order is changed, all commands touching the same resource
 
 ## 6. Idempotency and stale retries
 
-- Same actor + command type + request key + same normalized full payload returns the original committed result.
+- Same actor + command type + request key + same normalized full payload returns the original committed result only after the actor's current active state, manager role and explicit capability have been revalidated under lock.
 - Same key with changed lead, target, reason, expected versions, task set or task-recipient map returns conflict and performs no writes.
 - A retry after a later reassignment returns the original command result; it never replays the old transition.
 - A transaction rollback leaves no successful command receipt.
