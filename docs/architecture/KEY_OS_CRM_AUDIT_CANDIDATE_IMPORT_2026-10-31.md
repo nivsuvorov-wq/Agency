@@ -9,6 +9,8 @@
 ## Owner-approved scope reflected
 - CRM interaction and follow-up task are lead-linked; the command requires a valid lead belonging to the same contact.
 - Initial task creation assigns the task to the acting agent only. Cross-user task delegation is not enabled by this command; manager per-task reassignment is a separate workflow tracked in issue #34.
+- Task read visibility is the owner-approved `task assignee OR current responsible agent of linked lead` predicate implemented by PR #35. This read predicate does not grant task mutation rights or unrestricted access to the linked lead/contact/history.
+- During a lead reassignment, the manager must choose each open-task recipient individually; no automatic bulk transfer is permitted. The atomic handoff command is not implemented by this candidate.
 - Standalone tasks remain excluded from the first-slice scope.
 - UUIDs are normalized before identity comparisons and persistence.
 - The interaction, follow-up task, and their two audit events are written in one database transaction.
