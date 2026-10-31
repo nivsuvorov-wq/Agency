@@ -47,6 +47,25 @@ test('PostgreSQL integration suite is explicitly gated', { skip: enabled ? false
       assert.ok(!a.items.some(x => x.id === foreignLeadId));
       assert.ok(b.items.some(x => x.id === foreignLeadId));
       assert.ok(!b.items.some(x => x.id === leadId));
+      assert.equal(await repoB.transaction(tx => tx.getLead(leadId)), null, 'Direct-ID lookup exposed another organization’s lead');
+      assert.equal(await repoA.transaction(tx => tx.getLead(foreignLeadId)), null, 'Direct-ID lookup exposed another organization’s lead');
+    });
+
+    await t.test('task, audit and event collection reads remain organization-scoped', async () => {
+      const taskId = randomUUID();
+      await repoA.transaction(tx => tx.insertTask({
+        id: taskId, leadId, title: 'Synthetic A task', status: 'open', dueAt: null,
+        version: 1, createdAt: now
+      }));
+      const [tasksA, tasksB, auditA, auditB, eventsB] = await Promise.all([
+        repoA.list('tasks'), repoB.list('tasks'), repoA.list('audit'), repoB.list('audit'), repoB.list('events')
+      ]);
+      assert.ok(tasksA.items.some(item => item.id === taskId));
+      assert.ok(!tasksB.items.some(item => item.id === taskId));
+      assert.equal(await repoB.transaction(tx => tx.getTask(taskId)), null, 'Direct-ID lookup exposed another organization’s task');
+      assert.ok(auditA.items.some(item => item.entityId === leadId));
+      assert.ok(!auditB.items.some(item => item.entityId === leadId));
+      assert.equal(eventsB.items.length, 0);
     });
 
     await t.test('audit constraint failure rolls back the domain write', async () => {
@@ -80,6 +99,16 @@ test('PostgreSQL integration suite is explicitly gated', { skip: enabled ? false
       const event = await pool.query('SELECT delivery_count FROM external_event_ledger WHERE organization_id=$1 AND provider=$2 AND external_event_id=$3 AND event_type=$4', [orgA, 'integration-test', externalEventId, 'lead.updated']);
       assert.equal(event.rowCount, 1);
       assert.equal(event.rows[0].delivery_count, 8);
+
+      const sameProviderEventInOtherOrganization = await repoB.transaction(tx => tx.upsertEvent({
+        id: randomUUID(), provider: 'integration-test', externalEventId, type: 'lead.updated',
+        leadId: null, status: 'accepted', createdAt: new Date().toISOString()
+      }));
+      assert.equal(sameProviderEventInOtherOrganization.duplicate, false, 'Idempotency key leaked across organizations');
+      const [eventsA, eventsB] = await Promise.all([repoA.list('events'), repoB.list('events')]);
+      assert.ok(eventsA.items.some(item => item.externalEventId === externalEventId));
+      assert.ok(eventsB.items.some(item => item.externalEventId === externalEventId));
+      assert.equal(eventsB.items.find(item => item.externalEventId === externalEventId).deliveryCount, 1);
     });
 
     await t.test('database rejects assigning a lead to a member of another organization', async () => {
