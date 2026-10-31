@@ -54,13 +54,13 @@ One database transaction must perform all of the following:
 2. Lock the actor's user row inside the transaction; fail closed if the row is missing.
 3. Re-read and validate the actor's current active state, authoritative manager role and explicit command capability while holding that lock. A stale session claim alone is insufficient; retain the lock through commit so concurrent deactivation/role change cannot invalidate authorization mid-command.
 4. Lock the lead row (`SELECT ... FOR UPDATE`).
-4. Compare its current assignee with `expectedCurrentAssigneeId`; reject stale commands without mutation.
-5. Lock and verify the target user row: it exists, is active, and has authoritative role `agent`; hold the lock through commit so concurrent deactivation/role change cannot invalidate the check mid-command.
-6. Compare current and target assignee; apply the explicitly approved same-assignee behavior (currently OPEN).
-7. Update the lead's current `responsible_user_id` (and any legacy compatibility field only under a documented invariant).
-8. Append one assignment-history row containing lead, previous assignee, new assignee, actor, timestamp, and request/correlation ID.
-9. Append the corresponding audit event.
-10. Commit once. If history or audit insertion fails, roll back the lead update.
+5. Compare its current assignee with `expectedCurrentAssigneeId`; reject stale commands without mutation.
+6. Lock and verify the target user row: it exists, is active, and has authoritative role `agent`; hold the lock through commit so concurrent deactivation/role change cannot invalidate the check mid-command.
+7. Compare current and target assignee; apply the explicitly approved same-assignee behavior (currently OPEN).
+8. Update the lead's current `responsible_user_id` (and any legacy compatibility field only under a documented invariant).
+9. Append one assignment-history row containing lead, previous assignee, new assignee, actor, timestamp, and request/correlation ID.
+10. Append the corresponding audit event.
+11. Commit once. If history or audit insertion fails, roll back the lead update.
 
 Do not update/delete historical assignment rows. Enforce append-only behavior at the database permission/trigger boundary, not only in application code.
 
