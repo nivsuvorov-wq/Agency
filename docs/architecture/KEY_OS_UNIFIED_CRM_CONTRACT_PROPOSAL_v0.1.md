@@ -48,9 +48,11 @@ Provider ingress ─────────────────────
 
 | Кандидат | Полезная основа | Основные пробелы |
 |---|---|---|
-| Event Core | Активный PostgreSQL server для ingress; отдельные contacts/leads; provider attribution; interactions/tasks; idempotency; CRM handler и scoped repositories как заготовки | CRM handler не подключён к активному HTTP server; нет trusted session resolver; не завершены manager actions, lifecycle, assignment history, exchange; часть связей БД требует усиления |
+| Event Core | Активный PostgreSQL server для ingress; отдельные contacts/leads; provider attribution; interactions/tasks; idempotency; CRM handler и scoped repositories как заготовки | CRM handler не подключён к активному HTTP server; нет trusted session runtime; manager-wide lead read scope добавлен в candidate PR #29 (не в `main`); atomic interaction + next-task + audit добавлен в candidate PR #30 (не в `main`); manager assign/reassign, lifecycle, assignment history и exchange отсутствуют; часть связей БД требует усиления |
 | Local Admin | Готовые role-scoped repository patterns; optimistic concurrency; транзакции и audit rollback; manager/agent visibility tests | Активный server использует local JSON; PostgreSQL schema/adapter — draft; контактные поля встроены в lead; draft содержит organizations/memberships, не нужные для утверждённой модели одного агентства |
 | Новый отдельный backend | Чистая граница владения | Третий runtime и дополнительная поддержка до доказанной необходимости |
+
+**Состояние candidate branches на 2026-10-31:** PR #29 подтверждает manager-wide lead reads (включая unassigned) с PostgreSQL acceptance; PR #30 подтверждает атомарную запись interaction + next task + audit, включая idempotency conflict/replay tests. Оба PR остаются draft и не входят в `main`; эти результаты нельзя описывать как действующую production-функциональность. Dedicated assignment/reassignment, assignment history и lifecycle/exchange остаются gaps.
 
 **Предварительная техническая рекомендация:** первым кандидатом для vertical slice считать Event Core server: у него уже есть активный PostgreSQL server path и более близкая CRM-модель contacts/leads/interactions. Из Local Admin можно переносить проверенные patterns role-based SQL scope, optimistic concurrency и atomic audit, но не переносить multi-tenant таблицы и membership model. Это рекомендация для технического spike, а не утверждение D-01.
 
