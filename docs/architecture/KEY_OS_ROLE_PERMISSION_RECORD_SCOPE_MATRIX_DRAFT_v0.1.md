@@ -17,8 +17,8 @@ Authorization is evaluated in three separate layers:
 All three checks must pass. A role name alone never grants access to all CRM data.
 
 Security invariants:
-- Deny by default when the role, policy, ownership, assignment, or team relationship is missing or ambiguous.
-- Actor ID, role, assignee, owner, team, and permission are derived from trusted server-side records, never from browser request fields.
+- Deny by default when the role, policy, ownership, assignment, or resource ownership/assignment relationship is missing or ambiguous.
+- Actor ID, role, assignee, owner, and permission are derived from trusted server-side records, never from browser request fields.
 - Apply the same record scope to direct reads, lists, search, counts, dashboards, exports, mutations, and background jobs.
 - Do not reveal whether an inaccessible record exists; return a non-enumerating response.
 - Sensitive access and all ownership/assignment changes are auditable.
@@ -28,7 +28,7 @@ Security invariants:
 
 | Role | Intended responsibility | Proposed data boundary | Explicitly not implied |
 |---|---|---|---|
-| Agent | Own buyer journey and client communication | Leads assigned to that agent; contacts only under the approved contact-sharing rule; tasks under the approved task-visibility rule | Other agents' leads, unassigned queue, team-wide data, exports, user administration |
+| Agent | Own buyer journey and client communication | Leads assigned to that agent; contacts only under the approved contact-sharing rule; tasks under the approved task-visibility rule | Other agents' leads, unassigned queue, exports, user administration |
 | Manager | Distribute new enquiries, supervise agents, resolve operational exceptions | Owner-decided: read all leads in the one agency, including unassigned leads; manually assign new enquiries and control reassignment | User administration, system settings, unrestricted export/deletion or access to secrets merely because role is manager |
 | Admin | Maintain user accounts, roles, access configuration and system settings | User/configuration records required for administration; client CRM data only through a separate explicit, audited permission | Automatic access to contact details, conversation notes, exports, or all CRM records |
 | Operations | Perform specifically defined administrative/transaction support | Minimum fields and records needed for approved operational tasks; access should be action-specific and time-bounded where practical | Blanket contact access, private notes, sales conversations, or exports |
@@ -46,14 +46,14 @@ Legend: **Proposed** = candidate policy for owner review; **Denied by default** 
 | Read unassigned lead queue | Denied | Owner-decided: yes, agency-wide lead visibility includes unassigned leads | Denied by default | Separate decision |
 | Assign an unassigned lead | Denied | Owner-decided: yes, manager manually assigns to an active agent | Denied by default | Separate decision |
 | Reassign an assigned lead | Denied | Owner-decided: manager-only; preserve history and audit | Denied by default | Denied |
-| Read contact details | Proposed: only through an accessible lead | Proposed: through managed-team lead | Separate audited permission | Minimum fields only after use case approval |
-| Read interaction history/notes | Proposed: accessible lead/contact only | Proposed: managed-team scope; sensitive-note policy still needed | Denied by default | Denied by default |
-| Create interaction | Proposed: accessible lead/contact | Proposed: managed-team scope | Separate decision | Denied by default |
+| Read contact details | Proposed: only through an accessible lead | Owner-decided lead visibility; related contact fields only under the approved contact-sharing rule | Separate audited permission | Minimum fields only after use case approval |
+| Read interaction history/notes | Proposed: accessible lead/contact only | Agency-wide lead visibility; sensitive-note policy still needed | Denied by default | Denied by default |
+| Create interaction | Proposed: accessible lead/contact | Agency-wide lead visibility | Separate decision | Denied by default |
 | Create task | Proposed: own lead; assignee policy unresolved | Proposed: managed-team scope | Separate decision | Separate decision |
 | Assign task to another employee | Denied by default | Proposed: managed-team scope | Denied by default | Denied by default |
 | Change task status | Proposed: visible task only; transition graph unresolved | Proposed: managed-team scope | Denied by default | Separate decision |
 | Merge/archive/delete records | Denied | Separate decision with reason and audit | Denied by default | Denied |
-| View aggregate metrics without PII | Own metrics | Managed-team metrics | Agency aggregate | Limited operational metrics |
+| View aggregate metrics without PII | Own metrics | Agency metrics without PII | Agency aggregate | Limited operational metrics |
 | Export client data | Denied | Denied by default | Separate explicit permission, approval and audit | Denied |
 | Manage users and roles | No | No | Proposed: yes, audited | No |
 | Configure integrations/secrets | No | No | No by default; separate technical permission | Separate scoped permission; secret values never readable |
@@ -67,13 +67,13 @@ No row marked “Proposed” is an active permission. This matrix must be approv
 Candidate baseline:
 - One lead has one current responsible agent.
 - Agent read access is scoped in SQL by the trusted actor ID matching the lead's current responsible user.
-- Reassignment is a manager-only command in the managed-team boundary, not an editable field on a generic lead update.
+- Reassignment is a manager-only command, not an editable field on a generic lead update.
 - Assignment history must retain previous owner, new owner, actor, timestamp, and reason. Reassignment must not erase activities or require the client to repeat information.
 - Unassigned leads belong in a separate manager triage queue. They must not leak into agent lists.
 - The first successful authorized assignment must be atomic to prevent two managers assigning the same lead concurrently.
 - Disabled-agent/offboarding records must remain visible to an authorized manager for controlled transfer; they must not be silently reassigned.
 
-Current implementation evidence: lead list and single-record reads are SQL-scoped to `responsible_user_id = principal.userId`. There is no manager/team repository or triage queue in the candidate.
+Current implementation evidence: lead list and single-record reads are SQL-scoped to `responsible_user_id = principal.userId`. There is no manager lead-list repository or triage queue in the candidate.
 
 ### 4.2 Contacts and duplicate identity
 
@@ -119,7 +119,7 @@ Operations is not a generic “support can see everything” role. Before granti
 
 ## 5. Data and audit requirements
 
-Before implementing manager or delegated-task access:
+Before implementing manager triage/assignment commands or delegated-task access:
 - assignment history with actor, prior/current assignee, reason and timestamp;
 - explicit triage/claim semantics for unassigned leads;
 - task assignment history if task delegation is allowed;
