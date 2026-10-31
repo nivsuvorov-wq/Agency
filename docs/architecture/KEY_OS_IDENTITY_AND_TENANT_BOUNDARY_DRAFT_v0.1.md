@@ -1,4 +1,4 @@
-# KEY OS — identity and tenant boundary contract
+# KEY OS — identity and agency access boundary contract
 
 **Version:** Draft v0.1  
 **Date:** 2026-10-31  
@@ -11,7 +11,7 @@ This is a technical proposal for review. The owner has already decided (2026-10-
 
 Every protected request must resolve to exactly one trusted employee principal before accessing agency business data. Resource-level access is then checked against the approved role/permission and ownership policy.
 
-The security boundary is server-side. Browser-supplied identity, role, organization, membership, assignee and permission fields are data to validate, never proof of authority.
+The security boundary is server-side. Browser-supplied identity, role, assignee and permission fields are data to validate, never proof of authority.
 
 ## 2. Proposed trusted principal
 
@@ -169,7 +169,7 @@ Do not return SQL errors, stack traces, provider payloads, session details or re
 | Missing, malformed, expired or revoked session | 401; no business query |
 | Disabled employee account | 401/403; no business data |
 | Organization suspended | Deny all protected access |
-| Forged user/role/org/membership fields | No change to principal |
+| Forged user/role/assignee/permission fields | No change to principal |
 | Client attempts to select an arbitrary organization/scope | Ignore or deny; scope is not client-selectable |
 | Agent A reads Agent B lead/contact/task by list and direct ID | No data returned; no existence leak |
 | Agent attempts reassignment | 403; no state or audit change |
