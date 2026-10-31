@@ -36,8 +36,8 @@ This candidate keeps migration `009_relational_integrity_constraints.sql` in the
 ## Boundaries
 - Candidate only; no CRM routes are mounted.
 - No production data, production migrations, real client PII, deployment or live traffic.
-- Event Core remains a candidate backend, not an owner-approved production selection.
-- Login/session issuance, CSRF/Origin protection and full permission matrix remain open.
+- **D-01 owner-approved:** Event Core is the sole CRM backend/API/persistence owner; Local Admin is client-only. This architecture selection does not make Event Core production-ready or authorize deployment.
+- Production login/session lifecycle, CSRF/Origin protection and full permission matrix remain open.
 - Task recipient eligibility and manager per-task handoff remain separate open gates; this command does not implement them.
 - Phone/email collision warning and manual merge workflow remains tracked in issue #33.
 
