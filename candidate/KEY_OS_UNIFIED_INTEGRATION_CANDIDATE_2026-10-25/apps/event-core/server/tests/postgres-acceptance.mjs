@@ -543,9 +543,17 @@ async function assertCrmInteractionTaskAtomicity() {
   );
   const contactId = contact.rows[0].id;
   const actorId = actor.rows[0].id;
+  const leadId = randomUUID();
+  await client.query(
+    `INSERT INTO key_leads
+       (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
+     VALUES ($1, $2, 'crm-slice', 'crm-slice-lead', now(), $3::text, $3::uuid)`,
+    [leadId, contactId, actorId]
+  );
   const repository = createCrmRepository(scopedPool(freshSchema));
   const command = {
     contactId,
+    leadId,
     actorId,
     idempotencyKey: 'interaction-task-command-1',
     channel: 'phone',
@@ -709,6 +717,13 @@ async function assertCrmInteractionTaskAtomicity() {
   );
   const after = await client.query('SELECT count(*)::int AS n FROM key_interactions WHERE contact_id=$1', [contactId]);
   assert.equal(after.rows[0].n, before.rows[0].n, 'unapproved cross-user assignment must not create an interaction');
+
+  await assert.rejects(
+    repository.recordInteractionAndCreateTask({ ...command, leadId: undefined, idempotencyKey: 'interaction-task-no-lead' }),
+    error => error?.code === 'KEY_CRM_VALIDATION_ERROR' && /invalid_lead_id/.test(error.message)
+  );
+  const afterNoLead = await client.query('SELECT count(*)::int AS n FROM key_interactions WHERE contact_id=$1', [contactId]);
+  assert.equal(afterNoLead.rows[0].n, before.rows[0].n, 'standalone task attempt must not create an interaction');
 }
 
 try {
