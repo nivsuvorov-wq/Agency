@@ -169,7 +169,7 @@ The command must derive actor and role from the trusted server principal, rechec
 - Manager receives a narrow handoff capability to view and select recipients for open tasks linked to the lead being reassigned; this is not general task access.
 
 **Implementation still open**
-- Eligible task-recipient set and behavior when manager chooses the current assignee again.
+- Eligible task-recipient set and behavior when manager chooses the current assignee again; options A/B/C and conservative active-agent-only recommendation are documented in [`KEY_OS_TASK_RECIPIENT_ELIGIBILITY_DECISION_DRAFT_2026-10-31.md`](../architecture/KEY_OS_TASK_RECIPIENT_ELIGIBILITY_DECISION_DRAFT_2026-10-31.md) and tracked in [Issue #48](https://github.com/nivsuvorov-wq/Agency/issues/48). This remains OPEN / NOT OWNER-APPROVED.
 - Atomic command/transaction combining lead reassignment with every open-task recipient choice; partial handoff must roll back.
 - Task status transition graph and per-transition action permissions; tracked in [Issue #47](https://github.com/nivsuvorov-wq/Agency/issues/47) and specified in the [task status transition policy draft](../architecture/KEY_OS_TASK_STATUS_TRANSITION_POLICY_DRAFT_2026-10-31.md). Current code accepts terminal-state reversals, but this is not an approved policy. Do not mount status mutation until resolved.
 - Audit payload and behavior during exchange claim.
