@@ -3,7 +3,7 @@
 **Статус:** PROPOSAL / NOT APPROVED  
 **Дата:** 2026-10-31  
 **Основа:** runtime audit и source-to-canonical mapping в этой ветке.  
-**Правило:** предложения ниже не считаются утверждёнными до явного решения владельца проекта. Бизнес-граница «одно агентство / одно юридическое лицо» уже утверждена и здесь не пересматривается.
+**Правило:** решения ниже не считаются утверждёнными до явного решения владельца проекта. Документ нужен, чтобы не начинать реализацию на скрытых допущениях.
 
 ## 1. Backend ownership
 
@@ -11,28 +11,25 @@
 
 | Вариант | Плюсы | Ограничения и цена | Оценка |
 |---|---|---|---|
-| A. Развить Event Core server как единственный backend | Уже есть ingress, CRM repositories, interactions/tasks, audit и voice integration contracts | Host-session wiring отсутствует; CRM handler не подключён к активному server entrypoint; localStorage prototype нужно отделить от persistence | Сильный CRM-домен, но потребует доработки auth, runtime и transactional gaps |
-| B. Развить Local Admin PostgreSQL path как единственный backend | Есть PostgreSQL repository, optimistic version, transaction boundaries и migration runner | Active server пока JSON/local-only; auth/session runtime отсутствует; leads хранят контактные поля inline; нет полноценного activities/interactions aggregate; draft organizations/memberships вне утверждённого scope | Полезные технические patterns, но потребуется упростить модель и расширить CRM-домен |
+| A. Развить Event Core server как единственный backend | Уже есть ingress, CRM repositories, interactions/tasks, audit и voice integration contracts | Нет tenant schema; host-session wiring отсутствует; CRM handler не подключён к активному server entrypoint; localStorage prototype нужно отделить от persistence | Технически возможно, но потребует существенной доработки безопасности и schema |
+| B. Развить Local Admin PostgreSQL path как единственный backend | Уже есть organization/membership draft schema, scoped PostgreSQL repository, optimistic version, transaction boundaries, migration runner | Active server пока JSON/local-only; auth/session runtime отсутствует; leads хранят контактные поля inline; нет полноценного activities/interactions aggregate | Ближе к scoped admin CRUD, но CRM домен придётся расширить |
 | C. Создать отдельный shared KEY OS backend, а оба приложения сделать клиентами | Ясный единственный владелец schema/domain rules; UI и backend можно выпускать независимо; не нужно объявлять один из прототипов production-ready | Больше начальной работы, третий deployable component и дополнительный контракт; риск overengineering без узкого vertical slice | Чистая долгосрочная граница, но не должна превращаться в преждевременную платформу |
 
 ### Рекомендация для следующего проектного шага
 
-Не создавать сразу новый сервис и не выбирать приложение по названию. Сначала зафиксировать единый backend contract и собрать минимальный backend vertical slice из уже проверенных компонентов. Для первого среза достаточно: trusted principal -> agent-scoped lead list/detail -> interaction + next task + audit transaction -> manager verification. После этого выбрать, в каком deployable host этот slice дешевле и безопаснее эксплуатировать.
+Не создавать сразу новый сервис и не выбирать приложение по названию. Сначала зафиксировать единый backend contract и собрать минимальный backend vertical slice из уже проверенных компонентов. Для первого среза достаточно: trusted employee principal -> role/resource authorization -> assigned lead list/detail -> interaction + next task + audit transaction. После этого выбрать, в каком deployable host этот slice дешевле и безопаснее эксплуатировать.
 
 **Решение:** OPEN.  
 **Запрет до решения:** не подключать оба приложения к разным writable CRM repositories.
 
-## 2. Business boundary — owner decision
+## 2. Tenant/workspace model
 
-KEY OS создаётся для одного агентства недвижимости, работающего через одно юридическое лицо. Это не SaaS для нескольких независимых агентств.
+**Owner decision (2026-10-31):** одно агентство, одно юридическое лицо; multi-tenant модель не проектировать. `organization_id`, `organizations` и `memberships` не являются целевыми обязательными сущностями. Это не отменяет role/resource-level authorization.
 
-Следствия:
-- не вводить organizations/tenants/memberships и organization switching;
-- не добавлять `organization_id` во все бизнес-таблицы только ради гипотетического SaaS;
-- использовать одну модель пользователей/сотрудников агентства;
-- сохранить обязательную внутреннюю проверку ролей и resource scope.
+Обоснование: Event Core global-scoped ближе к выбранной модели. Local Admin organizations/memberships — отдельный multi-tenant draft path и не должны автоматически переноситься в целевую архитектуру. Внутренние права, видимость и доступ к объектам/лидам остаются обязательными решениями.
 
-Это решение утверждено владельцем и не является открытым D-решением. Возможное изменение при появлении второго независимого бизнеса потребует отдельного решения и оценки миграции.
+**Решение:** OWNER-DECIDED для single-agency boundary.  
+**Безопасное поведение:** не принимать organization/tenant ID от клиента как полномочие; actor и resource scope вычисляются сервером.
 
 ## 3. Identity and session provider
 
@@ -40,11 +37,11 @@ KEY OS создаётся для одного агентства недвижи�
 
 Обязательные свойства:
 - серверная проверка сессии и её отзыва;
-- authoritative user lookup и active status;
+- employee account status and current role/permission lookup;
 - CSRF/Origin защита для cookie-based browser sessions;
 - безопасное хранение password/session hashes, если собственная auth система будет выбрана;
 - MFA policy, reset/invitation flows, audit и rate limits;
-- никаких client-supplied `user_id` or `role` как полномочий.
+- никаких client-supplied `user_id`, `role` или permission fields как полномочий.
 
 Варианты provider (пока не сравнивались по цене/совместимости): существующий корпоративный identity provider; managed identity service; собственная auth implementation. Выбор откладывается до выяснения имеющихся аккаунтов, инфраструктуры и требований к MFA.
 
@@ -55,7 +52,7 @@ KEY OS создаётся для одного агентства недвижи�
 
 Уже зафиксированное проектное правило:
 - agent видит только назначенные ему обращения;
-- manager видит все обращения агентства, включая unassigned leads.
+- manager видит все обращения активной организации.
 
 Открытые вопросы:
 - может ли manager переназначать любые лиды или только в рамках команды;
@@ -119,7 +116,7 @@ OPEN:
 2. UI не пишет напрямую в localStorage/JSON как источник истины после подключения backend.
 3. Контакт и lead имеют разные IDs и жизненные циклы.
 4. Assignment history, activity, task, external delivery и audit — разные записи с разной семантикой.
-5. Все protected queries получают actor/resource scope из trusted server principal; organization/tenant scope не вводится.
+5. Все бизнес-запросы получают actor и разрешённый resource scope из trusted server principal.
 6. Все критические мутации выполняются транзакционно с actor, request ID и optimistic concurrency там, где пользователь может редактировать одну запись параллельно.
 7. Миграция не auto-merges неоднозначные contacts/users и не преобразует legacy text assignee в UUID без однозначного сопоставления.
 8. Схема и приложение fail closed: неизвестная роль, resource scope или permission не получает доступ.
@@ -127,7 +124,7 @@ OPEN:
 ## 7. Что можно делать автономно без бизнес-решения
 
 - укреплять воспроизводимость CI (lockfiles, exact runtime/action/container pins);
-- дополнять synthetic two-agent resource-scope tests;
+- дополнять synthetic role/resource-scope tests на целевых сценариях;
 - создавать migration mapping fixtures и reconciliation reports;
 - тестировать rollback, repeat-run, backup/restore harness на disposable DB;
 - проводить static security review без изменения production поведения;
@@ -135,7 +132,7 @@ OPEN:
 
 ## 8. Что нельзя решать за владельца
 
-- возможную будущую multi-agency/SaaS модель — она исключена из текущего scope;
+- изменение утверждённой single-agency / single-legal-entity модели;
 - выбор identity provider и MFA;
 - финальные роли и права, кроме уже заданного agent/manager scope;
 - сроки хранения/удаления PII;
