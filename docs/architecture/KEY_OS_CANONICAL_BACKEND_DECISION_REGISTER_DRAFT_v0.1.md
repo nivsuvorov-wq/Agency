@@ -22,6 +22,20 @@
 **Решение:** OPEN.  
 **Запрет до решения:** не подключать оба приложения к разным writable CRM repositories.
 
+### Техническое evidence update — 2026-10-31
+
+Минимальный вертикальный срез, предложенный выше, теперь частично подтверждён на committed candidate в `main`:
+- PR #35: PostgreSQL task visibility `executor OR current lead owner`, shared-contact two-agent/two-lead acceptance и отрицательные проверки IDOR;
+- PR #36: изолированный opaque-session resolver proof, hash-only session token storage, expiry/revocation/inactive-user checks; это не production login/session lifecycle;
+- PR #37: manager agency-wide lead reads, agent assigned-only reads и различение invalid session (401) от dependency outage (generic 503);
+- PR #38: interaction + next task + two audit events атомарны, с exact replay/conflict checks и rollback при ошибке аудита; migration 009 relational integrity включена в acceptance.
+
+Все четыре PR объединены; main CI run #41208718954 прошёл 4/4 jobs. Это закрывает часть технических рисков Event Core, но не выбирает backend и не разрешает включать CRM routes.
+
+Оставшиеся блокеры D-01/production boundary: нет production login/token issuance/rotation/logout, cookie middleware и CSRF/Origin защиты; CRM handler всё ещё не подключён к active server; manager assignment/history/per-task handoff не реализованы; lifecycle transitions, identity provider, full permission matrix, backup/restore, operational/privacy gates не закрыты.
+
+**Обновлённая рекомендация, не решение владельца:** продолжить узкий Event Core vertical slice как наиболее готовый существующий host; не создавать третий backend заранее и не давать Local Admin собственные CRM writes. Вернуться к выбору D-01 после доказательства assignment/handoff, lifecycle и безопасной HTTP wiring. D-01 остаётся OPEN.
+
 ## 2. Tenant/workspace model
 
 **Owner decision (2026-10-31):** одно агентство, одно юридическое лицо; multi-tenant модель не проектировать. `organization_id`, `organizations` и `memberships` не являются целевыми обязательными сущностями. Это не отменяет role/resource-level authorization.
@@ -64,7 +78,7 @@
 
 **Рекомендация:** проектировать permission matrix по действиям и resource scope, а не полагаться на названия ролей. Все неописанные действия — deny by default.
 
-**Решение:** agent assigned-only and manager agency-wide lead visibility (including unassigned) are OWNER-DECIDED; implementation evidence is in candidate PR #29, not `main`. Assignment/reassignment commands and all other permissions remain OPEN.
+**Решение:** agent assigned-only and manager agency-wide lead visibility (including unassigned) are OWNER-DECIDED; implementation is merged in PR #37 and validated by main CI run #41208718954. Assignment/reassignment commands and all other permissions remain OPEN.
 
 ## 5. Canonical CRM lifecycle
 
