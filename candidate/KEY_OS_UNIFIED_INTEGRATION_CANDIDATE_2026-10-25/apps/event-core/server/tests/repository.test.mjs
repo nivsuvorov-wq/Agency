@@ -15,7 +15,7 @@ const lead = (overrides = {}) => ({
   ...overrides
 });
 
-function poolWithMatches({ phoneMatches = [], emailMatches = [], priorLead = null } = {}) {
+function poolWithMatches({ phoneMatches = [], emailMatches = [], priorLead = null, failWarning = false } = {}) {
   const calls = [];
   const warnings = [];
   const newContactId = 'e8b0d1e2-1234-4234-9234-123456789abc';
@@ -36,6 +36,7 @@ function poolWithMatches({ phoneMatches = [], emailMatches = [], priorLead = nul
       if (text.includes('INSERT INTO key_leads')) return { rowCount: 1, rows: [{ lead_id: values[0] }] };
       if (text.includes('INSERT INTO key_contact_identity_warnings')) {
         warnings.push({ sql: text, values });
+        if (failWarning) throw new Error('simulated_identity_warning_failure');
         return { rowCount: 1, rows: [] };
       }
       if (text.includes('DELETE FROM key_contacts')) return { rowCount: 1, rows: [] };
@@ -130,4 +131,12 @@ test('identity advisory locks are acquired in deterministic sorted order', async
     'contact:email:incoming@example.test',
     'contact:phone:9001234567'
   ]);
+});
+
+test('warning persistence failure rolls back the new contact and lead', async () => {
+  const existing = { id: 'a8b0d1e2-1234-4234-9234-123456789abc' };
+  const { calls, pool } = poolWithMatches({ phoneMatches: [existing], failWarning: true });
+  await assert.rejects(createLeadRepository(pool).acceptLead(lead()), /simulated_identity_warning_failure/);
+  assert.ok(calls.some(call => call.sql === 'ROLLBACK'));
+  assert.equal(calls.some(call => call.sql === 'COMMIT'), false);
 });
