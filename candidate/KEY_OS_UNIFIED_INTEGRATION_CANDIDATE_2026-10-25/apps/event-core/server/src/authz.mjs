@@ -15,6 +15,13 @@ const denied = (code = 'unauthorized') => {
   return error;
 };
 
+const unavailable = () => {
+  const error = new Error('authentication_service_unavailable');
+  error.code = 'authentication_service_unavailable';
+  error.status = 503;
+  return error;
+};
+
 function validUserId(value) {
   return typeof value === 'string' &&
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -23,7 +30,9 @@ function validUserId(value) {
 /**
  * Resolves a trusted host session to an active KEY OS user.
  * resolveSession must validate the session cryptographically/server-side and return
- * { userId, sessionIdHash }; loadUser must query the authoritative user store.
+ * { userId, sessionIdHash }; invalid credentials may be signaled with status 401.
+ * loadUser must query the authoritative user store. Dependency failures return 503,
+ * not 401, so an outage is not misreported as a bad credential.
  * Raw cookies, tokens and session IDs are never copied into the principal.
  */
 export function createPrincipalResolver({ resolveSession, loadUser }) {
@@ -32,31 +41,39 @@ export function createPrincipalResolver({ resolveSession, loadUser }) {
   }
 
   return async function resolvePrincipal(request) {
+    let session;
     try {
-      const session = await resolveSession(request);
-      if (!session || !validUserId(session.userId) ||
-          typeof session.sessionIdHash !== 'string' ||
-          !/^[a-f0-9]{32,128}$/i.test(session.sessionIdHash)) {
-        throw denied();
-      }
+      session = await resolveSession(request);
+    } catch (error) {
+      if (error?.status === 401) throw denied();
+      throw unavailable();
+    }
 
-      const user = await loadUser(session.userId);
-      if (!user || user.id !== session.userId || user.active !== true ||
-          !KNOWN_ROLES.has(user.role)) {
-        throw denied();
-      }
-
-      return Object.freeze({
-        userId: user.id,
-        role: user.role,
-        active: true,
-        authMethod: 'host-session',
-        sessionIdHash: session.sessionIdHash.toLowerCase()
-      });
-    } catch {
-      // Fail closed for invalid/revoked sessions, disabled users, and auth-store outages.
+    if (!session || !validUserId(session.userId) ||
+        typeof session.sessionIdHash !== 'string' ||
+        !/^[a-f0-9]{32,128}$/i.test(session.sessionIdHash)) {
       throw denied();
     }
+
+    let user;
+    try {
+      user = await loadUser(session.userId);
+    } catch {
+      throw unavailable();
+    }
+
+    if (!user || user.id !== session.userId || user.active !== true ||
+        !KNOWN_ROLES.has(user.role)) {
+      throw denied();
+    }
+
+    return Object.freeze({
+      userId: user.id,
+      role: user.role,
+      active: true,
+      authMethod: 'host-session',
+      sessionIdHash: session.sessionIdHash.toLowerCase()
+    });
   };
 }
 
