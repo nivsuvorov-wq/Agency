@@ -19,7 +19,7 @@ The ZIP contains two separate application candidates, not one unified runtime:
 
 The current PostgreSQL 16 acceptance is real and valuable: it proves the selected migration and repository test paths against disposable PostgreSQL 16 for this candidate. It does **not** prove that either UI is using PostgreSQL, that both applications share one source of truth, or that Event Core has complete agent/manager resource authorization.
 
-**Conclusion:** do not merge the two schemas or enable production routes. First choose the canonical backend/data owner and identity boundary, then map both clients to it.
+**Owner decision D-01 (2026-10-31): Event Core is the sole canonical CRM backend/API/persistence owner. Local Admin remains a client/interface only and must not independently write CRM records.** Do not merge the two schemas or enable protected production routes. The remaining blockers are trusted identity/session, authorization and route wiring, then mapping the Local Admin UI to the Event Core API.
 
 ## 2. Verified as-is architecture
 
@@ -104,15 +104,15 @@ The patch is applied in CI to the extracted immutable source archive. The source
 
 Before relying on CI as a long-term release gate, add and review lockfiles, pin exact runtime/action/container versions, and verify the dependency provenance policy.
 
-## 7. Decisions required before implementation
+## 7. Remaining decisions and implementation gates
 
-1. **Canonical backend owner:** Event Core server, Local Admin backend, or a separately named shared backend. Do not let both own leads/tasks/audit writes.
-2. **Resource authorization:** define and test agent/manager/other-role access within the single agency; do not add tenant or organization scope.
-3. **Identity provider:** choose the actual session authority and define login, logout, revocation, MFA policy, CSRF/Origin and trusted reverse-proxy contract.
+1. **Backend owner (D-01): OWNER-DECIDED.** Event Core is the sole CRM backend/API/persistence owner; Local Admin is a client only.
+2. **Resource authorization:** complete and test agent/manager/other-role action permissions within the single agency; no tenant or organization scope.
+3. **Identity/session:** choose the session authority and define login, logout, revocation, MFA policy, CSRF/Origin and trusted reverse-proxy contract.
 4. **Canonical lead/contact lifecycle:** statuses, assignment history, unassigned triage, duplicate contact policy, data retention and deletion.
-5. **Role policy:** permissions for agent, manager, operations and admin; manager visibility and cross-team exceptions.
-6. **Audit and event semantics:** distinguish user/business audit from external delivery ledger; define required event payload, access, immutability, retention and backup.
-7. **Migration strategy:** define a single canonical schema and data mapping from both drafts; do not run parallel write paths.
+5. **Role policy:** permissions for agent, manager, operations and admin; manager visibility and exceptions.
+6. **Audit and event semantics:** distinguish user/business audit from external delivery ledger; define payload, access, immutability, retention and backup.
+7. **Client integration:** map Local Admin workflows to Event Core API; do not allow direct writes to a separate Local Admin CRM store.
 
 ## 8. Next implementation sequence
 
