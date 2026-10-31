@@ -144,3 +144,41 @@ Run against unit policy tests and disposable PostgreSQL 16 before mounting any C
 7. Connect the UI with a dedicated manager queue and a single explicit assignment action.
 
 No production migration, data mutation, CRM route activation or release-status change is authorized by this draft.
+
+## 10. Verified against the current Event Core candidate (2026-10-31)
+
+This section records repository facts, not owner-approved policy changes. The inspected source is the Event Core candidate on the manager-read branch; it is not proof that Event Core has been selected as the canonical backend (D-01).
+
+### Current lead and user schema
+
+Verified in `server/sql/001_init.sql`, `003_crm_interactions_tasks.sql`, and `004_responsible_user_fk.sql`:
+
+- `key_leads.responsible_id` is legacy `text NOT NULL DEFAULT ''`.
+- `key_leads.responsible_user_id` is added as nullable `uuid`, with an FK to `key_users(id)` using `ON DELETE RESTRICT`.
+- The migration backfills only resolvable UUID values; it does not establish a synchronization rule for future writes.
+- `key_users.role` is constrained to `agent`, `manager`, `admin`, or `operations`; `active` is a separate boolean.
+- There is no assignment-history table in the inspected migrations.
+
+**Implementation consequence:** do not assume `responsible_id` can be set to SQL NULL. The legacy field is non-null text. Do not invent a mapping from `responsible_user_id` to `responsible_id`; document and test the compatibility invariant before implementing the assignment command. A first-assignment or reassignment command that updates only one field could leave inconsistent representations.
+
+### Current audit schema
+
+Verified in `server/sql/005_crm_audit_events.sql` and `006_audit_append_only.sql`:
+
+- `key_audit_events` has `actor_id` (FK to `key_users`), `event_type`, `entity_type`, `entity_id`, `before_state`, `after_state`, `request_id`, and `occurred_at`.
+- The append-only migration installs triggers rejecting UPDATE, DELETE, and TRUNCATE.
+- The migration explicitly does not claim that production application-role grants are restricted; DB owners/superusers can still alter or disable triggers.
+- The schema can represent a lead-assignment transition without storing contact details in the audit payload.
+
+**Implementation consequence:** the assignment command must insert its audit row through the same transaction/client as the lead update and history insert. A separate connection or post-commit audit write would violate the required all-or-nothing contract. Trigger-level immutability is not a substitute for least-privilege DB grants.
+
+### Required before runtime implementation
+
+1. Decide whether Event Core is the canonical domain-write backend (D-01).
+2. Define the legacy-field synchronization invariant for `responsible_id` and `responsible_user_id`; add tests for assign, reassign, and rollback.
+3. Design the assignment-history relation and constraints, including FK/delete behavior and append-only enforcement.
+4. Confirm application DB role privileges for audit/history inserts and denial of mutation.
+5. Define request-idempotency uniqueness and retention; the existing audit `request_id` is currently plain text with a default empty string, not a uniqueness guarantee.
+6. Keep command unavailable until trusted manager identity and explicit assignment capability are enforced.
+
+No schema, migration, runtime, or permission behavior is changed by this verification note.
