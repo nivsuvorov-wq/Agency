@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createCrmRepository } from '../src/crm-repository.mjs';
 import { normalizePhoneKey } from '../src/repository.mjs';
 
-function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null } = {}) {
+function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null, leadOwner = 'b8b0d1e2-1234-4234-9234-123456789abc' } = {}) {
   const calls = [];
   let interactionCount = 0;
   let taskCount = 0;
@@ -22,8 +22,8 @@ function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null }
       if (String(sql).includes('FROM key_contacts WHERE id=$1 FOR UPDATE')) {
         return { rowCount: 1, rows: [{ id: values[0] }] };
       }
-      if (String(sql).includes('FROM key_leads WHERE lead_id=$1 AND contact_id=$2')) {
-        return { rowCount: 1, rows: [{ lead_id: values[0] }] };
+      if (String(sql).includes('FROM key_leads WHERE lead_id=$1 AND contact_id=$2 FOR UPDATE')) {
+        return { rowCount: 1, rows: [{ lead_id: values[0], responsible_user_id: leadOwner }] };
       }
       if (String(sql).includes('FROM key_users WHERE id=$1 AND active=true')) {
         return { rowCount: 1, rows: [{ id: values[0] }] };
@@ -119,6 +119,28 @@ test('CRM command creates interaction and next task inside one transaction', asy
   assert.ok(auditCalls.every((call) => !call.values[2].includes(command.nextTask.title)));
   assert.ok(auditCalls.every((call) => !call.values[2].includes(command.outcome)));
   assert.ok(auditCalls.every((call) => !call.values[2].includes(command.nextTask.description)));
+});
+
+test('CRM interaction locks the lead and rejects a non-owner before writing', async () => {
+  const otherAgentId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const pool = mockPool({ leadOwner: otherAgentId });
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask(command),
+    error => error?.code === 'KEY_CRM_PERMISSION_DENIED' && error.status === 403
+  );
+  const sql = pool.calls.map(call => call.sql);
+  const leadLock = sql.findIndex(entry =>
+    entry.includes('FROM key_leads WHERE lead_id=$1 AND contact_id=$2') && entry.includes('FOR UPDATE')
+  );
+  const contactLock = sql.findIndex(entry => entry.includes('FROM key_contacts WHERE id=$1 FOR UPDATE'));
+  assert.ok(leadLock > 0, 'lead row must be locked inside the transaction');
+  assert.ok(contactLock > leadLock, 'lead lock must precede the contact lock');
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_interactions')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_tasks')), false);
+  assert.ok(sql.includes('ROLLBACK'));
+  assert.equal(pool.interactionCount, 0);
+  assert.equal(pool.taskCount, 0);
 });
 
 test('UUID case variants normalize before actor and task-assignee comparison', async () => {
