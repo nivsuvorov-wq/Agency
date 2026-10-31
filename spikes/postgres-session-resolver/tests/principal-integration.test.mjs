@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, randomBytes } from 'node:crypto';
+import { createPrincipalResolver } from '../../../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/authz.mjs';
+import { createPostgresSessionResolver } from '../postgres-session-resolver.mjs';
+import { createPostgresUserLoader } from '../postgres-user-loader.mjs';
+
+const userId = 'a8b0d1e2-1234-4234-9234-123456789abc';
+
+test('PostgreSQL session and user stores resolve a trusted principal', async () => {
+  const rawToken = randomBytes(32).toString('base64url');
+  const expectedHash = createHash('sha256').update(rawToken).digest('hex');
+  const calls = [];
+  const pool = {
+    async query(sql, values) {
+      calls.push({ sql, values });
+      if (sql.includes('FROM key_sessions')) {
+        assert.deepEqual(values, [expectedHash]);
+        return { rowCount: 1, rows: [{ user_id: userId }] };
+      }
+      if (sql.includes('FROM key_users')) {
+        assert.deepEqual(values, [userId]);
+        return { rowCount: 1, rows: [{ id: userId, role: 'agent', active: true }] };
+      }
+      throw new Error('unexpected_query');
+    }
+  };
+  const resolvePrincipal = createPrincipalResolver({
+    resolveSession: createPostgresSessionResolver({ pool }),
+    loadUser: createPostgresUserLoader({ pool })
+  });
+
+  const principal = await resolvePrincipal({
+    headers: {
+      cookie: `key_os_session=${rawToken}`,
+      'x-user-id': 'forged-user',
+      'x-role': 'admin'
+    }
+  });
+
+  assert.deepEqual(principal, {
+    userId,
+    role: 'agent',
+    active: true,
+    authMethod: 'host-session',
+    sessionIdHash: expectedHash
+  });
+  assert.equal(Object.isFrozen(principal), true);
+  assert.equal(calls.length, 2);
+  assert.match(calls[1].sql, /SELECT id, role, active FROM key_users/);
+});
+
+test('user loader rejects invalid IDs before database access', async () => {
+  let calls = 0;
+  const loadUser = createPostgresUserLoader({
+    pool: { async query() { calls += 1; return { rowCount: 0, rows: [] }; } }
+  });
+  assert.equal(await loadUser('not-a-uuid'), null);
+  assert.equal(calls, 0);
+});
+
+test('inactive users and unsupported roles are denied by the principal boundary', async () => {
+  for (const user of [
+    { id: userId, role: 'agent', active: false },
+    { id: userId, role: 'superadmin', active: true }
+  ]) {
+    const resolvePrincipal = createPrincipalResolver({
+      resolveSession: async () => ({ userId, sessionIdHash: 'a'.repeat(64) }),
+      loadUser: async () => user
+    });
+    await assert.rejects(resolvePrincipal({ headers: {} }), error => error.status === 401);
+  }
+});
+
+test('database outage fails closed before returning a principal', async () => {
+  const resolvePrincipal = createPrincipalResolver({
+    resolveSession: async () => ({ userId, sessionIdHash: 'a'.repeat(64) }),
+    loadUser: async () => { throw new Error('database unavailable'); }
+  });
+  await assert.rejects(resolvePrincipal({ headers: {} }), error => error.status === 401);
+});
