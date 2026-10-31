@@ -18,7 +18,7 @@
 ## Историческая CI bootstrap инфраструктура
 
 Сохранены в `archive/ci-bootstrap/` как provenance предыдущего archive-overlay workflow:
-- workflows `key-os-candidate-ci.yml`, `materialize-key-os-candidate.yml` и `refresh-key-os-normalized-candidate.yml`;
+- workflows `key-os-candidate-ci.yml`, `materialize-key-os-candidate.yml`, `refresh-key-os-normalized-candidate.yml` и `refresh-voice-proxy-candidate.yml` (последний — одноразовый branch-scoped refresh);
 - acceptance patch, dependency bootstrap script и временные lockfiles.
 
 Они не являются активными workflows и не должны запускаться вручную как текущий CI. Каноническая проверка выполняется только через `.github/workflows/key-os-source-tree-ci.yml`.
