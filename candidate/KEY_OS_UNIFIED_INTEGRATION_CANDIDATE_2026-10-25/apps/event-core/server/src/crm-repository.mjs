@@ -70,6 +70,9 @@ export function createCrmRepository(pool) {
         );
         const prior = await client.query(
           `SELECT i.id AS interaction_id, t.id AS task_id,
+                  i.contact_id, i.lead_id, i.channel, i.direction, i.outcome, i.notes,
+                  i.occurred_at, t.title AS task_title, t.description AS task_description,
+                  t.assigned_to, t.due_at, t.priority,
                   audit.interaction_audit_count, audit.task_audit_count
            FROM key_interactions i
            LEFT JOIN key_tasks t ON t.interaction_id=i.id
@@ -87,6 +90,28 @@ export function createCrmRepository(pool) {
           if (!prior.rows[0].task_id) throw new Error('idempotent_command_incomplete');
           if (prior.rows[0].interaction_audit_count !== 1 || prior.rows[0].task_audit_count !== 1) {
             throw new Error('idempotent_command_audit_incomplete');
+          }
+          const existing = prior.rows[0];
+          const sameTimestamp = (value, expected) =>
+            value instanceof Date ? value.toISOString() === expected : new Date(value).toISOString() === expected;
+          const samePayload =
+            existing.contact_id === contactId &&
+            (existing.lead_id ?? null) === leadId &&
+            existing.channel === channel &&
+            existing.direction === direction &&
+            existing.outcome === outcome &&
+            existing.notes === notes &&
+            sameTimestamp(existing.occurred_at, occurredAt) &&
+            existing.task_title === taskTitle &&
+            existing.task_description === taskDescription &&
+            existing.assigned_to === assignedTo &&
+            sameTimestamp(existing.due_at, dueAt) &&
+            existing.priority === priority;
+          if (!samePayload) {
+            const conflict = new Error('idempotency_key_reused_with_different_payload');
+            conflict.code = 'KEY_CRM_IDEMPOTENCY_CONFLICT';
+            conflict.status = 409;
+            throw conflict;
           }
           await client.query('COMMIT');
           return {
