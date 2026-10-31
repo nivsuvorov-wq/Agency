@@ -305,7 +305,7 @@ The following implementation decisions remain unresolved; owner-approved busines
 - D-03/D-04: identity/session authority, provider choice and trusted-principal contract.
 - D-05: executable action-permission matrix; the first-slice capability catalogue is drafted in `../security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md`, but its proposed rows are not approved.
 - Lead status/stage graph and lifecycle action permissions: tracked separately in [Issue #49](https://github.com/nivsuvorov-wq/Agency/issues/49); do not conflate this with task-status policy in Issue #47.
-- Exchange preview: exact pre-claim fields and whether any contact identifiers may be exposed (OPEN; minimum preview/no contact PII is a security recommendation, not an approved field policy).
+- Exchange preview/claim: exact pre-claim fields, claimant eligibility, former-owner reclaim, manager override and open-task behavior on claim (OPEN; see Issue #50 and `../architecture/KEY_OS_INACTIVE_EXCHANGE_PREVIEW_AND_CLAIM_POLICY_DRAFT_2026-10-31.md`). Minimum preview/no contact PII and retaining existing task assignees are recommendations, not approved policies.
 - D-06: assignment-history schema, canonical current-assignee field, legacy-field compatibility invariant and atomic assignment command.
 - D-07: task-status mutation policy, eligible handoff recipients and atomic manager per-task handoff implementation. Task read visibility is already implemented and tested in the internal candidate (PR #35 / #37).
 - D-08: normalization, durable review queue, conflict resolution and manual merge/split procedure. The owner-approved rule is warning + manual review; automatic merge is prohibited.
