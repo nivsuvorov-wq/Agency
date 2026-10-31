@@ -43,14 +43,17 @@
 - проверяет входные поля;
 - идемпотентно создаёт interaction + next task в одной транзакции;
 - проверяет active actor/assignee;
-- не пишет audit в той же транзакции;
-- не реализует assignment, lifecycle, three-day exchange или manager queue.
+- baseline `main` не пишет audit в той же транзакции; отдельный candidate PR #30 добавляет atomic interaction + next-task + audit и строгий replay/conflict handling (CI PostgreSQL 16 прошёл на PR head, но не включено в `main`);
+- candidate PR #29 добавляет manager-wide lead read scope, включая unassigned leads; это не assignment command и не полноценная triage UI;
+- manager assign/reassign, assignment history, lifecycle и three-day exchange остаются не реализованы.
 
 ### CRM HTTP handler and authz
 `crm-http.mjs`:
 - framework-neutral handler;
 - требует host-injected trusted principal resolver и scoped repositories;
-- ограничен agent-owned reads и task status update;
+- candidate PR #29 расширяет lead reads до manager-wide scope, сохраняя agent assigned-only scope;
+- task status update остаётся ограниченным существующим policy contract;
+- manager assignment/reassignment endpoints отсутствуют;
 - не подключён к active server.
 `authz.mjs`:
 - fail-closed session/user resolver contract;
