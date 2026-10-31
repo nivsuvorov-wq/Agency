@@ -9,11 +9,11 @@
 
 В репозитории есть полезные технические заготовки, но buyer workflow ещё не собран в единый работающий CRM backend.
 
-- **Event Core** ближе к CRM domain: отдельные contacts/leads, provider attribution, interactions, tasks, PostgreSQL ingress path и idempotency. CRM HTTP handler не подключён к active server; trusted session provider, manager commands, lifecycle и assignment history отсутствуют.
+- **Event Core** — утверждённый единственный CRM backend/API/persistence owner (D-01). В нём есть contacts/leads, provider attribution, interactions, tasks, PostgreSQL ingress и repository-level idempotency. CRM HTTP handler не подключён к active server; production login/session lifecycle, полный D-05 action policy и assignment-history/manager commands ещё не завершены.
 - **Local Admin** полезен как источник role-scoped SQL queries, optimistic concurrency и transactional audit patterns. Его active server использует local JSON; PostgreSQL adapter/schema — draft. В draft присутствуют organizations/memberships и tenant constraints, которые не соответствуют owner-decided single-agency scope. Не переносить их в canonical model.
 - **Один backend должен владеть всеми CRM writes.** Два независимых writable runtime недопустимы.
 
-Предпочтительный технический host для следующего spike — Event Core server; окончательное D-01 не утверждено.
+D-01 утверждено владельцем: Event Core — единственный CRM backend/API/persistence owner; Local Admin остаётся клиентом. Это архитектурное решение, не production-readiness.
 
 ## 2. Подтверждённые элементы Event Core
 
@@ -21,23 +21,23 @@
 - Provider/source attribution and idempotent inbound lead acceptance.
 - Interaction and task schema.
 - Atomic interaction + next-task repository command in the current `main` baseline.
-- Candidate PR #30 (head `3093f774`) adds interaction + next-task + audit in one transaction, full normalized-payload idempotency replay and same-key/different-payload conflict; workflow `41198972632` passed 4/4 jobs, including Event Core PostgreSQL 16 acceptance. It is not in `main`.
+- Merged PR #38: interaction + next-task + two audit events commit atomically; exact replay/conflict and rollback are covered by PostgreSQL acceptance. This supersedes the older PR #30 candidate status.
 - Authz primitives that require a trusted host session resolver.
-- Agent assigned-only reads in baseline; candidate PR #29 (head `5ba9a8e3`) adds manager-wide lead reads including unassigned leads; workflow `41192647520` passed 4/4 jobs, including Event Core and Local Admin PostgreSQL 16 acceptance. This is read scope only, not assignment/triage commands.
+- Merged PR #37: managers can read all agency leads, including unassigned; agents remain assigned-only. This is read scope only, not assignment/triage commands.
 - Framework-neutral CRM HTTP handler remains unmounted; candidate audit event table.
 
 ### Gaps for buyer workflow
 - CRM handler is not mounted in active HTTP server.
-- No real session resolver / login lifecycle.
+- No production login/session lifecycle or browser cookie/CSRF/Origin integration. PR #36 is an isolated opaque-session resolver proof (hash-only token storage, expiry/revocation and inactive-user checks), not an end-to-end HTTP login/session system.
 - Existing principal is user/role based, but permission policy is injected and not complete.
-- Manager-wide lead read scope including unassigned leads is implemented in candidate PR #29, not yet in `main`; this does not grant manager contact/task reads (both remain denied), and contact list/search remain disabled. Dedicated triage UI/queue workflow and assignment/reassignment commands remain absent.
+- Manager-wide lead read scope including unassigned leads is merged via PR #37; this does not grant manager contact/task reads (both remain denied). Dedicated triage UI/queue workflow and assignment/reassignment commands remain absent.
 - No canonical assignment history.
 - No buyer lifecycle status/stage transitions matching buyer contract.
 - No three-distinct-days no-answer exchange logic.
 - No atomic exchange claim.
 - Exchange pre-claim preview/data scope is not specified; do not assume queue visibility grants access to contact PII or full history.
-- In `main`, activity + next task + audit are not yet one atomic command. Candidate PR #30 closes this repository-level gap on its own branch; it is not yet part of the integrated `main` baseline.
-- Direct SQL relational constraints require migration 009 candidate PR #15 (head `182afea0`); workflow `41200465770` passed 3/3 jobs, including Event Core PostgreSQL 16 acceptance; not part of `main` until merged.
+- Activity + next task + audit are now one atomic repository command in `main` via PR #38; this does not imply the protected CRM HTTP route is mounted.
+- Migration 009 relational constraints and identifier-only preflight are merged in PR #15 and covered by PostgreSQL acceptance.
 - Current phone/email uniqueness and identity matching require review; no blind merge.
 - Task assignee, visibility and per-task recipient choice on lead reassignment are OWNER-DECIDED (D-07); implementation details and task behavior during exchange claim remain OPEN. No bulk automatic transfer is allowed.
 
@@ -98,10 +98,10 @@ No organization/tenant membership model is required for the current single-agenc
 
 ### Slice 0 — freeze the single-agency contract
 - Confirm one agency / one legal entity as the business boundary (owner-decided).
-- Select one canonical backend owner (D-01 open).
+- D-01 owner decision is recorded: Event Core is the sole CRM backend/write owner; Local Admin is client-only.
 - Select trusted session authority (D-03 open).
 - Approve action permissions (D-05 partially open).
-- Resolve task ownership (D-07).
+- D-07 task assignee/visibility/per-task handoff rules are owner-decided; implement the atomic handoff and close the remaining eligible-recipient/exchange-claim details.
 - Define contact identity and duplicate review (D-08).
 
 ### Slice 1 — secure employee context
@@ -162,7 +162,7 @@ The owner has resolved the following policy questions. They are approved busines
 
 ### Remaining implementation gates
 
-- D-01 canonical backend/domain-write owner and trusted identity/session source remain unresolved.
+- D-01 is owner-approved: Event Core owns all CRM writes; Local Admin is client-only. D-03 identity/session provider and D-04 trusted-principal contract remain open/proposed; see `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md`.
 - Exact manager task capabilities, task-recipient eligibility, atomic reassignment + per-task handoff protocol, and task behavior during exchange claim require detailed design.
 - Contact merge procedure, duplicate-review lifecycle and schema constraints require design before changing the current unique indexes.
 - Exchange pre-claim preview fields remain unresolved; do not infer contact access from preview visibility.
