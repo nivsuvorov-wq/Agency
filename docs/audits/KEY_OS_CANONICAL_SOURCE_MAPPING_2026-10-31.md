@@ -72,10 +72,10 @@ Severity is an engineering prioritization for this draft, not a statement that a
 
 **P0-3. Identity and resource authorization are not yet end-to-end**
 
-- Event Core SQL has no `organizations`, `organization_memberships` or `organization_id` on contacts, leads, users, interactions, tasks or audit events.
-- Its agent assignment filters provide actor/resource scoping within one schema; they do not provide cross-organization isolation.
-- Phone/email uniqueness and external lead idempotency are global in this schema.
-- Result: Event Core cannot be treated as a tenant-safe shared backend as-is.
+- The approved product is one agency and one legal entity; tenant isolation is not a requirement.
+- Event Core CRM HTTP routes are not wired into the active server and its principal resolver still requires a host session resolver and authoritative user lookup.
+- Repository-level agent/manager scope must be exercised through the actual HTTP server before protected routes are mounted.
+- Result: Event Core remains an internal candidate until trusted identity, action permissions and route-level resource authorization are complete.
 
 ### P1 — must be closed before the first integrated pilot
 
