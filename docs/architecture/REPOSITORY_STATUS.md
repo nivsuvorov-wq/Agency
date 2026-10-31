@@ -63,8 +63,8 @@ Run #12 отдельно проверил уже закоммиченное sour
 - CRM HTTP handler намеренно не подключён в `server.mjs`;
 - `authz.mjs` ожидает trusted host session resolver и authoritative user lookup;
 - manager/admin/operations visibility не выводится из названия роли; отсутствующая policy должна закрывать доступ;
-- task visibility policy требует явного выбора и не должна приниматься молча;
-- multi-tenant/organization scoping отсутствует в Event Core SQL; это соответствует owner-approved single-agency scope, но agent/manager resource authorization требует end-to-end acceptance;
+- agent task read visibility is implemented as task executor OR current linked-lead owner, with standalone tasks excluded; merged PR #35 and PostgreSQL acceptance cover the two-agent/two-lead shared-contact case. Read visibility does not grant task mutation or linked lead/contact access;
+- multi-tenant/organization scoping отсутствует в Event Core SQL; это соответствует owner-approved single-agency scope; remaining agent/manager resource authorization and protected route wiring are separate open gates;
 - при `VOICE_TRUST_PROXY_AUTH=true` startup guard разрешает только loopback bind (`127.0.0.1`, `::1`, `localhost`); это поддерживает same-host proxy, но не доказывает доверенность proxy и не заменяет header stripping, session validation и CSRF/Origin;
 - rate limiting в voice handler хранится в памяти процесса и не является распределённым/устойчивым механизмом.
 

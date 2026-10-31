@@ -88,7 +88,7 @@ Current implementation behavior:
 
 Test status: merged PR #35 includes PostgreSQL 16 acceptance with one contact linked to two leads assigned to different agents; each agent can read the shared contact through their own lead, while cross-agent lead/history access remains denied. Main CI run #41208718954 passed.
 
-Approved access rule: keep contact reads reachable only through at least one authorized assigned lead. Do not add unrestricted contact search/list, contact-level edits, merge or export as a side effect of shared identity. Manager agency-wide lead reads must not expose contact details. Add explicit tests for one contact with leads assigned to two different agents, including direct-ID and alternate-route isolation.
+Approved access rule: keep contact reads reachable only through at least one authorized assigned lead. Do not add unrestricted contact search/list, contact-level edits, merge or export as a side effect of shared identity. Manager agency-wide lead reads must not expose contact details. The current acceptance covers direct-ID lead isolation and the shared-contact path; alternate-route isolation must still be checked whenever additional contact endpoints or search routes are introduced.
 
 ### 4.3 Tasks
 
@@ -163,11 +163,12 @@ All tests must run against both unit-level policy checks and disposable PostgreS
 
 ## 7. Owner decisions still required
 
+**Resolved decision AUTH-03 (2026-10-31):** task read visibility is owner-approved as task executor OR current responsible agent of the linked lead. Merged PR #35 implements the same predicate for list and detail reads, with a mandatory linked-lead join; standalone tasks are excluded. PostgreSQL acceptance covers executor, lead owner, unrelated agent and standalone-task cases. This does not grant task mutation, manager-wide task access, or production route permission.
+
 | Decision ID | Question | Recommended safe interim behavior |
 |---|---|---|
 | AUTH-02 | Are contacts shared across agents through any assigned lead, or is there one primary owner? | Keep access only through assigned leads; no contact list/search |
 | AUTH-14 | What exact lead preview is visible to eligible agents before claiming an inactive-exchange lead? | No contact PII, private notes or full history before successful claim; minimum preview fields require approval |
-| AUTH-03 | Which task visibility predicate is correct? | No production task route; keep policy explicit |
 | AUTH-04 | Can agents assign tasks to teammates? | Self-assignment only if task creation is enabled; otherwise no cross-agent assignment |
 | AUTH-05 | Are standalone tasks without leads needed? | Deny/exclude |
 | AUTH-06 | Does the agency need teams in addition to the owner-decided manager-wide lead visibility? | No team model in the initial single-agency scope; manager lead reads are agency-wide |
