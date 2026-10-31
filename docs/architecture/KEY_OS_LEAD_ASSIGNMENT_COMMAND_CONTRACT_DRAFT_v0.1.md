@@ -122,6 +122,10 @@ Run against unit policy tests and disposable PostgreSQL 16 before mounting any C
 14. Same-assignee requests follow the approved no-op/reject rule and never append duplicate assignment history/audit rows.
 15. Browser-supplied actor, role, or assignee fields cannot change the trusted actor or bypass policy.
 16. Search/count/dashboard queries do not leak records outside the requesting role's scope.
+17. First assignment succeeds without a reason and stores a null/absent reason according to the canonical schema.
+18. Reassignment without a reason or with a blank normalized reason is rejected before any state/history/audit write.
+19. Reassignment with a valid reason stores it in the append-only assignment history and commits current owner, history and audit atomically.
+20. Same-agent request with matching expected current assignee returns no-op and creates no assignment-history or audit row; it does not require a reassignment reason.
 
 ## 8. Open decisions and implementation gates
 
