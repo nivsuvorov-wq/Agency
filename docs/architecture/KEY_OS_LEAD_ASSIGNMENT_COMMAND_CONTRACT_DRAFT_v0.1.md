@@ -233,7 +233,7 @@ Verified in `server/sql/001_init.sql`, `003_crm_interactions_tasks.sql`, and `00
 
 - `key_leads.responsible_id` is legacy `text NOT NULL DEFAULT ''`.
 - `key_leads.responsible_user_id` is nullable `uuid`, with an FK to `key_users(id)` using `ON DELETE RESTRICT`.
-- Completed read-only inventory of all 51 Event Core server files is recorded in `docs/audits/KEY_OS_EVENT_CORE_ASSIGNMENT_WRITE_INVENTORY_2026-10-31.md`.
+- Completed read-only inventory enumerates all 51 Event Core server paths and content-reviews all 41 code/SQL files, including 15 tests; the 10 non-code support files were not content-audited. See `docs/audits/KEY_OS_EVENT_CORE_ASSIGNMENT_WRITE_INVENTORY_2026-10-31.md`.
 - The only inspected application insert of a lead omits both assignee fields; new inbound leads remain unassigned. Migration 004 is the only inspected writer of `responsible_user_id`, and it is a one-time backfill.
 - Lead/contact read-scope repositories use `responsible_user_id`; no inspected Event Core application code reads or writes legacy `responsible_id` after lead creation.
 - The candidate's authorization/read path uses `responsible_user_id`, not the legacy text field. For the new Event Core CRM command, the technical recommendation is to make `responsible_user_id` the sole canonical current-assignee field and leave `responsible_id` unchanged as a legacy compatibility column. Do not dual-write a guessed display name/UUID string into it, set it to SQL NULL, or remove it until external/reporting/export consumers and rollback are checked.
