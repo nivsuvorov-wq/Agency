@@ -121,6 +121,18 @@ test('CRM command creates interaction and next task inside one transaction', asy
   assert.ok(auditCalls.every((call) => !call.values[2].includes(command.nextTask.description)));
 });
 
+test('UUID case variants normalize before actor and task-assignee comparison', async () => {
+  const pool = mockPool();
+  const repo = createCrmRepository(pool);
+  const result = await repo.recordInteractionAndCreateTask({
+    ...command,
+    nextTask: { ...command.nextTask, assignedTo: command.actorId.toUpperCase() }
+  });
+  assert.equal(result.duplicate, false);
+  const taskInsert = pool.calls.find(call => call.sql.includes('INSERT INTO key_tasks'));
+  assert.equal(taskInsert.values[5], command.actorId, 'persisted assignee must use canonical lowercase UUID');
+});
+
 test('CRM idempotency key reuse with a different payload conflicts without writes', async () => {
   const pool = mockPool({
     priorInteraction: {
