@@ -7,7 +7,7 @@
 
 **Последнее merged security-hardening изменение:** PR #10 merged в `main` 2026-10-31.  
 **Текущая main normalized baseline:** SHA-256 `e60e5b74dafb59719410e235a4e5fcd115b45adbbd049f99a6713ab3e8279414`.  
-**Proposed test follow-up:** PR #13 / `test/tenant-isolation-acceptance-2026-10-31` — ещё не merged; normalized ZIP SHA-256 `39f1a1f570cb7653449c80196c3b89b550a7271cabb5d4bbee28cb038ee598e3`.
+**Proposed test follow-up:** PR #13 / `test/tenant-isolation-acceptance-2026-10-31` — ещё не merged; normalized ZIP SHA-256 `1f9f675caafac4c30b43d3051f09c574034699d8c1d177e77e5f87ed9659224d`. Candidate tree: 196 files / 4,627,737 bytes; normalized ZIP: 1,272,280 bytes.
 
 ## 1. Что изменилось с первоначальной инвентаризации
 
@@ -31,8 +31,9 @@
 | Main push acceptance | [run #35](https://github.com/nivsuvorov-wq/Agency/actions/runs/41148246827) | SUCCESS |
 | Security PR acceptance | [PR #10 run #33](https://github.com/nivsuvorov-wq/Agency/actions/runs/41148142639) | SUCCESS |
 | Refresh acceptance | [run #1](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147866081) | SUCCESS |
-| Proposed tenant-isolation PostgreSQL 16 acceptance | [run #15](https://github.com/nivsuvorov-wq/Agency/actions/runs/41148963418) | SUCCESS; feature branch only |
-| PR #13 committed-source CI | [run #36](https://github.com/nivsuvorov-wq/Agency/actions/runs/41149340948) | SUCCESS; 3/3 jobs |
+| Proposed tenant-isolation PostgreSQL 16 acceptance | [run #17](https://github.com/nivsuvorov-wq/Agency/actions/runs/41149598894) | SUCCESS; feature branch only |
+| Repeat tenant-isolation acceptance | [run #18](https://github.com/nivsuvorov-wq/Agency/actions/runs/41149608951) | SUCCESS; feature branch only |
+| PR #13 committed-source CI | [run #36](https://github.com/nivsuvorov-wq/Agency/actions/runs/41149340948) | SUCCESS; earlier candidate revision |
 
 Main run #35 проверил текущий commit `8e1ad7f454a231f975e0c423bc1f1e18e0dbd730`:
 - normalized ZIP/source parity и lockfile checksums;
@@ -45,7 +46,7 @@ Main run #35 проверил текущий commit `8e1ad7f454a231f975e0c423bc1
 
 PR #10 run #33 подтверждает тот же security candidate до merge в main. Refresh run #1 сформировал normalized ZIP из committed source и проверил его byte-for-byte воспроизводимость.
 
-PR #13 feature-branch run #15 and committed-source run #36 additionally verified the expanded Local Admin PostgreSQL integration tests for direct-ID, task/audit/event scoping, cross-organization task FK, provider-event idempotency and forged organization context. It refreshed a separate proposed ZIP; this artifact is not yet the main release.
+PR #13 feature-branch runs #17 and #18 additionally verified direct-ID isolation, task/audit/event scoping, cross-organization task FK, provider-event idempotency, forged organization context, and manager/agent visibility. They refreshed a separate proposed ZIP; this artifact is not yet the main release.
 
 Это подтверждает воспроизводимость именно перечисленных CI-проверок на disposable PostgreSQL 16 с синтетическими тестовыми данными. Это не security certification, не нагрузочное тестирование и не production acceptance.
 
