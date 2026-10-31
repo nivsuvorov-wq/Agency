@@ -615,7 +615,9 @@ async function assertCrmInteractionTaskAtomicity() {
   await client.query(
     `INSERT INTO key_audit_events
        (actor_id, event_type, entity_type, entity_id, after_state, request_id)
-     VALUES ($1, 'interaction.recorded', 'interaction', $2, $3::jsonb, $4)`,
+     VALUES
+       ($1, 'interaction.recorded', 'interaction', $2, $3::jsonb, $4),
+       ($1, 'interaction.recorded', 'interaction', $2, $3::jsonb, $4)`,
     [actorId, partialInteraction.rows[0].id,
       JSON.stringify({ taskId: partialTask.rows[0].id }), partialKey]
   );
@@ -632,8 +634,8 @@ async function assertCrmInteractionTaskAtomicity() {
   );
   assert.deepEqual(
     partialCounts.rows[0],
-    { interactions: 1, tasks: 1, audits: 1 },
-    'incomplete historical audit pair must remain untouched and must not be replayed'
+    { interactions: 1, tasks: 1, audits: 2 },
+    'two events of one type must not be mistaken for a complete audit pair'
   );
 
   // A failure on the second audit append must roll back both domain rows and the first audit row.
