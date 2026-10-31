@@ -1,14 +1,9 @@
-const identityConflict = () => {
-  const error = new Error('contact_identity_conflict');
-  error.code = 'KEY_CONTACT_IDENTITY_CONFLICT';
-  return error;
-};
-
 export function normalizePhoneKey(phone) {
   const digits = String(phone || '').replace(/[^0-9]/g, '');
   if (digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'))) return digits.slice(1);
   return digits;
 }
+
 const emailKeyOf = (email) => String(email || '').trim().toLowerCase();
 
 function touchFromLead(lead) {
@@ -25,15 +20,16 @@ function touchFromLead(lead) {
 }
 
 /**
- * Server-side PostgreSQL repository for the external lead ingress.
+ * Server-side PostgreSQL repository for external lead ingress.
  *
- * Identity rules:
- * - A normalized phone and a normalized email are independent exact-match keys.
- * - If both keys resolve to different existing contacts, do not merge them automatically;
- *   return KEY_CONTACT_IDENTITY_CONFLICT for manual review.
- * - Concurrent requests serialize on deterministic transaction-scoped advisory locks
- *   for the submission identity and contact identity keys.
- * - Database unique indexes remain the final integrity boundary.
+ * Phone/email matches are collision warnings, never automatic identity resolution:
+ * every distinct inbound submission receives a new contact record. Existing contacts
+ * are never updated, selected as the lead's contact, merged or deleted based on a match.
+ * A manager review workflow may inspect the warning records separately.
+ *
+ * Advisory locks serialize submission identity and matching-key scans. The matching
+ * indexes are intentionally non-unique after migration 010, because shared identifiers
+ * and possible duplicates must be representable without destructive auto-merge.
  */
 export function createLeadRepository(pool) {
   return {
@@ -42,7 +38,7 @@ export function createLeadRepository(pool) {
       try {
         await client.query('BEGIN');
 
-        // Serialize duplicate deliveries before they can update contact attribution.
+        // Serialize duplicate deliveries before creating any contact or warning rows.
         const submissionLock = `submission:${lead.provider}:${lead.submissionId}`;
         await client.query(
           'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
@@ -54,13 +50,13 @@ export function createLeadRepository(pool) {
         );
         if (priorLead.rowCount) {
           await client.query('COMMIT');
-          return { duplicate: true, leadId: priorLead.rows[0].lead_id };
+          return { duplicate: true, leadId: priorLead.rows[0].lead_id, identityWarningCount: 0 };
         }
 
         const phoneKey = normalizePhoneKey(lead.contact.phone);
         const emailKey = emailKeyOf(lead.contact.email);
 
-        // Lock keys in a stable order to avoid deadlocks when two identifiers are supplied.
+        // Lock keys in a stable order so simultaneous submissions cannot miss one another.
         const identityLocks = [];
         if (phoneKey) identityLocks.push(`contact:phone:${phoneKey}`);
         if (emailKey) identityLocks.push(`contact:email:${emailKey}`);
@@ -72,83 +68,41 @@ export function createLeadRepository(pool) {
           );
         }
 
-        let phoneContact = null;
-        let emailContact = null;
+        const matches = [];
         if (phoneKey) {
           const found = await client.query(
-            'SELECT id, name, phone, email, first_touch, last_paid_touch FROM key_contacts WHERE phone_key=$1 LIMIT 1',
+            'SELECT id FROM key_contacts WHERE phone_key=$1 ORDER BY id',
             [phoneKey]
           );
-          phoneContact = found.rows[0] || null;
+          for (const row of found.rows) matches.push({ contactId: row.id, matchType: 'phone' });
         }
         if (emailKey) {
           const found = await client.query(
-            `SELECT id, name, phone, email, first_touch, last_paid_touch FROM key_contacts
-             WHERE lower(email)=lower($1) AND email <> '' LIMIT 1`,
+            `SELECT id FROM key_contacts
+             WHERE lower(email)=lower($1) AND email <> ''
+             ORDER BY id`,
             [emailKey]
           );
-          emailContact = found.rows[0] || null;
+          for (const row of found.rows) matches.push({ contactId: row.id, matchType: 'email' });
         }
 
-        if (phoneContact && emailContact && phoneContact.id !== emailContact.id) {
-          throw identityConflict();
-        }
-
-        const existingContact = phoneContact || emailContact;
+        // Always create a separate contact. A matching identifier is not proof of a person.
         const touch = touchFromLead(lead);
-        let contactId;
-        let contactConflicts = {};
+        const insertedContact = await client.query(
+          `INSERT INTO key_contacts
+             (name, phone, email, first_touch, last_paid_touch, created_at, updated_at)
+           VALUES ($1,$2,$3,$4::jsonb,$5::jsonb,now(),now())
+           RETURNING id`,
+          [
+            lead.contact.name, lead.contact.phone, lead.contact.email,
+            JSON.stringify(touch), JSON.stringify(lead.hasPaidAttribution ? touch : {})
+          ]
+        );
+        const contactId = insertedContact.rows[0].id;
 
-        if (existingContact) {
-          contactId = existingContact.id;
-          const firstTouch = Object.keys(existingContact.first_touch || {}).length
-            ? existingContact.first_touch
-            : touch;
-          const lastPaidTouch = lead.hasPaidAttribution
-            ? touch
-            : (existingContact.last_paid_touch || {});
-          const incoming = lead.contact || {};
-          const comparable = {
-            name: (value) => String(value || '').trim().toLocaleLowerCase('ru-RU'),
-            phone: (value) => normalizePhoneKey(value),
-            email: (value) => emailKeyOf(value)
-          };
-          for (const field of ['name', 'phone', 'email']) {
-            const currentValue = String(existingContact[field] || '').trim();
-            const submittedValue = String(incoming[field] || '').trim();
-            if (currentValue && submittedValue && comparable[field](currentValue) !== comparable[field](submittedValue)) {
-              contactConflicts[field] = { existing: currentValue, submitted: submittedValue };
-            }
-          }
-          await client.query(
-            `UPDATE key_contacts
-             SET name=COALESCE(NULLIF(name,''), NULLIF($2,''), name),
-                 phone=COALESCE(NULLIF(phone,''), NULLIF($3,''), phone),
-                 email=COALESCE(NULLIF(email,''), NULLIF($4,''), email),
-                 first_touch=$5::jsonb,
-                 last_paid_touch=$6::jsonb,
-                 updated_at=now()
-             WHERE id=$1`,
-            [
-              contactId, lead.contact.name, lead.contact.phone, lead.contact.email,
-              JSON.stringify(firstTouch), JSON.stringify(lastPaidTouch)
-            ]
-          );
-        } else {
-          const firstTouch = touch;
-          const lastPaidTouch = lead.hasPaidAttribution ? touch : {};
-          const insertedContact = await client.query(
-            `INSERT INTO key_contacts
-               (name, phone, email, first_touch, last_paid_touch, created_at, updated_at)
-             VALUES ($1,$2,$3,$4::jsonb,$5::jsonb,now(),now())
-             RETURNING id`,
-            [
-              lead.contact.name, lead.contact.phone, lead.contact.email,
-              JSON.stringify(firstTouch), JSON.stringify(lastPaidTouch)
-            ]
-          );
-          contactId = insertedContact.rows[0].id;
-        }
+        const distinctMatchedContactIds = [...new Set(matches.map((match) => match.contactId))];
+        const identityWarningCount = distinctMatchedContactIds.length;
+        const identityMatchTypes = [...new Set(matches.map((match) => match.matchType))].sort();
 
         const inserted = await client.query(
           `INSERT INTO key_leads
@@ -163,7 +117,12 @@ export function createLeadRepository(pool) {
             lead.receivedAt, lead.source, lead.channel, lead.utm.source, lead.utm.medium,
             lead.utm.campaign, lead.utm.content, lead.utm.term, lead.utm.yclid,
             lead.utm.landingPage, lead.property, lead.interestType, lead.interest,
-            lead.status, JSON.stringify({ hasPaidAttribution: lead.hasPaidAttribution, ...(Object.keys(contactConflicts).length ? { contactConflicts } : {}) })
+            lead.status, JSON.stringify({
+              hasPaidAttribution: lead.hasPaidAttribution,
+              identityCollision: identityWarningCount > 0,
+              identityWarningCount,
+              identityMatchTypes
+            })
           ]
         );
 
@@ -172,22 +131,37 @@ export function createLeadRepository(pool) {
             'SELECT lead_id FROM key_leads WHERE provider=$1 AND submission_id=$2',
             [lead.provider, lead.submissionId]
           );
+          // The advisory lock normally prevents this path. If a writer bypasses it,
+          // remove only the just-created unreferenced contact; never touch an existing one.
+          await client.query(
+            `DELETE FROM key_contacts c
+             WHERE c.id=$1
+               AND NOT EXISTS (SELECT 1 FROM key_leads l WHERE l.contact_id=c.id)`,
+            [contactId]
+          );
           await client.query('COMMIT');
-          return { duplicate: true, leadId: existing.rows[0]?.lead_id };
+          return { duplicate: true, leadId: existing.rows[0]?.lead_id, identityWarningCount: 0 };
+        }
+
+        for (const match of matches) {
+          await client.query(
+            `INSERT INTO key_contact_identity_warnings
+               (lead_id, incoming_contact_id, matched_contact_id, match_type)
+             VALUES ($1,$2,$3,$4)
+             ON CONFLICT (lead_id, matched_contact_id, match_type) DO NOTHING`,
+            [inserted.rows[0].lead_id, contactId, match.contactId, match.matchType]
+          );
         }
 
         await client.query('COMMIT');
-        return { duplicate: false, leadId: inserted.rows[0].lead_id };
+        return {
+          duplicate: false,
+          leadId: inserted.rows[0].lead_id,
+          identityWarningCount,
+          identityMatchTypes
+        };
       } catch (error) {
         await client.query('ROLLBACK').catch(() => {});
-        // If another writer bypasses advisory locks, unique indexes still protect data.
-        // Surface contact-key conflicts for review instead of reporting a generic outage.
-        if (
-          error?.code === '23505' &&
-          ['key_contacts_phone_key_uq', 'key_contacts_email_uq'].includes(error?.constraint)
-        ) {
-          throw identityConflict();
-        }
         throw error;
       } finally {
         client.release();
