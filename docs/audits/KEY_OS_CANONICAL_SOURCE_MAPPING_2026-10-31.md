@@ -156,7 +156,7 @@ This recommendation is not an architecture approval. The source-to-canonical map
 
 The Local Admin PostgreSQL integration suite uses two synthetic organizations and admin principals. Main's original suite verified organization-scoped lead lists, same-organization event idempotency, foreign-organization assignee rejection, active membership, optimistic concurrency and audit rollback.
 
-The proposed candidate branch `test/tenant-isolation-acceptance-2026-10-31` extends that suite and its PostgreSQL 16 run #15 verifies:
+The proposed candidate branch / PR #13 (`test/tenant-isolation-acceptance-2026-10-31`) extends that suite and its PostgreSQL 16 refresh run #15 plus committed-source PR run #36 verify:
 - direct-ID `getLead` isolation across organizations;
 - direct-ID `getTask` isolation across organizations;
 - organization-scoped task, audit and external-event collection reads;
@@ -172,7 +172,7 @@ Still **not proven**:
 - tenant isolation through active HTTP routes and a trusted session principal;
 - Event Core tenant isolation (its CRM SQL remains without organization scope).
 
-These are remaining test/architecture gaps, not evidence of a confirmed exploit. The PostgreSQL repository is not wired into the active Local Admin HTTP server, and the candidate still has no end-to-end trusted identity/tenant runtime. Do not describe these tests as full tenant-isolation acceptance.
+PR #13 committed-source CI run [#36](https://github.com/nivsuvorov-wq/Agency/actions/runs/41149340948) completed successfully (3/3 jobs). These are remaining test/architecture gaps, not evidence of a confirmed exploit. The PostgreSQL repository is not wired into the active Local Admin HTTP server, and the candidate still has no end-to-end trusted identity/tenant runtime. Do not describe these tests as full tenant-isolation acceptance.
 
 ## 6. Acceptance gates for the first shared synthetic-data vertical slice
 
