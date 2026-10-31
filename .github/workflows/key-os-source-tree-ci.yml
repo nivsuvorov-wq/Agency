@@ -188,7 +188,7 @@ jobs:
           node-version: '22.23.4'
       - name: Install spike dependency
         working-directory: spikes/postgres-session-resolver
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run unit tests
         working-directory: spikes/postgres-session-resolver
         run: npm test
