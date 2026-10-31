@@ -51,6 +51,21 @@ async function insertLead(contactId, provider) {
   );
   return result.rows[0].lead_id;
 }
+async function waitForRecipientShareLock() {
+  for (let attempt = 0; attempt < 400; attempt += 1) {
+    const result = await client.query(
+      `SELECT pid FROM pg_stat_activity
+       WHERE application_name = 'key-os-lead-assignment-concurrency'
+         AND state = 'active'
+         AND wait_event_type = 'Lock'
+         AND query ILIKE '%FROM key_users%'
+         AND query ILIKE '%FOR SHARE%'`
+    );
+    if (result.rowCount === 1) return;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  throw new Error('assignment_did_not_wait_for_recipient_share_lock');
+}
 async function insertTask(contactId, leadId, assignedTo, suffix) {
   const interaction = await client.query(
     'INSERT INTO ' + schema + '.key_interactions (contact_id, actor_id, idempotency_key, channel, direction, occurred_at) VALUES ($1,$2,$3,$4,$5,now()) RETURNING id',
@@ -182,6 +197,47 @@ try {
   const afterDenied = await client.query('SELECT responsible_user_id, assignment_version FROM ' + schema + '.key_leads WHERE lead_id=$1', [leadId]);
   assert.equal(afterDenied.rows[0].responsible_user_id, agentB);
   assert.equal(Number(afterDenied.rows[0].assignment_version), 3);
+
+  // Recipient eligibility is re-read under a row lock. If a recipient is being
+  // deactivated or moved out of the eligible role, assignment must wait and then
+  // reject using the committed authoritative user state. The active-agent callback
+  // here is a test fixture only; Issue #48 still requires the owner's policy decision.
+  const recipientRaceLead = await insertLead(contact.rows[0].id, 'recipient-role-race');
+  await repository.assignLead(principal(manager), {
+    leadId: recipientRaceLead, targetAgentId: agentB, expectedCurrentAssigneeId: null,
+    expectedLeadVersion: 1, requestId: 'recipient-role-race-initial'
+  });
+  const recipientRaceTask = await insertTask(contact.rows[0].id, recipientRaceLead, agentB, 'recipient-role-race');
+  const roleChange = await pool.connect();
+  await roleChange.query('SET search_path TO "' + schema + '", public');
+  await roleChange.query('BEGIN');
+  await roleChange.query('SELECT id FROM ' + schema + '.key_users WHERE id=$1 FOR UPDATE', [agentC]);
+  await roleChange.query("UPDATE " + schema + ".key_users SET role='operations' WHERE id=$1", [agentC]);
+
+  const recipientRaceAssignment = repository.assignLead(principal(manager), {
+    leadId: recipientRaceLead, targetAgentId: agentA, expectedCurrentAssigneeId: agentB,
+    expectedLeadVersion: 2, requestId: 'recipient-role-race-reassignment',
+    reason: 'Recipient role change race',
+    taskHandoffs: [{
+      taskId: recipientRaceTask, expectedAssigneeId: agentB,
+      expectedVersion: 1, newAssigneeId: agentC
+    }]
+  });
+  recipientRaceAssignment.catch(() => {});
+  await waitForRecipientShareLock();
+  await roleChange.query('COMMIT');
+  roleChange.release();
+  await assert.rejects(
+    recipientRaceAssignment,
+    error => error?.code === 'KEY_ASSIGNMENT_TASK_RECIPIENT_NOT_ELIGIBLE'
+  );
+  const recipientRaceState = await client.query(
+    'SELECT l.responsible_user_id, t.assigned_to FROM ' + schema + '.key_leads l JOIN ' + schema + '.key_tasks t ON t.lead_id=l.lead_id WHERE l.lead_id=$1 AND t.id=$2',
+    [recipientRaceLead, recipientRaceTask]
+  );
+  assert.equal(recipientRaceState.rows[0].responsible_user_id, agentB);
+  assert.equal(recipientRaceState.rows[0].assigned_to, agentB);
+  await client.query("UPDATE " + schema + ".key_users SET role='agent' WHERE id=$1", [agentC]);
 
   // Audit failure rolls back lead state and assignment history.
   const failedLead = await insertLead(contact.rows[0].id, 'assignment-rollback');
