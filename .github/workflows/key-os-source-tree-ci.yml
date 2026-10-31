@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'candidate/**'
+      - 'ci/**'
       - 'releases/internal/**'
       - 'docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md'
       - '.github/workflows/key-os-source-tree-ci.yml'
@@ -12,6 +13,7 @@ on:
       - main
     paths:
       - 'candidate/**'
+      - 'ci/**'
       - 'releases/internal/**'
       - 'docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md'
       - '.github/workflows/key-os-source-tree-ci.yml'
