@@ -148,3 +148,8 @@ Status remains `INTERNAL_ONLY`. Before any production use, require at minimum:
 - explicit owner release decision.
 
 No production DB, real client PII, production secrets, deployment or production migration was used in the CI acceptance described above.
+
+
+## 9. Owner-approved task visibility/shared-contact implementation closure
+
+Issue #32 was implemented by merged PR #35 and verified again in the merged current-main baseline (PR #38; main CI run #41208718954). The executable PostgreSQL acceptance now covers two agents, two leads linked to one contact, executor-versus-lead-owner task visibility, unrelated-agent denial, no inherited lead/contact history access, and standalone-task exclusion. Issue #32 can be closed as completed. Remaining task handoff and lead assignment work is separately tracked in issue #34; this closure does not claim that workflow is implemented.
