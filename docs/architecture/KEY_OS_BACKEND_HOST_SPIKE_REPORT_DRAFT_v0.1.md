@@ -51,7 +51,7 @@
 `crm-http.mjs`:
 - framework-neutral handler;
 - требует host-injected trusted principal resolver и scoped repositories;
-- candidate PR #29 расширяет lead reads до manager-wide scope, сохраняя agent assigned-only scope;
+- candidate PR #29 расширяет lead reads до manager-wide scope, сохраняя agent assigned-only scope; manager contact/task reads остаются закрытыми (403), contact detail доступен только через agent-scoped repository, contact list/search выключены;
 - task status update остаётся ограниченным существующим policy contract;
 - manager assignment/reassignment endpoints отсутствуют;
 - не подключён к active server.
