@@ -208,3 +208,8 @@ The task-recipient decision draft was reconciled with the assignment command's c
 ### Recipient role overlap / deadlock gate
 
 The proposed assignment lock order assumes manager actors and task recipients are disjoint. Active-agent-only (Option A) satisfies that condition; broader Options B/C may allow cross-manager lock cycles. If selected, redesign/prove user-row locking and add cross-manager race tests before implementation. See assignment schema, command contract and Issue #48.
+
+
+## Consolidated first-slice release gates (2026-10-31)
+
+The cross-issue decision boundary and dependency order are now recorded in [`KEY_OS_CRM_FIRST_SLICE_RELEASE_GATE_REGISTER_2026-10-31.md`](KEY_OS_CRM_FIRST_SLICE_RELEASE_GATE_REGISTER_2026-10-31.md). It consolidates Issues #33, #34 and #45–#50, separates owner-approved invariants from unresolved policy, and defines stop conditions and command-level acceptance. This is documentation only: no routes, schema, migrations, runtime behavior or release status changed. In particular, the agent interaction repository still requires an in-transaction current-lead-owner check before any route can be enabled; task status, exchange claim and task recipient policies remain unapproved.
