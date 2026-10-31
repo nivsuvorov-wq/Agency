@@ -172,7 +172,7 @@ Rationale:
 - command type prevents accidental collision between unrelated commands;
 - request ID is supplied/generated per logical client operation, not per HTTP attempt.
 
-The authenticated actor and organization must come from the trusted server principal, never from the command body. The proposed scope is contingent on D-02 through D-04 and must be adapted if the selected principal contract differs.
+The authenticated actor user ID must come from the trusted server principal, never from the command body. The key scope follows the owner-approved single-agency boundary.
 
 ### Payload equivalence
 
