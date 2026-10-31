@@ -1,25 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createTaskScopeRepository } from '../src/task-scope-repository.mjs';
+import { createTaskScopeRepository, TASK_VISIBILITY_POLICY } from '../src/task-scope-repository.mjs';
 
 const agentId = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const taskId = 'b8b0d1e2-1234-4234-9234-123456789abc';
 const principal = { userId: agentId, role: 'agent', active: true };
 
-test('task list is bounded and joins assigned lead in SQL', async () => {
+test('owner-approved task read predicate is executor OR current lead owner', async () => {
   let captured;
-  const repo = createTaskScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [{ id: taskId }] }; } }, { visibilityPolicy: 'lead_owner' });
+  const repo = createTaskScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [{ id: taskId }] }; } });
   const before = { createdAt: '2026-10-20T10:00:00.000Z', id: taskId };
   const rows = await repo.listAssignedTasks(principal, { limit: 20, before });
   assert.equal(rows[0].id, taskId);
+  assert.equal(TASK_VISIBILITY_POLICY, 'task_assignee_or_lead_owner');
   assert.match(captured.sql, /JOIN key_leads AS l ON l\.lead_id = t\.lead_id/);
-  assert.match(captured.sql, /l\.responsible_user_id = \$1::uuid/);
+  assert.match(captured.sql, /\(t\.assigned_to = \$1::uuid OR l\.responsible_user_id = \$1::uuid\)/);
   assert.match(captured.sql, /ORDER BY t\.created_at DESC, t\.id DESC/);
   assert.match(captured.sql, /\(t\.created_at, t\.id\) < \(\$3::timestamptz, \$4::uuid\)/);
   assert.deepEqual(captured.values, [agentId, 20, before.createdAt, taskId]);
 });
 
-test('single task read is actor-scoped; status update requires transactional audit', async () => {
+test('single task read applies the same OR visibility rule', async () => {
+  let captured;
+  const repo = createTaskScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [{ id: taskId }] }; } });
+  const row = await repo.getAssignedTask(principal, taskId);
+  assert.equal(row.id, taskId);
+  assert.match(captured.sql, /\(t\.assigned_to = \$2::uuid OR l\.responsible_user_id = \$2::uuid\)/);
+  assert.deepEqual(captured.values, [taskId, agentId]);
+});
+
+test('task status mutation is separate from read visibility and requires explicit assignee policy', async () => {
   const calls = [];
   const pool = {
     async query(sql, values) { calls.push({ sql, values }); return { rows: [] }; },
@@ -35,14 +45,17 @@ test('single task read is actor-scoped; status update requires transactional aud
       };
     }
   };
-  const repo = createTaskScopeRepository(pool, { visibilityPolicy: 'lead_owner' });
-  assert.equal(await repo.getAssignedTask(principal, taskId), null);
-  assert.match(calls[0].sql, /t\.id = \$1::uuid AND l\.responsible_user_id = \$2::uuid/);
-  assert.deepEqual(calls[0].values, [taskId, agentId]);
+  const readOnlyRepo = createTaskScopeRepository(pool);
+  await assert.rejects(readOnlyRepo.updateAssignedTaskStatus(principal, taskId, 'completed'), /explicit_task_status_mutation_policy_required/);
+  assert.equal(calls.length, 0, 'no mutation query may run without an explicit mutation policy');
+
+  const repo = createTaskScopeRepository(pool, { statusMutationPolicy: 'task_assignee' });
   const updated = await repo.updateAssignedTaskStatus(principal, taskId, 'completed', { requestId: 'req-123' });
   assert.equal(updated.status, 'completed');
   const select = calls.find((call) => /FOR UPDATE OF t/.test(call.sql));
-  assert.ok(select, 'status mutation must lock the actor-scoped task');
+  assert.ok(select, 'status mutation must lock the task');
+  assert.match(select.sql, /t\.assigned_to = \$2::uuid/, 'status mutation is assignee-only, not OR visibility');
+  assert.doesNotMatch(select.sql, /responsible_user_id/, 'lead-owner read access must not silently grant write access');
   assert.deepEqual(select.values, [taskId, agentId]);
   const audit = calls.find((call) => /INSERT INTO key_audit_events/.test(call.sql));
   assert.ok(audit, 'status mutation must write an audit event');
@@ -51,7 +64,7 @@ test('single task read is actor-scoped; status update requires transactional aud
 });
 
 test('status mutation fails closed when transaction support is unavailable', async () => {
-  const repo = createTaskScopeRepository({ async query() { return { rows: [] }; } }, { visibilityPolicy: 'lead_owner' });
+  const repo = createTaskScopeRepository({ async query() { return { rows: [] }; } }, { statusMutationPolicy: 'task_assignee' });
   await assert.rejects(repo.updateAssignedTaskStatus(principal, taskId, 'completed'), /transaction_capable_pool_required/);
 });
 
@@ -71,7 +84,7 @@ test('audit failure rolls back the task status mutation', async () => {
         release() { calls.push('RELEASE'); }
       };
     }
-  }, { visibilityPolicy: 'lead_owner' });
+  }, { statusMutationPolicy: 'task_assignee' });
   await assert.rejects(repo.updateAssignedTaskStatus(principal, taskId, 'completed'), /audit storage unavailable/);
   assert.ok(calls.includes('ROLLBACK'));
   assert.ok(!calls.includes('COMMIT'));
@@ -80,7 +93,8 @@ test('audit failure rolls back the task status mutation', async () => {
 
 test('unapproved roles, invalid IDs, bad limits, and invalid statuses fail before database access', async () => {
   let calls = 0;
-  const repo = createTaskScopeRepository({ async query() { calls++; return { rows: [] }; } }, { visibilityPolicy: 'lead_owner' });
+  const pool = { async query() { calls++; return { rows: [] }; }, async connect() { calls++; throw new Error('should not connect'); } };
+  const repo = createTaskScopeRepository(pool, { statusMutationPolicy: 'task_assignee' });
   await assert.rejects(repo.listAssignedTasks({ ...principal, role: 'manager' }), e => e.status === 403);
   await assert.rejects(repo.getAssignedTask(principal, 'bad-id'), e => e.status === 403);
   await assert.rejects(repo.listAssignedTasks(principal, { limit: 101 }), e => e.status === 403);
@@ -89,7 +103,7 @@ test('unapproved roles, invalid IDs, bad limits, and invalid statuses fail befor
   assert.equal(calls, 0);
 });
 
-test('two agents receive independently scoped task queries; no cross-agent fallback', async () => {
+test('two agents are independently authorized as task executor or linked lead owner', async () => {
   const firstAgent = 'a8b0d1e2-1234-4234-9234-123456789abc';
   const secondAgent = 'c8b0d1e2-1234-4234-9234-123456789abc';
   const seen = [];
@@ -98,48 +112,31 @@ test('two agents receive independently scoped task queries; no cross-agent fallb
       seen.push({ sql, values });
       return { rows: [] };
     }
-  }, { visibilityPolicy: 'lead_owner' });
-  assert.deepEqual(await repo.listAssignedTasks({ userId: firstAgent, role: 'agent', active: true }), []);
-  assert.deepEqual(await repo.listAssignedTasks({ userId: secondAgent, role: 'agent', active: true }), []);
+  });
+  await repo.listAssignedTasks({ userId: firstAgent, role: 'agent', active: true });
+  await repo.listAssignedTasks({ userId: secondAgent, role: 'agent', active: true });
   assert.deepEqual(seen.map(x => x.values[0]), [firstAgent, secondAgent]);
-  assert.ok(seen.every(x => /l\.responsible_user_id = \$1::uuid/.test(x.sql)));
+  assert.ok(seen.every(x => /\(t\.assigned_to = \$1::uuid OR l\.responsible_user_id = \$1::uuid\)/.test(x.sql)));
 });
 
-test('task visibility policy must be explicit and allowlisted', () => {
+test('invalid status mutation policy is rejected at construction', () => {
   const pool = { async query() { return { rows: [] }; } };
-  assert.throws(() => createTaskScopeRepository(pool), /explicit_task_visibility_policy_required/);
-  assert.throws(() => createTaskScopeRepository(pool, { visibilityPolicy: 'all_tasks' }), /explicit_task_visibility_policy_required/);
-});
-
-test('visibility policy candidates compile to distinct SQL predicates', async () => {
-  for (const [visibilityPolicy, expected] of [
-    ['lead_owner', /l\.responsible_user_id = \$1::uuid/],
-    ['task_assignee', /t\.assigned_to = \$1::uuid/],
-    ['lead_owner_and_assignee', /l\.responsible_user_id = \$1::uuid AND t\.assigned_to = \$1::uuid/]
-  ]) {
-    let sql = '';
-    const repo = createTaskScopeRepository({ async query(query) { sql = query; return { rows: [] }; } }, { visibilityPolicy });
-    assert.equal(repo.visibilityPolicy, visibilityPolicy);
-    await repo.listAssignedTasks(principal);
-    assert.match(sql, expected);
-    assert.match(sql, /JOIN key_leads AS l ON l\.lead_id = t\.lead_id/, 'all candidates exclude tasks without a linked lead');
-  }
+  assert.throws(() => createTaskScopeRepository(pool, { statusMutationPolicy: 'lead_owner_or_assignee' }), /explicit_task_status_mutation_policy_required/);
 });
 
 test('database failures propagate without unscoped fallback', async () => {
   const repo = createTaskScopeRepository({
     async query() { throw new Error('database unavailable'); },
     async connect() { throw new Error('database unavailable'); }
-  }, { visibilityPolicy: 'lead_owner' });
+  }, { statusMutationPolicy: 'task_assignee' });
   await assert.rejects(repo.listAssignedTasks(principal), /database unavailable/);
   await assert.rejects(repo.getAssignedTask(principal, taskId), /database unavailable/);
   await assert.rejects(repo.updateAssignedTaskStatus(principal, taskId, 'completed'), /database unavailable/);
 });
 
-
 test('task pagination uses a composite createdAt/id cursor', async () => {
   let captured;
-  const repo = createTaskScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [] }; } }, { visibilityPolicy: 'lead_owner' });
+  const repo = createTaskScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [] }; } });
   const before = { createdAt: '2026-10-20T10:00:00.000Z', id: taskId };
   await repo.listAssignedTasks(principal, { limit: 10, before });
   assert.match(captured.sql, /\(t\.created_at, t\.id\) < \(\$3::timestamptz, \$4::uuid\)/);

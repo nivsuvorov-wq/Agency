@@ -1,16 +1,17 @@
 /**
- * SQL-scoped task repository for the first CRM authorization slice.
+ * SQL-scoped task repository for the owner-approved first CRM authorization slice.
  *
- * A visibility policy MUST be selected explicitly by the caller. Supported candidates:
- * - lead_owner: task is visible when its linked lead belongs to the current agent (legacy behavior)
- * - task_assignee: task is visible when assigned_to is the current agent; a linked lead is still required
- * - lead_owner_and_assignee: both ownership and assignment must match the current agent
+ * Agent task READ scope is fixed: task assignee OR current responsible agent of
+ * the linked lead. The linked-lead join is mandatory, so standalone tasks remain
+ * excluded. Read visibility is deliberately separate from mutation permission.
  *
- * Tasks without a linked lead remain excluded under every candidate until their ownership
- * and reassignment policy is approved. No policy is silently selected by this module.
+ * Task status mutation requires a separately supplied, explicit policy. The only
+ * narrow candidate policy currently supported is task_assignee; it is not a
+ * complete owner-approved permission matrix and must not be wired to HTTP routes
+ * until the remaining authorization decisions are closed.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const VISIBILITY_POLICIES = new Set(['lead_owner', 'task_assignee', 'lead_owner_and_assignee']);
+const TASK_STATUS_MUTATION_POLICIES = new Set(['task_assignee']);
 const denied = () => Object.assign(new Error('forbidden'), { code: 'forbidden', status: 403 });
 
 function validCursor(cursor) {
@@ -29,22 +30,27 @@ function validateTaskId(taskId) {
   if (!UUID.test(taskId || '')) throw denied();
 }
 
-function scopePredicate(policy, actorPlaceholder = '$1', alias = 't', leadAlias = 'l') {
-  switch (policy) {
-    case 'lead_owner': return `${leadAlias}.responsible_user_id = ${actorPlaceholder}::uuid`;
-    case 'task_assignee': return `${alias}.assigned_to = ${actorPlaceholder}::uuid`;
-    case 'lead_owner_and_assignee': return `${leadAlias}.responsible_user_id = ${actorPlaceholder}::uuid AND ${alias}.assigned_to = ${actorPlaceholder}::uuid`;
-    default: throw new TypeError('explicit_task_visibility_policy_required');
-  }
+function readPredicate(actorPlaceholder, alias = 't', leadAlias = 'l') {
+  return `(${alias}.assigned_to = ${actorPlaceholder}::uuid OR ${leadAlias}.responsible_user_id = ${actorPlaceholder}::uuid)`;
 }
 
-export function createTaskScopeRepository(pool, { visibilityPolicy } = {}) {
+function statusMutationPredicate(policy, actorPlaceholder = '$2', alias = 't') {
+  if (policy === undefined || policy === null) return null;
+  if (!TASK_STATUS_MUTATION_POLICIES.has(policy)) throw new TypeError('explicit_task_status_mutation_policy_required');
+  return `${alias}.assigned_to = ${actorPlaceholder}::uuid`;
+}
+
+export function createTaskScopeRepository(pool, { statusMutationPolicy } = {}) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('query_capable_pool_required');
-  if (!VISIBILITY_POLICIES.has(visibilityPolicy)) throw new TypeError('explicit_task_visibility_policy_required');
-  const listPredicate = scopePredicate(visibilityPolicy, '$1');
-  const actorScopedPredicate = scopePredicate(visibilityPolicy, '$2');
+  if (statusMutationPolicy !== undefined && !TASK_STATUS_MUTATION_POLICIES.has(statusMutationPolicy)) {
+    throw new TypeError('explicit_task_status_mutation_policy_required');
+  }
+  const listReadPredicate = readPredicate('$1');
+  const actorReadPredicate = readPredicate('$2');
+  const statusPredicate = statusMutationPredicate(statusMutationPolicy);
+
   return Object.freeze({
-    visibilityPolicy,
+    statusMutationPolicy: statusMutationPolicy ?? null,
 
     async listAssignedTasks(principal, { limit = 50, before = null } = {}) {
       validatePrincipal(principal);
@@ -62,7 +68,7 @@ export function createTaskScopeRepository(pool, { visibilityPolicy } = {}) {
                 t.created_at, t.updated_at
          FROM key_tasks AS t
          JOIN key_leads AS l ON l.lead_id = t.lead_id
-         WHERE ${listPredicate} ${cursorClause}
+         WHERE ${listReadPredicate} ${cursorClause}
          ORDER BY t.created_at DESC, t.id DESC
          LIMIT $2`, values);
       return result.rows;
@@ -77,7 +83,7 @@ export function createTaskScopeRepository(pool, { visibilityPolicy } = {}) {
                 t.created_at, t.updated_at
          FROM key_tasks AS t
          JOIN key_leads AS l ON l.lead_id = t.lead_id
-         WHERE t.id = $1::uuid AND ${actorScopedPredicate}
+         WHERE t.id = $1::uuid AND ${actorReadPredicate}
          LIMIT 1`, [taskId, principal.userId]);
       return result.rows[0] ?? null;
     },
@@ -86,8 +92,8 @@ export function createTaskScopeRepository(pool, { visibilityPolicy } = {}) {
       validatePrincipal(principal);
       validateTaskId(taskId);
       if (!['open', 'completed', 'cancelled'].includes(status)) throw denied();
-      // Status mutations require a transaction-capable pool: an audit event must commit
-      // atomically with the state change. Fail closed rather than silently mutate without audit.
+      if (!statusPredicate) throw new TypeError('explicit_task_status_mutation_policy_required');
+      // Status mutations require a transaction-capable pool: audit must commit atomically.
       if (typeof pool.connect !== 'function') throw new TypeError('transaction_capable_pool_required');
       const client = await pool.connect();
       try {
@@ -96,7 +102,7 @@ export function createTaskScopeRepository(pool, { visibilityPolicy } = {}) {
           `SELECT t.id, t.contact_id, t.lead_id, t.title, t.status, t.updated_at
            FROM key_tasks AS t
            JOIN key_leads AS l ON l.lead_id = t.lead_id
-           WHERE t.id = $1::uuid AND ${actorScopedPredicate}
+           WHERE t.id = $1::uuid AND ${statusPredicate}
            FOR UPDATE OF t`,
           [taskId, principal.userId]);
         const prior = current.rows[0];
@@ -114,7 +120,7 @@ export function createTaskScopeRepository(pool, { visibilityPolicy } = {}) {
            FROM key_leads AS l
            WHERE t.id = $1::uuid
              AND l.lead_id = t.lead_id
-             AND ${actorScopedPredicate}
+             AND ${statusPredicate}
            RETURNING t.id, t.contact_id, t.lead_id, t.title, t.status, t.updated_at`,
           [taskId, principal.userId, status]);
         const updated = updatedResult.rows[0];
@@ -140,4 +146,4 @@ export function createTaskScopeRepository(pool, { visibilityPolicy } = {}) {
   });
 }
 
-export const TASK_VISIBILITY_POLICIES = Object.freeze([...VISIBILITY_POLICIES]);
+export const TASK_VISIBILITY_POLICY = 'task_assignee_or_lead_owner';
