@@ -43,11 +43,10 @@ These runs validate the named candidate and test paths only. They do not prove a
 The earlier PR #8 branch was stacked on the pre-merge PR #5 branch. After PR #4/#5 were merged, that branch diverged from main (60 commits ahead / 4 behind from the common ancestor). To avoid reintroducing already-merged changes, a clean follow-up branch was created from main:
 
 - Branch: `architecture/canonical-source-mapping-main-2026-10-31`
-- Intended PR: main-based architecture/security follow-up (PR #9 after CI acceptance).
+- PR #9: [main-based architecture/security follow-up](https://github.com/nivsuvorov-wq/Agency/pull/9), open / Draft.
 - It carries only the unique follow-up changes: voice proxy bind guard, architecture mapping, identity/tenant draft, decision register, source-tree CI hardening and release refresh.
 - The release ZIP is regenerated from the main-based candidate tree by a gated workflow; no production actions are included.
-
-The older PR #8 is retained temporarily as a superseded draft until the clean main-based PR passes CI. No code from PR #8 has been merged to main.
+- PR #8 is closed as superseded, without merge. No code from PR #8 has been merged to main.
 
 ## 5. Implemented in the main-based follow-up branch (not yet in main)
 
