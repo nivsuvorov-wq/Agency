@@ -30,7 +30,7 @@
 - CRM handler is not mounted in active HTTP server.
 - No real session resolver / login lifecycle.
 - Existing principal is user/role based, but permission policy is injected and not complete.
-- Manager-wide lead read scope including unassigned leads is implemented in candidate PR #29, not yet in `main`; dedicated triage UI/queue workflow and assignment/reassignment commands remain absent.
+- Manager-wide lead read scope including unassigned leads is implemented in candidate PR #29, not yet in `main`; this does not grant manager contact/task reads (both remain denied), and contact list/search remain disabled. Dedicated triage UI/queue workflow and assignment/reassignment commands remain absent.
 - No canonical assignment history.
 - No buyer lifecycle status/stage transitions matching buyer contract.
 - No three-distinct-days no-answer exchange logic.
