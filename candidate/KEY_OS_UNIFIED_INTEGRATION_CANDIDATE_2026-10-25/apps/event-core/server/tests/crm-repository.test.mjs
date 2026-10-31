@@ -145,6 +145,45 @@ test('CRM idempotency key reuse with a different payload conflicts without write
   assert.equal(sql.includes('COMMIT'), false);
 });
 
+test('CRM replay rejects persisted task/contact/lead/creator relationship drift', async () => {
+  const base = {
+    interaction_id: 'interaction-existing',
+    task_id: 'task-existing',
+    contact_id: command.contactId,
+    lead_id: null,
+    channel: command.channel,
+    direction: command.direction,
+    outcome: command.outcome,
+    notes: command.notes,
+    occurred_at: new Date(command.occurredAt),
+    task_contact_id: command.contactId,
+    task_lead_id: null,
+    task_created_by: command.actorId,
+    task_title: command.nextTask.title,
+    task_description: command.nextTask.description,
+    assigned_to: command.nextTask.assignedTo,
+    due_at: new Date(command.nextTask.dueAt),
+    priority: command.nextTask.priority,
+    interaction_audit_count: 1,
+    task_audit_count: 1
+  };
+  for (const drift of [
+    { task_contact_id: 'c8b0d1e2-1234-4234-9234-123456789abc' },
+    { task_lead_id: 'c8b0d1e2-1234-4234-9234-123456789abc' },
+    { task_created_by: 'c8b0d1e2-1234-4234-9234-123456789abc' }
+  ]) {
+    const pool = mockPool({ priorInteraction: { ...base, ...drift } });
+    const repo = createCrmRepository(pool);
+    await assert.rejects(
+      repo.recordInteractionAndCreateTask(command),
+      error => error?.code === 'KEY_CRM_IDEMPOTENCY_CONFLICT' && error.status === 409
+    );
+    assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_interactions')), false);
+    assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_tasks')), false);
+    assert.ok(pool.calls.some(call => call.sql === 'ROLLBACK'));
+  }
+});
+
 test('CRM replay audit verification is scoped to the exact interaction and task entities', async () => {
   const pool = mockPool({
     priorInteraction: {
