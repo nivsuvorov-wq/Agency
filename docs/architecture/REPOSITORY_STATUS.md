@@ -18,6 +18,8 @@
 
 ## 1. Что изменилось с первоначальной инвентаризации
 
+**Owner decision D-01 (2026-10-31): Event Core утверждён единственным backend/API и владельцем persistence для всех CRM-записей. Local Admin — только клиент/интерфейс; самостоятельная запись CRM в Local Admin запрещена целевой архитектурой. Это архитектурный выбор, а не разрешение на production use. D-03/D-04 и защищённые маршруты остаются блокерами.**
+
 Первоначальная инвентаризация была выполнена до восстановления исходного дерева кандидата. После неё в `main` добавлены:
 - исходное дерево `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/`;
 - нормализованный внутренний ZIP в `releases/internal/`;
@@ -158,8 +160,8 @@ Issue #32 was implemented by merged PR #35 and verified again in the merged curr
 ## 10. Remaining work after the 2026-10-31 integration batch
 
 - **Issue #33 — contact identity collisions:** design proposal is committed at `KEY_OS_CONTACT_IDENTITY_REVIEW_DESIGN_DRAFT_2026-10-31.md`. It documents the verified silent auto-attachment behavior and global phone/email uniqueness gap. No schema/index changes were made; issue remains open for policy approval and implementation.
-- **Issue #34 — manager assignment and task handoff:** contract is documented, but runtime command/history are not implemented. D-01, production identity/session/CSRF, legacy assignee-field invariant, audit grants/retention, idempotency retention and task-recipient eligibility remain gates.
+- **Issue #34 — manager assignment and task handoff:** contract is documented, but runtime command/history are not implemented. production identity/session/CSRF, legacy assignee-field invariant, audit grants/retention, idempotency retention and task-recipient eligibility remain gates.
 - **PR #26 — high-performance agency operating model:** remains draft and explicitly unapproved; do not treat the strategy concept as final business model or financial plan.
-- **D-01 recommendation:** Event Core is the strongest existing technical host candidate because it already has an active PostgreSQL server path and now passes the first CRM vertical-slice proofs. This remains a recommendation, not an owner decision. Do not activate CRM routes or create a third backend before completing the remaining gates and making the D-01 decision.
+- **D-01 owner decision:** Event Core is the sole canonical CRM backend/API/persistence owner. Local Admin remains a client only and must not independently write CRM data. This does not make Event Core production-ready: CRM routes remain unwired, and trusted identity/session, permissions, legacy assignee invariant, audit controls and release gates remain open. Do not create a third backend or enable protected CRM routes before those gates are closed.
 
 The architecture/status/matrix documents were updated after main CI run #41208718954. Those commits are documentation-only; the workflow is scoped to source/release/workflow paths and was not re-run for the documentation changes. No runtime source, schema, migration, deployment or production data changed in those documentation commits.
