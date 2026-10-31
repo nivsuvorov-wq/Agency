@@ -92,10 +92,10 @@ Event Core и Local Admin остаются разными кандидатами
 
 Ключевые блокирующие решения:
 1. Один authoritative owner для leads, contacts, tasks, activities и audit writes.
-2. Внутренняя граница доступа: правила manager/agent visibility и resource scope в едином агентстве.
-3. Identity provider, trusted session resolver, session lifecycle и CSRF protection.
+2. End-to-end authorization across all routes and resources: the owner-decided agent/manager lead-read boundary and agent task-read predicate have candidate acceptance; contact access remains lead-scoped, while manager contact/task access and other write scopes stay separately denied/gated.
+3. Production identity/session authority, login/token lifecycle, CSRF/Origin protection and trusted host wiring; PR #36 is an isolated opaque-session proof, not a production login system.
 4. CRM lifecycle/status mapping и разрешённые переходы.
-5. Lead assignment, task ownership/visibility и reassignment policy.
+5. Manager lead assignment/reassignment and atomic per-task handoff (issue #34), including eligible task recipients, task assignment history and write/audit rollback; task read visibility itself is owner-decided and candidate-tested.
 6. Audit readers, минимизация PII в audit metadata, retention/export/deletion.
 7. Voice ingress, consent, provider policy, rate limiting, retention and access controls.
 8. Миграционный путь от Local Admin JSON и Event Core schema к единой канонической модели без потери истории.
