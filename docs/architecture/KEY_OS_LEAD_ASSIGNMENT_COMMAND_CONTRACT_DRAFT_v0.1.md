@@ -353,6 +353,7 @@ Add these cases to the existing lead-assignment acceptance suite:
 - Task-assignment history table shape and audit event taxonomy must be confirmed against the canonical backend before migrations.
 - The exact minimal task fields shown to the manager in the handoff view must be field-allowlisted.
 - Request idempotency must fingerprint the complete normalized task map as well as the lead assignment fields, including expected lead `row_version`, each task's expected executor/`row_version` and selected recipient. Reuse of the same key with a different recipient map or expected version must return a conflict without writes. Current authorization must be revalidated before returning a stored replay result.
+- Task status transition policy is tracked separately in [Issue #47](https://github.com/nivsuvorov-wq/Agency/issues/47). The handoff command may only include the exact currently-open set; it must not reopen, cancel, complete or otherwise mutate task status. The ordinary status mutation route remains blocked until the transition graph and D-05 permissions are approved.
 - This contract does not settle standalone task policy, task creation permissions, or general manager task visibility.
 
 
