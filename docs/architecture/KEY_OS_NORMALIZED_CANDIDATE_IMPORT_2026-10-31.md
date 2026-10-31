@@ -11,8 +11,10 @@
 - npm lockfile checksums: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256
 - Voice proxy bind guard: loopback-only when VOICE_TRUST_PROXY_AUTH=true
 - Archive packaging: sorted file paths, fixed 1980-01-01 timestamps, zip -D -X; same-run byte reproducibility check passed
-- GitHub Actions run: 41149598894 (run #17)
-- Source commit before refresh: 920a5cb95205b2111c3440a8711f7f3b331bc468
+- GitHub Actions run: 41149598894 (run #17; full candidate acceptance)
+- Follow-up acceptance run: 41149608951 (run #18)
+- Workflow event commit: 920a5cb95205b2111c3440a8711f7f3b331bc468
+- Source commit tested and archived: 31b993fbc09da97888307d658a90762a801d8a9b
 
 ## Materialized files
 - Candidate source tree: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/
