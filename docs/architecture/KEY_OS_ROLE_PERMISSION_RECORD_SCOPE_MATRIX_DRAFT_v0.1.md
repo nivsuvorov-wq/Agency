@@ -226,3 +226,5 @@ Remain `INTERNAL_ONLY`. This draft changes no code, database schema, runtime per
 - **Duplicate identity:** normalized phone/email collision warns for manual review; merge is manual only, never automatic.
 
 Still open: exact manager task actions, permitted task-recipient set, the detailed task handoff UI/transaction, contact merge workflow and exchange preview fields. Do not infer permissions from this matrix until implemented and tested.
+
+The named first-slice capability proposal, source gaps and route-level acceptance matrix are maintained separately in [`KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md`](../security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md). That draft is not an approval of its proposed rows.
