@@ -245,12 +245,12 @@ These names are proposed contract vocabulary, not a claim that routes or handler
 | Reassign an owned lead | Yes | No |
 | View inactive exchange | Yes | Yes |
 | Claim an exchange lead | No, unless separately assigned as agent | Yes, self-claim |
-| Record activity on own lead | Yes | Yes |
-| Change stage on own lead | Yes | Yes, within transition rules |
-| Change another agent's lead | Yes | No |
+| Record activity on own lead | Separate explicit permission; not implied by read | Yes, on assigned lead |
+| Change stage on own lead | Separate explicit permission; not implied by read | Yes, within transition rules |
+| Change another agent's lead | Reassign only under manager permission; other lifecycle mutations require separate permission | No |
 | Read agency-wide audit | Pending role policy | No by default |
 
-This is a proposed minimum policy aligned with the existing preliminary access-policy document. Manager/admin split, close/reopen permissions, and whether a manager can also be an assigned agent require final role-policy alignment. Backend authorization is mandatory; hiding controls in the UI is insufficient.
+This is a proposed minimum policy aligned with the role/record-scope matrix. Manager-wide read access and manager-controlled assignment/reassignment do not imply permission to create activities, change stages, close/reopen, or otherwise mutate another employee's lead. If a manager also performs agent work, that dual-role/explicit capability must be defined separately. Backend authorization is mandatory; hiding controls in the UI is insufficient.
 
 ## 11. Basic manager and agent work queues
 
