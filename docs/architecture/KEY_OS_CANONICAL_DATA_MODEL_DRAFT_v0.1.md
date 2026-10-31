@@ -5,9 +5,9 @@
 **Назначение:** зафиксировать целевой контракт данных и требования к PostgreSQL acceptance до реализации миграций.  
 **Важно:** документ не является утверждённой схемой БД и не разрешает production deployment или перенос реальных клиентских данных.
 
-## 1. Архитектурное решение, предлагаемое к согласованию
+## 1. Архитектурная граница и статус решений
 
-KEY OS должна иметь один канонический backend-контракт и один источник истины для бизнес-данных. Event Core и Local Admin могут оставаться разными приложениями/клиентами, но не должны независимо владеть конкурирующими моделями контактов, лидов, назначений и аудита.
+KEY OS должна иметь один канонический backend-контракт и один источник истины для бизнес-данных. **D-01 owner-approved:** Event Core — единственный CRM backend/API/persistence owner; Local Admin — клиент/интерфейс и не должен самостоятельно записывать CRM-данные. Это решение определяет владельца записей, но не утверждает полную production-схему, identity provider или готовность к запуску.
 
 **Обязательное owner-решение от 2026-10-31:** KEY OS обслуживает одно агентство через одно юридическое лицо; multi-tenant/SaaS и несколько организаций не входят в текущую модель. `organization_id`, `organizations`, `memberships` и cross-tenant composite keys не являются обязательными сущностями целевой схемы. Граница доступа — единое агентство плюс серверные роли, permissions и resource scope. Это решение не означает, что все сотрудники видят все записи.
 
@@ -20,9 +20,11 @@ KEY OS должна иметь один канонический backend-кон�
 | `sessions` | Серверные сессии | Привязка к user; хеш токена, срок, отзыв |
 | `contacts` | Единая карточка клиента/контактного лица | Собственный ID; без organization scope |
 | `leads` | Обращение/покупательский запрос и его жизненный цикл | ссылка на contact |
-| `lead_assignments` | История назначения ответственных | lead, user; история не затирается |
+| `lead_assignments` | История назначения ответственных | lead, previous/new user, actor, reason, timestamp; append-only |
+| `task_assignments` | История смены исполнителя задачи | task, previous/new user, actor, timestamp; append-only; схема предложена |
+| `command_receipts` | Идемпотентность команд с изменением состояния | actor, command type, request key, payload hash, result; retention policy OPEN |
 | `activities` | Звонки, встречи, сообщения и другие взаимодействия | lead/contact |
-| `tasks` | Следующие действия и контроль сроков | lead, assignee |
+| `tasks` | Следующие действия и контроль сроков | lead, assignee; proposed monotonic `row_version` for concurrency |
 | `audit_events` | Неизменяемый журнал значимых действий | actor, event type, timestamp |
 | `external_events` | Входящие события интеграций и идемпотентность | source, external key |
 | `developments` / `properties` | Застройщики, ЖК и предложения — отдельный доменный модуль | Явно утверждённый справочник рынка |
@@ -59,9 +61,8 @@ KEY OS должна иметь один канонический backend-кон�
 
 ## 5. Границы интеграции приложений
 
-- Event Core — клиентское рабочее место и пользовательские сценарии; не самостоятельный источник истины для общих бизнес-данных.
-- Local Admin — административный интерфейс/операционные сценарии; не отдельная параллельная CRM-БД.
-- Backend — единственный владелец доменных правил, авторизации, транзакций, аудита и persistence.
+- Event Core — единственный CRM backend/API/persistence owner по D-01; он владеет доменными правилами, авторизацией, транзакциями, аудитом и persistence.
+- Local Admin — клиентский административный интерфейс; не отдельная параллельная CRM-БД и не самостоятельный CRM write path.
 - PostgreSQL — целевой источник истины для shared business data.
 - Browser localStorage/JSON допускается только для несекретных UI-настроек или изолированных тестовых fixtures, но не для реальных клиентских персональных данных.
 
@@ -111,10 +112,9 @@ PostgreSQL acceptance считается пройденной только ес�
 
 В `main` уже находится committed candidate source tree `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` и normalized internal ZIP `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip`.
 
-- Normalized ZIP SHA-256: `e60e5b74dafb59719410e235a4e5fcd115b45adbbd049f99a6713ab3e8279414`.
-- Committed source-tree parity, lockfile checksums, byte-reproducible archive, unit/build and PostgreSQL 16 acceptance без patch overlay: [refresh acceptance run #1](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147866081) — SUCCESS.
-- Полный CI после включения source tree в acceptance branch: [run #47](https://github.com/nivsuvorov-wq/Agency/actions/runs/41146096928) — SUCCESS; все три jobs PASS.
-- Последний refresh acceptance с loopback-only voice proxy guard: [run #3](https://github.com/nivsuvorov-wq/Agency/actions/runs/41146804586) — SUCCESS.
+- Исторические acceptance runs #41147866081, #41146096928 и #41146804586 подтверждают отдельные этапы импорта и усиления source tree.
+- Последний проверенный source-tree CI на main: [run #41208718954](https://github.com/nivsuvorov-wq/Agency/actions/runs/41208718954) — SUCCESS, все 4 jobs PASS: source integrity/unit/build, Event Core PostgreSQL 16, Local Admin PostgreSQL 16 и opaque-session resolver tests.
+- Этот run привязан к source commit `9d36001144f97771f4373fca348f73e789c5d70a`; он не запускался на текущем документационном PR #43.
 - PR #4 и source import PR #5 уже merged в main. Текущий технический статус и release gates находятся в `docs/architecture/REPOSITORY_STATUS.md`.
 
 Эти прогоны подтверждают только явно выполненные проверки на disposable PostgreSQL 16 и synthetic fixtures. Они не доказывают единую runtime архитектуру, production authentication, полную role/resource-scope isolation, privacy/legal readiness или production readiness.
@@ -122,17 +122,17 @@ PostgreSQL acceptance считается пройденной только ес�
 
 Подробности зафиксированы в `docs/audits/KEY_OS_RUNTIME_BOUNDARY_AUDIT_2026-10-31.md` в PR #4. Ключевые выводы для канонической модели:
 
-- Event Core V46.8 использует prototype-only localStorage на клиентской стороне; его CRM PostgreSQL server modules и fail-closed authorization primitives не подключены к активному серверному entrypoint.
+- Event Core клиентский интерфейс содержит prototype/localStorage сценарии; CRM PostgreSQL server modules и fail-closed authorization primitives существуют в candidate, но CRM HTTP handler не подключён к активному HTTP server. Production CRM routes отсутствуют.
 - Event Core SQL не содержит `organizations`, `organization_memberships` или `organization_id`; его контакты, лиды, пользователи, задачи и аудит соответствуют single-agency модели.
 - Local Admin active server напрямую создаёт `LocalJsonRepository`; PostgreSQL repository adapter и organization/authentication migrations являются отдельным draft path.
 - Local Admin и Event Core содержат несовпадающие доменные схемы leads/tasks/audit и разные identity contracts. Их нельзя объединять простым копированием таблиц.
 - В Local Admin live acceptance тестируются draft migrations на disposable PostgreSQL 16; тесты создают две организации и проверяют cross-org read/assignment isolation. Это подтверждает только отдельный multi-tenant Local Admin draft repository/schema; не делает его active runtime schema или целевой моделью KEY OS.
-- Workflow #26 прошёл, но dependency lockfiles отсутствуют; текущая CI установка pg/TypeScript фиксирована явно как временный мост. Lockfiles, exact runtime/action/container pinning остаются отдельным hardening gate.
+- В актуальном workflow зависимости Event Core устанавливаются через `npm ci` по committed lockfiles; Node.js `22.23.4`, GitHub Actions закреплены по commit SHA, PostgreSQL 16.15 image закреплён по digest. Не повторять устаревшее утверждение об отсутствующих lockfiles или floating PostgreSQL image.
 
 **Архитектурное следствие (2026-10-31):** владелец утвердил Event Core единственным backend/API/persistence owner для CRM writes; Local Admin — только клиент и не должен самостоятельно записывать CRM-данные (D-01). Single-agency boundary также утверждена; tenant/membership drafts не переносить в целевую схему. Identity provider не выбран: D-03 остаётся OPEN, D-04 trusted-principal contract — PROPOSED. Provider-neutral контракт находится в `docs/security/KEY_OS_IDENTITY_SESSION_TRUSTED_PRINCIPAL_CONTRACT_DRAFT_2026-10-31.md`. Это не утверждает полную каноническую схему и не разрешает production migrations/deployment; предложенные сущности и ограничения остаются DRAFT до отдельной приёмки.
 
 
-Дополнительно: CI теперь закрепляет Node v22.23.4 и GitHub Actions по полным commit SHA; в workflow установлено `cancel-in-progress: false`, чтобы новый commit не отменял выполняющийся acceptance. PostgreSQL image `postgres:16-alpine` пока остаётся tag reference и должен быть закреплён по immutable digest до строгого reproducibility gate.
+Дополнительно: актуальный workflow закрепляет Node v22.23.4, GitHub Actions по полным commit SHA и PostgreSQL 16.15 image по immutable digest; `cancel-in-progress: false` предотвращает отмену выполняющегося acceptance новым commit.
 
 PR #4 и source import PR #5 merged в main. Архитектурные решения остаются DRAFT / OPEN; публикация исходников и CI не утверждает canonical backend и не меняет `INTERNAL_ONLY`.
 
