@@ -43,11 +43,12 @@ Legend: **Proposed** = candidate policy for owner review; **Denied by default** 
 |---|---|---|---|---|
 | Read own assigned lead | Proposed: yes | Proposed: yes | Denied by default | Denied by default |
 | Read another agent's lead | Denied | Owner-decided: yes, any lead in the agency | Separate audited permission | Denied |
-| Read unassigned lead queue | Denied | Owner-decided: yes, agency-wide lead visibility includes unassigned leads | Denied by default | Separate decision |
+| Read unassigned intake queue | Denied | Owner-decided: yes, agency-wide lead visibility includes unassigned leads | Denied by default | Separate decision |
+| Read inactive-exchange preview before claim | Proposed: minimum preview only; exact fields OPEN | Owner-decided agency-wide lead read; field policy still applies | Denied by default | Denied by default |
 | Assign an unassigned lead | Denied | Owner-decided: yes, manager manually assigns to an active agent | Denied by default | Separate decision |
 | Reassign an assigned lead | Denied | Owner-decided: manager-only; preserve history and audit | Denied by default | Denied |
-| Read contact details | Only through an accessible lead; contact-sharing rule unresolved | Agency-wide lead visibility; contact-sharing and field policy still required | Separate audited permission | Minimum fields only after use case approval |
-| Read interaction history/notes | Accessible lead only; sensitive-note policy unresolved | Agency-wide lead visibility; sensitive-note policy unresolved | Denied by default | Denied by default |
+| Read contact details | Only through an accessible assigned lead; contact-sharing rule unresolved | Denied by default in current candidate; agency-wide lead read does not grant contact detail access | Separate audited permission | Minimum fields only after use case approval |
+| Read interaction history/notes | Accessible assigned lead only; sensitive-note policy unresolved | Separate explicit decision; lead-wide read does not grant interaction/task/private-note access | Denied by default | Denied by default |
 | Create interaction | Proposed: accessible lead/contact | Separate decision; not implied by read access | Separate decision | Denied by default |
 | Change lead stage/status | Proposed: assigned lead, within approved transition graph | Separate explicit permission; not implied by agency-wide read | Separate decision | Denied by default |
 | Create task | Proposed: own lead; assignee policy unresolved | Task ownership/visibility policy unresolved | Separate decision | Separate decision |
@@ -74,7 +75,7 @@ Candidate baseline:
 - The first successful authorized assignment must be atomic to prevent two managers assigning the same lead concurrently.
 - Disabled-agent/offboarding records must remain visible to an authorized manager for controlled transfer; they must not be silently reassigned.
 
-Current implementation evidence: lead list and single-record reads are SQL-scoped to `responsible_user_id = principal.userId`. There is no manager lead-list repository or triage queue in the candidate.
+Current implementation evidence (candidate branch status as of 2026-10-31): agent lead list/detail reads are SQL-scoped to `responsible_user_id = principal.userId`. Candidate PR #29 adds manager lead list/detail scope across the agency, including unassigned leads (head `5ba9a8e3`, workflow `41192647520` passed 4/4 jobs); it is not in `main`. This is read scope only: no manager triage UI, assignment command, inactive-exchange preview or claim command is implemented by PR #29. Agent exchange preview must be a separate narrowly scoped capability, not a relaxation of assigned-lead scope.
 
 ### 4.2 Contacts and duplicate identity
 
@@ -83,11 +84,11 @@ Current implementation behavior:
 - Therefore, if the same contact has separate leads assigned to two agents, both agents can read the shared contact record.
 - Contact listing/search is not implemented in the scoped repository.
 
-Decision required: does a contact become shared across all agents who have any assigned lead for that person, or does the agency require one primary contact owner with controlled collaboration?
+Decision required: does a contact become shared across all agents who have any assigned lead for that person, or does the agency require one primary contact owner with controlled collaboration? Manager contact access remains a separate policy decision and is denied by default; manager lead visibility alone is not sufficient.
 
 Test status: current repository tests verify basic assigned-lead gating, minimized contact fields, malformed-ID denial and non-agent denial. They do not resolve the multi-lead/shared-contact case; add an explicit acceptance test only after the sharing policy is decided.
 
-Recommended safe interim rule: do not add contact search/list, contact-level edits, merge, export, or unrestricted direct reads. Keep contact reads reachable only through an authorized lead until the owner chooses the sharing model. Test duplicate and multi-lead cases explicitly.
+Recommended safe interim rule: do not add contact search/list, contact-level edits, merge, export, or unrestricted direct reads. Keep agent contact reads reachable only through an authorized assigned lead until the owner chooses the sharing model. Manager agency-wide lead reads must not expose contact details. Test duplicate and multi-lead cases explicitly.
 
 ### 4.3 Tasks
 
@@ -104,7 +105,7 @@ Decision required:
 - Who may reassign, cancel, reopen, or complete a task?
 - Are tasks without a lead supported? They are currently excluded from agent scope.
 
-Recommendation: keep tasks linked to a lead in the first CRM slice. Do not permit cross-agent task assignment until the delegated-task visibility and context policy is defined. Do not silently pick a predicate at runtime.
+Recommendation: keep tasks linked to a lead in the first CRM slice. Do not permit cross-agent task assignment until the delegated-task visibility and context policy is defined. Do not silently pick a predicate at runtime. Manager lead-wide read does not grant task reads; task visibility and manager task access remain separately gated.
 
 ### 4.4 Manager agency-wide lead scope
 
@@ -145,9 +146,11 @@ The following must be executable tests before any CRM route is mounted:
 | Agent requests own assigned lead | Allow |
 | Agent requests another agent's lead by guessed UUID | Deny; no existence disclosure |
 | Agent lists leads | Only their assigned leads |
-| Agent requests an unassigned lead | Deny |
-| Manager requests any lead in the agency, including another agent's or unassigned lead | Allow |
-| Manager assigns an unassigned lead to an active agent | Allow; write assignment history and audit atomically |
+| Agent requests an unassigned intake lead | Deny |
+| Eligible agent requests inactive-exchange preview before claim | Allow only the approved minimum preview fields; until approved/implemented, deny |
+| Agent requests contact details or full history for an exchange lead before successful claim | Deny |
+| Manager requests any lead in the agency, including another agent's or unassigned lead | Allow; candidate PR #29 implements read scope, not assignment UI/commands |
+| Manager assigns an unassigned lead to an active agent | Allow only after the separate assignment command, history schema and audit transaction are implemented; PR #29 does not provide this |
 | Two managers race to assign one lead | Exactly one assignment succeeds |
 | Reassignment without reason (if reason required) | Deny |
 | Contact has leads assigned to two agents | Match the explicitly approved contact-sharing policy |
@@ -169,6 +172,7 @@ All tests must run against both unit-level policy checks and disposable PostgreS
 | Decision ID | Question | Recommended safe interim behavior |
 |---|---|---|
 | AUTH-02 | Are contacts shared across agents through any assigned lead, or is there one primary owner? | Keep access only through assigned leads; no contact list/search |
+| AUTH-14 | What exact lead preview is visible to eligible agents before claiming an inactive-exchange lead? | No contact PII, private notes or full history before successful claim; minimum preview fields require approval |
 | AUTH-03 | Which task visibility predicate is correct? | No production task route; keep policy explicit |
 | AUTH-04 | Can agents assign tasks to teammates? | Self-assignment only if task creation is enabled; otherwise no cross-agent assignment |
 | AUTH-05 | Are standalone tasks without leads needed? | Deny/exclude |
