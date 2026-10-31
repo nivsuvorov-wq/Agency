@@ -131,3 +131,29 @@ test('list routes parse composite time/id cursors and reject legacy UUID-only cu
   assert.deepEqual(calls.at(-1)[2], { limit: 50, before: { createdAt: timestamp, id: taskId } });
   assert.equal((await handler({ method: 'GET', url: `/api/crm/leads?before=${leadId}` })).status, 400);
 });
+
+
+test('authenticated handler distinguishes invalid sessions from auth dependency outages', async () => {
+  const base = {
+    leadRepository: { async listAssignedLeads() { throw new Error('must not query'); }, async getAssignedLead() { throw new Error('must not query'); } },
+    taskRepository: { async listAssignedTasks() { throw new Error('must not query'); }, async getAssignedTask() { throw new Error('must not query'); } }
+  };
+  const unavailable = createAuthenticatedCrmHttpHandler({
+    ...base,
+    resolveSession: async () => ({ userId: agentId, sessionIdHash: 'a'.repeat(64) }),
+    loadUser: async () => { throw new Error('database connection secret'); }
+  });
+  const unavailableResponse = await unavailable({ method: 'GET', url: '/api/crm/leads' });
+  assert.equal(unavailableResponse.status, 503);
+  assert.deepEqual(unavailableResponse.body, { error: 'crm_temporarily_unavailable' });
+  assert.equal(JSON.stringify(unavailableResponse.body).includes('secret'), false);
+
+  const invalid = createAuthenticatedCrmHttpHandler({
+    ...base,
+    resolveSession: async () => { throw Object.assign(new Error('invalid session'), { status: 401 }); },
+    loadUser: async () => ({ id: agentId, role: 'agent', active: true })
+  });
+  const invalidResponse = await invalid({ method: 'GET', url: '/api/crm/leads' });
+  assert.equal(invalidResponse.status, 401);
+  assert.deepEqual(invalidResponse.body, { error: 'unauthorized' });
+});
