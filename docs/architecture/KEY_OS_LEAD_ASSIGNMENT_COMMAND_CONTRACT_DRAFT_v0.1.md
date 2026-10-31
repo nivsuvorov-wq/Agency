@@ -199,7 +199,7 @@ The existing `key_audit_events.request_id` is correlation metadata, not an idemp
 
 - Same scope + same key + same normalized payload: one assignment, one history row, one audit row; retry returns original result.
 - Same scope + same key + changed target, expected assignee, lead or reason: 409; no additional writes.
-- Same request ID under another organization, membership or command type does not collide.
+- Same request ID under another actor user ID or command type does not collide.
 - Concurrent same-key/same-payload requests produce one logical command.
 - Concurrent same-key/different-payload requests produce one committed command and a deterministic conflict for the other.
 - A retry after later reassignment returns the original command result and does not revert the current assignee.
