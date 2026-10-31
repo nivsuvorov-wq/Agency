@@ -12,7 +12,8 @@
 - Voice proxy bind guard: loopback-only when VOICE_TRUST_PROXY_AUTH=true
 - Archive packaging: sorted file paths, fixed 1980-01-01 timestamps, zip -D -X; same-run byte reproducibility check passed
 - GitHub Actions run: 41148963418 (run #15)
-- Source commit before refresh: 3d83cc084c409f972c4a91f7247a4a99736add59
+- Workflow event commit: 3d83cc084c409f972c4a91f7247a4a99736add59
+- Source commit tested and archived: 8797da4ecd0aadb7d7b6fa9945a9484da22a3063
 
 ## Materialized files
 - Candidate source tree: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/
