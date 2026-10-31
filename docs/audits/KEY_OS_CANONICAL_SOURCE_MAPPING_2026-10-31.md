@@ -2,10 +2,10 @@
 
 **Date:** 2026-10-31  
 **Status:** STATIC REVIEW / DRAFT / INTERNAL_ONLY  
-**Reviewed source:** committed candidate tree in `main`; voice-proxy hardening ported from security branch  
-**Source baseline commit:** `61bf5757b53bf3f67fba32986515f386806b1dbb`  
-**Normalized archive SHA-256:** `bb143bc686bb1726f29c56d681d67708a9fdd0712c82af142b1badb69b759fc9`  
-**CI evidence:** refresh run [#3](https://github.com/nivsuvorov-wq/Agency/actions/runs/41146804586); committed-source acceptance [#21](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147133107).
+**Reviewed source:** committed candidate tree in `main` after PR #10 security hardening  
+**Source baseline commit:** `8e1ad7f454a231f975e0c423bc1f1e18e0dbd730`  
+**Normalized archive SHA-256:** `e60e5b74dafb59719410e235a4e5fcd115b45adbbd049f99a6713ab3e8279414`  
+**CI evidence:** main acceptance [run #35](https://github.com/nivsuvorov-wq/Agency/actions/runs/41148246827); security PR acceptance [run #33](https://github.com/nivsuvorov-wq/Agency/actions/runs/41148142639).
 
 This document records observed source facts and recommendations. It does not approve a canonical schema, role policy, identity provider, multi-tenant commercial model, production migration, or deployment. The review is static and is not a penetration test, privacy/legal opinion, or proof of deployed-runtime behavior.
 
