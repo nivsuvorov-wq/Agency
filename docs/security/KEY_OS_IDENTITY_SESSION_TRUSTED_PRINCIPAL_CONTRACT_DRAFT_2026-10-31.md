@@ -1,0 +1,230 @@
+# KEY OS — identity, session and trusted-principal contract (D-03 / D-04)
+
+**Status:** DESIGN PROPOSAL / NOT OWNER-APPROVED / INTERNAL_ONLY  
+**Date:** 2026-10-31  
+**Scope:** one agency, one legal entity; Event Core is the sole CRM backend/API/persistence owner (D-01). Local Admin is a client only.  
+**Purpose:** define a provider-neutral security contract that can be implemented and tested without prematurely selecting an identity vendor.
+
+> This document does not select an identity provider, approve credential policy, define the full D-05 permission matrix, authorize production use, or claim that authentication is implemented.
+
+## 1. Executive decision boundary
+
+D-03 (identity/session authority) and D-04 (trusted principal) remain OPEN. Work can proceed on their interface and security invariants without knowing whether the agency already has Google Workspace, Microsoft 365, another corporate identity provider, or no existing provider.
+
+**Proposed invariant:** every protected Event Core CRM request resolves one active KEY OS employee from one server-side session authority. The identity provider, if any, proves authentication; KEY OS remains authoritative for the employee record, active/suspended state, application role, and application permissions.
+
+No UI, browser payload, URL parameter, inbound identity header, or Local Admin client state may assert the acting user, role, permission, or resource ownership.
+
+## 2. Verified current implementation boundary
+
+The inspected candidate source currently provides:
+- `authz.mjs`: fail-closed principal construction requiring injected trusted session resolution and authoritative user lookup; it rejects unknown/inactive users and separates invalid credentials (401) from dependency failure (503).
+- `crm-http.mjs`: framework-neutral protected-handler factory; it requires a principal resolver and scoped repositories, and accepts a mutation-verification dependency.
+- `key_users`: employee records with UUID, email, display name, one role and active flag.
+- PR #36: an isolated opaque-session resolver proof with hash-only token storage, expiry/revocation and inactive-user checks.
+
+The candidate does **not** yet provide a complete production login/session lifecycle or active CRM route wiring. The source does not establish a selected identity provider, account enrollment/recovery, secure browser cookie integration, CSRF/Origin enforcement, production secret management, or an end-to-end protected route boundary.
+
+These are source observations, not production behavior claims.
+
+## 3. Proposed authority model
+
+Keep three concepts separate:
+
+1. **Authentication authority** — verifies the human's authentication. Prefer an existing corporate identity provider if one is already operated and meets the acceptance requirements below. Otherwise evaluate a managed provider or a deliberately scoped native account system.
+2. **KEY OS employee authority** — `key_users` (or a reviewed successor) determines whether the employee exists, is active, and which application role is assigned. IdP group/role claims must not silently grant CRM permissions.
+3. **KEY OS session authority** — issues, stores, validates, rotates and revokes application sessions. All Event Core protected routes consume this same authority. Do not create separate Local Admin sessions that can independently authorize CRM writes.
+
+The identity provider is an adapter behind a stable KEY OS interface. Replacing the provider must not require rewriting CRM repositories or changing the trusted-principal contract.
+
+### 3.1 Account identity mapping
+
+For OIDC, bind an external identity by the immutable pair `(issuer, subject)`, not by email address or display name.
+
+- Email is a contact/login attribute, not a durable identity key.
+- Do not auto-link an external identity to an existing employee solely because email strings match.
+- Account linking, unlinking and provider-subject changes require an authenticated, audited administrative process.
+- Only invited/provisioned employees may enter KEY OS; no public self-registration.
+- Deactivation in KEY OS must deny access even if the external IdP account remains active.
+- Offboarding must revoke all KEY OS sessions. IdP deactivation is an additional control, not a substitute for local revocation.
+
+The current `key_users.email` uniqueness constraint and existing UUID IDs must be reviewed against this mapping before any schema migration. This proposal does not change the schema.
+
+## 4. Provider selection framework (no provider selected)
+
+Evaluate these options in order:
+
+| Option | When it is appropriate | Main risks / checks |
+|---|---|---|
+| Existing corporate IdP via OIDC/SSO | The agency already administers employee accounts and can enforce MFA, offboarding and recovery | OIDC support, issuer stability, subject stability, tenant restrictions, admin controls, availability, data location, contractual terms and account lifecycle |
+| Managed identity provider | No suitable corporate IdP exists and an external service is acceptable | Vendor lock-in, hosting/data location, availability, pricing at actual scale, MFA/recovery, exportability, incident support and legal/privacy review |
+| Native KEY OS accounts | No suitable external authority is available or external identity hosting is unacceptable | Password storage, MFA, reset/recovery, brute-force defense, credential support burden, breach response and lifecycle ownership |
+
+**Selection gate:** compare actual products only after confirming the agency's existing account system and operating constraints. Do not select a vendor based on brand familiarity or a demo. Record the selected issuer, tenant/directory restriction, account provisioning model, MFA requirements, recovery owner, data location, contractual basis, availability dependency and exit/export plan.
+
+If OIDC is selected, use Authorization Code Flow with PKCE. Validate signature and permitted algorithm, exact issuer, audience/client ID, expiry, nonce, state, redirect URI and the provider's current signing keys. Reject tokens from unapproved issuers/tenants. Do not accept an ID token as a general API bearer credential. Do not trust unsigned or browser-supplied claims.
+
+If native accounts are selected, password hashing, reset, MFA, throttling and recovery require a separate security design and review before implementation. Never store plaintext or reversibly encrypted passwords.
+
+## 5. Server-side application session
+
+Regardless of authentication provider, the browser receives only a random opaque application-session secret. The server stores only a cryptographic hash of that secret.
+
+### 5.1 Session record — conceptual fields
+
+This is a logical contract, not an approved SQL migration:
+
+- session ID (internal UUID);
+- token hash (unique; never raw token);
+- KEY OS user ID;
+- created timestamp;
+- last-seen timestamp;
+- idle expiry and absolute expiry;
+- revoked timestamp and revocation reason;
+- authentication method and assurance level;
+- optional external identity reference (issuer + subject), without copying provider access/refresh tokens into the session row;
+- session family / rotation lineage if token rotation is implemented.
+
+A session must be bound to exactly one KEY OS user. A revoked, expired, malformed, unknown or user-mismatched session is invalid. An unavailable session store or user store is a dependency failure, not an invalid-credential response.
+
+### 5.2 Token and cookie handling
+
+- Generate session secrets with a cryptographically secure random generator (at least 256 bits of entropy).
+- Store a one-way hash of the token; compare safely and never log raw tokens.
+- Deliver the browser session only in a host-only cookie with `Secure`, `HttpOnly`, and an explicitly chosen `SameSite` policy (proposed default: `Lax` for a conventional top-level OIDC callback).
+- Use `Path=/`; do not set a broad parent-domain cookie unless a documented cross-subdomain requirement exists.
+- Never store session secrets, access tokens or refresh tokens in localStorage, sessionStorage, URLs, analytics, logs or client-readable application state.
+- Rotate the session identifier after successful authentication and after privilege/account-security changes. Invalidate the prior identifier.
+- Enforce configurable idle and absolute expiry. Exact durations are operational/security decisions and must be set before release, not guessed here.
+- Revoke sessions on logout, account suspension/deactivation, password/MFA reset where applicable, external identity unlinking, and material role/permission changes.
+- Provide an administrative revoke-all-sessions action with an audit event.
+
+### 5.3 CSRF, Origin and browser boundary
+
+For every state-changing browser request:
+- require an allowed `Origin` (and validate `Referer` as a defense-in-depth fallback where appropriate);
+- require a session-bound CSRF token in a non-cookie request header or equivalent synchronizer-token design;
+- reject cross-origin mutation requests by default;
+- use restrictive CORS; never use wildcard origins with credentials;
+- require JSON content type for JSON mutations and reject unexpected content types;
+- do not treat `SameSite` cookies alone as the CSRF control.
+
+The allowed-origin list must be explicit per environment. Do not derive trust from the `Host` header supplied by the request. A reverse proxy may be trusted only when network reachability is restricted and inbound identity/forwarding headers are stripped and recreated by that proxy. The current voice proxy header is a separate service boundary and must not be reused as browser CRM authentication.
+
+## 6. Trusted principal contract (D-04)
+
+After session validation and authoritative employee lookup, Event Core constructs an immutable principal. Proposed shape:
+
+```js
+{
+  userId: "<KEY OS UUID>",
+  role: "agent | manager | admin | operations",
+  active: true,
+  authMethod: "oidc | native",
+  assurance: "<verified authentication assurance>",
+  sessionIdHash: "<hash/reference only>"
+}
+```
+
+Rules:
+- `userId` comes from the KEY OS employee record, never from a client field or an unverified IdP claim.
+- `role` and permissions come from KEY OS authoritative records/policy. IdP groups may inform provisioning only through an explicit reviewed mapping; they do not directly authorize CRM actions.
+- `active` must be checked on every protected request or through a separately justified, tightly bounded revocation mechanism.
+- No raw session token, password, provider access token, refresh token, email, phone, or full identity claims are copied into the principal.
+- The principal is immutable for the request lifetime.
+- Resource authorization remains repository/database scoped. A valid principal does not imply access to every lead, contact, task, interaction or audit record.
+- Missing resolver, malformed principal, unknown role or missing permission policy fails closed.
+- Distinguish invalid/expired/revoked session (401), authenticated but disallowed action/resource (403), and identity/session/database dependency outage (503). Do not leak whether a protected resource exists.
+
+The existing `authz.mjs` already approximates this contract. Before implementation, reconcile its current `authMethod: 'host-session'` and `sessionIdHash` fields with the final provider-neutral naming without expanding the principal to contain secrets or unreviewed claims.
+
+## 7. Authorization separation (D-05 remains open)
+
+Authentication answers **who is making the request**. Authorization answers **what that employee may do to this resource**. Do not collapse them.
+
+- Agent/manager lead visibility remains as already owner-decided and implemented in the relevant repository acceptance paths.
+- The principal's role is an input to an explicit action policy, not a blanket permission.
+- All reads and writes must apply resource predicates in the repository/transaction, not filter only after loading records into application memory.
+- Contact, task and activity visibility must preserve their separately approved scope rules.
+- Manager task handoff is a narrow operation; it must not create general task or contact access.
+- Admin and operations privileges remain denied unless a specific action is explicitly added to the D-05 matrix and covered by positive and negative tests.
+- Client-supplied `userId`, `role`, `assignedTo`, `ownerId`, `permissions` and organization fields are ignored for authority decisions.
+
+This document does not complete or approve D-05.
+
+## 8. Required security and acceptance tests
+
+Tests must use synthetic users and a disposable database. Required cases:
+
+### Authentication and account mapping
+1. Valid approved issuer/subject maps to exactly one provisioned active KEY OS user.
+2. Unknown issuer, unapproved tenant, invalid signature, wrong audience, expired token, wrong nonce/state or replayed authorization response is rejected.
+3. Same email from a different issuer/subject does not auto-link accounts.
+4. Changed email for the same immutable external subject does not create a second employee.
+5. Suspended/deactivated KEY OS user is denied even when IdP authentication succeeds.
+6. No public self-registration or unapproved account provisioning path exists.
+
+### Session lifecycle
+7. Raw session token is never persisted or logged; database contains only a token hash.
+8. Missing, malformed, expired, revoked and unknown sessions return 401.
+9. Session-store or user-store outage returns 503, not 401.
+10. Logout revokes the current session; reuse is denied.
+11. Administrative revoke-all and account suspension invalidate every active session on the next protected request.
+12. Rotation invalidates the old token and accepts only the new token.
+13. Idle and absolute expiry are enforced independently.
+14. Authentication or role change rotates/revokes sessions according to the approved policy.
+
+### Browser and request integrity
+15. Missing/invalid Origin, disallowed Origin, missing/invalid CSRF token and cross-origin mutation are rejected.
+16. Safe read requests do not mutate state; mutation endpoints reject unsupported content types.
+17. Cookies are Secure, HttpOnly, host-only and have the approved SameSite setting in production configuration.
+18. Wildcard credentialed CORS is impossible; identity headers supplied directly by a client are ignored.
+19. Session tokens and provider tokens do not appear in application logs, audit payloads, URLs or browser storage.
+
+### Principal and resource authorization
+20. Principal user ID is derived from the resolved session and KEY OS user row, not request headers/body.
+21. Client-supplied role/permission/assignee cannot elevate access.
+22. Unknown roles and absent permission policies fail closed.
+23. Two-agent/two-lead tests continue to deny cross-agent lead, contact, task and activity access except for the explicit owner-approved visibility rules.
+24. Manager-wide lead read does not imply unrestricted contact/task/audit access.
+25. Authentication dependency outage is not converted into a successful anonymous or fallback principal.
+
+Tests must run in CI before protected routes are mounted. A unit test of the resolver alone is not sufficient; include HTTP-level tests through the actual Event Core server and repository-level SQL scope tests.
+
+## 9. Operational controls and unresolved values
+
+Before release, specify and test:
+- selected IdP/provider and approved issuer/tenant;
+- employee invitation, provisioning, deactivation and offboarding owner;
+- MFA requirement and acceptable assurance for each role/action;
+- session idle and absolute lifetime;
+- reauthentication requirements for sensitive actions (role changes, exports, merges, user management, audit export);
+- account recovery and break-glass procedure;
+- rate limits and alerting for login, callback, reset and session abuse;
+- key rotation, signing-key/JWKS cache behavior and provider outage behavior;
+- data location, subprocessors, contract/privacy review and identity data retention;
+- secure deployment topology, TLS termination, proxy trust and origin configuration;
+- session-store backup, recovery, availability and revocation behavior during failover.
+
+Do not set numeric timeouts or MFA exceptions without a threat/operations review.
+
+## 10. Implementation sequence and stop conditions
+
+1. Inventory the agency's actual employee identity/account system and hosting/data constraints.
+2. Compare only eligible providers against section 4; record a decision for D-03.
+3. Finalize D-04 principal and session lifecycle; review the conceptual session schema and migration.
+4. Complete the D-05 action permission matrix needed by the first CRM vertical slice.
+5. Implement the provider adapter and session service behind Event Core only.
+6. Add HTTP-level CSRF/Origin/session tests and database resource-scope tests.
+7. Mount protected CRM routes only after all preceding acceptance cases pass.
+8. Connect Local Admin as an API client; verify it cannot write CRM data through a local repository path.
+
+**Stop conditions:** no provider/tenant trust established; no secure session storage; no revocation path; no CSRF/Origin protection; no authoritative employee lookup; any client-controlled identity/role accepted; any cross-agent data leak; any test bypasses the actual server boundary. Keep release `INTERNAL_ONLY`.
+
+## 11. Decision status
+
+- D-03 identity/session authority: **OPEN**. This document defines the evaluation and interface, not the selected provider.
+- D-04 trusted principal: **PROPOSED CONTRACT**. Requires security review and owner approval before implementation.
+- D-05 action permissions: **PARTIALLY DECIDED / OPEN**. Not completed by this document.
+- D-01 Event Core as sole CRM backend: owner-approved; Local Admin remains client-only.
+- Production authentication, CRM route wiring and deployment: **NOT APPROVED**.
