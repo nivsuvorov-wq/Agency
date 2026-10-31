@@ -10,6 +10,7 @@
 - Normalized archive SHA-256: bb143bc686bb1726f29c56d681d67708a9fdd0712c82af142b1badb69b759fc9
 - Direct dependency pins: TypeScript 5.6.3; pg 8.16.3
 - Dependency security gate: npm audit --audit-level=high on all three package roots in refresh and source-tree CI
+- Main-based PR source-tree acceptance before the latest workflow tightening: run 41148213498 (run #34, SUCCESS); current refresh run #11 re-ran the same three dependency audits and both PostgreSQL 16 suites
 - npm lockfile checksums: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256
 - Voice proxy bind guard: loopback-only when VOICE_TRUST_PROXY_AUTH=true
 - Archive packaging: sorted file paths, fixed 1980-01-01 timestamps, zip -D -X; same-run byte reproducibility check passed
