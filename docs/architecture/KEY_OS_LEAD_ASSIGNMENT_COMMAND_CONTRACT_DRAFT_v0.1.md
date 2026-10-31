@@ -241,7 +241,7 @@ Verified in `server/sql/001_init.sql`, `003_crm_interactions_tasks.sql`, and `00
 - `key_users.role` is constrained to `agent`, `manager`, `admin`, or `operations`; `active` is a separate boolean.
 - There is no assignment-history table in the inspected migrations.
 
-**Implementation consequence:** the candidate's authorization/read path uses `responsible_user_id`, not the legacy text field. For the new Event Core CRM command, the safest proposed rule is to make `responsible_user_id` the sole canonical current-assignee field and leave `responsible_id` untouched as a legacy compatibility column until a complete consumer inventory proves it can be retired. Do not dual-write a guessed display name/UUID string into `responsible_id`. The 51-file Event Core source inventory is complete. Before retiring the legacy field, verify external/reporting consumers and specify a non-destructive migration and rollback. This is a technical recommendation, not a new owner decision.
+**Implementation consequence:** the candidate's authorization/read path uses `responsible_user_id`, not the legacy text field. For the new Event Core CRM command, the safest proposed rule is to make `responsible_user_id` the sole canonical current-assignee field and leave `responsible_id` untouched as a legacy compatibility column until a complete consumer inventory proves it can be retired. Do not dual-write a guessed display name/UUID string into `responsible_id`. The Event Core code/SQL inventory is complete (41 files inspected; 51 paths enumerated). Before retiring the legacy field, verify external/reporting consumers and specify a non-destructive migration and rollback. This is a technical recommendation, not a new owner decision.
 
 ### Current audit schema
 
