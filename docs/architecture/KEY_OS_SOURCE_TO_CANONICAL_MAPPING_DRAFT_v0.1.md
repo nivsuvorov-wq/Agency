@@ -11,9 +11,9 @@
 
 | Домен | Event Core | Local Admin | Предлагаемая каноническая модель | Статус / риск |
 |---|---|---|---|---|
-| Организация | отсутствует | `organizations` в draft migration | `organizations` | Event Core не tenant-aware; миграция требует заполнения organization scope |
+| Организация | отсутствует | `organizations` в Local Admin multi-tenant draft | отсутствует в целевой модели | Owner-decided single-agency; не мигрировать organization scope |
 | Пользователь | `key_users` | `users` в draft migration | `users` | Нужна политика identity merge и источник UUID; email не является достаточным доказательством совпадения |
-| Членство | отсутствует; роль хранится на `key_users.role` | `organization_memberships` | `organization_memberships` | Роль хранится у сотрудника в едином агентстве; не вводить membership только ради multi-tenant |
+| Членство | отсутствует; роль хранится на `key_users.role` | `organization_memberships` в Local Admin draft | отсутствует в целевой модели | Роль хранится у сотрудника в едином агентстве; не вводить membership |
 | Контакт | `key_contacts` отдельная сущность | отдельного contact aggregate в draft нет; phone/email лежат в `leads` | `contacts` + `leads` | Нужны дедупликация, повторные обращения, согласие/основание обработки и политика объединения PII |
 | Лид | `key_leads` с `contact_id`, attribution, qualification, assignment | `leads` с name/phone/email, status, assignee, version | `leads` с FK на `contacts` | Различаются статусы, поля, ID и границы уникальности; прямое копирование небезопасно |
 | Назначение | `responsible_id` text + `responsible_user_id` UUID | `assigned_to_user_id` в `leads` | `lead_assignments` + current assignee projection | В Event Core есть legacy text; нужна reconciliation, история назначения сейчас не канонизирована |
@@ -29,8 +29,8 @@
 ### Contacts vs leads
 Event Core уже разделяет контакт и обращение: несколько лидов могут ссылаться на один contact. Local Admin draft хранит имя, телефон и email непосредственно в lead. Нельзя выбрать один вариант только по удобству кода. Для KEY рекомендуется отдельная сущность контакта и несколько обращений, но потребуется политика разрешения дублей и ручного merge review.
 
-### Identity vs membership
-Event Core хранит роль в `key_users`. Local Admin draft разделяет `users` и `organization_memberships` для multi-tenant сценария. Владелец утвердил одно агентство и одно юридическое лицо; целевая модель должна хранить роль на employee/user без organization membership. Не переносить Local Admin memberships в целевую схему.
+### Identity and role mapping
+Event Core хранит роль в `key_users`. Local Admin draft разделяет `users` и `organization_memberships` для отдельного multi-tenant прототипа. Владелец утвердил одно агентство и одно юридическое лицо; целевая модель должна хранить роль на employee/user без organization membership. Не переносить Local Admin memberships в целевую схему.
 
 ### Assignment
 Event Core содержит свободный текст `responsible_id` и nullable UUID `responsible_user_id`; preflight/migration специально оставляют нераспознанные legacy значения без догадок. Local Admin draft содержит current assignee и creator/updater IDs, но не полноценную историю назначений. Каноническая `lead_assignments` должна сохранять события назначения/снятия/переназначения, actor, reason и время.
