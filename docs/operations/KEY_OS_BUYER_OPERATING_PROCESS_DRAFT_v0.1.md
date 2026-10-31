@@ -30,7 +30,7 @@ The following rules were explicitly confirmed in project discussion:
 | Reassignment | Manager-controlled; previous activity and history must remain intact. |
 | First response | Agent makes the first contact attempt within 5 minutes after the request is registered in CRM during working hours. |
 | No-answer rule | Three unanswered calls on three different calendar days; after the third unsuccessful day, close the lead from active handling and move it to the inactive-lead exchange. |
-| Inactive-lead exchange | Any free/available agent may take a lead from the exchange. |
+| Inactive-lead exchange | Any free/available agent may take a lead from the exchange; pre-claim data visibility is not yet defined. |
 | History | Do not delete the contact or its history when closing active handling or moving it to the exchange. |
 | Out-of-hours requests | Process at the beginning of the next working period. Exact working hours are not yet defined. |
 
@@ -234,6 +234,7 @@ Do not add these fields to one overloaded JSON metadata object. Keep operational
 - Whether the buyer receives a text message after an unanswered call, and its approved wording.
 - Exact stage/status enum names and allowed transitions in the canonical API.
 - Whether inactive-exchange visibility is limited to all active agents or only agents marked available in a future capacity model. For v0.1, “any free/available agent may claim” follows the owner's instruction; no capacity algorithm is assumed.
+- Which fields an agent may see before claiming an exchange lead. Security recommendation (not approved): minimum queue preview only; do not expose contact details, private notes or full history until a successful claim and assignment.
 - Provider-specific webhook/API contracts and manual fallback procedures.
 - Legal review of consent, personal-data processing, retention and communication restrictions before real client data is used.
 
