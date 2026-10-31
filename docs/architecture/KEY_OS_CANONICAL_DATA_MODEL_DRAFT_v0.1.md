@@ -112,8 +112,8 @@ PostgreSQL acceptance считается пройденной только ес�
 
 В `main` уже находится committed candidate source tree `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` и normalized internal ZIP `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip`.
 
-- Normalized ZIP SHA-256: `bb143bc686bb1726f29c56d681d67708a9fdd0712c82af142b1badb69b759fc9`.
-- Committed source-tree parity, lockfile checksums, byte-reproducible archive, unit/build and PostgreSQL 16 acceptance без patch overlay: [run #21](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147133107) — SUCCESS.
+- Normalized ZIP SHA-256: `e60e5b74dafb59719410e235a4e5fcd115b45adbbd049f99a6713ab3e8279414`.
+- Committed source-tree parity, lockfile checksums, byte-reproducible archive, unit/build and PostgreSQL 16 acceptance без patch overlay: [refresh acceptance run #1](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147866081) — SUCCESS.
 - Полный CI после включения source tree в acceptance branch: [run #47](https://github.com/nivsuvorov-wq/Agency/actions/runs/41146096928) — SUCCESS; все три jobs PASS.
 - Последний refresh acceptance с loopback-only voice proxy guard: [run #3](https://github.com/nivsuvorov-wq/Agency/actions/runs/41146804586) — SUCCESS.
 - PR #4 и source import PR #5 уже merged в main. Текущий технический статус и release gates находятся в `docs/architecture/REPOSITORY_STATUS.md`.
