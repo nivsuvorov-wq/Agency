@@ -6,11 +6,13 @@
 - Original source archive SHA-256: 1bfa83f56df22e3a88212ee39cfd5b9496a520590c94234e3b1e9dbadedd0dbc
 - Original archive Git blob: c24b953bbc8c392d728ba245eef530bf668fdab4
 - Reviewed acceptance patch Git blob: f135535a4c1466ea490c5c743c9a7d045b5ac055
-- Normalized archive SHA-256: e154e07f380c851adedbfecfb7641c040dddde2d5827853a0ee87973e7f6a7f5
+- Normalized archive SHA-256: bb143bc686bb1726f29c56d681d67708a9fdd0712c82af142b1badb69b759fc9
 - Direct dependency pins: TypeScript 5.6.3; pg 8.16.3
 - npm lockfile checksums: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256
-- GitHub Actions run: 41145423018 (run #8)
-- Source import commit before this workflow: d7abe9fedf4341509271c58da63c8088c1238cf9
+- Voice proxy bind guard: loopback-only when VOICE_TRUST_PROXY_AUTH=true
+- Archive packaging: sorted file paths, fixed 1980-01-01 timestamps, zip -D -X; same-run byte reproducibility check passed
+- GitHub Actions run: 41146804586 (run #3)
+- Source commit before refresh: 4440bb0d5358a16874816714e4f1eed3a3b2dc3b
 
 ## Materialized files
 - Candidate source tree: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/
@@ -19,7 +21,7 @@
 - Dependency lockfile checksum manifest: releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256
 
 ## Acceptance scope
-The workflow runs Local Admin unit/contract tests, Event Core regression tests and build, then both guarded PostgreSQL 16 acceptance suites against disposable databases with synthetic fixtures. The patch corrections are applied to the extracted source before tests and before the source tree/archive are committed.
+Local Admin unit/contract tests, Event Core regression tests and build, Local Admin PostgreSQL 16 migration/repository acceptance, and Event Core PostgreSQL 16 acceptance run against disposable databases with synthetic fixtures. The candidate source is tested directly; no patch overlay is used.
 
 ## Safety boundary
-This import does not approve production use. No production database, credentials, real client PII, deployment, or production migration is used or authorized. Status remains INTERNAL_ONLY.
+No production database, credentials, real client PII, deployment, or production migration is used or authorized. Status remains INTERNAL_ONLY.
