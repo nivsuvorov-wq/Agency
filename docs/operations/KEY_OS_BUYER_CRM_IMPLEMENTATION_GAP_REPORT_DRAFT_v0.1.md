@@ -66,7 +66,7 @@ These are artifacts of a draft that targeted a different business boundary. Pres
 |---|---|---|---|
 | Separate contact and lead | Present | Missing in draft | Contact + multiple leads |
 | Inbound provider idempotency | Present | Event ledger draft | One lead per provider event key |
-| Manager agency-wide lead read (incl. unassigned) | Candidate PR #29; not in `main` | Manager-wide list pattern | Manager sees all leads; assignment is a separate command |
+| Manager agency-wide lead read (incl. unassigned) | Merged PR #37 | Manager-wide list pattern | Manager sees all agency leads; assignment is a separate command |
 | Agent assigned-only list/detail | Partial candidate repositories | Present in PG draft | SQL-scoped by current assignee |
 | Assignment history | Missing | Missing | Append-only assignment events |
 | Reassignment | Missing | Limited current field update | Manager command + history + audit |
@@ -75,7 +75,7 @@ These are artifacts of a draft that targeted a different business boundary. Pres
 | Three distinct no-answer days | Missing | Missing | Distinct local dates, one per day |
 | Inactive exchange | Missing | Missing | Status + release event |
 | Atomic exchange claim | Missing | Missing | First successful claim wins |
-| Activity + next-task + audit transaction | Candidate PR #30; not in `main` | Transactional audit pattern | Atomic interaction/task/audit with replay protection |
+| Activity + next-task + audit transaction | Merged PR #38 | Transactional audit pattern | Atomic interaction/task/audit with replay protection |
 | Trusted session | Host contract only | Missing | One server-side session authority |
 | Permission matrix | Partial helpers | Role checks | Explicit action permissions |
 | Search and dashboard scope | Incomplete | Partial scoped patterns | Same access rules on all read paths |
