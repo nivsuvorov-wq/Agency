@@ -122,6 +122,12 @@ jobs:
           KEY_ALLOW_INTERNAL_MIGRATIONS: '1'
         run: ./scripts/run-postgres-acceptance.sh
 
+      - name: Verify pagination cursor cannot widen tenant or agent scope
+        working-directory: .
+        env:
+          KEY_DATABASE_URL: postgresql://key_os_test:key_os_test_only@127.0.0.1:55432/key_os_test
+        run: node --test ci/key-os-pagination-scope-acceptance.test.mjs
+
   event-core-postgres16:
     name: Event Core PostgreSQL 16 acceptance from committed source
     runs-on: ubuntu-latest
