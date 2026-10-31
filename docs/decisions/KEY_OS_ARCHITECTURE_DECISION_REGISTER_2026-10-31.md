@@ -203,6 +203,6 @@ D-01 is owner-decided. Before implementing protected CRM routes or new CRM write
 - Any future multi-agency/SaaS model (excluded from current scope).
 - Identity provider selection, provider credentials, MFA exceptions and exact session timeout values.
 - Full role/permission matrix.
-- Independent task assignment.
+- Any task-recipient eligibility policy or reassignment implementation beyond the owner-approved independent assignee and per-task handoff rules.
 - Contact merge policy.
 - Production migration, deployment, real PII or public exposure.
