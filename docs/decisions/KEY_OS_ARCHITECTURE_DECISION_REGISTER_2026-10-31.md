@@ -187,8 +187,12 @@ Provider credentials and provider IDs must resolve server-side to this agency an
 
 ## 3. Minimum decisions required before implementation
 
-D-01 is owner-decided. Before implementing protected CRM routes or new CRM write commands, close D-03 and D-04, complete the required D-05 action permissions, and define implementation details for owner-decided D-06 through D-08. D-09/D-10 must be specified enough to make transaction and audit semantics testable. D-09 and D-10 must be specified enough to make transaction and audit semantics testable. D-11 through D-13 can remain separate modules, but their ownership boundaries must be clear before those features are enabled.
-
+D-01 is owner-decided. Before protected CRM routes or new CRM write commands are enabled:
+- close D-03 identity/session authority and D-04 trusted-principal contract;
+- complete the required D-05 action permissions and executable positive/negative tests;
+- define implementation details for owner-decided D-06 through D-08, including the legacy assignee-field invariant and atomic task handoff;
+- specify D-09/D-10 transaction, audit-reader, DB-grant, retention and recovery semantics sufficiently for acceptance tests;
+- keep D-11 through D-13 separately bounded before those features are enabled.
 ## 4. Safe work that can continue without architecture approval
 
 - Expand synthetic PostgreSQL acceptance to two-agent resource isolation within the single agency.
