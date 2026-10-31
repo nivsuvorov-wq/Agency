@@ -174,7 +174,7 @@ The system must not count the same activity twice on retry. Activity creation ne
 - No workload-based automatic capacity scoring is introduced in this increment. Agents self-assess whether they are free before claiming; if a formal availability flag is later needed, specify it separately.
 
 
-**Manager visibility remains unresolved:** the proposed role table in section 10 currently says managers can view the inactive exchange, but Issue #50 does not define a manager-specific pre-claim preview or approve manager claim/override. Do not treat the manager-wide lead-read primitive as permission to view exchange-specific PII, tasks, notes or full history. Resolve whether managers receive the same minimal preview, a separate operational view, or no exchange queue view beyond existing lead-read scope; then update this table and Issue #50 together.
+**Manager exchange handling boundary:** the owner-approved agency-wide manager lead-read scope applies to all leads; do not remove or narrow that existing read rule here. However, it does not define a separate exchange queue/preview contract, additional pre-claim fields, or manager claim/override. Any dedicated exchange UI/query must preserve D-05 field and resource scope and must not silently expose contact details, tasks, private notes or full history. Issue #50 must resolve whether a dedicated manager exchange view is needed and what it may return.
 
 ## 8. Minimum domain fields and records
 
@@ -250,7 +250,7 @@ These names are proposed contract vocabulary, not a claim that routes or handler
 | View own assigned leads | Yes | Yes |
 | View another agent's active lead | Yes | No |
 | Reassign an owned lead | Yes | No |
-| View inactive exchange | OPEN — manager-specific pre-claim view/field scope not decided; existing agency-wide lead-read does not itself approve exchange-specific PII or task/history fields | OPEN — bounded preview fields not approved |
+| View inactive exchange | Existing agency-wide lead-read applies to all leads; a separate exchange queue/preview and any additional fields remain OPEN. No claim/override right is implied. | A bounded pre-claim preview is required for self-selection; exact allowlisted fields remain OPEN under Issue #50. |
 | Claim an exchange lead | No, unless separately assigned as agent | Yes, self-claim |
 | Record activity on own lead | Separate explicit permission; not implied by read | Yes, on assigned lead |
 | Change stage on own lead | Separate explicit permission; not implied by read | Yes, within transition rules |
@@ -266,14 +266,14 @@ This is a proposed minimum policy aligned with the role/record-scope matrix. Man
 - First-call SLA overdue during working hours.
 - Active leads grouped by responsible agent and stage.
 - Leads with no next task.
-- Leads in inactive exchange and claim history **(proposed queue; manager visibility and field scope remain OPEN under Issue #50)**.
+- Agency-wide lead list already includes manager lead-read scope; a dedicated inactive-exchange queue/preview and its fields remain OPEN under Issue #50.
 - Paused leads with a due follow-up.
 - Closed/completed counts and recorded reasons.
 
 ### Agent
 - My active leads, ordered by next task due / received time.
 - My overdue and due-today tasks.
-- Inactive exchange with explicit claim action **(proposed; preview fields and claimant eligibility remain OPEN under Issue #50)**.
+- Inactive exchange with bounded preview and explicit claim action; preview fields and claimant eligibility remain OPEN under Issue #50.
 - Recently claimed leads.
 - No access to another agent's active leads or unassigned queue.
 
