@@ -83,3 +83,7 @@ Acceptance using synthetic PostgreSQL records:
 - Release remains `INTERNAL_ONLY`.
 
 No migration, source change, route activation, production data migration or deployment is authorized by this proposal.
+
+## Related lifecycle boundary
+
+Task status transition permissions and the allowed state graph are tracked separately in [Issue #47](https://github.com/nivsuvorov-wq/Agency/issues/47). Recipient eligibility does not grant status mutation rights. The lead handoff must preserve task status and only change the executor for the exact open-task set.
