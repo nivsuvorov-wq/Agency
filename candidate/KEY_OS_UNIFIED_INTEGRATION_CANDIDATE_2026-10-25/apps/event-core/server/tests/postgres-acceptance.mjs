@@ -449,11 +449,16 @@ async function assertLeadScopeIsolation() {
   );
   const managerPrincipal = { userId: manager.rows[0].id, role: 'manager', active: true };
   const managerVisible = await repository.listAllLeadsForManager(managerPrincipal);
+  const allAgencyLeads = await client.query('SELECT lead_id FROM key_leads');
   assert.deepEqual(
     managerVisible.map((row) => row.lead_id).sort(),
-    [leadA, leadB, unassignedLead].sort(),
-    'manager must see all agency leads, including both assigned leads and the unassigned queue'
+    allAgencyLeads.rows.map((row) => row.lead_id).sort(),
+    'manager must see every agency lead, not only the three fixtures created in this scenario'
   );
+  assert.ok(managerVisible.some((row) => row.lead_id === leadA));
+  assert.ok(managerVisible.some((row) => row.lead_id === leadB));
+  assert.ok(managerVisible.some((row) => row.lead_id === unassignedLead && row.responsible_user_id === null),
+    'manager must see the unassigned queue');
   assert.equal((await repository.getLeadForManager(managerPrincipal, unassignedLead)).lead_id, unassignedLead,
     'manager must be able to open an unassigned lead by ID');
 }
