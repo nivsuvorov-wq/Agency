@@ -51,7 +51,7 @@ Rules:
 - Same unique key + different hash returns 409 conflict without domain writes.
 - The hash covers lead ID, expected current owner, target owner, expected lead version, reassignment reason, complete open-task ID set, each task's expected executor/version and selected recipient.
 - Canonicalization sorts task entries by UUID and normalizes UUID/text values before hashing.
-- Insert a processing receipt as the first transactional write, before assignment-history rows that reference it. Complete it exactly once with result/status at the end of the same transaction.
+- After locking and revalidating the actor, insert a processing receipt as the first transactional write, before assignment-history rows that reference it. Complete it exactly once with result/status at the end of the same transaction. The actor-row lock is acquired first and held through commit so retries cannot bypass a current authorization check.
 - A trigger permits only processing + NULL result -> completed + non-NULL result; all other UPDATE, DELETE and TRUNCATE operations are rejected. After commit, the receipt is immutable.
 - The pending row is uncommitted and invisible to other transactions; a concurrent insert with the same unique key waits on the unique constraint. After the first transaction commits, the retry reads the completed receipt; if the first rolls back, the retry can insert its own.
 - A failed transaction leaves no receipt.
@@ -72,7 +72,7 @@ Proposed columns:
 - occurred_at timestamptz NOT NULL DEFAULT clock_timestamp().
 
 Checks:
-- previous_assignee_id IS NULL OR length(trim(reason)) > 0;
+- (previous_assignee_id IS NULL AND (reason IS NULL OR length(trim(reason)) > 0)) OR (previous_assignee_id IS NOT NULL AND length(trim(reason)) > 0);
 - previous and new assignee differ;
 - reason length is bounded by application and DB check (proposed max 500 characters).
 
@@ -114,20 +114,19 @@ Existing audit append-only triggers are not sufficient to protect new history re
 
 ## 5. Proposed transaction protocol
 
-1. Begin transaction and insert a processing command receipt with actor, command type, request key and payload hash as the first transactional write.
-2. If the unique key already exists, wait for the competing transaction, read the completed receipt, compare payload hash and return its stored result or a conflict.
-3. For a newly inserted receipt, lock actor user row and require active manager plus explicit approved capability; actor ID comes from trusted server context.
-4. Lock lead row FOR UPDATE; compare expected current owner and row_version.
-5. Lock and read every currently open lead-linked task in deterministic UUID order; compare exact IDs, current executor and row_version against command.
-6. Lock all distinct target user rows in deterministic UUID order; validate active state and the explicitly approved recipient policy.
-7. Validate reason and all invariants before first domain mutation.
-8. Update lead responsible_user_id; update only tasks whose assigned_to changes.
-9. Insert one lead history row; insert task history rows only for actual executor changes.
-10. Append allowlisted audit events with identifiers only; do not copy contact PII, task titles/descriptions, notes or raw request payload.
-11. Complete the receipt with terminal result/status. The database trigger allows this one transition only.
-12. Commit once.
+1. Begin transaction; lock the actor user row and require current active manager status plus the explicit approved capability. Actor ID comes only from trusted server context. Retain this lock through commit.
+2. Insert the processing command receipt with actor, command type, request key and payload hash as the first transactional write. If the unique key already exists, wait for the competing transaction, read the completed receipt, compare payload hash and return its stored result or a conflict only after step 1 has revalidated current authorization. A deactivated actor or revoked capability must not retrieve a prior result.
+3. Lock lead row FOR UPDATE; compare expected current owner and row_version.
+4. Lock and read every currently open lead-linked task in deterministic UUID order; compare exact IDs, current executor and row_version against command.
+5. Lock all distinct target user rows in deterministic UUID order; validate active state and the explicitly approved recipient policy.
+6. Validate reason and all invariants before first domain mutation.
+7. Update lead responsible_user_id; update only tasks whose assigned_to changes.
+8. Insert one lead history row; insert task history rows only for actual executor changes.
+9. Append allowlisted audit events with identifiers only; do not copy contact PII, task titles/descriptions, notes or raw request payload.
+10. Complete the receipt with terminal result/status. The database trigger allows this one transition only.
+11. Commit once.
 
-Any failure rolls back all lead/task changes, history, audit and receipt. A same-agent no-op must not update the lead, increment row version, create history/audit rows or trigger task handoff. It may complete an idempotency receipt with a no-op result after validating the expected state; this preserves exact retry semantics without creating assignment history or audit.
+Lock order is actor user row → command receipt/idempotency key → lead row → task rows sorted by task UUID → distinct target user rows sorted by user UUID. All assignment/handoff code paths must follow this order. Any failure rolls back all lead/task changes, history, audit and receipt. A same-agent no-op must not update the lead, increment row version, create history/audit rows or trigger task handoff. It may complete an idempotency receipt with a no-op result after validating the expected state; this preserves exact retry semantics without creating assignment history or audit.
 
 ## 6. Migration plan — proposal only
 
@@ -169,6 +168,7 @@ Any failure rolls back all lead/task changes, history, audit and receipt. A same
 - Inactive or ineligible recipient rejects whole command; eligibility policy must be approved before these tests are treated as normative.
 - Injected failure at each lead/task/history/audit/receipt write rolls back all state.
 - Runtime DB role cannot UPDATE/DELETE/TRUNCATE audit/history/receipt tables.
+- Replaying a successful request after actor deactivation or manager/capability revocation is denied before returning the stored result.
 - All direct SQL UPDATE paths advance row_version exactly once; arbitrary row_version assignment is overwritten/rejected.
 
 ## 8. Decision boundary
