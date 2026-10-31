@@ -29,11 +29,11 @@ Security invariants:
 | Role | Intended responsibility | Proposed data boundary | Explicitly not implied |
 |---|---|---|---|
 | Agent | Own buyer journey and client communication | Leads assigned to that agent; contacts only under the approved contact-sharing rule; tasks under the approved task-visibility rule | Other agents' leads, unassigned queue, team-wide data, exports, user administration |
-| Manager | Distribute new enquiries, supervise agents, resolve operational exceptions | Own records plus records of explicitly managed team members; unassigned triage queue only through a dedicated permission and scoped query | Agency-wide access merely because role is manager; access outside managed team |
+| Manager | Distribute new enquiries, supervise agents, resolve operational exceptions | Owner-decided: read all leads in the one agency, including unassigned leads; manually assign new enquiries and control reassignment | User administration, system settings, unrestricted export/deletion or access to secrets merely because role is manager |
 | Admin | Maintain user accounts, roles, access configuration and system settings | User/configuration records required for administration; client CRM data only through a separate explicit, audited permission | Automatic access to contact details, conversation notes, exports, or all CRM records |
 | Operations | Perform specifically defined administrative/transaction support | Minimum fields and records needed for approved operational tasks; access should be action-specific and time-bounded where practical | Blanket contact access, private notes, sales conversations, or exports |
 
-**Recommendation for discussion:** keep admin and operations out of routine client-data scope. Give managers no broader access until team membership and the management workflow exist. The first usable CRM permission set should be limited to agents working explicitly assigned leads, plus a separately designed manager triage/assignment workflow.
+**Owner-decided baseline:** agents read only their assigned leads; manager reads all leads in the one agency, including unassigned leads, and manually distributes new enquiries. This is not a team-scoped model. Keep admin and operations out of routine client-data scope until their actual responsibilities and minimum permissions are defined. Other manager powers remain least-privilege and require separate decisions.
 
 ## 3. Capability matrix — proposed, not approved
 
@@ -42,10 +42,10 @@ Legend: **Proposed** = candidate policy for owner review; **Denied by default** 
 | Capability | Agent | Manager | Admin | Operations |
 |---|---|---|---|---|
 | Read own assigned lead | Proposed: yes | Proposed: yes | Denied by default | Denied by default |
-| Read another agent's lead | Denied | Proposed: managed team only | Separate audited permission | Denied |
-| Read unassigned lead queue | Denied | Proposed: dedicated triage permission | Denied by default | Separate decision |
-| Assign an unassigned lead | Denied | Proposed: yes, within managed team | Denied by default | Separate decision |
-| Reassign an assigned lead | Denied | Proposed: yes, with reason and audit | Denied by default | Denied |
+| Read another agent's lead | Denied | Owner-decided: yes, any lead in the agency | Separate audited permission | Denied |
+| Read unassigned lead queue | Denied | Owner-decided: yes, agency-wide lead visibility includes unassigned leads | Denied by default | Separate decision |
+| Assign an unassigned lead | Denied | Owner-decided: yes, manager manually assigns to an active agent | Denied by default | Separate decision |
+| Reassign an assigned lead | Denied | Owner-decided: manager-only; preserve history and audit | Denied by default | Denied |
 | Read contact details | Proposed: only through an accessible lead | Proposed: through managed-team lead | Separate audited permission | Minimum fields only after use case approval |
 | Read interaction history/notes | Proposed: accessible lead/contact only | Proposed: managed-team scope; sensitive-note policy still needed | Denied by default | Denied by default |
 | Create interaction | Proposed: accessible lead/contact | Proposed: managed-team scope | Separate decision | Denied by default |
@@ -103,19 +103,13 @@ Decision required:
 
 Recommendation: keep tasks linked to a lead in the first CRM slice. Do not permit cross-agent task assignment until the delegated-task visibility and context policy is defined. Do not silently pick a predicate at runtime.
 
-### 4.4 Manager team boundary
+### 4.4 Manager agency-wide lead scope
 
-A manager must not receive agency-wide access just because `role = manager`.
+The owner-approved rule is that the manager can read all leads within the one agency, regardless of assignment. This includes unassigned leads and leads assigned to any agent. The manager manually assigns new enquiries from the common queue; reassignment is also manager-controlled and must preserve history.
 
-Before manager access exists, define:
-- how a manager is assigned to a team;
-- whether teams are flat or hierarchical;
-- whether managers can access only direct reports or nested teams;
-- how temporary coverage and absence are handled;
-- how transfers/offboarding affect historical records;
-- whether managers can read all notes or only operationally necessary fields.
+This does not automatically grant permission to export/delete client data, read every sensitive note, manage user accounts, configure secrets or change system settings. Those are separate capabilities and remain denied until explicitly defined.
 
-If team scope is approved, add an explicit authoritative team membership model and SQL-scoped repositories. Do not rely on a client-supplied team ID or a UI filter.
+No team hierarchy or team-membership table is required for the current single-agency workflow. If a future business process introduces teams, that is a separate scope decision.
 
 ### 4.5 Admin and operations
 
@@ -126,7 +120,6 @@ Operations is not a generic “support can see everything” role. Before granti
 ## 5. Data and audit requirements
 
 Before implementing manager or delegated-task access:
-- authoritative team membership (only if the approved management model needs it);
 - assignment history with actor, prior/current assignee, reason and timestamp;
 - explicit triage/claim semantics for unassigned leads;
 - task assignment history if task delegation is allowed;
@@ -150,8 +143,8 @@ The following must be executable tests before any CRM route is mounted:
 | Agent requests another agent's lead by guessed UUID | Deny; no existence disclosure |
 | Agent lists leads | Only their assigned leads |
 | Agent requests an unassigned lead | Deny |
-| Manager requests lead outside managed team | Deny |
-| Manager assigns an unassigned lead inside managed team | Allow only with approved capability; write assignment history and audit atomically |
+| Manager requests any lead in the agency, including another agent's or unassigned lead | Allow |
+| Manager assigns an unassigned lead to an active agent | Allow; write assignment history and audit atomically |
 | Two managers race to assign one lead | Exactly one assignment succeeds |
 | Reassignment without reason (if reason required) | Deny |
 | Contact has leads assigned to two agents | Match the explicitly approved contact-sharing policy |
@@ -164,7 +157,7 @@ The following must be executable tests before any CRM route is mounted:
 | Search/count/export attempts to bypass record scope | Deny or return only scoped records |
 | User is disabled during an active session | Subsequent request denied |
 | Assignment or task audit insert fails | Business mutation rolls back |
-| Team membership store is unavailable | Manager access denied; no global fallback |
+| Trusted session/user store is unavailable | Protected manager request denied; no fallback identity |
 
 All tests must run against both unit-level policy checks and disposable PostgreSQL acceptance. Route-level tests must use the actual trusted session adapter once one is selected.
 
@@ -176,7 +169,7 @@ All tests must run against both unit-level policy checks and disposable PostgreS
 | AUTH-03 | Which task visibility predicate is correct? | No production task route; keep policy explicit |
 | AUTH-04 | Can agents assign tasks to teammates? | Self-assignment only if task creation is enabled; otherwise no cross-agent assignment |
 | AUTH-05 | Are standalone tasks without leads needed? | Deny/exclude |
-| AUTH-06 | What is the manager's team boundary? | No manager CRM access until authoritative team membership exists |
+| AUTH-06 | Does the agency need teams in addition to the owner-decided manager-wide lead visibility? | No team model in the initial single-agency scope; manager lead reads are agency-wide |
 | AUTH-07 | Does admin need exceptional access to client data? | No CRM data access by default |
 | AUTH-08 | What exact work does operations perform? | No client-data access until minimum fields/actions are specified |
 | AUTH-09 | Who may search, count, report, and export? | Same record scope as direct reads; exports denied |
@@ -188,7 +181,7 @@ These are business-policy decisions. The document does not mark any of them appr
 ## 8. Implementation sequence after approval
 
 1. Approve contact-sharing and task-visibility rules for the initial agent slice.
-2. Define manager/team structure and triage workflow before implementing manager access.
+2. Implement the owner-decided manager agency-wide lead view and manual triage/assignment workflow; do not introduce team membership.
 3. Define operations job and admin data-access boundary before granting those roles.
 4. Add only the minimum schema required by approved rules; provide read-only preflight and safe forward migration.
 5. Implement SQL-scoped repositories and transactional audited commands.
