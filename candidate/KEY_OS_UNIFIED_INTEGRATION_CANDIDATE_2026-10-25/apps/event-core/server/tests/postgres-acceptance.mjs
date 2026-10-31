@@ -555,6 +555,7 @@ async function assertCrmInteractionTaskAtomicity() {
     occurredAt: new Date().toISOString(),
     nextTask: {
       title: 'Follow up',
+      description: 'Send supporting materials',
       dueAt: new Date(Date.now() + 3600000).toISOString(),
       assignedTo: actorId,
       priority: 'normal'
@@ -589,6 +590,51 @@ async function assertCrmInteractionTaskAtomicity() {
   const auditPayload = JSON.stringify(auditRows.rows.map((row) => row.after_state));
   assert.equal(auditPayload.includes(command.notes), false, 'audit payload must not copy interaction notes');
   assert.equal(auditPayload.includes(command.nextTask.title), false, 'audit payload must not copy task title');
+  assert.equal(auditPayload.includes(command.outcome), false, 'audit payload must not copy free-text outcome');
+  assert.equal(auditPayload.includes(command.nextTask.description), false, 'audit payload must not copy task description');
+
+  // A pre-existing command with only one audit event is corruption, not a valid replay.
+  // Seed a partial historical state directly; the append-only ledger permits inserts only.
+  const partialKey = 'interaction-task-partial-audit';
+  const partialInteraction = await client.query(
+    `INSERT INTO key_interactions
+       (contact_id, lead_id, actor_id, idempotency_key, channel, direction, outcome, notes, occurred_at)
+     VALUES ($1, NULL, $2, $3, $4, $5, $6, $7, $8)
+     RETURNING id`,
+    [contactId, actorId, partialKey, command.channel, command.direction,
+      command.outcome, command.notes, command.occurredAt]
+  );
+  const partialTask = await client.query(
+    `INSERT INTO key_tasks
+       (contact_id, lead_id, interaction_id, title, description, assigned_to, created_by, due_at, priority)
+     VALUES ($1, NULL, $2, $3, $4, $5, $5, $6, $7)
+     RETURNING id`,
+    [contactId, partialInteraction.rows[0].id, command.nextTask.title,
+      command.nextTask.description, actorId, command.nextTask.dueAt, command.nextTask.priority]
+  );
+  await client.query(
+    `INSERT INTO key_audit_events
+       (actor_id, event_type, entity_type, entity_id, after_state, request_id)
+     VALUES ($1, 'interaction.recorded', 'interaction', $2, $3::jsonb, $4)`,
+    [actorId, partialInteraction.rows[0].id,
+      JSON.stringify({ taskId: partialTask.rows[0].id }), partialKey]
+  );
+  await assert.rejects(
+    repository.recordInteractionAndCreateTask({ ...command, idempotencyKey: partialKey }),
+    /idempotent_command_audit_incomplete/
+  );
+  const partialCounts = await client.query(
+    `SELECT
+       (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1 AND idempotency_key=$2) AS interactions,
+       (SELECT count(*)::int FROM key_tasks WHERE interaction_id=$3) AS tasks,
+       (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$1 AND request_id=$2) AS audits`,
+    [actorId, partialKey, partialInteraction.rows[0].id]
+  );
+  assert.deepEqual(
+    partialCounts.rows[0],
+    { interactions: 1, tasks: 1, audits: 1 },
+    'incomplete historical audit pair must remain untouched and must not be replayed'
+  );
 
   // A failure on the second audit append must roll back both domain rows and the first audit row.
   await client.query(`
