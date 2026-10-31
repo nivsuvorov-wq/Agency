@@ -167,8 +167,8 @@ Prefer a unique scope of:
 `(actor_user_id, command_type, request_id)`
 
 Rationale:
-- organization prevents collisions across organizations;
-- membership distinguishes the same person acting under different organizational authority;
+- no organization key is needed for the approved single-agency scope;
+- the trusted user ID distinguishes actors within this agency;
 - command type prevents accidental collision between unrelated commands;
 - request ID is supplied/generated per logical client operation, not per HTTP attempt.
 
@@ -178,8 +178,8 @@ The authenticated actor and organization must come from the trusted server princ
 
 Compare a deterministic normalized representation of all fields that affect the command result, at minimum:
 - lead ID;
-- target agent membership ID;
-- expected current assignee membership ID (including explicit null);
+- target agent user ID;
+- expected current assignee user ID (including explicit null);
 - reason, if the owner later makes reason part of the command contract.
 
 Normalization rules (case, whitespace, omitted versus null values) must be specified before implementation. Do not compare raw JSON serialization or property order. Do not store raw request bodies in the audit ledger. A request fingerprint or equivalent command receipt may be used, but its canonicalization, cryptographic construction, secret/key rotation and privacy properties require a separate implementation review.
