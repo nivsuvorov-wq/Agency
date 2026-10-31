@@ -182,7 +182,7 @@ test('CRM replay rejects persisted task/contact/lead/creator relationship drift'
   };
   for (const drift of [
     { task_contact_id: 'c8b0d1e2-1234-4234-9234-123456789abc' },
-    { task_lead_id: 'c8b0d1e2-1234-4234-9234-123456789abc' },
+    { task_lead_id: 'd8b0d1e2-1234-4234-9234-123456789abc' },
     { task_created_by: 'c8b0d1e2-1234-4234-9234-123456789abc' }
   ]) {
     const pool = mockPool({ priorInteraction: { ...base, ...drift } });
