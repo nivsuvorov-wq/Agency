@@ -15,13 +15,19 @@ The inspected Event Core schema has `updated_at` on leads and tasks, but no mono
 
 Do not implement a multi-record reassignment by trusting a client-provided timestamp or by checking only the current assignee.
 
-## 2. Verified source facts
+## 2. Verified source facts and completed writer inventory
+
+A read-only inventory of all 51 files under `apps/event-core/server/` (41 code/SQL files, including 15 test files, plus non-code support files) is recorded in `docs/audits/KEY_OS_EVENT_CORE_ASSIGNMENT_WRITE_INVENTORY_2026-10-31.md`.
 
 - `key_leads` has `updated_at timestamptz NOT NULL DEFAULT now()`, but no version column in `001_init.sql`.
 - `key_tasks` has `updated_at timestamptz NOT NULL DEFAULT now()`, but no version column in `003_crm_interactions_tasks.sql`.
-- Existing task status mutation updates `updated_at = now()` and writes audit in one transaction.
-- Existing task read visibility is executor OR current lead owner; standalone tasks are excluded from the first-slice agent policy.
-- The manager handoff contract requires a complete open-task set, expected current executor and version for every task, and all-or-nothing behavior.
+- Inbound lead creation (`src/repository.mjs:154-165`) omits both assignee fields. The legacy text field therefore remains its empty-string default and the UUID field remains null.
+- Migration 004 is the only inspected writer of `responsible_user_id`; it performs a one-time backfill from valid UUID-shaped `responsible_id` values that resolve to `key_users`.
+- Lead/contact read-scope repositories use `responsible_user_id`. No inspected Event Core application writer updates either assignee column after lead creation.
+- Interaction + next-task creation (`src/crm-repository.mjs:161-167`) inserts a task assigned to the acting user; cross-user assignment is explicitly rejected.
+- Task status mutation (`src/task-scope-repository.mjs:118-139`) updates status and appends audit in one transaction; it does not change `assigned_to`.
+- `key_tasks.assigned_to` is a non-null FK to `key_users`, but the FK does not enforce active status or role eligibility.
+- Existing test files use direct SQL to create synthetic fixtures and inject failures; these are test paths, not application runtime writers.
 - There is no manager assignment/reassignment command or assignment-history relation in the inspected candidate.
 
 These are repository observations, not production behavior.
@@ -43,6 +49,13 @@ Add a monotonic `row_version bigint NOT NULL DEFAULT 1` to both `key_leads` and 
 A dedicated assignment-only version is an alternative, but it would not detect a task status change that removes the task from the open set after manager review. The general row version is therefore the safer default.
 
 ## 4. Command protocol
+
+### Locking and task-set stability
+
+- The handoff transaction must lock the lead row with `SELECT ... FOR UPDATE` before reading the open-task set.
+- Lead-linked interaction/task creation references the lead through foreign keys; PostgreSQL's FK key-share lock conflicts with the lead's `FOR UPDATE`, so a concurrent insert waits until the handoff commits.
+- Then lock the exact open task rows in deterministic task-ID order and compare IDs, statuses, executors and versions. A concurrent status update already holding a task lock completes first; the handoff must re-evaluate the locked row and conflict if the open set or version changed.
+- Any future task mutation that changes `lead_id`, `assigned_to`, or open/closed status must document and test its lock order against the handoff command. Never add a task mutation that locks a task and then waits on its lead while the handoff locks lead then task.
 
 ### Manager preview
 
