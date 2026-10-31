@@ -68,7 +68,7 @@ test('inactive users and unsupported roles are denied by the principal boundary'
       resolveSession: async () => ({ userId, sessionIdHash: 'a'.repeat(64) }),
       loadUser: async () => user
     });
-    await assert.rejects(resolvePrincipal({ headers: {} }), error => error.status === 503 && error.message === 'authentication_service_unavailable');
+    await assert.rejects(resolvePrincipal({ headers: {} }), error => error.status === 401);
   }
 });
 
@@ -77,5 +77,5 @@ test('database outage fails closed before returning a principal', async () => {
     resolveSession: async () => ({ userId, sessionIdHash: 'a'.repeat(64) }),
     loadUser: async () => { throw new Error('database unavailable'); }
   });
-  await assert.rejects(resolvePrincipal({ headers: {} }), error => error.status === 401);
+  await assert.rejects(resolvePrincipal({ headers: {} }), error => error.status === 503 && error.message === 'authentication_service_unavailable');
 });
