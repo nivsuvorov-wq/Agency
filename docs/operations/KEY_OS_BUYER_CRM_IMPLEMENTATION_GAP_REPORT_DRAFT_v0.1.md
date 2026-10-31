@@ -35,7 +35,7 @@ D-01 утверждено владельцем: Event Core — единстве�
 - No buyer lifecycle status/stage transitions matching buyer contract.
 - No three-distinct-days no-answer exchange logic.
 - No atomic exchange claim.
-- Exchange pre-claim preview/data scope is not specified; do not assume queue visibility grants access to contact PII or full history.
+- Exchange pre-claim preview/data scope, claimant eligibility and open-task behavior on claim are tracked in Issue #50 and `../architecture/KEY_OS_INACTIVE_EXCHANGE_PREVIEW_AND_CLAIM_POLICY_DRAFT_2026-10-31.md`; do not assume queue visibility grants access to contact PII or full history. Manager reassignment handoff rules do not automatically apply to exchange claim.
 - Activity + next task + audit are now one atomic repository command in `main` via PR #38; this does not imply the protected CRM HTTP route is mounted.
 - Migration 009 relational constraints and identifier-only preflight are merged in PR #15 and covered by PostgreSQL acceptance.
 - Current phone/email uniqueness and identity matching require review; no blind merge.
