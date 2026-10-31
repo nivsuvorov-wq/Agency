@@ -134,7 +134,7 @@ PostgreSQL acceptance считается пройденной только ес�
 
 Дополнительно: актуальный workflow закрепляет Node v22.23.4, GitHub Actions по полным commit SHA и PostgreSQL 16.15 image по immutable digest; `cancel-in-progress: false` предотвращает отмену выполняющегося acceptance новым commit.
 
-PR #4 и source import PR #5 merged в main. Архитектурные решения остаются DRAFT / OPEN; публикация исходников и CI не утверждает canonical backend и не меняет `INTERNAL_ONLY`.
+PR #4 и source import PR #5 merged в main. D-01 (Event Core sole CRM backend/write owner) и single-agency boundary — OWNER-DECIDED; D-03 остаётся OPEN, D-04 PROPOSED, D-05 partially decided, а полная каноническая схема и production gates остаются DRAFT/OPEN. Публикация исходников и CI не меняют `INTERNAL_ONLY` и не являются production approval.
 
 
 ## Owner-approved contact and task invariants (2026-10-31)
