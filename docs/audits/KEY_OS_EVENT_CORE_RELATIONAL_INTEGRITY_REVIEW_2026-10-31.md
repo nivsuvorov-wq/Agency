@@ -33,8 +33,8 @@ Source files:
 | Relation | Current database rule | Limitation |
 |---|---|---|
 | `key_leads.contact_id` | FK to `key_contacts(id)`, NOT NULL | Correctly requires a contact, but no organization scope exists |
-| `key_contacts.phone_key` | Generated normalized digits; unique partial index | Global uniqueness, not organization-scoped |
-| `key_contacts.email` | Unique index on `lower(email)` for non-empty email | Global uniqueness, not organization-scoped |
+| `key_contacts.phone_key` | Generated normalized digits; unique partial index | Collision must be surfaced for manual review; automatic merge is prohibited. Current unique index may reject a second record and therefore does not yet implement the approved warning/review workflow |
+| `key_contacts.email` | Unique index on `lower(email)` for non-empty email | Collision must be surfaced for manual review; automatic merge is prohibited. Current unique index may reject a second record and therefore does not yet implement the approved warning/review workflow |
 | `key_leads(provider, submission_id)` | Unique constraint | Idempotency namespace is global because provider-to-organization mapping does not exist |
 
 The Russian phone normalization migration intentionally fails on collisions rather than merging or deleting contacts. That is a useful safety property. It does not resolve the separate question of whether identity uniqueness should be global or organization-scoped.
@@ -116,7 +116,7 @@ Application checks and transaction policy must enforce active membership and all
 | RI-04 | Task lead may differ from interaction lead | Medium / policy-dependent | Current repository writes the same lead ID | Owner decision on task context before enforcing equality |
 | RI-05 | One-task-per-interaction is implicit in UNIQUE | Medium / policy-dependent | Database enforces one-to-one relation | Confirm intended cardinality |
 | RI-06 | Actor/assignee FKs do not enforce active status or role | Medium / policy-dependent | Current command checks active user | Define role and reassignment policy; revalidate at write time |
-| RI-07 | Event Core phone/email identity indexes are globally unique within the agency | Policy-dependent | Current single-agency model uses one global namespace | Confirm whether shared family phone/email values are valid and require review instead of hard uniqueness |
+| RI-07 | Event Core phone/email identity indexes enforce hard uniqueness and do not provide a warning/review workflow | Medium / implementation gap | Database rejects collisions; no automatic merge occurs | Owner decision: warn on normalized phone/email collision, route for manual review, never auto-merge. Redesign intake/identity flow so legitimate shared family values can be recorded without destructive merging; define duplicate-review state and constraints |
 | RI-08 | Generic audit entity references and free-text event actor | Medium | Application contract and tests | Define actor/service identity and audit envelope |
 | RI-09 | Local Admin membership FKs do not encode active/role checks | Medium / policy-dependent | Application layer is expected to validate | Add negative tests at service/transaction boundary |
 
@@ -150,7 +150,7 @@ Still intentionally **open / not implemented**:
 - Whether a task may target a different lead belonging to the same contact than the interaction's lead (RI-04).
 - Whether one interaction should always have at most one task (RI-05); current schema still enforces UNIQUE, but this is not owner approval.
 - Active-user/role enforcement at the database boundary (RI-06).
-- Contact identity uniqueness policy for shared phone/email values (RI-07), actor/audit contract (RI-08), and Local Admin draft-only membership checks (RI-09; not part of the target model).
+- Implementation of the owner-approved phone/email collision warning and manual-review workflow (RI-07), actor/audit contract (RI-08), and Local Admin draft-only membership checks (RI-09; not part of the target model).
 
 All proposed tests use direct SQL against disposable PostgreSQL 16 with synthetic data. They do not prove active HTTP/session security or production readiness.
 
@@ -160,3 +160,12 @@ All proposed tests use direct SQL against disposable PostgreSQL 16 with syntheti
 - This review does not approve Event Core as the canonical backend.
 - No production database, credentials, real client PII or production migration is used or authorized.
 - The proposed RI-01–RI-03 relational-integrity cases passed in [committed-source CI run #57](https://github.com/nivsuvorov-wq/Agency/actions/runs/41180474993), but this does not imply active HTTP/session security or production readiness.
+
+
+## 8. Owner decision — duplicate contact identity (2026-10-31)
+
+**OWNER-DECIDED:** a matching normalized phone number or email address must produce a warning and a manual-review candidate. The system must not automatically merge contacts, delete a record, or silently attach a new enquiry to an existing contact solely because one identifier matches. A merge is a separate, explicit manual operation with audit history and relationship validation.
+
+**Gap against current candidate:** the inspected Event Core schema has a unique partial index for normalized `phone_key` and a unique case-insensitive index for non-empty email. Those constraints reject a second matching value; they do not implement a warning/manual-review workflow and may block legitimate shared family phone/email values. Do not remove or weaken constraints ad hoc. Before changing schema, design a safe review state/identity matching model, determine how to retain multiple contacts with shared identifiers, and add intake, concurrency and manual-merge acceptance tests. No automatic merge is permitted.
+
+This is a confirmed product rule, not evidence that the candidate already supports it. No schema or runtime change is authorized by this documentation update.
