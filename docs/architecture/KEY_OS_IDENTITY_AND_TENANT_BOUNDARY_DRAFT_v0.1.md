@@ -20,9 +20,9 @@ A successful authentication/session resolution should produce an immutable princ
 | Field | Meaning | Source |
 |---|---|---|
 | `userId` | Global human account ID | Authoritative user store |
-| `organizationId` | Active organization/workspace | Active membership selected and validated server-side |
-| `membershipId` | Membership identity | Authoritative membership store |
-| `role` | Role within this membership | Authoritative membership record |
+
+
+| `role` | Role within the agency | Authoritative employee account / role store |
 | `permissions` | Effective permission set | Server-side policy evaluation |
 | `sessionIdHash` | Non-secret session reference | Verified server-side session |
 | `authMethod` | Authentication method | Session/auth provider |
@@ -39,7 +39,7 @@ Do not accept any of these fields from JSON body, query string, localStorage, un
 5. **Principal creation:** build and freeze the principal from server-side records.
 6. **Request protection:** for cookie-authenticated mutations, verify CSRF token and exact Origin/Host policy. Reject missing/invalid mutation protection.
 7. **Permission evaluation:** check action permission and resource-level access.
-8. **Repository query:** include organization and actor/resource predicates in SQL. Never load broad rows and filter only in UI or JavaScript.
+8. **Repository query:** include actor and resource-scope predicates in SQL. Never load broad rows and filter only in UI or JavaScript.
 9. **Atomic mutation:** domain write, audit event and any assignment/history event commit in one transaction.
 10. **Response:** return minimal fields; inaccessible resources should not disclose existence or versions.
 
@@ -63,14 +63,14 @@ The current Local Admin `auth_sessions` migration is only a schema draft. There 
 
 ## 5. Membership and organization boundary
 
-- A user may have multiple memberships, each with its own role and status.
-- A request operates under one active membership at a time.
-- Organization switching is an authenticated server operation that validates membership and changes/rotates the session context; a raw `organizationId` query parameter must not switch scope.
-- Every tenant-owned table has `organization_id NOT NULL`.
-- Composite foreign keys include organization ID when linking tenant-owned rows.
-- Every repository query includes the principal's organization ID.
-- Assignment targets must be active agent memberships in the same organization.
-- User status, membership status and organization status are rechecked on protected operations; cached roles must not outlive revocation.
+- Each employee has one active agency account in the current model; multiple legal entities and organization switching are out of scope.
+- Business tables do not require `organization_id` solely for hypothetical tenant isolation.
+- Assignment targets must be active employees permitted by the task/lead assignment policy.
+- User status and current role/permissions are rechecked on protected operations; cached permissions must not outlive revocation.
+
+
+
+
 
 ## 6. Authorization model
 
@@ -129,10 +129,10 @@ Do not include passwords, session tokens, raw provider payloads, audio, full not
 
 External integrations do not impersonate a human agent.
 
-- Resolve provider credentials to one organization and a narrow set of event types on the server.
-- Never derive organization from a provider payload.
+- Resolve provider credentials to the configured agency integration and a narrow set of event types on the server.
+- Never derive actor, ownership or permissions from a provider payload.
 - Use a dedicated service identity or integration principal.
-- Make idempotency keys organization/provider scoped.
+- Make idempotency keys provider/source scoped.
 - Audit configuration changes and privileged replay operations.
 - Redact secrets and payload PII from logs.
 
@@ -166,20 +166,20 @@ Do not return SQL errors, stack traces, provider payloads, session details or re
 
 | Scenario | Expected result |
 |---|---|
-| Missing, malformed, expired or revoked session | 401; no tenant query |
-| Disabled user or suspended/removed membership | 401/403; no business data |
+| Missing, malformed, expired or revoked session | 401; no business query |
+| Disabled employee account | 401/403; no business data |
 | Organization suspended | Deny all protected access |
 | Forged user/role/org/membership fields | No change to principal |
 | Client attempts to select an arbitrary organization/scope | Ignore or deny; scope is not client-selectable |
 | Agent A reads Agent B lead/contact/task by list and direct ID | No data returned; no existence leak |
 | Agent attempts reassignment | 403; no state or audit change |
 | Manager reassigns to inactive or policy-ineligible employee | 403/422; no state change |
-| Cross-tenant foreign key | Database rejects |
+| Cross-user lead/task access | Deny unless explicitly allowed by approved resource policy |
 | Audit insert fails during mutation | Entire domain transaction rolls back |
 | Runtime DB role updates/deletes/truncates audit | Database denies |
 | Forged proxy identity header from untrusted source | Deny |
 | CSRF or invalid Origin on cookie-auth mutation | Deny; no state change |
-| Duplicate webhook delivery | Idempotent within organization/provider scope |
+| Duplicate webhook delivery | Idempotent within provider/source scope |
 | Concurrent interaction/task retry | One logical result; one audit event |
 
 ## 13. Current implementation status
