@@ -243,7 +243,7 @@ Do not add these fields to one overloaded JSON metadata object. Keep operational
 These details should be resolved during implementation design, not by expanding the current workflow into a large questionnaire.
 
 
-## 10. Additional owner-approved operating rules (2026-10-31)
+## 13. Additional owner-approved operating rules (2026-10-31)
 
 These decisions are authoritative and replace earlier unresolved recommendations in this process draft:
 
