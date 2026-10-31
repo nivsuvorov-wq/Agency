@@ -250,7 +250,7 @@ These names are proposed contract vocabulary, not a claim that routes or handler
 | View own assigned leads | Yes | Yes |
 | View another agent's active lead | Yes | No |
 | Reassign an owned lead | Yes | No |
-| View inactive exchange | Yes | Yes |
+| View inactive exchange | OPEN — manager-specific pre-claim view/field scope not decided; existing agency-wide lead-read does not itself approve exchange-specific PII or task/history fields | OPEN — bounded preview fields not approved |
 | Claim an exchange lead | No, unless separately assigned as agent | Yes, self-claim |
 | Record activity on own lead | Separate explicit permission; not implied by read | Yes, on assigned lead |
 | Change stage on own lead | Separate explicit permission; not implied by read | Yes, within transition rules |
@@ -266,14 +266,14 @@ This is a proposed minimum policy aligned with the role/record-scope matrix. Man
 - First-call SLA overdue during working hours.
 - Active leads grouped by responsible agent and stage.
 - Leads with no next task.
-- Leads in inactive exchange and claim history.
+- Leads in inactive exchange and claim history **(proposed queue; manager visibility and field scope remain OPEN under Issue #50)**.
 - Paused leads with a due follow-up.
 - Closed/completed counts and recorded reasons.
 
 ### Agent
 - My active leads, ordered by next task due / received time.
 - My overdue and due-today tasks.
-- Inactive exchange with explicit claim action.
+- Inactive exchange with explicit claim action **(proposed; preview fields and claimant eligibility remain OPEN under Issue #50)**.
 - Recently claimed leads.
 - No access to another agent's active leads or unassigned queue.
 
