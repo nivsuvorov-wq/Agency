@@ -42,6 +42,8 @@ Purpose: make one state-changing command replay-safe without storing a raw clien
 | payload_sha256 | char(64) | lowercase hex SHA-256 of canonical normalized command |
 | status | text | processing/completed; pending row exists only inside uncommitted transaction |
 | result | jsonb NULL | terminal identifiers/outcome only; required when completed; no PII/free text |
+
+Proposed checks: `payload_sha256` must be exactly 64 lowercase hexadecimal characters; `status` is limited to `processing` or `completed`; `(status = 'processing' AND result IS NULL) OR (status = 'completed' AND result IS NOT NULL)`. Command type and request key must be non-empty and length-bounded; their exact maximum lengths remain an implementation detail to settle before migration.
 | created_at | timestamptz | DB time |
 
 Unique key: (actor_id, command_type, request_key).
@@ -73,9 +75,9 @@ Proposed columns:
 - occurred_at timestamptz NOT NULL DEFAULT clock_timestamp().
 
 Checks:
-- (previous_assignee_id IS NULL AND (reason IS NULL OR length(trim(reason)) > 0)) OR (previous_assignee_id IS NOT NULL AND length(trim(reason)) > 0);
+- `(previous_assignee_id IS NULL AND (reason IS NULL OR (length(btrim(reason)) > 0 AND char_length(reason) <= 500))) OR (previous_assignee_id IS NOT NULL AND reason IS NOT NULL AND length(btrim(reason)) > 0 AND char_length(reason) <= 500)`;
 - previous and new assignee differ;
-- reason length is bounded by application and DB check (proposed max 500 characters).
+- reason is bounded by both application validation and the database check (proposed maximum 500 characters).
 
 A first assignment has null previous assignee and null reason if the manager leaves it blank. A reassignment has non-null previous assignee and non-blank reason. No unassign transition is introduced.
 
@@ -92,7 +94,7 @@ Proposed columns:
 - command_receipt_id uuid NOT NULL REFERENCES key_command_receipts(id) ON DELETE RESTRICT;
 - occurred_at timestamptz NOT NULL DEFAULT clock_timestamp().
 
-Also add UNIQUE(command_receipt_id, task_id). The command must verify inside the transaction that each task is currently linked to the lead being reassigned; the history row keeps task_id only and resolves its lead through key_tasks. This avoids duplicating a mutable lead_id into history.
+Also add UNIQUE(command_receipt_id, task_id) and CHECK (previous_assignee_id <> new_assignee_id). The command must verify inside the transaction that each task is currently linked to the lead being reassigned; the history row keeps task_id only and resolves its lead through key_tasks. This avoids duplicating a mutable lead_id into history.
 
 Rules:
 - Insert a history row only when executor actually changes.
