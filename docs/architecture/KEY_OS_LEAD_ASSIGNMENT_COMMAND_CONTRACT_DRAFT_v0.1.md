@@ -318,7 +318,7 @@ A true reassignment and its task handoff are one logical business operation and 
 9. Append one lead-assignment history record, one task-assignment history record per task whose executor actually changes, and the corresponding audit event(s), using the same transaction.
 10. Complete the idempotency receipt with the terminal result and commit once. Any validation, task update, history insert, audit insert or receipt failure rolls back the lead and every task change.
 
-The command must use one documented lock order across all implementations to avoid deadlocks: actor user row → idempotency receipt/key → lead row → task rows sorted by task UUID → distinct recipient user rows sorted by user UUID. A stale open-task set is a conflict, not permission to silently omit a task. A task whose selected recipient equals its current executor remains unchanged and does not create a redundant task-history event.
+The proposed lock order is actor user row → idempotency receipt/key → lead row → task rows sorted by task UUID → distinct recipient user rows sorted by user UUID. This is safe only if actor and recipient role sets are disjoint: with manager recipients, two managers can each lock their own actor row and then wait for the other as a recipient (cross-selection deadlock). The active-agent-only option in Issue #48 keeps manager actors and agent recipients disjoint; it is not owner-approved. If the recipient policy allows managers, redesign and test the user-row locking protocol before implementation. A stale open-task set is a conflict, not permission to silently omit a task. A task whose selected recipient equals its current executor remains unchanged and does not create a redundant task-history event.
 
 ### 13.4 Initial assignment and no-op behavior
 
