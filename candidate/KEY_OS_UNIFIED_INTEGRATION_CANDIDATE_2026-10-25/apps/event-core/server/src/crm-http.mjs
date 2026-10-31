@@ -41,7 +41,11 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 
     let principal;
     try { principal = await resolvePrincipal(request); }
-    catch (error) { return fail(error?.status === 403 ? 403 : 401, error?.status === 403 ? 'forbidden' : 'unauthorized'); }
+    catch (error) {
+      const status = [401, 403].includes(error?.status) ? error.status : 503;
+      const code = status === 403 ? 'forbidden' : status === 401 ? 'unauthorized' : 'crm_temporarily_unavailable';
+      return fail(status, code);
+    }
 
     try {
       const contactMatch = path.match(/^\/api\/crm\/contacts\/([^/]+)$/);
