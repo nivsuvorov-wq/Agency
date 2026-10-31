@@ -154,7 +154,7 @@ This recommendation is not an architecture approval. The source-to-canonical map
 
 ## 6. Current automated test evidence and remaining gaps
 
-The Local Admin PostgreSQL integration suite uses two synthetic organizations. Main's original suite verified organization-scoped lead lists, same-organization event idempotency, foreign-organization assignee rejection, active membership, optimistic concurrency and audit rollback.
+The Local Admin PostgreSQL integration suite uses two synthetic organizations with admin, manager and agent principals. Main's original suite verified organization-scoped lead lists, same-organization event idempotency, foreign-organization assignee rejection, active membership, optimistic concurrency and audit rollback.
 
 The proposed candidate branch / PR #13 (`test/tenant-isolation-acceptance-2026-10-31`) extends that suite. PostgreSQL 16 refresh runs #15, #17 and #18 verify:
 - direct-ID `getLead` isolation across organizations;
