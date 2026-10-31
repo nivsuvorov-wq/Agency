@@ -40,7 +40,7 @@ KEY OS создаётся для одного агентства недвижи�
 
 Обязательные свойства:
 - серверная проверка сессии и её отзыва;
-- membership lookup и active status;
+- authoritative user lookup и active status;
 - CSRF/Origin защита для cookie-based browser sessions;
 - безопасное хранение password/session hashes, если собственная auth система будет выбрана;
 - MFA policy, reset/invitation flows, audit и rate limits;
