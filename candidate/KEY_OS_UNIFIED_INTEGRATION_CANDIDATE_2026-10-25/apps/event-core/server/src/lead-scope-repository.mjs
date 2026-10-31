@@ -68,7 +68,7 @@ export function createLeadScopeRepository(pool) {
         [leadId, principal.userId]
       );
       return result.rows[0] ?? null;
-    }
+    },
 
     async listAllLeadsForManager(principal, { limit = 50, before = null } = {}) {
       validateManagerPrincipal(principal);
