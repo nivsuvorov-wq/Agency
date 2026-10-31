@@ -52,6 +52,8 @@ The current `key_users.email` uniqueness constraint and existing UUID IDs must b
 
 ## 4. Provider selection framework (no provider selected)
 
+A current research shortlist and protocol-source review is maintained in `docs/security/KEY_OS_IDENTITY_PROVIDER_EVALUATION_DRAFT_2026-10-31.md`. That document is research only and does not select a provider.
+
 Evaluate these options in order:
 
 | Option | When it is appropriate | Main risks / checks |
