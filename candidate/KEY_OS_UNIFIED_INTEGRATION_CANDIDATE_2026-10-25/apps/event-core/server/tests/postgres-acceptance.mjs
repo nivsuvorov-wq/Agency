@@ -17,6 +17,7 @@ const { createLeadRepository } = await import('../src/repository.mjs');
 const { createCrmRepository } = await import('../src/crm-repository.mjs');
 const { createTaskScopeRepository } = await import('../src/task-scope-repository.mjs');
 const { createContactScopeRepository } = await import('../src/contact-scope-repository.mjs');
+const { createLeadScopeRepository } = await import('../src/lead-scope-repository.mjs');
 const client = new Client({
   connectionString,
   ssl: process.env.PGSSL === 'disable' ? false : undefined,
@@ -390,6 +391,57 @@ async function assertContactScope() {
   assert.equal(hidden, null, 'another agent cannot read contact without an assigned lead');
 }
 
+async function assertLeadScopeIsolation() {
+  const agents = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES ($1, 'Lead Scope Agent A', 'agent'),
+            ($2, 'Lead Scope Agent B', 'agent')
+     RETURNING id, email`,
+    [`lead-scope-a-${randomUUID()}@example.test`, `lead-scope-b-${randomUUID()}@example.test`]
+  );
+  const actorA = agents.rows[0].id;
+  const actorB = agents.rows[1].id;
+  const contact = await client.query(
+    `INSERT INTO key_contacts (name, phone, email)
+     VALUES ('Lead Scope Shared Contact', '+7 999 111-22-88', 'lead-scope-shared@example.test')
+     RETURNING id`
+  );
+  const contactId = contact.rows[0].id;
+  const leadA = randomUUID();
+  const leadB = randomUUID();
+  const unassignedLead = randomUUID();
+  await client.query(
+    `INSERT INTO key_leads
+       (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
+     VALUES
+       ($1,$4,'lead-scope-test','assigned-a',now(),$5::text,$5::uuid),
+       ($2,$4,'lead-scope-test','assigned-b',now(),$6::text,$6::uuid),
+       ($3,$4,'lead-scope-test','unassigned',now(),'',NULL)`,
+    [leadA, leadB, unassignedLead, contactId, actorA, actorB]
+  );
+
+  const repository = createLeadScopeRepository(scopedPool(freshSchema));
+  const principalA = { userId: actorA, role: 'agent', active: true };
+  const principalB = { userId: actorB, role: 'agent', active: true };
+  const [visibleA, visibleB] = await Promise.all([
+    repository.listAssignedLeads(principalA),
+    repository.listAssignedLeads(principalB)
+  ]);
+
+  assert.deepEqual(visibleA.map((row) => row.lead_id), [leadA],
+    'agent A must see only the lead assigned to A, not B or unassigned leads');
+  assert.deepEqual(visibleB.map((row) => row.lead_id), [leadB],
+    'agent B must see only the lead assigned to B, not A or unassigned leads');
+  assert.equal(await repository.getAssignedLead(principalA, leadB), null,
+    'agent A must not read agent B lead by guessed UUID');
+  assert.equal(await repository.getAssignedLead(principalB, leadA), null,
+    'agent B must not read agent A lead by guessed UUID');
+  assert.equal(await repository.getAssignedLead(principalA, unassignedLead), null,
+    'unassigned lead must not be visible in agent detail reads');
+  assert.equal((await repository.getAssignedLead(principalA, leadA)).lead_id, leadA);
+  assert.equal((await repository.getAssignedLead(principalB, leadB)).lead_id, leadB);
+}
+
 async function assertTaskStatusAuditAtomicity() {
   const contact = await client.query(
     `INSERT INTO key_contacts (name, phone, email)
@@ -555,9 +607,10 @@ try {
   await assertIdentityConflictDoesNotMerge();
   await assertCrmInteractionTaskAtomicity();
   await assertContactScope();
+  await assertLeadScopeIsolation();
   await assertTaskStatusAuditAtomicity();
   await assertAuditLedgerAppendOnly();
-  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, contact scope isolation, audited task status, append-only audit ledger');
+  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger');
 
   await createSchema(legacySchema);
   await assertForwardMigration();
