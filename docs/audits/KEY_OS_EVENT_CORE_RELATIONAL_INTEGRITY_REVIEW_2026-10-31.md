@@ -98,7 +98,7 @@ The Local Admin SQL is explicitly a design draft, not the active server persiste
 |---|---|---|
 | Lead assignee | Composite FK to membership in the same organization | FK proves membership row exists, not that membership is active or has the agent role |
 | Task assignee | Composite FK to membership in the same organization | Same active-status/role limitation |
-| Task lead | Composite FK to lead in same organization | Tenant relationship is stronger than Event Core, but task ownership semantics remain unresolved |
+| Task lead | Composite FK to lead in same organization | Tenant relationship is stronger than Event Core; owner-approved assignee/visibility/handoff rules still require explicit repository and transaction enforcement |
 | Audit actor | Nullable actor membership FK in same organization | Does not by itself provide append-only grants or complete actor attribution |
 | Session | References global user only | Does not bind a selected active membership/organization in the draft schema |
 
