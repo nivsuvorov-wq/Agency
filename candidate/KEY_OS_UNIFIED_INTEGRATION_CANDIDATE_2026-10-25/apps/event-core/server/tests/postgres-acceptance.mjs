@@ -440,6 +440,22 @@ async function assertLeadScopeIsolation() {
     'unassigned lead must not be visible in agent detail reads');
   assert.equal((await repository.getAssignedLead(principalA, leadA)).lead_id, leadA);
   assert.equal((await repository.getAssignedLead(principalB, leadB)).lead_id, leadB);
+
+  const manager = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES ($1, 'Lead Scope Manager', 'manager')
+     RETURNING id`,
+    [`lead-scope-manager-${randomUUID()}@example.test`]
+  );
+  const managerPrincipal = { userId: manager.rows[0].id, role: 'manager', active: true };
+  const managerVisible = await repository.listAllLeadsForManager(managerPrincipal);
+  assert.deepEqual(
+    managerVisible.map((row) => row.lead_id).sort(),
+    [leadA, leadB, unassignedLead].sort(),
+    'manager must see all agency leads, including both assigned leads and the unassigned queue'
+  );
+  assert.equal((await repository.getLeadForManager(managerPrincipal, unassignedLead)).lead_id, unassignedLead,
+    'manager must be able to open an unassigned lead by ID');
 }
 
 async function assertTaskStatusAuditAtomicity() {
