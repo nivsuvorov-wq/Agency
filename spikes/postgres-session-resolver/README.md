@@ -17,7 +17,7 @@ No login, password verification, session issuance, rotation, logout endpoint, co
 ## Run unit tests
 
 ```bash
-npm install --ignore-scripts --no-audit --no-fund
+npm ci --ignore-scripts --no-audit --no-fund
 npm test
 ```
 
