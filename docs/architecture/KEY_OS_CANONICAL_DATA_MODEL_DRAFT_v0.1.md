@@ -135,4 +135,4 @@ PostgreSQL acceptance считается пройденной только ес�
 
 Дополнительно: CI теперь закрепляет Node v22.23.4 и GitHub Actions по полным commit SHA; в workflow установлено `cancel-in-progress: false`, чтобы новый commit не отменял выполняющийся acceptance. PostgreSQL image `postgres:16-alpine` пока остаётся tag reference и должен быть закреплён по immutable digest до строгого reproducibility gate.
 
-PR #5 (`source/import-normalized-candidate-2026-10-31`) содержит source-tree import и internal release ZIP; он основан на PR #4 и остаётся отдельным Draft до review.
+PR #4 и source import PR #5 merged в main. Архитектурные решения остаются DRAFT / OPEN; публикация исходников и CI не утверждает canonical backend и не меняет `INTERNAL_ONLY`.
