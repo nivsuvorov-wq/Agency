@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createCrmRepository } from '../src/crm-repository.mjs';
 import { normalizePhoneKey } from '../src/repository.mjs';
 
-function mockPool({ failAssignee = false, failTask = false, failAuditAt = 0, priorInteraction = null } = {}) {
+function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null } = {}) {
   const calls = [];
   let interactionCount = 0;
   let taskCount = 0;
@@ -23,7 +23,6 @@ function mockPool({ failAssignee = false, failTask = false, failAuditAt = 0, pri
         return { rowCount: 1, rows: [{ id: values[0] }] };
       }
       if (String(sql).includes('FROM key_users WHERE id=$1 AND active=true')) {
-        if (failAssignee && values[0] === 'c8b0d1e2-1234-4234-9234-123456789abc') return { rowCount: 0, rows: [] };
         return { rowCount: 1, rows: [{ id: values[0] }] };
       }
       if (String(sql).includes('INSERT INTO key_interactions')) {
@@ -261,20 +260,19 @@ test('CRM command rolls back interaction and task if either audit append fails',
   assert.equal(sql.includes('COMMIT'), false, 'the transaction must not commit without both audit events');
 });
 
-test('CRM command rolls back if the assignee is not active', async () => {
-  const pool = mockPool({ failAssignee: true });
+test('CRM command rejects cross-user task assignment until delegation policy is approved', async () => {
+  const pool = mockPool();
   const repo = createCrmRepository(pool);
   await assert.rejects(
     repo.recordInteractionAndCreateTask({
       ...command,
       nextTask: { ...command.nextTask, assignedTo: 'c8b0d1e2-1234-4234-9234-123456789abc' }
     }),
-    (error) => error?.code === 'KEY_CRM_VALIDATION_ERROR'
+    error => error?.code === 'KEY_CRM_VALIDATION_ERROR' && /cross_user_task_assignment_not_approved/.test(error.message)
   );
-  const sql = pool.calls.map((call) => call.sql);
-  assert.ok(sql.includes('ROLLBACK'));
-  assert.equal(pool.interactionCount, 0, 'assignee validation happens before any interaction is inserted');
-  assert.equal(pool.taskCount, 0, 'task is not inserted after assignee validation failure');
+  assert.equal(pool.calls.length, 0, 'cross-user task assignment is rejected before opening a transaction');
+  assert.equal(pool.interactionCount, 0);
+  assert.equal(pool.taskCount, 0);
 });
 
 
