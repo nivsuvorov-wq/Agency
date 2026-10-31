@@ -43,3 +43,6 @@ The migration expects the existing single-agency `key_users` table from the Even
 5. The existing CRM authorization contract is connected only after trusted principal and resource-scope tests pass.
 
 No production migrations or runtime routes are changed by this spike.
+## Known authorization-boundary limitation
+
+The existing candidate `createPrincipalResolver` deliberately fails closed, but currently maps session-store and user-store exceptions to the same `401 unauthorized` response as invalid credentials. This is safe against granting access, but it hides dependency outages from callers and monitoring. Before HTTP wiring, preserve the deny-by-default behavior while distinguishing invalid credentials (`401`) from identity-store unavailability (`503`), without leaking internal error details. This spike does not change the candidate authorization contract.
