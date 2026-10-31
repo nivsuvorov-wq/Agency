@@ -15,6 +15,7 @@ Private working repository for KEY, KEY OS and related internal systems.
 ## Repository map
 - `docs/architecture/` — architecture, repository status, canonical data-model drafts and integration decisions.
 - `docs/audits/` — readable technical audit reports and runtime-boundary review.
+- [MVP readiness and code health audit (2026-11-01)](docs/audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md) — delivery status, remaining gates, code-health findings and planning estimate.
 - `docs/agent-profession/` — agent profession passport and competency matrix.
 - `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` — preserved internal candidate source tree; Event Core and Local Admin remain separate applications and are not yet one production runtime.
 - `releases/internal/` — normalized internal candidate ZIP and SHA-256 manifests.
