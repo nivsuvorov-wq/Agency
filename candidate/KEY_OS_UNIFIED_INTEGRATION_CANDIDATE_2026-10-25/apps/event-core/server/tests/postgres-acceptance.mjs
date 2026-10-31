@@ -843,6 +843,30 @@ async function assertCrmInteractionTaskAtomicity() {
       priority: 'normal'
     }
   };
+  const otherActor = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES ('crm-other-agent@example.test', 'CRM Other Agent', 'agent')
+     RETURNING id`
+  );
+  const otherActorId = otherActor.rows[0].id;
+  await assert.rejects(
+    repository.recordInteractionAndCreateTask({
+      ...command,
+      actorId: otherActorId,
+      idempotencyKey: 'interaction-task-wrong-owner',
+      nextTask: { ...command.nextTask, assignedTo: otherActorId }
+    }),
+    error => error?.code === 'KEY_CRM_PERMISSION_DENIED' && error.status === 403
+  );
+  const deniedWrites = await client.query(
+    `SELECT
+       (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1 AND idempotency_key=$2) AS interactions,
+       (SELECT count(*)::int FROM key_tasks WHERE created_by=$1 AND title='Follow up') AS tasks`,
+    [otherActorId, 'interaction-task-wrong-owner']
+  );
+  assert.equal(deniedWrites.rows[0].interactions, 0, 'non-owner must not create an interaction');
+  assert.equal(deniedWrites.rows[0].tasks, 0, 'non-owner must not create a follow-up task');
+
   const [first, replay] = await Promise.all([
     repository.recordInteractionAndCreateTask(command),
     repository.recordInteractionAndCreateTask(command)
