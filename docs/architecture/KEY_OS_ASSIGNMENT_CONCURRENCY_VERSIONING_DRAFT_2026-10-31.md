@@ -17,7 +17,7 @@ Do not implement a multi-record reassignment by trusting a client-provided times
 
 ## 2. Verified source facts and completed writer inventory
 
-A read-only inventory of all 51 files under `apps/event-core/server/` (41 code/SQL files, including 15 test files, plus non-code support files) is recorded in `docs/audits/KEY_OS_EVENT_CORE_ASSIGNMENT_WRITE_INVENTORY_2026-10-31.md`.
+A read-only inventory enumerating all 51 paths under `apps/event-core/server/`, with content review of all 41 code/SQL files (including 15 test files), is recorded in `docs/audits/KEY_OS_EVENT_CORE_ASSIGNMENT_WRITE_INVENTORY_2026-10-31.md`. The 10 non-code support files were path-inventoried but not content-audited.
 
 - `key_leads` has `updated_at timestamptz NOT NULL DEFAULT now()`, but no version column in `001_init.sql`.
 - `key_tasks` has `updated_at timestamptz NOT NULL DEFAULT now()`, but no version column in `003_crm_interactions_tasks.sql`.
