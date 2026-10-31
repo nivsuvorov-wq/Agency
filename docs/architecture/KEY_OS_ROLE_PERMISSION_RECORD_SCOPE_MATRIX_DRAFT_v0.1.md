@@ -46,12 +46,12 @@ Legend: **Proposed** = candidate policy for owner review; **Denied by default** 
 | Read unassigned lead queue | Denied | Owner-decided: yes, agency-wide lead visibility includes unassigned leads | Denied by default | Separate decision |
 | Assign an unassigned lead | Denied | Owner-decided: yes, manager manually assigns to an active agent | Denied by default | Separate decision |
 | Reassign an assigned lead | Denied | Owner-decided: manager-only; preserve history and audit | Denied by default | Denied |
-| Read contact details | Proposed: only through an accessible lead | Owner-decided lead visibility; related contact fields only under the approved contact-sharing rule | Separate audited permission | Minimum fields only after use case approval |
-| Read interaction history/notes | Proposed: accessible lead/contact only | Agency-wide lead visibility; sensitive-note policy still needed | Denied by default | Denied by default |
-| Create interaction | Proposed: accessible lead/contact | Agency-wide lead visibility | Separate decision | Denied by default |
-| Create task | Proposed: own lead; assignee policy unresolved | Proposed: managed-team scope | Separate decision | Separate decision |
-| Assign task to another employee | Denied by default | Proposed: managed-team scope | Denied by default | Denied by default |
-| Change task status | Proposed: visible task only; transition graph unresolved | Proposed: managed-team scope | Denied by default | Separate decision |
+| Read contact details | Only through an accessible lead; contact-sharing rule unresolved | Agency-wide lead visibility; contact-sharing and field policy still required | Separate audited permission | Minimum fields only after use case approval |
+| Read interaction history/notes | Accessible lead only; sensitive-note policy unresolved | Agency-wide lead visibility; sensitive-note policy unresolved | Denied by default | Denied by default |
+| Create interaction | Proposed: accessible lead/contact | Separate decision; not implied by read access | Separate decision | Denied by default |
+| Create task | Proposed: own lead; assignee policy unresolved | Task ownership/visibility policy unresolved | Separate decision | Separate decision |
+| Assign task to another employee | Denied by default | Denied by default until delegation policy is approved | Denied by default | Denied by default |
+| Change task status | Proposed: visible task only; transition graph unresolved | Task visibility and transition policy unresolved | Denied by default | Separate decision |
 | Merge/archive/delete records | Denied | Separate decision with reason and audit | Denied by default | Denied |
 | View aggregate metrics without PII | Own metrics | Agency metrics without PII | Agency aggregate | Limited operational metrics |
 | Export client data | Denied | Denied by default | Separate explicit permission, approval and audit | Denied |
