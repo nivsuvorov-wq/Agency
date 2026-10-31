@@ -16,9 +16,9 @@
 | Членство | отсутствует; роль хранится на `key_users.role` | `organization_memberships` в Local Admin draft | отсутствует в целевой модели | Роль хранится у сотрудника в едином агентстве; не вводить membership |
 | Контакт | `key_contacts` отдельная сущность | отдельного contact aggregate в draft нет; phone/email лежат в `leads` | `contacts` + `leads` | Нужны дедупликация, повторные обращения, согласие/основание обработки и политика объединения PII |
 | Лид | `key_leads` с `contact_id`, attribution, qualification, assignment | `leads` с name/phone/email, status, assignee, version | `leads` с FK на `contacts` | Различаются статусы, поля, ID и границы уникальности; прямое копирование небезопасно |
-| Назначение | `responsible_id` text + `responsible_user_id` UUID | `assigned_to_user_id` в `leads` | `lead_assignments` + current assignee projection | В Event Core есть legacy text; нужна reconciliation, история назначения сейчас не канонизирована |
+| Назначение | `responsible_id` legacy text + nullable `responsible_user_id` UUID | `assigned_to_user_id` в `leads` | `responsible_user_id` как proposed current-assignee field + append-only `lead_assignments` history | Event Core source inventory completed; no runtime assignment writer/history yet; preserve legacy text, no dual-write; external consumers still unverified |
 | Взаимодействие | `key_interactions` | нет эквивалентной таблицы | `activities` | Event Core требует отдельного решения по миграции; Local Admin не покрывает звонки/встречи как aggregate |
-| Задача | `key_tasks`, interaction_id unique, status open/completed/cancelled | `tasks`, lead_id, status open/in_progress/done/cancelled, version | `tasks` | Разные статусы и обязательность interaction; нужна нормализация жизненного цикла |
+| Задача | `key_tasks`, interaction_id unique, status open/completed/cancelled, `assigned_to` | `tasks`, lead_id, status open/in_progress/done/cancelled, version | `tasks` + append-only `task_assignments` history + proposed monotonic `row_version` | Different status/interaction rules; assignment history and version migration are not implemented/approved |
 | Внешнее событие | `key_lead_events` (lead event history) + provider/submission uniqueness в `key_leads` | `external_event_ledger` (delivery count/status/idempotency) | `external_events` + отдельная бизнес-история | Не смешивать входящую доставку и пользовательское событие; разные семантики |
 | Аудит | `key_audit_events` + append-only trigger | `audit_log` в draft | `audit_events` | Различаются actor, event/action, entity identifiers, JSON shape; проверить grants, trigger, retention, export |
 | Сессии | только injected host-session contract; таблица не в Event Core SQL | `auth_sessions` draft | `sessions` | Реальный identity provider и runtime session implementation не выбраны |
@@ -33,16 +33,16 @@ Event Core уже разделяет контакт и обращение: не�
 Event Core хранит роль в `key_users`. Local Admin draft разделяет `users` и `organization_memberships` для отдельного multi-tenant прототипа. Владелец утвердил одно агентство и одно юридическое лицо; целевая модель должна хранить роль на employee/user без organization membership. Не переносить Local Admin memberships в целевую схему.
 
 ### Assignment
-Event Core содержит свободный текст `responsible_id` и nullable UUID `responsible_user_id`; preflight/migration специально оставляют нераспознанные legacy значения без догадок. Local Admin draft содержит current assignee и creator/updater IDs, но не полноценную историю назначений. Каноническая `lead_assignments` должна сохранять события назначения/снятия/переназначения, actor, reason и время.
+Event Core содержит `responsible_id text NOT NULL DEFAULT ''` и nullable UUID `responsible_user_id`; migration 004 выполняет только однозначный UUID backfill. Завершённый 51-file Event Core inventory показывает, что read-scope использует `responsible_user_id`, а runtime assignment writer отсутствует. Техническая рекомендация: `responsible_user_id` — единственное каноническое поле текущего ответственного; legacy `responsible_id` сохранять без изменений и без dual-write до проверки внешних BI/reporting/export consumers. Local Admin draft содержит current assignee, но не полноценную историю. `lead_assignments` должна сохранять assignment actor/reason/time; `task_assignments` — отдельные изменения исполнителя задачи.
 
 ### Events vs audit
 Входящая интеграционная доставка, бизнес-история лида и audit действий сотрудника — три разных класса данных. Их нельзя объединять в одну таблицу только потому, что все они называются events.
 
 ## 3. Рекомендуемая целевая граница
 
-Рекомендация с учётом owner decision (backend всё ещё не выбран):
-1. Один backend владеет schema, repositories, transactions, authz и audit.
-2. Event Core и Local Admin становятся разными клиентами/модулями этого backend, а не независимыми CRM persistence owners.
+Архитектурная граница утверждена владельцем (D-01):
+1. Event Core — единственный CRM backend/API/persistence owner; он владеет schema, repositories, transactions, authz и audit.
+2. Local Admin — клиент/интерфейс этого backend, а не независимый CRM persistence owner.
 3. Текущая single-agency модель использует единую границу агентства без `organization_id` и multi-tenant memberships; внутренний доступ к каждой записи ограничивается серверной role/resource policy.
 4. Контакт — отдельный aggregate; lead — конкретное обращение/сценарий покупки; assignment history, activities, tasks, external delivery ledger и audit trail — отдельные сущности.
 5. Каталог застройщиков/ЖК/корпусов/квартир/цен/акций — отдельный bounded context с provenance, source timestamp, verification status и историей изменения.
@@ -51,7 +51,7 @@ Event Core содержит свободный текст `responsible_id` и nu
 
 | Решение | Что необходимо определить | Безопасное поведение до решения |
 |---|---|---|
-| Backend owner | Кто единственный владеет CRM writes и DB schema | Не включать параллельные write paths |
+| Backend owner | D-01 OWNER-DECIDED: Event Core owns CRM writes/schema; Local Admin is client-only | Не включать параллельные write paths; production readiness remains blocked |
 | Agency boundary | Одно агентство / одно юридическое лицо — owner-decided | Не вводить organization_id, organizations или memberships ради multi-tenant; обеспечить employee/resource authorization |
 | Identity provider | Где живут users, sessions, revocation, MFA | Не создавать production login на базе draft tables |
 | Contact dedupe | Phone/email normalization, conflicts, manual review | Не auto-merge конфликтующие контакты |
