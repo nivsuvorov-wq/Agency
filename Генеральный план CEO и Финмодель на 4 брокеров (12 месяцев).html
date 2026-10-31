@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KEY — Генеральный план CEO: 4 брокера, воронка 12 мес. и налоги 2026</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+
+  :root {
+    --bg-dark: #16120e;
+    --bg-card: #211b15;
+    --bg-light: #dfdbd2;
+    --bg-light-card: #d2cdc2;
+    --gold: #c69c5c;
+    --gold-light: #dfc08a;
+    --text-main: #f3ede2;
+    --text-muted: #9e9487;
+    --text-dark: #1e1914;
+    --border: #332a21;
+    --green: #68b684;
+    --red: #d96b6b;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    background-color: #0d0a08;
+    color: var(--text-main);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.42;
+  }
+
+  .toolbar {
+    position: fixed;
+    top: 16px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    gap: 10px;
+    background: rgba(33, 27, 21, 0.96);
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--gold);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.75);
+  }
+
+  .btn {
+    background: linear-gradient(135deg, #c69c5c, #a87e3e);
+    color: #16120e;
+    border: none;
+    padding: 9px 18px;
+    font-weight: 700;
+    font-size: 13px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn:hover {
+    transform: translateY(-1px);
+    background: linear-gradient(135deg, #dfc08a, #c69c5c);
+  }
+
+  .slide {
+    width: 1280px;
+    height: 720px;
+    margin: 24px auto;
+    padding: 40px 54px;
+    background-color: var(--bg-dark);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .slide.light {
+    background-color: var(--bg-light);
+    color: var(--text-dark);
+    border-color: #c2bcb0;
+  }
+
+  .slide-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .tag {
+    font-size: 10.5px;
+    letter-spacing: 2.4px;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 600;
+    margin-bottom: 5px;
+  }
+
+  .slide.light .tag {
+    color: #8c672e;
+  }
+
+  h1 {
+    font-size: 46px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1.08;
+  }
+
+  h2 {
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.2;
+    max-width: 1060px;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .slide.light .subtitle {
+    color: #5a5248;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex: 1; align-items: stretch; margin: 14px 0; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; flex: 1; margin: 14px 0; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; flex: 1; margin: 14px 0; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; flex: 1; margin: 14px 0; }
+
+  .card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .slide.light .card {
+    background-color: var(--bg-light-card);
+    border-color: #bab3a6;
+  }
+
+  .card-num {
+    font-size: 11px;
+    color: var(--gold);
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+  }
+
+  .slide.light .card-num {
+    color: #7b5822;
+  }
+
+  .card-title {
+    font-size: 15.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 7px;
+  }
+
+  .big-number {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 40px;
+    font-weight: 700;
+    color: var(--gold-light);
+    line-height: 1.08;
+    margin: 4px 0;
+  }
+
+  .slide.light .big-number {
+    color: #1e1914;
+  }
+
+  .quote-box {
+    background: rgba(198, 156, 92, 0.09);
+    border-left: 3px solid var(--gold);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    font-size: 12.5px;
+    font-style: italic;
+    color: var(--text-main);
+    margin: 6px 0;
+  }
+
+  .slide.light .quote-box {
+    background: rgba(140, 103, 46, 0.12);
+    color: #1e1914;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.8px;
+  }
+
+  th {
+    text-align: left;
+    padding: 7px 8px;
+    border-bottom: 1.5px solid var(--gold);
+    color: var(--gold);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+
+  .slide.light th {
+    color: #6e4f1d;
+    border-bottom-color: #8c672e;
+  }
+
+  td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .slide.light td {
+    border-bottom-color: #bab3a6;
+  }
+
+  tr.total-row td {
+    font-weight: 700;
+    border-top: 1.5px solid var(--gold);
+    border-bottom: none;
+    background: rgba(198, 156, 92, 0.14);
+    color: var(--gold-light);
+  }
+
+  .slide.light tr.total-row td {
+    color: #1e1914;
+    background: rgba(140, 103, 46, 0.16);
+  }
+
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pos { color: var(--green); font-weight: 600; }
+  .neg { color: var(--red); font-weight: 600; }
+
+  ul.clean-list { list-style: none; }
+  ul.clean-list li {
+    position: relative;
+    padding-left: 14px;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+  }
+  ul.clean-list li::before {
+    content: "•";
+    color: var(--gold);
+    font-weight: bold;
+    position: absolute;
+    left: 0;
+  }
+
+  .slide-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 10.5px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+  }
+
+  .slide.light .slide-footer {
+    border-top-color: #bab3a6;
+    color: #5a5248;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: rgba(198, 156, 92, 0.18);
+    color: var(--gold-light);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .slide.light .pill {
+    background: #1e1914;
+    color: var(--gold-light);
+  }
+
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+
+  @media print {
+    body { background: none; }
+    .no-print { display: none !important; }
+    .slide {
+      margin: 0;
+      border: none;
+      page-break-after: always;
+      break-after: page;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <button class="btn" onclick="window.print()">🖨️ Скачать / Сохранить презентацию в PDF (12 слайдов)</button>
+</div>
+
+<!-- СЛАЙД 1: ОБЛОЖКА CEO MASTER PLAN -->
+<section class="slide">
+  <div class="slide-top">
+    <div>
+      <div class="tag">KEY REAL ESTATE • ГЕНЕРАЛЬНЫЙ ПЛАН CEO И CFO (ВОРОНЕЖ, 2026)</div>
+      <div class="subtitle">Сводная операционная, налоговая и финансовая модель агентства на 4 брокеров</div>
+    </div>
+    <div class="pill">ШТАТ: 4 БРОКЕРА • CR РЫНКА: 3,4% • МОДЕЛЬ «КАРУСЕЛЬ 1+2 ЖК»</div>
+  </div>
+
+  <div class="grid-2" style="align-items: center;">
+    <div>
+      <div style="color: var(--gold); font-size: 16px; letter-spacing: 4px; font-weight: 700; margin-bottom: 10px;">CEO & CFO MASTERBOOK</div>
+      <h1>ПРОГНОЗ НА 12 МЕСЯЦЕВ:<br>4 БРОКЕРА, ВОРОНКА<br>И НАЛОГОВАЯ МОДЕЛЬ</h1>
+      <p style="margin-top: 18px; font-size: 16px; color: var(--gold-light); font-weight: 500;">
+        Как закрыть 84 сделки за первый год силами 4 выездных брокеров при честной конверсии 3,4%, оптимизировать налоги 2026 года и заработать 9,15 млн ₽ чистой прибыли собственника.
+      </p>
+    </div>
+
+    <div class="card" style="justify-content: center; gap: 14px; padding: 26px;">
+      <div>
+        <div class="card-num">01 • ФОРМУЛА КОМАНДЫ (4 ПОЛЕВЫХ БРОКЕРА)</div>
+        <div style="font-size: 14px;">Каждый из 4 брокеров закрывает по 2–2,5 сделки в месяц (8–10 сделок на агентство) за счёт выездной «Карусели 1+2 ЖК».</div>
+      </div>
+      <hr style="border: none; border-top: 1px solid var(--border);">
+      <div>
+        <div class="card-num">02 • СКВОЗНАЯ ВОРОНКА НА 12 МЕСЯЦЕВ (CR = 3,4%)</div>
+        <div style="font-size: 14px;">2 470 лидов за год → 1 359 квалифицированных → 476 живых показов у застройщиков → 126 броней → 84 закрытых ДДУ.</div>
+      </div>
+      <hr style="border: none; border-top: 1px solid var(--border);">
+      <div>
+        <div class="card-num">03 • ОПТИМАЛЬНОЕ ЮРЛИЦО И НАЛОГИ 2026</div>
+        <div style="font-size: 14px;">ИП на УСН «Доходы 6%» (+ АУСН 8% / НДС 5% после порога 20 млн ₽). Экономия до 920 000 ₽ в год против ООО.</div>
+      </div>
+      <hr style="border: none; border-top: 1px solid var(--border);">
+      <div>
+        <div class="card-num">04 • ЧИСТЫЙ ДОХОД СОБСТВЕННИКА ЗА 12 МЕС.</div>
+        <div style="font-size: 14px;">Валовая выручка: 29,40 млн ₽. Чистый личный доход CEO (после выплаты агентам, налогов, рекламы и кредита): <strong>9,15 млн ₽ за год</strong>.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ГЕНЕРАЛЬНЫЙ ПЛАН CEO НА 4 БРОКЕРОВ</span>
+    <span>01 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 2: РЕЗЮМЕ CEO И НОРМАТИВЫ НА 4 АГЕНТОВ -->
+<section class="slide light">
+  <div>
+    <div class="tag">EXECUTIVE SUMMARY CEO • БАЛАНС МОЩНОСТИ НА 4 БРОКЕРОВ</div>
+    <h2>Почему 4 брокера — идеальное ядро: управляемость лично вами и 8–10 сделок в месяц</h2>
+    <div class="subtitle">Расчёт месячного норматива на 1 брокера и на всё агентство (при выходе на полную мощность с 5-го месяца)</div>
+  </div>
+
+  <div class="grid-4">
+    <div class="card">
+      <div class="card-num">НОРМАТИВ ТРАФИКА (В МЕС.)</div>
+      <div class="big-number">235 – 295</div>
+      <div style="font-size: 12.5px; font-weight: 600; margin-bottom: 6px;">сырых лидов в месяц на 4 агентов</div>
+      <p style="font-size: 12px;">По 59–74 лида на 1 брокера. Генерируются сетью из 10–12 моно-лендингов ЖК по базе шаблона K15_v28 (CPL = 2 000 ₽).</p>
+    </div>
+
+    <div class="card">
+      <div class="card-num">КВАЛИФИКАЦИЯ (55%)</div>
+      <div class="big-number">130 – 162</div>
+      <div style="font-size: 12.5px; font-weight: 600; margin-bottom: 6px;">квалифицированных клиента / мес.</div>
+      <p style="font-size: 12px;">По 32–40 целевых клиентов с бюджетом ≥ 9–15 млн ₽ на каждого брокера после 3-минутного телефонного фильтра и фиксации в 4 ЖК.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-num">ВЫЕЗДНЫЕ ПОКАЗЫ (35%)</div>
+      <div class="big-number">46 – 57</div>
+      <div style="font-size: 12.5px; font-weight: 600; margin-bottom: 6px;">живых показов у ЖК в месяц</div>
+      <p style="font-size: 12px;">Всего по <strong>11,5 – 14 выездов в месяц на 1 брокера</strong> (3 выезда в неделю). Из них 75% (35–43 выезда) переводятся в «Карусель 1+2 ЖК».</p>
+    </div>
+
+    <div class="card">
+      <div class="card-num">БРОНИ (26%) И СДЕЛКИ (3,4%)</div>
+      <div class="big-number">8 – 10 ДДУ</div>
+      <div style="font-size: 12.5px; font-weight: 600; margin-bottom: 6px;">из 12 – 15 броней в месяц</div>
+      <p style="font-size: 12px;">По <strong>2,0 – 2,5 закрытых сделки в месяц на каждого из 4 брокеров</strong>. Выручка агентства: 2,80 – 3,50 млн ₽ в месяц.</p>
+    </div>
+  </div>
+
+  <div class="card" style="flex-direction: row; align-items: center; justify-content: space-between; padding: 14px 22px;">
+    <div style="font-size: 13px;"><strong>Финансовый итог целевого месяца (8–10 сделок на 4 агентов):</strong> Доход каждого брокера = <strong>245 000 – 306 250 ₽/мес.</strong> (0% текучки) • Чистая прибыль собственника = <strong>835 000 – 1 085 000 ₽/мес.</strong></div>
+    <div class="pill">Окупаемость рекламы: 6,0×</div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • НОРМАТИВЫ НА 4 БРОКЕРОВ</span>
+    <span>02 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 3: ВЫБОР ЮРЛИЦА И ОПТИМИЗАЦИЯ НАЛОГОВ 2026 -->
+<section class="slide">
+  <div>
+    <div class="tag">НАЛОГОВОЕ ПЛАНИРОВАНИЕ 2026 • КАКОЕ ЮРЛИЦО ОФОРМИТЬ</div>
+    <h2>Сравнение юридических конструкций 2026 года: почему ИП экономит вам 920 000 ₽ в год</h2>
+    <div class="subtitle">Расчёт полной налоговой нагрузки на годовую выручку 29,40 млн ₽ (84 сделки по 350 000 ₽) с учётом порога НДС 20 млн ₽</div>
+  </div>
+
+  <div class="card" style="margin: 12px 0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Критерий сравнения (Реалии НК РФ 2026 г.)</th>
+          <th>Вариант 1: ООО на УСН «Доходы - Расходы» (15%)</th>
+          <th>Вариант 2: ИП на УСН «Доходы 6%» (+ НДС 5% свыше 20 млн ₽)</th>
+          <th>Вариант 3: ИП на АУСН «Доходы 8%» (Спецрежим без НДС до 60 млн ₽)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Налог на прибыль / УСН за год (при выручке 29,4 млн ₽)</strong></td>
+          <td>~840 000 ₽ (15% с разницы + риск снятия расходов ФНС по выплатам агентам)</td>
+          <td><strong>1 599 000 ₽</strong> (6% со всей выручки минус вычет страховых взносов ИП ~165 000 ₽)</td>
+          <td><strong>2 352 000 ₽</strong> (8% с выручки, взносы = 0 ₽)</td>
+        </tr>
+        <tr>
+          <td><strong>2. Обязанность платить НДС в 2026 году (после порога 20 млн ₽)</strong></td>
+          <td><strong>Да, возникает с 9-го месяца:</strong> 5% НДС с 9,4 млн ₽ превышения = <strong>470 000 ₽</strong></td>
+          <td><strong>Да, возникает с 9-го месяца:</strong> 5% НДС с 9,4 млн ₽ превышения = <strong>470 000 ₽</strong></td>
+          <td class="pos"><strong>0 ₽ (На АУСН нет НДС вплоть до 60 млн ₽ выручки!)</strong></td>
+        </tr>
+        <tr>
+          <td><strong>3. Налог на вывод личного дохода собственника (9,15 млн ₽/год)</strong></td>
+          <td class="neg"><strong>~1 380 000 ₽</strong> (Зарплата директора с 30% взносов и 13% НДФЛ + 13–15% налог на дивиденды)</td>
+          <td class="pos"><strong>0 ₽ (Все деньги на счёте ИП после уплаты налога — личная собственность!)</strong></td>
+          <td class="pos"><strong>0 ₽ (Свободный перевод на личную карту 0%)</strong></td>
+        </tr>
+        <tr>
+          <td><strong>4. Риск блокировок и проверок расходов со стороны ФНС</strong></td>
+          <td class="neg"><strong>Максимальный:</strong> налоговая проверяет каждый акт с ИП-агентом и чеки рекламы</td>
+          <td class="pos"><strong>Минимальный:</strong> ФНС не проверяет ваши расходы, так как налог платится с прихода</td>
+          <td>Средний (ограничение по банкам и запрет на агентские договоры для самого АУСН*)</td>
+        </tr>
+        <tr class="total-row">
+          <td>ИТОГО ПОЛНАЯ НАЛОГОВАЯ ПОТЕРЯ СОБСТВЕННИКА ЗА ГОД:</td>
+          <td>~2 690 000 ₽ (9,1% оборота + риски)</td>
+          <td>2 069 000 ₽ (7,04% от оборота за весь год!)</td>
+          <td>Неприменимо к договорам агентирования (п. 21 ч. 2 ст. 3 ФЗ №17-ФЗ)*</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-2" style="margin: 0;">
+    <div class="card" style="padding: 12px 18px; border-color: var(--gold);">
+      <div class="card-num">ЮРИДИЧЕСКИЙ ВЕРДИКТ CFO: ЧТО РЕГИСТРИРУЕМ</div>
+      <div style="font-size: 12.2px;">Регистрируем <strong>ИП на УСН «Доходы» (6%)</strong> (ОКВЭД 68.31). Первые 8 месяцев года (пока выручка не достигла 20 млн ₽) ваша эффективная ставка за счёт вычета взносов ИП составляет всего <strong>~5,2%</strong> и <strong>0% НДС</strong>. С 9-го месяца (после прохождения 20 млн ₽) включается специальная ставка НДС <strong>5%</strong> только на оставшиеся 4 месяца года.</div>
+    </div>
+    <div class="card" style="padding: 12px 18px;">
+      <div class="card-num">КАК НЕ ПОТЕРЯТЬ 5% НДС ПОСЛЕ 20 МЛН ₽ (ЛАЙФХАК ЗАСТРОЙЩИКОВ)</div>
+      <div style="font-size: 12.2px;">Многие застройщики Воронежа сами работают с НДС и охотно подписывают допсоглашение «Комиссия 2,8% + 5% НДС сверху», так как принимают ваш 5%-ный НДС к вычету! А по тем ЖК, где НДС внутри цены, ваша итоговая среднегодовая налоговая нагрузка составит всего <strong>7,04% от выручки</strong>.</div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • НАЛОГОВАЯ АРХИТЕКТУРА 2026</span>
+    <span>03 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 4: СХЕМА ДОГОВОРОВ И ЮРИДИЧЕСКАЯ БРОНЯ -->
+<section class="slide">
+  <div>
+    <div class="tag">ЮРИДИЧЕСКАЯ БЕЗОПАСНОСТЬ • ДОГОВОРНАЯ СХЕМА KEY</div>
+    <h2>Как оформить отношения с 4 брокерами, застройщиками и агрегаторами без рисков ФНС</h2>
+    <div class="subtitle">Четыре юридических контура, которые исключают переквалификацию договоров в трудовые и защищают комиссию</div>
+  </div>
+
+  <div class="grid-4">
+    <div class="card" style="border-color: var(--gold);">
+      <div>
+        <div class="card-num">КОНТУР 01 • ВЫ (ЦЕНТР ПРИБЫЛИ)</div>
+        <div class="card-title">ИП Собственника (УСН 6%)</div>
+        <ul class="clean-list">
+          <li>Основной ОКВЭД: <strong>68.31</strong> (Деятельность агентств недвижимости за вознаграждение).</li>
+          <li>Доп. ОКВЭДы: <strong>73.11</strong> (Деятельность рекламных агентств) и <strong>63.11</strong> (Обработка данных / информационные услуги).</li>
+          <li>Принимает 100% комиссий от застройщиков и агрегаторов на расчётный счёт.</li>
+        </ul>
+      </div>
+      <div class="pill">Вывод на личную карту = 0%</div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="card-num">КОНТУР 02 • 4 БРОКЕРА</div>
+        <div class="card-title">Независимые ИП на УСН 6%</div>
+        <ul class="clean-list">
+          <li><strong>Важно по закону:</strong> Самозанятым (НПД) запрещено работать по агентским договорам (ст. 4 ФЗ-422). Поэтому каждый из 4 брокеров открывает бесплатное <strong>ИП на УСН 6%</strong> через банк за 1 день.</li>
+          <li>Договор с брокером — <strong>Договор возмездного оказания услуг по показу и консультированию</strong>.</li>
+          <li>Выплата строго по Акту за конкретную сделку (30–35%), без фиксированных окладов и табелей рабочего времени.</li>
+        </ul>
+      </div>
+      <div class="pill">0% зарплатных взносов (30%)</div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="card-num">КОНТУР 03 • ШТАБ ПОДДЕРЖКИ</div>
+        <div class="card-title">Квалификатор и Координатор</div>
+        <ul class="clean-list">
+          <li><strong>Телемаркетолог (с М3) и Ипотечный координатор (с М4):</strong> не совершают агентских сделок, а оказывают услуги обработки заявок и подготовки документов.</li>
+          <li>Могут работать как <strong>Самозанятые (НПД 6%)</strong> на этапе М3–М6 либо по стандартному трудовому договору.</li>
+          <li>Директолог и бухгалтер — строго по договору подряда ИП / Самозанятый.</li>
+        </ul>
+      </div>
+      <div class="pill">Гибкие постоянные косты</div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="card-num">КОНТУР 04 • ПДн И РЕКЛАМА</div>
+        <div class="card-title">152-ФЗ и Маркировка (ERID)</div>
+        <ul class="clean-list">
+          <li>Подача бесплатного уведомления в <strong>Роскомнадзор</strong> о включении вашего ИП в реестр операторов персональных данных (до старта трафика на `index.html`).</li>
+          <li>На каждом моно-лендинге ЖК — файл `privacy.html` с реквизитами вашего ИП.</li>
+          <li>Автоматическая маркировка рекламных креативов (ОРД Яндекса и ВК) через кабинет подрядчика.</li>
+        </ul>
+      </div>
+      <div class="pill">Полная защита от штрафов</div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ЮРИДИЧЕСКАЯ СХЕМА</span>
+    <span>04 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 5: ПОМЕСЯЧНЫЙ ПРОГНОЗ ВОРОНКИ НА 12 МЕСЯЦЕВ (4 АГЕНТА) -->
+<section class="slide light">
+  <div>
+    <div class="tag">OPERATIONAL MASTER PLAN • СКВОЗНАЯ ВОРОНКА НА 12 МЕСЯЦЕВ (4 БРОКЕРА)</div>
+    <h2>План по лидам, квалификации, выездным показам, каруселям, броням и сделкам на год</h2>
+    <div class="subtitle">Честная рыночная конверсия 3,4% (Лид → ДДУ) при трехступенчатом разгоне рекламного бюджета и сети моно-лендингов ЖК</div>
+  </div>
+
+  <div class="card" style="margin: 10px 0; padding: 12px 16px;">
+    <table style="font-size: 11.4px;">
+      <thead>
+        <tr>
+          <th>Месяц работы</th>
+          <th class="num">Кол-во моно-сайтов ЖК</th>
+          <th class="num">Рекламный бюджет (трафик)</th>
+          <th class="num">1. Сырые лиды (CPL 2 000 ₽)</th>
+          <th class="num">2. Квал. клиенты (55% от лидов)</th>
+          <th class="num">3. Выездные показы (35% от квал.)</th>
+          <th class="num">4. Из них Карусели 1+2 ЖК (75%)</th>
+          <th class="num">5. Твёрдые брони (26,3% от показов)</th>
+          <th class="num">6. Закрытые сделки ДДУ (CR 3,4%)</th>
+          <th class="num">Сделок на 1 брокера (4 чел.)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>М1 (Запуск + Обучение)</strong></td>
+          <td class="num">3 сайта</td><td class="num">120 000 ₽</td><td class="num"><strong>60</strong></td><td class="num">33</td><td class="num">12</td><td class="num">9</td><td class="num">3,0</td><td class="num"><strong>1,5</strong></td><td class="num">0,38</td>
+        </tr>
+        <tr>
+          <td><strong>М2 (Обкатка 4 агентов)</strong></td>
+          <td class="num">5 сайтов</td><td class="num">180 000 ₽</td><td class="num"><strong>90</strong></td><td class="num">50</td><td class="num">18</td><td class="num">14</td><td class="num">4,5</td><td class="num"><strong>3,0</strong></td><td class="num">0,75</td>
+        </tr>
+        <tr>
+          <td><strong>М3 (+ Квалификатор)</strong></td>
+          <td class="num">7 сайтов</td><td class="num">294 000 ₽</td><td class="num"><strong>147</strong></td><td class="num">81</td><td class="num">28</td><td class="num">21</td><td class="num">7,5</td><td class="num"><strong>5,0</strong></td><td class="num">1,25</td>
+        </tr>
+        <tr>
+          <td><strong>М4 (+ Координатор)</strong></td>
+          <td class="num">8 сайтов</td><td class="num">382 000 ₽</td><td class="num"><strong>191</strong></td><td class="num">105</td><td class="num">37</td><td class="num">28</td><td class="num">10,0</td><td class="num"><strong>6,5</strong></td><td class="num">1,63</td>
+        </tr>
+        <tr>
+          <td><strong>М5 (Выход на 2 сд./чел.)</strong></td>
+          <td class="num">10 сайтов</td><td class="num">470 000 ₽</td><td class="num"><strong>235</strong></td><td class="num">129</td><td class="num">45</td><td class="num">34</td><td class="num">12,0</td><td class="num"><strong>8,0</strong></td><td class="num"><strong>2,00</strong></td>
+        </tr>
+        <tr>
+          <td><strong>М6 (Закрытие кредита)</strong></td>
+          <td class="num">10 сайтов</td><td class="num">470 000 ₽</td><td class="num"><strong>235</strong></td><td class="num">129</td><td class="num">45</td><td class="num">34</td><td class="num">12,0</td><td class="num"><strong>8,0</strong></td><td class="num"><strong>2,00</strong></td>
+        </tr>
+        <tr>
+          <td><strong>М7 (Стандарт 8 сделок)</strong></td>
+          <td class="num">10 сайтов</td><td class="num">470 000 ₽</td><td class="num"><strong>235</strong></td><td class="num">129</td><td class="num">45</td><td class="num">34</td><td class="num">12,0</td><td class="num"><strong>8,0</strong></td><td class="num"><strong>2,00</strong></td>
+        </tr>
+        <tr>
+          <td><strong>М8 (Усиление трафика)</strong></td>
+          <td class="num">12 сайтов</td><td class="num">530 000 ₽</td><td class="num"><strong>265</strong></td><td class="num">146</td><td class="num">51</td><td class="num">38</td><td class="num">13,5</td><td class="num"><strong>9,0</strong></td><td class="num"><strong>2,25</strong></td>
+        </tr>
+        <tr>
+          <td><strong>М9 (Переход порога НДС)</strong></td>
+          <td class="num">12 сайтов</td><td class="num">530 000 ₽</td><td class="num"><strong>265</strong></td><td class="num">146</td><td class="num">51</td><td class="num">38</td><td class="num">13,5</td><td class="num"><strong>9,0</strong></td><td class="num"><strong>2,25</strong></td>
+        </tr>
+        <tr>
+          <td><strong>М10 (Высокий сезон)</strong></td>
+          <td class="num">12 сайтов</td><td class="num">530 000 ₽</td><td class="num"><strong>265</strong></td><td class="num">146</td><td class="num">51</td><td class="num">38</td><td class="num">13,5</td><td class="num"><strong>9,0</strong></td><td class="num"><strong>2,25</strong></td>
+        </tr>
+        <tr>
+          <td><strong>М11 (Пик IV квартала)</strong></td>
+          <td class="num">12 сайтов</td><td class="num">588 000 ₽</td><td class="num"><strong>294</strong></td><td class="num">162</td><td class="num">57</td><td class="num">43</td><td class="num">15,0</td><td class="num"><strong>10,0</strong></td><td class="num"><strong>2,50</strong></td>
+        </tr>
+        <tr>
+          <td><strong>М12 (Финал года)</strong></td>
+          <td class="num">12 сайтов</td><td class="num">376 000 ₽*</td><td class="num"><strong>188</strong></td><td class="num">103</td><td class="num">36</td><td class="num">27</td><td class="num">9,5</td><td class="num"><strong>7,0*</strong></td><td class="num">1,75</td>
+        </tr>
+        <tr class="total-row">
+          <td>ИТОГО ЗА 12 МЕСЯЦЕВ:</td>
+          <td class="num">3 → 12 ЖК</td><td class="num">4 940 000 ₽</td><td class="num">2 470 лидов</td><td class="num">1 359 квал.</td><td class="num">476 показов</td><td class="num">358 каруселей</td><td class="num">126 броней</td><td class="num">84,0 сделки</td><td class="num">21 сд./год на чел.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ВОРОНКА НА 12 МЕСЯЦЕВ (4 АГЕНТА)</span>
+    <span>05 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 6: ФИНАНСОВАЯ МОДЕЛЬ НА 12 МЕСЯЦЕВ (P&L + CASH FLOW) -->
+<section class="slide">
+  <div>
+    <div class="tag">FINANCIAL MASTER MODEL • P&L И ДЕНЕЖНЫЙ ПОТОК НА 12 МЕСЯЦЕВ (4 БРОКЕРА)</div>
+    <h2>Помесячный расчёт выручки, расходов, налогов (с учётом НДС 5% после 20 млн ₽) и вашей прибыли</h2>
+    <div class="subtitle">Стартовый кредит: 2 000 000 ₽ (20% годовых) • Средняя комиссия со сделки: 350 000 ₽ • Экспресс-выплата через агрегатор</div>
+  </div>
+
+  <div class="card" style="margin: 8px 0; padding: 11px 15px;">
+    <table style="font-size: 11.2px;">
+      <thead>
+        <tr>
+          <th>Месяц</th>
+          <th class="num">Сделки, шт.</th>
+          <th class="num">Валовая выручка (Gross), ₽</th>
+          <th class="num">Выплата 4 агентам (32→35%), ₽</th>
+          <th class="num">Налоги ИП (6% УСН, с М9 +5% НДС) + Агрегатор</th>
+          <th class="num">Рекламный бюджет (трафик), ₽</th>
+          <th class="num">Постоянный OPEX (Штаб, ФОТ, Подрядчики, ГСМ)</th>
+          <th class="num">Кредит (74,3к) + База CEO (100к)</th>
+          <th class="num">Чистая сверхприбыль месяца, ₽</th>
+          <th class="num">Ваш общий чистый доход за мес., ₽</th>
+          <th class="num">Остаток кэша на счёте, ₽</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>М1</strong></td><td class="num">1,5*</td><td class="num">262 500*</td><td class="num">-78 750</td><td class="num">-22 050</td><td class="num">-120 000</td><td class="num">-385 000**</td><td class="num">-174 300</td><td class="num neg">-517 600</td><td class="num"><strong>100 000</strong></td><td class="num"><strong>1 482 400</strong></td>
+        </tr>
+        <tr>
+          <td><strong>М2</strong></td><td class="num">3,0</td><td class="num">1 050 000</td><td class="num">-336 000</td><td class="num">-88 200</td><td class="num">-180 000</td><td class="num">-135 000</td><td class="num">-174 300</td><td class="num pos">+136 500</td><td class="num pos"><strong>236 500</strong></td><td class="num">1 618 900</td>
+        </tr>
+        <tr>
+          <td><strong>М3</strong></td><td class="num">5,0</td><td class="num">1 750 000</td><td class="num">-595 000</td><td class="num">-147 000</td><td class="num">-294 000</td><td class="num">-195 000</td><td class="num">-174 300</td><td class="num pos">+344 700</td><td class="num pos"><strong>444 700</strong></td><td class="num">1 963 600</td>
+        </tr>
+        <tr>
+          <td><strong>М4</strong></td><td class="num">6,5</td><td class="num">2 275 000</td><td class="num">-796 250</td><td class="num">-191 100</td><td class="num">-382 000</td><td class="num">-250 000</td><td class="num">-174 300</td><td class="num pos">+481 350</td><td class="num pos"><strong>581 350</strong></td><td class="num"><strong>2 444 950</strong></td>
+        </tr>
+        <tr>
+          <td><strong>М5</strong></td><td class="num">8,0</td><td class="num">2 800 000</td><td class="num">-980 000</td><td class="num">-235 200</td><td class="num">-470 000</td><td class="num">-265 000</td><td class="num">-174 300</td><td class="num pos">+675 500</td><td class="num pos"><strong>775 500</strong></td><td class="num">3 120 450</td>
+        </tr>
+        <tr>
+          <td><strong>М6</strong></td><td class="num">8,0</td><td class="num">2 800 000</td><td class="num">-980 000</td><td class="num">-235 200</td><td class="num">-470 000</td><td class="num">-265 000</td><td class="num">-174 300</td><td class="num pos">+675 500</td><td class="num pos"><strong>775 500</strong></td><td class="num">3 795 950</td>
+        </tr>
+        <tr>
+          <td><strong>М7</strong></td><td class="num">8,0</td><td class="num">2 800 000</td><td class="num">-980 000</td><td class="num">-235 200</td><td class="num">-470 000</td><td class="num">-265 000</td><td class="num">-174 300</td><td class="num pos">+675 500</td><td class="num pos"><strong>775 500</strong></td><td class="num">4 471 450</td>
+        </tr>
+        <tr>
+          <td><strong>М8</strong></td><td class="num">9,0</td><td class="num">3 150 000</td><td class="num">-1 102 500</td><td class="num">-264 600</td><td class="num">-530 000</td><td class="num">-280 000</td><td class="num">-174 300</td><td class="num pos">+798 600</td><td class="num pos"><strong>898 600</strong></td><td class="num">5 270 050</td>
+        </tr>
+        <tr>
+          <td><strong>М9 (НДС 5%)</strong></td><td class="num">9,0</td><td class="num">3 150 000</td><td class="num">-1 102 500</td><td class="num">-390 600</td><td class="num">-530 000</td><td class="num">-280 000</td><td class="num">-174 300</td><td class="num pos">+672 600</td><td class="num pos"><strong>772 600</strong></td><td class="num">5 942 650</td>
+        </tr>
+        <tr>
+          <td><strong>М10 (НДС 5%)</strong></td><td class="num">9,0</td><td class="num">3 150 000</td><td class="num">-1 102 500</td><td class="num">-390 600</td><td class="num">-530 000</td><td class="num">-280 000</td><td class="num">-174 300</td><td class="num pos">+672 600</td><td class="num pos"><strong>772 600</strong></td><td class="num">6 615 250</td>
+        </tr>
+        <tr>
+          <td><strong>М11 (НДС 5%)</strong></td><td class="num">10,0</td><td class="num">3 500 000</td><td class="num">-1 225 000</td><td class="num">-434 000</td><td class="num">-588 000</td><td class="num">-290 000</td><td class="num">-174 300</td><td class="num pos">+788 700</td><td class="num pos"><strong>888 700</strong></td><td class="num">7 403 950</td>
+        </tr>
+        <tr>
+          <td><strong>М12 (НДС 5%)</strong></td><td class="num">7,0</td><td class="num">2 712 500*</td><td class="num">-949 375</td><td class="num">-336 350</td><td class="num">-376 000</td><td class="num">-270 000</td><td class="num">-174 300</td><td class="num pos">+606 475</td><td class="num pos"><strong>706 475</strong></td><td class="num"><strong>8 010 425</strong></td>
+        </tr>
+        <tr class="total-row">
+          <td>ИТОГО ГОД 1:</td><td class="num">84,0</td><td class="num">29 400 000</td><td class="num">-10 227 875</td><td class="num">-2 970 100</td><td class="num">-4 940 000</td><td class="num">-3 160 000</td><td class="num">-2 091 600</td><td class="num">+7 950 425</td><td class="num">9 150 425 ₽</td><td class="num">8 010 425 ₽</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="font-size: 11px; color: var(--text-muted);">
+    * В М1 половина первой полуторной сделки (262,5 тыс. ₽) поступает в М1, вторая половина — в начале М2 (и далее переходящий хвост закрывается в М12). ** В М1 в OPEX включены разовые затраты на запуск (260 000 ₽: бэк-офис, оргтехника штаба, CRM, вакансии hh.ru и сборка первых моно-лендингов по шаблону K15). Кредит 2,0 млн ₽ может быть полностью досрочно погашен уже в конце 4-го месяца!
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ФИНАНСОВАЯ МОДЕЛЬ 12 МЕСЯЦЕВ (4 АГЕНТА)</span>
+    <span>06 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 7: ДЕКОМПОЗИЦИЯ РАСХОДОВ И БЕЗУБЫТОЧНОСТИ НА 4 АГЕНТОВ -->
+<section class="slide">
+  <div>
+    <div class="tag">COST STRUCTURE & BREAK-EVEN • СТРУКТУРА ЗАТРАТ ШТАБА НА 4 БРОКЕРОВ</div>
+    <h2>Куда уходят постоянные расходы (265 000 ₽/мес.) и где находится точка безубыточности</h2>
+    <div class="subtitle">За счёт отказа от встреч в офисе наш постоянный OPEX минимален, а точка безубыточности — всего 2,1 сделки в месяц</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-num">РЕЕСТР ПОСТОЯННЫХ РАСХОДОВ НА ПОЛНОЙ МОЩНОСТИ (М5–М7)</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Статья постоянных расходов (OPEX штаба)</th>
+            <th class="num">Сумма в мес., ₽</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>1. Аренда бэк-офиса (штаб 30–35 м² без гостевой зоны) + КУ</strong></td><td class="num">35 000 ₽</td></tr>
+          <tr><td><strong>2. Оклад + KPI Телемаркетолога-квалификатора (в штабе с М3)</strong></td><td class="num">55 000 ₽</td></tr>
+          <tr><td><strong>3. Оклад + KPI Ипотечного координатора сделок (с М4)</strong></td><td class="num">60 000 ₽</td></tr>
+          <tr><td><strong>4. Подрядчик по трафику (Яндекс Директ + ВК + клонирование ЖК)</strong></td><td class="num">55 000 ₽</td></tr>
+          <tr><td><strong>5. Компенсация ГСМ 4 брокерам на выездные карусели (по 7 500 ₽)</strong></td><td class="num">30 000 ₽</td></tr>
+          <tr><td><strong>6. amoCRM, IP-телефония с записью, домены 10 сайтов, сервисы</strong></td><td class="num">15 000 ₽</td></tr>
+          <tr><td><strong>7. Бухгалтерия на аутсорсе, банк, HR-резерв (обновление hh.ru)</strong></td><td class="num">15 000 ₽</td></tr>
+          <tr class="total-row"><td>ИТОГО ПОСТОЯННЫЙ OPEX БИЗНЕСА (М5–М7):</td><td class="num">265 000 ₽</td></tr>
+          <tr><td><strong>+ Ваш базовый доход CEO (100 000 ₽) + Кредит (74 300 ₽)</strong></td><td class="num">174 300 ₽</td></tr>
+          <tr class="total-row"><td>ВСЕ ФИКСИРОВАННЫЕ ОБЯЗАТЕЛЬСТВА (ДО РЕКЛАМЫ):</td><td class="num">439 300 ₽</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card" style="border-color: var(--gold); justify-content: space-between;">
+      <div>
+        <div class="card-num">МАТЕМАТИКА ТОЧКИ БЕЗУБЫТОЧНОСТИ (НА 4 АГЕНТОВ)</div>
+        <div class="big-number">2,26 сделки / мес.</div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 6px;">Покрывают 100% постоянных расходов штаба, кредит банку и ваши базовые 100 000 ₽ на жизнь.</p>
+      </div>
+      <ul class="clean-list">
+        <li><strong>Валовая выручка 1 сделки:</strong> 350 000 ₽ (средний чек 12,5 млн ₽ × 2,8%).</li>
+        <li><strong>Прямые выплаты со сделки:</strong> -122 500 ₽ брокеру (35%) - 29 400 ₽ (УСН 6% + комиссия агрегатора 2,4%) = <strong>198 100 ₽ маржинального вклада до рекламы</strong>.</li>
+        <li><strong>За вычетом CAC (58 823 ₽ при CPL 2 000 ₽ и CR 3,4%):</strong> каждая сделка приносит <strong>+139 277 ₽ чистого вклада</strong>.</li>
+        <li>При плане <strong>8 сделок в месяц</strong> первые 3,15 сделки полностью закрывают весь OPEX, кредит и вашу базу, а сделки №4, №5, №6, №7 и №8 генерируют <strong>+675 500 ₽ чистой сверхприбыли!</strong></li>
+      </ul>
+      <div class="pill">Запас финансовой прочности: 2,5× от точки безубыточности</div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • СТРУКТУРА OPEX И БЕЗУБЫТОЧНОСТЬ</span>
+    <span>07 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 8: ПОЛЕВОЙ РЕГЛАМЕНТ БРОКЕРА (ШАГИ 1-3: ДО ВЫЕЗДА И ПЕРЕХВАТ) -->
+<section class="slide">
+  <div>
+    <div class="tag">ПОЛЕВОЙ СТАНДАРТ ДЛЯ 4 БРОКЕРОВ • ЭТАПЫ 1–3 ВЫЕЗДНОГО ПОКАЗА</div>
+    <h2>Как работают ваши 4 брокера без встреч в офисе: фиксация в 4 ЖК и перехват у дверей</h2>
+    <div class="subtitle">Строгий протокол первых 35 минут выезда, который защищает 100% комиссии и готовит перевод клиента в Карусель</div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div>
+        <div class="card-num">ЭТАП 01 • ЗА 60 МИНУТ ДО ВЫЕЗДА</div>
+        <div class="card-title">Веерная фиксация в 4 ЖК</div>
+        <ul class="clean-list">
+          <li>Квалификатор/РОП после 3-минутного звонка фиксирует ФИО и телефон клиента в агрегаторе и у застройщиков сразу по <strong>4 объектам</strong>:</li>
+          <li><strong>ЖК №1 (Локомотив):</strong> с какого моно-лендинга пришёл лид (например, «К15»).</li>
+          <li><strong>ЖК №2 и №3 (Карусель):</strong> 2 конкурента в 5–8 мин езды в том же бюджете, но с лучшей ценой/сроком сдачи.</li>
+          <li><strong>ЖК №4 (Джокер):</strong> комплекс с максимальной комиссией 3,0–3,5%.</li>
+        </ul>
+      </div>
+      <div class="pill">Делает штаб, а не брокер</div>
+    </div>
+
+    <div class="card" style="border-color: var(--gold);">
+      <div>
+        <div class="card-num">ЭТАП 02 • МИНУТЫ 00:00 – 10:00</div>
+        <div class="card-title">Перехват и «Прививка»</div>
+        <p style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 6px;">Брокер встречает клиента за 10 минут до показа <strong>у входа / на парковке ЖК</strong> и делает 2-минутную «прививку независимости»:</p>
+        <div class="quote-box" style="font-size: 11.8px;">
+          «[Имя], мы — партнёрский центр новостроек KEY. Сейчас внутри менеджер застройщика будет хвалить только этот дом. Моя же задача — быть на вашей стороне: я покажу и плюсы, и 2 скрытых нюанса по окнам и паркингу. А после выхода за 5 минут покажу на планшете сравнение с 2 соседними домами в вашем бюджете. Идёмте!»
+        </div>
+      </div>
+      <div class="pill">Клиент доверяет брокеру, а не застройщику</div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="card-num">ЭТАП 03 • МИНУТЫ 10:00 – 35:00</div>
+        <div class="card-title">Показ №1 и Акт осмотра</div>
+        <ul class="clean-list">
+          <li>На стойке застройщика брокер сам предъявляет визитку KEY и подписывает <strong>Лист совместного осмотра</strong> (контролируя, чтобы клиент указал зафиксированный номер телефона).</li>
+          <li>На стройплощадке брокер достаёт <strong>лазерный дальномер</strong>, замеряет реальные простенки и фиксирует «точку сомнения» клиента (дорого / долго ждать / вид из окон).</li>
+        </ul>
+      </div>
+      <div class="pill">Точка сомнения = запуск Карусели</div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ПОЛЕВОЙ СТАНДАРТ (ЭТАПЫ 1–3)</span>
+    <span>08 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 9: ПОЛЕВОЙ РЕГЛАМЕНТ (ШАГИ 4-5: КАРУСЕЛЬ 1+2 ЖК И ДОЖИМ В БРОНЬ) -->
+<section class="slide light">
+  <div>
+    <div class="tag">ПОЛЕВОЙ СТАНДАРТ ДЛЯ 4 БРОКЕРОВ • ЭТАПЫ 4–5 («КАРУСЕЛЬ 1+2 ЖК»)</div>
+    <h2>Главный манёвр: как пересадить клиента в машину брокера и закрыть в бронь за 90 минут</h2>
+    <div class="subtitle">Именно перевод 75% выездов в показ 2–3 ЖК подряд позволяет 4 брокерам стабильно закрывать 8–10 сделок в месяц</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card" style="justify-content: flex-start; gap: 10px;">
+      <div class="card-num">ЭТАП 04 (МИНУТЫ 35:00 – 45:00) • СКРИПТ ПЕРЕКЛЮЧЕНИЯ В КАРУСЕЛЬ</div>
+      <p style="font-size: 13px;">Выйдя из дверей застройщика №1, брокер садится с клиентом на 5 минут в свой прогретый автомобиль (мобильная переговорная KEY), открывает <strong>iPad со сравнительной шахматкой 3 ЖК</strong> и произносит:</p>
+      <div class="quote-box" style="font-size: 12.5px; line-height: 1.45;">
+        «[Имя], вижу, что сам дом вам понравился, но смутила цена 15,2 млн ₽ и сдача только через полтора года — полностью с вами согласен.<br><br>
+        Смотрите на планшете: буквально в 6 минутах езды отсюда есть <strong>ЖК №2</strong> — там такой же закрытый двор и подземный паркинг, но за счёт закрытого пула квартир аналогичная планировка 78 м² стоит на 1,3 млн ₽ дешевле. А в <strong>ЖК №3</strong> через две улицы дом уже сдан — ключи сразу после сделки.<br><br>
+        Раз вы сегодня уже выбрались в центр, давайте не будем терять выходные: я уже предупредил менеджеров — проедем со мной буквально на 35 минут, посмотрим оба дома вживую, чтобы вы сравнили ощущения на месте. Поехали!»
+      </div>
+      <div class="pill">Конверсия в переезд на ЖК №2 и №3 = 75%</div>
+    </div>
+
+    <div class="card" style="justify-content: flex-start; gap: 10px;">
+      <div class="card-num">ЭТАП 05 (МИНУТЫ 45:00 – 90:00) • МЕТОД «ОТСЕЧЕНИЯ» И ПЕРЕДАЧА В ШТАБ</div>
+      <ul class="clean-list">
+        <li><strong>Экспресс-показ на контрасте (по 20 мин на ЖК №2 и №3):</strong> брокер сразу ведёт клиента в конкретный лот, который решает проблему первого объекта.</li>
+        <li><strong>Закрытие методом «Отсечения третьего»:</strong>
+          <em>«Мы за полтора часа посмотрели 3 лучших дома в вашем бюджете. Какой из трёх точно вычёркиваем? Первый. А между вторым и третьим — где планировка легла на душу? Во втором на 7-м этаже. Отлично! Таких квартир по старой цене осталось две — давайте сейчас поставим бесплатную устную бронь на 3 дня, это заморозит за вами цену, пока наш ипотечный брокер получит вам одобрение в 4 банках!»</em></li>
+        <li><strong>Передача эстафеты Ипотечному координатору:</strong> прямо в машине брокер создаёт чат на троих (Клиент + Брокер + Ипотечный координатор KEY). Координатор забирает сбор документов и подачу в банки, а брокер едет на следующий выезд.</li>
+      </ul>
+      <div class="pill">Конверсия Выезд → Бронь = 26,3% (каждый 4-й выезд!)</div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • КАРУСЕЛЬ 1+2 ЖК И ДОЖИМ В БРОНЬ</span>
+    <span>09 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 10: ФАБРИКА МОНО-ЛЕНДИНГОВ НА БАЗЕ K15_v28 -->
+<section class="slide">
+  <div>
+    <div class="tag">МАРКЕТИНГОВЫЙ ДВИГАТЕЛЬ • КОНВЕЙЕР МОНО-ЛЕНДИНГОВ (ШАБЛОН K15_v28)</div>
+    <h2>Как 12 моно-лендингов ЖК генерируют 235–294 лида в месяц по 2 000 ₽ без слива застройщику</h2>
+    <div class="subtitle">Архитектура нашего защищённого шаблона `index.html` (v28) позволяет разворачивать новый ЖК за 90 минут</div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card" style="border-color: var(--gold);">
+      <div>
+        <div class="card-num">01 • ЗАЩИТА ОТ УТЕЧКИ ТРАФИКА</div>
+        <div class="card-title">5 замков в коде v28</div>
+        <ul class="clean-list">
+          <li>В `CONFIG.phone` стоит <strong>только ваш виртуальный номер IP-телефонии</strong>, привязанный к amoCRM.</li>
+          <li>Проектная декларация и РНС лежат локально в `files/` (никаких переходов на домен застройщика).</li>
+          <li>Вместо адреса офиса застройщика указан адрес дома «по предварительной записи».</li>
+          <li>Кнопки «Построить маршрут» заменены на модалку <strong>«Записаться на индивидуальный показ с экспертом»</strong>.</li>
+        </ul>
+      </div>
+      <div class="pill">0% самоходов мимо кассы</div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="card-num">02 • СВЯЗКА САЙТ + БОТ + CRM</div>
+        <div class="card-title">Захват номера за 60 сек</div>
+        <ul class="clean-list">
+          <li>Двойной захват: лид-магнит «Презентация + Чек-лист в подарок» + 3-шаговый квиз подбора.</li>
+          <li>Сквозной `cid` связывает клик по кнопке Telegram/MAX с ответами квиза и UTM-метками.</li>
+          <li>Бот выдаёт PDF-файлы строго после нажатия `request_contact` («Поделиться номером»).</li>
+          <li>На экране «Спасибо» и во 2-м сообщении бота встроен крючок сравнения с 2 соседними ЖК.</li>
+        </ul>
+      </div>
+      <div class="pill">Конверсия сайта в лид: 5–7%</div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="card-num">03 • СЕТКА ИЗ 12 МОНО-ЛЕНДИНГОВ</div>
+        <div class="card-title">4 кластера × 3 ЖК Воронежа</div>
+        <ul class="clean-list">
+          <li><strong>Кластер «Центр» (3 сайта):</strong> К15 + 2 клубных дома бизнес-класса.</li>
+          <li><strong>Кластер «Набережная» (3 сайта):</strong> 3 видовых проекта у водохранилища.</li>
+          <li><strong>Кластер «Северный» (3 сайта):</strong> 3 семейных квартала комфорт+ класса.</li>
+          <li><strong>Кластер «Левый берег / Парки» (3 сайта):</strong> 3 высокомаржинальных ЖК с комиссией 3,0–3,5%.</li>
+        </ul>
+      </div>
+      <div class="pill">Клонирование 1 сайта = 90 минут</div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ФАБРИКА МОНО-ЛЕНДИНГОВ</span>
+    <span>10 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 11: НАЙМ, МОТИВАЦИЯ И УДЕРЖАНИЕ 4 БРОКЕРОВ -->
+<section class="slide">
+  <div>
+    <div class="tag">HR & MOTIVATION SYSTEM • КАК СОБРАТЬ И УДЕРЖАТЬ ЧЕТВЁРКУ ЛУЧШИХ</div>
+    <h2>Воронка отбора 4 брокеров с hh.ru и система мотивации «Золотые наручники»</h2>
+    <div class="subtitle">Почему сильные продажники идут к нам без оклада и зарабатывают 245 000 – 306 000 ₽/мес., не думая об уходе</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-num">ВОРОНКА НАЙМА 4 БРОКЕРОВ ЗА 14 ДНЕЙ (МЕСЯЦ 1)</div>
+      <ul class="clean-list" style="margin-top: 6px;">
+        <li><strong>УТП вакансии KEY на hh.ru:</strong> <em>«0% холодных звонков и вторички. Даём 12–15 готовых назначенных выездов в месяц на каждого брокера с бюджетом 10–20 млн ₽ + ГСМ + Ипотечный координатор. Выплата комиссии через 5 дней после ДДУ»</em>.</li>
+        <li><strong>Шаг 1 (120 откликов и резюме):</strong> прозвон по 5-минутному чек-листу РОПа → <strong>35 телефонных интервью</strong>.</li>
+        <li><strong>Шаг 2 (16 очных собеседований в штабе):</strong> отбор <strong>8 финалистов</strong> с опытом в B2B, автосалонах, банках или новостройках.</li>
+        <li><strong>Шаг 3 (5-дневный Bootcamp «Школа брокера KEY»):</strong> изучение 4 карусельных маршрутов Воронежа, сдача экзамена с планшетом и рулеткой → <strong>4 лучших выходят в поля!</strong></li>
+      </ul>
+    </div>
+
+    <div class="card" style="border-color: var(--gold);">
+      <div class="card-num">ПРОГРЕССИВНАЯ СЕТКА МОТИВАЦИИ 4 БРОКЕРОВ (БЕЗ ОКЛАДА)</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Результат брокера за месяц</th>
+            <th class="num">% брокера</th>
+            <th class="num">Доход с 1 сделки</th>
+            <th class="num">Итого на руки за мес.</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1 закрытая сделка в месяц</strong> (Базовый порог)</td>
+            <td class="num">30%</td>
+            <td class="num">105 000 ₽</td>
+            <td class="num"><strong>105 000 ₽</strong></td>
+          </tr>
+          <tr>
+            <td><strong>2 закрытые сделки в месяц</strong> (Стандарт KEY)</td>
+            <td class="num"><strong>35% на обе!</strong></td>
+            <td class="num">122 500 ₽</td>
+            <td class="num pos"><strong>245 000 ₽</strong></td>
+          </tr>
+          <tr>
+            <td><strong>2,5 сделки в месяц</strong> (План высокого сезона)</td>
+            <td class="num"><strong>35% на все!</strong></td>
+            <td class="num">122 500 ₽</td>
+            <td class="num pos"><strong>306 250 ₽</strong></td>
+          </tr>
+          <tr>
+            <td><strong>3+ сделки в месяц</strong> (Статус «Эксперт»)</td>
+            <td class="num"><strong>40% на все!</strong></td>
+            <td class="num">140 000 ₽</td>
+            <td class="num pos"><strong>420 000 ₽+</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Свой клиент (по рекомендации без рекламы)</strong></td>
+            <td class="num">45%</td>
+            <td class="num">157 500 ₽</td>
+            <td class="num">Бонус сверху</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="font-size: 12px; color: var(--gold-light); margin-top: 8px;">
+        <strong>Ретроактивный скачок (30% → 35%):</strong> за 2-ю сделку в месяц брокер получает сразу +140 000 ₽ (122,5к + доплата 17,5к за первую), поэтому каждый из 4 агентов дожимает минимум 2 сделки!
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • НАЙМ И МОТИВАЦИЯ 4 БРОКЕРОВ</span>
+    <span>11 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 12: ДАШБОРД CEO И СИСТЕМА КОНТРОЛЯ -->
+<section class="slide">
+  <div>
+    <div class="tag">CEO CONTROL SYSTEM • ЕЖЕНЕДЕЛЬНЫЙ ДАШБОРД И ТОЧКИ КОНТРОЛЯ</div>
+    <h2>Как управлять 4 полевыми брокерами из штаба: 5 цифровых замков и KPI-гейты</h2>
+    <div class="subtitle">Каждый понедельник в 09:30 вы сверяете 5 цифр в amoCRM, которые гарантируют выполнение годового плана 9,15 млн ₽</div>
+  </div>
+
+  <div class="grid-5">
+    <div class="card">
+      <div class="card-num">МЕТРИКА 01 • МАРКЕТИНГ</div>
+      <div class="big-number" style="font-size: 30px;">≤ 2 000 ₽</div>
+      <div class="card-title">CPL моно-сайтов</div>
+      <p style="font-size: 11.5px; color: var(--text-muted);">Если связка открутила 6 000 ₽ без квалифицированного лида — отключается в тот же день. Доля квал. лидов ≥ 55%.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-num">МЕТРИКА 02 • ШТАБ</div>
+      <div class="big-number" style="font-size: 30px;">≤ 3 мин</div>
+      <div class="card-title">Звонок + Фиксация</div>
+      <p style="font-size: 11.5px; color: var(--text-muted);">100% целевых лидов фиксируются квалификатором в 4 ЖК ДО выезда брокера. Конверсия Квал. → Выезд ≥ 35%.</p>
+    </div>
+
+    <div class="card" style="border-color: var(--gold);">
+      <div class="card-num">МЕТРИКА 03 • ПОЛЯ</div>
+      <div class="big-number" style="font-size: 30px;">≥ 75%</div>
+      <div class="card-title">Индекс Карусели</div>
+      <p style="font-size: 11.5px; color: var(--text-muted);">Минимум 3 из 4 выездов брокера обязаны включать показ 2–3 ЖК с загрузкой фото Листа осмотра в amoCRM.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-num">МЕТРИКА 04 • ДОЖИМ</div>
+      <div class="big-number" style="font-size: 30px;">≥ 26%</div>
+      <div class="card-title">Показ → Бронь</div>
+      <p style="font-size: 11.5px; color: var(--text-muted);">Каждый 4-й выезд заканчивается устной бронью и передачей в чат Ипотечному координатору. Бронь → ДДУ ≥ 67%.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-num">МЕТРИКА 05 • КАССА</div>
+      <div class="big-number" style="font-size: 30px;">≥ 1,4 млн</div>
+      <div class="card-title">Кэш-подушка ИП</div>
+      <p style="font-size: 11.5px; color: var(--text-muted);">Минимальный остаток на счёте (дно в М1 — 1,48 млн ₽). Накопительный резерв 800 тыс. ₽ под 17% годовых не тронут.</p>
+    </div>
+  </div>
+
+  <div class="card" style="padding: 14px 22px; flex-direction: row; justify-content: space-between; align-items: center;">
+    <span style="font-size: 13px;"><strong>Главный итог 12 месяцев для собственника (при 4 брокерах):</strong> Выручка ИП = <strong>29,40 млн ₽</strong> • Выплачено 4 агентам = <strong>10,23 млн ₽</strong> • Налоги и сборы = <strong>2,97 млн ₽</strong> • Ваш личный чистый доход = <strong>9 150 425 ₽</strong>.</span>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • CEO DASHBOARD & CONTROL</span>
+    <span>12 / 12</span>
+  </div>
+</section>
+
+</body>
+</html>

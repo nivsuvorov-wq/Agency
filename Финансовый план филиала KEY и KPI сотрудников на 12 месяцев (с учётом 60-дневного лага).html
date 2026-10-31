@@ -1,0 +1,561 @@
+<!DOCTYPE html><html lang="ru"><head>
+  <meta charset="UTF-8">
+  <title>KEY — План филиала и KPI сотрудников на 12 месяцев (60-дневный лаг)</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&amp;family=Onest:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { margin: 0; padding: 0; font-family: 'Onest', sans-serif; background: #e5e5e5; }
+    .slide-container {
+      width: 1280px;
+      height: 720px;
+      margin: 0 auto;
+      overflow: hidden;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      padding: 48px 64px;
+      background: #FAF8F5;
+      color: #161412;
+    }
+    h1, h2 { font-family: 'Lora', serif; }
+  </style>
+<style>.lms-source-label {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background-color: #e0e0e0;
+    color: #333;
+    border-radius: 10px;
+    padding: 4px 4px;
+    font-family: sans-serif;
+    font-size: 10px;
+    pointer-events: none;
+    font-weight: 500;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+</style></head>
+<body>
+
+  <!-- СЛАЙД 1: ТИТУЛЬНЫЙ (DARK) -->
+  <div class="slide-container" id="slide1" style="width:1280px;height:720px;margin:0 auto;padding:64px;box-sizing:border-box;overflow:hidden;background:#161412;display:flex;flex-direction:column;justify-content:center;">
+    <p contenteditable="true" style="font-size:15px;font-weight:600;color:#B8864B;letter-spacing:2px;text-transform:uppercase;margin:0 0 20px 0;">
+      ФИНАНСОВАЯ ДИРЕКЦИЯ KEY • ВОРОНЕЖ 2026
+    </p>
+    <h1 contenteditable="true" style="font-size:56px;font-weight:700;color:#FAF8F5;margin:0;line-height:1.12;max-width:900px;">
+      Годовой план филиала (с учётом 60-дн. лага)
+    </h1>
+    <p contenteditable="true" style="font-size:20px;color:#A8A29E;margin:24px 0 0 0;max-width:740px;">
+      Реалистичный когортный прогноз воронки, декомпозиция KPI брокеров и Cash Flow с проверкой кредита 2 млн ₽
+    </p>
+    <div style="width:64px;height:4px;background:#B9482C;margin:36px 0 0 0;"></div>
+  </div>
+
+  <!-- СЛАЙД 2: МАСШТАБ ГОДА (BIG NUMBER) -->
+  <div class="slide-container" id="slide2" style="width:1280px;height:720px;margin:0 auto;padding:48px 64px;box-sizing:border-box;overflow:hidden;background:#FAF8F5;display:flex;flex-direction:column;">
+    <p contenteditable="true" style="font-size:14px;font-weight:600;color:#B9482C;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 8px 0;">
+      ЦЕЛЕВОЙ ОРИЕНТИР ФИЛИАЛА
+    </p>
+    <h2 contenteditable="true" style="font-size:34px;font-weight:700;color:#161412;margin:0 0 24px 0;">
+      Годовой объём комиссионной выручки и когортный итог
+    </h2>
+    <div style="flex-grow:1;display:flex;flex-direction:column;justify-content:center;align-items:center;">
+      <p contenteditable="true" style="font-family:&#39;Lora&#39;,serif;font-size:112px;font-weight:700;color:#161412;margin:0;line-height:1;">
+        29,4 млн ₽
+      </p>
+      <p contenteditable="true" style="font-size:22px;color:#5C5750;margin:20px 0 36px 0;">
+        78 закрытых ДДУ за год (+ 6,5 сделок в переходном хвосте на Январь)
+      </p>
+      <div style="display:flex;gap:56px;align-items:center;">
+        <div>
+          <p contenteditable="true" style="font-size:36px;font-weight:700;color:#B9482C;margin:0;">5,47 млн ₽</p>
+          <p contenteditable="true" style="font-size:16px;color:#5C5750;margin:4px 0 0 0;">Чистый доход CEO за год</p>
+        </div>
+        <div style="width:1px;height:48px;background:#D6D1C7;"></div>
+        <div>
+          <p contenteditable="true" style="font-size:36px;font-weight:700;color:#161412;margin:0;">1 045 тыс. ₽</p>
+          <p contenteditable="true" style="font-size:16px;color:#5C5750;margin:4px 0 0 0;">Дно кассы в М3 (депозит цел)</p>
+        </div>
+        <div style="width:1px;height:48px;background:#D6D1C7;"></div>
+        <div>
+          <p contenteditable="true" style="font-size:36px;font-weight:700;color:#161412;margin:0;">4 брокера</p>
+          <p contenteditable="true" style="font-size:16px;color:#5C5750;margin:4px 0 0 0;">Полевое ядро команды</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- СЛАЙД 3: ЭТАПЫ РАЗВИТИЯ ФИЛИАЛА (TIMELINE) -->
+  <div class="slide-container" id="slide3" style="width:1280px;height:720px;margin:0 auto;padding:48px 64px;box-sizing:border-box;overflow:hidden;background:#FAF8F5;display:flex;flex-direction:column;">
+    <p contenteditable="true" style="font-size:14px;font-weight:600;color:#B8864B;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 8px 0;">
+      СТРАТЕГИЯ РАЗГОНА И CASH-BURN
+    </p>
+    <h2 contenteditable="true" style="font-size:34px;font-weight:700;color:#161412;margin:0 0 24px 0;">
+      Четыре фазы работы с учётом 60-дневного лага прихода денег
+    </h2>
+    <div style="flex-grow:1;display:flex;align-items:center;justify-content:center;gap:20px;width:100%;">
+      <div style="background:#FFFFFF;border-radius:16px;padding:28px 24px;flex:1 1 0;">
+        <p contenteditable="true" style="font-size:14px;font-weight:700;color:#B9482C;margin:0 0 8px 0;">МЕСЯЦЫ 1–2</p>
+        <h3 contenteditable="true" style="font-size:22px;font-weight:700;color:#161412;margin:0 0 12px 0;">Инвестиционная фаза</h3>
+        <p contenteditable="true" style="font-size:18px;color:#5C5750;margin:0;">В М1 приход 0 ₽, в М2 приход 350к. Окунаем кэш до 1,04 млн ₽.</p>
+      </div>
+      <div style="background:#FFFFFF;border-radius:16px;padding:28px 24px;flex:1 1 0;">
+        <p contenteditable="true" style="font-size:14px;font-weight:700;color:#B9482C;margin:0 0 8px 0;">МЕСЯЦ 3</p>
+        <h3 contenteditable="true" style="font-size:22px;font-weight:700;color:#161412;margin:0 0 12px 0;">Точка равновесия</h3>
+        <p contenteditable="true" style="font-size:18px;color:#5C5750;margin:0;">Дно кассы пройдено, приход 1,05 млн ₽ полностью покрывает OPEX.</p>
+      </div>
+      <div style="background:#FFFFFF;border-radius:16px;padding:28px 24px;flex:1 1 0;">
+        <p contenteditable="true" style="font-size:14px;font-weight:700;color:#B9482C;margin:0 0 8px 0;">МЕСЯЦЫ 4–7</p>
+        <h3 contenteditable="true" style="font-size:22px;font-weight:700;color:#161412;margin:0 0 12px 0;">Разгон до 8 ДДУ</h3>
+        <p contenteditable="true" style="font-size:18px;color:#5C5750;margin:0;">Стабильный рост остатка кэша и ввод штатной поддержки.</p>
+      </div>
+      <div style="background:#FFFFFF;border-radius:16px;padding:28px 24px;flex:1 1 0;">
+        <p contenteditable="true" style="font-size:14px;font-weight:700;color:#B9482C;margin:0 0 8px 0;">МЕСЯЦЫ 8–12</p>
+        <h3 contenteditable="true" style="font-size:22px;font-weight:700;color:#161412;margin:0 0 12px 0;">Высокий сезон</h3>
+        <p contenteditable="true" style="font-size:18px;color:#5C5750;margin:0;">До 9,5 оплат в месяц и накопление резерва на счёте до 6 млн ₽.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- СЛАЙД 4: ПЛАН ФИЛИАЛА ПО ВОРОНКЕ М1-М6 (TABLE) -->
+  <div class="slide-container" id="slide4" style="width:1280px;height:720px;margin:0 auto;padding:48px 64px;box-sizing:border-box;overflow:hidden;background:#FAF8F5;display:flex;flex-direction:column;">
+    <p contenteditable="true" style="font-size:14px;font-weight:600;color:#B9482C;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 8px 0;">
+      ОПЕРАЦИОННЫЙ ПЛАН ФИЛИАЛА • I ПОЛУГОДИЕ
+    </p>
+    <h2 contenteditable="true" style="font-size:32px;font-weight:700;color:#161412;margin:0 0 24px 0;">
+      Воронка и когорты: месяцы 1–6 (Сделки vs Деньги)
+    </h2>
+    <div style="flex-grow:1;display:flex;align-items:center;">
+      <table style="width:100%;border-collapse:collapse;background:#FFFFFF;border-radius:12px;overflow:hidden;">
+        <thead>
+          <tr style="background:#161412;color:#FAF8F5;font-size:16px;">
+            <th contenteditable="true" style="padding:16px 20px;text-align:left;">Показатель филиала</th>
+            <th contenteditable="true" style="padding:16px;text-align:right;">М1</th>
+            <th contenteditable="true" style="padding:16px;text-align:right;">М2</th>
+            <th contenteditable="true" style="padding:16px;text-align:right;">М3</th>
+            <th contenteditable="true" style="padding:16px;text-align:right;">М4</th>
+            <th contenteditable="true" style="padding:16px;text-align:right;">М5</th>
+            <th contenteditable="true" style="padding:16px;text-align:right;">М6</th>
+            <th contenteditable="true" style="padding:16px 20px;text-align:right;color:#DFC08A;">I полугодие</th>
+          </tr>
+        </thead>
+        <tbody style="font-size:18px;color:#161412;">
+          <tr style="border-bottom:1px solid #E6E1D6;">
+            <td contenteditable="true" style="padding:16px 20px;font-weight:600;">Рекламный бюджет, тыс. ₽</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">120</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">180</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">260</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">360</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">470</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">470</td>
+            <td contenteditable="true" style="padding:16px 20px;text-align:right;font-weight:700;">1 860</td>
+          </tr>
+          <tr style="border-bottom:1px solid #E6E1D6;">
+            <td contenteditable="true" style="padding:16px 20px;font-weight:600;">Новые сырые лиды (CPL 2к)</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">60</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">90</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">130</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">180</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">235</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">235</td>
+            <td contenteditable="true" style="padding:16px 20px;text-align:right;font-weight:700;">930</td>
+          </tr>
+          <tr style="border-bottom:1px solid #E6E1D6;">
+            <td contenteditable="true" style="padding:16px 20px;font-weight:600;">Твёрдые брони месяца</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">3,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">4,5</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">6,5</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">9,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">12,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">12,0</td>
+            <td contenteditable="true" style="padding:16px 20px;text-align:right;font-weight:700;">47,0</td>
+          </tr>
+          <tr style="border-bottom:1px solid #E6E1D6;">
+            <td contenteditable="true" style="padding:16px 20px;font-weight:600;">Закрыто сделок ДДУ (с лагом)</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">0,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">1,5</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">3,5</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">5,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">6,5</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">8,0</td>
+            <td contenteditable="true" style="padding:16px 20px;text-align:right;font-weight:700;">24,5</td>
+          </tr>
+          <tr style="background:#F3EDE2;font-weight:700;">
+            <td contenteditable="true" style="padding:16px 20px;color:#B9482C;">Оплачено актов в кассу (деньги)</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">0,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">1,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">3,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">4,5</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">6,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">7,5</td>
+            <td contenteditable="true" style="padding:16px 20px;text-align:right;color:#B9482C;">22,0</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- СЛАЙД 5: ПЛАН ФИЛИАЛА ПО ВОРОНКЕ М7-М12 (CHART + TABLE) -->
+  <div class="slide-container" id="slide5" style="width:1280px;height:720px;margin:0 auto;padding:48px 64px;box-sizing:border-box;overflow:hidden;background:#FAF8F5;display:flex;flex-direction:column;">
+    <p contenteditable="true" style="font-size:14px;font-weight:600;color:#B8864B;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 8px 0;">
+      ОПЕРАЦИОННЫЙ ПЛАН ФИЛИАЛА • II ПОЛУГОДИЕ И ИТОГ ГОДА
+    </p>
+    <h2 contenteditable="true" style="font-size:32px;font-weight:700;color:#161412;margin:0 0 24px 0;">
+      Воронка и когорты: месяцы 7–12 (Итого 78 ДДУ)
+    </h2>
+    <div style="flex-grow:1;display:flex;align-items:center;">
+      <table style="width:100%;border-collapse:collapse;background:#FFFFFF;border-radius:12px;overflow:hidden;">
+        <thead>
+          <tr style="background:#161412;color:#FAF8F5;font-size:16px;">
+            <th contenteditable="true" style="padding:16px 20px;text-align:left;">Показатель филиала</th>
+            <th contenteditable="true" style="padding:16px;text-align:right;">М7</th>
+            <th contenteditable="true" style="padding:16px;text-align:right;">М8</th>
+            <th contenteditable="true" style="padding:16px;text-align:right;">М9</th>
+            <th contenteditable="true" style="padding:16px;text-align:right;">М10</th>
+            <th contenteditable="true" style="padding:16px;text-align:right;">М11</th>
+            <th contenteditable="true" style="padding:16px;text-align:right;">М12</th>
+            <th contenteditable="true" style="padding:16px 20px;text-align:right;color:#DFC08A;">ИТОГО ГОД</th>
+          </tr>
+        </thead>
+        <tbody style="font-size:18px;color:#161412;">
+          <tr style="border-bottom:1px solid #E6E1D6;">
+            <td contenteditable="true" style="padding:16px 20px;font-weight:600;">Рекламный бюджет, тыс. ₽</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">470</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">530</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">530</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">530</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">588</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">470</td>
+            <td contenteditable="true" style="padding:16px 20px;text-align:right;font-weight:700;">4 978</td>
+          </tr>
+          <tr style="border-bottom:1px solid #E6E1D6;">
+            <td contenteditable="true" style="padding:16px 20px;font-weight:600;">Новые сырые лиды (CPL 2к)</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">235</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">265</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">265</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">265</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">294</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">235</td>
+            <td contenteditable="true" style="padding:16px 20px;text-align:right;font-weight:700;">2 489</td>
+          </tr>
+          <tr style="border-bottom:1px solid #E6E1D6;">
+            <td contenteditable="true" style="padding:16px 20px;font-weight:600;">Твёрдые брони месяца</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">12,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">13,5</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">13,5</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">13,5</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">15,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">12,0</td>
+            <td contenteditable="true" style="padding:16px 20px;text-align:right;font-weight:700;">126,5</td>
+          </tr>
+          <tr style="border-bottom:1px solid #E6E1D6;">
+            <td contenteditable="true" style="padding:16px 20px;font-weight:600;">Закрыто сделок ДДУ (с лагом)</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">8,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">8,5</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">9,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">9,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">9,5</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">9,5</td>
+            <td contenteditable="true" style="padding:16px 20px;text-align:right;font-weight:700;">78,0</td>
+          </tr>
+          <tr style="background:#F3EDE2;font-weight:700;">
+            <td contenteditable="true" style="padding:16px 20px;color:#B9482C;">Оплачено актов в кассу (деньги)</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">8,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">8,5</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">9,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">9,0</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">9,5</td>
+            <td contenteditable="true" style="padding:16px;text-align:right;">9,5</td>
+            <td contenteditable="true" style="padding:16px 20px;text-align:right;color:#B9482C;">75,5</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- СЛАЙД 6: SECTION DIVIDER (ПЕРСОНАЛЬНЫЕ ПЛАНЫ СОТРУДНИКОВ) -->
+  <div class="slide-container" id="slide6" style="width:1280px;height:720px;margin:0 auto;padding:64px;box-sizing:border-box;overflow:hidden;background:#FAF8F5;display:flex;flex-direction:column;justify-content:center;">
+    <p contenteditable="true" style="font-size:15px;font-weight:700;color:#B9482C;letter-spacing:2px;text-transform:uppercase;margin:0 0 16px 0;">
+      РАЗДЕЛ 02 • ДЕКОМПОЗИЦИЯ ШТАТА
+    </p>
+    <h2 contenteditable="true" style="font-size:52px;font-weight:700;color:#161412;margin:0;line-height:1.15;max-width:820px;">
+      Персональные KPI брокеров в условиях 60-дневного цикла
+    </h2>
+    <p contenteditable="true" style="font-size:20px;color:#5C5750;margin:20px 0 0 0;max-width:680px;">
+      Почему в М1 главный KPI брокера — это не ДДУ, а выполнение норматива показов и бронирований
+    </p>
+  </div>
+
+  <!-- СЛАЙД 7: ПЛАН НА 1 ПОЛЕВОГО БРОКЕРА (SPLIT LAYOUT) -->
+  <div class="slide-container" id="slide7" style="width:1280px;height:720px;margin:0 auto;padding:48px 64px;box-sizing:border-box;overflow:hidden;background:#FAF8F5;display:flex;flex-direction:column;">
+    <p contenteditable="true" style="font-size:14px;font-weight:600;color:#B9482C;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 8px 0;">
+      РОЛЬ 01 • ПОЛЕВОЙ БРОКЕР ПО НОВОСТРОЙКАМ (В ШТАТЕ 4 ЧЕЛ.)
+    </p>
+    <h2 contenteditable="true" style="font-size:32px;font-weight:700;color:#161412;margin:0 0 24px 0;">
+      Индивидуальный план 1 брокера по этапам года
+    </h2>
+    <div style="flex-grow:1;display:flex;gap:32px;align-items:center;">
+      <div style="flex:1.2;background:#FFFFFF;border-radius:16px;padding:24px;">
+        <table style="width:100%;border-collapse:collapse;font-size:18px;">
+          <thead>
+            <tr style="border-bottom:2px solid #161412;color:#5C5750;font-size:15px;">
+              <th contenteditable="true" style="padding:10px;text-align:left;">Метрика на 1 брокера</th>
+              <th contenteditable="true" style="padding:10px;text-align:right;">М1 (Пилот)</th>
+              <th contenteditable="true" style="padding:10px;text-align:right;">М2–М4</th>
+              <th contenteditable="true" style="padding:10px;text-align:right;">М5–М7</th>
+              <th contenteditable="true" style="padding:10px;text-align:right;color:#B9482C;">М8–М12</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-bottom:1px solid #E6E1D6;">
+              <td contenteditable="true" style="padding:12px 10px;font-weight:600;">Выездных показов в мес.</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;">3 выезда</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;">7 выездов</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;">11 выездов</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;font-weight:700;">13 выездов</td>
+            </tr>
+            <tr style="border-bottom:1px solid #E6E1D6;">
+              <td contenteditable="true" style="padding:12px 10px;font-weight:600;">Каруселей 1+2 ЖК в мес.</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;">2 шт.</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;">5 шт.</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;">8 шт.</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;font-weight:700;">10 шт.</td>
+            </tr>
+            <tr style="border-bottom:1px solid #E6E1D6;">
+              <td contenteditable="true" style="padding:12px 10px;font-weight:600;">Оформленных броней</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;">0,75 шт.</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;">1,8 шт.</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;">3,0 шт.</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;font-weight:700;">3,4 шт.</td>
+            </tr>
+            <tr style="background:#F3EDE2;font-weight:700;">
+              <td contenteditable="true" style="padding:12px 10px;color:#B9482C;">Закрытых сделок ДДУ (с лагом)</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;">0,0 сд.</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;">0,75 сд.</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;">2,0 сд.</td>
+              <td contenteditable="true" style="padding:12px 10px;text-align:right;color:#B9482C;">2,2 сд.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="flex:0.8;display:flex;flex-direction:column;gap:20px;">
+        <div style="background:#161412;color:#FAF8F5;border-radius:16px;padding:28px;">
+          <p contenteditable="true" style="font-size:14px;color:#DFC08A;margin:0 0 8px 0;">KPI БРОКЕРА В М1 (ПИЛОТ)</p>
+          <p contenteditable="true" style="font-family:&#39;Lora&#39;,serif;font-size:36px;font-weight:700;margin:0;">Опережающие метрики</p>
+          <p contenteditable="true" style="font-size:16px;color:#A8A29E;margin:10px 0 0 0;">В М1 ДДУ = 0 (это нормально!). Цель: 3 показа и 1 твёрдая бронь $\to$ они оплатятся в М2–М3.</p>
+        </div>
+        <div style="background:#FFFFFF;border-radius:16px;padding:24px;">
+          <h3 contenteditable="true" style="font-size:20px;margin:0 0 8px 0;">Доход брокера со сглаживанием</h3>
+          <p contenteditable="true" style="font-size:18px;color:#5C5750;margin:0;">245 – 300 тыс. ₽/мес. с М3 (35% со всех сделок при закрытии от 2 ДДУ).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- СЛАЙД 8: ПЛАНЫ КВАЛИФИКАТОРА И ИПОТЕЧНОГО БРОКЕРА (COMPARISON COLUMNS) -->
+  <div class="slide-container" id="slide8" style="width:1280px;height:720px;margin:0 auto;padding:48px 64px;box-sizing:border-box;overflow:hidden;background:#FAF8F5;display:flex;flex-direction:column;">
+    <p contenteditable="true" style="font-size:14px;font-weight:600;color:#B8864B;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 8px 0;">
+      РОЛИ 02 И 03 • ШТАБНАЯ ПОДДЕРЖКА КОНВЕЙЕРА
+    </p>
+    <h2 contenteditable="true" style="font-size:32px;font-weight:700;color:#161412;margin:0 0 24px 0;">
+      Планы и мотивация Квалификатора и Ипотечного координатора
+    </h2>
+    <div style="flex-grow:1;display:flex;gap:32px;align-items:center;">
+      <div style="flex:1;background:#FFFFFF;border-radius:16px;padding:32px;">
+        <p contenteditable="true" style="font-size:14px;font-weight:700;color:#B9482C;margin:0 0 6px 0;">ВВОД В ШТАТ С 3-ГО МЕСЯЦА</p>
+        <h3 contenteditable="true" style="font-size:26px;margin:0 0 20px 0;">Телемаркетолог-квалификатор</h3>
+        <ul style="list-style:none;font-size:18px;display:flex;flex-direction:column;gap:14px;color:#161412;">
+          <li contenteditable="true"><i class="fa-solid fa-bolt" style="color:#B9482C;margin-right:10px;"></i><b>Скорость звонка (SLA):</b> до 3 минут (норматив ≥ 92%).</li>
+          <li contenteditable="true"><i class="fa-solid fa-phone-volume" style="color:#B9482C;margin-right:10px;"></i><b>Обработка лидов:</b> 130–294 сырых лида в месяц.</li>
+          <li contenteditable="true"><i class="fa-solid fa-shield-halved" style="color:#B9482C;margin-right:10px;"></i><b>Фиксация базы:</b> 100% целевых лидов фиксируются в 4 ЖК до выезда.</li>
+          <li contenteditable="true"><i class="fa-solid fa-wallet" style="color:#B9482C;margin-right:10px;"></i><b>Оплата (55 000 ₽):</b> фикс 30 000 ₽ + 500 ₽ за состоявшийся выезд.</li>
+        </ul>
+      </div>
+      <div style="flex:1;background:#FFFFFF;border-radius:16px;padding:32px;">
+        <p contenteditable="true" style="font-size:14px;font-weight:700;color:#B9482C;margin:0 0 6px 0;">ВВОД В ШТАТ С 4-ГО МЕСЯЦА</p>
+        <h3 contenteditable="true" style="font-size:26px;margin:0 0 20px 0;">Ипотечный координатор сделок</h3>
+        <ul style="list-style:none;font-size:18px;display:flex;flex-direction:column;gap:14px;color:#161412;">
+          <li contenteditable="true"><i class="fa-solid fa-file-signature" style="color:#B9482C;margin-right:10px;"></i><b>Приём броней:</b> перехват клиента в чате за 15 минут после показа.</li>
+          <li contenteditable="true"><i class="fa-solid fa-building-columns" style="color:#B9482C;margin-right:10px;"></i><b>Одобрение ипотеки:</b> ≥ 85% одобренных заявок по пулу банков.</li>
+          <li contenteditable="true"><i class="fa-solid fa-clock-rotate-left" style="color:#B9482C;margin-right:10px;"></i><b>Ускорение денег:</b> подача акта на экспресс-выплату за 24 ч после ДДУ.</li>
+          <li contenteditable="true"><i class="fa-solid fa-wallet" style="color:#B9482C;margin-right:10px;"></i><b>Оплата (60 000 ₽):</b> фикс 35 000 ₽ + 3 000 ₽ за каждый закрытый ДДУ.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- СЛАЙД 9: МАРКЕТОЛОГ И УПРАВЛЯЮЩИЙ РОП (ICON TILES) -->
+  <div class="slide-container" id="slide9" style="width:1280px;height:720px;margin:0 auto;padding:48px 64px;box-sizing:border-box;overflow:hidden;background:#FAF8F5;display:flex;flex-direction:column;">
+    <p contenteditable="true" style="font-size:14px;font-weight:600;color:#B9482C;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 8px 0;">
+      РОЛИ 04 И 05 • УПРАВЛЕНИЕ И ТРАФИК
+    </p>
+    <h2 contenteditable="true" style="font-size:32px;font-weight:700;color:#161412;margin:0 0 24px 0;">
+      KPI подрядчика по трафику и ваши задачи как CEO / РОПа
+    </h2>
+    <div style="flex-grow:1;display:flex;gap:24px;align-items:center;width:100%;">
+      <div style="background:#FFFFFF;border-radius:16px;padding:28px;flex:1 1 0;">
+        <i class="fa-solid fa-bullseye" style="font-size:32px;color:#B9482C;margin-bottom:16px;"></i>
+        <h3 contenteditable="true" style="font-size:22px;margin:0 0 10px 0;">Директолог (CPL ≤ 2 000 ₽)</h3>
+        <p contenteditable="true" style="font-size:18px;color:#5C5750;margin:0;">Фикс 40 000 ₽ + бонус 15 000 ₽ при доле квал. лидов ≥ 55%.</p>
+      </div>
+      <div style="background:#FFFFFF;border-radius:16px;padding:28px;flex:1 1 0;">
+        <i class="fa-solid fa-clone" style="font-size:32px;color:#B9482C;margin-bottom:16px;"></i>
+        <h3 contenteditable="true" style="font-size:22px;margin:0 0 10px 0;">Сетка из 12 моно-сайтов</h3>
+        <p contenteditable="true" style="font-size:18px;color:#5C5750;margin:0;">Развёртывание по 2 новых ЖК в месяц на базе шаблона K15_v28.</p>
+      </div>
+      <div style="background:#FFFFFF;border-radius:16px;padding:28px;flex:1 1 0;">
+        <i class="fa-solid fa-user-tie" style="font-size:32px;color:#B9482C;margin-bottom:16px;"></i>
+        <h3 contenteditable="true" style="font-size:22px;margin:0 0 10px 0;">Фокус РОПа в М1–М2</h3>
+        <p contenteditable="true" style="font-size:18px;color:#5C5750;margin:0;">Личный приём первых звонков и удержание кассового буфера.</p>
+      </div>
+      <div style="background:#FFFFFF;border-radius:16px;padding:28px;flex:1 1 0;">
+        <i class="fa-solid fa-chart-line" style="font-size:32px;color:#B9482C;margin-bottom:16px;"></i>
+        <h3 contenteditable="true" style="font-size:22px;margin:0 0 10px 0;">Фокус CEO в М3–М12</h3>
+        <p contenteditable="true" style="font-size:18px;color:#5C5750;margin:0;">Утренние планёрки в 09:30 и контроль дебиторки застройщиков.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- СЛАЙД 10: CASH FLOW И ПРОМЕЖУТОЧНЫЙ БАЛАНС КЭША (TABLE) -->
+  <div class="slide-container" id="slide10" style="width:1280px;height:720px;margin:0 auto;padding:48px 64px;box-sizing:border-box;overflow:hidden;background:#FAF8F5;display:flex;flex-direction:column;">
+    <p contenteditable="true" style="font-size:14px;font-weight:600;color:#B9482C;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 8px 0;">
+      ФИНАНСОВАЯ МОДЕЛЬ (CASH FLOW С УЧЁТОМ 60-ДН. ЛАГА)
+    </p>
+    <h2 contenteditable="true" style="font-size:30px;font-weight:700;color:#161412;margin:0 0 16px 0;">
+      Помесячное движение живых денег и остаток кэша на счёте (тыс. ₽)
+    </h2>
+    <div style="flex-grow:1;display:flex;align-items:center;">
+      <table style="width:100%;border-collapse:collapse;background:#FFFFFF;border-radius:12px;overflow:hidden;">
+        <thead>
+          <tr style="background:#161412;color:#FAF8F5;font-size:14px;">
+            <th contenteditable="true" style="padding:12px 14px;text-align:left;">Статья Cash Flow (тыс. ₽)</th>
+            <th contenteditable="true" style="padding:12px 8px;text-align:right;">М1</th>
+            <th contenteditable="true" style="padding:12px 8px;text-align:right;">М2</th>
+            <th contenteditable="true" style="padding:12px 8px;text-align:right;">М3</th>
+            <th contenteditable="true" style="padding:12px 8px;text-align:right;">М4</th>
+            <th contenteditable="true" style="padding:12px 8px;text-align:right;">М5</th>
+            <th contenteditable="true" style="padding:12px 8px;text-align:right;">М6</th>
+            <th contenteditable="true" style="padding:12px 8px;text-align:right;">М7</th>
+            <th contenteditable="true" style="padding:12px 8px;text-align:right;">М8</th>
+            <th contenteditable="true" style="padding:12px 8px;text-align:right;">М9*</th>
+            <th contenteditable="true" style="padding:12px 8px;text-align:right;">М10*</th>
+            <th contenteditable="true" style="padding:12px 8px;text-align:right;">М11*</th>
+            <th contenteditable="true" style="padding:12px 8px;text-align:right;">М12*</th>
+            <th contenteditable="true" style="padding:12px 14px;text-align:right;color:#DFC08A;">ГОД</th>
+          </tr>
+        </thead>
+        <tbody style="font-size:15px;color:#161412;">
+          <tr style="border-bottom:1px solid #E6E1D6;font-weight:700;">
+            <td contenteditable="true" style="padding:11px 14px;">Приход денег на счёт ИП</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">0</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">350</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">1 050</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">1 575</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">2 100</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">2 625</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">2 800</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">2 975</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">3 150</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">3 150</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">3 325</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">3 325</td>
+            <td contenteditable="true" style="padding:11px 14px;text-align:right;">26 425</td>
+          </tr>
+          <tr style="border-bottom:1px solid #E6E1D6;">
+            <td contenteditable="true" style="padding:11px 14px;">Выплаты брокерам + Налоги</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">0</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-134</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-424</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-652</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-911</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-1 140</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-1 215</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-1 291</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-1 494</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-1 494</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-1 576</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-1 576</td>
+            <td contenteditable="true" style="padding:11px 14px;text-align:right;font-weight:600;">-11 907</td>
+          </tr>
+          <tr style="border-bottom:1px solid #E6E1D6;">
+            <td contenteditable="true" style="padding:11px 14px;">Реклама + Штаб + Кредит + CEO</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-679</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-494</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-629</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-784</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-909</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-1 009</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-1 009</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-1 084</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-1 084</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-1 084</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-1 052</td>
+            <td contenteditable="true" style="padding:11px 8px;text-align:right;">-934</td>
+            <td contenteditable="true" style="padding:11px 14px;text-align:right;font-weight:600;">-10 250</td>
+          </tr>
+          <tr style="background:#F3EDE2;font-weight:700;">
+            <td contenteditable="true" style="padding:12px 14px;color:#B9482C;">Остаток кэша на счёте ИП</td>
+            <td contenteditable="true" style="padding:12px 8px;text-align:right;">1 321</td>
+            <td contenteditable="true" style="padding:12px 8px;text-align:right;">1 048</td>
+            <td contenteditable="true" style="padding:12px 8px;text-align:right;">1 045</td>
+            <td contenteditable="true" style="padding:12px 8px;text-align:right;">1 184</td>
+            <td contenteditable="true" style="padding:12px 8px;text-align:right;">1 464</td>
+            <td contenteditable="true" style="padding:12px 8px;text-align:right;">1 940</td>
+            <td contenteditable="true" style="padding:12px 8px;text-align:right;">2 516</td>
+            <td contenteditable="true" style="padding:12px 8px;text-align:right;">3 216</td>
+            <td contenteditable="true" style="padding:12px 8px;text-align:right;">3 888</td>
+            <td contenteditable="true" style="padding:12px 8px;text-align:right;">4 560</td>
+            <td contenteditable="true" style="padding:12px 8px;text-align:right;">5 257</td>
+            <td contenteditable="true" style="padding:12px 8px;text-align:right;">6 072</td>
+            <td contenteditable="true" style="padding:12px 14px;text-align:right;color:#B9482C;">6 072 тыс. ₽</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- СЛАЙД 11: АУДИТ КЭШ-БУФЕРА И ДЕПОЗИТА (STAT / METRIC ROW) -->
+  <div class="slide-container" id="slide11" style="width:1280px;height:720px;margin:0 auto;padding:48px 64px;box-sizing:border-box;overflow:hidden;background:#FAF8F5;display:flex;flex-direction:column;">
+    <p contenteditable="true" style="font-size:14px;font-weight:600;color:#B8864B;letter-spacing:1.5px;text-transform:uppercase;margin:0 0 8px 0;">
+      ФИНАНСОВАЯ БЕЗОПАСНОСТЬ И КРЕДИТНЫЙ БУФЕР
+    </p>
+    <h2 contenteditable="true" style="font-size:34px;font-weight:700;color:#161412;margin:0 0 24px 0;">
+      Почему кредит 2 млн ₽ с депозитом 800к выдерживает 60-дневный лаг
+    </h2>
+    <div style="flex-grow:1;display:flex;flex-direction:column;justify-content:center;gap:48px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <p contenteditable="true" style="font-family:&#39;Lora&#39;,serif;font-size:56px;font-weight:700;color:#161412;margin:0;">1 045 тыс. ₽</p>
+          <p contenteditable="true" style="font-size:18px;font-weight:600;color:#B9482C;margin:8px 0 4px 0;">Дно кассы в конце М3</p>
+          <p contenteditable="true" style="font-size:16px;color:#5C5750;margin:0;">Депозитный резерв 800к остаётся абсолютно целым</p>
+        </div>
+        <div>
+          <p contenteditable="true" style="font-family:&#39;Lora&#39;,serif;font-size:56px;font-weight:700;color:#161412;margin:0;">60 дней</p>
+          <p contenteditable="true" style="font-size:18px;font-weight:600;color:#B9482C;margin:8px 0 4px 0;">Лаг Лид → Сделка → Деньги</p>
+          <p contenteditable="true" style="font-size:16px;color:#5C5750;margin:0;">Учтён в помесячном графике Cash Flow</p>
+        </div>
+        <div>
+          <p contenteditable="true" style="font-family:&#39;Lora&#39;,serif;font-size:56px;font-weight:700;color:#B9482C;margin:0;">5,47 млн ₽</p>
+          <p contenteditable="true" style="font-size:18px;font-weight:600;color:#161412;margin:8px 0 4px 0;">Чистый доход CEO за год</p>
+          <p contenteditable="true" style="font-size:16px;color:#5C5750;margin:0;">С учётом выплаты всей суммы кредита банку</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- СЛАЙД 12: CLOSING / РЕЗЮМЕ CFO (DARK) -->
+  <div class="slide-container" id="slide12" style="width:1280px;height:720px;margin:0 auto;padding:64px;box-sizing:border-box;overflow:hidden;background:#161412;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;">
+    <p contenteditable="true" style="font-size:15px;font-weight:600;color:#B8864B;letter-spacing:2px;text-transform:uppercase;margin:0 0 16px 0;">
+      ФИНАНСОВЫЙ ВЕРДИКТ CFO
+    </p>
+    <h2 contenteditable="true" style="font-size:48px;font-weight:700;color:#FAF8F5;margin:0 0 24px 0;max-width:860px;line-height:1.15;">
+      Модель сбалансирована и устойчива к кассовым лагам
+    </h2>
+    <p contenteditable="true" style="font-size:20px;color:#A8A29E;margin:0 0 36px 0;max-width:720px;">
+      В М1–М2 главный фокус брокеров — на показы и твёрдые брони. По законам воронки они конвертируются в живые ДДУ и деньги на счёте в М3.
+    </p>
+    <div style="width:80px;height:4px;background:#B9482C;"></div>
+  </div>
+
+
+</body></html>

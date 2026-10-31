@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KEY — Регламент «Карусель 1+2 ЖК» и Финмодель 10–15 сделок</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+
+  :root {
+    --bg-dark: #16120e;
+    --bg-card: #211b15;
+    --bg-light: #dfdbd2;
+    --bg-light-card: #d2cdc2;
+    --gold: #c69c5c;
+    --gold-light: #dfc08a;
+    --text-main: #f3ede2;
+    --text-muted: #9e9487;
+    --text-dark: #1e1914;
+    --border: #332a21;
+    --green: #68b684;
+    --red: #d96b6b;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    background-color: #0d0a08;
+    color: var(--text-main);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.45;
+  }
+
+  .toolbar {
+    position: fixed;
+    top: 16px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    gap: 10px;
+    background: rgba(33, 27, 21, 0.96);
+    padding: 10px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--gold);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+  }
+
+  .btn {
+    background: linear-gradient(135deg, #c69c5c, #a87e3e);
+    color: #16120e;
+    border: none;
+    padding: 9px 18px;
+    font-weight: 700;
+    font-size: 13px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn:hover {
+    transform: translateY(-1px);
+    background: linear-gradient(135deg, #dfc08a, #c69c5c);
+  }
+
+  .slide {
+    width: 1280px;
+    height: 720px;
+    margin: 24px auto;
+    padding: 44px 56px;
+    background-color: var(--bg-dark);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .slide.light {
+    background-color: var(--bg-light);
+    color: var(--text-dark);
+    border-color: #c2bcb0;
+  }
+
+  .slide-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .tag {
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--gold);
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .slide.light .tag {
+    color: #8c672e;
+  }
+
+  h1 {
+    font-size: 50px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1.08;
+  }
+
+  h2 {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.2;
+    max-width: 1020px;
+  }
+
+  .subtitle {
+    font-size: 14.5px;
+    color: var(--text-muted);
+    margin-top: 5px;
+  }
+
+  .slide.light .subtitle {
+    color: #5a5248;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; flex: 1; align-items: stretch; margin: 16px 0; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; flex: 1; margin: 16px 0; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; flex: 1; margin: 16px 0; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; flex: 1; margin: 16px 0; }
+
+  .card {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .slide.light .card {
+    background-color: var(--bg-light-card);
+    border-color: #bab3a6;
+  }
+
+  .card-num {
+    font-size: 11.5px;
+    color: var(--gold);
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  .slide.light .card-num {
+    color: #7b5822;
+  }
+
+  .card-title {
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 8px;
+  }
+
+  .big-number {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 42px;
+    font-weight: 700;
+    color: var(--gold-light);
+    line-height: 1.1;
+    margin: 4px 0;
+  }
+
+  .slide.light .big-number {
+    color: #1e1914;
+  }
+
+  .quote-box {
+    background: rgba(198, 156, 92, 0.09);
+    border-left: 3px solid var(--gold);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+    font-size: 13px;
+    font-style: italic;
+    color: var(--text-main);
+    margin: 8px 0;
+  }
+
+  .slide.light .quote-box {
+    background: rgba(140, 103, 46, 0.12);
+    color: #1e1914;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+
+  th {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1.5px solid var(--gold);
+    color: var(--gold);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .slide.light th {
+    color: #6e4f1d;
+    border-bottom-color: #8c672e;
+  }
+
+  td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .slide.light td {
+    border-bottom-color: #bab3a6;
+  }
+
+  tr.total-row td {
+    font-weight: 700;
+    border-top: 1.5px solid var(--gold);
+    border-bottom: none;
+    background: rgba(198, 156, 92, 0.14);
+    color: var(--gold-light);
+  }
+
+  .slide.light tr.total-row td {
+    color: #1e1914;
+    background: rgba(140, 103, 46, 0.16);
+  }
+
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .pos { color: var(--green); font-weight: 600; }
+  .neg { color: var(--red); font-weight: 600; }
+
+  ul.clean-list { list-style: none; }
+  ul.clean-list li {
+    position: relative;
+    padding-left: 15px;
+    margin-bottom: 7px;
+    font-size: 13px;
+  }
+  ul.clean-list li::before {
+    content: "•";
+    color: var(--gold);
+    font-weight: bold;
+    position: absolute;
+    left: 0;
+  }
+
+  .slide-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+  }
+
+  .slide.light .slide-footer {
+    border-top-color: #bab3a6;
+    color: #5a5248;
+  }
+
+  .pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: rgba(198, 156, 92, 0.18);
+    color: var(--gold-light);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+
+  .slide.light .pill {
+    background: #1e1914;
+    color: var(--gold-light);
+  }
+
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+
+  @media print {
+    body { background: none; }
+    .no-print { display: none !important; }
+    .slide {
+      margin: 0;
+      border: none;
+      page-break-after: always;
+      break-after: page;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <button class="btn" onclick="window.print()">🖨️ Сохранить презентацию в PDF (12 слайдов)</button>
+</div>
+
+<!-- СЛАЙД 1: ОБЛОЖКА -->
+<section class="slide">
+  <div class="slide-top">
+    <div>
+      <div class="tag">KEY SALES SYSTEM • БОЕВОЙ РЕГЛАМЕНТ И ФИНМОДЕЛЬ v4.0</div>
+      <div class="subtitle">Система выездных продаж без промежуточных встреч в офисе агентства (Воронеж, 2026)</div>
+    </div>
+    <div class="pill">КОНВЕРСИЯ РЫНКА: 3,4% • ШТАТ: 5 БРОКЕРОВ</div>
+  </div>
+
+  <div class="grid-2" style="align-items: center;">
+    <div>
+      <div style="color: var(--gold); font-size: 17px; letter-spacing: 4px; font-weight: 700; margin-bottom: 10px;">KEY PLAYBOOK</div>
+      <h1>РЕГЛАМЕНТ<br>«КАРУСЕЛЬ 1+2 ЖК»<br>И МОДЕЛЬ НА<br>10–15 СДЕЛОК/МЕС.</h1>
+      <p style="margin-top: 20px; font-size: 16.5px; color: var(--gold-light); font-weight: 500;">
+        Как закрывать по 2–3 сделки на каждого из 5 брокеров при честной конверсии 3,4%, встречая клиента сразу у застройщика.
+      </p>
+    </div>
+
+    <div class="card" style="justify-content: center; gap: 16px; padding: 30px;">
+      <div>
+        <div class="card-num">01 • ОТКАЗ ОТ ОФИСНЫХ ПРЕЗЕНТАЦИЙ</div>
+        <div style="font-size: 14.5px;">Клиент с моно-лендинга ЖК едет сразу на объект. Конверсия из звонка в живой выезд вырастает до 35%.</div>
+      </div>
+      <hr style="border: none; border-top: 1px solid var(--border);">
+      <div>
+        <div class="card-num">02 • МЕХАНИКА «КАРУСЕЛЬ 1+2 ЖК»</div>
+        <div style="font-size: 14.5px;">85% клиентов не покупают первый ЖК из рекламы. Брокер на месте переводит клиента в 2 альтернативных ЖК за один выезд.</div>
+      </div>
+      <hr style="border: none; border-top: 1px solid var(--border);">
+      <div>
+        <div class="card-num">03 • ЗАЩИТА КОМИССИИ НА ТЕРРИТОРИИ ЖК</div>
+        <div style="font-size: 14.5px;">Фиксация в 4 ЖК до выезда + перехват у дверей отдела продаж + бумажный акт осмотра.</div>
+      </div>
+      <hr style="border: none; border-top: 1px solid var(--border);">
+      <div>
+        <div class="card-num">04 • ЧИСТАЯ ПРИБЫЛЬ СОБСТВЕННИКА</div>
+        <div style="font-size: 14.5px;">От 973 000 до 1 524 500 ₽/мес. при доходе брокеров 245–367 тыс. ₽/мес.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • РЕГЛАМЕНТ ВЫЕЗДНЫХ ПРОДАЖ</span>
+    <span>01 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 2: МАТЕМАТИКА ВОРОНКИ 3,4% -->
+<section class="slide light">
+  <div>
+    <div class="tag">МАТЕМАТИКА ВОРОНКИ ПРИ КОНВЕРСИИ 3,4%</div>
+    <h2>Почему 1 ЖК на выезде даёт 1% конверсии, а «Карусель 1+2 ЖК» возвращает твёрдые 3,4%</h2>
+    <div class="subtitle">Расчёт воронки на 5 брокеров для выхода на 10, 12,5 и 15 закрытых сделок в месяц</div>
+  </div>
+
+  <div class="card" style="margin: 16px 0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Этап воронки (в месяц на 5 брокеров)</th>
+          <th class="num">Конверсия этапа</th>
+          <th class="num">План 10 сделок (по 2 на брокера)</th>
+          <th class="num">План 12,5 сделок (по 2,5 на брокера)</th>
+          <th class="num">План 15 сделок (по 3 на брокера)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>1. Сырые лиды с сети моно-лендингов ЖК (CPL = 2 000 ₽)</strong></td>
+          <td class="num">100,0%</td>
+          <td class="num"><strong>294 лида</strong> (59/чел.)</td>
+          <td class="num"><strong>368 лидов</strong> (74/чел.)</td>
+          <td class="num"><strong>441 лид</strong> (88/чел.)</td>
+        </tr>
+        <tr>
+          <td><strong>2. Квалифицированные клиенты (после 3-мин. фильтра)</strong></td>
+          <td class="num">55,0% от всех</td>
+          <td class="num">162 клиента (32/чел.)</td>
+          <td class="num">202 клиента (40/чел.)</td>
+          <td class="num">243 клиента (49/чел.)</td>
+        </tr>
+        <tr>
+          <td><strong>3. Доехали до живого показа у застройщика</strong></td>
+          <td class="num">35,0% от квал.</td>
+          <td class="num"><strong>57 выездов</strong> (11,4/чел.)</td>
+          <td class="num"><strong>71 выезд</strong> (14,2/чел.)</td>
+          <td class="num"><strong>85 выездов</strong> (17/чел.)</td>
+        </tr>
+        <tr>
+          <td><strong>4. Переведены в «Карусель» (посмотрели 2–3 ЖК за выезд)</strong></td>
+          <td class="num">75,0% от выездов</td>
+          <td class="num">43 карусели</td>
+          <td class="num">53 карусели</td>
+          <td class="num">64 карусели</td>
+        </tr>
+        <tr>
+          <td><strong>5. Оформили бронирование и подали на ипотеку</strong></td>
+          <td class="num">26,3% от выездов</td>
+          <td class="num">15 броней (3/чел.)</td>
+          <td class="num">18,5 броней (3,7/чел.)</td>
+          <td class="num">22 брони (4,4/чел.)</td>
+        </tr>
+        <tr class="total-row">
+          <td>6. ЗАКРЫТЫЕ СДЕЛКИ (РЕГИСТРАЦИЯ ДДУ):</td>
+          <td class="num">3,4% от всех лидов</td>
+          <td class="num">10,0 сделок</td>
+          <td class="num">12,5 сделок</td>
+          <td class="num">15,0 сделок</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-3" style="margin: 0;">
+    <div class="card" style="padding: 14px 18px;">
+      <div class="card-num">ПОЧЕМУ СЛИВАЮТ ОБЫЧНЫЕ РИЕЛТОРЫ</div>
+      <div style="font-size: 12.5px;">Показывают только 1 ЖК, на который кликнул клиент. Если планировка или вид из окна не понравились (85% случаев) — клиент уходит навсегда.</div>
+    </div>
+    <div class="card" style="padding: 14px 18px;">
+      <div class="card-num">КАК РАБОТАЕТ КАРУСЕЛЬ KEY</div>
+      <div style="font-size: 12.5px;">Первый ЖК («Локомотив») вытаскивает клиента из дома на встречу. На месте брокер пересаживает клиента в своё авто и показывает ещё 2 ЖК рядом.</div>
+    </div>
+    <div class="card" style="padding: 14px 18px;">
+      <div class="card-num">НОРМАТИВ НА 1 БРОКЕРА</div>
+      <div style="font-size: 12.5px;">Всего 3–4 выезда в неделю (12–17 в месяц) дают брокеру 2–3 железные сделки без холодных звонков и без посиделок в офисе.</div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • МАТЕМАТИКА ВОРОНКИ 3,4%</span>
+    <span>02 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 3: ЭТАП 1 РЕГЛАМЕНТА (ПОДГОТОВКА ДО ВЫЕЗДА) -->
+<section class="slide">
+  <div>
+    <div class="tag">ШАГ 1 РЕГЛАМЕНТА • ЗА 60 МИНУТ ДО ВЫЕЗДА</div>
+    <h2>Снайперская подготовка: превентивная фиксация в 4 ЖК и сборка «Обоймы альтернатив»</h2>
+    <div class="subtitle">Брокер никогда не выезжает к застройщику с одним вариантом — маршрут из 3 ЖК готовится заранее в штабе</div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card" style="border-color: var(--gold);">
+      <div>
+        <div class="card-num">ДЕЙСТВИЕ 01 • КВАЛИФИКАТОР / РОП</div>
+        <div class="card-title">Веерная фиксация номера</div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">Сразу после назначения выезда на ЖК №1 (например, «К15» на Кольцовской, 15) РОП или квалификатор фиксирует ФИО и телефон клиента сразу в <strong>4 жилых комплексах</strong>:</p>
+        <ul class="clean-list">
+          <li><strong>ЖК №1 (Локомотив):</strong> куда клиент оставил заявку.</li>
+          <li><strong>ЖК №2 (Клон по классу):</strong> в 5–10 минутах езды в том же бюджете, но с другой сдачей/планировкой.</li>
+          <li><strong>ЖК №3 (Финансовый противовес):</strong> на 1,5–2 млн ₽ доступнее или с лучшей рассрочкой/ставкой.</li>
+          <li><strong>ЖК №4 (Джокер с комиссией 3–3,5%):</strong> самый маржинальный объект для агентства.</li>
+        </ul>
+      </div>
+      <div class="pill">Защита от потери клиента — 100%</div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="card-num">ДЕЙСТВИЕ 02 • БРОКЕР</div>
+        <div class="card-title">Зарядка планшета (iPad)</div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">Поскольку мы не зовём клиента в офис, роль переговорного ТВ-экрана выполняет <strong>планшет брокера (11–13")</strong> и печатная папка KEY:</p>
+        <ul class="clean-list">
+          <li>Открыты шахматки реального наличия по всем 4 ЖК.</li>
+          <li>Заготовлена сравнительная таблица «Плюсы и скрытые минусы» по каждому из 4 комплексов.</li>
+          <li>Посчитаны 3 графика платежей (Семейная ипотека / Рассрочка / Траншевая схема) под взнос клиента.</li>
+          <li>Забронированы временные слоты у менеджеров застройщиков по ЖК №1 и предупреждены ЖК №2 и №3.</li>
+        </ul>
+      </div>
+      <div class="pill">Офис агентства — в руках брокера</div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="card-num">ДЕЙСТВИЕ 03 • УТРЕННЕЕ СООБЩЕНИЕ</div>
+        <div class="card-title">Прогрев доходимости (85%+)</div>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 10px;">За 2 часа до выезда брокер отправляет клиенту в Telegram/WhatsApp сообщение, блокирующее самостоятельный заход к застройщику:</p>
+        <div class="quote-box">
+          «[Имя], добрый день! Это [Имя Брокера], ваш эксперт KEY. Подготовил к нашей встрече в 14:00 внутреннюю шахматку по дому и расчёт по семейной ипотеке без удорожания. Я буду ждать вас в 13:55 прямо у главного входа (на мне синее пальто, папка KEY в руках). Пожалуйста, не заходите внутрь без меня — пропуск и бронь видовых этажей выписаны на моё имя. Выезжаю!»
+        </div>
+      </div>
+      <div class="pill">Клиент ждёт брокера у входа</div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ШАГ 1: ПОДГОТОВКА И ФИКСАЦИЯ</span>
+    <span>03 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 4: ЭТАП 2 РЕГЛАМЕНТА (ПЕРЕХВАТ У ДВЕРЕЙ) -->
+<section class="slide">
+  <div>
+    <div class="tag">ШАГ 2 РЕГЛАМЕНТА • МИНУТЫ 00:00 – 10:00</div>
+    <h2>Перехват на парковке и «Прививка независимости» перед входом к застройщику</h2>
+    <div class="subtitle">Что брокер обязан сделать за 5 минут ДО того, как клиент переступит порог отдела продаж застройщика</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card" style="gap: 14px;">
+      <div class="card-num">ПРОТОКОЛ ВСТРЕЧИ НА УЛИЦЕ / В ЛОББИ (ЗА 10 МИНУТ)</div>
+      <ul class="clean-list">
+        <li><strong>Брокер приезжает на объект за 15 минут до клиента:</strong> заходит в отдел продаж застройщика один, проверяет у менеджера застройщика, что фиксация активна, и предупреждает: <em>«Сейчас зайдём с моим клиентом Ивановым, покажите макет и шоурум, по ценам и альтернативам я доработаю сам»</em>.</li>
+        <li><strong>Перехват клиента на улице/парковке:</strong> брокер встречает клиента до ресепшн застройщика. Ни при каких условиях нельзя говорить клиенту: <em>«Зайдите внутрь сами, я сейчас подъеду»</em> — иначе ресепшн застройщика зарегистрирует его как прямого клиента на второй номер телефона!</li>
+        <li><strong>3-минутный брифинг с папкой KEY у входа (снятие маски):</strong> именно здесь брокер за 120 секунд превращает себя из «менеджера одного ЖК» в «личного адвоката покупателя по всему Воронежу».</li>
+      </ul>
+    </div>
+
+    <div class="card" style="border-color: var(--gold);">
+      <div class="card-num">ДОСЛОВНЫЙ СКРИПТ «ПРИВИВКИ НЕЗАВИСИМОСТИ» ПЕРЕД ВХОДОМ</div>
+      <div class="quote-box" style="font-size: 13.5px; line-height: 1.5;">
+        «[Имя], рад познакомиться вживую! Прежде чем мы зайдём в шоурум, проговорю важный момент, который сэкономит вам миллион рублей.<br><br>
+        Мы — официальный партнёрский центр реализации новостроек бизнес-класса Воронежа KEY. Сейчас внутри с нами будет менеджер застройщика. Его работа — хвалить только этот конкретный дом и умалчивать о его слабых местах.<br><br>
+        Моя задача — прямо противоположная: я на вашей стороне. Я подготовил для вас честное досье по этому комплексу, и пока мы будем смотреть макет и стройку, я покажу вам как реальные плюсы, так и два скрытых нюанса по окнам и паркингу. А когда выйдем — за 5 минут покажу на планшете, как этот дом выглядит в сравнении с двумя соседними проектами в вашем бюджете. Договорились? Тогда заходим!»
+      </div>
+      <div style="font-size: 12.5px; color: var(--gold-light);">
+        <strong>Психологический результат:</strong> Клиент мгновенно перестаёт верить рекламным сказкам менеджера застройщика и воспринимает вашего брокера как единственного объективного эксперта.
+      </div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ШАГ 2: ПЕРЕХВАТ У ДВЕРЕЙ</span>
+    <span>04 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 5: ЭТАП 3 РЕГЛАМЕНТА (РАБОТА ВНУТРИ ШОУРУМА) -->
+<section class="slide">
+  <div>
+    <div class="tag">ШАГ 3 РЕГЛАМЕНТА • МИНУТЫ 10:00 – 35:00</div>
+    <h2>Работа внутри шоурума застройщика №1: управление показом и поиск «Точки сомнения»</h2>
+    <div class="subtitle">Брокер не стоит молча в углу — он ведёт клиента по чек-листу и фиксирует, что именно клиенту не подошло</div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div>
+        <div class="card-num">ФАЗА 01 • РЕГИСТРАЦИЯ НА РЕСЕПШН</div>
+        <div class="card-title">Железная фиксация визита</div>
+        <p style="font-size: 13px; color: var(--text-muted);">Брокер сам подходит к стойке застройщика вместе с клиентом, кладёт свою визитку KEY и подписывает <strong>Акт совместного показа / Лист визита</strong>.</p>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 8px;">Если менеджер застройщика просит клиента заполнить анкету, брокер лично контролирует, чтобы клиент вписал <strong>тот самый номер телефона</strong>, который зафиксирован в базе.</p>
+      </div>
+      <div class="pill">Юридическая броня комиссии</div>
+    </div>
+
+    <div class="card" style="border-color: var(--gold);">
+      <div>
+        <div class="card-num">ФАЗА 02 • УПРАВЛЯЕМЫЙ ОСМОТР</div>
+        <div class="card-title">Позиция «Аудитора качества»</div>
+        <p style="font-size: 13px; color: var(--text-muted);">У макета и на стройплощадке брокер задаёт менеджеру застройщика профессиональные вопросы в интересах клиента:</p>
+        <ul class="clean-list" style="margin-top: 8px;">
+          <li>«Какой коэффициент машиномест на количество квартир в этом подъезде?»</li>
+          <li>«На какую сторону света выходят окна этой евро-трёшки и какое расстояние до соседней секции?»</li>
+          <li>«Какая высота стяжки и марка лифтов заложена в проектной декларации?»</li>
+        </ul>
+      </div>
+      <div class="pill">Авторитет брокера в глазах клиента = 100%</div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="card-num">ФАЗА 03 • РАЗВИЛКА В КОНЦЕ ПОКАЗА</div>
+        <div class="card-title">Два сценария выхода</div>
+        <p style="font-size: 13px; color: var(--text-muted);"><strong>Сценарий А (15% клиентов — полное попадание):</strong> Клиент в восторге от квартиры и цены → брокер прямо у застройщика ставит устную бронь на 3 дня и передаёт клиента Ипотечному координатору KEY.</p>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 8px;"><strong>Сценарий Б (85% клиентов — есть сомнения):</strong> Клиент говорит «Дороговато / долго ждать сдачи / тесная спальня». Брокер <strong>не спорит</strong>, а использует это сомнение как трамплин для запуска Карусели!</p>
+      </div>
+      <div class="pill">Переход к Шагу 4 (Карусель)</div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ШАГ 3: РАБОТА В ШОУРУМЕ</span>
+    <span>05 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 6: ЭТАП 4 РЕГЛАМЕНТА (СКРИПТ ПЕРЕКЛЮЧЕНИЯ В КАРУСЕЛЬ) -->
+<section class="slide light">
+  <div>
+    <div class="tag">ШАГ 4 РЕГЛАМЕНТА • МИНУТЫ 35:00 – 45:00 (ГЛАВНЫЙ МАНЕВР)</div>
+    <h2>Точка переключения: как за 5 минут в машине/кофейне перевести клиента в ЖК №2 и ЖК №3</h2>
+    <div class="subtitle">Именно этот 5-минутный разговор после выхода от первого застройщика делает брокеру 2–3 сделки в месяц вместо одной</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card" style="justify-content: flex-start; gap: 12px;">
+      <div class="card-num">АЛГОРИТМ ДЕЙСТВИЙ ПОСЛЕ ВЫХОДА ИЗ ОТДЕЛА ПРОДАЖ ЖК №1</div>
+      <p style="font-size: 13.5px;">Выйдя из дверей застройщика №1, брокер НЕ прощается с клиентом на улице. Он приглашает клиента присесть на 5 минут в прогретый автомобиль брокера (или за столик в кофейне у ЖК) и открывает <strong>iPad с таблицей сравнения 3 ЖК</strong>:</p>
+      <ul class="clean-list">
+        <li><strong>Шаг 1. Присоединение к сомнению клиента:</strong> подтвердить, что замечание клиента по ЖК №1 абсолютно справедливое (например, «вы правы, 15,8 млн ₽ за 72 м² со сдачей через 2 года — это верх рынка»).</li>
+        <li><strong>Шаг 2. Визуальный контраст на планшете:</strong> показать на экране 2 заранее подготовленных комплекса в радиусе 5–10 минут езды, где этот минус устранён.</li>
+        <li><strong>Шаг 3. Пересадка в авто («Мы уже в центре»):</strong> предложить проехать прямо сейчас на 25 минут, пока впечатления от первого дома свежие.</li>
+      </ul>
+    </div>
+
+    <div class="card" style="justify-content: flex-start; gap: 10px;">
+      <div class="card-num">ДОСЛОВНЫЙ СКРИПТ ПЕРЕКЛЮЧЕНИЯ В «КАРУСЕЛЬ 1+2 ЖК»</div>
+      <div class="quote-box" style="font-size: 13px; line-height: 1.48;">
+        «[Имя], ну как вам первое впечатление вживую? Вижу, что локация и лобби вам зашли, но смутила цена 15,5 млн ₽ и то, что ключи только в конце следующего года — я с вами здесь полностью согласен.<br><br>
+        Смотрите, я специально подготовил для вас на планшете честное сравнение. Буквально в 6 минутах езды отсюда есть <strong>ЖК №2</strong> — там такой же закрытый двор и подземный паркинг, но за счёт того, что застройщик сейчас закрывает квартальный план, точно такая же планировка 78 м² с гардеробной стоит на 1,4 млн ₽ дешевле — 14,1 млн ₽. А в <strong>ЖК №3</strong> через две улицы дом уже сдан — можно заходить на ремонт хоть через месяц.<br><br>
+        Раз вы сегодня уже выделили время и выбрались в центр, давайте не будем откладывать: садитесь ко мне в машину, я уже предупредил менеджеров — мы буквально за 35 минут посмотрим оба эти дома вживую, чтобы у вас в голове сложилась полная картина. Поехали!»
+      </div>
+      <div class="pill">75% клиентов соглашаются поехать сразу</div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ШАГ 4: ПЕРЕКЛЮЧЕНИЕ В КАРУСЕЛЬ</span>
+    <span>06 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 7: ЭТАП 5 РЕГЛАМЕНТА (ДОЖИМ В БРОНЬ И ПЕРЕДАЧА КООРДИНАТОРУ) -->
+<section class="slide">
+  <div>
+    <div class="tag">ШАГ 5 РЕГЛАМЕНТА • МИНУТЫ 45:00 – 90:00</div>
+    <h2>Экспресс-показ ЖК №2 и ЖК №3, выбор фаворита и закрытие в устную бронь на месте</h2>
+    <div class="subtitle">Как закончить 90-минутный выезд конкретным бронированием квартиры и передачей клиента Ипотечному координатору</div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div>
+        <div class="card-num">01 • ПРАВИЛО КОНТРАСТА</div>
+        <div class="card-title">Быстрый показ №2 и №3</div>
+        <p style="font-size: 13px; color: var(--text-muted);">На втором и третьем объекте брокер не тратит по 40 минут на общие рассказы о районе — он сразу ведёт клиента смотреть <strong>конкретную квартиру-фаворит</strong>, которая бьёт точно в боль, выявленную на первом объекте (лучше вид, ниже цена или быстрее ключи).</p>
+      </div>
+      <div class="pill">20 минут на объект</div>
+    </div>
+
+    <div class="card" style="border-color: var(--gold);">
+      <div>
+        <div class="card-num">02 • СКРИПТ ФИНАЛЬНОГО ВЫБОРА</div>
+        <div class="card-title">Метод «Отсечения третьего»</div>
+        <div class="quote-box" style="font-size: 12.2px;">
+          «[Имя], мы с вами за полтора часа сделали работу, на которую у обычных покупателей уходит две недели — посмотрели 3 лучших дома вживую. Какой из трёх мы точно вычёркиваем?<br>
+          — Первый.<br>
+          — Отлично. А между вторым и третьим — какой вам ближе по планировке и ощущениям?<br>
+          — Второй на 6-м этаже.<br>
+          — Супер. В этом стояке на 6-м и 7-м этаже осталось всего две квартиры по старому прайсу. Давайте сейчас поставим бесплатную устную бронь на 3 дня — это ни к чему вас не обязывает, но замораживает за вами цену и этаж, пока наш ипотечный специалист получит для вас одобрение в 4 банках!»
+        </div>
+      </div>
+      <div class="pill">Конверсия Показ → Бронь ≥ 26%</div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="card-num">03 • ПЕРЕДАЧА ЭСТАФЕТЫ В ШТАБ</div>
+        <div class="card-title">Включение Координатора</div>
+        <p style="font-size: 13px; color: var(--text-muted);">Прямо в присутствии клиента брокер создаёт общий чат в Telegram/WhatsApp на троих: <strong>Клиент + Брокер + Ипотечный координатор KEY</strong>.</p>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 8px;">Координатор перехватывает сбор документов, подачу заявки по семейной ипотеке/рассрочке и подготовку ДДУ, а брокер едет на следующий выезд.</p>
+      </div>
+      <div class="pill">Брокер свободен для новой сделки</div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ШАГ 5: ЗАКРЫТИЕ В БРОНЬ</span>
+    <span>07 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 8: ЧЕК-ЛИСТ ЭКИПИРОВКИ И КАРТА СВЯЗОК ВОРОНЕЖА -->
+<section class="slide">
+  <div>
+    <div class="tag">ИНСТРУМЕНТАРИЙ ПОЛЕВОГО БРОКЕРА KEY</div>
+    <h2>Боевой комплект брокера на выезде и 4 готовые «Карусельные связки» по районам Воронежа</h2>
+    <div class="subtitle">У каждого брокера заранее проложены 10-минутные автомобильные маршруты между конкурирующими ЖК</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-num">ЧЕК-ЛИСТ ЭКИПИРОВКИ БРОКЕРА ПЕРЕД ВЫЕЗДОМ</div>
+      <ul class="clean-list" style="margin-top: 6px;">
+        <li><strong>1. Планшет (iPad / Android 11"+) с мобильным интернетом:</strong> загружены презентации, шахматки агрегатора (Нмаркет.ПРО / ТрендАгент) и ипотечный калькулятор.</li>
+        <li><strong>2. Твёрдая брендированная папка KEY:</strong> внутри 5 бланков Договора подбора / Акта осмотра объекта, распечатанные планировки топ-лотов и 2 металлические ручки.</li>
+        <li><strong>3. Лазерная рулетка (дальномер) в кармане:</strong> когда на стройплощадке брокер достаёт лазерный дальномер и за 5 секунд замеряет клиенту реальную ширину спальни под кровать и шкаф — доверие клиента пробивает потолок.</li>
+        <li><strong>4. Чистый салон автомобиля + 2 бутылки воды без газа:</strong> переезд между ЖК №1 и ЖК №2 в машине брокера — это и есть ваша мобильная переговорная комната.</li>
+      </ul>
+    </div>
+
+    <div class="card" style="border-color: var(--gold);">
+      <div class="card-num">ПРИМЕРЫ КАРУСЕЛЬНЫХ МАРШРУТОВ (1+2 ЖК В ОДНОЙ ЛОКАЦИИ)</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Кластер Воронежа</th>
+            <th>ЖК №1 (Магнит из рекламы)</th>
+            <th>ЖК №2 и ЖК №3 (Куда везём в Карусель за 7 мин)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Исторический и Деловой Центр</strong></td>
+            <td>Клубный дом «К15» (Кольцовская, 15)</td>
+            <td>2 альтернативных клубных дома бизнес-класса в радиусе ул. Революции / Плехановской / Никитинской</td>
+          </tr>
+          <tr>
+            <td><strong>2. Набережная / Правый берег (Видовые)</strong></td>
+            <td>Видовой ЖК у водохранилища</td>
+            <td>2 комплекса бизнес/комфорт+ класса с панорамным остеклением в 5–8 мин по набережной</td>
+          </tr>
+          <tr>
+            <td><strong>3. Северный / Коминтерновский (Семейный)</strong></td>
+            <td>Флагманский ЖК у Московского пр-та</td>
+            <td>2 семейных квартала комфорт+ класса со школой во дворе и семейной ипотекой 6%</td>
+          </tr>
+          <tr>
+            <td><strong>4. Левый берег / Парковые кварталы</strong></td>
+            <td>ЖК у парка «Алые паруса» / дамбы</td>
+            <td>2 проекта комфорт+ с высокой комиссией застройщика (3,0–3,5%) и быстрой сдачей</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ЭКИПИРОВКА И МАРШРУТЫ</span>
+    <span>08 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 9: НЕДЕЛЬНОЕ РАСПИСАНИЕ И БАЛАНС ВРЕМЕНИ БРОКЕРА -->
+<section class="slide">
+  <div>
+    <div class="tag">ТАЙМ-МЕНЕДЖМЕНТ • ПОЧЕМУ БРОКЕР УСПЕВАЕТ ДЕЛАТЬ 3 СДЕЛКИ</div>
+    <h2>Анатомия рабочей недели брокера KEY: 0 часов на холодные звонки, 80% времени — в полях</h2>
+    <div class="subtitle">За счёт снятия первичного обзвона (делает Квалификатор) и ипотечной бюрократии (делает Координатор) брокер проводит до 4 каруселей в неделю</div>
+  </div>
+
+  <div class="card" style="margin: 14px 0;">
+    <table>
+      <thead>
+        <tr>
+          <th>Время</th>
+          <th>Понедельник</th>
+          <th>Вторник — Четверг (Боевые дни)</th>
+          <th>Пятница</th>
+          <th>Суббота (Пик показов)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>09:30 – 10:15</strong></td>
+          <td>Общая планёрка в штабе с РОПом: разбор плана недели и акций ЖК</td>
+          <td>Короткая летучка (15 мин): получение карточек назначенных выездов</td>
+          <td>Разбор зависших клиентов в pipeline совместно с РОПом</td>
+          <td>Подготовка маршрутных листов и планшета под семейные выезды</td>
+        </tr>
+        <tr>
+          <td><strong>10:15 – 12:00</strong></td>
+          <td>Актуализация шахматок, сборка подборок в iPad под выезды</td>
+          <td>Дожим вчерашних показов, отправка расчётов, контроль броней</td>
+          <td>Подписание ДДУ в банках / у застройщиков по сделкам недели</td>
+          <td><strong>Карусельный выезд №1</strong> (семейные клиенты, 3 ЖК подряд)</td>
+        </tr>
+        <tr>
+          <td><strong>12:00 – 15:00</strong></td>
+          <td><strong>Карусельный выезд №1</strong> (встреча у ЖК №1 → показ ЖК №2 и №3)</td>
+          <td><strong>Карусельный выезд №1</strong> (дневной слот для предпринимателей)</td>
+          <td><strong>Карусельный выезд №1</strong> (дневной показ объектов)</td>
+          <td><strong>Карусельный выезд №2</strong> (иногородние и занятые в будни клиенты)</td>
+        </tr>
+        <tr>
+          <td><strong>16:00 – 19:00</strong></td>
+          <td>Экскурсия всей команды по новому ЖК застройщика (продукт)</td>
+          <td><strong>Карусельный выезд №2</strong> (вечерний слот после работы клиента)</td>
+          <td><strong>Карусельный выезд №2</strong> (предвыходной показ)</td>
+          <td>Фиксация устных броней выходного дня в CRM (Воскресенье — выходной)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid-3" style="margin: 0;">
+    <div class="card" style="padding: 14px 18px;">
+      <div class="card-num">14–17 ВЫЕЗДОВ В МЕСЯЦ</div>
+      <div style="font-size: 12.5px;">При 3–4 выездах в неделю брокер не выгорает и качественно отрабатывает каждую семью по 90–120 минут.</div>
+    </div>
+    <div class="card" style="padding: 14px 18px;">
+      <div class="card-num">ШТАБ ЗА 35 000 ₽/МЕС.</div>
+      <div style="font-size: 12.5px;">Поскольку клиенты в офис не ездят, нам нужен только рабочий бэк-офис 30–35 м² для утренних планёрок и работы координатора.</div>
+    </div>
+    <div class="card" style="padding: 14px 18px;">
+      <div class="card-num">КОМПЕНСАЦИЯ ГСМ / ТАКСИ</div>
+      <div style="font-size: 12.5px;">Компания компенсирует брокеру 8 000 ₽/мес. на бензин при выполнении норматива ≥ 12 карусельных выездов.</div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ТАЙМ-МЕНЕДЖМЕНТ БРОКЕРА</span>
+    <span>09 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 10: ПОЛНАЯ ФИНМОДЕЛЬ НА 10, 12,5 И 15 СДЕЛОК -->
+<section class="slide light">
+  <div>
+    <div class="tag">ФИНАНСОВАЯ МОДЕЛЬ МАСШТАБИРОВАНИЯ (ПРИ ЧЕСТНОЙ КОНВЕРСИИ 3,4%)</div>
+    <h2>Экономика агентства (5 брокеров) при выходе на 10, 12,5 и 15 сделок в месяц</h2>
+    <div class="subtitle">С учётом всех налогов 2026 года (УСН + НДС 5% после порога 20 млн ₽), рекламного бюджета и штата поддержки</div>
+  </div>
+
+  <div class="card" style="margin: 12px 0; padding: 14px 18px;">
+    <table style="font-size: 12px;">
+      <thead>
+        <tr>
+          <th>Статья доходов и расходов (в месяц)</th>
+          <th class="num">10 сделок / мес. (по 2 на брокера)</th>
+          <th class="num">12,5 сделок / мес. (по 2,5 на брокера)</th>
+          <th class="num">15 сделок / мес. (по 3 на брокера)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Входящие лиды (CPL 2 000 ₽) → Живые выезды у ЖК</strong></td>
+          <td class="num">294 лида → 57 выездов</td>
+          <td class="num">368 лидов → 71 выезд</td>
+          <td class="num">441 лид → 85 выездов</td>
+        </tr>
+        <tr>
+          <td><strong>ВАЛОВАЯ ВЫРУЧКА (Gross @ 350 000 ₽ за сделку)</strong></td>
+          <td class="num"><strong>3 500 000 ₽</strong></td>
+          <td class="num"><strong>4 375 000 ₽</strong></td>
+          <td class="num"><strong>5 250 000 ₽</strong></td>
+        </tr>
+        <tr>
+          <td>— Выплата 5 брокерам (повышенная ставка <strong>35%</strong> за ≥2 сделок)</td>
+          <td class="num">-1 225 000 ₽</td>
+          <td class="num">-1 531 250 ₽</td>
+          <td class="num">-1 837 500 ₽</td>
+        </tr>
+        <tr>
+          <td>— Бонус Ипотечному координатору и Квалификатору (5 000 ₽/сд.)</td>
+          <td class="num">-50 000 ₽</td>
+          <td class="num">-62 500 ₽</td>
+          <td class="num">-75 000 ₽</td>
+        </tr>
+        <tr>
+          <td>— Комиссия агрегатора за быстрый вывод за 5 дней (2,4%)</td>
+          <td class="num">-84 000 ₽</td>
+          <td class="num">-105 000 ₽</td>
+          <td class="num">-126 000 ₽</td>
+        </tr>
+        <tr>
+          <td>— Налоги 2026 года (УСН + НДС 5% после 20 млн ₽ = 10% оборота)</td>
+          <td class="num">-350 000 ₽</td>
+          <td class="num">-437 500 ₽</td>
+          <td class="num">-525 000 ₽</td>
+        </tr>
+        <tr class="total-row">
+          <td>МАРЖИНАЛЬНЫЙ ДОХОД (ПОСЛЕ АГЕНТОВ И НАЛОГОВ):</td>
+          <td class="num">1 791 000 ₽</td>
+          <td class="num">2 238 750 ₽</td>
+          <td class="num">2 686 500 ₽</td>
+        </tr>
+        <tr>
+          <td>— <strong>Рекламный бюджет</strong> (CAC = 58 823 ₽ на сделку при CR 3,4%)</td>
+          <td class="num">-588 000 ₽</td>
+          <td class="num">-736 000 ₽</td>
+          <td class="num">-882 000 ₽</td>
+        </tr>
+        <tr>
+          <td>— Команда маркетинга (Директолог + Таргетолог + поддержка 15 лендингов)</td>
+          <td class="num">-60 000 ₽</td>
+          <td class="num">-70 000 ₽</td>
+          <td class="num">-80 000 ₽</td>
+        </tr>
+        <tr>
+          <td>— Бэк-офис (штаб 35 м² без гостевой переговорной)</td>
+          <td class="num">-35 000 ₽</td>
+          <td class="num">-35 000 ₽</td>
+          <td class="num">-35 000 ₽</td>
+        </tr>
+        <tr>
+          <td>— Фикс ФОТ поддержки (Квалификатор 40к + Ипотечный координатор 40к)</td>
+          <td class="num">-80 000 ₽</td>
+          <td class="num">-80 000 ₽</td>
+          <td class="num">-90 000 ₽</td>
+        </tr>
+        <tr>
+          <td>— ГСМ брокерам на выезды, amoCRM, IP-телефония, бухгалтерия, hh.ru</td>
+          <td class="num">-55 000 ₽</td>
+          <td class="num">-65 000 ₽</td>
+          <td class="num">-75 000 ₽</td>
+        </tr>
+        <tr class="total-row">
+          <td>ЧИСТАЯ ПРИБЫЛЬ СОБСТВЕННИКА (ВАШ ЛИЧНЫЙ ДОХОД В МЕСЯЦ):</td>
+          <td class="num">+973 000 ₽/мес.</td>
+          <td class="num">+1 252 750 ₽/мес.</td>
+          <td class="num">+1 524 500 ₽/мес.</td>
+        </tr>
+        <tr>
+          <td><strong>Средний личный доход каждого из 5 ваших брокеров (на руки):</strong></td>
+          <td class="num"><strong>245 000 ₽/мес.</strong></td>
+          <td class="num"><strong>306 250 ₽/мес.</strong></td>
+          <td class="num"><strong>367 500 ₽/мес.</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ФИНМОДЕЛЬ 10–15 СДЕЛОК</span>
+    <span>10 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 11: ТРЁХСТУПЕНЧАТЫЙ РАЗГОН ИЗ КРЕДИТА 2 МЛН -->
+<section class="slide">
+  <div>
+    <div class="tag">УПРАВЛЕНИЕ ОБОРОТНЫМ КАПИТАЛОМ (CASH FLOW RAMP-UP)</div>
+    <h2>Как безопасно вырасти со 160 000 ₽ до 736 000 ₽ рекламного бюджета из кредита 2,0 млн ₽</h2>
+    <div class="subtitle">Мы не тратим кредитные деньги на резкий старт — мы разгоняем рекламу в 3 ступени из быстрой выручки</div>
+  </div>
+
+  <div class="grid-3">
+    <div class="card">
+      <div>
+        <div class="card-num">СТУПЕНЬ 1 • МЕСЯЦЫ 1–2</div>
+        <div class="card-title">Обкатка карусели (3 сделки)</div>
+        <div class="big-number">160 000 ₽</div>
+        <p style="font-size: 12px; color: var(--gold); margin-bottom: 10px;">Рекламный бюджет в месяц (80 лидов)</p>
+        <ul class="clean-list">
+          <li><strong>Штат:</strong> Вы (РОП на звонках) + 4–5 брокеров на выездах.</li>
+          <li><strong>Посадки:</strong> 5 моно-лендингов ЖК (вкл. «К15»).</li>
+          <li><strong>Результат (CR 3,4%):</strong> ~2,8–3 сделки/мес. = <strong>1 050 000 ₽ выручки</strong>.</li>
+          <li>Экспресс-вывод за 5 дней возвращает деньги в кассу на увеличение трафика.</li>
+        </ul>
+      </div>
+      <div class="pill">Резерв 800 000 ₽ не тронут</div>
+    </div>
+
+    <div class="card" style="border-color: var(--gold);">
+      <div>
+        <div class="card-num">СТУПЕНЬ 2 • МЕСЯЦЫ 3–4</div>
+        <div class="card-title">Удвоение из выручки (6 сделок)</div>
+        <div class="big-number">350 000 ₽</div>
+        <p style="font-size: 12px; color: var(--gold); margin-bottom: 10px;">Рекламный бюджет в месяц (175 лидов)</p>
+        <ul class="clean-list">
+          <li><strong>Усиление штаба:</strong> нанимаем Квалификатора на звонки (40к) и Ипотечного координатора (40к).</li>
+          <li><strong>Посадки:</strong> расширяем сетку до 10 моно-лендингов ЖК Воронежа.</li>
+          <li><strong>Результат (CR 3,4%):</strong> 6 сделок/мес. = <strong>2 100 000 ₽ выручки</strong>.</li>
+          <li><strong>Чистая прибыль собственника:</strong> ~540 000 ₽/мес.</li>
+        </ul>
+      </div>
+      <div class="pill">Полный выход на автономию</div>
+    </div>
+
+    <div class="card">
+      <div>
+        <div class="card-num">СТУПЕНЬ 3 • С 5–6 МЕСЯЦА</div>
+        <div class="card-title">Полная мощность (10–15 сделок)</div>
+        <div class="big-number">600–880 тыс. ₽</div>
+        <p style="font-size: 12px; color: var(--gold); margin-bottom: 10px;">Рекламный бюджет в месяц (300–440 лидов)</p>
+        <ul class="clean-list">
+          <li><strong>Штат:</strong> 5 топ-брокеров, делающих по 12–17 карусельных выездов в месяц каждый.</li>
+          <li><strong>Досрочное закрытие кредита:</strong> полностью гасим кредит 2,0 млн ₽ на 5–6 месяце.</li>
+          <li><strong>Результат (CR 3,4%):</strong> 10–15 сделок/мес. = <strong>3,5 – 5,25 млн ₽ выручки</strong>.</li>
+          <li><strong>Чистая прибыль собственника:</strong> <strong>973 000 – 1 524 500 ₽/мес.</strong></li>
+        </ul>
+      </div>
+      <div class="pill">Нулевая текучка брокеров</div>
+    </div>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • ТРЁХСТУПЕНЧАТЫЙ РАЗГОН</span>
+    <span>11 / 12</span>
+  </div>
+</section>
+
+<!-- СЛАЙД 12: СИСТЕМА КОНТРОЛЯ РОПА ЗА ПОЛЕВЫМИ ВЫЕЗДАМИ -->
+<section class="slide">
+  <div>
+    <div class="tag">СИСТЕМА КОНТРОЛЯ РОПА (ANTI-FRAUD & QUALITY)</div>
+    <h2>Как контролировать 5 брокеров «в полях», если они встречаются с клиентами без вас</h2>
+    <div class="subtitle">5 жёстких цифровых и документальных маркеров в amoCRM, исключающих имитацию выездов и увод сделок</div>
+  </div>
+
+  <div class="grid-5">
+    <div class="card">
+      <div class="card-num">КОНТРОЛЬ 01</div>
+      <div class="card-title">Пре-фиксация из штаба</div>
+      <p style="font-size: 12px; color: var(--text-muted);">Брокер не имеет доступа к регистрации клиентов в кабинетах застройщиков. Все 4 ЖК по маршруту фиксирует штаб (вы или квалификатор) ДО выезда.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-num">КОНТРОЛЬ 02</div>
+      <div class="card-title">Гео-чекин и фото акта</div>
+      <p style="font-size: 12px; color: var(--text-muted);">В момент начала показа у застройщика брокер прикрепляет в карточку сделки amoCRM фото подписанного <strong>Листа осмотра</strong> с подписью менеджера ЖК.</p>
+    </div>
+
+    <div class="card" style="border-color: var(--gold);">
+      <div class="card-num">КОНТРОЛЬ 03</div>
+      <div class="card-title">KPI «Индекс Карусели»</div>
+      <p style="font-size: 12px; color: var(--text-muted);">Если брокер свозил клиента только в 1 ЖК и закрыл выезд без показа альтернатив №2 и №3 — выезд не засчитывается в норматив компенсации ГСМ.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-num">КОНТРОЛЬ 04</div>
+      <div class="card-title">Звонок контроля качества</div>
+      <p style="font-size: 12px; color: var(--text-muted);">На следующее утро после любого выезда без брони квалификатор звонит клиенту на 1 минуту: <em>«Оцените работу нашего эксперта, какие из 3 показанных ЖК вам рассчитать по ипотеке?»</em></p>
+    </div>
+
+    <div class="card">
+      <div class="card-num">КОНТРОЛЬ 05</div>
+      <div class="card-title">Рейтинг распределения</div>
+      <p style="font-size: 12px; color: var(--text-muted);">Самые дорогие выезды по бизнес-классу (чек 15–20 млн ₽) получают топ-2 брокера недели с лучшей конверсией «Выезд → Бронь» (≥ 26%).</p>
+    </div>
+  </div>
+
+  <div class="card" style="padding: 16px 24px; flex-direction: row; justify-content: space-between; align-items: center;">
+    <span style="font-size: 13.5px;"><strong>Главный управленческий итог:</strong> Вы управляете 5 брокерами через цифры в CRM из штаба, агенты зарабатывают <strong>245–367 тыс. ₽/мес.</strong> на выездах, а бизнес приносит вам <strong>1,0–1,5 млн ₽ чистой прибыли в месяц</strong>.</span>
+  </div>
+
+  <div class="slide-footer">
+    <span>KEY REAL ESTATE • КОНТРОЛЬ ПОЛЕВЫХ ПРОДАЖ</span>
+    <span>12 / 12</span>
+  </div>
+</section>
+
+</body>
+</html>
