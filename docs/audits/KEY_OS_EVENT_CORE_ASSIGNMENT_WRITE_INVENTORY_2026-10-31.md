@@ -3,7 +3,7 @@
 **Status:** SOURCE AUDIT / READ-ONLY / INTERNAL_ONLY  
 **Date:** 2026-10-31  
 **Inspected base:** `main`, tree `1006e3015b433fd6f868e99bcf500dfba7429f9c`  
-**Scope:** all 51 files under `apps/event-core/server/` in the committed candidate; all 41 source/SQL files and 15 test files were inspected. This is a repository snapshot review, not a production database or runtime audit.
+**Scope:** all 51 paths under `apps/event-core/server/` were enumerated; all 41 code/SQL files were read, including 15 test files. The remaining 10 non-code support files were path-inventoried but not content-audited. This is a repository snapshot review, not a production database or runtime audit.
 
 ## 1. Executive result
 
@@ -76,7 +76,7 @@ A database-enforced monotonic row version is preferable to `updated_at` as a con
 
 ## 6. Scope and limitations
 
-- All 51 files in the Event Core server directory were reviewed; this includes 41 source/SQL files and 15 tests (the 41 count includes SQL and source files; test files are a subset of source files).
+- All 51 paths in the Event Core server directory were enumerated. All 41 code/SQL files were content-inspected, including 15 test files; the remaining 10 non-code support files were not content-audited.
 - This audit does not prove there are no external reporting, BI, export or manually operated SQL consumers of `responsible_id`; those must be checked before retiring or changing the legacy column.
 - The source tree is a candidate implementation, not a production deployment.
 - No source code, SQL migration, schema, runtime route or production configuration was changed by this audit.
