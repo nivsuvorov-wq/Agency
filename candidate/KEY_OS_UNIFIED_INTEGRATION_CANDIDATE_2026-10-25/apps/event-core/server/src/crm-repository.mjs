@@ -70,19 +70,24 @@ export function createCrmRepository(pool) {
         );
         const prior = await client.query(
           `SELECT i.id AS interaction_id, t.id AS task_id,
-                  (SELECT count(*)::int
-                   FROM key_audit_events a
-                   WHERE a.actor_id=i.actor_id
-                     AND a.request_id=i.idempotency_key
-                     AND a.event_type IN ('interaction.recorded', 'task.created')) AS audit_count
+                  audit.interaction_audit_count, audit.task_audit_count
            FROM key_interactions i
            LEFT JOIN key_tasks t ON t.interaction_id=i.id
+           LEFT JOIN LATERAL (
+             SELECT
+               count(*) FILTER (WHERE a.event_type='interaction.recorded')::int AS interaction_audit_count,
+               count(*) FILTER (WHERE a.event_type='task.created')::int AS task_audit_count
+             FROM key_audit_events a
+             WHERE a.actor_id=i.actor_id AND a.request_id=i.idempotency_key
+           ) AS audit ON TRUE
            WHERE i.actor_id=$1 AND i.idempotency_key=$2`,
           [actorId, idempotencyKey]
         );
         if (prior.rowCount) {
           if (!prior.rows[0].task_id) throw new Error('idempotent_command_incomplete');
-          if (prior.rows[0].audit_count !== 2) throw new Error('idempotent_command_audit_incomplete');
+          if (prior.rows[0].interaction_audit_count !== 1 || prior.rows[0].task_audit_count !== 1) {
+            throw new Error('idempotent_command_audit_incomplete');
+          }
           await client.query('COMMIT');
           return {
             duplicate: true,
