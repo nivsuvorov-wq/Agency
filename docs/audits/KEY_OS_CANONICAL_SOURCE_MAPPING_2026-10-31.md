@@ -43,7 +43,7 @@ The canonical entities below refer to the proposal in `docs/architecture/KEY_OS_
 
 1. **Lead status:** Event Core and Local Admin use different status vocabularies and lifecycle assumptions. Define canonical state transitions, not just a string translation.
 2. **Task status:** Local Admin uses `open / in_progress / done / cancelled`; Event Core uses `open / completed / cancelled`. Define the mapping and whether completion is reversible.
-3. **Task responsibility:** Local Admin's decision register says task responsibility follows the lead, but its draft SQL contains `tasks.assigned_to_user_id`. Its Postgres adapter does not currently map/use that column. Event Core has an independent `assigned_to` field and configurable visibility policies. This is a schema/code/policy contradiction.
+3. **Task responsibility:** the owner-approved rule is an independent task assignee, which may differ from the current lead owner. Task visibility is executor OR current lead owner; during lead reassignment the manager chooses every open task recipient individually. Local Admin's older inherited-assignee rule is not canonical and must not be ported.
 4. **Roles:** Event Core uses `agent / manager / admin / operations`; Local Admin uses `admin / manager / agent / viewer`. Neither list is a canonical permission model.
 5. **Contact uniqueness:** Event Core phone/email unique indexes are global. The remaining gap is the owner-approved warning/manual-review flow, normalization and audited manual merge; no tenant uniqueness scope is required.
 6. **Assignment:** both candidates store only current assignee. Historical changes, transfer reason, actor and timestamp are not represented as a first-class history.
@@ -110,8 +110,8 @@ Severity is an engineering prioritization for this draft, not a statement that a
 **P1-5. Assignment and task ownership policies are not unified**
 
 - No assignment history exists.
-- Task schema, service code, repository mapping and decision register disagree about independent task assignee versus inherited lead responsibility.
-- Do not implement reassignment or task visibility in a shared API until the policy is resolved and negative cross-agent tests exist.
+- The owner-approved independent task-assignee and per-task handoff rules are documented, but the complete atomic reassignment command and eligible recipient policy remain open.
+- Preserve the merged task visibility predicate and add negative cross-agent tests to every new protected route.
 
 **P1-6. Contact collision handling is incomplete**
 
