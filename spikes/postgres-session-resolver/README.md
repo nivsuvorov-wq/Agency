@@ -12,7 +12,7 @@
 
 ## What this does not implement
 
-No login, password verification, session issuance, rotation, logout endpoint, idle-timeout enforcement or last-seen updates, cookie-setting policy, CSRF/Origin middleware, rate limiting, account recovery, MFA, or production HTTP wiring. A real host must issue random tokens and set HttpOnly, Secure, SameSite, Path, and expiry attributes correctly; it must revoke sessions on logout and account/security events. Cookie-authenticated mutations require a separately reviewed CSRF/Origin defense. This adapter alone is not a complete authentication system.
+No login, password verification, session issuance, rotation, logout endpoint, idle-timeout enforcement or last-seen updates, session retention/cleanup policy, cookie-setting policy, CSRF/Origin middleware, rate limiting, account recovery, MFA, or production HTTP wiring. A real host must issue random tokens and set HttpOnly, Secure, SameSite, Path, and expiry attributes correctly; it must revoke sessions on logout and account/security events. Cookie-authenticated mutations require a separately reviewed CSRF/Origin defense. This adapter alone is not a complete authentication system.
 
 ## Run unit tests
 
