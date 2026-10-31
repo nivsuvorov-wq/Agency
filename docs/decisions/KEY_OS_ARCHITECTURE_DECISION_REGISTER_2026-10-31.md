@@ -178,6 +178,10 @@ The command must derive actor and role from the trusted server principal, rechec
 - SQL predicate grants task read to assignee OR current lead owner and denies everyone else.
 - A per-task reassignment handoff is fully atomic, audited and has no silent bulk-transfer behavior.
 
+### Inactive exchange claim policy — OPEN
+
+Pre-claim preview fields, claimant eligibility, former-owner reclaim, manager override and open-task behavior on exchange claim are tracked in [Issue #50](https://github.com/nivsuvorov-wq/Agency/issues/50) and [`KEY_OS_INACTIVE_EXCHANGE_PREVIEW_AND_CLAIM_POLICY_DRAFT_2026-10-31.md`](../architecture/KEY_OS_INACTIVE_EXCHANGE_PREVIEW_AND_CLAIM_POLICY_DRAFT_2026-10-31.md). Metadata-only preview and retaining current task assignees are conservative recommendations, not owner-approved. Do not equate “eligible agent” with every active employee or reuse the manager handoff workflow by assumption.
+
 ### D-08 — Contact identity and deduplication
 
 **OWNER-DECIDED (2026-10-31)**
