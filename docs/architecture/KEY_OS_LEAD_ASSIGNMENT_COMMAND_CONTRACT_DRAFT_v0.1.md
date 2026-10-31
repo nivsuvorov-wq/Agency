@@ -38,7 +38,8 @@ Allowed initial transitions:
 | Current lead assignee | Requested target | Result |
 |---|---|---|
 | Unassigned | Active agent | Assign |
-| Active agent A | Active agent B | Reassign |
+| Active agent A | Active agent B (B differs from A) | Reassign |
+| Active agent A | Same agent A | OPEN: define as explicit no-op or reject; must not create duplicate history/audit rows |
 | Any state | Inactive/non-agent user | Reject |
 | Expected assignee differs from current | Any target | Conflict; no write |
 | Lead does not exist or is inaccessible | Any target | Non-enumerating not-found/denied response |
@@ -49,14 +50,16 @@ No manager action to silently unassign a lead is defined. No agent self-claim or
 
 One database transaction must perform all of the following:
 
-1. Resolve and validate the trusted active manager principal and command permission.
-2. Lock the lead row (`SELECT ... FOR UPDATE`).
+1. Resolve the actor from the trusted server principal; re-read the actor's current active state and authoritative manager role/capability inside the command transaction. A stale session claim alone is insufficient.
+2. Lock the actor's user row against concurrent deactivation/role change for the duration of the command (exact SQL lock mode is implementation-specific).
+3. Lock the lead row (`SELECT ... FOR UPDATE`).
 3. Compare its current assignee with `expectedCurrentAssigneeId`; reject stale commands without mutation.
-4. Verify the target user exists, is active, and has role `agent`.
-5. Update the lead's current `responsible_user_id` (and any legacy compatibility field only under a documented invariant).
-6. Append one assignment-history row containing lead, previous assignee, new assignee, actor, timestamp, and request/correlation ID.
-7. Append the corresponding audit event.
-8. Commit once. If history or audit insertion fails, roll back the lead update.
+4. Lock and verify the target user row: it exists, is active, and has authoritative role `agent`; hold the lock through commit so concurrent deactivation/role change cannot invalidate the check mid-command.
+5. Compare current and target assignee; apply the explicitly approved same-assignee behavior (currently OPEN).
+6. Update the lead's current `responsible_user_id` (and any legacy compatibility field only under a documented invariant).
+7. Append one assignment-history row containing lead, previous assignee, new assignee, actor, timestamp, and request/correlation ID.
+8. Append the corresponding audit event.
+9. Commit once. If history or audit insertion fails, roll back the lead update.
 
 Do not update/delete historical assignment rows. Enforce append-only behavior at the database permission/trigger boundary, not only in application code.
 
@@ -107,15 +110,17 @@ Run against unit policy tests and disposable PostgreSQL 16 before mounting any C
 3. Agent cannot fetch another agent's lead by guessed UUID.
 4. Manager assigns an unassigned lead to an active agent; current state, history and audit all commit.
 5. Manager reassigns A to B; prior and new assignees and actor are preserved.
-6. Inactive or non-agent target is rejected with no writes.
-7. Agent/admin/operations attempt assignment; denied before mutation.
+6. Inactive or non-agent target is rejected with no writes, including when deactivation/role change races with the command.
+7. A manager deactivated or changed to a non-manager role after session resolution is denied before mutation.
+8. Agent/admin/operations attempt assignment; denied before mutation.
 8. Two managers race to assign one unassigned lead; exactly one succeeds.
 9. Two managers race to reassign the same lead using the same expected prior assignee; one succeeds, the stale command conflicts.
 10. History insert failure rolls back current assignee change.
 11. Audit insert failure rolls back current assignee change and history insert.
-12. Repeated request ID returns the documented idempotent result and does not append duplicate history.
-13. Browser-supplied actor, role, or assignee fields cannot change the trusted actor or bypass policy.
-14. Search/count/dashboard queries do not leak records outside the requesting role's scope.
+13. Repeated request ID returns the documented idempotent result and does not append duplicate history; this test is gated on approval of the idempotency scope/retention contract.
+14. Same-assignee requests follow the approved no-op/reject rule and never append duplicate assignment history/audit rows.
+15. Browser-supplied actor, role, or assignee fields cannot change the trusted actor or bypass policy.
+16. Search/count/dashboard queries do not leak records outside the requesting role's scope.
 
 ## 8. Open decisions and implementation gates
 
@@ -126,6 +131,8 @@ Run against unit policy tests and disposable PostgreSQL 16 before mounting any C
 | Manager manually assigns and controls reassignment | OWNER-DECIDED | Dedicated audited command; no generic lead update |
 | Assignment history | Required by owner workflow / design | Preserve prior/current assignee and actor/time |
 | Assignment reason mandatory or optional | OPEN | Keep optional; do not block assignment |
+| Same-agent assignment behavior | OPEN | Decide no-op versus reject; never create duplicate history/audit |
+| Actor/target role-state race handling | Required technical invariant | Recheck and lock authoritative user rows inside the write transaction |
 | Request ID/idempotency uniqueness and retention | OPEN | Define before implementation |
 | Canonical backend/domain-write owner (D-01) | OPEN | No production implementation |
 | Trusted identity/session authority (D-03/D-04) | OPEN | No protected route wiring |
