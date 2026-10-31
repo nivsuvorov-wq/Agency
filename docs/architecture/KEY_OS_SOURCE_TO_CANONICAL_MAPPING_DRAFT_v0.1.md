@@ -27,7 +27,7 @@
 ## 2. Различия, которые нельзя скрывать при миграции
 
 ### Contacts vs leads
-Event Core уже разделяет контакт и обращение: несколько лидов могут ссылаться на один contact. Local Admin draft хранит имя, телефон и email непосредственно в lead. Нельзя выбрать один вариант только по удобству кода. Для KEY рекомендуется отдельная сущность контакта и несколько обращений, но потребуется политика разрешения дублей и ручного merge review.
+Event Core уже разделяет контакт и обращение: несколько лидов могут ссылаться на один contact. Local Admin draft хранит имя, телефон и email непосредственно в lead. Для KEY применяется отдельная сущность contact и несколько leads/deals на одного клиента; разные агенты могут вести разные leads. Агент читает общий contact только при наличии хотя бы одного назначенного ему lead; это не открывает чужие leads, activities или tasks. Совпадение нормализованного телефона/email вызывает предупреждение и ручную проверку; автоматическое объединение запрещено, merge только вручную и с audit.
 
 ### Identity and role mapping
 Event Core хранит роль в `key_users`. Local Admin draft разделяет `users` и `organization_memberships` для отдельного multi-tenant прототипа. Владелец утвердил одно агентство и одно юридическое лицо; целевая модель должна хранить роль на employee/user без organization membership. Не переносить Local Admin memberships в целевую схему.
@@ -86,3 +86,12 @@ Event Core содержит свободный текст `responsible_id` и nu
 - Migration runbook и операторская процедура reconciliation готовы.
 
 **До выполнения этих условий никакой перенос реальных клиентских данных не разрешён.**
+
+
+## Owner-approved access and identity rules (2026-10-31)
+
+- One shared contact may be linked to multiple leads handled by different agents. Agent contact access is conditional on at least one linked lead assigned to that agent; no access to other agents' lead/history follows.
+- Task visibility: assignee OR current responsible agent of the linked lead. The task assignee may differ from the lead owner.
+- During lead reassignment, the manager chooses the recipient of every open task individually; no automatic bulk transfer.
+- Initial assignment reason is optional; reassignment reason is mandatory; assigning the same agent is a no-op with no new history/audit.
+- Matching normalized phone/email creates a warning/manual-review candidate. Merge is manual only; never auto-merge.
