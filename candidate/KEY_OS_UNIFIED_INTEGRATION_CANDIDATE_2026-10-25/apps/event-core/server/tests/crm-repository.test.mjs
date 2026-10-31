@@ -142,6 +142,35 @@ test('CRM idempotency key reuse with a different payload conflicts without write
   assert.equal(sql.includes('COMMIT'), false);
 });
 
+test('CRM replay audit verification is scoped to the exact interaction and task entities', async () => {
+  const pool = mockPool({
+    priorInteraction: {
+      interaction_id: 'interaction-existing',
+      task_id: 'task-existing',
+      contact_id: command.contactId,
+      lead_id: null,
+      channel: command.channel,
+      direction: command.direction,
+      outcome: command.outcome,
+      notes: command.notes,
+      occurred_at: new Date(command.occurredAt),
+      task_title: command.nextTask.title,
+      task_description: command.nextTask.description,
+      assigned_to: command.nextTask.assignedTo,
+      due_at: new Date(command.nextTask.dueAt),
+      priority: command.nextTask.priority,
+      interaction_audit_count: 1,
+      task_audit_count: 1
+    }
+  });
+  const repo = createCrmRepository(pool);
+  const result = await repo.recordInteractionAndCreateTask(command);
+  assert.equal(result.duplicate, true);
+  const priorQuery = pool.calls.find(call => call.sql.includes('FROM key_interactions i'));
+  assert.match(priorQuery.sql, /a\.entity_type='interaction' AND a\.entity_id=i\.id/);
+  assert.match(priorQuery.sql, /a\.entity_type='task' AND a\.entity_id=t\.id/);
+});
+
 test('CRM idempotent replay requires exactly one audit event of each expected type', async () => {
   for (const priorInteraction of [
     { interaction_audit_count: 1, task_audit_count: 0 },
