@@ -102,12 +102,21 @@ test('object-level access requires an authoritative positive check', async () =>
   assert.equal(Object.isFrozen(received), true);
 });
 
-test('object-level access denies missing, false, malformed, and failing checkers', async () => {
+test('object-level access denies missing, false, and malformed checks without leaking record existence', async () => {
   const principal = { userId, role: 'agent', active: true };
   const resource = { resourceType: 'contact', resourceId: 'contact-123', action: 'read' };
-  for (const checker of [undefined, async () => false, async () => { throw new Error('access store unavailable'); }]) {
+  for (const checker of [undefined, async () => false]) {
     await assert.rejects(requireResourceAccess(principal, resource, checker), (error) => error.status === 403);
   }
   await assert.rejects(requireResourceAccess(principal, { ...resource, resourceId: '' }, async () => true), (error) => error.status === 403);
   await assert.rejects(requireResourceAccess({ ...principal, active: false }, resource, async () => true), (error) => error.status === 401);
+});
+
+test('object-level authorization dependency failures return generic 503', async () => {
+  const principal = { userId, role: 'agent', active: true };
+  const resource = { resourceType: 'contact', resourceId: 'contact-123', action: 'read' };
+  await assert.rejects(
+    requireResourceAccess(principal, resource, async () => { throw new Error('private database connection details'); }),
+    (error) => error.status === 503 && error.message === 'authentication_service_unavailable'
+  );
 });
