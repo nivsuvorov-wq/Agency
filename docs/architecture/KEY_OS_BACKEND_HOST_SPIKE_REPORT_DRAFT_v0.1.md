@@ -43,15 +43,16 @@
 - проверяет входные поля;
 - идемпотентно создаёт interaction + next task в одной транзакции;
 - проверяет active actor/assignee;
-- baseline `main` не пишет audit в той же транзакции; candidate PR #30 (head `3093f774`) добавляет atomic interaction + next-task + audit и строгий replay/conflict handling; workflow `41198972632` прошёл 4/4 jobs, включая Event Core PostgreSQL 16 acceptance, но изменения не включены в `main`;
-- candidate PR #29 (head `5ba9a8e3`) добавляет manager-wide lead read scope, включая unassigned leads; workflow `41192647520` прошёл 4/4 jobs, включая Event Core и Local Admin PostgreSQL 16 acceptance; это не assignment command и не полноценная triage UI;
-- manager assign/reassign, assignment history, lifecycle и three-day exchange остаются не реализованы.
+- PR #38 уже в `main`: interaction + next task + `interaction.recorded` + `task.created` записываются одной транзакцией; replay требует точного payload/relationship match и ровно по одному ожидаемому audit event; audit failure откатывает все записи. Main CI #41208718954 — 4/4 jobs PASS;
+- PR #37 уже в `main`: manager читает все leads агентства, включая unassigned; agent остаётся assigned-only. Manager contact/task reads и writes не открыты;
+- PR #35 уже в `main`: task read predicate — executor OR current lead owner; shared-contact и cross-agent IDOR сценарии проверены PostgreSQL acceptance;
+- manager assign/reassign, assignment history, per-task handoff, lifecycle и three-day exchange остаются не реализованы.
 
 ### CRM HTTP handler and authz
 `crm-http.mjs`:
 - framework-neutral handler;
 - требует host-injected trusted principal resolver и scoped repositories;
-- candidate PR #29 расширяет lead reads до manager-wide scope, сохраняя agent assigned-only scope; manager contact/task reads остаются закрытыми (403), contact detail доступен только через agent-scoped repository, contact list/search выключены;
+- PR #37 в `main` расширяет lead reads до manager-wide scope, сохраняя agent assigned-only scope; manager contact/task reads остаются закрытыми (403), contact detail доступен только через agent-scoped repository, contact list/search выключены;
 - task status update остаётся ограниченным существующим policy contract;
 - manager assignment/reassignment endpoints отсутствуют;
 - не подключён к active server.
@@ -96,15 +97,28 @@
 | Отдельные contacts/leads | Да | Нет в draft lead model |
 | Interactions/tasks | Да | Нет полноценной CRM activity model |
 | Provider ingress/idempotency | Есть | External event draft |
-| Manager/agent resource scope | Agent assigned-only in baseline; manager agency-wide lead reads in candidate PR #29 (not `main`); manager contact/task reads denied | Есть role-scoped PG patterns в multi-tenant draft |
+| Manager/agent resource scope | Agent assigned-only; manager agency-wide lead reads merged in PR #37; manager contact/task reads denied | Есть role-scoped PG patterns в multi-tenant draft |
 | Trusted session runtime | Нет | Нет |
 | Assignment history/lifecycle/exchange | Нет | Нет |
-| Audit transaction for CRM activity | Baseline `main`: не atomic; candidate PR #30: interaction + next task + audit atomic (not `main`) | Есть pattern, не полный buyer workflow |
+| Audit transaction for CRM activity | PR #38 merged: interaction + next task + audit atomic, PostgreSQL acceptance | Есть pattern, не полный buyer workflow |
 | Применимость к одному агентству | Близкая доменная модель | Придётся убирать tenant draft layer |
 
 Не использовать произвольный числовой score: security gates не компенсируются количеством функций.
 
 ## 5. Рекомендуемая граница первого spike
+
+### Текущий прогресс после merge (2026-10-31)
+
+| Proof | Статус | Что подтверждено | Что ещё не закрыто |
+|---|---|---|---|
+| A — identity | PARTIAL | PR #36: opaque token hash, cookie parsing limits, revocation/expiry/active-user checks, authoritative `key_users` lookup, client identity headers ignored; PR #37: 401 vs generic 503 | Login/password verification, issuance/rotation/logout, cookie middleware, CSRF/Origin, MFA, session cleanup/retention, provider selection, production host wiring |
+| B — employee scope | PARTIAL / CORE READS PASS | PR #35/#37: agent assigned-only leads; manager agency-wide leads; task executor OR lead owner; shared contact through own assigned lead; manager general task/contact denied | Assignment/reassignment commands, eligible recipient policy, full permission matrix, mutation scope and route-level IDOR after wiring |
+| C — transactional CRM | PARTIAL | PR #38: interaction + next task + audit atomic; migration 009 relational integrity; replay/conflict and rollback acceptance | Lead assignment/history/per-task handoff, lifecycle transitions, exchange/claim and calendar rules |
+| D — HTTP wiring | NOT STARTED | Framework-neutral handler and trusted resolver contracts exist | Handler is not mounted in active server; CSRF/Origin, rate limiting, cache/error headers and end-to-end protected routes remain unverified |
+
+Latest main CI: [run #41208718954 — SUCCESS, 4/4 jobs](https://github.com/nivsuvorov-wq/Agency/actions/runs/41208718954). This validates candidate tests, not production readiness or D-01 selection.
+
+
 
 Проверять Event Core server как host, а из Local Admin заимствовать только проверенные patterns.
 
