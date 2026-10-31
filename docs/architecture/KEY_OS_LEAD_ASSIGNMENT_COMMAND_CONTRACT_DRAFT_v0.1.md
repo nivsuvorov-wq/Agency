@@ -147,7 +147,7 @@ Run against unit policy tests and disposable PostgreSQL 16 before mounting any C
 | Trusted principal contract (D-04) | PROPOSED | Requires review/approval and HTTP-level acceptance |
 | Exact role capability names and policy (D-05) | PARTIALLY DECIDED | Do not grant runtime permissions from this draft |
 | Audit schema, append-only DB grants and retention (D-09/D-10) | OPEN | Verify before command implementation |
-| Legacy `responsible_id` synchronization | OPEN | Do not change compatibility behavior without migration/test |
+| Legacy `responsible_id` retirement/external consumer compatibility | OPEN | Event Core inventory complete; preserve field unchanged, no dual-write; external/reporting consumers still unverified |
 
 ## 9. Implementation order
 
@@ -233,13 +233,15 @@ Verified in `server/sql/001_init.sql`, `003_crm_interactions_tasks.sql`, and `00
 
 - `key_leads.responsible_id` is legacy `text NOT NULL DEFAULT ''`.
 - `key_leads.responsible_user_id` is nullable `uuid`, with an FK to `key_users(id)` using `ON DELETE RESTRICT`.
-- Migration 004 backfills only resolvable UUID values; it does not establish a synchronization rule for future writes.
-- The inspected Event Core lead-scope repository reads `responsible_user_id`; the assignment command must use the same field for the authorization predicate. The legacy text column is not nullable and must not be assigned SQL NULL.
-- The inspected lead-ingress insert omits both assignee fields, so the schema defaults leave a new lead unassigned; the legacy field remains an empty string. This is compatible with a nullable UUID current-assignee field but does not define how legacy readers interpret assignment.
+- Completed read-only inventory of all 51 Event Core server files is recorded in `docs/audits/KEY_OS_EVENT_CORE_ASSIGNMENT_WRITE_INVENTORY_2026-10-31.md`.
+- The only inspected application insert of a lead omits both assignee fields; new inbound leads remain unassigned. Migration 004 is the only inspected writer of `responsible_user_id`, and it is a one-time backfill.
+- Lead/contact read-scope repositories use `responsible_user_id`; no inspected Event Core application code reads or writes legacy `responsible_id` after lead creation.
+- The candidate's authorization/read path uses `responsible_user_id`, not the legacy text field. For the new Event Core CRM command, the technical recommendation is to make `responsible_user_id` the sole canonical current-assignee field and leave `responsible_id` unchanged as a legacy compatibility column. Do not dual-write a guessed display name/UUID string into it, set it to SQL NULL, or remove it until external/reporting/export consumers and rollback are checked.
+- This inventory covers the committed Event Core server tree only; external BI, exports, ad-hoc SQL and downstream integrations are not verified. This is a technical recommendation, not a new owner decision.
 - `key_users.role` is constrained to `agent`, `manager`, `admin`, or `operations`; `active` is a separate boolean.
 - There is no assignment-history table in the inspected migrations.
 
-**Implementation consequence:** the candidate's authorization/read path uses `responsible_user_id`, not the legacy text field. For the new Event Core CRM command, the safest proposed rule is to make `responsible_user_id` the sole canonical current-assignee field and leave `responsible_id` untouched as a legacy compatibility column until a complete consumer inventory proves it can be retired. Do not dual-write a guessed display name/UUID string into `responsible_id`. Before implementation, verify all 51 Event Core source files and any external/reporting consumers, then specify a non-destructive migration and rollback. This is a technical recommendation, not a new owner decision.
+**Implementation consequence:** the candidate's authorization/read path uses `responsible_user_id`, not the legacy text field. For the new Event Core CRM command, the safest proposed rule is to make `responsible_user_id` the sole canonical current-assignee field and leave `responsible_id` untouched as a legacy compatibility column until a complete consumer inventory proves it can be retired. Do not dual-write a guessed display name/UUID string into `responsible_id`. The 51-file Event Core source inventory is complete. Before retiring the legacy field, verify external/reporting consumers and specify a non-destructive migration and rollback. This is a technical recommendation, not a new owner decision.
 
 ### Current audit schema
 
@@ -255,7 +257,7 @@ Verified in `server/sql/005_crm_audit_events.sql` and `006_audit_append_only.sql
 ### Required before runtime implementation
 
 1. D-01 is already owner-decided: Event Core is the canonical domain-write backend. Do not create a second CRM write owner.
-2. Complete a repository-wide read/write inventory for `responsible_id` and `responsible_user_id`. Treat `responsible_user_id` as the candidate canonical authorization field because the current CRM scope repositories query it; do not dual-write or remove the legacy text field until all consumers and migration/rollback behavior are verified. Add assign/reassign/rollback tests for the approved compatibility rule.
+2. Event Core source inventory is complete (see `KEY_OS_EVENT_CORE_ASSIGNMENT_WRITE_INVENTORY_2026-10-31.md`). Use `responsible_user_id` as the technical candidate canonical authorization field; preserve `responsible_id` unchanged and do not dual-write. Before retiring it, verify external BI/reporting/export consumers and rollback behavior. Add assign/reassign/rollback tests.
 3. Design the assignment-history relation and constraints, including FK/delete behavior and append-only enforcement.
 4. Confirm application DB role privileges for audit/history inserts and denial of mutation.
 5. Define request-idempotency uniqueness and retention; the existing audit `request_id` is currently plain text with a default empty string, not a uniqueness guarantee.
