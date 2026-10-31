@@ -63,7 +63,7 @@ Run #12 отдельно проверил уже закоммиченное sour
 - CRM HTTP handler намеренно не подключён в `server.mjs`;
 - `authz.mjs` ожидает trusted host session resolver и authoritative user lookup;
 - manager/admin/operations visibility не выводится из названия роли; отсутствующая policy должна закрывать доступ;
-- task visibility policy требует явного выбора и не должна приниматься молча;
+- task read visibility is owner-decided and implemented in the candidate as executor OR current lead owner (PR #35); task-status mutation remains a separate explicit policy, and manager general task access remains denied;
 - multi-tenant/organization scoping отсутствует в Event Core SQL; это соответствует owner-approved single-agency scope, но agent/manager resource authorization требует end-to-end acceptance;
 - при `VOICE_TRUST_PROXY_AUTH=true` startup guard разрешает только loopback bind (`127.0.0.1`, `::1`, `localhost`); это поддерживает same-host proxy, но не доказывает доверенность proxy и не заменяет header stripping, session validation и CSRF/Origin;
 - rate limiting в voice handler хранится в памяти процесса и не является распределённым/устойчивым механизмом.
@@ -92,10 +92,10 @@ Event Core и Local Admin остаются разными кандидатами
 
 Ключевые блокирующие решения:
 1. Один authoritative owner для leads, contacts, tasks, activities и audit writes.
-2. Внутренняя граница доступа: правила manager/agent visibility и resource scope в едином агентстве.
-3. Identity provider, trusted session resolver, session lifecycle и CSRF protection.
+2. End-to-end authorization across all routes and resources: the owner-decided agent/manager lead-read boundary and agent task-read predicate have candidate acceptance; contact access remains lead-scoped, while manager contact/task access and other write scopes stay separately denied/gated.
+3. Production identity/session authority, login/token lifecycle, CSRF/Origin protection and trusted host wiring; PR #36 is an isolated opaque-session proof, not a production login system.
 4. CRM lifecycle/status mapping и разрешённые переходы.
-5. Lead assignment, task ownership/visibility и reassignment policy.
+5. Manager lead assignment/reassignment and atomic per-task handoff (issue #34), including eligible task recipients, task assignment history and write/audit rollback; task read visibility itself is owner-decided and candidate-tested.
 6. Audit readers, минимизация PII в audit metadata, retention/export/deletion.
 7. Voice ingress, consent, provider policy, rate limiting, retention and access controls.
 8. Миграционный путь от Local Admin JSON и Event Core schema к единой канонической модели без потери истории.
