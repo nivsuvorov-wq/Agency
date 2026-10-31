@@ -114,7 +114,8 @@ PostgreSQL acceptance считается пройденной только ес�
 
 - Исторические acceptance runs #41147866081, #41146096928 и #41146804586 подтверждают отдельные этапы импорта и усиления source tree.
 - Последний проверенный source-tree CI на main: [run #41208718954](https://github.com/nivsuvorov-wq/Agency/actions/runs/41208718954) — SUCCESS, все 4 jobs PASS: source integrity/unit/build, Event Core PostgreSQL 16, Local Admin PostgreSQL 16 и opaque-session resolver tests.
-- Этот run привязан к source commit `9d36001144f97771f4373fca348f73e789c5d70a`; он не запускался на текущем документационном PR #43.
+- Этот run привязан к source commit `9d36001144f97771f4373fca348f73e789c5d70a`.
+- PR #43 triggered the full source-tree workflow on its then-current head `8c190caba23a1f3a3e57cf41f62f4085b8b7d679`; [run #41216335331](https://github.com/nivsuvorov-wq/Agency/actions/runs/41216335331) completed SUCCESS with 4/4 jobs. It validates the committed candidate source and disposable PostgreSQL acceptance alongside this documentation PR; it does not validate proposed migrations because none were added.
 - PR #4 и source import PR #5 уже merged в main. Текущий технический статус и release gates находятся в `docs/architecture/REPOSITORY_STATUS.md`.
 
 Эти прогоны подтверждают только явно выполненные проверки на disposable PostgreSQL 16 и synthetic fixtures. Они не доказывают единую runtime архитектуру, production authentication, полную role/resource-scope isolation, privacy/legal readiness или production readiness.
