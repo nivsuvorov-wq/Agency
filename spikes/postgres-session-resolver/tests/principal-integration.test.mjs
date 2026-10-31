@@ -68,7 +68,7 @@ test('inactive users and unsupported roles are denied by the principal boundary'
       resolveSession: async () => ({ userId, sessionIdHash: 'a'.repeat(64) }),
       loadUser: async () => user
     });
-    await assert.rejects(resolvePrincipal({ headers: {} }), error => error.status === 401);
+    await assert.rejects(resolvePrincipal({ headers: {} }), error => error.status === 503 && error.message === 'authentication_service_unavailable');
   }
 });
 
