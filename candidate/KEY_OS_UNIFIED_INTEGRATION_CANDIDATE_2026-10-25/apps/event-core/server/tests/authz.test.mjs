@@ -36,25 +36,43 @@ test('trusted session resolves principal from authoritative user record, ignorin
   assert.equal(getTrustedActorId(principal), userId);
 });
 
-test('missing/malformed session is denied', async () => {
+test('missing/malformed session is denied as an authentication failure', async () => {
   for (const session of [null, {}, { userId: 'not-a-uuid', sessionIdHash }, { userId, sessionIdHash: 'raw-session' }]) {
     const resolvePrincipal = resolverHarness({ session });
     await assert.rejects(resolvePrincipal(requestWithForgedIdentityHeader), (error) => error.status === 401);
   }
 });
 
-test('disabled, unknown-role, mismatched, or unavailable user store fails closed', async () => {
+test('disabled, unknown-role, and mismatched user records are denied as authentication failures', async () => {
   const cases = [
     { user: { id: userId, role: 'agent', active: false } },
     { user: { id: userId, role: 'superuser', active: true } },
-    { user: { id: 'bbbbbbbb-1234-4234-9234-123456789abc', role: 'admin', active: true } },
-    { userError: new Error('database unavailable') },
-    { sessionError: new Error('session provider unavailable') }
+    { user: { id: 'bbbbbbbb-1234-4234-9234-123456789abc', role: 'admin', active: true } }
   ];
   for (const options of cases) {
     const resolvePrincipal = resolverHarness(options);
     await assert.rejects(resolvePrincipal(requestWithForgedIdentityHeader), (error) => error.status === 401);
   }
+});
+
+test('session provider and authoritative user-store outages return 503 without exposing dependency errors', async () => {
+  for (const options of [
+    { sessionError: new Error('session provider unavailable') },
+    { userError: new Error('database password or connection detail') }
+  ]) {
+    const resolvePrincipal = resolverHarness(options);
+    await assert.rejects(resolvePrincipal(requestWithForgedIdentityHeader), (error) => {
+      assert.equal(error.status, 503);
+      assert.equal(error.message, 'authentication_service_unavailable');
+      assert.equal(error.message.includes('password'), false);
+      return true;
+    });
+  }
+});
+
+test('an explicitly invalid session response remains 401', async () => {
+  const resolvePrincipal = resolverHarness({ sessionError: Object.assign(new Error('invalid session'), { status: 401 }) });
+  await assert.rejects(resolvePrincipal(requestWithForgedIdentityHeader), (error) => error.status === 401);
 });
 
 test('permission policy denies by default and rejects unknown roles', () => {
@@ -71,7 +89,6 @@ test('trusted actor ID cannot be obtained from inactive or malformed principal',
   assert.throws(() => getTrustedActorId({ userId: 'browser-chosen-id', role: 'admin', active: true }), (error) => error.status === 401);
 });
 
-
 test('object-level access requires an authoritative positive check', async () => {
   const principal = { userId, role: 'agent', active: true };
   let received;
@@ -85,12 +102,21 @@ test('object-level access requires an authoritative positive check', async () =>
   assert.equal(Object.isFrozen(received), true);
 });
 
-test('object-level access denies missing, false, malformed, and failing checkers', async () => {
+test('object-level access denies missing, false, and malformed checks without leaking record existence', async () => {
   const principal = { userId, role: 'agent', active: true };
   const resource = { resourceType: 'contact', resourceId: 'contact-123', action: 'read' };
-  for (const checker of [undefined, async () => false, async () => { throw new Error('access store unavailable'); }]) {
+  for (const checker of [undefined, async () => false]) {
     await assert.rejects(requireResourceAccess(principal, resource, checker), (error) => error.status === 403);
   }
   await assert.rejects(requireResourceAccess(principal, { ...resource, resourceId: '' }, async () => true), (error) => error.status === 403);
   await assert.rejects(requireResourceAccess({ ...principal, active: false }, resource, async () => true), (error) => error.status === 401);
+});
+
+test('object-level authorization dependency failures return generic 503', async () => {
+  const principal = { userId, role: 'agent', active: true };
+  const resource = { resourceType: 'contact', resourceId: 'contact-123', action: 'read' };
+  await assert.rejects(
+    requireResourceAccess(principal, resource, async () => { throw new Error('private database connection details'); }),
+    (error) => error.status === 503 && error.message === 'authentication_service_unavailable'
+  );
 });

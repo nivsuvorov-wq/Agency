@@ -1,7 +1,7 @@
 /**
  * Conservative query-level scope for the first CRM authorization slice.
- * Only explicitly assigned leads are readable by agents. No manager/admin/operations
- * scope is inferred from role names; those roles remain denied until policy is approved.
+ * Agents read only their assigned leads. Managers have the owner-approved read scope across all agency leads,
+ * including unassigned leads. No admin/operations scope is inferred from role names.
  * This repository is not wired to HTTP routes.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -16,6 +16,12 @@ function validCursor(cursor, idKey) {
 
 function validatePrincipal(principal) {
   if (!principal || principal.active !== true || principal.role !== 'agent' || !UUID.test(principal.userId || '')) {
+    throw denied();
+  }
+}
+
+function validateManagerPrincipal(principal) {
+  if (!principal || principal.active !== true || principal.role !== 'manager' || !UUID.test(principal.userId || '')) {
     throw denied();
   }
 }
@@ -62,6 +68,46 @@ export function createLeadScopeRepository(pool) {
         [leadId, principal.userId]
       );
       return result.rows[0] ?? null;
-    }
+    },
+
+    async listAllLeadsForManager(principal, { limit = 50, before = null } = {}) {
+      validateManagerPrincipal(principal);
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw denied();
+      if (before !== null && !validCursor(before, 'leadId')) throw denied();
+      const values = [limit];
+      let cursorClause = 'WHERE TRUE';
+      if (before !== null) {
+        values.push(new Date(before.receivedAt).toISOString(), before.leadId);
+        cursorClause += ' AND (l.received_at, l.lead_id) < ($2::timestamptz, $3::uuid)';
+      }
+      const result = await pool.query(
+        `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
+                l.property, l.interest_type, l.interest, l.status,
+                l.qualification_status, l.next_action, l.next_action_at,
+                l.responsible_user_id
+         FROM key_leads AS l
+         ${cursorClause}
+         ORDER BY l.received_at DESC, l.lead_id DESC
+         LIMIT $1`,
+        values
+      );
+      return result.rows;
+    },
+
+    async getLeadForManager(principal, leadId) {
+      validateManagerPrincipal(principal);
+      if (!UUID.test(leadId || '')) throw denied();
+      const result = await pool.query(
+        `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
+                l.property, l.interest_type, l.interest, l.status,
+                l.qualification_status, l.next_action, l.next_action_at,
+                l.responsible_user_id
+         FROM key_leads AS l
+         WHERE l.lead_id = $1::uuid
+         LIMIT 1`,
+        [leadId]
+      );
+      return result.rows[0] ?? null;
+    },
   });
 }

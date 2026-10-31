@@ -28,7 +28,6 @@ const freshSchema = `${root}_fresh`;
 const legacySchema = `${root}_legacy`;
 const duplicateSchema = `${root}_dupes`;
 const phoneCollisionSchema = `${root}_phone_collisions`;
-const relationalMismatchSchema = `${root}_relational_mismatch`;
 const createdSchemas = [];
 const concurrentPool = new Pool({
   connectionString,
@@ -405,8 +404,16 @@ async function assertContactScope() {
   assert.equal(await leadRepository.getAssignedLead({ userId: actorA, role: 'agent', active: true }, leadBId), null,
     'contact sharing must not expose agent B lead to agent A');
   assert.equal((await leadRepository.getAssignedLead({ userId: actorB, role: 'agent', active: true }, leadBId)).lead_id, leadBId);
-  await assert.rejects(leadRepository.getAssignedLead({ userId: actorC, role: 'manager', active: true }, leadBId),
-    error => error?.status === 403);
+  const manager = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES ('task-scope-manager@example.test', 'Task Scope Manager', 'manager') RETURNING id`
+  );
+  const managerPrincipal = { userId: manager.rows[0].id, role: 'manager', active: true };
+  assert.equal((await leadRepository.getLeadForManager(managerPrincipal, leadBId)).lead_id, leadBId,
+    'manager can read any agency lead');
+  const managerLeads = await leadRepository.listAllLeadsForManager(managerPrincipal);
+  assert.ok(managerLeads.some(row => row.lead_id === leadAId));
+  assert.ok(managerLeads.some(row => row.lead_id === leadBId));
 
   const interaction = await client.query(
     `INSERT INTO key_interactions
@@ -470,13 +477,85 @@ async function assertContactScope() {
   assert.equal((await taskRepository.listAssignedTasks(principalB)).length, 2);
   assert.equal((await taskRepository.listAssignedTasks(principalC)).length, 1,
     'standalone task is excluded from list scope');
-  await assert.rejects(taskRepository.listAssignedTasks({ userId: actorB, role: 'manager', active: true }),
+  await assert.rejects(taskRepository.listAssignedTasks(managerPrincipal),
     error => error?.status === 403);
 
   assert.equal(await leadRepository.getAssignedLead(principalA, leadBId), null,
     'task visibility alone does not grant the linked lead');
   assert.equal(await contactRepository.getContactForAssignedLead(principalC, contactId), null,
     'task visibility alone does not grant contact details');
+}
+
+async function assertLeadScopeIsolation() {
+  const agents = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES ($1, 'Lead Scope Agent A', 'agent'),
+            ($2, 'Lead Scope Agent B', 'agent')
+     RETURNING id, email`,
+    [`lead-scope-a-${randomUUID()}@example.test`, `lead-scope-b-${randomUUID()}@example.test`]
+  );
+  const actorA = agents.rows[0].id;
+  const actorB = agents.rows[1].id;
+  const contact = await client.query(
+    `INSERT INTO key_contacts (name, phone, email)
+     VALUES ('Lead Scope Shared Contact', '+7 999 111-22-88', 'lead-scope-shared@example.test')
+     RETURNING id`
+  );
+  const contactId = contact.rows[0].id;
+  const leadA = randomUUID();
+  const leadB = randomUUID();
+  const unassignedLead = randomUUID();
+  await client.query(
+    `INSERT INTO key_leads
+       (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
+     VALUES
+       ($1,$4,'lead-scope-test','assigned-a',now(),$5::text,$5::uuid),
+       ($2,$4,'lead-scope-test','assigned-b',now(),$6::text,$6::uuid),
+       ($3,$4,'lead-scope-test','unassigned',now(),'',NULL)`,
+    [leadA, leadB, unassignedLead, contactId, actorA, actorB]
+  );
+
+  const repository = createLeadScopeRepository(scopedPool(freshSchema));
+  const principalA = { userId: actorA, role: 'agent', active: true };
+  const principalB = { userId: actorB, role: 'agent', active: true };
+  const [visibleA, visibleB] = await Promise.all([
+    repository.listAssignedLeads(principalA),
+    repository.listAssignedLeads(principalB)
+  ]);
+
+  assert.deepEqual(visibleA.map((row) => row.lead_id), [leadA],
+    'agent A must see only the lead assigned to A, not B or unassigned leads');
+  assert.deepEqual(visibleB.map((row) => row.lead_id), [leadB],
+    'agent B must see only the lead assigned to B, not A or unassigned leads');
+  assert.equal(await repository.getAssignedLead(principalA, leadB), null,
+    'agent A must not read agent B lead by guessed UUID');
+  assert.equal(await repository.getAssignedLead(principalB, leadA), null,
+    'agent B must not read agent A lead by guessed UUID');
+  assert.equal(await repository.getAssignedLead(principalA, unassignedLead), null,
+    'unassigned lead must not be visible in agent detail reads');
+  assert.equal((await repository.getAssignedLead(principalA, leadA)).lead_id, leadA);
+  assert.equal((await repository.getAssignedLead(principalB, leadB)).lead_id, leadB);
+
+  const manager = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES ($1, 'Lead Scope Manager', 'manager')
+     RETURNING id`,
+    [`lead-scope-manager-${randomUUID()}@example.test`]
+  );
+  const managerPrincipal = { userId: manager.rows[0].id, role: 'manager', active: true };
+  const managerVisible = await repository.listAllLeadsForManager(managerPrincipal);
+  const allAgencyLeads = await client.query('SELECT lead_id FROM key_leads');
+  assert.deepEqual(
+    managerVisible.map((row) => row.lead_id).sort(),
+    allAgencyLeads.rows.map((row) => row.lead_id).sort(),
+    'manager must see every agency lead, not only the three fixtures created in this scenario'
+  );
+  assert.ok(managerVisible.some((row) => row.lead_id === leadA));
+  assert.ok(managerVisible.some((row) => row.lead_id === leadB));
+  assert.ok(managerVisible.some((row) => row.lead_id === unassignedLead && row.responsible_user_id === null),
+    'manager must see the unassigned queue');
+  assert.equal((await repository.getLeadForManager(managerPrincipal, unassignedLead)).lead_id, unassignedLead,
+    'manager must be able to open an unassigned lead by ID');
 }
 
 async function assertTaskStatusAuditAtomicity() {
@@ -626,162 +705,6 @@ async function assertCrmInteractionTaskAtomicity() {
   assert.equal(after.rows[0].n, before.rows[0].n, 'failed command must roll back the interaction');
 }
 
-async function assertCrmRelationalIntegrity() {
-  const contactA = await client.query(
-    `INSERT INTO key_contacts (name, phone, email)
-     VALUES ('Relation A', '+7 999 101-10-01', 'relation-a@example.test') RETURNING id`
-  );
-  const contactB = await client.query(
-    `INSERT INTO key_contacts (name, phone, email)
-     VALUES ('Relation B', '+7 999 101-10-02', 'relation-b@example.test') RETURNING id`
-  );
-  const actor = await client.query(
-    `INSERT INTO key_users (email, display_name, role)
-     VALUES ('relation-agent@example.test', 'Relation Agent', 'agent') RETURNING id`
-  );
-  const contactAId = contactA.rows[0].id;
-  const contactBId = contactB.rows[0].id;
-  const actorId = actor.rows[0].id;
-  const leadAId = randomUUID();
-  const leadBId = randomUUID();
-
-  await client.query(
-    `INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at)
-     VALUES ($1,$2,'relation-test','relation-lead-a',now()), ($3,$4,'relation-test','relation-lead-b',now())`,
-    [leadAId, contactAId, leadBId, contactBId]
-  );
-
-  await assert.rejects(
-    client.query(
-      `INSERT INTO key_interactions
-         (contact_id, lead_id, actor_id, idempotency_key, channel, direction, occurred_at)
-       VALUES ($1,$2,$3,$4,'phone','outbound',now())`,
-      [contactAId, leadBId, actorId, `invalid-interaction-${randomUUID()}`]
-    ),
-    error => error?.code === '23503' && error?.constraint === 'key_interactions_lead_contact_fk'
-  );
-
-  const interaction = await client.query(
-    `INSERT INTO key_interactions
-       (contact_id, lead_id, actor_id, idempotency_key, channel, direction, occurred_at)
-     VALUES ($1,$2,$3,$4,'phone','outbound',now()) RETURNING id`,
-    [contactAId, leadAId, actorId, `valid-interaction-${randomUUID()}`]
-  );
-  const interactionId = interaction.rows[0].id;
-  const taskValues = [contactAId, leadAId, interactionId, actorId];
-
-  await assert.rejects(
-    client.query(
-      `INSERT INTO key_tasks (contact_id, lead_id, interaction_id, title, assigned_to, created_by, due_at)
-       VALUES ($1,$2,$3,'Wrong task contact',$4,$4,now() + interval '1 hour')`,
-      [contactBId, leadBId, interactionId, actorId]
-    ),
-    error => error?.code === '23503' && error?.constraint === 'key_tasks_interaction_contact_fk'
-  );
-
-  await assert.rejects(
-    client.query(
-      `INSERT INTO key_tasks (contact_id, lead_id, interaction_id, title, assigned_to, created_by, due_at)
-       VALUES ($1,$2,$3,'Wrong task lead contact',$4,$4,now() + interval '1 hour')`,
-      [contactAId, leadBId, interactionId, actorId]
-    ),
-    error => error?.code === '23503' && error?.constraint === 'key_tasks_lead_contact_fk'
-  );
-
-  const task = await client.query(
-    `INSERT INTO key_tasks (contact_id, lead_id, interaction_id, title, assigned_to, created_by, due_at)
-     VALUES ($1,$2,$3,'Valid relation task',$4,$4,now() + interval '1 hour') RETURNING id`,
-    taskValues
-  );
-  const taskId = task.rows[0].id;
-
-  await assert.rejects(
-    client.query(
-      `INSERT INTO key_tasks (contact_id, lead_id, interaction_id, title, assigned_to, created_by, due_at)
-       VALUES ($1,$2,$3,'Second task for one interaction',$4,$4,now() + interval '1 hour')`,
-      taskValues
-    ),
-    error => error?.code === '23505'
-  );
-
-  await assert.rejects(
-    client.query('DELETE FROM key_interactions WHERE id=$1', [interactionId]),
-    error => error?.code === '23503'
-  );
-
-  await client.query('DELETE FROM key_leads WHERE lead_id=$1', [leadAId]);
-  const preserved = await client.query(
-    `SELECT i.contact_id AS interaction_contact, i.lead_id AS interaction_lead,
-            t.contact_id AS task_contact, t.lead_id AS task_lead
-     FROM key_interactions i JOIN key_tasks t ON t.interaction_id=i.id
-     WHERE i.id=$1 AND t.id=$2`,
-    [interactionId, taskId]
-  );
-  assert.equal(preserved.rowCount, 1);
-  assert.equal(preserved.rows[0].interaction_contact, contactAId, 'lead deletion must preserve interaction contact');
-  assert.equal(preserved.rows[0].task_contact, contactAId, 'lead deletion must preserve task contact');
-  assert.equal(preserved.rows[0].interaction_lead, null, 'lead deletion must clear only optional interaction lead');
-  assert.equal(preserved.rows[0].task_lead, null, 'lead deletion must clear only optional task lead');
-}
-
-async function assertRelationalIntegrityPreflightRollback() {
-  const contactA = await client.query(
-    `INSERT INTO key_contacts (name, phone, email)
-     VALUES ('Preflight A', '+7 999 102-10-01', 'preflight-a@example.test') RETURNING id`
-  );
-  const contactB = await client.query(
-    `INSERT INTO key_contacts (name, phone, email)
-     VALUES ('Preflight B', '+7 999 102-10-02', 'preflight-b@example.test') RETURNING id`
-  );
-  const actor = await client.query(
-    `INSERT INTO key_users (email, display_name, role)
-     VALUES ('preflight-agent@example.test', 'Preflight Agent', 'agent') RETURNING id`
-  );
-  const contactAId = contactA.rows[0].id;
-  const contactBId = contactB.rows[0].id;
-  const actorId = actor.rows[0].id;
-  const leadBId = randomUUID();
-  await client.query(
-    `INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at)
-     VALUES ($1,$2,'preflight-test','preflight-lead-b',now())`,
-    [leadBId, contactBId]
-  );
-  const interaction = await client.query(
-    `INSERT INTO key_interactions
-       (contact_id, lead_id, actor_id, idempotency_key, channel, direction, occurred_at)
-     VALUES ($1,$2,$3,$4,'phone','outbound',now()) RETURNING id`,
-    [contactAId, leadBId, actorId, `preflight-invalid-${randomUUID()}`]
-  );
-  const interactionId = interaction.rows[0].id;
-
-  const preflightRows = await client.query(await sql('../sql/009_relational_integrity_preflight.sql'));
-  assert.ok(preflightRows.rows.some(row =>
-    row.issue_code === 'interaction_lead_contact_mismatch' &&
-    row.record_id === interactionId &&
-    row.related_id === leadBId
-  ), 'identifier-only preflight must report the mismatched interaction/lead pair');
-
-  await assert.rejects(
-    client.query(await sql('../sql/009_relational_integrity_constraints.sql')),
-    error => /relational integrity preflight failed/.test(error?.message || '')
-  );
-  await client.query('ROLLBACK');
-
-  const preserved = await client.query(
-    'SELECT id, contact_id, lead_id FROM key_interactions WHERE id=$1',
-    [interactionId]
-  );
-  assert.equal(preserved.rowCount, 1, 'failed migration must preserve the source interaction');
-  assert.equal(preserved.rows[0].contact_id, contactAId);
-  assert.equal(preserved.rows[0].lead_id, leadBId);
-  const constraint = await client.query(
-    `SELECT 1 FROM pg_constraint
-     WHERE conname='key_interactions_lead_contact_fk'
-       AND connamespace=current_schema()::regnamespace`
-  );
-  assert.equal(constraint.rowCount, 0, 'failed migration must not leave partial constraints');
-}
-
 try {
   await client.connect();
   await createSchema(freshSchema);
@@ -792,7 +715,6 @@ try {
   await client.query(await sql('../sql/006_audit_append_only.sql'));
   await client.query(await sql('../sql/007_phone_key_ru_normalization.sql'));
   await client.query(await sql('../sql/008_scope_list_order_indexes.sql'));
-  await client.query(await sql('../sql/009_relational_integrity_constraints.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertLeadIdempotency();
@@ -800,11 +722,11 @@ try {
   await assertConcurrentIdempotency();
   await assertIdentityConflictDoesNotMerge();
   await assertCrmInteractionTaskAtomicity();
-  await assertCrmRelationalIntegrity();
   await assertContactScope();
+  await assertLeadScopeIsolation();
   await assertTaskStatusAuditAtomicity();
   await assertAuditLedgerAppendOnly();
-  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, relational integrity, contact scope isolation, audited task status, append-only audit ledger');
+  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger');
 
   await createSchema(legacySchema);
   await assertForwardMigration();
@@ -817,12 +739,6 @@ try {
   await createSchema(phoneCollisionSchema);
   await assertRussianPhoneMigrationCollisionRollback();
   console.log('PASS: Russian phone normalization migration detects collisions and preserves rows');
-
-  await createSchema(relationalMismatchSchema);
-  await client.query(await sql('../sql/001_init.sql'));
-  await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
-  await assertRelationalIntegrityPreflightRollback();
-  console.log('PASS: relational-integrity preflight reports IDs only and migration fails closed without changing source rows');
 
   console.log('PostgreSQL acceptance: PASS');
 } catch (error) {

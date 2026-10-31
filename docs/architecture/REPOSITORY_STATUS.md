@@ -8,7 +8,11 @@
 
 **Merged relational-integrity baseline:** Event Core migration 009, identifier-only preflight and PostgreSQL direct-SQL acceptance are now in `main` via PR #15. Main push CI run [#41206946260](https://github.com/nivsuvorov-wq/Agency/actions/runs/41206946260) passed all 3 jobs. The prior normalized archive remains preserved; the versioned relational-integrity archive is retained as provenance.
 
-**Task visibility candidate:** branch `fix/task-visibility-owner-rule-2026-10-31`, versioned archive `releases/internal/KEY_OS_CANDIDATE_TASK_VISIBILITY_2026-10-31.zip`. Candidate CI run [#41207431578](https://github.com/nivsuvorov-wq/Agency/actions/runs/41207431578) passed all 3 jobs, including the new executor-OR-current-lead-owner PostgreSQL acceptance. This remains a candidate branch pending review/merge; see `KEY_OS_TASK_VISIBILITY_CANDIDATE_IMPORT_2026-10-31.md`.
+**Merged task visibility baseline:** PR #35 is merged into `main`; main push CI run [#41207586905](https://github.com/nivsuvorov-wq/Agency/actions/runs/41207586905) passed all 3 jobs. Agent task read is executor OR current responsible lead owner; standalone tasks remain excluded and read does not imply write.
+
+**Merged opaque-session proof:** PR #36 is merged into `main`; main push CI run [#41207806494](https://github.com/nivsuvorov-wq/Agency/actions/runs/41207806494) passed all 4 jobs, including the isolated PostgreSQL session-resolver unit and acceptance suite. This is a proof only, not a production login system or route wiring.
+
+**Manager lead-read/auth candidate:** branch `integration/manager-lead-read-auth-2026-10-31`, archive `releases/internal/KEY_OS_CANDIDATE_MANAGER_LEAD_READ_2026-10-31.zip`. Candidate CI run [#41208085524](https://github.com/nivsuvorov-wq/Agency/actions/runs/41208085524) passed all 4 jobs, including manager-wide lead reads, agent lead isolation, 401/503 distinction and existing task/contact scope acceptance. Pending PR review/merge; see `KEY_OS_MANAGER_LEAD_READ_CANDIDATE_IMPORT_2026-10-31.md`.
 
 ## 1. Что изменилось с первоначальной инвентаризации
 
@@ -27,6 +31,9 @@
 | Candidate directory | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` | Сохранён в Git |
 | Normalized ZIP | `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip` | Internal artifact |
 | ZIP SHA-256 | `e60e5b74dafb59719410e235a4e5fcd115b45adbbd049f99a6713ab3e8279414` | Проверен в CI |
+| Relational integrity ZIP | `releases/internal/KEY_OS_CANDIDATE_RELATIONAL_INTEGRITY_2026-10-31.zip` | Merged; SHA-256 `61e3bb1cf7ec91be525f89370e9c4054c93dff3f8d138bc9ebcfc4c3d4f9d88c` |
+| Task visibility ZIP | `releases/internal/KEY_OS_CANDIDATE_TASK_VISIBILITY_2026-10-31.zip` | Merged; SHA-256 `34918c9697c4529c978b7af5e7defd2ccac7b8685d8e4e9b3e7063fa9721ef3d` |
+| Manager lead-read ZIP | `releases/internal/KEY_OS_CANDIDATE_MANAGER_LEAD_READ_2026-10-31.zip` | Candidate branch; SHA-256 `d71d7df821ab3c0d0078f3de4e9a4a627ac74a2cda05d5c6e218d40394723993` |
 | Lockfile checksum manifest | `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256` | 3 lockfiles проверены |
 | Dependency pins | TypeScript `5.6.3`; pg `8.16.3` | Exact versions in candidate CI |
 | CI run | [main push run #19](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147077464) | SUCCESS |

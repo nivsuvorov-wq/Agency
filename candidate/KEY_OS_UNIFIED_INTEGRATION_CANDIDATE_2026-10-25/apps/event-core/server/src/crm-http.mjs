@@ -21,7 +21,8 @@ function parseCursor(value, kind) {
 /**
  * Framework-neutral CRM HTTP handler. It is intentionally not wired into server.mjs:
  * the host must supply a real trusted session resolver and authoritative user lookup.
- * Only the conservative agent-owned lead/task repositories are exposed here.
+ * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
+ * Task and contact reads remain restricted to the agent-scoped repositories.
  */
 export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
@@ -41,7 +42,11 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 
     let principal;
     try { principal = await resolvePrincipal(request); }
-    catch (error) { return fail(error?.status === 403 ? 403 : 401, error?.status === 403 ? 'forbidden' : 'unauthorized'); }
+    catch (error) {
+      const status = [401, 403].includes(error?.status) ? error.status : 503;
+      const code = status === 403 ? 'forbidden' : status === 401 ? 'unauthorized' : 'crm_temporarily_unavailable';
+      return fail(status, code);
+    }
 
     try {
       const contactMatch = path.match(/^\/api\/crm\/contacts\/([^/]+)$/);
@@ -57,13 +62,17 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const beforeToken = url.searchParams.get('before');
         const before = parseCursor(beforeToken, 'lead');
         if (!Number.isInteger(limit) || limit < 1 || limit > 100 || before === undefined) return fail(400, 'invalid_query');
-        const items = await leadRepository.listAssignedLeads(principal, { limit, before });
+        const items = principal.role === 'manager'
+          ? await leadRepository.listAllLeadsForManager(principal, { limit, before })
+          : await leadRepository.listAssignedLeads(principal, { limit, before });
         return json(200, { items });
       }
       const leadMatch = path.match(/^\/api\/crm\/leads\/([^/]+)$/);
       if (leadMatch && method === 'GET') {
         if (!UUID.test(leadMatch[1])) return fail(400, 'invalid_resource_id');
-        const item = await leadRepository.getAssignedLead(principal, leadMatch[1]);
+        const item = principal.role === 'manager'
+          ? await leadRepository.getLeadForManager(principal, leadMatch[1])
+          : await leadRepository.getAssignedLead(principal, leadMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
       if (path === '/api/crm/tasks' && method === 'GET') {
