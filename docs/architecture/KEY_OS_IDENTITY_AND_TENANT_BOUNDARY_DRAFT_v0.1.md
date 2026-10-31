@@ -177,6 +177,7 @@ Do not return SQL errors, stack traces, provider payloads or session details. Lo
 - Local Admin active server: loopback + Local JSON demo; no runtime auth.
 - Local Admin PostgreSQL repository and organization/auth migrations: draft-only and outside the approved single-agency target; do not port their organization/membership assumptions.
 - Event Core auth primitives and CRM handler factory: fail-closed but disconnected from running server.
+- PostgreSQL opaque-session spike: validates token hash, revocation, absolute expiry and active user; it does not issue/rotate sessions, enforce idle timeout or update `last_seen_at`, and is not wired to the active server.
 - Event Core CRM SQL: one-agency/global data model; agent resource scope still needs complete route-level acceptance.
 - Event Core audit trigger: protects against accidental row mutation but lacks production role separation.
 - Voice proxy-header trust: startup now fails closed unless the service binds to loopback when proxy trust is enabled; remote/container proxy allowlisting, trusted session integration, header stripping verification, CSRF/Origin, rate limits and privacy/consent remain open.
