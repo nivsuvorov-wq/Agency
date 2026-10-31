@@ -192,6 +192,11 @@ jobs:
       - name: Run unit tests
         working-directory: spikes/postgres-session-resolver
         run: npm test
+      - name: Run Event Core server unit and contract tests independently of archive gate
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
       - name: Run guarded PostgreSQL 16 acceptance
         working-directory: spikes/postgres-session-resolver
         env:
