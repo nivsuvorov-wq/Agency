@@ -69,7 +69,12 @@ export function createCrmRepository(pool) {
           [`crm-command:${actorId}:${idempotencyKey}`]
         );
         const prior = await client.query(
-          `SELECT i.id AS interaction_id, t.id AS task_id
+          `SELECT i.id AS interaction_id, t.id AS task_id,
+                  (SELECT count(*)::int
+                   FROM key_audit_events a
+                   WHERE a.actor_id=i.actor_id
+                     AND a.request_id=i.idempotency_key
+                     AND a.event_type IN ('interaction.recorded', 'task.created')) AS audit_count
            FROM key_interactions i
            LEFT JOIN key_tasks t ON t.interaction_id=i.id
            WHERE i.actor_id=$1 AND i.idempotency_key=$2`,
@@ -77,6 +82,7 @@ export function createCrmRepository(pool) {
         );
         if (prior.rowCount) {
           if (!prior.rows[0].task_id) throw new Error('idempotent_command_incomplete');
+          if (prior.rows[0].audit_count !== 2) throw new Error('idempotent_command_audit_incomplete');
           await client.query('COMMIT');
           return {
             duplicate: true,
@@ -126,6 +132,29 @@ export function createCrmRepository(pool) {
            RETURNING id`,
           [contactId, leadId, interaction.rows[0].id, taskTitle, taskDescription,
             assignedTo, actorId, dueAt, priority]
+        );
+
+        // Keep the interaction, next task, and both audit events in one transaction.
+        // Audit payloads contain identifiers and workflow metadata only, never notes,
+        // contact PII, task title, or task description.
+        await client.query(
+          `INSERT INTO key_audit_events
+             (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id)
+           VALUES ($1::uuid, 'interaction.recorded', 'interaction', $2::uuid,
+                   '{}'::jsonb, $3::jsonb, $4)`,
+          [actorId, interaction.rows[0].id, JSON.stringify({
+            contactId, leadId, channel, direction, taskId: task.rows[0].id
+          }), idempotencyKey]
+        );
+        await client.query(
+          `INSERT INTO key_audit_events
+             (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id)
+           VALUES ($1::uuid, 'task.created', 'task', $2::uuid,
+                   '{}'::jsonb, $3::jsonb, $4)`,
+          [actorId, task.rows[0].id, JSON.stringify({
+            contactId, leadId, interactionId: interaction.rows[0].id,
+            assignedTo, dueAt, priority, status: 'open'
+          }), idempotencyKey]
         );
         await client.query('COMMIT');
         return {
