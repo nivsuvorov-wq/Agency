@@ -213,3 +213,6 @@ The proposed assignment lock order assumes manager actors and task recipients ar
 ## Consolidated first-slice release gates (2026-10-31)
 
 The cross-issue decision boundary and dependency order are now recorded in [`KEY_OS_CRM_FIRST_SLICE_RELEASE_GATE_REGISTER_2026-10-31.md`](KEY_OS_CRM_FIRST_SLICE_RELEASE_GATE_REGISTER_2026-10-31.md). It consolidates Issues #33, #34 and #45–#50, separates owner-approved invariants from unresolved policy, and defines stop conditions and command-level acceptance. This is documentation only: no routes, schema, migrations, runtime behavior or release status changed. In particular, the agent interaction repository still requires an in-transaction current-lead-owner check before any route can be enabled; task status, exchange claim and task recipient policies remain unapproved.
+
+
+**2026-10-31 follow-up:** added `KEY_OS_CRM_FIRST_SLICE_RELEASE_GATE_REGISTER_2026-10-31.md` (G0–G10) and corrected the buyer lifecycle contract so manager inactive-exchange visibility is OPEN under Issue #50 rather than implicitly approved. Related issue trackers #33, #34, #45, #46 and #48 now cross-link the register; #49 and #50 record the cross-document correction. No runtime/schema/migration/production change. PR #43 remains Draft/open.
