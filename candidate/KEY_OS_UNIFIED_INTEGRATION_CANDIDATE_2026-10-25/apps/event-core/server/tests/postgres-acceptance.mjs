@@ -593,6 +593,16 @@ async function assertCrmInteractionTaskAtomicity() {
   assert.equal(auditPayload.includes(command.outcome), false, 'audit payload must not copy free-text outcome');
   assert.equal(auditPayload.includes(command.nextTask.description), false, 'audit payload must not copy task description');
 
+  await client.query(
+    `INSERT INTO key_audit_events
+       (actor_id, event_type, entity_type, entity_id, after_state, request_id)
+     VALUES ($1, 'interaction.recorded', 'interaction', $2, '{}'::jsonb, $3)`,
+    [actorId, randomUUID(), command.idempotencyKey]
+  );
+  const scopedReplay = await repository.recordInteractionAndCreateTask(command);
+  assert.equal(scopedReplay.duplicate, true,
+    'unrelated audit event sharing request_id must not affect this interaction/task audit pair');
+
   await assert.rejects(
     repository.recordInteractionAndCreateTask({ ...command, outcome: 'different outcome' }),
     error => error?.code === 'KEY_CRM_IDEMPOTENCY_CONFLICT' && error.status === 409
