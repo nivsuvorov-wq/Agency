@@ -74,10 +74,18 @@ try {
 
   const expiredToken = token();
   await client.query(
-    "INSERT INTO key_sessions (user_id, token_hash, expires_at) VALUES ($1, $2, now() - interval '1 minute')",
+    "INSERT INTO key_sessions (user_id, token_hash, created_at, expires_at) VALUES ($1, $2, now() - interval '2 minutes', now() - interval '1 minute')",
     [userId, hash(expiredToken)]
   );
   assert.equal(await resolve({ headers: { cookie: `key_os_session=${expiredToken}` } }), null);
+
+  await assert.rejects(
+    client.query(
+      "INSERT INTO key_sessions (user_id, token_hash, created_at, expires_at) VALUES ($1, $2, now(), now() - interval '1 minute')",
+      [userId, hash(token())]
+    ),
+    error => error.code === '23514'
+  );
 
   await client.query('UPDATE key_users SET active=false WHERE id=$1', [userId]);
   assert.equal(await resolve({ headers: { cookie: `key_os_session=${validToken}` } }), null);
