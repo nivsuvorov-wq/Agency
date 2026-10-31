@@ -182,7 +182,7 @@ All tests must run against both unit-level policy checks and disposable PostgreS
 | AUTH-10 | What are valid task status transitions and who may perform them? | Keep current allowlist only as technical validation, not approved lifecycle policy |
 | AUTH-13 | What happens to leads/tasks when an agent is disabled or transferred? | Block silent reassignment; require audited manager workflow |
 
-These are business-policy decisions. The document does not mark any of them approved.
+Only the items explicitly labelled RESOLVED above are owner-decided. AUTH-14 exchange-preview fields, AUTH-04 task-recipient eligibility/delegation authority, AUTH-07 exceptional admin CRM access, AUTH-08 operations duties, AUTH-09 search/report/export scope, AUTH-10 task status transitions and AUTH-13 offboarding/transfer behavior remain OPEN. The recommended safe interim behaviors are proposals, not permissions.
 
 ## 8. Implementation sequence after approval
 
