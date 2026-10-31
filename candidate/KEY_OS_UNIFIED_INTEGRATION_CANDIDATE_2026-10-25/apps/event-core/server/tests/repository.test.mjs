@@ -64,7 +64,6 @@ test('phone collision creates a separate contact and a warning without updating 
   assert.equal(warnings.length, 1);
   assert.deepEqual(warnings[0].values, [lead().leadId, newContactId, existing.id, 'phone']);
   assert.equal(calls.some(call => call.sql.includes('UPDATE key_contacts')), false, 'existing contact must never be updated');
-  assert.ok(calls.includes ? false : true);
   assert.equal(calls.at(-1).sql, 'COMMIT');
 });
 
