@@ -293,7 +293,7 @@ No conversion quotas or performance targets are prescribed before baseline data 
 15. Stage cannot advance without the defined exit evidence; a justified backward transition is audited.
 16. A lead cannot be marked completed without the configured completion milestone/evidence.
 17. Before an exchange claim commits, an eligible agent sees only the approved preview fields; contact details, private notes and full activity/task history are not exposed by guessed IDs or alternate list/search routes.
-18. A non-claiming agent cannot read the contact or full interaction/task history of an exchange lead; successful claim changes the agent's lead scope only after the transaction commits.
+18. A non-claiming agent cannot access the exchange lead's contact details or full interaction/task history through that exchange lead, including by guessed direct IDs; any separate access through another assigned lead remains governed by the unresolved contact-sharing/task policy. Successful claim changes the agent's lead scope only after the transaction commits.
 19. Task visibility, cross-agent delegation and open-task transfer on reassignment/exchange claim remain disabled/unimplemented until D-07 is approved; no test should encode the unapproved transfer recommendation as product behavior.
 
 ## 13. Open decisions and implementation gates
