@@ -14,7 +14,7 @@ This draft defines:
 - call-attempt semantics for the three-distinct-days rule;
 - minimum command/API behavior and acceptance scenarios.
 
-It does not select the canonical backend, identity provider, production schema or runtime. Those architecture decisions remain open. It does not authorize real customer data, deployment or migrations.
+The canonical backend is owner-decided: Event Core is the sole CRM backend/API/persistence owner (D-01); Local Admin is a client only and must not write CRM data independently. The lifecycle contract remains API-neutral and does not select an identity provider, approve production schema/runtime details, or authorize real customer data, deployment or migrations. D-03/D-04 identity/session and D-05 action permissions remain open/proposed.
 
 ## 2. Separate lifecycle status from journey stage
 
@@ -303,7 +303,8 @@ No conversion quotas or performance targets are prescribed before baseline data 
 The following implementation decisions remain unresolved; owner-approved business rules are recorded in section 14 and must not be re-opened as undecided:
 
 - D-03/D-04: identity/session authority, provider choice and trusted-principal contract.
-- D-05: executable action-permission matrix, including manager/admin capabilities and close/reopen.
+- D-05: executable action-permission matrix; the first-slice capability catalogue is drafted in `../security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md`, but its proposed rows are not approved.
+- Lead status/stage graph and lifecycle action permissions: tracked separately in [Issue #49](https://github.com/nivsuvorov-wq/Agency/issues/49); do not conflate this with task-status policy in Issue #47.
 - Exchange preview: exact pre-claim fields and whether any contact identifiers may be exposed (OPEN; minimum preview/no contact PII is a security recommendation, not an approved field policy).
 - D-06: assignment-history schema, canonical current-assignee field, legacy-field compatibility invariant and atomic assignment command.
 - D-07: task-status mutation policy, eligible handoff recipients and atomic manager per-task handoff implementation. Task read visibility is already implemented and tested in the internal candidate (PR #35 / #37).
@@ -330,3 +331,17 @@ The following rules were explicitly approved by the owner and supersede any earl
 8. **Duplicate phone/email:** matching normalized phone or email produces a warning/review candidate, never an automatic merge or destructive deduplication. Merge is a separate explicit manual operation with audit and relationship checks.
 
 Implementation remains blocked by D-03/D-04 identity and session design, D-05 executable action permissions, D-06 assignment history/current-assignee compatibility and command implementation, D-07 eligible task-recipient policy and atomic handoff, D-08 contact review/merge workflow, exchange-preview field policy, and D-09/D-10 audit controls. D-01 (Event Core as the sole CRM backend) and D-02 (single agency/legal entity) are owner-decided. None of these drafts authorizes production routes, migrations or real customer data operations.
+
+
+## 15. Current decision references (2026-10-31)
+
+- D-01 canonical CRM write owner: OWNER-DECIDED — Event Core only; Local Admin is client-only.
+- D-02 scope: OWNER-DECIDED — one agency / one legal entity; no team or tenant layer.
+- D-03/D-04 identity and trusted principal: OPEN / PROPOSED; see Issue #46.
+- D-05 minimum action policy: draft only; see `../security/KEY_OS_D05_MINIMUM_ACTION_PERMISSION_POLICY_DRAFT_2026-10-31.md` and Issue #46.
+- Task status transitions: separate unresolved policy in Issue #47.
+- Task recipient eligibility for manager handoff: separate unresolved decision in Issue #48.
+- Lead lifecycle status/stage and lifecycle actions: separate unresolved decision in Issue #49.
+- External consumers of legacy `responsible_id`: Issue #45; preserve the field unchanged until evidence closes the gate.
+
+The lifecycle tables above remain design proposals where not explicitly owner-confirmed in section 14 or the operating-process source. No implementation status is inferred from the presence of this contract.
