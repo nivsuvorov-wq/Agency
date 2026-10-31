@@ -108,28 +108,34 @@ test('CRM command creates interaction and next task inside one transaction', asy
   assert.ok(auditCalls.every((call) => !call.values[2].includes(command.nextTask.description)));
 });
 
-test('CRM idempotent replay fails closed when the expected audit pair is incomplete', async () => {
-  const pool = mockPool({
-    priorInteraction: {
-      interaction_id: 'interaction-existing',
-      task_id: 'task-existing',
-      audit_count: 1
-    }
-  });
-  const repo = createCrmRepository(pool);
-  await assert.rejects(
-    repo.recordInteractionAndCreateTask(command),
-    /idempotent_command_audit_incomplete/
-  );
-  const sql = pool.calls.map((call) => call.sql);
-  assert.ok(sql.some((entry) => entry.includes('FROM key_interactions i')));
-  assert.equal(sql.some((entry) => entry.includes('FROM key_contacts')), false,
-    'a replay with incomplete audit must fail before further resource reads');
-  assert.equal(sql.some((entry) => entry.includes('INSERT INTO key_interactions')), false);
-  assert.equal(sql.some((entry) => entry.includes('INSERT INTO key_tasks')), false);
-  assert.equal(sql.some((entry) => entry.includes('INSERT INTO key_audit_events')), false);
-  assert.ok(sql.includes('ROLLBACK'));
-  assert.equal(sql.includes('COMMIT'), false);
+test('CRM idempotent replay requires exactly one audit event of each expected type', async () => {
+  for (const priorInteraction of [
+    { interaction_audit_count: 1, task_audit_count: 0 },
+    { interaction_audit_count: 2, task_audit_count: 0 },
+    { interaction_audit_count: 1, task_audit_count: 2 }
+  ]) {
+    const pool = mockPool({
+      priorInteraction: {
+        interaction_id: 'interaction-existing',
+        task_id: 'task-existing',
+        ...priorInteraction
+      }
+    });
+    const repo = createCrmRepository(pool);
+    await assert.rejects(
+      repo.recordInteractionAndCreateTask(command),
+      /idempotent_command_audit_incomplete/
+    );
+    const sql = pool.calls.map((call) => call.sql);
+    assert.ok(sql.some((entry) => entry.includes('FROM key_interactions i')));
+    assert.equal(sql.some((entry) => entry.includes('FROM key_contacts')), false,
+      'a replay with an invalid audit pair must fail before further resource reads');
+    assert.equal(sql.some((entry) => entry.includes('INSERT INTO key_interactions')), false);
+    assert.equal(sql.some((entry) => entry.includes('INSERT INTO key_tasks')), false);
+    assert.equal(sql.some((entry) => entry.includes('INSERT INTO key_audit_events')), false);
+    assert.ok(sql.includes('ROLLBACK'));
+    assert.equal(sql.includes('COMMIT'), false);
+  }
 });
 
 test('CRM command rolls back interaction and task if either audit append fails', async () => {
