@@ -1,9 +1,9 @@
 # KEY OS — decision register: canonical backend and data ownership
 
-**Статус:** PROPOSAL / NOT APPROVED  
+**Статус:** DRAFT / D-01 OWNER-DECIDED; остальные решения сохраняют собственные OPEN/PROPOSED статусы  
 **Дата:** 2026-10-31  
 **Основа:** runtime audit и source-to-canonical mapping в этой ветке.  
-**Правило:** решения ниже не считаются утверждёнными до явного решения владельца проекта. Документ нужен, чтобы не начинать реализацию на скрытых допущениях.
+**Правило:** D-01 и single-agency boundary явно утверждены владельцем 2026-10-31. Остальные решения не считаются утверждёнными без отдельного решения. Документ нужен, чтобы не начинать реализацию на скрытых допущениях.
 
 ## 1. Backend ownership
 
@@ -19,8 +19,9 @@
 
 Не создавать сразу новый сервис и не выбирать приложение по названию. Сначала зафиксировать единый backend contract и собрать минимальный backend vertical slice из уже проверенных компонентов. Для первого среза достаточно: trusted employee principal -> role/resource authorization -> agent assigned-only and manager agency-wide lead reads -> interaction + next task + audit transaction. После этого выбрать, в каком deployable host этот slice дешевле и безопаснее эксплуатировать.
 
-**Решение:** OPEN.  
-**Запрет до решения:** не подключать оба приложения к разным writable CRM repositories.
+**Решение D-01 (OWNER-DECIDED, 2026-10-31):** Event Core — единственный CRM backend/API/persistence owner; Local Admin — только клиент/интерфейс, самостоятельные CRM writes запрещены. Не создавать третий backend и не подключать параллельные writable CRM repositories.
+
+Исторические варианты выше сохранены как анализ на момент выбора; они больше не являются открытым выбором backend.
 
 ### Техническое evidence update — 2026-10-31
 
@@ -30,11 +31,11 @@
 - PR #37: manager agency-wide lead reads, agent assigned-only reads и различение invalid session (401) от dependency outage (generic 503);
 - PR #38: interaction + next task + two audit events атомарны, с exact replay/conflict checks и rollback при ошибке аудита; migration 009 relational integrity включена в acceptance.
 
-Все четыре PR объединены; main CI run #41208718954 прошёл 4/4 jobs. Это закрывает часть технических рисков Event Core, но не выбирает backend и не разрешает включать CRM routes.
+Все четыре PR объединены; main CI run #41208718954 прошёл 4/4 jobs. Это подтверждает часть технических свойств candidate, но не разрешает включать CRM routes и не доказывает production readiness.
 
-Оставшиеся блокеры D-01/production boundary: нет production login/token issuance/rotation/logout, cookie middleware и CSRF/Origin защиты; CRM handler всё ещё не подключён к active server; manager assignment/history/per-task handoff не реализованы; lifecycle transitions, identity provider, full permission matrix, backup/restore, operational/privacy gates не закрыты.
+Оставшиеся блокеры после D-01: нет production login/token issuance/rotation/logout, cookie middleware и CSRF/Origin защиты; CRM handler всё ещё не подключён к active server; manager assignment/history/per-task handoff не реализованы; lifecycle transitions, identity provider, full permission matrix, backup/restore, operational/privacy gates не закрыты.
 
-**Обновлённая рекомендация, не решение владельца:** продолжить узкий Event Core vertical slice как наиболее готовый существующий host; не создавать третий backend заранее и не давать Local Admin собственные CRM writes. Вернуться к выбору D-01 после доказательства assignment/handoff, lifecycle и безопасной HTTP wiring. D-01 остаётся OPEN.
+**Архитектурное решение владельца:** D-01 закрыто в пользу Event Core как единственного CRM backend/write owner; Local Admin — client-only. Это не зависит от завершения assignment/handoff и не означает, что backend уже production-ready.
 
 ## 2. Tenant/workspace model
 
@@ -57,7 +58,7 @@
 - MFA policy, reset/invitation flows, audit и rate limits;
 - никаких client-supplied `user_id`, `role` или permission fields как полномочий.
 
-Варианты provider (пока не сравнивались по цене/совместимости): существующий корпоративный identity provider; managed identity service; собственная auth implementation. Выбор откладывается до выяснения имеющихся аккаунтов, инфраструктуры и требований к MFA.
+Сравнение провайдеров и протокольные источники собраны в `docs/security/KEY_OS_IDENTITY_PROVIDER_EVALUATION_DRAFT_2026-10-31.md`. Приоритет исследования: сначала проверить существующий корпоративный IdP; затем оценить managed service и self-hosted Keycloak. Ни один провайдер не выбран.
 
 **Решение:** OPEN.  
 **Запрет:** не включать draft auth_sessions migration в production и не строить самодельную авторизацию на основе localStorage.
@@ -169,4 +170,4 @@ OPEN implementation details:
 - правила распределения необработанных лидов и SLA;
 - production deployment, real client data migration, external exposure.
 
-**Статус документа остаётся PROPOSAL / NOT APPROVED.**
+**Статус документа:** D-01 и single-agency boundary — OWNER-DECIDED; D-03 OPEN; D-04 PROPOSED; D-05 PARTIALLY DECIDED; lifecycle, assignment implementation, retention, legal/privacy и production gates остаются OPEN. Документ в целом остаётся DRAFT / INTERNAL_ONLY.
