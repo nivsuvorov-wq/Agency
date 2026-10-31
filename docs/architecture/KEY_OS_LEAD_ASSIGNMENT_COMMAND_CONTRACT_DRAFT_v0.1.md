@@ -95,11 +95,14 @@ Use the existing audit ledger contract only after confirming its exact schema an
 
 ## 6. Required authorization and data-scope rules
 
-- Agent list/detail queries remain restricted to `responsible_user_id = principal.userId`.
-- Manager list/detail queries may read all leads within this single agency, including rows where `responsible_user_id IS NULL`.
-- Only the manager permission may invoke assignment/reassignment.
+- Agent lead list/detail queries remain restricted to `responsible_user_id = principal.userId`; manager lead list/detail queries may read all agency leads, including unassigned leads.
+- A shared contact record is readable by an agent only when at least one lead linked to that contact is currently assigned to that agent. A contact's visibility does not make every linked lead visible.
+- One contact may be associated with multiple leads/deals handled by different agents. This does not create a shared unrestricted lead or contact scope.
+- A task is visible to its executor and to the current responsible agent of its linked lead. Task visibility alone does not grant unrestricted access to the linked lead, contact details, private notes or full client history.
+- During lead reassignment, the manager receives only the task fields needed to review and choose the recipient for each open task; this workflow access does not imply general manager task visibility.
+- Only the manager permission may invoke assignment/reassignment and the associated per-task handoff.
 - Admin and operations receive no assignment or CRM-data permission by implication.
-- All list, detail, search, count, dashboard and export paths must apply the same role/resource policy.
+- All list, detail, search, count, dashboard and export paths must apply the same role/resource policy; linked-record access must be checked separately.
 - Client-supplied `responsible_user_id`, `responsible_id`, actor ID or role must never override the trusted command context.
 
 ## 7. Acceptance tests
@@ -263,7 +266,82 @@ No schema, migration, runtime, or permission behavior is changed by this verific
 1. **Initial assignment:** reason is optional. The manager may assign an unassigned lead without entering an explanation.
 2. **Reassignment:** reason is mandatory and must be non-empty after server-side normalization. Reject before any writes if absent or blank. Persist the reason in assignment history; audit payload should include only the approved reason field if the audit policy permits it, never contact PII or free-form client notes.
 3. **Same-agent request:** when the target equals the current assignee and the expected-current-assignee check succeeds, the operation is a no-op. Return the current assignment; do not create assignment history or audit events. It must not be misclassified as a reassignment and does not require a reassignment reason.
-4. **Open tasks:** this command contract does not itself bulk-transfer tasks. Lead reassignment must be coordinated with the separately approved manager decision for each open task. Before runtime implementation, define whether task recipient choices are submitted as part of one atomic reassignment command or as a separately locked/audited workflow; partial handoff is not acceptable.
+4. **Open tasks:** on a true lead reassignment, the manager must choose the recipient of every open task individually. This is not a bulk "assign all to the new lead owner" rule. The contract in section 13 specifies one atomic handoff with the lead reassignment; no partial task transfer is allowed. Initial assignment and same-agent no-op do not trigger this reassignment handoff.
 5. **Duplicate contact data:** phone/email collision behavior is warning plus manual review; no automatic merge. This belongs to contact identity/merge commands, not `assignLead`.
 
 The command remains a design draft. Canonical backend, trusted identity/session source, exact task-handoff transaction, idempotency receipt/retention and audit DB privileges remain implementation gates.
+
+
+## 13. Owner-approved task visibility and reassignment handoff
+
+This section translates the owner's task decisions into an executable design contract. It does not authorize runtime wiring while D-01, trusted identity/session and the complete permission policy remain open.
+
+### 13.1 Visibility
+
+- A task is visible to its executor and to the current responsible agent of its linked lead.
+- If those are different agents, both may see the task record within the task field scope. This does not grant either agent unrestricted access to the linked lead or contact.
+- The manager's lead reassignment workflow may show the open tasks linked to that lead and the minimum fields needed to select a recipient. It is not a grant of general manager task-list or task-detail access.
+- A standalone task without a linked lead remains outside this contract; do not infer its ownership or visibility policy.
+
+### 13.2 Command shape
+
+For a reassignment, extend the lead command with a complete per-task recipient map:
+
+`reassignLead({ leadId, targetAgentId, expectedCurrentAssigneeId, expectedOpenTaskIds, taskAssignments, requestId, reason })`
+
+Where:
+- `expectedOpenTaskIds` is the exact set of open task IDs shown to the manager for this decision.
+- `taskAssignments` contains exactly one entry for every ID in `expectedOpenTaskIds`, each with the selected active agent user ID.
+- Selecting the task's current executor is allowed and means "keep this task with its current executor"; the manager still makes an explicit choice for that task.
+- Every selected recipient must be an active agent at commit time.
+- Duplicate task IDs, missing task IDs, extra task IDs, inactive/non-agent recipients, tasks belonging to another lead, or tasks that are no longer open cause the entire command to fail without writes.
+- The UI must make the task and selected recipient unambiguous; it must not silently preselect the new lead owner for every task.
+
+### 13.3 Atomic transaction and concurrency
+
+A true reassignment and its task handoff are one logical business operation and must commit in one database transaction:
+
+1. Authenticate and authorize the manager from trusted server context; revalidate the active manager role/capability under the transaction's user-row lock.
+2. Lock the lead and verify `expectedCurrentAssigneeId`.
+3. Read and lock the current open-task set for that lead in stable task-ID order.
+4. Compare the locked set with `expectedOpenTaskIds`. If any task was added, removed, completed, cancelled or otherwise changed out of the open set since the manager reviewed it, return a conflict and require a fresh review.
+5. Validate that `taskAssignments` is a one-to-one, complete mapping of that exact set. Lock all distinct target user rows in stable user-ID order and verify each is active and has authoritative role `agent`.
+6. Validate the mandatory non-blank reassignment reason before the first mutation.
+7. Update the lead's current assignee and each open task's selected executor. Preserve closed/completed task assignments and history.
+8. Append one lead-assignment history record, one task-assignment history record per task whose executor actually changes, and the corresponding audit event(s), using the same transaction.
+9. Commit once. Any validation, task update, history insert or audit insert failure rolls back the lead and every task change.
+
+The command must use one documented lock order across all implementations to avoid deadlocks. A stale open-task set is a conflict, not permission to silently omit a task. A task whose selected recipient equals its current executor remains unchanged and does not create a redundant task-history event.
+
+### 13.4 Initial assignment and no-op behavior
+
+- Initial assignment of an unassigned lead does not require the manager to redistribute existing open tasks; task visibility follows the executor/current-lead-owner rule above.
+- A same-agent lead assignment remains a no-op. It does not trigger task selection, task updates, assignment history or audit writes.
+- Closed/completed/cancelled tasks are never transferred by this command.
+
+### 13.5 Acceptance tests
+
+Add these cases to the existing lead-assignment acceptance suite:
+
+21. Task executor can read their task; an unrelated agent cannot.
+22. Current lead owner can read a linked task assigned to another agent.
+23. When task executor and lead owner differ, both can read the task, but neither gains unrestricted linked lead/contact access from that fact alone.
+24. Manager can inspect the minimal open-task handoff view only as part of authorized lead reassignment; no general manager task list/detail permission is implied.
+25. Reassignment with two open tasks and two different selected recipients transfers each task to the exact selected recipient, not automatically to the new lead owner.
+26. Reassignment where a task is explicitly kept with its existing executor leaves that task unchanged and creates no redundant task-history event.
+27. Missing, duplicate, extra or foreign task IDs in the handoff map reject the entire command with no lead/task/history/audit writes.
+28. A task that becomes completed/cancelled or otherwise leaves the open set after review causes a conflict; no partial reassignment occurs.
+29. A newly opened task after review changes the open-task set and causes a conflict; manager must review and submit the complete set again.
+30. Inactive/non-agent recipient for any one task rejects the entire command before mutation.
+31. Failure while updating any task or inserting any task history/audit record rolls back the lead reassignment and all task changes.
+32. Initial lead assignment does not force task redistribution; current lead owner gains the visibility specified in 13.1.
+33. Same-agent no-op does not request a task map and writes no lead/task history or audit records.
+34. Standalone tasks are not exposed or mutated by this lead-linked handoff command.
+
+### 13.6 Open technical details
+
+- The canonical task status enum and exact predicate for "open" must be read from the selected backend's schema; do not invent status labels or infer open status from due date.
+- Task-assignment history table shape and audit event taxonomy must be confirmed against the canonical backend before migrations.
+- The exact minimal task fields shown to the manager in the handoff view must be field-allowlisted.
+- Request idempotency must fingerprint the complete normalized task map as well as the lead assignment fields. Reuse of the same key with a different recipient map must return a conflict without writes.
+- This contract does not settle standalone task policy, task creation permissions, or general manager task visibility.
