@@ -2,10 +2,10 @@
 
 **Version:** Draft v0.1  
 **Date:** 2026-10-31  
-**Status:** PROPOSAL / NOT OWNER-APPROVED / INTERNAL_ONLY  
+**Status:** PARTIALLY OWNER-DECIDED / IMPLEMENTATION DRAFT / INTERNAL_ONLY  
 **Related:** `KEY_OS_CANONICAL_DATA_MODEL_DRAFT_v0.1.md`, `KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md`, `KEY_OS_CANONICAL_SOURCE_MAPPING_2026-10-31.md`.
 
-This is a technical proposal for review. The owner has already decided (2026-10-31) that KEY OS serves one agency through one legal entity, not a multi-tenant SaaS. This draft does not select an identity provider, authorize production schema changes, or enable protected routes.
+This is a technical implementation draft. Owner decisions: KEY OS serves one agency through one legal entity (2026-10-31); native KEY OS employee accounts with individual logins/passwords and Event Core-owned opaque server-side sessions are selected (2026-10-31). External SSO/managed IdP is not a dependency for the initial model. The login identifier (email vs assigned username), credential enrollment/recovery, MFA, session timeouts and operational controls remain open. This draft does not authorize production schema changes or enable protected routes.
 
 ## 1. Security objective
 
@@ -45,7 +45,9 @@ Do not accept any of these fields from JSON body, query string, localStorage, un
 
 ## 4. Session lifecycle requirements
 
-If native opaque sessions are selected:
+**Owner decision:** native KEY OS employee credentials and opaque server-side sessions are selected. Event Core owns the single credential/session authority; Local Admin is only a client. The login identifier remains undecided. The following are requirements for implementation, not evidence that a runtime exists.
+
+For native opaque sessions:
 
 - Generate cryptographically random tokens with sufficient entropy.
 - Persist only a one-way digest (the current draft uses 32-byte SHA-256 digests); never persist raw session or CSRF tokens.
