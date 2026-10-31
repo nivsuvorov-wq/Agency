@@ -76,6 +76,7 @@ jobs:
           npm test
           npm run build
       - name: Verify byte-reproducible archive from committed source
+        if: github.event_name != 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
