@@ -53,7 +53,7 @@ The task repository adds an important independent safeguard: status mutation is 
 
 **Interpretation:** `verifyMutationRequest` may protect request integrity (e.g. CSRF), but its name/signature do not prove an RBAC check. The repository-level `task_assignee` guard is real and must be preserved; it does not close the broader D-05 policy-wiring gap. Do not count the mutation verifier as permission enforcement without a separately specified and tested contract.
 
-The handler exposes no assignment/reassignment route, interaction-creation route, user-administration route, export route or audit-reader route. The task status allowlist is technical input validation; it is not an approved task-transition policy. The inspected repository accepts `open`, `completed` or `cancelled` but does not encode a transition graph or role-specific reopening/cancellation rules. AUTH-10 remains open.
+The handler exposes no assignment/reassignment route, manager handoff-preview route, interaction-creation route, user-administration route, export route or audit-reader route. The task status allowlist is technical input validation; it is not an approved task-transition policy. The inspected task repository has only agent-scoped list/detail reads; it has no narrow manager query for the minimal open tasks of one lead. A future manager handoff preview must be a dedicated `lead.reassign`-scoped read, not general manager task access. The task repository also has no approved status-transition graph; reopening/cancellation rules remain open. The inspected repository accepts `open`, `completed` or `cancelled` but does not encode a transition graph or role-specific reopening/cancellation rules. AUTH-10 remains open.
 
 ## 4. Contract mismatches and open points
 
@@ -81,7 +81,7 @@ The handler exposes no assignment/reassignment route, interaction-creation route
 
 Do not complete every role/action in one pass. For the first agent/manager CRM slice, define only:
 - agent: read currently assigned leads; read contact through an assigned lead; read tasks as task executor OR current lead owner; task mutation only after its own transition capability is approved;
-- manager: read all agency leads, including unassigned; later invoke only the dedicated assignment/handoff command once identity and action policy are accepted;
+- manager: read all agency leads, including unassigned; later invoke only the dedicated assignment/handoff command once identity and action policy are accepted. Its preview must expose only allowlisted fields for open tasks of the one lead being reassigned;
 - admin/operations: no CRM client-data access by default.
 
 Keep search, exports, contact merge, audit read/export, user administration and system settings outside the first slice unless a specific use case and permission are approved.
