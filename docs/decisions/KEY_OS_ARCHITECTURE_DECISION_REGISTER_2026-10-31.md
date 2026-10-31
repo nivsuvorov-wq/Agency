@@ -12,7 +12,7 @@
 | D-01 | Canonical backend/domain-write owner | OWNER-DECIDED | Event Core is the sole CRM backend/API and persistence owner; Local Admin is a client only and must not write CRM data independently | All integration |
 | D-02 | Business/organization boundary | OWNER-DECIDED | One agency, one legal entity; no multi-tenant or organization/membership layer | Scope/schema |
 | D-03 | Identity/session authority | OPEN | One server-side session authority resolves an active user | Protected API |
-| D-04 | Trusted principal contract | PROPOSED | user + effective role/permissions + verified session state; no organization/membership context; requires review and HTTP acceptance | Every protected request |
+| D-04 | Trusted principal contract | PROPOSED | Immutable KEY OS user + authoritative role/active state + validated server-session reference; action permissions resolved by server-side D-05 policy, not copied into principal; assurance only when verified | Every protected request |
 | D-05 | Role and permission matrix | PARTIALLY DECIDED | Agent sees assigned leads; manager sees all agency leads; remaining action permissions stay open | RBAC |
 | D-06 | Lead assignment lifecycle | PARTIALLY OWNER-DECIDED | Manager assigns/reassigns; initial reason optional, reassignment reason mandatory; same-agent no-op; atomic current state/history/audit | Lead routing |
 | D-07 | Task assignee, visibility and reassignment handoff | OWNER-DECIDED | Independent task assignee; task visible to assignee OR current lead owner; manager chooses each open task recipient during lead reassignment | Task schema/API |
@@ -75,9 +75,14 @@ No provider is selected. The provider-neutral contract is safe design work, not 
 - current KEY OS role and verified active state;
 - authentication method/assurance metadata;
 - opaque session reference/hash only, never the raw token;
-- action permissions evaluated through the explicit D-05 policy, not copied blindly from IdP claims.
+- action permissions evaluated for each action through the explicit server-side D-05 policy; do not copy a mutable/client-supplied `permissions` array or blindly trust IdP groups/claims. The current candidate `hasPermission` primitive follows this separation and denies when policy is absent.
+- `authMethod` must have one canonical semantic value. The draft uses `server-session`, while the inspected candidate emits `host-session`; document whether the latter is adapter metadata or change the contract before route wiring.
+- `assurance` is not currently supplied by the candidate. Do not invent it; define a normalized, verified mapping from the selected authentication authority or remove it from the minimum principal until required.
 
 OIDC identity mapping uses immutable `(issuer, subject)`, not email. No automatic account linking by matching email. Browser sessions use opaque random secrets, hash-only server storage, secure HttpOnly cookies, revocation and expiry. State-changing requests require explicit Origin and session-bound CSRF checks. Exact timeouts and MFA policy remain open.
+
+**Source audit (2026-10-31)**
+The read-only audit `docs/audits/KEY_OS_IDENTITY_AUTHORIZATION_WIRING_AUDIT_2026-10-31.md` confirms that the candidate principal resolver is fail-closed at the injected resolver/user-store boundary, but the opaque-session spike is not a complete login/session lifecycle. The framework-neutral CRM handler is not mounted in the active server. It has no explicit D-05 permission-policy dependency or `requirePermission` call for task-status mutation; its `verifyMutationRequest` callback must not be treated as RBAC without a separate contract and tests. The handler also contains no lead assignment route. These are implementation gaps, not authorization to wire routes.
 
 **Acceptance**
 - Forged identity/role headers and payload fields never change the principal.
@@ -110,7 +115,7 @@ Define permissions by action, then map role templates to them. Do not infer perm
 - system: manage secrets, migrations, backup and runtime configuration
 
 **Acceptance**
-A role-action matrix with positive and negative tests for each action and agent/resource scope.
+A role-action matrix with positive and negative tests for each action and agent/resource scope. The source audit found a `hasPermission` primitive but no demonstrated HTTP-factory wiring of that policy for task-status mutation; every mounted mutation must name and enforce its action permission, separately from CSRF/request-integrity verification.
 
 ### D-06 — Lead assignment lifecycle
 
