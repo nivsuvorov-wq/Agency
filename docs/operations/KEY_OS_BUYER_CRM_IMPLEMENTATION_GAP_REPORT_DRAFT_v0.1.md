@@ -39,7 +39,7 @@
 - In `main`, activity + next task + audit are not yet one atomic command. Candidate PR #30 closes this repository-level gap on its own branch; it is not yet part of the integrated `main` baseline.
 - Direct SQL relational constraints require migration 009 candidate PR #15 (head `182afea0`); workflow `41200465770` passed 3/3 jobs, including Event Core PostgreSQL 16 acceptance; not part of `main` until merged.
 - Current phone/email uniqueness and identity matching require review; no blind merge.
-- Task ownership/visibility and open-task behavior on reassignment/exchange claim remain OPEN (D-07); the unified CRM contract's transfer behavior is a recommendation, not an approved implementation rule.
+- Task assignee, visibility and per-task recipient choice on lead reassignment are OWNER-DECIDED (D-07); implementation details and task behavior during exchange claim remain OPEN. No bulk automatic transfer is allowed.
 
 ## 3. Подтверждённые элементы Local Admin
 
