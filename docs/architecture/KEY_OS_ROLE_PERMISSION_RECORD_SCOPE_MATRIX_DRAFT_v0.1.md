@@ -148,7 +148,7 @@ The following must be executable tests before any CRM route is mounted:
 | Agent lists leads | Only their assigned leads |
 | Agent requests an unassigned intake lead | Deny |
 | Eligible agent requests inactive-exchange preview before claim | Allow only the approved minimum preview fields; until approved/implemented, deny |
-| Agent requests contact details or full history for an exchange lead before successful claim | Deny |
+| Agent requests contact details or full history through an exchange lead before successful claim | Deny; any separate access through another assigned lead follows the unresolved contact/task policy |
 | Manager requests any lead in the agency, including another agent's or unassigned lead | Allow; candidate PR #29 implements read scope, not assignment UI/commands |
 | Manager assigns an unassigned lead to an active agent | Allow only after the separate assignment command, history schema and audit transaction are implemented; PR #29 does not provide this |
 | Two managers race to assign one lead | Exactly one assignment succeeds |
