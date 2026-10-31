@@ -346,3 +346,25 @@ Add these cases to the existing lead-assignment acceptance suite:
 - The exact minimal task fields shown to the manager in the handoff view must be field-allowlisted.
 - Request idempotency must fingerprint the complete normalized task map as well as the lead assignment fields. Reuse of the same key with a different recipient map must return a conflict without writes.
 - This contract does not settle standalone task policy, task creation permissions, or general manager task visibility.
+
+
+## 13.7 Verified implementation gap in the preserved Event Core candidate (2026-10-31)
+
+Inspected the committed candidate source and migrations on `main`; these are source facts, not a backend selection:
+
+- `server/sql/003_crm_interactions_tasks.sql` defines task status values `open`, `completed`, and `cancelled`; the current candidate's open-task predicate is therefore `status = 'open'`.
+- The same migration allows `lead_id` to be NULL, makes `assigned_to` NOT NULL, and gives each task one unique `interaction_id`. Standalone tasks exist in the schema but remain outside the approved first-slice visibility/handoff policy.
+- The migration has no task-assignment history relation.
+- `server/src/task-scope-repository.mjs` currently allowlists `lead_owner`, `task_assignee`, and `lead_owner_and_assignee`; it does **not** implement the owner-approved `lead_owner OR task_assignee` predicate. The current module therefore cannot yet be configured to enforce the approved task visibility rule.
+- `server/src/contact-scope-repository.mjs` already implements the shared-contact read predicate using `EXISTS` over at least one lead assigned to the requesting agent. The current PostgreSQL acceptance covers one assigned lead, not the two-agents/two-leads shared-contact edge case.
+- The candidate README states that CRM HTTP routes are not wired into the server runtime.
+
+### Required candidate implementation work (not yet performed)
+
+1. Add an explicit `lead_owner_or_assignee` predicate using a parenthesized SQL `OR` over the linked lead's current owner and the task's `assigned_to`; retain the mandatory linked-lead join.
+2. Add unit tests for executor-only visibility, lead-owner-only visibility, both matching, neither matching, and denial of standalone tasks.
+3. Add PostgreSQL acceptance with two agents, two leads linked to one contact, and a task assigned to agent A under a lead owned by agent B. Verify A and B can read the task, an unrelated agent cannot, and neither gains access to the other's lead or private history.
+4. Add task-assignment history and the atomic per-task handoff command only after D-01 and the trusted identity/permission boundary are closed.
+5. Keep CRM routes unmounted and the candidate `INTERNAL_ONLY` until the complete authorization and runtime gates pass.
+
+The above is a verified gap list and implementation plan. It does not claim that the owner-approved task policy is already enforced by the candidate code.
