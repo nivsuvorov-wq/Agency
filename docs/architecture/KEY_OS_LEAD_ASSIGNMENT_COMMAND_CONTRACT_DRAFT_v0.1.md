@@ -122,7 +122,7 @@ Run against unit policy tests and disposable PostgreSQL 16 before mounting any C
 11. History insert failure rolls back current assignee change.
 12. Audit insert failure rolls back current assignee change and history insert.
 13. Repeated request ID returns the documented idempotent result and does not append duplicate history; this test is gated on approval of the idempotency scope/retention contract.
-14. Same-assignee requests follow the approved no-op/reject rule and never append duplicate assignment history/audit rows.
+14. Same-agent requests with a matching expected current assignee return a no-op and never append assignment-history or audit rows; this behavior is owner-approved and is not an open no-op/reject decision.
 15. Browser-supplied actor, role, or assignee fields cannot change the trusted actor or bypass policy.
 16. Search/count/dashboard queries do not leak records outside the requesting role's scope.
 17. First assignment succeeds without a reason and stores a null/absent reason according to the canonical schema.
