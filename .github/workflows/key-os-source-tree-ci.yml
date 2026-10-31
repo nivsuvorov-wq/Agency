@@ -9,6 +9,7 @@ on:
       - 'docs/architecture/KEY_OS_RELATIONAL_INTEGRITY_CANDIDATE_IMPORT_2026-10-31.md'
       - 'docs/audits/KEY_OS_EVENT_CORE_RELATIONAL_INTEGRITY_REVIEW_2026-10-31.md'
       - 'docs/architecture/KEY_OS_TASK_VISIBILITY_CANDIDATE_IMPORT_2026-10-31.md'
+      - 'docs/architecture/KEY_OS_MANAGER_LEAD_READ_CANDIDATE_IMPORT_2026-10-31.md'
       - 'spikes/postgres-session-resolver/**'
       - '.github/workflows/key-os-source-tree-ci.yml'
   push:
@@ -21,6 +22,7 @@ on:
       - 'docs/architecture/KEY_OS_RELATIONAL_INTEGRITY_CANDIDATE_IMPORT_2026-10-31.md'
       - 'docs/audits/KEY_OS_EVENT_CORE_RELATIONAL_INTEGRITY_REVIEW_2026-10-31.md'
       - 'docs/architecture/KEY_OS_TASK_VISIBILITY_CANDIDATE_IMPORT_2026-10-31.md'
+      - 'docs/architecture/KEY_OS_MANAGER_LEAD_READ_CANDIDATE_IMPORT_2026-10-31.md'
       - 'spikes/postgres-session-resolver/**'
       - '.github/workflows/key-os-source-tree-ci.yml'
   workflow_dispatch:
@@ -54,8 +56,10 @@ jobs:
           unzip -tq KEY_OS_CANDIDATE_RELATIONAL_INTEGRITY_2026-10-31.zip
           sha256sum --check KEY_OS_CANDIDATE_TASK_VISIBILITY_2026-10-31.sha256
           unzip -tq KEY_OS_CANDIDATE_TASK_VISIBILITY_2026-10-31.zip
+          sha256sum --check KEY_OS_CANDIDATE_MANAGER_LEAD_READ_2026-10-31.sha256
+          unzip -tq KEY_OS_CANDIDATE_MANAGER_LEAD_READ_2026-10-31.zip
           tmp=$(mktemp -d)
-          unzip -q KEY_OS_CANDIDATE_TASK_VISIBILITY_2026-10-31.zip -d "$tmp"
+          unzip -q KEY_OS_CANDIDATE_MANAGER_LEAD_READ_2026-10-31.zip -d "$tmp"
           cd "$GITHUB_WORKSPACE"
           test -f "releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256"
           (cd "$CANDIDATE_ROOT" && sha256sum --check "$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256")
@@ -97,7 +101,7 @@ jobs:
           find "$ROOT" -exec touch -t 198001010000 {} +
           cd "$GITHUB_WORKSPACE/candidate"
           find "KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25" -type f -print | LC_ALL=C sort | zip -D -X -q "$RUNNER_TEMP/rebuilt-normalized.zip" -@
-          cmp -s "$RUNNER_TEMP/rebuilt-normalized.zip" "$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_TASK_VISIBILITY_2026-10-31.zip"
+          cmp -s "$RUNNER_TEMP/rebuilt-normalized.zip" "$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_MANAGER_LEAD_READ_2026-10-31.zip"
 
   local-admin-postgres16:
     name: Local Admin PostgreSQL 16 acceptance from committed source
