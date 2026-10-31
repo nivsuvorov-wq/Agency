@@ -85,6 +85,8 @@ Current implementation behavior:
 
 Decision required: does a contact become shared across all agents who have any assigned lead for that person, or does the agency require one primary contact owner with controlled collaboration?
 
+Test status: current repository tests verify basic assigned-lead gating, minimized contact fields, malformed-ID denial and non-agent denial. They do not resolve the multi-lead/shared-contact case; add an explicit acceptance test only after the sharing policy is decided.
+
 Recommended safe interim rule: do not add contact search/list, contact-level edits, merge, export, or unrestricted direct reads. Keep contact reads reachable only through an authorized lead until the owner chooses the sharing model. Test duplicate and multi-lead cases explicitly.
 
 ### 4.3 Tasks
