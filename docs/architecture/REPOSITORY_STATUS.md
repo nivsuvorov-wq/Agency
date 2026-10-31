@@ -203,3 +203,8 @@ Issue #50 and `docs/architecture/KEY_OS_INACTIVE_EXCHANGE_PREVIEW_AND_CLAIM_POLI
 ### Handoff lock-order consistency correction
 
 The task-recipient decision draft was reconciled with the assignment command's canonical proposed lock order: actor row → idempotency receipt → lead → sorted tasks → sorted recipients. This remains a proposal requiring inventory of all competing lock paths before implementation.
+
+
+### Recipient role overlap / deadlock gate
+
+The proposed assignment lock order assumes manager actors and task recipients are disjoint. Active-agent-only (Option A) satisfies that condition; broader Options B/C may allow cross-manager lock cycles. If selected, redesign/prove user-row locking and add cross-manager race tests before implementation. See assignment schema, command contract and Issue #48.
