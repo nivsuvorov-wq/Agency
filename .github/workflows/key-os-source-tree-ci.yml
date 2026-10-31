@@ -38,6 +38,24 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22.23.4'
+      - name: Local Admin unit and contract tests
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+      - name: Event Core regression tests and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$CANDIDATE_ROOT/apps/event-core"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run build
+      - name: Event Core server unit and contract tests
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
       - name: Verify normalized release archive and source tree
         shell: bash
         run: |
@@ -61,24 +79,6 @@ jobs:
           diff -qr "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25" "$tmp/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25"
           grep -q "host(inet_server_addr()) AS server_address" "$CANDIDATE_ROOT/apps/event-core/server/scripts/run-postgres16-acceptance.mjs"
           grep -q "async query(text, values)" "$CANDIDATE_ROOT/apps/event-core/server/tests/postgres-acceptance.mjs"
-      - name: Local Admin unit and contract tests
-        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm test
-      - name: Event Core regression tests and build
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd "$CANDIDATE_ROOT/apps/event-core"
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm test
-          npm run build
-      - name: Event Core server unit and contract tests
-        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
-        run: |
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm test
       - name: Verify byte-reproducible archive from committed source
         shell: bash
         run: |
