@@ -154,25 +154,29 @@ This recommendation is not an architecture approval. The source-to-canonical map
 
 ## 6. Current automated test evidence and remaining gaps
 
-The Local Admin PostgreSQL integration suite uses two synthetic organizations and admin principals. Main's original suite verified organization-scoped lead lists, same-organization event idempotency, foreign-organization assignee rejection, active membership, optimistic concurrency and audit rollback.
+The Local Admin PostgreSQL integration suite uses two synthetic organizations. Main's original suite verified organization-scoped lead lists, same-organization event idempotency, foreign-organization assignee rejection, active membership, optimistic concurrency and audit rollback.
 
-The proposed candidate branch / PR #13 (`test/tenant-isolation-acceptance-2026-10-31`) extends that suite and its PostgreSQL 16 refresh run #15 plus committed-source PR run #36 verify:
+The proposed candidate branch / PR #13 (`test/tenant-isolation-acceptance-2026-10-31`) extends that suite. PostgreSQL 16 refresh runs #15, #17 and #18 verify:
 - direct-ID `getLead` isolation across organizations;
 - direct-ID `getTask` isolation across organizations;
 - organization-scoped task, audit and external-event collection reads;
 - rejection of a task linked to a lead from another organization;
 - idempotency isolation when two organizations receive the same provider/event key;
-- rejection when a user from organization B is presented as the actor for organization A.
+- rejection when a user from organization B is presented as the actor for organization A;
+- manager visibility across leads inside the active organization;
+- agent visibility limited to assigned leads, tasks and events;
+- denial of agent direct-ID read/update of another agent's lead and direct-ID read of another agent's task;
+- denial of organization-wide audit reads to agents, while manager audit reads remain organization-scoped.
 
-The additional tests passed against disposable PostgreSQL 16 in [refresh run #15](https://github.com/nivsuvorov-wq/Agency/actions/runs/41148963418). The candidate branch is not merged into main yet.
+The role and tenant tests passed against disposable PostgreSQL 16 in [refresh run #17](https://github.com/nivsuvorov-wq/Agency/actions/runs/41149598894) and repeat run [#18](https://github.com/nivsuvorov-wq/Agency/actions/runs/41149608951). The candidate branch is not merged into main yet.
 
 Still **not proven**:
-- real PostgreSQL agent-vs-agent authorization and full role matrix;
+- complete viewer/operations role matrix and every permission combination;
 - search and pagination-cursor IDOR resistance;
 - tenant isolation through active HTTP routes and a trusted session principal;
 - Event Core tenant isolation (its CRM SQL remains without organization scope).
 
-PR #13 committed-source CI run [#36](https://github.com/nivsuvorov-wq/Agency/actions/runs/41149340948) completed successfully (3/3 jobs). These are remaining test/architecture gaps, not evidence of a confirmed exploit. The PostgreSQL repository is not wired into the active Local Admin HTTP server, and the candidate still has no end-to-end trusted identity/tenant runtime. Do not describe these tests as full tenant-isolation acceptance.
+These are remaining test/architecture gaps, not evidence of a confirmed exploit. The PostgreSQL repository is not wired into the active Local Admin HTTP server, and the candidate still has no end-to-end trusted identity/tenant runtime. Do not describe these tests as full tenant-isolation acceptance.
 
 ## 6. Acceptance gates for the first shared synthetic-data vertical slice
 
