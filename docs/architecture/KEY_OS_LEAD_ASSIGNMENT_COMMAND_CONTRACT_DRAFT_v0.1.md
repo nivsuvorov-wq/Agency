@@ -146,7 +146,7 @@ Run against unit policy tests and disposable PostgreSQL 16 before mounting any C
 No production migration, data mutation, CRM route activation or release-status change is authorized by this draft.
 
 
-## 11. Request idempotency — implementation proposal (NOT APPROVED)
+## 10. Request idempotency — implementation proposal (NOT APPROVED)
 
 This section narrows the open question in section 8 without approving a runtime contract.
 
@@ -207,7 +207,7 @@ The existing `key_audit_events.request_id` is correlation metadata, not an idemp
 
 **Status:** proposal only. Key scope, fingerprint design and retention require owner approval before runtime implementation.
 
-## 10. Verified against the current Event Core candidate (2026-10-31)
+## 11. Verified against the current Event Core candidate (2026-10-31)
 
 This section records repository facts, not owner-approved policy changes. The inspected source is the Event Core candidate on the manager-read branch; it is not proof that Event Core has been selected as the canonical backend (D-01).
 
