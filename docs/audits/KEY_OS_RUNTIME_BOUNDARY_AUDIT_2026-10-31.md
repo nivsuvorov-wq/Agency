@@ -117,7 +117,7 @@ Before relying on CI as a long-term release gate, add and review lockfiles, pin 
 ## 8. Next implementation sequence
 
 1. Freeze current candidate and acceptance record; retain `INTERNAL_ONLY`.
-2. Approve canonical domain ownership and identity/tenant contracts in the decision register.
+2. Approve canonical backend ownership and identity/session contracts in the decision register.
 3. Produce a source-to-canonical mapping matrix for every table/field and list destructive/ambiguous transformations.
 4. Implement a single backend vertical slice: trusted session -> agent-scoped lead list/detail -> interaction + next task + audit transaction -> manager verification.
 5. Add two-agent resource-scope and manager-visibility PostgreSQL tests before any UI connection.
