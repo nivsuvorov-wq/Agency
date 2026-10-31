@@ -178,7 +178,7 @@ Still **not proven**:
 - tenant isolation through active HTTP routes and a trusted session principal;
 - Event Core tenant isolation (its CRM SQL remains without organization scope).
 
-These are remaining test/architecture gaps, not evidence of a confirmed exploit. The PostgreSQL repository is not wired into the active Local Admin HTTP server, and the candidate still has no end-to-end trusted identity/tenant runtime. Do not describe these tests as full tenant-isolation acceptance. The cursor follow-up remains pending its committed-source CI run.
+The cursor regression harness passed in [committed-source CI run #52](https://github.com/nivsuvorov-wq/Agency/actions/runs/41180004689), with all three jobs successful: source integrity/unit/build, Local Admin PostgreSQL 16 acceptance (including the new cursor test), and Event Core PostgreSQL 16 acceptance. The run verifies only the repository-level cursor/tenant predicates against disposable synthetic data. These are remaining test/architecture gaps, not evidence of a confirmed exploit. The PostgreSQL repository is not wired into the active Local Admin HTTP server, and the candidate still has no end-to-end trusted identity/tenant runtime. Do not describe these tests as full tenant-isolation acceptance.
 
 ## 6. Acceptance gates for the first shared synthetic-data vertical slice
 
