@@ -69,12 +69,14 @@
 ## 5. Canonical CRM lifecycle
 
 ### Contact
-Рекомендуется отдельная сущность contact и несколько leads/покупательских сценариев на одного contact. Телефон/email — признаки сопоставления, но не абсолютное доказательство личности. Конфликтные совпадения направлять на ручное review.
+**OWNER-DECIDED (2026-10-31):** отдельная общая сущность contact; один контакт может иметь несколько leads/deals, которые ведут разные agents. Агент читает contact только если хотя бы один связанный lead назначен ему; это не открывает чужие leads/activities/tasks. Manager-wide lead read не даёт contact-detail access.
 
-OPEN:
-- нормализация российского телефона;
-- политика совпадения по email/телефону;
-- правила merge/unmerge;
+Совпадение нормализованных телефона/email вызывает warning и manual-review candidate. Автоматический merge запрещён; merge выполняется только вручную, с audit и проверкой связей.
+
+OPEN implementation details:
+- нормализация российского телефона и email;
+- review queue/state и разрешение конфликтов;
+- безопасные правила manual merge/unmerge;
 - хранение нескольких телефонов/email;
 - retention/deletion и legal basis.
 
@@ -90,11 +92,16 @@ OPEN:
 ### Assignment
 Рекомендуется хранить assignment history: кто, кому, когда, почему назначил/снял/переназначил; current assignee может быть проекцией.
 
-OPEN:
+OWNER-DECIDED:
+- initial assignment reason optional; reassignment reason mandatory;
+- same-agent assignment is a no-op without new history/audit;
+- manager selects each open task recipient individually on lead reassignment.
+
+OPEN implementation details:
 - unassigned triage owner;
 - SLA и эскалации;
-- reassignment permissions;
-- поведение при деактивации сотрудника.
+- exact atomic task-handoff transaction and eligible recipient policy;
+- reassignment permissions and behavior при деактивации сотрудника.
 
 ### Activities, tasks, audit, external events
 Не объединять в одну таблицу:
@@ -103,9 +110,15 @@ OPEN:
 - audit — кто и что изменил в системе;
 - external event — входящая доставка/повтор/ошибка интеграции.
 
-OPEN:
+OWNER-DECIDED:
+- task visibility: task assignee OR current responsible agent of linked lead;
+- task assignee may differ from lead owner;
+- manager handoff access is limited to open tasks linked to the lead being reassigned.
+
+OPEN implementation details:
 - обязательные activity types/outcomes;
 - task status lifecycle and reminders;
+- task handoff command, transaction atomicity and audit;
 - audit retention/read access/immutable DB role;
 - external event retry, dead-letter and replay policy.
 
