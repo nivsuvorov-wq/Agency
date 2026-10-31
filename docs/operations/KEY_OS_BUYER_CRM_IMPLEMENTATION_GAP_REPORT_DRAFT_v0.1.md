@@ -20,21 +20,22 @@
 - Separate contacts and leads.
 - Provider/source attribution and idempotent inbound lead acceptance.
 - Interaction and task schema.
-- Atomic interaction + next-task repository command.
+- Atomic interaction + next-task repository command in the current `main` baseline.
+- Candidate PR #30 adds interaction + next-task + audit in one transaction, full normalized-payload idempotency replay and same-key/different-payload conflict; PostgreSQL 16 CI passed on that PR head, but it is not in `main`.
 - Authz primitives that require a trusted host session resolver.
-- Scoped agent read repositories and a framework-neutral CRM HTTP handler.
-- Candidate audit event table.
+- Agent assigned-only reads in baseline; candidate PR #29 adds manager-wide lead reads including unassigned leads, with PostgreSQL acceptance. This is read scope only, not assignment/triage commands.
+- Framework-neutral CRM HTTP handler remains unmounted; candidate audit event table.
 
 ### Gaps for buyer workflow
 - CRM handler is not mounted in active HTTP server.
 - No real session resolver / login lifecycle.
 - Existing principal is user/role based, but permission policy is injected and not complete.
-- Manager unassigned queue and assignment/reassignment commands absent.
+- Manager-wide lead read scope including unassigned leads is implemented in candidate PR #29, not yet in `main`; dedicated triage UI/queue workflow and assignment/reassignment commands remain absent.
 - No canonical assignment history.
 - No buyer lifecycle status/stage transitions matching buyer contract.
 - No three-distinct-days no-answer exchange logic.
 - No atomic exchange claim.
-- Activity/task/audit do not yet form one canonical transactional command.
+- In `main`, activity + next task + audit are not yet one atomic command. Candidate PR #30 closes this repository-level gap on its own branch; it is not yet part of the integrated `main` baseline.
 - Direct SQL relational constraints require the migration 009 candidate in PR #15; not part of main until merged.
 - Current phone/email uniqueness and identity matching require review; no blind merge.
 
@@ -63,7 +64,7 @@ These are artifacts of a draft that targeted a different business boundary. Pres
 |---|---|---|---|
 | Separate contact and lead | Present | Missing in draft | Contact + multiple leads |
 | Inbound provider idempotency | Present | Event ledger draft | One lead per provider event key |
-| Manager unassigned queue | Missing | Manager-wide list pattern | Manager sees all and assigns |
+| Manager agency-wide lead read (incl. unassigned) | Candidate PR #29; not in `main` | Manager-wide list pattern | Manager sees all leads; assignment is a separate command |
 | Agent assigned-only list/detail | Partial candidate repositories | Present in PG draft | SQL-scoped by current assignee |
 | Assignment history | Missing | Missing | Append-only assignment events |
 | Reassignment | Missing | Limited current field update | Manager command + history + audit |
@@ -72,7 +73,7 @@ These are artifacts of a draft that targeted a different business boundary. Pres
 | Three distinct no-answer days | Missing | Missing | Distinct local dates, one per day |
 | Inactive exchange | Missing | Missing | Status + release event |
 | Atomic exchange claim | Missing | Missing | First successful claim wins |
-| Audit | Candidate table | Transactional pattern | Critical mutation + audit atomic |
+| Activity + next-task + audit transaction | Candidate PR #30; not in `main` | Transactional audit pattern | Atomic interaction/task/audit with replay protection |
 | Trusted session | Host contract only | Missing | One server-side session authority |
 | Permission matrix | Partial helpers | Role checks | Explicit action permissions |
 | Search and dashboard scope | Incomplete | Partial scoped patterns | Same access rules on all read paths |
