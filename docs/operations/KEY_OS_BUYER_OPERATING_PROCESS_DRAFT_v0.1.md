@@ -27,7 +27,7 @@ The following rules were explicitly confirmed in project discussion:
 | Inbound capture | Requests from these channels are intended to enter KEY OS directly. Integration availability is not yet verified or implemented. |
 | Initial distribution | Manager manually assigns every new request from the shared unassigned queue. |
 | Lead ownership | Each lead has one current responsible agent. A single contact may have multiple leads/deals served by different agents. |
-| Reassignment | Manager-controlled; previous activity and history must remain intact; reason is mandatory. Manager chooses the recipient of each open task individually. |
+| Reassignment | Manager-controlled; previous activity and history must remain intact; reason is mandatory. The manager explicitly chooses one recipient for every open task in the same atomic operation; no silent bulk transfer. Initial assignment reason is optional. |
 | First response | Agent makes the first contact attempt within 5 minutes after the request is registered in CRM during working hours. |
 | No-answer rule | Three unanswered calls on three different calendar days; after the third unsuccessful day, close the lead from active handling and move it to the inactive-lead exchange. |
 | Inactive-lead exchange | Any eligible agent may claim an exchange lead; the preview field set remains separately gated. |
@@ -78,10 +78,12 @@ If an integration is unavailable or fails, the event must be visible as failed/r
 ### 4.2 Manager assignment
 
 1. Manager reviews the new request and assigns an active agent manually.
-2. Assignment records actor, previous owner (if any), new owner, timestamp and reason/source.
+2. Assignment records actor, previous owner (if any), new owner, timestamp and request/source metadata. Initial assignment reason is optional; reassignment reason is mandatory and must be non-blank. Do not conflate event source with the human-readable reassignment reason.
 3. The agent receives the lead in their working queue.
 4. The assignment event is visible in lead history.
-5. Only the manager can reassign an already-owned active lead.
+5. Only the manager can reassign an already-owned active lead; reassignment requires a non-blank reason and preserves prior ownership history.
+6. A same-agent assignment is a no-op with no duplicate history/audit records.
+7. For a real reassignment, the manager chooses the recipient of every currently open task individually; lead and task changes, histories and audit must commit atomically.
 
 Assignment must be atomic: two managers/actions must not silently overwrite each other. A stale concurrent assignment should return a conflict and require refresh.
 
