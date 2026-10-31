@@ -225,3 +225,40 @@ PR #43 head `61d848236e4c5fcee0884efe129d5b2c4ee7107a`: CI run [#41227633637](ht
 PR #26 head `06897aa1cea14110144266bd122bdafa39cc3013`: no workflow run was triggered for the documentation-only research files; branch comparison is 23 commits ahead / 22 behind `main`, and GitHub currently reports it unmergeable. Do not merge; synchronize and review conflicts separately first.
 
 Both PRs remain open Draft/unmerged. No production changes.
+
+
+## Latest isolated implementation proofs (2026-10-31)
+
+Two additional candidate-only implementation proofs were developed after the source and authorization audit. Both are draft PRs from main, use synthetic data and disposable PostgreSQL 16, and are intentionally not merged or wired into Event Core runtime.
+
+| Proof | PR | Latest CI | Result | Runtime status |
+|---|---|---|---|---|
+| Transactional manager lead assignment, exact open-task handoff and scoped preview | [#51](https://github.com/nivsuvorov-wq/Agency/pull/51) | [#41229616112](https://github.com/nivsuvorov-wq/Agency/actions/runs/41229616112) | 12/12 unit tests + PostgreSQL 16 acceptance PASS | INTERNAL_ONLY, unmounted |
+| Collision-safe contact intake and manual-review candidates | [#52](https://github.com/nivsuvorov-wq/Agency/pull/52) | [#41230323236](https://github.com/nivsuvorov-wq/Agency/actions/runs/41230323236) | 6/6 unit tests + PostgreSQL 16 acceptance PASS | INTERNAL_ONLY, unmounted |
+
+### PR #51 — assignment proof
+
+- Uses responsible_user_id only; legacy responsible_id is not read or modified.
+- Initial assignment, reassignment reason, same-agent no-op, per-task recipient map, assignment history, task history, audit and idempotency are implemented in an isolated package.
+- Manager handoff preview is scoped to one lead and returns task ID, executor ID, due date, priority and task version only. This is a proposed minimum field allowlist, not a final owner-approved UI policy.
+- Sorted user-row FOR SHARE locks are acquired before lead/task locks; this avoids actor/recipient lock inversion if managers are later approved as task recipients and remains compatible with audit foreign-key KEY SHARE locks.
+- Action authorization and task-recipient eligibility are mandatory injected policies. Missing policies deny. No Option A/B/C recipient policy is selected.
+- Integration blockers: D-03/D-04/D-05; task writer must lock/revalidate current lead owner; task lifecycle must share row-version/lock contract; external responsible_id consumers remain unverified under Issue #45.
+
+### PR #52 — contact identity proof
+
+- Phone/email are one-to-many contact points; uniqueness is only within one contact, so shared family identifiers remain representable.
+- Every new provider submission creates its own provisional contact and lead.
+- Any phone/email collision creates one review case with all matching contacts and matched key kinds; phone-to-A plus email-to-B preserves both candidates.
+- No silent attach and no automatic merge.
+- Normalizers are injected and mandatory; no national phone normalization policy is selected.
+- Raw lead metadata and review summaries do not copy contact PII; advisory lock identifiers are opaque hashes.
+- Exact provider/submission replay is idempotent; changed normalized payload under the same key conflicts.
+- Integration blockers: reviewer permission and queue fields, manual merge/unmerge and survivor semantics, relationship reassignment, normalization versioning and contact-point retention/correction policy.
+
+### Release and source integrity boundary
+
+- Neither PR changes the canonical candidate source tree or checksum-controlled internal ZIP.
+- No production migration, protected HTTP route, UI, real client data or deployment was added.
+- Green spike CI proves only the isolated repository/schema behavior listed above; it does not close D-03/D-04/D-05 or production release gates.
+- Keep both PRs draft until their architecture and policy dependencies are reconciled with the main CRM release-gate register.
