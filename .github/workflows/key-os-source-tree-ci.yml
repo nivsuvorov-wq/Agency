@@ -29,52 +29,6 @@ env:
   CANDIDATE_ROOT: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25
 
 jobs:
-  rebuild-normalized-archive:
-    name: Rebuild normalized archive on manager lead-read branch
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref == 'feat/manager-lead-read-scope-v1'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.ref }}
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
-          persist-credentials: true
-      - name: Rebuild deterministic archive from committed source
-        shell: bash
-        run: |
-          set -euo pipefail
-          ROOT="$GITHUB_WORKSPACE/$CANDIDATE_ROOT"
-          ARCHIVE="$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip"
-          CHECKSUM="$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256"
-          find "$ROOT" -type d -name node_modules -prune -exec rm -rf {} +
-          find "$ROOT" -exec touch -t 198001010000 {} +
-          cd "$GITHUB_WORKSPACE/candidate"
-          find "KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25" -type f -print | LC_ALL=C sort | zip -D -X -q "$RUNNER_TEMP/rebuilt-normalized.zip" -@
-          install -m 0644 "$RUNNER_TEMP/rebuilt-normalized.zip" "$ARCHIVE"
-          cd "$GITHUB_WORKSPACE/releases/internal"
-          sha256sum KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip > "$CHECKSUM"
-          unzip -tq KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip
-          sha256sum --check KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256
-      - name: Commit regenerated archive only when it changed
-        shell: bash
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.zip releases/internal/KEY_OS_CANDIDATE_POSTGRES16_NORMALIZED_2026-10-31.sha256
-          if git diff --cached --quiet; then
-            echo "Normalized archive already matches committed source."
-            exit 0
-          fi
-          git commit -m "build: regenerate normalized KEY OS candidate archive"
-          git push origin HEAD:refs/heads/feat/manager-lead-read-scope-v1
-
   baseline:
     name: Source integrity, unit tests and build
     runs-on: ubuntu-latest
