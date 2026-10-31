@@ -144,3 +144,26 @@ No organization/tenant membership model is required for the current single-agenc
 - No CRM HTTP route without trusted session, permission and resource-scope tests.
 - No multi-tenant schema work unless the owner changes the business boundary.
 - Release status remains `INTERNAL_ONLY`.
+
+
+## Owner decisions received (2026-10-31) — impact on implementation gaps
+
+The owner has resolved the following policy questions. They are approved business rules, not evidence that the candidate code already implements them:
+
+| Area | Owner decision | Required implementation / test |
+|---|---|---|
+| Contact identity/access | One shared contact linked to multiple leads; agent may read it only when at least one linked lead is assigned to that agent. | SQL-level contact access through assigned-lead existence; test two agents on separate leads for the same contact, including guessed IDs and search/list paths. Manager lead read must not expose contact details. |
+| Multiple agents per client | Allowed across distinct leads and deals. | Do not model a single responsible agent at contact level; enforce one current owner per lead. |
+| Task visibility | Task assignee OR current responsible agent of linked lead. | Implement and test the OR predicate at SQL/repository boundary; task access alone must not grant unrestricted lead/contact access. |
+| Open tasks on reassignment | Manager chooses the recipient of every open task individually. | Build an explicit per-task handoff step; persist each choice and audit it. No automatic bulk transfer. Ensure lead reassignment and task handoff cannot leave partial/ambiguous ownership. |
+| Assignment reason | Optional on initial assignment; mandatory on reassignment. | Server-side validation before writes; persist reason with reassignment history. |
+| Same-agent assignment | No-op, no new history/audit. | Test exact no-write behavior after authorization and expected-owner validation. |
+| Phone/email collisions | Warn and route to manual review; merge manually only. | Current hard-unique phone/email indexes do not satisfy the workflow and may block shared family values. Design review-state and identity model before schema changes; never auto-merge. |
+
+### Remaining implementation gates
+
+- D-01 canonical backend/domain-write owner and trusted identity/session source remain unresolved.
+- Exact manager task capabilities, task-recipient eligibility, atomic reassignment + per-task handoff protocol, and task behavior during exchange claim require detailed design.
+- Contact merge procedure, duplicate-review lifecycle and schema constraints require design before changing the current unique indexes.
+- Exchange pre-claim preview fields remain unresolved; do not infer contact access from preview visibility.
+- These decisions do not authorize production migration, route activation, real client data or deployment.
