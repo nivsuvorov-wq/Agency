@@ -61,16 +61,12 @@ If native opaque sessions are selected:
 
 The current Local Admin `auth_sessions` migration is only a schema draft. There is no active login/session resolver, credential lifecycle or revocation service in the inspected runtime.
 
-## 5. Membership and organization boundary
+## 5. Single-agency and employee account boundary
 
 - Each employee has one active agency account in the current model; multiple legal entities and organization switching are out of scope.
 - Business tables do not require `organization_id` solely for hypothetical tenant isolation.
 - Assignment targets must be active employees permitted by the task/lead assignment policy.
 - User status and current role/permissions are rechecked on protected operations; cached permissions must not outlive revocation.
-
-
-
-
 
 ## 6. Authorization model
 
