@@ -14,9 +14,9 @@
 | D-03 | Identity/session authority | OPEN | One server-side session authority resolves an active user | Protected API |
 | D-04 | Trusted principal contract | OPEN | user + effective role/permissions + verified session state; no organization/membership context | Every protected request |
 | D-05 | Role and permission matrix | PARTIALLY DECIDED | Agent sees assigned leads; manager sees all agency leads; remaining action permissions stay open | RBAC |
-| D-06 | Lead assignment lifecycle | OPEN | Current assignee plus immutable assignment history and actor/reason | Lead routing |
-| D-07 | Task responsibility | OPEN | Choose either inherited lead responsibility or independent task assignee; do not support both implicitly | Task schema/API |
-| D-08 | Contact identity and dedupe | OPEN | Normalize phone/email within the single agency; review conflicts instead of automatic merge | Contacts/PII |
+| D-06 | Lead assignment lifecycle | PARTIALLY OWNER-DECIDED | Manager assigns/reassigns; initial reason optional, reassignment reason mandatory; same-agent no-op; atomic current state/history/audit | Lead routing |
+| D-07 | Task assignee, visibility and reassignment handoff | OWNER-DECIDED | Independent task assignee; task visible to assignee OR current lead owner; manager chooses each open task recipient during lead reassignment | Task schema/API |
+| D-08 | Contact identity and deduplication | PARTIALLY OWNER-DECIDED | Shared contact across leads/agents; normalized phone/email collision warns for manual review; merge manual only, never automatic | Contacts/PII |
 | D-09 | Activity, external events and audit | OPEN | Three separate contracts with different retention and permissions | History/integrations |
 | D-10 | Audit immutability and retention | OPEN | Separate DB owner/migration role; app role append-only; allowlisted payloads and tested backup/retention | Sensitive writes |
 | D-11 | Developer/development/property catalog | OPEN | Canonical reference entities with source and verification timestamp; avoid free-text property identifiers | Property domain |
@@ -115,33 +115,34 @@ Assignment target must be an active agent user. Unassigned leads are visible to 
 **Acceptance**
 Reassignment and audit/history commit atomically; stale concurrent reassignment produces a conflict, not lost history.
 
-### D-07 — Task responsibility
+### D-07 — Task assignee, visibility and reassignment handoff
 
-**Conflicting candidates**
-- Local Admin policy text says task responsibility follows the assigned lead, while its draft schema includes an assignee column that its repository does not map.
-- Event Core stores a separate task assignee and has three selectable visibility policies.
+**OWNER-DECIDED (2026-10-31)**
+- A task has an independent assignee; it may differ from the current responsible agent of the linked lead.
+- Task visibility is `task assignee OR current responsible agent of linked lead`.
+- Task visibility alone does not grant unrestricted lead/contact context or access to other leads/history.
+- During lead reassignment, the manager explicitly chooses the recipient of every open task individually. No automatic bulk transfer is permitted.
+- Manager receives a narrow handoff capability to view and select recipients for open tasks linked to the lead being reassigned; this is not general task access.
 
-**Options**
-1. Tasks inherit the lead's current assignee. Simpler and aligned with the existing Local Admin decision.
-2. Tasks have an independent assignee. Supports specialist work but requires explicit transfer, visibility and notification rules.
-3. Hybrid: independent assignee only for selected task types. More complex; defer unless a real workflow requires it.
-
-**Recommendation**
-Start with option 1 for the first vertical slice. Add independent task assignment only after a demonstrated business need and explicit policy. This is a proposal, not an approved decision.
+**Implementation still open**
+- Eligible task-recipient set and behavior when manager chooses the current assignee again.
+- Atomic command/transaction combining lead reassignment with every open-task recipient choice; partial handoff must roll back.
+- Audit payload, task transition permissions and behavior during exchange claim.
 
 **Acceptance**
-One canonical rule in schema, service, SQL predicates, UI and tests. No policy enum with no selected default.
+- SQL predicate grants task read to assignee OR current lead owner and denies everyone else.
+- A per-task reassignment handoff is fully atomic, audited and has no silent bulk-transfer behavior.
 
 ### D-08 — Contact identity and deduplication
 
-**Recommendation**
-Normalize phone/email into explicit identity keys within the single agency. When phone and email resolve to different contacts, create a reviewable conflict; do not auto-merge. Keep conflict metadata minimal and avoid copying raw PII into lead metadata.
+**OWNER-DECIDED (2026-10-31)**
+- Contact is a shared identity record and may link to multiple leads/deals handled by different agents.
+- An agent reads contact details only if at least one linked lead is assigned to that agent. This does not grant access to other agents' leads, activities or tasks. Manager-wide lead read does not grant contact details.
+- A matching normalized phone/email creates a warning and manual-review candidate. Contacts merge only through an explicit manual, audited operation; never automatically.
 
-**Open points**
-- Can one person share a phone/email with family members?
-- Can a contact belong to multiple active buyer leads?
-- Who may merge/split contacts and what history must be preserved?
-- What is the correction/deletion workflow?
+**Implementation still open**
+- Phone/email normalization, review queue/state, safe manual merge/split procedure, conflict resolution and correction/deletion workflow.
+- The current Event Core unique indexes reject collisions and do not yet implement the warning/manual-review workflow; do not change constraints until the safe data model and tests are designed.
 
 ### D-09 / D-10 — Activities, external events and audit
 
@@ -176,7 +177,7 @@ Provider credentials and provider IDs must resolve server-side to this agency an
 
 ## 3. Minimum decisions required before implementation
 
-Before implementing the first shared backend vertical slice, resolve D-01 through D-08. D-09 and D-10 must be specified enough to make the transaction and audit semantics testable. D-11 through D-13 can remain separate modules, but their ownership boundaries must be clear before those features are enabled.
+Before implementing the first shared backend vertical slice, close D-01 and D-03 through D-06, and define the implementation details of the owner-decided D-07 and D-08 rules. D-09 and D-10 must be specified enough to make transaction and audit semantics testable. D-11 through D-13 can remain separate modules, but their ownership boundaries must be clear before those features are enabled.
 
 ## 4. Safe work that can continue without architecture approval
 
