@@ -52,11 +52,11 @@ Run #12 отдельно проверил уже закоммиченное sour
 - `authz.mjs` ожидает trusted host session resolver и authoritative user lookup;
 - manager/admin/operations visibility не выводится из названия роли; отсутствующая policy должна закрывать доступ;
 - task visibility policy требует явного выбора и не должна приниматься молча;
-- tenant/organization scoping не реализован как сквозная модель Event Core SQL;
+- multi-tenant/organization scoping отсутствует в Event Core SQL; это соответствует owner-approved single-agency scope, но agent/manager resource authorization требует end-to-end acceptance;
 - при `VOICE_TRUST_PROXY_AUTH=true` startup guard разрешает только loopback bind (`127.0.0.1`, `::1`, `localhost`); это поддерживает same-host proxy, но не доказывает доверенность proxy и не заменяет header stripping, session validation и CSRF/Origin;
 - rate limiting в voice handler хранится в памяти процесса и не является распределённым/устойчивым механизмом.
 
-Следствие: Event Core CRM API не готов к включению в пользовательский runtime без интеграции trusted auth, tenant/resource policy, CSRF/mutation protection, маршрутизации и отдельной приёмки.
+Следствие: Event Core CRM API не готов к включению в пользовательский runtime без trusted auth, утверждённой agent/manager resource policy, CSRF/mutation protection, безопасной маршрутизации и отдельной приёмки. Multi-tenant слой не требуется.
 
 ### 3.2 Local Admin
 В source tree сохранены Local Admin server, JSON/local repository, PostgreSQL adapter, migration runner, SQL design artifacts и tests.
@@ -64,7 +64,7 @@ Run #12 отдельно проверил уже закоммиченное sour
 Критические ограничения:
 - текущий Local Admin runtime остаётся local/JSON-oriented; PostgreSQL migration/auth design не следует считать действующим runtime path;
 - `001_team_scaling_schema_draft.sql` и `002_auth_credentials_sessions_draft.sql` — design drafts; acceptance runner проверяет, что они пропускаются, а не внедряет их в production;
-- организация/tenant, session ownership, credential enrollment/reset, permissions и data retention требуют завершённого решения и отдельной реализации;
+- draft organization/tenant модель не входит в утверждённый scope; session ownership, credential enrollment/reset, permissions и data retention требуют завершённого решения и отдельной реализации;
 - локальный JSON prototype не предназначен для хранения реальных клиентских PII в многопользовательском production.
 
 ### 3.3 Отдельность кандидатов
@@ -80,7 +80,7 @@ Event Core и Local Admin остаются разными кандидатами
 
 Ключевые блокирующие решения:
 1. Один authoritative owner для leads, contacts, tasks, activities и audit writes.
-2. Tenant boundary и правила manager/agent visibility.
+2. Внутренняя граница доступа: правила manager/agent visibility и resource scope в едином агентстве.
 3. Identity provider, trusted session resolver, session lifecycle и CSRF protection.
 4. CRM lifecycle/status mapping и разрешённые переходы.
 5. Lead assignment, task ownership/visibility и reassignment policy.
@@ -128,7 +128,7 @@ The normalized candidate ZIP is a separate reproducible internal artifact. Its S
 Status remains `INTERNAL_ONLY`. Before any production use, require at minimum:
 - owner-approved canonical backend/domain ownership and lifecycle;
 - trusted authentication/session integration and authorization policy;
-- tenant isolation tests across all reads/writes and roles;
+- agent/manager resource-scope tests across protected reads/writes and roles;
 - reviewed migration plan, backup/restore rehearsal and rollback evidence;
 - privacy/consent/retention/deletion rules, especially for voice and audit data;
 - secrets management, logging/monitoring/alerting and incident procedures;

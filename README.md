@@ -21,13 +21,14 @@ Private working repository for KEY, KEY OS and related internal systems.
 - `.github/workflows/key-os-source-tree-ci.yml` — единственный активный CI: source integrity, byte-reproducible ZIP, unit/build и disposable PostgreSQL 16 acceptance.
 - `archive/ci-bootstrap/` — исторические workflow/patch/lockfile assets, не активная automation.
 - `docs/decisions/` — архитектурный реестр открытых решений.
+- [Single-agency / single-legal-entity owner decision](docs/architecture/KEY_OS_SINGLE_AGENCY_SINGLE_LEGAL_ENTITY_DECISION_2026-10-31.md) — no multi-tenant scope.
 - `archive/` — original audit packages, reference materials and skills, preserved with provenance.
 - `ci/` — CI support scripts and exact dependency lockfiles used to reproduce candidate checks.
 
 See [repository status and technical inventory](docs/architecture/REPOSITORY_STATUS.md) and [archive index](archive/README.md).
 
 ## KEY OS safety boundary
-KEY OS remains **INTERNAL_ONLY**. The normalized candidate is a source snapshot, not a production release or an approved unified runtime. The CI pipeline has passed static/unit/build checks and isolated PostgreSQL 16 acceptance for the committed candidate tree. These results do not prove production authentication, authorization, tenant isolation, migration safety, privacy, backup/restore, monitoring, operational readiness or end-to-end client workflows.
+KEY OS remains **INTERNAL_ONLY**. The normalized candidate is a source snapshot, not a production release or an approved unified runtime. The CI pipeline has passed static/unit/build checks and isolated PostgreSQL 16 acceptance for the committed candidate tree. These results do not prove production authentication, agent/manager resource authorization, migration safety, privacy, backup/restore, monitoring, operational readiness or end-to-end client workflows.
 
 Event Core and Local Admin are separate candidate components. Event Core CRM HTTP routes are not wired into the server runtime; trusted session ownership and approved object-level authorization policy remain integration gates. Local Admin PostgreSQL organization/auth migrations remain design drafts and are intentionally excluded from acceptance migration execution. See the architecture decision register for unresolved decisions.
 

@@ -1,17 +1,17 @@
-# KEY OS — identity and tenant boundary contract
+# KEY OS — identity and agency access boundary contract
 
 **Version:** Draft v0.1  
 **Date:** 2026-10-31  
 **Status:** PROPOSAL / NOT OWNER-APPROVED / INTERNAL_ONLY  
 **Related:** `KEY_OS_CANONICAL_DATA_MODEL_DRAFT_v0.1.md`, `KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md`, `KEY_OS_CANONICAL_SOURCE_MAPPING_2026-10-31.md`.
 
-This is a technical proposal for review. It does not select an identity provider, approve the commercial multi-tenant model, authorize production schema changes, or enable protected routes.
+This is a technical proposal for review. The owner has already decided (2026-10-31) that KEY OS serves one agency through one legal entity, not a multi-tenant SaaS. This draft does not select an identity provider, authorize production schema changes, or enable protected routes.
 
 ## 1. Security objective
 
-Every protected request must resolve to exactly one trusted principal and one active organization membership before accessing tenant-owned business data.
+Every protected request must resolve to exactly one trusted employee principal before accessing agency business data. Resource-level access is then checked against the approved role/permission and ownership policy.
 
-The security boundary is server-side. Browser-supplied identity, role, organization, membership, assignee and permission fields are data to validate, never proof of authority.
+The security boundary is server-side. Browser-supplied identity, role, assignee and permission fields are data to validate, never proof of authority.
 
 ## 2. Proposed trusted principal
 
@@ -20,13 +20,13 @@ A successful authentication/session resolution should produce an immutable princ
 | Field | Meaning | Source |
 |---|---|---|
 | `userId` | Global human account ID | Authoritative user store |
-| `organizationId` | Active organization/workspace | Active membership selected and validated server-side |
-| `membershipId` | Membership identity | Authoritative membership store |
-| `role` | Role within this membership | Authoritative membership record |
+
+
+| `role` | Role within the agency | Authoritative employee account / role store |
 | `permissions` | Effective permission set | Server-side policy evaluation |
 | `sessionIdHash` | Non-secret session reference | Verified server-side session |
 | `authMethod` | Authentication method | Session/auth provider |
-| `active` | Principal is currently valid | Revalidated user + membership + organization state |
+| `active` | Principal is currently valid | Revalidated user account state |
 
 Do not accept any of these fields from JSON body, query string, localStorage, unsigned cookies or arbitrary headers.
 
@@ -35,11 +35,11 @@ Do not accept any of these fields from JSON body, query string, localStorage, un
 1. **Transport boundary:** TLS at the public edge; backend reachable only through approved ingress.
 2. **Session extraction:** read an opaque cookie or approved bearer credential. Do not accept a user ID as a substitute for authentication.
 3. **Session validation:** hash the presented opaque token and locate its server-side session; verify not revoked, idle expiry, absolute expiry and user state.
-4. **Membership resolution:** load the selected membership and organization from the authoritative store; verify active status and role. If no active membership is selected, deny protected business access.
+4. **Employee authorization:** load the employee's active role and permissions from the authoritative store; deny access if the account is disabled or the role is unknown.
 5. **Principal creation:** build and freeze the principal from server-side records.
 6. **Request protection:** for cookie-authenticated mutations, verify CSRF token and exact Origin/Host policy. Reject missing/invalid mutation protection.
 7. **Permission evaluation:** check action permission and resource-level access.
-8. **Repository query:** include organization and actor/resource predicates in SQL. Never load broad rows and filter only in UI or JavaScript.
+8. **Repository query:** include actor and resource-scope predicates in SQL. Never load broad rows and filter only in UI or JavaScript.
 9. **Atomic mutation:** domain write, audit event and any assignment/history event commit in one transaction.
 10. **Response:** return minimal fields; inaccessible resources should not disclose existence or versions.
 
@@ -49,10 +49,10 @@ If native opaque sessions are selected:
 
 - Generate cryptographically random tokens with sufficient entropy.
 - Persist only a one-way digest (the current draft uses 32-byte SHA-256 digests); never persist raw session or CSRF tokens.
-- Bind session to a user and the active membership/organization context, or otherwise prove the selected membership on every request.
+- Bind session to the employee user; load current role and permissions server-side on protected requests.
 - Verify idle and absolute expiry server-side.
 - Rotate session after authentication and privilege/context changes.
-- Revoke on logout, password reset, account suspension/deactivation, membership removal/suspension and security events.
+- Revoke on logout, password reset, account suspension/deactivation and security events.
 - Provide revoke-all-sessions capability for account compromise and offboarding.
 - Do not silently refresh an expired or revoked session.
 - Update last-seen metadata safely under concurrent requests.
@@ -61,16 +61,12 @@ If native opaque sessions are selected:
 
 The current Local Admin `auth_sessions` migration is only a schema draft. There is no active login/session resolver, credential lifecycle or revocation service in the inspected runtime.
 
-## 5. Membership and organization boundary
+## 5. Single-agency and employee account boundary
 
-- A user may have multiple memberships, each with its own role and status.
-- A request operates under one active membership at a time.
-- Organization switching is an authenticated server operation that validates membership and changes/rotates the session context; a raw `organizationId` query parameter must not switch scope.
-- Every tenant-owned table has `organization_id NOT NULL`.
-- Composite foreign keys include organization ID when linking tenant-owned rows.
-- Every repository query includes the principal's organization ID.
-- Assignment targets must be active agent memberships in the same organization.
-- User status, membership status and organization status are rechecked on protected operations; cached roles must not outlive revocation.
+- Each employee has one active agency account in the current model; multiple legal entities and organization switching are out of scope.
+- Business tables do not require `organization_id` solely for hypothetical tenant isolation.
+- Assignment targets must be active employees permitted by the task/lead assignment policy.
+- User status and current role/permissions are rechecked on protected operations; cached permissions must not outlive revocation.
 
 ## 6. Authorization model
 
@@ -83,7 +79,7 @@ Example permission names (proposal only):
 - `activity.create`, `activity.read.assigned`
 - `task.create`, `task.read.assigned`, `task.update.assigned`, `task.reassign`
 - `audit.read.organization`, `audit.export`
-- `membership.invite`, `membership.suspend`, `membership.role.change`
+- `user.invite`, `user.suspend`, `user.role.change`
 - `integration.configure`, `integration.ingest`, `integration.replay`
 
 Rules:
@@ -115,7 +111,7 @@ Every sensitive mutation should append an audit event in the same transaction as
 
 Minimum envelope:
 - organization ID;
-- actor user ID and membership ID (or an explicit system/service identity);
+- actor user ID (or an explicit system/service identity);
 - action/event type;
 - entity type and ID;
 - timestamp;
@@ -129,10 +125,10 @@ Do not include passwords, session tokens, raw provider payloads, audio, full not
 
 External integrations do not impersonate a human agent.
 
-- Resolve provider credentials to one organization and a narrow set of event types on the server.
-- Never derive organization from a provider payload.
+- Resolve provider credentials to the configured agency integration and a narrow set of event types on the server.
+- Never derive actor, ownership or permissions from a provider payload.
 - Use a dedicated service identity or integration principal.
-- Make idempotency keys organization/provider scoped.
+- Make idempotency keys provider/source scoped.
 - Audit configuration changes and privileged replay operations.
 - Redact secrets and payload PII from logs.
 
@@ -160,26 +156,26 @@ Suggested status mapping:
 - 429: rate limit;
 - 503: temporary persistence/auth provider outage.
 
-Do not return SQL errors, stack traces, provider payloads, session details or cross-tenant resource versions. Log request ID, route, action, outcome and latency with allowlisted identifiers; redact contact PII and secrets.
+Do not return SQL errors, stack traces, provider payloads, session details or resource versions or ownership details. Log request ID, route, action, outcome and latency with allowlisted identifiers; redact contact PII and secrets.
 
 ## 12. Required acceptance matrix
 
 | Scenario | Expected result |
 |---|---|
-| Missing, malformed, expired or revoked session | 401; no tenant query |
-| Disabled user or suspended/removed membership | 401/403; no business data |
+| Missing, malformed, expired or revoked session | 401; no business query |
+| Disabled employee account | 401/403; no business data |
 | Organization suspended | Deny all protected access |
-| Forged user/role/org/membership fields | No change to principal |
-| User switches to organization without active membership | Deny |
+| Forged user/role/assignee/permission fields | No change to principal |
+| Client attempts to select an arbitrary organization/scope | Ignore or deny; scope is not client-selectable |
 | Agent A reads Agent B lead/contact/task by list and direct ID | No data returned; no existence leak |
 | Agent attempts reassignment | 403; no state or audit change |
-| Manager reassigns to inactive/non-agent/foreign-org membership | 403/422; no state change |
-| Cross-tenant foreign key | Database rejects |
+| Manager reassigns to inactive or policy-ineligible employee | 403/422; no state change |
+| Cross-user lead/task access | Deny unless explicitly allowed by approved resource policy |
 | Audit insert fails during mutation | Entire domain transaction rolls back |
 | Runtime DB role updates/deletes/truncates audit | Database denies |
 | Forged proxy identity header from untrusted source | Deny |
 | CSRF or invalid Origin on cookie-auth mutation | Deny; no state change |
-| Duplicate webhook delivery | Idempotent within organization/provider scope |
+| Duplicate webhook delivery | Idempotent within provider/source scope |
 | Concurrent interaction/task retry | One logical result; one audit event |
 
 ## 13. Current implementation status
@@ -187,7 +183,7 @@ Do not return SQL errors, stack traces, provider payloads, session details or cr
 - Local Admin active server: loopback + Local JSON demo; no runtime auth.
 - Local Admin PostgreSQL repository and organization/auth migrations: draft-only; repository constructor expects trusted actor/organization context.
 - Event Core auth primitives and CRM handler factory: fail-closed but disconnected from running server.
-- Event Core CRM SQL: no organization/membership scope.
+- Event Core CRM SQL: single-agency, no organization/membership scope. This matches the owner decision; remaining control is employee/resource authorization.
 - Event Core audit trigger: protects against accidental row mutation but lacks production role separation.
 - Voice proxy-header trust: startup now fails closed unless the service binds to loopback when proxy trust is enabled; remote/container proxy allowlisting, trusted session integration, header stripping verification, CSRF/Origin, rate limits and privacy/consent remain open.
 

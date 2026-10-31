@@ -12,33 +12,24 @@
 | Вариант | Плюсы | Ограничения и цена | Оценка |
 |---|---|---|---|
 | A. Развить Event Core server как единственный backend | Уже есть ingress, CRM repositories, interactions/tasks, audit и voice integration contracts | Нет tenant schema; host-session wiring отсутствует; CRM handler не подключён к активному server entrypoint; localStorage prototype нужно отделить от persistence | Технически возможно, но потребует существенной доработки безопасности и schema |
-| B. Развить Local Admin PostgreSQL path как единственный backend | Уже есть organization/membership draft schema, scoped PostgreSQL repository, optimistic version, transaction boundaries, migration runner | Active server пока JSON/local-only; auth/session runtime отсутствует; leads хранят контактные поля inline; нет полноценного activities/interactions aggregate | Ближе к org-scoped admin CRUD, но CRM домен придётся расширить |
+| B. Развить Local Admin PostgreSQL path как единственный backend | Уже есть organization/membership draft schema, scoped PostgreSQL repository, optimistic version, transaction boundaries, migration runner | Active server пока JSON/local-only; auth/session runtime отсутствует; leads хранят контактные поля inline; нет полноценного activities/interactions aggregate | Ближе к scoped admin CRUD, но CRM домен придётся расширить |
 | C. Создать отдельный shared KEY OS backend, а оба приложения сделать клиентами | Ясный единственный владелец schema/domain rules; UI и backend можно выпускать независимо; не нужно объявлять один из прототипов production-ready | Больше начальной работы, третий deployable component и дополнительный контракт; риск overengineering без узкого vertical slice | Чистая долгосрочная граница, но не должна превращаться в преждевременную платформу |
 
 ### Рекомендация для следующего проектного шага
 
-Не создавать сразу новый сервис и не выбирать приложение по названию. Сначала зафиксировать единый backend contract и собрать минимальный backend vertical slice из уже проверенных компонентов. Для первого среза достаточно: trusted principal -> organization membership -> assigned lead list/detail -> interaction + next task + audit transaction. После этого выбрать, в каком deployable host этот slice дешевле и безопаснее эксплуатировать.
+Не создавать сразу новый сервис и не выбирать приложение по названию. Сначала зафиксировать единый backend contract и собрать минимальный backend vertical slice из уже проверенных компонентов. Для первого среза достаточно: trusted employee principal -> role/resource authorization -> agent assigned-only and manager agency-wide lead reads -> interaction + next task + audit transaction. После этого выбрать, в каком deployable host этот slice дешевле и безопаснее эксплуатировать.
 
 **Решение:** OPEN.  
 **Запрет до решения:** не подключать оба приложения к разным writable CRM repositories.
 
 ## 2. Tenant/workspace model
 
-**Рекомендация:** включить `organization_id NOT NULL` во все tenant-owned business records с первого дня, даже если первая эксплуатация будет одной организацией KEY.
+**Owner decision (2026-10-31):** одно агентство, одно юридическое лицо; multi-tenant модель не проектировать. `organization_id`, `organizations` и `memberships` не являются целевыми обязательными сущностями. Это не отменяет role/resource-level authorization.
 
-Почему:
-- Event Core сейчас global-scoped.
-- Local Admin draft уже использует organizations/memberships и composite foreign keys.
-- Глобальная уникальность контактов/lead external keys может стать неверной при нескольких организациях.
+Обоснование: Event Core global-scoped ближе к выбранной модели. Local Admin organizations/memberships — отдельный multi-tenant draft path и не должны автоматически переноситься в целевую архитектуру. Внутренние права, видимость и доступ к объектам/лидам остаются обязательными решениями.
 
-Неизвестно и требует решения:
-- одна юридическая организация KEY или несколько юридических лиц/брендов/рабочих пространств;
-- могут ли пользователи состоять в нескольких организациях;
-- есть ли системные сотрудники с доступом к нескольким организациям;
-- должен ли каталог застройщиков быть глобальным справочником или organization-owned копиями.
-
-**Решение:** OPEN.  
-**Безопасное поведение:** tenant-aware схема в дизайне; никаких tenant IDs не выводить из email, домена или client payload.
+**Решение:** OWNER-DECIDED для single-agency boundary.  
+**Безопасное поведение:** не принимать organization/tenant ID от клиента как полномочие; actor и resource scope вычисляются сервером.
 
 ## 3. Identity and session provider
 
@@ -46,11 +37,11 @@
 
 Обязательные свойства:
 - серверная проверка сессии и её отзыва;
-- membership lookup и active status;
+- employee account status and current role/permission lookup;
 - CSRF/Origin защита для cookie-based browser sessions;
 - безопасное хранение password/session hashes, если собственная auth система будет выбрана;
 - MFA policy, reset/invitation flows, audit и rate limits;
-- никаких client-supplied `user_id`, `organization_id`, `role` как полномочий.
+- никаких client-supplied `user_id`, `role` или permission fields как полномочий.
 
 Варианты provider (пока не сравнивались по цене/совместимости): существующий корпоративный identity provider; managed identity service; собственная auth implementation. Выбор откладывается до выяснения имеющихся аккаунтов, инфраструктуры и требований к MFA.
 
@@ -61,29 +52,31 @@
 
 Уже зафиксированное проектное правило:
 - agent видит только назначенные ему обращения;
-- manager видит все обращения активной организации.
+- manager видит все обращения агентства, включая unassigned leads.
 
 Открытые вопросы:
-- может ли manager переназначать любые лиды или только в рамках команды;
-- кто видит unassigned leads и кто обязан их разбирать;
+- какие ограничения/основания требуются для переназначения лидов manager;
+- visibility unassigned leads: OWNER-DECIDED — manager sees all agency leads, including unassigned; operational queue SLA and escalation remain OPEN;
 - какие операции доступны operations;
-- кто управляет пользователями, memberships и настройками;
+- кто управляет пользователями и настройками;
 - нужен ли read-only viewer;
 - кто читает audit log и кто может экспортировать данные.
 
 **Рекомендация:** проектировать permission matrix по действиям и resource scope, а не полагаться на названия ролей. Все неописанные действия — deny by default.
 
-**Решение:** частично задано; оставшиеся права OPEN.
+**Решение:** agent assigned-only and manager agency-wide lead visibility (including unassigned) are OWNER-DECIDED; implementation evidence is in candidate PR #29, not `main`. Assignment/reassignment commands and all other permissions remain OPEN.
 
 ## 5. Canonical CRM lifecycle
 
 ### Contact
-Рекомендуется отдельная сущность contact и несколько leads/покупательских сценариев на одного contact. Телефон/email — признаки сопоставления, но не абсолютное доказательство личности. Конфликтные совпадения направлять на ручное review.
+**OWNER-DECIDED (2026-10-31):** отдельная общая сущность contact; один контакт может иметь несколько leads/deals, которые ведут разные agents. Агент читает contact только если хотя бы один связанный lead назначен ему; это не открывает чужие leads/activities/tasks. Manager-wide lead read не даёт contact-detail access.
 
-OPEN:
-- нормализация российского телефона;
-- политика совпадения по email/телефону;
-- правила merge/unmerge;
+Совпадение нормализованных телефона/email вызывает warning и manual-review candidate. Автоматический merge запрещён; merge выполняется только вручную, с audit и проверкой связей.
+
+OPEN implementation details:
+- нормализация российского телефона и email;
+- review queue/state и разрешение конфликтов;
+- безопасные правила manual merge/unmerge;
 - хранение нескольких телефонов/email;
 - retention/deletion и legal basis.
 
@@ -99,11 +92,16 @@ OPEN:
 ### Assignment
 Рекомендуется хранить assignment history: кто, кому, когда, почему назначил/снял/переназначил; current assignee может быть проекцией.
 
-OPEN:
+OWNER-DECIDED:
+- initial assignment reason optional; reassignment reason mandatory;
+- same-agent assignment is a no-op without new history/audit;
+- manager selects each open task recipient individually on lead reassignment.
+
+OPEN implementation details:
 - unassigned triage owner;
 - SLA и эскалации;
-- reassignment permissions;
-- поведение при деактивации сотрудника.
+- exact atomic task-handoff transaction and eligible recipient policy;
+- reassignment permissions and behavior при деактивации сотрудника.
 
 ### Activities, tasks, audit, external events
 Не объединять в одну таблицу:
@@ -112,9 +110,15 @@ OPEN:
 - audit — кто и что изменил в системе;
 - external event — входящая доставка/повтор/ошибка интеграции.
 
-OPEN:
+OWNER-DECIDED:
+- task visibility: task assignee OR current responsible agent of linked lead;
+- task assignee may differ from lead owner;
+- manager handoff access is limited to open tasks linked to the lead being reassigned.
+
+OPEN implementation details:
 - обязательные activity types/outcomes;
 - task status lifecycle and reminders;
+- task handoff command, transaction atomicity and audit;
 - audit retention/read access/immutable DB role;
 - external event retry, dead-letter and replay policy.
 
@@ -125,15 +129,15 @@ OPEN:
 2. UI не пишет напрямую в localStorage/JSON как источник истины после подключения backend.
 3. Контакт и lead имеют разные IDs и жизненные циклы.
 4. Assignment history, activity, task, external delivery и audit — разные записи с разной семантикой.
-5. Все tenant-owned queries получают scope из trusted server principal.
+5. Все бизнес-запросы получают actor и разрешённый resource scope из trusted server principal.
 6. Все критические мутации выполняются транзакционно с actor, request ID и optimistic concurrency там, где пользователь может редактировать одну запись параллельно.
 7. Миграция не auto-merges неоднозначные contacts/users и не преобразует legacy text assignee в UUID без однозначного сопоставления.
-8. Схема и приложение fail closed: неизвестная роль, membership, resource scope или permission не получает доступ.
+8. Схема и приложение fail closed: неизвестная роль, resource scope или permission не получает доступ.
 
 ## 7. Что можно делать автономно без бизнес-решения
 
 - укреплять воспроизводимость CI (lockfiles, exact runtime/action/container pins);
-- дополнять synthetic cross-tenant tests на draft schemas;
+- дополнять synthetic role/resource-scope tests на целевых сценариях;
 - создавать migration mapping fixtures и reconciliation reports;
 - тестировать rollback, repeat-run, backup/restore harness на disposable DB;
 - проводить static security review без изменения production поведения;
@@ -141,7 +145,7 @@ OPEN:
 
 ## 8. Что нельзя решать за владельца
 
-- юридическую/коммерческую модель tenant/workspace;
+- изменение утверждённой single-agency / single-legal-entity модели;
 - выбор identity provider и MFA;
 - финальные роли и права, кроме уже заданного agent/manager scope;
 - сроки хранения/удаления PII;

@@ -7,6 +7,9 @@
 **CI evidence:** [run #26](https://github.com/nivsuvorov-wq/Agency/actions/runs/41143759495), all three jobs PASS.  
 **Scope:** source structure, manifests, runtime wiring, SQL schema and acceptance scripts. This is not a full penetration test, legal review, or production readiness certification.
 
+
+> **Scope alignment (2026-10-31):** the owner has decided KEY OS serves one agency and one legal entity. Multi-tenant isolation, multiple organizations, memberships and organization switching are outside the approved product scope. References below to missing organization tables or cross-tenant tests are retained as factual observations about the inspected candidates, not as requirements or defects for the chosen model. The relevant security requirement is internal agent/manager resource authorization within one agency.
+
 ## 1. Executive finding
 
 The ZIP contains two separate application candidates, not one unified runtime:
@@ -14,7 +17,7 @@ The ZIP contains two separate application candidates, not one unified runtime:
 - **Event Core V46.8** is a browser-oriented prototype with localStorage persistence plus a separate Node ingress/CRM server candidate. Its PostgreSQL CRM schema and authorization primitives are not wired into the actual browser application/server entrypoint.
 - **Local Admin 0.1.0** is an operational admin prototype whose active HTTP server uses a local JSON repository. It contains a PostgreSQL repository adapter and organization/authentication migrations, but those are not the active runtime persistence/authentication path.
 
-The current PostgreSQL 16 acceptance is real and valuable: it proves the selected migration and repository test paths against disposable PostgreSQL 16 for this candidate. It does **not** prove that either UI is using PostgreSQL, that both applications share one source of truth, or that Event Core has tenant isolation.
+The current PostgreSQL 16 acceptance is real and valuable: it proves the selected migration and repository test paths against disposable PostgreSQL 16 for this candidate. It does **not** prove that either UI is using PostgreSQL, that both applications share one source of truth, or that Event Core has complete agent/manager resource authorization.
 
 **Conclusion:** do not merge the two schemas or enable production routes. First choose the canonical backend/data owner and identity boundary, then map both clients to it.
 
@@ -30,12 +33,11 @@ Evidence:
 - `003_crm_interactions_tasks.sql` adds `key_users`, `key_interactions`, and `key_tasks`.
 - `005_crm_audit_events.sql` and `006_audit_append_only.sql` add the audit table and append-only trigger protections.
 
-Observed schema gaps:
-- No `organizations` or `organization_memberships` tables in the Event Core SQL migration set.
-- No `organization_id` on contacts, leads, interactions, tasks, users, or audit events.
-- `key_users` stores one global role per user; it does not model membership-specific role assignment.
-- Contact phone/email uniqueness and lead provider/submission idempotency are global in this schema, not scoped by organization.
-- Existing app-level agent scoping is not equivalent to multi-tenant isolation.
+Observed limitations relative to the approved single-agency model:
+- Event Core has no complete protected CRM route wiring; repository-level agent scope is not yet an end-to-end authorization boundary.
+- `key_users` stores one global role per user. This is compatible with one agency, but role lifecycle and permission evaluation still need a trusted server-side contract.
+- Contact phone/email uniqueness and lead provider/submission idempotency are global within this candidate database. Their business semantics still require review, but cross-organization uniqueness is not a requirement.
+- Agent/manager access must be tested at repository and route level; absence of tenant columns is not a defect for the approved scope.
 
 ### 2.2 Local Admin
 
@@ -48,20 +50,19 @@ Evidence:
 
 Observed state: Local Admin has a tested PostgreSQL draft path, but its live application process remains local JSON + local-only request checks.
 
-Tenant-scope evidence in the draft PostgreSQL path:
-- `apps/local-admin/tests/postgres.integration.test.mjs` creates two synthetic organizations and verifies that each repository list hides the other organization's leads.
-- The same suite verifies that the database rejects assigning a lead to a member of another organization, rejects inactive memberships/assignees, and tests audit/domain-write rollback, optimistic concurrency and event-delivery idempotency.
-- This is meaningful evidence for the Local Admin draft repository/schema, but it does not change the active JSON server boundary.
+Historical Local Admin multi-organization acceptance evidence:
+- `apps/local-admin/tests/postgres.integration.test.mjs` creates two synthetic organizations and verifies cross-organization lead isolation in its draft repository.
+- This is evidence only for that draft repository/schema. The owner-approved KEY OS target has no multi-tenant requirement; do not carry organizations/memberships into the canonical model. Transaction rollback, optimistic concurrency and event idempotency patterns may still be evaluated independently.
 
 Contrast with Event Core:
 - `assertContactScope()` in `apps/event-core/server/tests/postgres-acceptance.mjs` verifies agent-to-assigned-lead contact visibility within one schema.
-- It does not create two organizations or test organization_id scoping; Event Core SQL has no organization_id, so this is actor/resource scope, not tenant isolation.
+- It tests actor/resource scope within one agency. That is the relevant security boundary for the approved product scope; complete route-level acceptance remains required.
 
 ## 3. Duplicate and incompatible domain ownership
 
 | Domain | Event Core candidate | Local Admin candidate | Integration consequence |
 |---|---|---|---|
-| Identity | `key_users`, global role | `users` + organization memberships in draft schema | One identity owner and one membership/role contract required |
+| Identity | `key_users`, global role | `users` + organization memberships in draft schema (multi-org design outside target scope) | One identity owner and one employee role/permission contract required |
 | Leads | `key_leads`, contact-linked | `leads` in organization draft schema | Field/status/assignment mapping required; no parallel write ownership |
 | Contacts | Separate `key_contacts` | Contact data is not yet a matching canonical aggregate in the draft | Decide contact identity, dedupe scope and PII retention before migration |
 | Tasks | `key_tasks`, interaction-linked | `tasks`, organization-scoped draft | Unify task lifecycle, assignment and concurrency semantics |
@@ -76,9 +77,9 @@ Do not copy data between these structures until the mapping, source-of-truth rul
 - The Event Core CRM handler is dependency-injected and is not wired to the active server entrypoint.
 - Local Admin's active JSON server has no authentication or per-user authorization boundary. Loopback-only binding limits network exposure but does not authenticate local users/processes.
 - Local Admin's PostgreSQL adapter expects organization and actor IDs from trusted context; those values must never be accepted directly from browser payloads.
-- The two applications currently do not share a proven principal/session/membership contract.
+- The two applications currently do not share a proven principal/session contract.
 
-Required target: one server-side principal containing at least `user_id`, `organization_id`, `membership_id`, active status and permission set; every protected repository query must derive scope from that principal. The identity/session provider and revocation behavior must be explicitly selected.
+Required target: one server-side principal containing `user_id`, effective role/permission set, active status and verified session state. Protected repository queries must derive actor/resource scope from that principal. No organization or membership context is required. The identity/session provider and revocation behavior must be explicitly selected.
 
 ## 5. What CI #26 actually proves
 
@@ -106,7 +107,7 @@ Before relying on CI as a long-term release gate, add and review lockfiles, pin 
 ## 7. Decisions required before implementation
 
 1. **Canonical backend owner:** Event Core server, Local Admin backend, or a separately named shared backend. Do not let both own leads/tasks/audit writes.
-2. **Tenant model:** confirm whether KEY is a single organization initially but must still have explicit organization scope; determine whether multiple legal entities/workspaces are in scope.
+2. **Resource authorization:** define and test agent/manager/other-role access within the single agency; do not add tenant or organization scope.
 3. **Identity provider:** choose the actual session authority and define login, logout, revocation, MFA policy, CSRF/Origin and trusted reverse-proxy contract.
 4. **Canonical lead/contact lifecycle:** statuses, assignment history, unassigned triage, duplicate contact policy, data retention and deletion.
 5. **Role policy:** permissions for agent, manager, operations and admin; manager visibility and cross-team exceptions.
@@ -116,10 +117,10 @@ Before relying on CI as a long-term release gate, add and review lockfiles, pin 
 ## 8. Next implementation sequence
 
 1. Freeze current candidate and acceptance record; retain `INTERNAL_ONLY`.
-2. Approve canonical domain ownership and identity/tenant contracts in the decision register.
+2. Approve canonical backend ownership and identity/session contracts in the decision register.
 3. Produce a source-to-canonical mapping matrix for every table/field and list destructive/ambiguous transformations.
-4. Implement a single backend vertical slice: trusted session -> organization membership -> lead list/detail -> interaction + next task + audit transaction.
-5. Add explicit two-organization and cross-tenant negative PostgreSQL tests before any UI connection.
+4. Implement a single backend vertical slice: trusted session -> agent-scoped lead list/detail -> interaction + next task + audit transaction -> manager verification.
+5. Add two-agent resource-scope and manager-visibility PostgreSQL tests before any UI connection.
 6. Connect one UI workflow to the backend; remove localStorage/JSON as business-data source of truth only after server parity and recovery tests.
 7. Run security/privacy, backup/restore, browser/device and operational pilot gates.
 
