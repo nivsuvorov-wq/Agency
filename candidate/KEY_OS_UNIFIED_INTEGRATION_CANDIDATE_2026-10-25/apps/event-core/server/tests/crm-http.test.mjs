@@ -6,6 +6,7 @@ const agentId = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const otherId = 'c8b0d1e2-1234-4234-9234-123456789abc';
 const leadId = 'b8b0d1e2-1234-4234-9234-123456789abc';
 const taskId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+const unassignedLeadId = 'e8b0d1e2-1234-4234-9234-123456789abc';
 const principal = { userId: agentId, role: 'agent', active: true };
 
 function harness(overrides = {}) {
@@ -13,6 +14,8 @@ function harness(overrides = {}) {
   const leadRepository = {
     async listAssignedLeads(p, opts) { calls.push(['lead-list', p.userId, opts]); return [{ lead_id: leadId }]; },
     async getAssignedLead(p, id) { calls.push(['lead-get', p.userId, id]); return id === leadId ? { lead_id: id } : null; },
+    async listAllLeadsForManager(p, opts) { calls.push(['manager-lead-list', p.userId, opts]); return [{ lead_id: leadId }, { lead_id: unassignedLeadId, responsible_user_id: null }]; },
+    async getLeadForManager(p, id) { calls.push(['manager-lead-get', p.userId, id]); return id === unassignedLeadId ? { lead_id: id, responsible_user_id: null } : null; },
     ...overrides.leadRepository
   };
   const contactRepository = {
@@ -76,7 +79,7 @@ test('status update accepts only supported values and delegates scoped update', 
   assert.equal(calls.length, 1);
 });
 
-test('unauthenticated and unsupported roles fail closed before repository access', async () => {
+test('unauthenticated and unapproved roles fail closed before repository access', async () => {
   let calls = 0;
   const deniedHandler = createCrmHttpHandler({
     resolvePrincipal: async () => { throw Object.assign(new Error('denied'), { status: 401 }); },
@@ -84,9 +87,38 @@ test('unauthenticated and unsupported roles fail closed before repository access
     taskRepository: { async listAssignedTasks() { calls++; } }
   });
   assert.equal((await deniedHandler({ method: 'GET', url: '/api/crm/leads' })).status, 401);
-  const manager = harness({ resolvePrincipal: async () => ({ userId: agentId, role: 'manager', active: true }), leadRepository: { async listAssignedLeads() { throw Object.assign(new Error('denied'), { status: 403 }); } } });
-  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/leads' })).status, 403);
+  const admin = harness({
+    resolvePrincipal: async () => ({ userId: agentId, role: 'admin', active: true }),
+    leadRepository: { async listAssignedLeads() { throw Object.assign(new Error('denied'), { status: 403 }); } }
+  });
+  assert.equal((await admin.handler({ method: 'GET', url: '/api/crm/leads' })).status, 403);
   assert.equal(calls, 0);
+});
+
+test('manager lead routes use manager-wide reads, including unassigned leads', async () => {
+  const managerPrincipal = { userId: agentId, role: 'manager', active: true };
+  const manager = harness({
+    resolvePrincipal: async () => managerPrincipal,
+    taskRepository: {
+      async listAssignedTasks() { throw Object.assign(new Error('forbidden'), { status: 403 }); },
+      async getAssignedTask() { throw Object.assign(new Error('forbidden'), { status: 403 }); }
+    },
+    contactRepository: {
+      async getContactForAssignedLead() { throw Object.assign(new Error('forbidden'), { status: 403 }); }
+    }
+  });
+  const list = await manager.handler({ method: 'GET', url: '/api/crm/leads?limit=20' });
+  assert.equal(list.status, 200);
+  assert.deepEqual(manager.calls.at(-1), ['manager-lead-list', agentId, { limit: 20, before: null }]);
+  assert.ok(list.body.items.some((row) => row.lead_id === unassignedLeadId && row.responsible_user_id === null));
+
+  const detail = await manager.handler({ method: 'GET', url: '/api/crm/leads/' + unassignedLeadId });
+  assert.equal(detail.status, 200);
+  assert.deepEqual(manager.calls.at(-1), ['manager-lead-get', agentId, unassignedLeadId]);
+
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/tasks' })).status, 403);
+  assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/contacts/' + leadId })).status, 403);
+  assert.equal((await manager.handler({ method: 'POST', url: '/api/crm/leads' })).status, 405);
 });
 
 test('invalid query/resource IDs are rejected and database errors are masked', async () => {
