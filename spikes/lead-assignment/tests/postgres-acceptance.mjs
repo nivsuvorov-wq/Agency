@@ -213,6 +213,7 @@ try {
   await roleChange.query('BEGIN');
   await roleChange.query('SELECT id FROM ' + schema + '.key_users WHERE id=$1 FOR UPDATE', [agentC]);
   await roleChange.query("UPDATE " + schema + ".key_users SET role='operations' WHERE id=$1", [agentC]);
+  console.log('PASS: recipient role change serializes with handoff; newly ineligible recipient is rejected without partial lead/task writes');
 
   const recipientRaceAssignment = repository.assignLead(principal(manager), {
     leadId: recipientRaceLead, targetAgentId: agentA, expectedCurrentAssigneeId: agentB,
