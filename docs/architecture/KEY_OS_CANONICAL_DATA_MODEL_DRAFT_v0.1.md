@@ -125,7 +125,7 @@ PostgreSQL acceptance считается пройденной только ес�
 - Event Core SQL не содержит `organizations`, `organization_memberships` или `organization_id`; его контакты, лиды, пользователи, задачи и аудит соответствуют single-agency модели.
 - Local Admin active server напрямую создаёт `LocalJsonRepository`; PostgreSQL repository adapter и organization/authentication migrations являются отдельным draft path.
 - Local Admin и Event Core содержат несовпадающие доменные схемы leads/tasks/audit и разные identity contracts. Их нельзя объединять простым копированием таблиц.
-- В Local Admin live acceptance тестируются draft migrations на disposable PostgreSQL 16; тесты создают две организации и проверяют cross-org read/assignment isolation. Это подтверждает draft repository/schema, но не делает их active runtime schema.
+- В Local Admin live acceptance тестируются draft migrations на disposable PostgreSQL 16; тесты создают две организации и проверяют cross-org read/assignment isolation. Это подтверждает только отдельный multi-tenant Local Admin draft repository/schema; не делает его active runtime schema или целевой моделью KEY OS.
 - Workflow #26 прошёл, но dependency lockfiles отсутствуют; текущая CI установка pg/TypeScript фиксирована явно как временный мост. Lockfiles, exact runtime/action/container pinning остаются отдельным hardening gate.
 
 **Архитектурное следствие:** прежде чем утверждать таблицы и миграции канонической модели, требуется выбрать единственного владельца backend/domain writes и identity/session provider. Single-agency boundary уже утверждена владельцем; tenant/membership drafts не переносить в целевую схему. До этого все предложенные сущности и ограничения в документе остаются DRAFT.
