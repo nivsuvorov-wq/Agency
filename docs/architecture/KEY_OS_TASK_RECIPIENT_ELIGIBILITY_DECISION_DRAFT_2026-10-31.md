@@ -47,7 +47,7 @@ If Option A is approved:
 11. Preserve task status and all activity/task/note/audit history. Handoff does not complete, cancel, reopen or otherwise change task status.
 12. If the lead is already assigned to the selected agent, the owner-approved same-agent no-op applies to the whole command: no history, audit or task redistribution.
 
-The global lock order must be shared by lead reassignment and task status commands. The current lead-first → task-row → recipient-user order is a proposal and must be checked against all existing lock paths before implementation.
+Use the canonical global lock order proposed in `KEY_OS_ASSIGNMENT_HISTORY_IDEMPOTENCY_SCHEMA_DRAFT_2026-10-31.md`: actor user row → command receipt/idempotency key → lead row → task rows sorted by task UUID → distinct recipient user rows sorted by user UUID. “Lead-first” describes the order among domain records after actor authorization and idempotency acquisition; it is not permission to omit or reorder the actor/receipt locks. Before implementation, inventory every command that can touch these rows and prove it follows a compatible order. In particular, no task mutation may lock a task and then wait for the lead.
 
 ## 5. Preview field boundary
 
