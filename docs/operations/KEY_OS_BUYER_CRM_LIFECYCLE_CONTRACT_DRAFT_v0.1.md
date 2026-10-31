@@ -250,7 +250,7 @@ These names are proposed contract vocabulary, not a claim that routes or handler
 | View own assigned leads | Yes | Yes |
 | View another agent's active lead | Yes | No |
 | Reassign an owned lead | Yes | No |
-| View inactive exchange | Existing agency-wide lead-read applies to all leads; a separate exchange queue/preview and any additional fields remain OPEN. No claim/override right is implied. | A bounded pre-claim preview is required for self-selection; exact allowlisted fields remain OPEN under Issue #50. |
+| View inactive exchange | Agency-wide manager lead-read is owner-decided; verify whether generic list/detail paths return inactive_exchange and which lead fields they expose. A separate exchange queue/preview and any additional fields remain OPEN. No claim/override right is implied. | A bounded pre-claim preview is required for self-selection; exact allowlisted fields remain OPEN under Issue #50. |
 | Claim an exchange lead | No, unless separately assigned as agent | Yes, self-claim |
 | Record activity on own lead | Separate explicit permission; not implied by read | Yes, on assigned lead |
 | Change stage on own lead | Separate explicit permission; not implied by read | Yes, within transition rules |
