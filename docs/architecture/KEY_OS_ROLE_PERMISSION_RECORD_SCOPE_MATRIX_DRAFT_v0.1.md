@@ -42,7 +42,7 @@ Legend: **Proposed** = candidate policy for owner review; **Denied by default** 
 | Capability | Agent | Manager | Admin | Operations |
 |---|---|---|---|---|
 | Read own assigned lead | Proposed: yes | Proposed: yes | Denied by default | Denied by default |
-| Read another agent's lead | Denied | Owner-decided: yes, any lead in the agency | Separate audited permission | Denied |
+| Read another agent's lead | Denied | Owner-decided: yes, any lead in the agency | Denied by default | Denied |
 | Read unassigned intake queue | Denied | Owner-decided: yes, agency-wide lead visibility includes unassigned leads | Denied by default | Separate decision |
 | Read inactive-exchange preview before claim | Proposed: minimum preview only; exact fields OPEN | Owner-decided agency-wide lead read; field policy still applies | Denied by default | Denied by default |
 | Assign an unassigned lead | Denied | Owner-decided: yes, manager manually assigns to an active agent | Denied by default | Separate decision |
@@ -60,7 +60,7 @@ Legend: **Proposed** = candidate policy for owner review; **Denied by default** 
 | Manage users and roles | No | No | Proposed: yes, audited | No |
 | Configure integrations/secrets | No | No | No by default; separate technical permission | Separate scoped permission; secret values never readable |
 
-Rows marked “Proposed” still require explicit capability design. Owner-decided business scope is not itself proof that runtime permission enforcement exists; implement and test before enabling.
+Rows marked “Proposed” still require explicit capability design. The owner-decided lead/contact/task scope rules are not proof that every action is authorized or that production route enforcement exists; implement and test before enabling.
 
 ## 4. Record scope rules and edge cases
 
@@ -143,8 +143,8 @@ The following must be executable tests before any CRM route is mounted:
 | Agent requests an unassigned intake lead | Deny |
 | Eligible agent requests inactive-exchange preview before claim | Allow only the approved minimum preview fields; until approved/implemented, deny |
 | Agent requests contact details or full history through an exchange lead before successful claim | Deny; any separate contact read through another assigned lead follows the owner-approved contact rule |
-| Manager requests any lead in the agency, including another agent's or unassigned lead | Allow; candidate PR #29 implements read scope, not assignment UI/commands |
-| Manager assigns an unassigned lead to an active agent | Allow only after the separate assignment command, history schema and audit transaction are implemented; PR #29 does not provide this |
+| Manager requests any lead in the agency, including another agent's or unassigned lead | Allow; merged PR #37 implements lead read scope, not assignment UI/commands |
+| Manager assigns an unassigned lead to an active agent | Allow only after the separate assignment command, history schema and audit transaction are implemented; merged PR #37 provides read scope only |
 | Two managers race to assign one lead | Exactly one assignment succeeds |
 | Reassignment without reason | Deny; reason is mandatory |
 | Contact has leads assigned to two agents | Each agent can read the shared contact through their own assigned lead; neither gains the other's lead/history |
@@ -163,15 +163,19 @@ All tests must run against both unit-level policy checks and disposable PostgreS
 
 ## 7. Owner decisions still required
 
+**Owner-decided policy rows (2026-10-31):** D-02 single-agency/no teams; agent assigned-lead scope and manager agency-wide lead reads (including unassigned leads); shared contact visibility through at least one assigned lead without cross-lead private-history access; task visibility executor OR current lead owner; standalone tasks excluded from first-slice agent task policy; manager chooses every open-task recipient individually during lead reassignment; reassignment reason mandatory; initial assignment reason optional; same-agent assignment is a no-op; duplicate phone/email warns for manual review and merge is manual only.
+
+**Implementation status is separate:** merged PR #35 implements task read scope; merged PR #37 implements manager lead reads; merged PR #38 implements interaction + next task + audit atomicity. These do not complete the D-05 action matrix, manager assignment/handoff commands, task mutation policy, or production HTTP authentication/authorization.
+
 **Resolved decision AUTH-03 (2026-10-31):** task read visibility is owner-approved as task executor OR current responsible agent of the linked lead. Merged PR #35 implements the same predicate for list and detail reads, with a mandatory linked-lead join; standalone tasks are excluded. PostgreSQL acceptance covers executor, lead owner, unrelated agent and standalone-task cases. This does not grant task mutation, manager-wide task access, or production route permission.
 
 | Decision ID | Question | Recommended safe interim behavior |
 |---|---|---|
-| AUTH-02 | Are contacts shared across agents through any assigned lead, or is there one primary owner? | Keep access only through assigned leads; no contact list/search |
+| AUTH-02 | Contact sharing across agents | RESOLVED by owner: shared contact is readable when at least one linked lead is assigned to the agent; no private-history inheritance or unrestricted contact list/search |
 | AUTH-14 | What exact lead preview is visible to eligible agents before claiming an inactive-exchange lead? | No contact PII, private notes or full history before successful claim; minimum preview fields require approval |
 | AUTH-04 | Can agents assign tasks to teammates? | Self-assignment only if task creation is enabled; otherwise no cross-agent assignment |
-| AUTH-05 | Are standalone tasks without leads needed? | Deny/exclude |
-| AUTH-06 | Does the agency need teams in addition to the owner-decided manager-wide lead visibility? | No team model in the initial single-agency scope; manager lead reads are agency-wide |
+| AUTH-05 | Are standalone tasks without leads needed in first-slice agent task policy? | RESOLVED: excluded from first-slice agent task policy |
+| AUTH-06 | Does the agency need teams in the current scope? | RESOLVED by D-02: no team/membership or multi-tenant model in the one-agency scope |
 | AUTH-07 | Does admin need exceptional access to client data? | No CRM data access by default |
 | AUTH-08 | What exact work does operations perform? | No client-data access until minimum fields/actions are specified |
 | AUTH-09 | Who may search, count, report, and export? | Same record scope as direct reads; exports denied |
@@ -182,8 +186,8 @@ These are business-policy decisions. The document does not mark any of them appr
 
 ## 8. Implementation sequence after approval
 
-1. Approve contact-sharing and task-visibility rules for the initial agent slice.
-2. Implement the owner-decided manager agency-wide lead view and manual triage/assignment workflow; do not introduce team membership.
+1. Preserve the owner-approved contact-sharing and task-visibility rules; verify them with SQL/repository and negative cross-agent acceptance as routes are added.
+2. Manager agency-wide lead list/detail is already implemented in merged PR #37; implement the separate manager triage/assignment command and history/audit transaction; do not introduce team membership.
 3. Define operations job and admin data-access boundary before granting those roles.
 4. Add only the minimum schema required by approved rules; provide read-only preflight and safe forward migration.
 5. Implement SQL-scoped repositories and transactional audited commands.
