@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createCrmRepository } from '../src/crm-repository.mjs';
 import { normalizePhoneKey } from '../src/repository.mjs';
 
-function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null } = {}) {
+function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null, leadOwned = true, actorEligible = true } = {}) {
   const calls = [];
   let interactionCount = 0;
   let taskCount = 0;
@@ -19,14 +19,14 @@ function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null }
           rows: priorInteraction ? [priorInteraction] : []
         };
       }
+      if (String(sql).includes('FROM key_leads') && String(sql).includes('responsible_user_id=$3') && String(sql).includes('FOR UPDATE')) {
+        return { rowCount: leadOwned ? 1 : 0, rows: leadOwned ? [{ lead_id: values[0] }] : [] };
+      }
       if (String(sql).includes('FROM key_contacts WHERE id=$1 FOR UPDATE')) {
         return { rowCount: 1, rows: [{ id: values[0] }] };
       }
-      if (String(sql).includes('FROM key_leads WHERE lead_id=$1 AND contact_id=$2')) {
-        return { rowCount: 1, rows: [{ lead_id: values[0] }] };
-      }
-      if (String(sql).includes('FROM key_users WHERE id=$1 AND active=true')) {
-        return { rowCount: 1, rows: [{ id: values[0] }] };
+      if (String(sql).includes("FROM key_users") && String(sql).includes("active=true AND role='agent'") && String(sql).includes('FOR SHARE')) {
+        return { rowCount: actorEligible ? 1 : 0, rows: actorEligible ? [{ id: values[0] }] : [] };
       }
       if (String(sql).includes('INSERT INTO key_interactions')) {
         interactionCount += 1;
@@ -121,6 +121,36 @@ test('CRM command creates interaction and next task inside one transaction', asy
   assert.ok(auditCalls.every((call) => !call.values[2].includes(command.nextTask.description)));
 });
 
+test('CRM command requires the lead to remain assigned to the acting agent under a row lock', async () => {
+  const pool = mockPool({ leadOwned: false });
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask(command),
+    error => error?.code === 'KEY_CRM_NOT_FOUND' && error.status === 404
+  );
+  const leadLock = pool.calls.find(call => call.sql.includes('FROM key_leads') && call.sql.includes('responsible_user_id=$3'));
+  assert.ok(leadLock, 'lead ownership must be checked in SQL');
+  assert.deepEqual(leadLock.values, [command.leadId, command.contactId, command.actorId]);
+  assert.match(leadLock.sql, /FOR UPDATE/);
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_interactions')), false);
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_tasks')), false);
+  assert.ok(pool.calls.some(call => call.sql === 'ROLLBACK'));
+});
+
+test('CRM interaction command is restricted to active agent principals', async () => {
+  const pool = mockPool({ actorEligible: false });
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask(command),
+    error => error?.code === 'KEY_CRM_FORBIDDEN' && error.status === 403
+  );
+  const actorCheck = pool.calls.find(call => call.sql.includes('FROM key_users'));
+  assert.match(actorCheck.sql, /active=true AND role='agent'/);
+  assert.match(actorCheck.sql, /FOR SHARE/);
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_interactions')), false);
+  assert.ok(pool.calls.some(call => call.sql === 'ROLLBACK'));
+});
+
 test('UUID case variants normalize before actor and task-assignee comparison', async () => {
   const pool = mockPool();
   const repo = createCrmRepository(pool);
@@ -207,6 +237,21 @@ test('CRM replay rejects persisted task/contact/lead/creator relationship drift'
     assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_tasks')), false);
     assert.ok(pool.calls.some(call => call.sql === 'ROLLBACK'));
   }
+});
+
+test('CRM idempotent replay revalidates current lead ownership before returning prior result', async () => {
+  const pool = mockPool({
+    leadOwned: false,
+    priorInteraction: { interaction_id: 'interaction-existing', task_id: 'task-existing' }
+  });
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask(command),
+    error => error?.code === 'KEY_CRM_NOT_FOUND' && error.status === 404
+  );
+  assert.equal(pool.calls.some(call => call.sql.includes('FROM key_interactions i')), false,
+    'stored replay must not bypass current resource authorization');
+  assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_interactions')), false);
 });
 
 test('CRM replay audit verification is scoped to the exact interaction and task entities', async () => {
