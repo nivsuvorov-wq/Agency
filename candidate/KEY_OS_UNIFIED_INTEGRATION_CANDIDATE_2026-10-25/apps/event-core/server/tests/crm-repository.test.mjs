@@ -22,6 +22,9 @@ function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null }
       if (String(sql).includes('FROM key_contacts WHERE id=$1 FOR UPDATE')) {
         return { rowCount: 1, rows: [{ id: values[0] }] };
       }
+      if (String(sql).includes('FROM key_leads WHERE lead_id=$1 AND contact_id=$2')) {
+        return { rowCount: 1, rows: [{ lead_id: values[0] }] };
+      }
       if (String(sql).includes('FROM key_users WHERE id=$1 AND active=true')) {
         return { rowCount: 1, rows: [{ id: values[0] }] };
       }
@@ -54,6 +57,7 @@ function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null }
 
 const command = {
   contactId: 'a8b0d1e2-1234-4234-9234-123456789abc',
+  leadId: 'c8b0d1e2-1234-4234-9234-123456789abc',
   actorId: 'b8b0d1e2-1234-4234-9234-123456789abc',
   idempotencyKey: 'call-2026-001',
   channel: 'phone',
@@ -69,6 +73,16 @@ const command = {
     priority: 'normal'
   }
 };
+
+test('CRM command rejects tasks without a lead before opening a database connection', async () => {
+  const pool = mockPool();
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask({ ...command, leadId: undefined }),
+    error => error?.code === 'KEY_CRM_VALIDATION_ERROR' && /invalid_lead_id/.test(error.message)
+  );
+  assert.equal(pool.calls.length, 0, 'standalone tasks are denied before database access');
+});
 
 test('CRM command validates input before opening a database connection', async () => {
   const pool = mockPool();
@@ -113,14 +127,14 @@ test('CRM idempotency key reuse with a different payload conflicts without write
       interaction_id: 'interaction-existing',
       task_id: 'task-existing',
       contact_id: command.contactId,
-      lead_id: null,
+      lead_id: command.leadId,
       channel: command.channel,
       direction: command.direction,
       outcome: command.outcome,
       notes: command.notes,
       occurred_at: new Date(command.occurredAt),
       task_contact_id: command.contactId,
-      task_lead_id: null,
+      task_lead_id: command.leadId,
       task_created_by: command.actorId,
       task_title: command.nextTask.title,
       task_description: command.nextTask.description,
@@ -149,14 +163,14 @@ test('CRM replay rejects persisted task/contact/lead/creator relationship drift'
     interaction_id: 'interaction-existing',
     task_id: 'task-existing',
     contact_id: command.contactId,
-    lead_id: null,
+    lead_id: command.leadId,
     channel: command.channel,
     direction: command.direction,
     outcome: command.outcome,
     notes: command.notes,
     occurred_at: new Date(command.occurredAt),
     task_contact_id: command.contactId,
-    task_lead_id: null,
+    task_lead_id: command.leadId,
     task_created_by: command.actorId,
     task_title: command.nextTask.title,
     task_description: command.nextTask.description,
@@ -189,14 +203,14 @@ test('CRM replay audit verification is scoped to the exact interaction and task 
       interaction_id: 'interaction-existing',
       task_id: 'task-existing',
       contact_id: command.contactId,
-      lead_id: null,
+      lead_id: command.leadId,
       channel: command.channel,
       direction: command.direction,
       outcome: command.outcome,
       notes: command.notes,
       occurred_at: new Date(command.occurredAt),
       task_contact_id: command.contactId,
-      task_lead_id: null,
+      task_lead_id: command.leadId,
       task_created_by: command.actorId,
       task_title: command.nextTask.title,
       task_description: command.nextTask.description,
