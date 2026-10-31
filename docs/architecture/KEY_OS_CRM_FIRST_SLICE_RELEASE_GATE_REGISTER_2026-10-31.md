@@ -138,3 +138,14 @@ Stop implementation and keep routes unmounted if any of the following is true:
 - actual-server security acceptance has not passed.
 
 **No production deployment, production migration, data mutation or PR merge is authorized by this register.**
+
+
+### Additional cross-document issue: manager visibility of the inactive exchange
+
+The lifecycle contract's proposed role table says both managers and agents can view the inactive exchange. Issue #50, however, defines pre-claim preview and claimant eligibility primarily for agents and leaves manager override unresolved; the existing manager-wide lead-read primitive is not a decision about exchange-specific preview fields or contact/history access. Reconcile these statements explicitly before implementation:
+
+- Does a manager receive the same minimal exchange preview as an agent, a separate operational view, or no exchange queue view beyond the existing lead-read scope?
+- If manager visibility exists, which fields are allowed and which manager actions are permitted (inspect, remove, assign, override claim)?
+- Do not infer contact, phone/email, notes, tasks or full history access from manager lead-read scope.
+
+Until decided, do not implement a manager exchange queue or manager claim/override. Update the lifecycle role table and Issue #50 together when the owner decides.
