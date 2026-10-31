@@ -12,6 +12,9 @@ test('PostgreSQL integration suite is explicitly gated', { skip: enabled ? false
   const orgB = randomUUID();
   const userA = randomUUID();
   const userB = randomUUID();
+  const managerAId = randomUUID();
+  const agentA1Id = randomUUID();
+  const agentA2Id = randomUUID();
   const now = new Date().toISOString();
   const repoA = new PostgresRepository({ pool, organizationId: orgA, actorUserId: userA });
   const repoB = new PostgresRepository({ pool, organizationId: orgB, actorUserId: userB });
@@ -22,6 +25,10 @@ test('PostgreSQL integration suite is explicitly gated', { skip: enabled ? false
     await pool.query('INSERT INTO organizations(id,name,status) VALUES ($1,$2,\'active\')', [orgId, `Integration ${displayName}`]);
     await pool.query('INSERT INTO users(id,email,display_name,status,password_hash) VALUES ($1,$2,$3,\'active\',\'$test-only$not-a-real-password-hash\')', [userId, email, displayName]);
     await pool.query('INSERT INTO organization_memberships(organization_id,user_id,role,status) VALUES ($1,$2,\'admin\',\'active\')', [orgId, userId]);
+  }
+  async function seedMember(orgId, userId, role, displayName) {
+    await pool.query('INSERT INTO users(id,email,display_name,status,password_hash) VALUES ($1,$2,$3,\'active\',\'$test-only$not-a-real-password-hash\')', [userId, `key-os-${userId}@example.invalid`, displayName]);
+    await pool.query('INSERT INTO organization_memberships(organization_id,user_id,role,status) VALUES ($1,$2,$3,\'active\')', [orgId, userId, role]);
   }
   async function seedLead(repo, id, name = 'Synthetic integration lead') {
     return repo.transaction(async tx => {
@@ -38,6 +45,9 @@ test('PostgreSQL integration suite is explicitly gated', { skip: enabled ? false
 
     await seedOrg(orgA, userA, `key-os-${userA}@example.invalid`, 'Synthetic A');
     await seedOrg(orgB, userB, `key-os-${userB}@example.invalid`, 'Synthetic B');
+    await seedMember(orgA, managerAId, 'manager', 'Synthetic manager A');
+    await seedMember(orgA, agentA1Id, 'agent', 'Synthetic agent A1');
+    await seedMember(orgA, agentA2Id, 'agent', 'Synthetic agent A2');
 
     await t.test('organization scoping hides another organization’s leads, including direct-ID reads', async () => {
       await seedLead(repoA, leadId, 'Organization A lead');
@@ -74,6 +84,48 @@ test('PostgreSQL integration suite is explicitly gated', { skip: enabled ? false
       })));
       const check = await pool.query('SELECT id FROM tasks WHERE organization_id=$1 AND id=$2', [orgA, crossOrgTaskId]);
       assert.equal(check.rowCount, 0, 'Cross-organization lead/task relationship was persisted');
+    });
+
+    await t.test('candidate manager and agent visibility is scoped by role and organization', async () => {
+      const managerRepo = new PostgresRepository({ pool, organizationId: orgA, actorUserId: managerAId });
+      const agent1Repo = new PostgresRepository({ pool, organizationId: orgA, actorUserId: agentA1Id });
+      const agent2Repo = new PostgresRepository({ pool, organizationId: orgA, actorUserId: agentA2Id });
+      const leadA1 = randomUUID();
+      const leadA2 = randomUUID();
+      const taskA1 = randomUUID();
+      const taskA2 = randomUUID();
+      const eventA1 = randomUUID();
+      const eventA2 = randomUUID();
+
+      await managerRepo.transaction(async tx => {
+        await tx.insertLead({ id: leadA1, name: 'Agent A1 lead', phone: '+70000000011', email: '', source: 'integration-test', status: 'new', assignedTo: agentA1Id, version: 1, createdAt: now, updatedAt: now });
+        await tx.recordAudit('lead.created.integration_test', 'lead', leadA1, { synthetic: true });
+        await tx.insertLead({ id: leadA2, name: 'Agent A2 lead', phone: '+70000000012', email: '', source: 'integration-test', status: 'new', assignedTo: agentA2Id, version: 1, createdAt: now, updatedAt: now });
+        await tx.recordAudit('lead.created.integration_test', 'lead', leadA2, { synthetic: true });
+        await tx.insertTask({ id: taskA1, leadId: leadA1, title: 'A1 task', status: 'open', dueAt: null, version: 1, createdAt: now });
+        await tx.insertTask({ id: taskA2, leadId: leadA2, title: 'A2 task', status: 'open', dueAt: null, version: 1, createdAt: now });
+        await tx.upsertEvent({ id: eventA1, provider: 'integration-role-test', externalEventId: `evt-${eventA1}`, type: 'lead.updated', leadId: leadA1, status: 'accepted', createdAt: now });
+        await tx.upsertEvent({ id: eventA2, provider: 'integration-role-test', externalEventId: `evt-${eventA2}`, type: 'lead.updated', leadId: leadA2, status: 'accepted', createdAt: now });
+      });
+
+      const [managerLeads, agent1Leads, agent2Leads, agent1Tasks, agent1Events] = await Promise.all([
+        managerRepo.list('leads'), agent1Repo.list('leads'), agent2Repo.list('leads'),
+        agent1Repo.list('tasks'), agent1Repo.list('events')
+      ]);
+      assert.ok(managerLeads.items.some(item => item.id === leadA1));
+      assert.ok(managerLeads.items.some(item => item.id === leadA2));
+      assert.ok(managerLeads.items.some(item => item.id === leadId), 'Manager should see unassigned leads within the organization');
+      assert.deepEqual(agent1Leads.items.map(item => item.id), [leadA1]);
+      assert.deepEqual(agent2Leads.items.map(item => item.id), [leadA2]);
+      assert.equal(await agent1Repo.transaction(tx => tx.getLead(leadA2)), null);
+      assert.deepEqual(await agent1Repo.transaction(tx => tx.updateLead(leadA2, 1, { status: 'qualified', updatedAt: now })), { kind: 'not_found' });
+      assert.deepEqual(agent1Tasks.items.map(item => item.id), [taskA1]);
+      assert.equal(await agent1Repo.transaction(tx => tx.getTask(taskA2)), null);
+      assert.deepEqual(agent1Events.items.map(item => item.id), [eventA1]);
+      await assert.rejects(() => agent1Repo.list('audit'), /role_not_authorized:audit.read/);
+      const managerAudit = await managerRepo.list('audit');
+      assert.ok(managerAudit.items.some(item => item.entityId === leadA1));
+      assert.ok(managerAudit.items.some(item => item.entityId === leadA2));
     });
 
     await t.test('audit constraint failure rolls back the domain write', async () => {
@@ -155,7 +207,7 @@ test('PostgreSQL integration suite is explicitly gated', { skip: enabled ? false
     await pool.query('DELETE FROM tasks WHERE organization_id = ANY($1::uuid[])', [[orgA, orgB]]).catch(() => {});
     await pool.query('DELETE FROM leads WHERE organization_id = ANY($1::uuid[])', [[orgA, orgB]]).catch(() => {});
     await pool.query('DELETE FROM organization_memberships WHERE organization_id = ANY($1::uuid[])', [[orgA, orgB]]).catch(() => {});
-    await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [[userA, userB]]).catch(() => {});
+    await pool.query('DELETE FROM users WHERE id = ANY($1::uuid[])', [[userA, userB, managerAId, agentA1Id, agentA2Id]]).catch(() => {});
     await pool.query('DELETE FROM organizations WHERE id = ANY($1::uuid[])', [[orgA, orgB]]).catch(() => {});
     await pool.end();
   }
