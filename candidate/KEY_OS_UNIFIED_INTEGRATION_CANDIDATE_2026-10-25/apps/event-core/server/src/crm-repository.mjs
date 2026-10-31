@@ -58,7 +58,7 @@ export function createCrmRepository(pool) {
       const outcome = optionalText(command.outcome, 'outcome', 200);
       const notes = optionalText(command.notes, 'notes', 5000);
       const taskDescription = optionalText(command.nextTask?.description, 'task_description', 2000);
-      const leadId = command.leadId ? requiredUuid(command.leadId, 'lead_id') : null;
+      const leadId = requiredUuid(command.leadId, 'lead_id');
 
       const client = await pool.connect();
       try {
@@ -139,13 +139,11 @@ export function createCrmRepository(pool) {
         );
         if (!contact.rowCount) throw badInput('contact_not_found');
 
-        if (leadId) {
-          const lead = await client.query(
-            'SELECT lead_id FROM key_leads WHERE lead_id=$1 AND contact_id=$2',
-            [leadId, contactId]
-          );
-          if (!lead.rowCount) throw badInput('lead_not_found_for_contact');
-        }
+        const lead = await client.query(
+          'SELECT lead_id FROM key_leads WHERE lead_id=$1 AND contact_id=$2',
+          [leadId, contactId]
+        );
+        if (!lead.rowCount) throw badInput('lead_not_found_for_contact');
         const actor = await client.query(
           'SELECT id FROM key_users WHERE id=$1 AND active=true',
           [actorId]
