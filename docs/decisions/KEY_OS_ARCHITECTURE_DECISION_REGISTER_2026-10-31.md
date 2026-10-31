@@ -82,7 +82,7 @@ No provider is selected. The provider-neutral contract is safe design work, not 
 OIDC identity mapping uses immutable `(issuer, subject)`, not email. No automatic account linking by matching email. Browser sessions use opaque random secrets, hash-only server storage, secure HttpOnly cookies, revocation and expiry. State-changing requests require explicit Origin and session-bound CSRF checks. Exact timeouts and MFA policy remain open.
 
 **Source audit (2026-10-31)**
-The read-only audit `docs/audits/KEY_OS_IDENTITY_AUTHORIZATION_WIRING_AUDIT_2026-10-31.md` confirms that the candidate principal resolver is fail-closed at the injected resolver/user-store boundary, but the opaque-session spike is not a complete login/session lifecycle. The framework-neutral CRM handler is not mounted in the active server. It has no explicit D-05 permission-policy dependency or `requirePermission` call for task-status mutation; its `verifyMutationRequest` callback must not be treated as RBAC without a separate contract and tests. The handler also contains no lead assignment route. These are implementation gaps, not authorization to wire routes.
+The read-only audit `docs/audits/KEY_OS_IDENTITY_AUTHORIZATION_WIRING_AUDIT_2026-10-31.md` confirms that the candidate principal resolver is fail-closed at the injected resolver/user-store boundary, but the opaque-session spike is not a complete login/session lifecycle. The framework-neutral CRM handler is not mounted in the active server. The task repository has a narrow fail-closed `task_assignee` mutation policy and tests, but the HTTP handler has no explicit D-05 permission-policy dependency or `requirePermission` call and does not verify the repository's configured policy. Its `verifyMutationRequest` callback must not be treated as RBAC without a separate contract and tests. The task status allowlist also does not define an approved transition graph. The handler contains no lead assignment route. These are implementation gaps, not authorization to wire routes.
 
 **Acceptance**
 - Forged identity/role headers and payload fields never change the principal.
@@ -115,7 +115,7 @@ Define permissions by action, then map role templates to them. Do not infer perm
 - system: manage secrets, migrations, backup and runtime configuration
 
 **Acceptance**
-A role-action matrix with positive and negative tests for each action and agent/resource scope. The source audit found a `hasPermission` primitive but no demonstrated HTTP-factory wiring of that policy for task-status mutation; every mounted mutation must name and enforce its action permission, separately from CSRF/request-integrity verification.
+A role-action matrix with positive and negative tests for each action and agent/resource scope. The source audit found a `hasPermission` primitive but no demonstrated HTTP-factory wiring of that policy for task-status mutation. The task repository's `task_assignee` SQL guard is a useful narrow control, but the handler does not assert its configuration. Every mounted mutation must name and enforce its action permission, separately from CSRF/request-integrity verification. Task status transitions (including reopen/cancel rules) require their own approved state machine.
 
 ### D-06 — Lead assignment lifecycle
 
