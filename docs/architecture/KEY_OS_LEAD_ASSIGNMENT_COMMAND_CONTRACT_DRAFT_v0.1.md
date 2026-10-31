@@ -292,11 +292,12 @@ This section translates the owner's task decisions into an executable design con
 
 For a reassignment, extend the lead command with a complete per-task recipient map:
 
-`reassignLead({ leadId, targetAgentId, expectedCurrentAssigneeId, expectedOpenTaskIds, taskAssignments, requestId, reason })`
+`reassignLead({ leadId, targetAgentId, expectedCurrentAssigneeId, expectedLeadVersion, expectedOpenTaskIds, taskAssignments, requestId, reason })`
 
 Where:
 - `expectedOpenTaskIds` is the exact set of open task IDs shown to the manager for this decision.
-- `taskAssignments` contains exactly one entry for every ID in `expectedOpenTaskIds`; each entry includes the task ID, expected current executor (nullable), expected task version token (candidate: exact `updated_at` value), and selected new executor.
+- `expectedLeadVersion` is the lead's monotonic `row_version` from the manager preview. The field is part of the proposed concurrency contract; it does not exist in the current candidate schema until a separately reviewed migration is approved.
+- `taskAssignments` contains exactly one entry for every ID in `expectedOpenTaskIds`; each entry includes the task ID, expected current executor, expected task `row_version`, and selected new executor. Do not use `updated_at` as the authoritative concurrency token: its timestamp precision and writer coverage are insufficiently strong. The monotonic row-version migration remains a proposal, not an implemented schema.
 - Selecting the task's current executor is allowed and means "keep this task with its current executor"; the manager still makes an explicit choice for that task.
 - The eligible recipient roles are not yet owner-decided. Safe interim proposal: active agents only; do not enable other roles until a separate task-delegation capability and visibility rule are approved.
 - Duplicate task IDs, missing task IDs, extra task IDs, inactive/non-agent recipients, tasks belonging to another lead, or tasks that are no longer open cause the entire command to fail without writes.
@@ -306,17 +307,18 @@ Where:
 
 A true reassignment and its task handoff are one logical business operation and must commit in one database transaction:
 
-1. Authenticate and authorize the manager from trusted server context; revalidate the active manager role/capability under the transaction's user-row lock.
-2. Lock the lead and verify `expectedCurrentAssigneeId`.
-3. Read and lock the current open-task set for that lead in stable task-ID order.
-4. Compare the locked set with `expectedOpenTaskIds`. If any task was added, removed, completed, cancelled or otherwise changed out of the open set since the manager reviewed it, return a conflict and require a fresh review.
-5. Validate that `taskAssignments` is a one-to-one, complete mapping of that exact set. Compare each task's current executor and version token with the submitted expected values; any stale value conflicts rather than overwrites. The version token must change on every task mutation that can make the manager's handoff review stale; the current candidate has `updated_at`, but a dedicated monotonic row version may be preferable if timestamp precision/semantics are insufficient. Lock all distinct selected recipient user rows in stable user-ID order and verify active state and the explicitly approved task-assignment capability. Until recipient roles are approved, the safe proposal is active agents only.
-6. Validate the mandatory non-blank reassignment reason before the first mutation.
-7. Update the lead's current assignee and each open task's selected executor. Preserve closed/completed task assignments and history.
-8. Append one lead-assignment history record, one task-assignment history record per task whose executor actually changes, and the corresponding audit event(s), using the same transaction.
-9. Commit once. Any validation, task update, history insert or audit insert failure rolls back the lead and every task change.
+1. Begin the transaction; lock the actor's authoritative user row and revalidate active status, manager role and explicit reassignment capability. Keep the actor lock through commit. The actor ID comes only from the trusted server principal.
+2. Acquire the idempotency receipt/lock for `(actor, command type, request key)`. If a completed receipt already exists, compare the complete normalized payload and return its stored result or a conflict **only after** the current actor authorization has been revalidated. A revoked/deactivated actor must not retrieve a prior result through replay.
+3. Lock the lead and verify `expectedCurrentAssigneeId` and `expectedLeadVersion`.
+4. Read and lock the current open-task set for that lead in stable task-ID order.
+5. Compare the locked set with `expectedOpenTaskIds`. If any task was added, removed, completed, cancelled or otherwise changed out of the open set since the manager reviewed it, return a conflict and require a fresh review.
+6. Validate that `taskAssignments` is a one-to-one, complete mapping of that exact set. Compare each task's current executor and `row_version` with the submitted expected values; any stale value conflicts rather than overwrites. Lock all distinct selected recipient user rows in stable user-ID order and verify active state and the explicitly approved task-assignment capability. Until recipient roles are approved, the safe proposal is active agents only.
+7. Validate the mandatory non-blank reassignment reason before the first domain mutation.
+8. Update the lead's current assignee and each open task's selected executor. Preserve closed/completed task assignments and history.
+9. Append one lead-assignment history record, one task-assignment history record per task whose executor actually changes, and the corresponding audit event(s), using the same transaction.
+10. Complete the idempotency receipt with the terminal result and commit once. Any validation, task update, history insert, audit insert or receipt failure rolls back the lead and every task change.
 
-The command must use one documented lock order across all implementations to avoid deadlocks. A stale open-task set is a conflict, not permission to silently omit a task. A task whose selected recipient equals its current executor remains unchanged and does not create a redundant task-history event.
+The command must use one documented lock order across all implementations to avoid deadlocks: actor user row → idempotency receipt/key → lead row → task rows sorted by task UUID → distinct recipient user rows sorted by user UUID. A stale open-task set is a conflict, not permission to silently omit a task. A task whose selected recipient equals its current executor remains unchanged and does not create a redundant task-history event.
 
 ### 13.4 Initial assignment and no-op behavior
 
@@ -342,6 +344,7 @@ Add these cases to the existing lead-assignment acceptance suite:
 32. Initial lead assignment does not force task redistribution; current lead owner gains the visibility specified in 13.1.
 33. Same-agent no-op does not request a task map and writes no lead/task history or audit records.
 34. Standalone tasks are not exposed or mutated by this lead-linked handoff command.
+35. Replaying a previously successful request after the actor is deactivated or loses manager/reassignment capability is denied before the stored receipt result is returned.
 
 ### 13.6 Open technical details
 
@@ -349,7 +352,7 @@ Add these cases to the existing lead-assignment acceptance suite:
 - Eligible recipient roles for task delegation remain OPEN; active agents only is a safe interim proposal, not an owner decision.
 - Task-assignment history table shape and audit event taxonomy must be confirmed against the canonical backend before migrations.
 - The exact minimal task fields shown to the manager in the handoff view must be field-allowlisted.
-- Request idempotency must fingerprint the complete normalized task map as well as the lead assignment fields, including each task's expected executor/version token and selected recipient. Reuse of the same key with a different recipient map or expected version must return a conflict without writes.
+- Request idempotency must fingerprint the complete normalized task map as well as the lead assignment fields, including expected lead `row_version`, each task's expected executor/`row_version` and selected recipient. Reuse of the same key with a different recipient map or expected version must return a conflict without writes. Current authorization must be revalidated before returning a stored replay result.
 - This contract does not settle standalone task policy, task creation permissions, or general manager task visibility.
 
 
