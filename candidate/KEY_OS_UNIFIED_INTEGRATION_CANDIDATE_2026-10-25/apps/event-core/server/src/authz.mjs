@@ -121,7 +121,7 @@ export async function requireResourceAccess(principal, { resourceType, resourceI
       action: action.trim()
     }));
   } catch {
-    throw denied('forbidden');
+    throw unavailable();
   }
   if (allowed !== true) throw denied('forbidden');
   return principal;
