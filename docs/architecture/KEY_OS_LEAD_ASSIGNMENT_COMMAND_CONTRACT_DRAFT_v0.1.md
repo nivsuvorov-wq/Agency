@@ -145,6 +145,68 @@ Run against unit policy tests and disposable PostgreSQL 16 before mounting any C
 
 No production migration, data mutation, CRM route activation or release-status change is authorized by this draft.
 
+
+## 11. Request idempotency — implementation proposal (NOT APPROVED)
+
+This section narrows the open question in section 8 without approving a runtime contract.
+
+### Required observable behavior
+
+For a given idempotency scope:
+
+1. First valid command executes once and stores its terminal result in the same transaction as the assignment, history row and audit event.
+2. A retry with the same key and the same normalized command returns the original result; it does not append another history or audit row.
+3. Reuse of the same key with a different normalized command returns `409 idempotency_conflict`; it must not mutate state.
+4. A retry after a transaction rollback may execute normally because no successful command receipt was committed.
+5. A retry after a committed command must return the committed result even if the lead has since been reassigned again; replay must not re-run the old state transition.
+
+### Proposed key scope
+
+Prefer a unique scope of:
+
+`(organization_id, actor_membership_id, command_type, request_id)`
+
+Rationale:
+- organization prevents collisions across organizations;
+- membership distinguishes the same person acting under different organizational authority;
+- command type prevents accidental collision between unrelated commands;
+- request ID is supplied/generated per logical client operation, not per HTTP attempt.
+
+The authenticated actor and organization must come from the trusted server principal, never from the command body. The proposed scope is contingent on D-02 through D-04 and must be adapted if the selected principal contract differs.
+
+### Payload equivalence
+
+Compare a deterministic normalized representation of all fields that affect the command result, at minimum:
+- lead ID;
+- target agent membership ID;
+- expected current assignee membership ID (including explicit null);
+- reason, if the owner later makes reason part of the command contract.
+
+Normalization rules (case, whitespace, omitted versus null values) must be specified before implementation. Do not compare raw JSON serialization or property order. Do not store raw request bodies in the audit ledger. A request fingerprint or equivalent command receipt may be used, but its canonicalization, cryptographic construction, secret/key rotation and privacy properties require a separate implementation review.
+
+### Retention and result replay
+
+Retention remains OPEN. Do not silently expire a key and then allow it to execute again while a client or operator may still retry the original operation. Before implementation, specify:
+- minimum retry/recovery horizon;
+- whether command receipts are retained permanently or compacted after that horizon;
+- which minimal result fields must remain available for replay;
+- how backups/restores preserve uniqueness and replay behavior;
+- how expired keys are rejected or safely namespaced to a new operation.
+
+The existing `key_audit_events.request_id` is correlation metadata, not an idempotency store: it is plain text, defaults to an empty string, and has no uniqueness constraint. Do not rely on it alone to enforce this contract.
+
+### Acceptance additions
+
+- Same scope + same key + same normalized payload: one assignment, one history row, one audit row; retry returns original result.
+- Same scope + same key + changed target, expected assignee, lead or reason: 409; no additional writes.
+- Same request ID under another organization, membership or command type does not collide.
+- Concurrent same-key/same-payload requests produce one logical command.
+- Concurrent same-key/different-payload requests produce one committed command and a deterministic conflict for the other.
+- A retry after later reassignment returns the original command result and does not revert the current assignee.
+- Retention/restore behavior is tested against the approved policy.
+
+**Status:** proposal only. Key scope, fingerprint design and retention require owner approval before runtime implementation.
+
 ## 10. Verified against the current Event Core candidate (2026-10-31)
 
 This section records repository facts, not owner-approved policy changes. The inspected source is the Event Core candidate on the manager-read branch; it is not proof that Event Core has been selected as the canonical backend (D-01).
