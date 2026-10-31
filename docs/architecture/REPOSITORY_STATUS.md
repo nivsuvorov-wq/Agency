@@ -198,3 +198,8 @@ The buyer lifecycle contract now reflects the owner-approved D-01 backend decisi
 ## 15. Inactive exchange policy gate (2026-10-31)
 
 Issue #50 and `docs/architecture/KEY_OS_INACTIVE_EXCHANGE_PREVIEW_AND_CLAIM_POLICY_DRAFT_2026-10-31.md` track pre-claim preview fields, claimant eligibility, former-owner reclaim, manager override and open-task behavior on exchange claim. The current recommendation is metadata-only preview and retaining task assignees, but neither is owner-approved. Do not interpret eligible agent as every active employee or extend manager per-task reassignment to exchange claim. No exchange release/preview/claim route is mounted.
+
+
+### Handoff lock-order consistency correction
+
+The task-recipient decision draft was reconciled with the assignment command's canonical proposed lock order: actor row → idempotency receipt → lead → sorted tasks → sorted recipients. This remains a proposal requiring inventory of all competing lock paths before implementation.
