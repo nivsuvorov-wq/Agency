@@ -13,10 +13,10 @@ test('owner-approved task read predicate is executor OR current lead owner', asy
   const rows = await repo.listAssignedTasks(principal, { limit: 20, before });
   assert.equal(rows[0].id, taskId);
   assert.equal(TASK_VISIBILITY_POLICY, 'task_assignee_or_lead_owner');
-  assert.match(captured.sql, /JOIN key_leads AS l ON l\\.lead_id = t\\.lead_id/);
-  assert.match(captured.sql, /\\(t\\.assigned_to = \\$1::uuid OR l\\.responsible_user_id = \\$1::uuid\\)/);
-  assert.match(captured.sql, /ORDER BY t\\.created_at DESC, t\\.id DESC/);
-  assert.match(captured.sql, /\\(t\\.created_at, t\\.id\\) < \\(\\$3::timestamptz, \\$4::uuid\\)/);
+  assert.match(captured.sql, /JOIN key_leads AS l ON l\.lead_id = t\.lead_id/);
+  assert.match(captured.sql, /\(t\.assigned_to = \$1::uuid OR l\.responsible_user_id = \$1::uuid\)/);
+  assert.match(captured.sql, /ORDER BY t\.created_at DESC, t\.id DESC/);
+  assert.match(captured.sql, /\(t\.created_at, t\.id\) < \(\$3::timestamptz, \$4::uuid\)/);
   assert.deepEqual(captured.values, [agentId, 20, before.createdAt, taskId]);
 });
 
@@ -25,7 +25,7 @@ test('single task read applies the same OR visibility rule', async () => {
   const repo = createTaskScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [{ id: taskId }] }; } });
   const row = await repo.getAssignedTask(principal, taskId);
   assert.equal(row.id, taskId);
-  assert.match(captured.sql, /\\(t\\.assigned_to = \\$2::uuid OR l\\.responsible_user_id = \\$2::uuid\\)/);
+  assert.match(captured.sql, /\(t\.assigned_to = \$2::uuid OR l\.responsible_user_id = \$2::uuid\)/);
   assert.deepEqual(captured.values, [taskId, agentId]);
 });
 
@@ -37,7 +37,7 @@ test('task status mutation is separate from read visibility and requires explici
       return {
         async query(sql, values) {
           calls.push({ sql, values });
-          if (/SELECT t\\.id, t\\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'open', title: 'Follow up' }] };
+          if (/SELECT t\.id, t\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'open', title: 'Follow up' }] };
           if (/UPDATE key_tasks/.test(sql)) return { rows: [{ id: taskId, status: 'completed', title: 'Follow up' }] };
           return { rows: [], rowCount: 1 };
         },
@@ -54,7 +54,7 @@ test('task status mutation is separate from read visibility and requires explici
   assert.equal(updated.status, 'completed');
   const select = calls.find((call) => /FOR UPDATE OF t/.test(call.sql));
   assert.ok(select, 'status mutation must lock the task');
-  assert.match(select.sql, /t\\.assigned_to = \\$2::uuid/, 'status mutation is assignee-only, not OR visibility');
+  assert.match(select.sql, /t\.assigned_to = \$2::uuid/, 'status mutation is assignee-only, not OR visibility');
   assert.doesNotMatch(select.sql, /responsible_user_id/, 'lead-owner read access must not silently grant write access');
   assert.deepEqual(select.values, [taskId, agentId]);
   const audit = calls.find((call) => /INSERT INTO key_audit_events/.test(call.sql));
@@ -76,7 +76,7 @@ test('audit failure rolls back the task status mutation', async () => {
       return {
         async query(sql) {
           calls.push(sql);
-          if (/SELECT t\\.id, t\\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'open' }] };
+          if (/SELECT t\.id, t\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'open' }] };
           if (/UPDATE key_tasks/.test(sql)) return { rows: [{ id: taskId, status: 'completed' }] };
           if (/INSERT INTO key_audit_events/.test(sql)) throw new Error('audit storage unavailable');
           return { rows: [] };
@@ -116,7 +116,7 @@ test('two agents are independently authorized as task executor or linked lead ow
   await repo.listAssignedTasks({ userId: firstAgent, role: 'agent', active: true });
   await repo.listAssignedTasks({ userId: secondAgent, role: 'agent', active: true });
   assert.deepEqual(seen.map(x => x.values[0]), [firstAgent, secondAgent]);
-  assert.ok(seen.every(x => /\\(t\\.assigned_to = \\$1::uuid OR l\\.responsible_user_id = \\$1::uuid\\)/.test(x.sql)));
+  assert.ok(seen.every(x => /\(t\.assigned_to = \$1::uuid OR l\.responsible_user_id = \$1::uuid\)/.test(x.sql)));
 });
 
 test('invalid status mutation policy is rejected at construction', () => {
@@ -139,6 +139,6 @@ test('task pagination uses a composite createdAt/id cursor', async () => {
   const repo = createTaskScopeRepository({ async query(sql, values) { captured = { sql, values }; return { rows: [] }; } });
   const before = { createdAt: '2026-10-20T10:00:00.000Z', id: taskId };
   await repo.listAssignedTasks(principal, { limit: 10, before });
-  assert.match(captured.sql, /\\(t\\.created_at, t\\.id\\) < \\(\\$3::timestamptz, \\$4::uuid\\)/);
+  assert.match(captured.sql, /\(t\.created_at, t\.id\) < \(\$3::timestamptz, \$4::uuid\)/);
   assert.deepEqual(captured.values, [agentId, 10, before.createdAt, taskId]);
 });
