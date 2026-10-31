@@ -108,6 +108,40 @@ test('CRM command creates interaction and next task inside one transaction', asy
   assert.ok(auditCalls.every((call) => !call.values[2].includes(command.nextTask.description)));
 });
 
+test('CRM idempotency key reuse with a different payload conflicts without writes', async () => {
+  const pool = mockPool({
+    priorInteraction: {
+      interaction_id: 'interaction-existing',
+      task_id: 'task-existing',
+      contact_id: command.contactId,
+      lead_id: null,
+      channel: command.channel,
+      direction: command.direction,
+      outcome: command.outcome,
+      notes: command.notes,
+      occurred_at: new Date(command.occurredAt),
+      task_title: command.nextTask.title,
+      task_description: command.nextTask.description,
+      assigned_to: command.nextTask.assignedTo,
+      due_at: new Date(command.nextTask.dueAt),
+      priority: command.nextTask.priority,
+      interaction_audit_count: 1,
+      task_audit_count: 1
+    }
+  });
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask({ ...command, outcome: 'different outcome' }),
+    error => error?.code === 'KEY_CRM_IDEMPOTENCY_CONFLICT' && error.status === 409
+  );
+  const sql = pool.calls.map(call => call.sql);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_interactions')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_tasks')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_audit_events')), false);
+  assert.ok(sql.includes('ROLLBACK'));
+  assert.equal(sql.includes('COMMIT'), false);
+});
+
 test('CRM idempotent replay requires exactly one audit event of each expected type', async () => {
   for (const priorInteraction of [
     { interaction_audit_count: 1, task_audit_count: 0 },
