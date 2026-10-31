@@ -174,16 +174,16 @@ Represent developers, residential developments and properties as normalized enti
 
 ### D-12 — Voice transcription
 
-**Observed risk**
-When `VOICE_TRUST_PROXY_AUTH=true`, Event Core accepts `x-authenticated-user`. The server allows HOST override and has no startup guard/source-IP allowlist proving that only a trusted proxy can reach it.
+**Observed boundary (candidate source review, 2026-10-31)**
+When `VOICE_TRUST_PROXY_AUTH=true`, Event Core accepts `x-authenticated-user`. The maintained candidate includes a startup guard that permits proxy-trusted mode only on loopback bind addresses. This narrows the supported topology to a same-host proxy; it does not protect against another local process connecting to loopback, prove that the proxy strips inbound copies of the header, or replace CSRF/Origin controls.
 
 **Recommendation**
-Keep proxy trust disabled until the server is private, inbound identity headers are stripped and recreated by a trusted proxy, and CSRF/Origin rules are tested. A service-token-only path is preferable for server-to-server calls. Separately approve consent, external processing, retention and disclosure for audio.
+Keep proxy trust disabled until the host session and CSRF/Origin boundary is implemented and verified, and the proxy is proven to strip and recreate the identity header after authentication. Remote/container proxy topologies require a separate reviewed network/source-IP trust design. A service-token-only path is preferable for server-to-server calls. Separately approve consent, external processing, retention and disclosure for audio.
 
 ### D-13 — External provider ownership
 
 **Recommendation**
-Provider credentials and provider IDs must resolve server-side to this agency and allowed event types. A webhook payload must never choose the owning agency or an employee. Idempotency keys must be scoped to provider/credential.
+Provider credentials and provider IDs must resolve server-side to this agency and allowed event types. The agency context is fixed by server-side configuration; a webhook payload must never choose the agency or an employee. Idempotency keys must be scoped to provider/credential.
 
 ## 3. Minimum decisions required before implementation
 
