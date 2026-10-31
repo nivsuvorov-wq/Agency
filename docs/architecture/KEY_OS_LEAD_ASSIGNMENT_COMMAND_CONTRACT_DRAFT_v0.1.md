@@ -274,7 +274,7 @@ No schema, migration, runtime, or permission behavior is changed by this verific
 4. **Open tasks:** on a true lead reassignment, the manager must choose the recipient of every open task individually. This is not a bulk "assign all to the new lead owner" rule. The contract in section 13 specifies one atomic handoff with the lead reassignment; no partial task transfer is allowed. Initial assignment and same-agent no-op do not trigger this reassignment handoff.
 5. **Duplicate contact data:** phone/email collision behavior is warning plus manual review; no automatic merge. This belongs to contact identity/merge commands, not `assignLead`.
 
-The command remains a design draft. Canonical backend, trusted identity/session source, exact task-handoff transaction, idempotency receipt/retention and audit DB privileges remain implementation gates.
+The command remains a design draft. Canonical backend, trusted identity/session source, exact task-handoff transaction, idempotency receipt/retention and audit DB privileges remain implementation gates. The manager handoff preview is a distinct protected read capability, not a generic task-read permission; its repository method must scope by the specific lead and return only the fields needed to choose one recipient per open task.
 
 
 ## 13. Owner-approved task visibility and reassignment handoff
@@ -372,7 +372,7 @@ The earlier gap list in this section has been superseded by merged PR #35. The c
 
 ### Still not implemented / not approved
 
-1. The manager's minimal open-task handoff view and atomic per-task reassignment command are not implemented.
+1. The manager's minimal open-task handoff view and atomic per-task reassignment command are not implemented. The inspected `task-scope-repository.mjs` exposes agent-scoped list/detail reads and an assignee-only status mutation, but no manager-only `getOpenTasksForLeadHandoff(leadId)` (or equivalent) method that returns an allowlisted preview for one authorized lead. The CRM HTTP factory has no handoff-preview route. Do not solve this by granting manager access to the general task list/detail endpoints; add a narrowly scoped repository query and route with explicit `lead.reassign` authorization and field allowlisting.
 2. Lead-assignment and task-assignment history relations are not implemented.
 3. Eligible task reassignment recipient roles remain OPEN. Active agents only is a safe proposal, not an owner decision.
 4. CRM HTTP routes remain unmounted. Trusted production session lifecycle, CSRF/Origin protection, complete D-05 permission boundary and end-to-end route acceptance remain gates.
