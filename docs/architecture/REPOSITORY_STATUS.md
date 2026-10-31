@@ -2,9 +2,10 @@
 
 **Дата обновления:** 2026-10-31  
 **Текущая базовая ветка:** `main`  
+**Main commit:** `8e1ad7f454a231f975e0c423bc1f1e18e0dbd730`  
 **Release status:** `INTERNAL_ONLY` — production запрещён до отдельного решения владельца и закрытия release gates.
 
-**Candidate hardening branch:** `security/voice-proxy-boundary-2026-10-31`; normalized archive refreshed from source commit `e1a6b9fe6108cda10ec1a60e5c951cfe5d8e525a`.
+**Последнее security-hardening изменение:** PR #10 merged в `main` 2026-10-31. Проверенная normalized baseline находится в main; отдельная feature-ветка больше не является источником истины.
 
 ## 1. Что изменилось с первоначальной инвентаризации
 
@@ -25,15 +26,20 @@
 | ZIP SHA-256 | `e60e5b74dafb59719410e235a4e5fcd115b45adbbd049f99a6713ab3e8279414` | Проверен в CI |
 | Lockfile checksum manifest | `releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256` | 3 lockfiles проверены |
 | Dependency pins | TypeScript `5.6.3`; pg `8.16.3` | Exact versions in candidate CI |
-| CI run | [main push run #19](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147077464) | SUCCESS |
+| Main push acceptance | [run #35](https://github.com/nivsuvorov-wq/Agency/actions/runs/41148246827) | SUCCESS |
+| Security PR acceptance | [PR #10 run #33](https://github.com/nivsuvorov-wq/Agency/actions/runs/41148142639) | SUCCESS |
 | Refresh acceptance | [run #1](https://github.com/nivsuvorov-wq/Agency/actions/runs/41147866081) | SUCCESS |
 
-Run #47 проверил один commit и завершил успешно:
-- Static, unit tests and build;
+Main run #35 проверил текущий commit `8e1ad7f454a231f975e0c423bc1f1e18e0dbd730`:
+- normalized ZIP/source parity и lockfile checksums;
+- byte-for-byte воспроизводимость ZIP;
+- Local Admin unit/contract tests;
+- Event Core root regression tests и build;
+- Event Core server unit/contract tests, включая фактическую проверку startup bind guard;
 - Local Admin PostgreSQL 16 acceptance;
 - Event Core PostgreSQL 16 acceptance.
 
-Run #12 отдельно проверил уже закоммиченное source tree, ZIP/source parity, lockfile checksums и обе PostgreSQL 16 acceptance suites без временного patch overlay.
+PR #10 run #33 подтверждает тот же security candidate до merge в main. Refresh run #1 сформировал normalized ZIP из committed source и проверил его byte-for-byte воспроизводимость.
 
 Это подтверждает воспроизводимость именно перечисленных CI-проверок на disposable PostgreSQL 16 с синтетическими тестовыми данными. Это не security certification, не нагрузочное тестирование и не production acceptance.
 
