@@ -293,19 +293,19 @@ No conversion quotas or performance targets are prescribed before baseline data 
 15. Stage cannot advance without the defined exit evidence; a justified backward transition is audited.
 16. A lead cannot be marked completed without the configured completion milestone/evidence.
 17. Before an exchange claim commits, an eligible agent sees only the approved preview fields; contact details, private notes and full activity/task history are not exposed by guessed IDs or alternate list/search routes.
-18. A non-claiming agent cannot access the exchange lead's contact details or full interaction/task history through that exchange lead, including by guessed direct IDs; any separate access through another assigned lead remains governed by the unresolved contact-sharing/task policy. Successful claim changes the agent's lead scope only after the transaction commits.
-19. Task visibility, cross-agent delegation and open-task transfer on reassignment/exchange claim remain disabled/unimplemented until D-07 is approved; no test should encode the unapproved transfer recommendation as product behavior.
+18. A non-claiming agent cannot access the exchange lead's contact details or full interaction/task history through that exchange lead, including by guessed direct IDs; any separate access through another assigned lead follows the owner-approved shared-contact rule and task-visibility predicate. Successful claim changes the agent's lead scope only after the transaction commits.
+19. Task visibility, cross-agent delegation and per-task handoff on lead reassignment are owner-decided. They remain unimplemented until the task authorization and handoff transaction are designed and tested; do not implement a bulk automatic transfer.
 
 ## 13. Open decisions and implementation gates
 
-These remain explicitly unresolved; this draft does not silently approve them:
+The following implementation decisions remain unresolved; owner-approved business rules are recorded in section 13 and must not be re-opened as undecided:
 
 - D-01: canonical backend/domain-write owner.
 - D-02: one agency and one legal entity; owner-decided, no multi-tenant model.
 - D-03/D-04: trusted identity/session authority and principal contract.
 - D-05: final role/permission matrix, including manager/admin and close/reopen.
 - Exchange preview: exact fields visible before claim, and whether any contact identifiers are exposed (OPEN; security recommendation is minimum preview/no contact PII before claim).
-- D-07: task ownership, task visibility and open-task behavior on reassignment/claim (OPEN; no implicit transfer until approved).
+- D-07: task visibility and per-task handoff behavior are OWNER-DECIDED; implementation details remain open (recipient validation, manager capability, atomicity, audit and claim/reassignment edge cases).
 - D-06: canonical assignment history contract and current assignee reference.
 - D-07: task responsibility inheritance (recommended for first slice, not approved).
 - D-08: contact identity, duplicate and conflict-resolution policy.
