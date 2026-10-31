@@ -26,13 +26,13 @@ test('provider identity is derived from the verified route, not payload fields',
 
 test('repository serializes identity keys and records warnings without selecting or updating matched contacts', async () => {
   const source = await readFile(new URL('../src/repository.mjs', import.meta.url), 'utf8');
-  assert.match(source, /pg_advisory_xact_lock\\(hashtextextended\\(\\$1, 0\\)\\)/);
-  assert.match(source, /identityLocks\\.sort\\(\\)/);
+  assert.match(source, /pg_advisory_xact_lock\(hashtextextended\(\$1, 0\)\)/);
+  assert.match(source, /identityLocks\.sort\(\)/);
   assert.match(source, /INSERT INTO key_contact_identity_warnings/);
   assert.match(source, /INSERT INTO key_contacts/);
   assert.doesNotMatch(source, /UPDATE key_contacts/);
   assert.doesNotMatch(source, /KEY_CONTACT_IDENTITY_CONFLICT/);
-  assert.match(source, /ON CONFLICT \\(provider, submission_id\\) DO NOTHING/);
+  assert.match(source, /ON CONFLICT \(provider, submission_id\) DO NOTHING/);
 });
 
 test('contact collision migration allows shared identifiers and stores non-PII review evidence', async () => {
@@ -42,8 +42,8 @@ test('contact collision migration allows shared identifiers and stores non-PII r
   assert.match(migration, /CREATE INDEX IF NOT EXISTS key_contacts_phone_key_idx/i);
   assert.match(migration, /CREATE INDEX IF NOT EXISTS key_contacts_email_lower_idx/i);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS key_contact_identity_warnings/i);
-  assert.match(migration, /match_type IN \\('phone', 'email'\\)/i);
-  assert.match(migration, /UNIQUE \\(lead_id, matched_contact_id, match_type\\)/i);
+  assert.match(migration, /match_type IN \('phone', 'email'\)/i);
+  assert.match(migration, /UNIQUE \(lead_id, matched_contact_id, match_type\)/i);
   assert.doesNotMatch(migration, /phone text|email text|phone_number|email_address/i);
 });
 
