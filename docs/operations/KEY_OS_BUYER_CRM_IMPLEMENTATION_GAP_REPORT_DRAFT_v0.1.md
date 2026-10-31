@@ -109,15 +109,15 @@ No organization/tenant membership model is required for the current single-agenc
 - Preserve owner-decided D-08 manual-review/no-auto-merge rule; complete the review permissions, merge semantics and migration design before changing canonical indexes.
 
 ### Slice 1 — secure employee context
-- Complete and select the employee identity/session authority; the current opaque PostgreSQL resolver is only a technical proof.
-- Define issuance, rotation, logout/revocation, expiry, cookie attributes and recovery/MFA ownership.
-- Wire trusted principal resolution into the Event Core HTTP boundary only after D-03/D-04 decisions.
+- Implement the owner-decided native employee account model; the current opaque PostgreSQL resolver is only a technical proof, not a complete login/session lifecycle.
+- Resolve login identifier, account provisioning, password enrollment/reset, MFA, session expiry, cookie attributes and recovery ownership.
+- Wire trusted principal resolution into the Event Core HTTP boundary only after D-04 and D-05 contracts are approved and tested.
 - Complete the first-slice server-side action permission policy and CSRF/Origin controls.
 - Exercise agent/manager resource scope through actual HTTP requests, including negative cross-agent tests.
 
 ### Slice 2 — minimum buyer CRM commands
 - Inbound lead acceptance and atomic interaction + next-task + audit are already present in the candidate baseline.
-- Integrate manager assign/reassign and per-open-task handoff only after D-03/D-04/D-05 and recipient-eligibility gates; PR #51 is an isolated proof, not a mounted command.
+- Integrate manager assign/reassign and per-open-task handoff only after D-04/D-05 and recipient-eligibility gates; PR #51 is an isolated proof, not a mounted command.
 - Integrate contact collision warning/manual-review workflow only after reviewer permissions, merge semantics and migration acceptance; PR #52 is an isolated proof, not canonical intake.
 - Approve and implement lifecycle stage/status transitions.
 - Implement three distinct unanswered-call dates, inactive exchange and atomic claim only after their policy gates.
@@ -165,7 +165,7 @@ The owner has resolved the following policy questions. They are approved busines
 
 ### Remaining implementation gates
 
-- D-01 canonical backend/domain-write owner is resolved: Event Core only; Local Admin is client-only. D-03 identity/session authority and D-04 trusted principal remain unresolved.
+- D-01 canonical backend/domain-write owner is resolved: Event Core only; Local Admin is client-only. D-03 authentication model is owner-decided: native individual employee accounts/passwords and Event Core-owned opaque sessions; login identifier and credential lifecycle remain open. D-04 trusted principal/HTTP integration remains unresolved.
 - Exact manager task capabilities, task-recipient eligibility, atomic reassignment + per-task handoff protocol, and task behavior during exchange claim require detailed design.
 - Contact merge procedure, duplicate-review lifecycle and schema constraints require design before changing the current unique indexes.
 - Exchange pre-claim preview fields remain unresolved; do not infer contact access from preview visibility.
