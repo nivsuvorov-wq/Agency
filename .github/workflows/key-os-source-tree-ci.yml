@@ -73,6 +73,11 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
           npm run build
+      - name: Event Core server unit and contract tests
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
       - name: Verify byte-reproducible archive from committed source
         shell: bash
         run: |
