@@ -44,3 +44,14 @@ This candidate keeps migration `009_relational_integrity_constraints.sql` in the
 - Phone/email collision warning and manual merge workflow remains tracked in issue #33.
 
 The exact archive SHA-256 is stored in `KEY_OS_CANDIDATE_CRM_AUDIT_2026-10-31.sha256`.
+
+
+## Legacy candidate documents requiring interpretation
+
+The preserved candidate contains older internal notes whose status wording predates the owner decisions and later source review:
+
+- `apps/event-core/AUTHORIZATION_DECISION_REGISTER_V46_8.md` still describes task visibility options as undecided and cites historical `lead_owner` test fixtures. That wording is superseded for task **read visibility** by the owner-approved executor OR current lead owner predicate implemented and tested in merged PR #35. It must not be read as reopening D-07. Task mutation permissions, manager handoff and D-05 remain separate.
+- `apps/event-core/README.md` describes task reads as scoped only through linked-lead assignment. That sentence is incomplete: the current task repository permits the executor OR current responsible agent of the linked lead, while standalone tasks remain excluded.
+- `apps/event-core/server/src/repository.mjs` and its tests still contain the contact identity behavior tracked in issue #33. A single phone/email match can silently attach a new lead to an existing contact, and PII conflict pairs are copied into `raw_metadata`. This is a verified gap, not an approved policy. The owner-approved manual-review requirement must be implemented through a separate reviewed design; do not treat the current intake behavior as compliant.
+
+These older files are preserved as source history. This import note clarifies which later owner decisions and implementation evidence govern; it does not silently rewrite the archived candidate or change its checksum.
