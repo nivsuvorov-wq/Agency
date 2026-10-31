@@ -24,7 +24,7 @@
 
 ## 2. Tenant/workspace model
 
-**Рекомендация:** включить `organization_id NOT NULL` во все tenant-owned business records с первого дня, даже если первая эксплуатация будет одной организацией KEY.
+**Owner decision (2026-10-31):** одно агентство, одно юридическое лицо; multi-tenant модель не проектировать. `organization_id`, `organizations` и `memberships` не являются целевыми обязательными сущностями. Это не отменяет role/resource-level authorization.
 
 Почему:
 - Event Core сейчас global-scoped.
@@ -46,11 +46,11 @@
 
 Обязательные свойства:
 - серверная проверка сессии и её отзыва;
-- membership lookup и active status;
+- employee account status and current role/permission lookup;
 - CSRF/Origin защита для cookie-based browser sessions;
 - безопасное хранение password/session hashes, если собственная auth система будет выбрана;
 - MFA policy, reset/invitation flows, audit и rate limits;
-- никаких client-supplied `user_id`, `organization_id`, `role` как полномочий.
+- никаких client-supplied `user_id`, `role` или permission fields как полномочий.
 
 Варианты provider (пока не сравнивались по цене/совместимости): существующий корпоративный identity provider; managed identity service; собственная auth implementation. Выбор откладывается до выяснения имеющихся аккаунтов, инфраструктуры и требований к MFA.
 
@@ -125,7 +125,7 @@ OPEN:
 2. UI не пишет напрямую в localStorage/JSON как источник истины после подключения backend.
 3. Контакт и lead имеют разные IDs и жизненные циклы.
 4. Assignment history, activity, task, external delivery и audit — разные записи с разной семантикой.
-5. Все tenant-owned queries получают scope из trusted server principal.
+5. Все бизнес-запросы получают actor и разрешённый resource scope из trusted server principal.
 6. Все критические мутации выполняются транзакционно с actor, request ID и optimistic concurrency там, где пользователь может редактировать одну запись параллельно.
 7. Миграция не auto-merges неоднозначные contacts/users и не преобразует legacy text assignee в UUID без однозначного сопоставления.
 8. Схема и приложение fail closed: неизвестная роль, membership, resource scope или permission не получает доступ.
@@ -133,7 +133,7 @@ OPEN:
 ## 7. Что можно делать автономно без бизнес-решения
 
 - укреплять воспроизводимость CI (lockfiles, exact runtime/action/container pins);
-- дополнять synthetic cross-tenant tests на draft schemas;
+- дополнять synthetic role/resource-scope tests на целевых сценариях;
 - создавать migration mapping fixtures и reconciliation reports;
 - тестировать rollback, repeat-run, backup/restore harness на disposable DB;
 - проводить static security review без изменения production поведения;
@@ -141,7 +141,7 @@ OPEN:
 
 ## 8. Что нельзя решать за владельца
 
-- юридическую/коммерческую модель tenant/workspace;
+- изменение утверждённой single-agency / single-legal-entity модели;
 - выбор identity provider и MFA;
 - финальные роли и права, кроме уже заданного agent/manager scope;
 - сроки хранения/удаления PII;
