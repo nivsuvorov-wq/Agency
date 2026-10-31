@@ -369,26 +369,121 @@ async function assertContactScope() {
   await client.query(
     `INSERT INTO key_users (email, display_name, role)
      VALUES ('contact-scope-agent-a@example.test', 'Scope Agent A', 'agent'),
-            ('contact-scope-agent-b@example.test', 'Scope Agent B', 'agent')`
+            ('contact-scope-agent-b@example.test', 'Scope Agent B', 'agent'),
+            ('contact-scope-agent-c@example.test', 'Scope Agent C', 'agent')`
   );
   const contactId = contact.rows[0].id;
   const actors = await client.query(
-    `SELECT id, email FROM key_users WHERE email IN ('contact-scope-agent-a@example.test','contact-scope-agent-b@example.test')`
+    `SELECT id, email FROM key_users
+     WHERE email IN ('contact-scope-agent-a@example.test','contact-scope-agent-b@example.test','contact-scope-agent-c@example.test')`
   );
   const actorA = actors.rows.find((row) => row.email === 'contact-scope-agent-a@example.test').id;
   const actorB = actors.rows.find((row) => row.email === 'contact-scope-agent-b@example.test').id;
+  const actorC = actors.rows.find((row) => row.email === 'contact-scope-agent-c@example.test').id;
+  const leadAId = randomUUID();
+  const leadBId = randomUUID();
   await client.query(
     `INSERT INTO key_leads
        (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
-     VALUES ($1,$2,'contact-scope-test','contact-scope-a',now(),$3::text,$4::uuid)`,
-    [randomUUID(), contactId, actorA, actorA]
+     VALUES ($1,$2,'contact-scope-test','contact-scope-a',now(),$3::text,$3::uuid),
+            ($4,$2,'contact-scope-test','contact-scope-b',now(),$5::text,$5::uuid)`,
+    [leadAId, contactId, actorA, leadBId, actorB]
   );
-  const repository = createContactScopeRepository(scopedPool(freshSchema));
-  const visible = await repository.getContactForAssignedLead({ userId: actorA, role: 'agent', active: true }, contactId);
-  assert.equal(visible.id, contactId, 'agent with an assigned lead can read minimal contact details');
-  assert.equal(Object.hasOwn(visible, 'first_touch'), false, 'contact response must omit attribution metadata');
-  const hidden = await repository.getContactForAssignedLead({ userId: actorB, role: 'agent', active: true }, contactId);
-  assert.equal(hidden, null, 'another agent cannot read contact without an assigned lead');
+
+  const contactRepository = createContactScopeRepository(scopedPool(freshSchema));
+  const visibleToA = await contactRepository.getContactForAssignedLead({ userId: actorA, role: 'agent', active: true }, contactId);
+  const visibleToB = await contactRepository.getContactForAssignedLead({ userId: actorB, role: 'agent', active: true }, contactId);
+  const hiddenFromC = await contactRepository.getContactForAssignedLead({ userId: actorC, role: 'agent', active: true }, contactId);
+  assert.equal(visibleToA.id, contactId, 'agent A can read the shared contact through lead A');
+  assert.equal(visibleToB.id, contactId, 'agent B can read the same contact through lead B');
+  assert.equal(hiddenFromC, null, 'an agent with no assigned lead cannot read the shared contact');
+  assert.equal(Object.hasOwn(visibleToA, 'first_touch'), false, 'contact response must omit attribution metadata');
+
+  const leadRepository = createLeadScopeRepository(scopedPool(freshSchema));
+  assert.equal((await leadRepository.getAssignedLead({ userId: actorA, role: 'agent', active: true }, leadAId)).lead_id, leadAId);
+  assert.equal(await leadRepository.getAssignedLead({ userId: actorA, role: 'agent', active: true }, leadBId), null,
+    'contact sharing must not expose agent B lead to agent A');
+  assert.equal((await leadRepository.getAssignedLead({ userId: actorB, role: 'agent', active: true }, leadBId)).lead_id, leadBId);
+  const manager = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES ('task-scope-manager@example.test', 'Task Scope Manager', 'manager') RETURNING id`
+  );
+  const managerPrincipal = { userId: manager.rows[0].id, role: 'manager', active: true };
+  assert.equal((await leadRepository.getLeadForManager(managerPrincipal, leadBId)).lead_id, leadBId,
+    'manager can read any agency lead');
+  const managerLeads = await leadRepository.listAllLeadsForManager(managerPrincipal);
+  assert.ok(managerLeads.some(row => row.lead_id === leadAId));
+  assert.ok(managerLeads.some(row => row.lead_id === leadBId));
+
+  const interaction = await client.query(
+    `INSERT INTO key_interactions
+       (contact_id, lead_id, actor_id, idempotency_key, channel, direction, occurred_at)
+     VALUES ($1,$2,$3,'task-scope-owner','phone','outbound',now()) RETURNING id`,
+    [contactId, leadBId, actorB]
+  );
+  const taskA = await client.query(
+    `INSERT INTO key_tasks
+       (contact_id, lead_id, interaction_id, title, assigned_to, created_by, due_at)
+     VALUES ($1,$2,$3,'Task executor A / lead owner B',$4,$5,now() + interval '1 hour') RETURNING id`,
+    [contactId, leadBId, interaction.rows[0].id, actorA, actorB]
+  );
+
+  const interactionForC = await client.query(
+    `INSERT INTO key_interactions
+       (contact_id, lead_id, actor_id, idempotency_key, channel, direction, occurred_at)
+     VALUES ($1,$2,$3,'task-scope-executor-c','phone','outbound',now()) RETURNING id`,
+    [contactId, leadBId, actorB]
+  );
+  const taskC = await client.query(
+    `INSERT INTO key_tasks
+       (contact_id, lead_id, interaction_id, title, assigned_to, created_by, due_at)
+     VALUES ($1,$2,$3,'Task executor C / lead owner B',$4,$5,now() + interval '1 hour') RETURNING id`,
+    [contactId, leadBId, interactionForC.rows[0].id, actorC, actorB]
+  );
+
+  const standaloneInteraction = await client.query(
+    `INSERT INTO key_interactions
+       (contact_id, lead_id, actor_id, idempotency_key, channel, direction, occurred_at)
+     VALUES ($1,NULL,$2,'task-scope-standalone','phone','outbound',now()) RETURNING id`,
+    [contactId, actorC]
+  );
+  const standaloneTask = await client.query(
+    `INSERT INTO key_tasks
+       (contact_id, lead_id, interaction_id, title, assigned_to, created_by, due_at)
+     VALUES ($1,NULL,$2,'Standalone task remains excluded',$3,$3,now() + interval '1 hour') RETURNING id`,
+    [contactId, standaloneInteraction.rows[0].id, actorC]
+  );
+
+  const taskRepository = createTaskScopeRepository(scopedPool(freshSchema));
+  const principalA = { userId: actorA, role: 'agent', active: true };
+  const principalB = { userId: actorB, role: 'agent', active: true };
+  const principalC = { userId: actorC, role: 'agent', active: true };
+  assert.equal((await taskRepository.getAssignedTask(principalA, taskA.rows[0].id)).id, taskA.rows[0].id,
+    'task executor A can read task under lead owned by B');
+  assert.equal((await taskRepository.getAssignedTask(principalB, taskA.rows[0].id)).id, taskA.rows[0].id,
+    'current lead owner B can read task assigned to A');
+  assert.equal(await taskRepository.getAssignedTask(principalC, taskA.rows[0].id), null,
+    'unrelated agent cannot read task');
+  assert.equal((await taskRepository.getAssignedTask(principalC, taskC.rows[0].id)).id, taskC.rows[0].id,
+    'task executor C can read task even though C does not own its lead');
+  assert.equal((await taskRepository.getAssignedTask(principalB, taskC.rows[0].id)).id, taskC.rows[0].id,
+    'lead owner B can read task assigned to C');
+  assert.equal(await taskRepository.getAssignedTask(principalA, taskC.rows[0].id), null,
+    'agent A cannot read task assigned to C under B lead');
+  assert.equal(await taskRepository.getAssignedTask(principalC, standaloneTask.rows[0].id), null,
+    'standalone task remains excluded even when assigned to the requesting agent');
+
+  assert.equal((await taskRepository.listAssignedTasks(principalA)).length, 1);
+  assert.equal((await taskRepository.listAssignedTasks(principalB)).length, 2);
+  assert.equal((await taskRepository.listAssignedTasks(principalC)).length, 1,
+    'standalone task is excluded from list scope');
+  await assert.rejects(taskRepository.listAssignedTasks(managerPrincipal),
+    error => error?.status === 403);
+
+  assert.equal(await leadRepository.getAssignedLead(principalA, leadBId), null,
+    'task visibility alone does not grant the linked lead');
+  assert.equal(await contactRepository.getContactForAssignedLead(principalC, contactId), null,
+    'task visibility alone does not grant contact details');
 }
 
 async function assertLeadScopeIsolation() {
@@ -494,7 +589,7 @@ async function assertTaskStatusAuditAtomicity() {
     [contactId, leadId, interaction.rows[0].id, actorId]
   );
   const taskId = task.rows[0].id;
-  const repository = createTaskScopeRepository(scopedPool(freshSchema), { visibilityPolicy: 'lead_owner' });
+  const repository = createTaskScopeRepository(scopedPool(freshSchema), { statusMutationPolicy: 'task_assignee' });
   const principal = { userId: actorId, role: 'agent', active: true };
   const updated = await repository.updateAssignedTaskStatus(principal, taskId, 'completed', { requestId: 'acceptance-audit-1' });
   assert.equal(updated.status, 'completed');
