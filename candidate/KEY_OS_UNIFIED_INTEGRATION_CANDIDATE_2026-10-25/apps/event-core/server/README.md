@@ -124,5 +124,5 @@ Run focused route/auth/scope tests:
 
 ```bash
 cd server
-node --test --test-force-exit tests/crm-http.test.mjs tests/authz.test.mjs tests/contact-scope-repository.test.mjs tests/lead-scope-repository.test.mjs tests/task-scope-repository.test.mjs
+node --test tests/crm-http.test.mjs tests/authz.test.mjs tests/contact-scope-repository.test.mjs tests/lead-scope-repository.test.mjs tests/task-scope-repository.test.mjs
 ```
