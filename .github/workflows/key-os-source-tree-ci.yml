@@ -7,6 +7,14 @@ on:
       - 'releases/internal/**'
       - 'docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md'
       - '.github/workflows/key-os-source-tree-ci.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'candidate/**'
+      - 'releases/internal/**'
+      - 'docs/architecture/KEY_OS_NORMALIZED_CANDIDATE_IMPORT_2026-10-31.md'
+      - '.github/workflows/key-os-source-tree-ci.yml'
   workflow_run:
     workflows:
       - KEY OS candidate refresh and PostgreSQL 16 acceptance
@@ -29,6 +37,7 @@ env:
 jobs:
   baseline:
     name: Source integrity, unit tests and build
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
