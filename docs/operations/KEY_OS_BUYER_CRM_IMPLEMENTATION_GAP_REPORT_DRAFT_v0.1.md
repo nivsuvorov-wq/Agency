@@ -13,7 +13,7 @@
 - **Local Admin** полезен как источник role-scoped SQL queries, optimistic concurrency и transactional audit patterns. Его active server использует local JSON; PostgreSQL adapter/schema — draft. В draft присутствуют organizations/memberships и tenant constraints, которые не соответствуют owner-decided single-agency scope. Не переносить их в canonical model.
 - **Один backend должен владеть всеми CRM writes.** Два независимых writable runtime недопустимы.
 
-Предпочтительный технический host для следующего spike — Event Core server; окончательное D-01 не утверждено.
+**D-01 owner-decided (2026-10-31):** Event Core server — единственный CRM backend/API/persistence owner. Local Admin остаётся client/interface only и не должен независимо записывать CRM-данные. Это архитектурное решение не означает production readiness: CRM routes остаются unmounted до закрытия D-03/D-04/D-05 и остальных release gates.
 
 ## 2. Подтверждённые элементы Event Core
 
@@ -98,7 +98,7 @@ No organization/tenant membership model is required for the current single-agenc
 
 ### Slice 0 — freeze the single-agency contract
 - Confirm one agency / one legal entity as the business boundary (owner-decided).
-- Select one canonical backend owner (D-01 open).
+- D-01 is owner-decided: Event Core is the sole CRM backend/API/persistence owner; Local Admin is client-only. Preserve one write path and one migration/audit owner.
 - Select trusted session authority (D-03 open).
 - Approve action permissions (D-05 partially open).
 - Resolve task ownership (D-07).
@@ -152,6 +152,7 @@ The owner has resolved the following policy questions. They are approved busines
 
 | Area | Owner decision | Required implementation / test |
 |---|---|---|
+| Canonical backend owner | Event Core is the sole CRM backend/API/persistence owner; Local Admin is client-only. | All CRM domain writes use Event Core; no parallel Local Admin persistence path. |
 | Contact identity/access | One shared contact linked to multiple leads; agent may read it only when at least one linked lead is assigned to that agent. | SQL-level contact access through assigned-lead existence; test two agents on separate leads for the same contact, including guessed IDs and search/list paths. Manager lead read must not expose contact details. |
 | Multiple agents per client | Allowed across distinct leads and deals. | Do not model a single responsible agent at contact level; enforce one current owner per lead. |
 | Task visibility | Task assignee OR current responsible agent of linked lead. | Implement and test the OR predicate at SQL/repository boundary; task access alone must not grant unrestricted lead/contact access. |
@@ -162,7 +163,7 @@ The owner has resolved the following policy questions. They are approved busines
 
 ### Remaining implementation gates
 
-- D-01 canonical backend/domain-write owner and trusted identity/session source remain unresolved.
+- D-01 canonical backend/domain-write owner is resolved: Event Core only; Local Admin is client-only. D-03 identity/session authority and D-04 trusted principal remain unresolved.
 - Exact manager task capabilities, task-recipient eligibility, atomic reassignment + per-task handoff protocol, and task behavior during exchange claim require detailed design.
 - Contact merge procedure, duplicate-review lifecycle and schema constraints require design before changing the current unique indexes.
 - Exchange pre-claim preview fields remain unresolved; do not infer contact access from preview visibility.
