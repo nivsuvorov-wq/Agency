@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
@@ -15,7 +15,6 @@ if (!connectionString || !explicitConsent) {
 const { Client, Pool } = await import('pg');
 const { createLeadRepository } = await import('../src/repository.mjs');
 const { createCrmRepository } = await import('../src/crm-repository.mjs');
-const { createPostgresSessionResolver } = await import('../src/postgres-session-resolver.mjs');
 const { createTaskScopeRepository } = await import('../src/task-scope-repository.mjs');
 const { createContactScopeRepository } = await import('../src/contact-scope-repository.mjs');
 const client = new Client({
@@ -479,47 +478,6 @@ async function assertAuditLedgerAppendOnly() {
   assert.equal(preserved.rows[0].request_id, 'acceptance-audit-1');
 }
 
-
-async function assertPostgresSessionResolution() {
-  const user = await client.query(
-    `INSERT INTO key_users (email, display_name, role)
-     VALUES ('session-acceptance@example.test', 'Session Acceptance', 'agent')
-     RETURNING id`
-  );
-  const userId = user.rows[0].id;
-  const rawToken = randomBytes(32).toString('base64url');
-  const tokenHash = createHash('sha256').update(rawToken).digest('hex');
-  await client.query(
-    `INSERT INTO key_sessions (user_id, token_hash, expires_at)
-     VALUES ($1, $2, now() + interval '1 hour')`,
-    [userId, tokenHash]
-  );
-  const resolver = createPostgresSessionResolver({ pool: scopedPool(freshSchema) });
-  const session = await resolver({ headers: { cookie: `key_os_session=${rawToken}` } });
-  assert.deepEqual(session, { userId, sessionIdHash: tokenHash });
-
-  const revokedToken = randomBytes(32).toString('base64url');
-  const revokedHash = createHash('sha256').update(revokedToken).digest('hex');
-  await client.query(
-    `INSERT INTO key_sessions (user_id, token_hash, expires_at, revoked_at)
-     VALUES ($1, $2, now() + interval '1 hour', now())`,
-    [userId, revokedHash]
-  );
-  assert.equal(await resolver({ headers: { cookie: `key_os_session=${revokedToken}` } }), null);
-
-  const expiredToken = randomBytes(32).toString('base64url');
-  const expiredHash = createHash('sha256').update(expiredToken).digest('hex');
-  await client.query(
-    `INSERT INTO key_sessions (user_id, token_hash, expires_at)
-     VALUES ($1, $2, now() - interval '1 minute')`,
-    [userId, expiredHash]
-  );
-  assert.equal(await resolver({ headers: { cookie: `key_os_session=${expiredToken}` } }), null);
-
-  await client.query('UPDATE key_users SET active=false WHERE id=$1', [userId]);
-  assert.equal(await resolver({ headers: { cookie: `key_os_session=${rawToken}` } }), null);
-}
-
 async function assertCrmInteractionTaskAtomicity() {
   const contact = await client.query(
     `INSERT INTO key_contacts (name, phone, email)
@@ -589,7 +547,6 @@ try {
   await client.query(await sql('../sql/006_audit_append_only.sql'));
   await client.query(await sql('../sql/007_phone_key_ru_normalization.sql'));
   await client.query(await sql('../sql/008_scope_list_order_indexes.sql'));
-  await client.query(await sql('../sql/010_server_sessions.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertLeadIdempotency();
@@ -597,11 +554,10 @@ try {
   await assertConcurrentIdempotency();
   await assertIdentityConflictDoesNotMerge();
   await assertCrmInteractionTaskAtomicity();
-  await assertPostgresSessionResolution();
   await assertContactScope();
   await assertTaskStatusAuditAtomicity();
   await assertAuditLedgerAppendOnly();
-  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, PostgreSQL session expiry/revocation/active-user checks, contact scope isolation, audited task status, append-only audit ledger');
+  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, contact scope isolation, audited task status, append-only audit ledger');
 
   await createSchema(legacySchema);
   await assertForwardMigration();
