@@ -1,0 +1,143 @@
+# KEY OS — D-05 minimum action-permission policy
+
+**Status:** POLICY DRAFT / NOT OWNER-APPROVED / INTERNAL_ONLY  
+**Date:** 2026-10-31  
+**Scope:** first CRM vertical slice for one agency and one legal entity  
+**Dependencies:** D-03, D-04, Issues #34, #46, #47; D-01 and D-02 owner-decided
+
+> This document narrows D-05 into an implementable review surface. It does not grant runtime permissions, approve new business powers, select an identity provider, mount routes, or authorize production data use. “Proposed” rows remain blocked until explicitly approved and tested.
+
+## 1. Authorization model
+
+Every protected action requires all of the following, independently:
+
+1. **Authenticated principal:** resolved from the trusted server-side session and authoritative active `key_users` row.
+2. **Action capability:** a server-side D-05 policy explicitly allows the action for the principal's authoritative role.
+3. **Record scope:** repository/SQL predicates prove that the principal may access the specific record and linked records.
+4. **Field/transition scope:** the response or mutation is limited to the approved fields and valid state transition.
+5. **Request integrity:** state-changing browser requests independently pass Origin/CSRF/content-type checks.
+
+A successful check at one layer never substitutes for another. In particular:
+- manager lead visibility does not grant contact/task/interaction access;
+- task visibility does not grant task mutation;
+- handoff preview does not grant general task list/detail access;
+- CSRF/Origin verification is not RBAC;
+- hiding a UI control is not authorization.
+
+The principal must not contain a client-supplied `permissions` array. Keep only trusted identity/role/session metadata; evaluate each capability through an application-owned policy. Missing or malformed policy denies by default.
+
+## 2. Capability catalogue — first-slice boundary
+
+| Capability key | Role | Record/field scope | Status | Gate / implementation note |
+|---|---|---|---|---|
+| `lead.read.assigned` | Agent | Leads where `responsible_user_id = actor` | OWNER-DECIDED scope; implemented read primitive | SQL-scoped list/detail; no unassigned or other-agent lead |
+| `lead.read.agency` | Manager | All leads in the single agency, including unassigned | OWNER-DECIDED scope; implemented read primitive | Does not include linked contact details, tasks, interactions, notes or exports |
+| `contact.read.via_assigned_lead` | Agent | Contact only if at least one linked lead is currently assigned to actor | OWNER-DECIDED scope; implemented read primitive | No contact list/search, edit, merge or export |
+| `task.read.visible` | Agent | Task where actor is assignee OR current owner of its linked lead; mandatory linked-lead join | OWNER-DECIDED scope; implemented read primitive | Standalone tasks excluded; no write implied |
+| `lead.assign` | Manager | One unassigned lead; target must satisfy the separately approved recipient rule | OWNER-DECIDED action; implementation blocked | Initial reason optional; lead lock and atomic history/audit required |
+| `lead.reassign` | Manager | One currently assigned lead and its exact open-task set | OWNER-DECIDED action; implementation blocked | Reassignment reason mandatory; same-agent request is a no-op; explicit recipient for every open task; atomic handoff; narrow preview only |
+| `interaction.record_and_followup` | Agent | One currently assigned lead and its linked contact; follow-up task assigned to actor only | PROPOSED first-slice action | Must enforce lead assignment in the same transaction; current repository does not yet do so (see section 4) |
+| `task.status.complete` | Agent | Current task assignee only | BLOCKED / policy unresolved | Do not mount status mutation until Issue #47 transition graph and capability are approved |
+| `task.status.cancel` | Agent | Current task assignee only | BLOCKED / policy unresolved | Same gate; completion/cancellation are not assumed reversible or terminal |
+| `task.status.reopen` / `task.status.restore` | None by default | Exact task; mandatory reason if ever approved | DENY BY DEFAULT | Separate correction action only; never via generic status PATCH |
+| `lead.stage.change` | None by default | Assigned lead only if later approved | OPEN / DENY BY DEFAULT | Requires a defined stage graph, role, evidence and audit |
+| `contact.merge` | None by default | Explicitly reviewed contact pair | OPEN / DENY BY DEFAULT | Issue #33; manual review, merge/reversal and PII controls unresolved |
+| Search, counts, dashboards, exports | None by default | No broader scope than direct reads | DENY BY DEFAULT | Each route needs separate use case, field scope and scoped SQL acceptance |
+| Admin/operations CRM data access | None by default | No client data by virtue of role | DENY BY DEFAULT | User/config administration and operational support are separate policy domains |
+
+The table deliberately contains no blanket `crm.read`, `manager.all`, `task.update` or `admin.access` capability.
+
+## 3. Manager assignment and handoff contract
+
+The owner-approved business behavior is:
+- manager alone assigns and reassigns leads;
+- first assignment reason is optional; reassignment reason is mandatory and nonblank after server normalization;
+- same-agent assignment is a no-op with no history/audit/task changes;
+- every open task requires an explicit recipient choice;
+- lead owner and all selected open-task executors change atomically;
+- previous activities, tasks, notes and audit history are preserved.
+
+The narrow manager preview is part of `lead.reassign`, not a manager-wide task read:
+- input is one lead ID;
+- verify manager capability and current lead scope;
+- return only tasks currently open and linked to that lead;
+- never expose unrelated tasks, contact list, private interaction history or full task descriptions;
+- candidate allowlist pending privacy review: task ID, current assignee identifier, status, due date and priority. Free-text title/description are excluded until their PII exposure is reviewed and approved.
+- preview is advisory. Commit must lock/re-read the lead and exact open-task set, compare versions and reject the whole command if anything changed.
+
+The eligible recipient set is still OPEN. A foreign key proving that a user exists is insufficient: the command must revalidate active status and approved recipient capability inside the transaction. Do not silently equate “active employee” with “eligible agent”.
+
+## 4. Verified source gaps that must be closed before enabling writes
+
+Bounded source review of the candidate files:
+- `crm-http.mjs` does not accept or call a D-05 permission policy / `hasPermission`; the task status route calls `verifyMutationRequest`, which is a request-integrity dependency and is not RBAC.
+- `crm-http.mjs` has no interaction-creation or assignment/handoff route. The handler is not mounted by `server.mjs`.
+- `task-scope-repository.mjs` has a narrow `task_assignee` mutation guard. It does not enforce an approved transition graph and accepts any enum-to-enum change.
+- `crm-repository.mjs` accepts an `actorId` command field, checks that the actor is active, checks that the lead exists and matches the contact, and only permits a follow-up task assigned to that actor. **It does not check that the lead is currently assigned to that actor.** A future interaction route must not call this repository method as-is for an agent-facing operation.
+- `lead-scope-repository.mjs`, `contact-scope-repository.mjs` and `task-scope-repository.mjs` contain useful SQL read scopes; those are not a complete route-level policy.
+
+Required fix for `interaction.record_and_followup` before any route:
+- derive actor ID exclusively from the trusted principal in the server service, never request JSON;
+- inside the same transaction lock/re-read the lead with `responsible_user_id = actorId` and verify its contact ID;
+- deny non-assigned, unassigned or reassigned-away leads without revealing existence;
+- keep follow-up task assignment self-only until delegation authority is approved;
+- atomically persist interaction, task and audit; preserve current idempotency behavior;
+- race test against lead reassignment so a concurrent owner change cannot permit an unauthorized interaction.
+
+This is a release blocker, not a claim that the currently unmounted handler is externally exploitable.
+
+## 5. HTTP policy wiring contract
+
+Before a route is mounted:
+- inject an immutable, versioned server-side permission policy into the handler/service;
+- require a named capability before calling a mutation repository;
+- repository methods independently enforce resource scope and transaction invariants;
+- no route may rely solely on `principal.role === 'manager'`, UI hiding, `verifyMutationRequest`, or a repository default;
+- unknown route/action, missing policy, unknown role and dependency failure fail closed;
+- return non-enumerating 404 for out-of-scope resources; use 403 for a known authenticated action denial only where existence is not leaked;
+- log/audit authorization failures without session secrets, contact PII or private notes.
+
+Avoid a generic `requirePermission(role)` wrapper that is not tied to an action. The permission key must be named at the route boundary and positive/negative tested.
+
+## 6. Minimum route acceptance matrix
+
+| Route/action | Positive test | Negative tests |
+|---|---|---|
+| Agent list/detail lead | Own assigned lead | Other agent, unassigned, inactive actor, forged actor ID |
+| Manager list/detail lead | Any agency lead including unassigned | Admin/operations, unknown role, session/user-store outage |
+| Agent contact detail | Contact through at least one assigned lead | Manager, unrelated agent, contact ID guessing, no assigned linked lead |
+| Agent task list/detail | Assignee OR current linked-lead owner | Unrelated agent, manager, standalone task, lead-owner change race |
+| Agent interaction + follow-up | Assigned lead, contact matches, follow-up assigned to actor | Other/unassigned lead, forged actor, inactive actor, changed lead owner during transaction, cross-agent task recipient |
+| Manager assignment | Unassigned lead, eligible recipient | Agent/admin/operations, already assigned lead, inactive/ineligible recipient, two-manager race |
+| Manager reassignment/handoff | Assigned lead + explicit map for every open task | Missing reason, missing task choice, unrelated task ID, stale lead/task version, task status changed after preview, inactive/ineligible recipient, audit failure |
+| Task status | No route until Issue #47 closed | All status mutation denied while policy unresolved |
+| Search/export/merge/admin support | No first-slice route | Deny all roles until separately specified |
+
+For each mounted action, run:
+- HTTP tests through the actual Event Core server adapter, not only the framework-neutral handler;
+- repository SQL tests with at least two agents, one manager, unassigned lead, shared contact and unrelated/standalone task;
+- forged body/header tests;
+- audit failure rollback and concurrent-write tests;
+- policy absence/unknown role tests;
+- session revocation and disabled-user tests.
+
+## 7. What is decided and what remains open
+
+**Owner-decided and must be preserved:** single agency/no teams; Event Core sole CRM write owner; agent assigned-lead scope; manager agency-wide lead read; shared-contact access through an assigned lead; task visibility as executor OR current lead owner; manager-only assignment/reassignment; mandatory reassignment reason; same-agent no-op; per-task explicit open-task recipient selection; no silent bulk transfer.
+
+**Not decided by this document:** exact eligible task-recipient set; whether interaction + follow-up action is approved as first-slice agent capability; task status transition graph; exact D-05 capability map beyond the owner-decided scopes/actions; manager handoff preview fields; admin/operations CRM access; search/count/export; stage changes; contact merge.
+
+**D-03/D-04 remain separate gates:** this draft assumes a trusted principal interface but does not choose the identity provider, approve assurance metadata, or complete the session lifecycle.
+
+## 8. Stop conditions
+
+Keep CRM writes and routes unmounted until:
+- D-03/D-04 are approved and the real session lifecycle/browser boundary is implemented;
+- the owner approves the exact D-05 capability rows needed for the first release;
+- every route has named permission wiring and positive/negative HTTP tests;
+- resource scope is enforced in SQL/transaction;
+- interaction command is corrected to enforce assigned-lead scope;
+- assignment/history/handoff/idempotency/recipient policy and task status policy are closed where those actions are exposed;
+- audit grants/retention and migration rollback are accepted.
+
+No source, SQL, schema, migration, production configuration or data is changed by this policy draft.
