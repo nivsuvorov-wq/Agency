@@ -52,7 +52,7 @@ Legend: **Proposed** = candidate policy for owner review; **Denied by default** 
 | Create interaction | Proposed: accessible lead/contact | Separate decision; not implied by read access | Separate decision | Denied by default |
 | Change lead stage/status | Proposed: assigned lead, within approved transition graph | Separate explicit permission; not implied by agency-wide read | Separate decision | Denied by default |
 | Create task | On an accessible lead, subject to separate create-task capability; task assignee may differ from lead owner | Separate capability; not implied by lead read | Separate decision | Separate decision |
-| Assign task to another employee | Explicit task-delegation capability; permitted recipient must be an eligible active employee | Manager chooses each open-task recipient during lead reassignment; no automatic bulk transfer | Denied by default | Denied by default |
+| Assign task to another employee | Explicit task-delegation capability; permitted recipient must be an eligible active employee | Scoped handoff capability: manager may view and choose recipients for open tasks linked to the lead being reassigned; no general task access implied | Denied by default | Denied by default |
 | Change task status | Visible task only, subject to separately approved transition capability | Separate capability; not implied by lead read | Denied by default | Separate decision |
 | Merge/archive/delete records | Denied | Separate decision with reason and audit | Denied by default | Denied |
 | View aggregate metrics without PII | Own metrics | Agency metrics without PII | Agency aggregate | Limited operational metrics |
@@ -148,13 +148,13 @@ The following must be executable tests before any CRM route is mounted:
 | Agent lists leads | Only their assigned leads |
 | Agent requests an unassigned intake lead | Deny |
 | Eligible agent requests inactive-exchange preview before claim | Allow only the approved minimum preview fields; until approved/implemented, deny |
-| Agent requests contact details or full history through an exchange lead before successful claim | Deny; any separate access through another assigned lead follows the owner-approved contact-sharing rule and task predicate |
+| Agent requests contact details or full history through an exchange lead before successful claim | Deny; any separate contact read through another assigned lead follows the owner-approved contact rule |
 | Manager requests any lead in the agency, including another agent's or unassigned lead | Allow; candidate PR #29 implements read scope, not assignment UI/commands |
 | Manager assigns an unassigned lead to an active agent | Allow only after the separate assignment command, history schema and audit transaction are implemented; PR #29 does not provide this |
 | Two managers race to assign one lead | Exactly one assignment succeeds |
 | Reassignment without reason | Deny; reason is mandatory |
 | Contact has leads assigned to two agents | Each agent can read the shared contact through their own assigned lead; neither gains the other's lead/history |
-| Agent requests task assigned to another agent | Allow only if requester is current lead owner; otherwise deny |
+| Agent requests task assigned to another agent | Allow if requester is the task assignee OR current responsible agent of the linked lead; otherwise deny |
 | Task without lead | Deny until a separate ownership policy is approved |
 | Browser supplies actor/role/owner/team/assignee fields | Ignore or reject; never elevate |
 | Admin manages a user account | Allow only approved admin capability; no automatic CRM read access |
