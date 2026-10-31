@@ -26,11 +26,11 @@ The following rules were explicitly confirmed in project discussion:
 | Lead sources | Yandex Direct, developer residential-complex landing pages, CIAN, Avito Real Estate |
 | Inbound capture | Requests from these channels are intended to enter KEY OS directly. Integration availability is not yet verified or implemented. |
 | Initial distribution | Manager manually assigns every new request from the shared unassigned queue. |
-| Buyer ownership | One responsible agent remains assigned through the buyer journey unless the manager reassigns the lead. |
-| Reassignment | Manager-controlled; previous activity and history must remain intact. |
+| Lead ownership | Each lead has one current responsible agent. A single contact may have multiple leads/deals served by different agents. |
+| Reassignment | Manager-controlled; previous activity and history must remain intact; reason is mandatory. Manager chooses the recipient of each open task individually. |
 | First response | Agent makes the first contact attempt within 5 minutes after the request is registered in CRM during working hours. |
 | No-answer rule | Three unanswered calls on three different calendar days; after the third unsuccessful day, close the lead from active handling and move it to the inactive-lead exchange. |
-| Inactive-lead exchange | Any free/available agent may take a lead from the exchange; pre-claim data visibility is not yet defined. |
+| Inactive-lead exchange | Any eligible agent may claim an exchange lead; the preview field set remains separately gated. |
 | History | Do not delete the contact or its history when closing active handling or moving it to the exchange. |
 | Out-of-hours requests | Process at the beginning of the next working period. Exact working hours are not yet defined. |
 
@@ -239,3 +239,18 @@ Do not add these fields to one overloaded JSON metadata object. Keep operational
 - Legal review of consent, personal-data processing, retention and communication restrictions before real client data is used.
 
 These details should be resolved during implementation design, not by expanding the current workflow into a large questionnaire.
+
+
+## 10. Additional owner-approved operating rules (2026-10-31)
+
+These decisions are authoritative and replace earlier unresolved recommendations in this process draft:
+
+- **Shared contact, restricted visibility:** the contact is a shared identity record linked to its leads. An employee can read contact details only if at least one linked lead is assigned to that employee. A lead assignment does not expose other agents' leads or their private activity/task records.
+- **Multiple agents for one client:** allowed where they work on different leads or deals. Do not assign one universal owner to the contact.
+- **Task access:** both the task assignee and the current responsible agent of the linked lead can see the task. A task can be delegated to another agent; task visibility alone does not grant unrestricted access to the lead or contact.
+- **Open tasks during lead reassignment:** the manager must choose the recipient of each open task individually. The CRM must show the open tasks and require an explicit decision per task; do not silently transfer all tasks or leave ambiguous ownership. Record each choice and audit it.
+- **Assignment reason:** required for reassignment, optional for initial assignment.
+- **Same-agent reassignment request:** no-op; no duplicate history or audit event.
+- **Phone/email collision:** warn and send for manual review. Never automatically merge contacts. Any merge is a separate manual, audited action.
+
+The detailed access predicates, allowed task recipients, manager task capabilities and manual merge procedure must be specified before implementation. These are design gates, not permission to expose contact/task data broadly.
