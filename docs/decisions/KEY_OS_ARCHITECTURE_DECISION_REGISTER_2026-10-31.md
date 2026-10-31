@@ -21,15 +21,15 @@
 | D-10 | Audit immutability and retention | OPEN | Separate DB owner/migration role; app role append-only; allowlisted payloads and tested backup/retention | Sensitive writes |
 | D-11 | Developer/development/property catalog | OPEN | Canonical reference entities with source and verification timestamp; avoid free-text property identifiers | Property domain |
 | D-12 | Voice transcription boundary | OPEN | Service token or explicitly trusted private proxy; no proxy-header trust until network/CSRF guard is proven | Voice feature |
-| D-13 | External provider-to-organization mapping | OPEN | Each provider credential maps server-side to exactly one organization and allowed event types | Ingress |
+| D-13 | External provider credential mapping | OPEN | Each provider credential maps server-side to this agency and allowed event types | Ingress |
 
 ## 2. Detailed decision records
 
 ### D-01 — Canonical backend and domain-write owner
 
 **Observed**
-- Event Core has contact/attribution/interaction-rich CRM tables and an ingress server, but no tenant model and no wired CRM routes.
-- Local Admin has a tenant-aware PostgreSQL draft and repository tests, but its active server still uses Local JSON and has no runtime authentication.
+- Event Core has contact/attribution/interaction-rich CRM tables and an ingress server, but CRM routes are not wired into the active server.
+- Local Admin has an organization/membership-oriented PostgreSQL draft and repository tests, but its active server still uses Local JSON and has no runtime authentication. That multi-organization draft is outside the approved target scope.
 - Both candidates define overlapping leads/tasks/audit concepts.
 
 **Options**
@@ -83,7 +83,7 @@ Forged user/role headers and payload fields do not change the principal. Revoked
 **Current mismatch**
 - Event Core: agent, manager, admin, operations.
 - Local Admin: admin, manager, agent, viewer.
-- The existing Local Admin decision register approves assignment targets as active agent memberships, but broader manager/admin permissions remain incomplete.
+- The Local Admin draft models agent assignments through memberships; the target single-agency model uses active agent users. Broader manager/admin permissions remain incomplete.
 
 **Recommendation**
 Define permissions by action, then map role templates to them. Do not infer permissions from role names. Keep viewer denied until an explicit read scope exists. Define whether operations is a human role, service role or separate permission set.
@@ -93,20 +93,20 @@ Define permissions by action, then map role templates to them. Do not infer perm
 - contacts: read/search/merge/export/erase
 - activities: create/read/edit/delete
 - tasks: create/read/update/complete/reassign
-- users/memberships: invite/activate/suspend/remove/change role
+- users: invite/activate/suspend/remove/change role
 - audit: read/export
 - integrations: configure/ingest/replay
 - properties: read/manage/verify
 - system: manage secrets, migrations, backup and runtime configuration
 
 **Acceptance**
-A role-action matrix with positive and negative tests for each action and organization scope.
+A role-action matrix with positive and negative tests for each action and agent/resource scope.
 
 ### D-06 — Lead assignment lifecycle
 
 **Recommendation**
 Store current assignee on the lead for fast authorization and a separate immutable assignment history:
-- organization, lead, previous assignee, new assignee;
+- lead, previous assignee, new assignee;
 - actor user ID, timestamp, reason/source;
 - request/idempotency ID.
 
@@ -149,7 +149,7 @@ Normalize phone/email into explicit identity keys within the single agency. When
 Keep three distinct records:
 - Activity: what a human did with a client (call, meeting, message, note).
 - External event ledger: what an integration delivered/processed, with idempotency and retries.
-- Audit event: who changed a sensitive business/security record, what changed, when and in which organization.
+- Audit event: who changed a sensitive business/security record, what changed and when.
 
 Audit payloads should be allowlisted, not full-row snapshots by default. Sensitive contact details, voice audio and full notes should not be copied into audit.
 
@@ -159,7 +159,7 @@ A trigger is an accidental-mutation guard, not full immutability. The applicatio
 ### D-11 — Developer/development/property catalog
 
 **Recommendation**
-Represent developers, residential developments and properties as normalized entities with source, verification time, status and price/offer history. Leads should reference canonical property IDs, not use free-text values such as `K15` as the long-term key. Decide whether market-wide reference data is global or organization-owned.
+Represent developers, residential developments and properties as normalized entities with source, verification time, status and price/offer history. Leads should reference canonical property IDs, not use free-text values such as `K15` as the long-term key. Catalog data belongs to the one agency; preserve source provenance and verification time.
 
 ### D-12 — Voice transcription
 
