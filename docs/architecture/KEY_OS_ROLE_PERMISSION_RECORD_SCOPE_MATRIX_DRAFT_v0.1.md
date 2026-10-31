@@ -86,7 +86,7 @@ Current implementation behavior:
 
 **OWNER-DECIDED (2026-10-31):** the contact is a shared canonical identity linked to multiple leads. An agent may read the contact record when at least one lead linked to that contact is currently assigned to that agent. Access is not inherited across another agent's leads, interactions or tasks. Manager-wide lead read does not grant contact-detail access; manager contact access remains separately denied by default unless a distinct permission is approved.
 
-Test status: current repository tests verify basic assigned-lead gating, minimized contact fields, malformed-ID denial and non-agent denial. They do not resolve the multi-lead/shared-contact case; add an explicit acceptance test only after the sharing policy is decided.
+Test status: current repository tests verify basic assigned-lead gating, minimized contact fields, malformed-ID denial and non-agent denial. They do not yet cover the now owner-decided multi-lead/shared-contact case; add explicit acceptance tests for two agents with distinct leads linked to one contact.
 
 Approved access rule: keep contact reads reachable only through at least one authorized assigned lead. Do not add unrestricted contact search/list, contact-level edits, merge or export as a side effect of shared identity. Manager agency-wide lead reads must not expose contact details. Add explicit tests for one contact with leads assigned to two different agents, including direct-ID and alternate-route isolation.
 
@@ -99,13 +99,12 @@ Three existing candidate predicates are available:
 
 **OWNER-DECIDED (2026-10-31):** use `lead_owner OR task_assignee`: a task is visible to its assignee and to the current responsible agent of its linked lead. Existing `lead_owner`-only fixtures are insufficient and must be expanded.
 
-Decision required:
-- Can a task be delegated to another agent while the lead remains with its responsible agent?
-- If yes, should the assignee see task details only, or also the full lead/contact context?
-- Who may reassign, cancel, reopen, or complete a task?
+Still open:
+- Who may cancel, reopen, or complete a task, and which transitions are allowed?
 - Are tasks without a lead supported? They are currently excluded from agent scope.
+- Exact atomic command/transaction and audit contract for per-task handoff during lead reassignment.
 
-Owner-approved: tasks may be delegated to another agent. The assignee sees the task; the current lead owner also sees it. Task visibility alone does not grant full lead/contact access. On lead reassignment, the manager chooses the recipient of each open task individually; no automatic bulk transfer. Manager task access remains separately gated and is not implied by agency-wide lead read. Keep tasks linked to a lead in the first CRM slice.
+Owner-approved: tasks may be delegated to another agent. The assignee sees the task; the current lead owner also sees it. Task visibility alone does not grant full lead/contact access. On lead reassignment, the manager chooses the recipient of each open task individually; no automatic bulk transfer. Manager has only a narrowly scoped handoff capability to view and select recipients for open tasks linked to the lead currently being reassigned; this does not grant general task read or unrelated task access. Keep tasks linked to a lead in the first CRM slice.
 
 ### 4.4 Manager agency-wide lead scope
 
