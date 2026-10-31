@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: key-os-candidate-refresh-${{ github.ref }}
@@ -21,8 +21,8 @@ env:
   REFRESH_BRANCH: architecture/canonical-source-mapping-main-2026-10-31
 
 jobs:
-  refresh-and-accept:
-    name: Test committed source, refresh internal ZIP and checksum
+  test-and-accept:
+    name: Test committed source and PostgreSQL 16 acceptance
     runs-on: ubuntu-latest
     timeout-minutes: 50
     services:
@@ -42,7 +42,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.ref }}
+          ref: ${{ github.sha }}
+          persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -125,6 +126,18 @@ jobs:
       - name: Stop isolated Event Core PostgreSQL container
         if: always()
         run: docker rm --force keyos-eventcore-postgres || true
+  publish-internal-release:
+    name: Publish normalized internal archive after acceptance
+    needs: test-and-accept
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
       - name: Refresh normalized archive, lockfile checksums and provenance
         shell: bash
         run: |
