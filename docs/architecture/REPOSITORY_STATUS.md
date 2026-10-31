@@ -193,3 +193,8 @@ Issue #48 and `docs/architecture/KEY_OS_TASK_RECIPIENT_ELIGIBILITY_DECISION_DRAF
 ## 14. Buyer lifecycle and D-05 policy gates (2026-10-31)
 
 The buyer lifecycle contract now reflects the owner-approved D-01 backend decision (Event Core only; Local Admin client-only). Lead status/stage transitions and lifecycle permissions are tracked separately in Issue #49; task status transitions in #47; task recipient eligibility in #48. The minimum D-05 action catalogue is drafted but not approved. Source review identified that `crm-repository.mjs::recordInteractionAndCreateTask` does not enforce current lead assignment to the actor; this must be fixed transactionally before any agent interaction route is exposed. All CRM writes remain unmounted/INTERNAL_ONLY.
+
+
+## 15. Inactive exchange policy gate (2026-10-31)
+
+Issue #50 and `docs/architecture/KEY_OS_INACTIVE_EXCHANGE_PREVIEW_AND_CLAIM_POLICY_DRAFT_2026-10-31.md` track pre-claim preview fields, claimant eligibility, former-owner reclaim, manager override and open-task behavior on exchange claim. The current recommendation is metadata-only preview and retaining task assignees, but neither is owner-approved. Do not interpret eligible agent as every active employee or extend manager per-task reassignment to exchange claim. No exchange release/preview/claim route is mounted.
