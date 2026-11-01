@@ -148,7 +148,7 @@ export function calculateAgentMonthlyCompensation({ agent, deals = [], movements
     if (basis && Math.abs(dealReceipts - monthReceipts) <= 0.01 && refunds === 0) {
       let deductions = 0;
       for (const x of (d.directDeductions || [])) {
-        if (typeof x.amount !== "number" || x.amount <= 0) throw new TypeError("invalid direct deduction");
+        if (typeof x.amount !== "number" || !Number.isFinite(x.amount) || x.amount <= 0) throw new TypeError("invalid direct deduction");
         if (x.alreadyNetOfReceipt === true) continue;
         if (x.approvalStatus !== "approved" || !x.evidenceRef) { review.push(id + ": direct deduction not approved/evidenced"); continue; }
         deductions += x.amount;
@@ -167,7 +167,12 @@ export function calculateAgentMonthlyCompensation({ agent, deals = [], movements
   const variable = sum(breakdown.map((d) => d.variableCompensation));
   const hasReceipt = monthRows.some((m) => m.type === "commission_receipt" && dealMap.get(m.dealId)?.agentId === agent.agentId);
   const guarantee = agent.guaranteeEligible === true;
-  const paid = sum(all.filter((m) => m.type === "agent_payout" && m.agentId === agent.agentId && m.compensationMonth === month).map((m) => m.amount));
+  const agentPayoutRows = all.filter((m) => m.type === "agent_payout" && m.compensationMonth === month);
+  if (agentPayoutRows.some((m) => !m.agentId)) review.push("agent payout is not linked to an agent");
+  const agentCurrency = agent.currency || "RUB";
+  const ownPayoutRows = agentPayoutRows.filter((m) => m.agentId === agent.agentId);
+  if (ownPayoutRows.some((m) => m.currency !== agentCurrency)) review.push("agent payout currency mismatch");
+  const paid = sum(ownPayoutRows.filter((m) => m.currency === agentCurrency).map((m) => m.amount));
   let status = "calculated";
   let payable = guarantee ? Math.max(variable, 30000) : variable;
   if (review.length) { status = "review_required"; payable = null; }
