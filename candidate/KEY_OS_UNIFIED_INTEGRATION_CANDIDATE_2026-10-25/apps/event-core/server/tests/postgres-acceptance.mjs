@@ -597,6 +597,7 @@ async function assertTaskStatusAuditAtomicity() {
   const principal = { userId: actorId, role: 'agent', active: true };
   const updated = await repository.updateAssignedTaskStatus(principal, taskId, 'completed', { requestId: 'acceptance-audit-1' });
   assert.equal(updated.status, 'completed');
+  assert.equal(Number(updated.assignment_version), 2, 'status mutation increments the shared task version');
   const audit = await client.query(
     `SELECT actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id
      FROM key_audit_events WHERE entity_id=$1 ORDER BY id`, [taskId]
@@ -605,20 +606,32 @@ async function assertTaskStatusAuditAtomicity() {
   assert.equal(audit.rows[0].actor_id, actorId);
   assert.equal(audit.rows[0].event_type, 'task.status_changed');
   assert.equal(audit.rows[0].entity_type, 'task');
-  assert.deepEqual(audit.rows[0].before_state, { status: 'open' });
-  assert.deepEqual(audit.rows[0].after_state, { status: 'completed' });
+  assert.deepEqual(audit.rows[0].before_state, { status: 'open', assignmentVersion: 1 });
+  assert.deepEqual(audit.rows[0].after_state, { status: 'completed', assignmentVersion: 2 });
   assert.equal(audit.rows[0].request_id, 'acceptance-audit-1');
 
-  await client.query(`UPDATE key_tasks SET status='open' WHERE id=$1`, [taskId]);
+  const rollbackInteraction = await client.query(
+    `INSERT INTO key_interactions
+       (contact_id, lead_id, actor_id, idempotency_key, channel, direction, occurred_at)
+     VALUES ($1,$2,$3,$4,'phone','outbound',now()) RETURNING id`,
+    [contactId, leadId, actorId, `audit-status-rollback-${randomUUID()}`]
+  );
+  const rollbackTask = await client.query(
+    `INSERT INTO key_tasks
+       (contact_id, lead_id, interaction_id, title, assigned_to, created_by, due_at)
+     VALUES ($1,$2,$3,'Audit rollback task',$4,$4,now() + interval '1 hour') RETURNING id`,
+    [contactId, leadId, rollbackInteraction.rows[0].id, actorId]
+  );
   await client.query(`
-    CREATE FUNCTION key_test_fail_audit_insert() RETURNS trigger LANGUAGE plpgsql AS $$
-    BEGIN RAISE EXCEPTION 'forced audit insert failure'; END; $$;
+    CREATE FUNCTION key_test_fail_audit_insert() RETURNS trigger LANGUAGE plpgsql AS $
+    BEGIN RAISE EXCEPTION 'forced audit insert failure'; END; $;
     CREATE TRIGGER key_test_fail_audit_insert BEFORE INSERT ON key_audit_events
     FOR EACH ROW EXECUTE FUNCTION key_test_fail_audit_insert();
   `);
-  await assert.rejects(repository.updateAssignedTaskStatus(principal, taskId, 'completed'), /forced audit insert failure/);
-  const afterFailure = await client.query(`SELECT status FROM key_tasks WHERE id=$1`, [taskId]);
+  await assert.rejects(repository.updateAssignedTaskStatus(principal, rollbackTask.rows[0].id, 'completed'), /forced audit insert failure/);
+  const afterFailure = await client.query(`SELECT status, assignment_version FROM key_tasks WHERE id=$1`, [rollbackTask.rows[0].id]);
   assert.equal(afterFailure.rows[0].status, 'open', 'audit failure must roll back the task mutation');
+  assert.equal(Number(afterFailure.rows[0].assignment_version), 1, 'audit failure must roll back the task version too');
   await client.query('DROP TRIGGER key_test_fail_audit_insert ON key_audit_events');
   await client.query('DROP FUNCTION key_test_fail_audit_insert()');
 }
@@ -1053,6 +1066,7 @@ try {
   await client.query(await sql('../sql/007_phone_key_ru_normalization.sql'));
   await client.query(await sql('../sql/008_scope_list_order_indexes.sql'));
   await client.query(await sql('../sql/009_relational_integrity_constraints.sql'));
+  await client.query(await sql('../sql/010_task_assignment_version.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertLeadIdempotency();
