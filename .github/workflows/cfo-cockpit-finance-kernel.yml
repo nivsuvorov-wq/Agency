@@ -13,7 +13,9 @@ on:
       - main
     paths:
       - 'src/finance/cfoCockpitKernel.mjs'
+      - 'src/finance/cfoCockpitAdapters.mjs'
       - 'tests/finance/cfoCockpitKernel.test.mjs'
+      - 'tests/finance/cfoCockpitAdapters.test.mjs'
       - '.github/workflows/cfo-cockpit-finance-kernel.yml'
 
 permissions:
