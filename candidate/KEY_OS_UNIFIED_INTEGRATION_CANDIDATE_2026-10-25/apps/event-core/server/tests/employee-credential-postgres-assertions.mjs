@@ -124,8 +124,8 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
     headers: { cookie: '__Host-key_os_session=' + afterReset.sessionToken }
   }), null, 'offboarding revokes all sessions');
   const revokedToken = await client.query(
-    'SELECT revoked_at, revoked_by FROM key_user_activation_tokens WHERE token_hash=$1',
-    [pendingReset.token ? (await import('node:crypto')).createHash('sha256').update(pendingReset.token).digest('hex') : '']
+    'SELECT revoked_at, revoked_by FROM key_user_activation_tokens WHERE user_id=$1 AND request_id=$2',
+    [employeeId, 'pg-password-reset-issue-2']
   );
   assert.equal(revokedToken.rowCount, 1);
   assert.ok(revokedToken.rows[0].revoked_at);
