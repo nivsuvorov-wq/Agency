@@ -64,6 +64,105 @@ export function calculateCashSummary({ movements = [], from = null, to = null, o
   };
 }
 
+
+const EXPENSE_STATUSES = new Set(["planned", "accrued", "paid", "cancelled"]);
+const EXPENSE_COST_TYPES = new Set(["fixed", "variable"]);
+const EXPENSE_COST_CLASSES = new Set(["direct_deal_cost", "company_overhead"]);
+
+function validateExpense(expense) {
+  if (!expense || typeof expense !== "object" || typeof expense.expenseId !== "string" || !expense.expenseId) {
+    throw new TypeError("expenseId is required");
+  }
+  if (!EXPENSE_STATUSES.has(expense.status)) throw new TypeError("unsupported expense status");
+  if (typeof expense.amount !== "number" || !Number.isFinite(expense.amount) || expense.amount <= 0) throw new TypeError("expense amount must be positive");
+  if (typeof expense.currency !== "string" || !expense.currency) throw new TypeError("expense currency is required");
+  if (typeof expense.category !== "string" || !expense.category.trim()) throw new TypeError("expense category is required");
+  if (!EXPENSE_COST_TYPES.has(expense.costType)) throw new TypeError("unsupported expense costType");
+  if (!EXPENSE_COST_CLASSES.has(expense.costClass)) throw new TypeError("unsupported expense costClass");
+  if (expense.incurredDate && !dateOk(expense.incurredDate)) throw new TypeError("invalid expense incurredDate");
+  if (expense.plannedDate && !dateOk(expense.plannedDate)) throw new TypeError("invalid expense plannedDate");
+  if (expense.dueDate && !dateOk(expense.dueDate)) throw new TypeError("invalid expense dueDate");
+  if (["accrued", "paid"].includes(expense.status) && !dateOk(expense.incurredDate)) throw new TypeError("accrued expense requires a valid incurredDate");
+  if (expense.status === "planned" && !dateOk(expense.plannedDate || expense.incurredDate)) throw new TypeError("planned expense requires plannedDate");
+  if (expense.costClass === "direct_deal_cost" && (typeof expense.dealId !== "string" || !expense.dealId)) throw new TypeError("direct deal expense requires dealId");
+}
+
+export function calculateExpenseLedger({ expenses = [], movements = [], from = null, to = null, asOf = null, currency = "RUB" } = {}) {
+  checkedMovements(movements);
+  if (from && !dateOk(from)) throw new TypeError("invalid from date");
+  if (to && !dateOk(to)) throw new TypeError("invalid to date");
+  if (asOf && !dateOk(asOf)) throw new TypeError("invalid asOf date");
+  if (from && to && from > to) throw new RangeError("from must not be after to");
+  if (typeof currency !== "string" || !currency) throw new TypeError("currency is required");
+  const cutoff = asOf || to || null;
+  const expenseIds = new Set();
+  for (const expense of expenses) {
+    validateExpense(expense);
+    if (expenseIds.has(expense.expenseId)) throw new Error("duplicate expenseId");
+    expenseIds.add(expense.expenseId);
+  }
+  const expenseMap = new Map(expenses.map((expense) => [expense.expenseId, expense]));
+  const eligibleMovements = movements.filter((m) => m.type === "expense_payment" && (!cutoff || m.date <= cutoff));
+  const confirmedPayments = confirmed(eligibleMovements);
+  const periodExpensePayments = eligibleMovements.filter((m) => inPeriod(m, from, to));
+  const unallocatedMovements = periodExpensePayments.filter((m) => !m.expenseId || !expenseIds.has(m.expenseId));
+  const unreconciledMovements = periodExpensePayments.filter((m) => m.reconciliationStatus !== "reconciled");
+  const allRows = expenses.map((expense) => {
+    const linked = eligibleMovements.filter((m) => m.expenseId === expense.expenseId);
+    const paidRows = confirmedPayments.filter((m) => m.expenseId === expense.expenseId && m.currency === expense.currency);
+    const paidToDate = sum(paidRows.map((m) => m.amount));
+    const paidInPeriod = sum(paidRows.filter((m) => inPeriod(m, from, to)).map((m) => m.amount));
+    const currencyMismatch = linked.some((m) => m.currency !== expense.currency);
+    const evidenceConfirmed = typeof expense.evidenceRef === "string" && expense.evidenceRef.trim().length > 0;
+    const isAccrued = ["accrued", "paid"].includes(expense.status);
+    const reviewReasons = [];
+    if (isAccrued && !evidenceConfirmed) reviewReasons.push("accrued expense lacks evidence");
+    if (currencyMismatch) reviewReasons.push("expense payment currency mismatch");
+    if (expense.status === "paid" && paidToDate + 0.01 < expense.amount) reviewReasons.push("expense marked paid but reconciled payments are insufficient");
+    if (expense.status === "cancelled" && linked.length) reviewReasons.push("cancelled expense has linked payments");
+    if (expense.status === "planned" && linked.length) reviewReasons.push("planned expense has linked payments");
+    if (paidToDate - expense.amount > 0.01) reviewReasons.push("expense is overpaid");
+    const confirmedAccrual = isAccrued && evidenceConfirmed && !currencyMismatch && expense.status !== "cancelled";
+    let calculatedStatus = expense.status;
+    if (reviewReasons.length) calculatedStatus = "review_required";
+    else if (expense.status === "planned") calculatedStatus = "planned";
+    else if (expense.status === "cancelled") calculatedStatus = "cancelled";
+    else if (paidToDate - expense.amount > 0.01) calculatedStatus = "review_required";
+    else if (paidToDate + 0.01 >= expense.amount) calculatedStatus = "paid";
+    else if (paidToDate > 0) calculatedStatus = "partially_paid";
+    else calculatedStatus = "accrued";
+    const outstanding = confirmedAccrual && !reviewReasons.length && paidToDate - expense.amount <= 0.01
+      ? Math.max(0, round(expense.amount - paidToDate))
+      : null;
+    const rowDate = expense.incurredDate || expense.plannedDate;
+    return {
+      expenseId: expense.expenseId, category: expense.category, currency: expense.currency,
+      status: expense.status, calculatedStatus, amount: expense.amount,
+      incurredDate: expense.incurredDate || null, plannedDate: expense.plannedDate || null,
+      dueDate: expense.dueDate || null, costType: expense.costType, costClass: expense.costClass,
+      dealId: expense.dealId || null, paidToDate, paidInPeriod,
+      outstanding, evidenceConfirmed, allocationConfirmed: confirmedAccrual && !reviewReasons.length, reviewReasons, rowDate
+    };
+  });
+  const rows = allRows.filter((row) => (!from || (row.rowDate && row.rowDate >= from)) && (!to || (row.rowDate && row.rowDate <= to)) && (!cutoff || (row.rowDate && row.rowDate <= cutoff)));
+  const accruedRows = rows.filter((row) => ["accrued", "paid"].includes(row.status) && row.outstanding !== null);
+  const plannedRows = rows.filter((row) => row.status === "planned");
+  const currencyMismatchMovements = confirmedPayments.filter((m) => inPeriod(m, from, to) && m.expenseId && expenseMap.has(m.expenseId) && (m.currency !== currency || m.currency !== expenseMap.get(m.expenseId).currency));
+  const allocatableExpenseIds = new Set(allRows.filter((row) => row.allocationConfirmed).map((row) => row.expenseId));
+  const paidInPeriod = sum(confirmedPayments.filter((m) => inPeriod(m, from, to) && m.currency === currency && m.expenseId && allocatableExpenseIds.has(m.expenseId)).map((m) => m.amount));
+  const outstandingRows = allRows.filter((row) => ["accrued", "paid"].includes(row.status) && row.outstanding !== null && (!cutoff || (row.incurredDate && row.incurredDate <= cutoff)));
+  const reviewRows = allRows.filter((row) => row.reviewReasons.length > 0);
+  return {
+    rows, currency, accruedInPeriod: sum(accruedRows.map((row) => row.amount)),
+    plannedInPeriod: sum(plannedRows.map((row) => row.amount)),
+    paidInPeriod: currencyMismatchMovements.length ? null : paidInPeriod,
+    outstandingAsOf: sum(outstandingRows.map((row) => row.outstanding)),
+    outstandingCount: outstandingRows.filter((row) => row.outstanding > 0).length,
+    unallocatedMovements, unreconciledMovements, reviewRows,
+    currencyMismatchMovementCount: currencyMismatchMovements.length
+  };
+}
+
 export function calculateDealLedger({ deals = [], movements = [], asOf = null } = {}) {
   checkedMovements(movements);
   if (asOf && !dateOk(asOf)) throw new TypeError("invalid asOf date");
