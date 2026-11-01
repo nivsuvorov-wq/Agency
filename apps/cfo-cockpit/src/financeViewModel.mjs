@@ -1,9 +1,9 @@
-import { mapFinanceRegisters } from "../../../../src/finance/cfoCockpitAdapters.mjs";
+import { mapFinanceRegisters } from "../../../src/finance/cfoCockpitAdapters.mjs";
 import {
   calculateCashSummary,
   calculateDealLedger,
   calculateExpenseLedger
-} from "../../../../src/finance/cfoCockpitKernel.mjs";
+} from "../../../src/finance/cfoCockpitKernel.mjs";
 
 /**
  * Build the CFO Cockpit's verified financial view from canonical register rows.
