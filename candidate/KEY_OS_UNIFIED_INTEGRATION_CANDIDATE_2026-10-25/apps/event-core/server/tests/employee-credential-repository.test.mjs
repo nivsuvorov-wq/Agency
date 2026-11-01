@@ -60,7 +60,7 @@ test('activation and reset tokens are hashed and returned only once', async () =
   const pool = poolFor(async (sql, values) => {
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
     if (sql.includes('pg_advisory_xact_lock')) return empty();
-    if (sql.includes('WHERE id = ANY($1::uuid[])')) return { rows: [{ id: adminId, role: 'admin', active: true }, { id: userId, role: 'agent', active: true }], rowCount: 2 };
+    if (sql.includes('WHERE id = ANY($1::uuid[])')) return { rows: [{ id: actorId, role: 'admin', active: true }, { id: userId, role: 'agent', active: true }], rowCount: 2 };
     if (sql.includes('SELECT activated_at FROM key_user_credentials')) return { rows: [{ activated_at: null }], rowCount: 1 };
     if (sql.includes('SELECT now()')) return { rows: [{ current_time: new Date('2026-11-01T20:00:00Z') }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_activation_tokens')) return empty();
