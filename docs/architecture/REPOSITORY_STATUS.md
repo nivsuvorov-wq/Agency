@@ -184,7 +184,7 @@ These are valuable acceptance proofs, not canonical CRM runtime implementation. 
 
 ### 11.2 Additional blockers before canonical integration
 
-1. Reconcile the manager global-vs-team lead scope: candidate SQL allows agency-wide manager reads while authorization documents still recommend team scope. Do not resolve this by inference.
+1. **Manager lead-read scope is owner-approved agency-wide.** Issue #34 records manager visibility of all leads in the active agency, and Issue #50 explicitly clarifies that this owner-approved scope remains in force for all leads. The older AUTH-06/team-scope recommendation is superseded for this specific read action; it must not be treated as an unresolved blocker to manager lead list/detail. This does not grant general manager task access, broad contact access, inactive-exchange preview/claim permissions, or any additional mutation capabilities. Those remain separately gated.
 2. Freeze the D-05 action/resource permission matrix for lead read, task read, task status, interaction/task creation and lead assignment. Existing role checks and request-integrity callbacks do not substitute for named action authorization.
 3. Complete native employee authentication: credential provisioning/reset, secure password hashing, session issue/rotate/revoke/expiry, trusted principal integration, CSRF/Origin enforcement and abuse controls.
 4. Define legal task status transitions and enforce them under row lock; enum validation alone is insufficient.
@@ -204,3 +204,10 @@ Do not add AI scoring, advanced analytics, marketing integrations, broad manager
 ### 11.4 Verification boundary
 
 Main source-tree workflow [#41246338819](https://github.com/nivsuvorov-wq/Agency/actions/runs/41246338819) passed 12/12 jobs across Node 22.23.4, 24.x and 26.x, including disposable PostgreSQL 16 acceptance. PR #55's combined integration proof is separate evidence and does not alter canonical source. No real client data, production credentials, production database, deployment or production migration was used or approved.
+
+
+### 11.5 Correction to the 2026-10-31 HTTP authorization audit — manager lead-read
+
+The draft source audit in PR #55 described manager agency-wide lead-read as conflicting with AUTH-06's older team-scope recommendation because the audit did not find the owner approval in the reviewed decision register. Subsequent cross-check of the owner decision trackers resolves that narrow discrepancy: Issue #34 records the owner-approved manager view of all leads in the active agency, and Issue #50 explicitly confirms that this agency-wide manager lead-read remains in force for all leads.
+
+Accordingly, agency-wide manager lead list/detail is **not** an open policy decision for the first slice. The earlier team-scope recommendation is superseded for this specific read action. Do not generalize this approval: manager task list/detail, shared-contact access, inactive-exchange preview/claim fields, and mutations remain separate authorization decisions and must stay least-privilege.
