@@ -59,6 +59,8 @@ CREATE TABLE IF NOT EXISTS key_user_activation_tokens (
   request_id text NOT NULL,
   last_request_id text NOT NULL,
   CONSTRAINT key_user_activation_token_expiry_check CHECK (expires_at > created_at),
+  CONSTRAINT key_user_activation_token_consumed_time_check CHECK (consumed_at IS NULL OR consumed_at >= created_at),
+  CONSTRAINT key_user_activation_token_revoked_time_check CHECK (revoked_at IS NULL OR revoked_at >= created_at),
   CONSTRAINT key_user_activation_token_state_check
     CHECK (
       (consumed_at IS NULL AND consumed_by IS NULL) OR
@@ -71,6 +73,7 @@ CREATE TABLE IF NOT EXISTS key_user_activation_tokens (
     ),
   CONSTRAINT key_user_activation_token_single_terminal_state_check
     CHECK (consumed_at IS NULL OR revoked_at IS NULL),
+  CONSTRAINT key_user_activation_token_request_unique UNIQUE (created_by, purpose, request_id),
   CONSTRAINT key_user_activation_token_request_check
     CHECK (
       length(trim(request_id)) BETWEEN 1 AND 200 AND
@@ -191,7 +194,8 @@ BEGIN
   END IF;
   IF OLD.consumed_at IS NOT NULL OR OLD.revoked_at IS NOT NULL OR
      (NEW.consumed_at IS NULL AND NEW.revoked_at IS NULL) OR
-     (NEW.consumed_at IS NOT NULL AND NEW.revoked_at IS NOT NULL) THEN
+     (NEW.consumed_at IS NOT NULL AND NEW.revoked_at IS NOT NULL) OR
+     NEW.last_request_id IS NOT DISTINCT FROM OLD.last_request_id THEN
     RAISE EXCEPTION 'one-time token permits exactly one terminal transition'
       USING ERRCODE = '55000';
   END IF;
