@@ -73,18 +73,17 @@ Bounded source review of the candidate files:
 - `crm-http.mjs` does not accept or call a D-05 permission policy / `hasPermission`; the task status route calls `verifyMutationRequest`, which is a request-integrity dependency and is not RBAC.
 - `crm-http.mjs` has no interaction-creation or assignment/handoff route. The handler is not mounted by `server.mjs`.
 - `task-scope-repository.mjs` has a narrow `task_assignee` mutation guard. It does not enforce an approved transition graph and accepts any enum-to-enum change.
-- `crm-repository.mjs` accepts an `actorId` command field, checks that the actor is active, checks that the lead exists and matches the contact, and only permits a follow-up task assigned to that actor. **It does not check that the lead is currently assigned to that actor.** A future interaction route must not call this repository method as-is for an agent-facing operation.
+- `crm-repository.mjs` accepts an `actorId` command field and now locks/re-reads the lead by lead ID + contact ID before contact access or writes, then requires `responsible_user_id = actorId`. The command rejects a former owner before contact access and before interaction/task/audit writes. Unit tests cover the denial; PostgreSQL acceptance additionally tests the reassignment-first lock race. The HTTP route remains absent.
 - `lead-scope-repository.mjs`, `contact-scope-repository.mjs` and `task-scope-repository.mjs` contain useful SQL read scopes; those are not a complete route-level policy.
 
-Required fix for `interaction.record_and_followup` before any route:
-- derive actor ID exclusively from the trusted principal in the server service, never request JSON;
-- inside the same transaction lock/re-read the lead with `responsible_user_id = actorId` and verify its contact ID;
-- deny non-assigned, unassigned or reassigned-away leads without revealing existence;
-- keep follow-up task assignment self-only until delegation authority is approved;
-- atomically persist interaction, task and audit; preserve current idempotency behavior;
-- race test against lead reassignment so a concurrent owner change cannot permit an unauthorized interaction.
+Repository-level protection now exists for the interaction command:
+- lead row is locked and revalidated by lead ID + contact ID + current responsible user inside the same transaction;
+- former owner is denied before contact read and before domain/audit writes;
+- follow-up task remains self-assigned only;
+- interaction, task and both audit events remain atomic with idempotency checks;
+- PostgreSQL acceptance now holds the lead row lock, starts an interaction command concurrently, commits reassignment to another agent, and verifies the former-owner command is rejected with zero interaction/task/audit rows.
 
-This is a release blocker, not a claim that the currently unmounted handler is externally exploitable.
+Still required before any route: derive actor ID exclusively from the trusted principal in the server service (never request JSON), mount only after named D-05 policy + Origin/CSRF + trusted session composition, and test the actual HTTP boundary with positive/negative disposable-PostgreSQL cases. The repository command is not currently exposed through HTTP.
 
 ## 5. HTTP policy wiring contract
 
@@ -136,7 +135,7 @@ Keep CRM writes and routes unmounted until:
 - the owner approves the exact D-05 capability rows needed for the first release;
 - every route has named permission wiring and positive/negative HTTP tests;
 - resource scope is enforced in SQL/transaction;
-- interaction command is corrected to enforce assigned-lead scope;
+- interaction repository command enforces assigned-lead scope and has a PostgreSQL reassignment-lock race test;
 - assignment/history/handoff/idempotency/recipient policy and task status policy are closed where those actions are exposed;
 - audit grants/retention and migration rollback are accepted.
 
