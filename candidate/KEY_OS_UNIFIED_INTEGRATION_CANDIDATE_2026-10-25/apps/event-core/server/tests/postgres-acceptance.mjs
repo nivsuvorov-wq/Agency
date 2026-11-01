@@ -623,8 +623,8 @@ async function assertTaskStatusAuditAtomicity() {
     [contactId, leadId, rollbackInteraction.rows[0].id, actorId]
   );
   await client.query(`
-    CREATE FUNCTION key_test_fail_audit_insert() RETURNS trigger LANGUAGE plpgsql AS $
-    BEGIN RAISE EXCEPTION 'forced audit insert failure'; END; $;
+    CREATE FUNCTION key_test_fail_audit_insert() RETURNS trigger LANGUAGE plpgsql AS $function$
+    BEGIN RAISE EXCEPTION 'forced audit insert failure'; END; $function$;
     CREATE TRIGGER key_test_fail_audit_insert BEFORE INSERT ON key_audit_events
     FOR EACH ROW EXECUTE FUNCTION key_test_fail_audit_insert();
   `);
