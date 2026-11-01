@@ -1,0 +1,216 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  calculateCashSummary,
+  calculateDealLedger,
+  calculateAgentMonthlyCompensation
+} from "../../src/finance/cfoCockpitKernel.mjs";
+
+const movement = (movementId, date, type, amount, extra = {}) => ({
+  movementId, date, type, amount, currency: "RUB", reconciliationStatus: "reconciled", ...extra
+});
+const deal = (dealId, agentId = "a1", extra = {}) => ({
+  dealId, agentId, dealType: "standard", currency: "RUB", expectedCommission: 1000,
+  expectedCommissionConfirmed: true, evidenceRefs: ["evidence-" + dealId], ...extra
+});
+
+test("cash summary separates receipts/refunds and excludes internal transfers", () => {
+  const r = calculateCashSummary({
+    openingBalance: 1000, from: "2026-11-01", to: "2026-11-30",
+    movements: [
+      movement("m1", "2026-11-02", "commission_receipt", 500),
+      movement("m2", "2026-11-03", "commission_refund", 100),
+      movement("m3", "2026-11-04", "agent_payout", 50),
+      movement("m4", "2026-11-05", "expense_payment", 150),
+      movement("m5", "2026-11-06", "tax_payment", 20),
+      movement("m6", "2026-11-07", "internal_transfer", 300)
+    ]
+  });
+  assert.equal(r.grossCommissionReceipts, 500);
+  assert.equal(r.commissionRefunds, 100);
+  assert.equal(r.netCommissionReceipts, 400);
+  assert.equal(r.internalTransfersExcluded, 300);
+  assert.equal(r.netCashMovement, 180);
+  assert.equal(r.closingBalance, 1180);
+});
+
+test("mixed currencies are rejected rather than summed", () => {
+  assert.throws(() => calculateCashSummary({ movements: [
+    movement("m1", "2026-11-02", "commission_receipt", 500),
+    movement("m2", "2026-11-03", "commission_receipt", 100, { currency: "USD" })
+  ] }), /mixed currencies/);
+});
+
+test("unreconciled operations are visible but excluded from confirmed cash", () => {
+  const r = calculateCashSummary({ movements: [
+    movement("m1", "2026-11-02", "commission_receipt", 500, { reconciliationStatus: "unreconciled" })
+  ] });
+  assert.equal(r.grossCommissionReceipts, 0);
+  assert.equal(r.unreconciledMovementCount, 1);
+  assert.equal(r.unreconciledAmount, 500);
+  assert.equal(r.hasConfirmedData, false);
+});
+
+test("empty cash period without opening balance is not confirmed zero", () => {
+  const r = calculateCashSummary();
+  assert.equal(r.hasConfirmedData, false);
+  assert.equal(r.closingBalance, null);
+});
+
+test("deal ledger carries receivable across months and requires evidence", () => {
+  const r = calculateDealLedger({
+    deals: [
+      deal("d1", "a1", { dduDate: "2026-10-03" }),
+      deal("d2", "a1", { expectedCommissionConfirmed: false, evidenceRefs: [] })
+    ],
+    movements: [movement("m1", "2026-11-01", "commission_receipt", 400, { dealId: "d1" })],
+    asOf: "2026-11-30"
+  });
+  assert.equal(r.rows[0].receivable, 600);
+  assert.equal(r.rows[0].status, "awaiting_receipt");
+  assert.equal(r.rows[1].receivable, null);
+  assert.equal(r.receivableTotal, 600);
+});
+
+test("deal ledger surfaces unreconciled movements separately", () => {
+  const r = calculateDealLedger({
+    deals: [deal("d1")],
+    movements: [movement("m1", "2026-11-01", "commission_receipt", 1000, { dealId: "d1", reconciliationStatus: "unreconciled" })]
+  });
+  assert.equal(r.unreconciledMovements.length, 1);
+  assert.equal(r.rows[0].grossReceipts, 0);
+});
+
+test("deal ledger blocks receivable on currency mismatch", () => {
+  const r = calculateDealLedger({
+    deals: [deal("d1")],
+    movements: [movement("m1", "2026-11-01", "commission_receipt", 1000, { dealId: "d1", currency: "USD" })]
+  });
+  assert.equal(r.rows[0].status, "currency_review");
+  assert.equal(r.rows[0].receivable, null);
+});
+
+test("deal ledger flags refunds for manual review", () => {
+  const r = calculateDealLedger({
+    deals: [deal("d1")],
+    movements: [
+      movement("m1", "2026-11-01", "commission_receipt", 1000, { dealId: "d1" }),
+      movement("m2", "2026-11-02", "commission_refund", 100, { dealId: "d1" })
+    ]
+  });
+  assert.equal(r.rows[0].status, "refund_review");
+  assert.equal(r.rows[0].receivable, null);
+});
+
+test("one fully paid standard deal uses 30 percent and pays on the 15th next month", () => {
+  const r = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals: [deal("d1")],
+    movements: [movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" })],
+    month: "2026-11"
+  });
+  assert.equal(r.status, "calculated");
+  assert.equal(r.paidDealCount, 1);
+  assert.equal(r.standardRate, 0.3);
+  assert.equal(r.payable, 300);
+  assert.equal(r.payoutDueDate, "2026-12-15");
+});
+
+test("two standard deals use 35 percent on both", () => {
+  const ds = [deal("d1"), deal("d2")];
+  const ms = ds.map((d, i) => movement("m" + i, "2026-11-10", "commission_receipt", 1000, { dealId: d.dealId }));
+  const r = calculateAgentMonthlyCompensation({ agent: { agentId: "a1" }, deals: ds, movements: ms, month: "2026-11" });
+  assert.equal(r.paidDealCount, 2);
+  assert.deepEqual(r.breakdown.map((x) => x.rate), [0.35, 0.35]);
+  assert.equal(r.payable, 700);
+});
+
+test("own-client deal counts toward tier but retains 45 percent", () => {
+  const ds = [deal("d1"), deal("d2"), deal("d3", "a1", { dealType: "own_client" })];
+  const ms = ds.map((d, i) => movement("m" + i, "2026-11-10", "commission_receipt", 1000, { dealId: d.dealId }));
+  const r = calculateAgentMonthlyCompensation({ agent: { agentId: "a1" }, deals: ds, movements: ms, month: "2026-11" });
+  assert.equal(r.paidDealCount, 3);
+  assert.equal(r.standardRate, 0.4);
+  assert.deepEqual(r.breakdown.map((x) => x.rate), [0.4, 0.4, 0.45]);
+  assert.equal(r.payable, 1250);
+});
+
+test("guarantee is a floor and is not added to variable compensation", () => {
+  const r = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1", guaranteeEligible: true }, deals: [deal("d1")],
+    movements: [movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" })],
+    month: "2026-11"
+  });
+  assert.equal(r.variableCompensation, 300);
+  assert.equal(r.payable, 30000);
+});
+
+test("partial receipt blocks automatic agent payout", () => {
+  const r = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals: [deal("d1")],
+    movements: [movement("m1", "2026-11-10", "commission_receipt", 400, { dealId: "d1" })],
+    month: "2026-11"
+  });
+  assert.equal(r.status, "review_required");
+  assert.equal(r.payable, null);
+  assert.match(r.reviewReasons.join(" "), /partial/);
+});
+
+test("unreconciled receipt blocks automatic payout instead of disappearing", () => {
+  const r = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals: [deal("d1")],
+    movements: [movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1", reconciliationStatus: "unreconciled" })],
+    month: "2026-11"
+  });
+  assert.equal(r.status, "review_required");
+  assert.equal(r.payable, null);
+});
+
+test("refund blocks automatic agent payout pending a reversal rule", () => {
+  const r = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals: [deal("d1")],
+    movements: [
+      movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
+      movement("m2", "2026-11-20", "commission_refund", 100, { dealId: "d1" })
+    ],
+    month: "2026-11"
+  });
+  assert.equal(r.status, "review_required");
+  assert.equal(r.payable, null);
+});
+
+test("only approved, evidenced direct deductions reduce agent base", () => {
+  const r = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" },
+    deals: [deal("d1", "a1", { directDeductions: [{ amount: 200, approvalStatus: "approved", evidenceRef: "doc-1" }] })],
+    movements: [movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" })],
+    month: "2026-11"
+  });
+  assert.equal(r.breakdown[0].base, 800);
+  assert.equal(r.payable, 240);
+});
+
+test("unapproved direct deduction blocks calculation", () => {
+  const r = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" },
+    deals: [deal("d1", "a1", { directDeductions: [{ amount: 200, approvalStatus: "pending" }] })],
+    movements: [movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" })],
+    month: "2026-11"
+  });
+  assert.equal(r.status, "review_required");
+  assert.equal(r.payable, null);
+});
+
+test("recorded agent payout reduces remaining payable for its compensation month", () => {
+  const r = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals: [deal("d1")],
+    movements: [
+      movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
+      movement("m2", "2026-12-15", "agent_payout", 100, { agentId: "a1", compensationMonth: "2026-11" })
+    ],
+    month: "2026-11"
+  });
+  assert.equal(r.payable, 300);
+  assert.equal(r.paidToAgent, 100);
+  assert.equal(r.remainingPayable, 200);
+  assert.equal(r.overpaidToAgent, 0);
+});
