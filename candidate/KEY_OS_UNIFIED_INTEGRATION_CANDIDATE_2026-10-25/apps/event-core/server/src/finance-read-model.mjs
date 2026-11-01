@@ -13,7 +13,7 @@ function uuid(value, field) {
 }
 function isoDate(value, field) {
   if (value == null) return null;
-  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) throw invalid(field);
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw invalid(field);
   const parsed = new Date(value + 'T00:00:00.000Z');
   if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) throw invalid(field);
   return value;
