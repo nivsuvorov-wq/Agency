@@ -171,7 +171,7 @@ test('credential reader uses parameterized username lookup and returns only inte
   const reader = createEmployeeLoginCredentialReader({ pool });
   const credential = await reader.findByUsername('agent.one');
   assert.deepEqual(calls[0].values, ['agent.one']);
-  assert.match(calls[0].sql, /WHERE c\\.username_normalized = lower\\(\\$1\\)/);
+  assert.match(calls[0].sql, /WHERE c\.username_normalized = lower\(\$1\)/);
   assert.deepEqual(credential, activeCredential);
   assert.equal(await reader.findByUsername('x; DROP TABLE key_users'), null);
 });
