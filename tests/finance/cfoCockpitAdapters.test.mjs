@@ -114,3 +114,28 @@ test("adapter rejects malformed dates, months and non-boolean confirmation", () 
     deal_id: "d1", deal_type: "standard", currency: "RUB", expected_commission_confirmed: "true"
   }), /must be boolean/);
 });
+
+test("adapter enforces evidence and links required by financial event type", () => {
+  assert.throws(() => mapDealRecord({
+    deal_id: "d1", deal_type: "standard", currency: "RUB",
+    expected_commission: 100000, expected_commission_confirmed: true
+  }), /requires evidence_refs/);
+  assert.throws(() => mapMovementRecord({
+    movement_id: "m1", date: "2026-11-02", type: "agent_payout", amount: 1000, currency: "RUB"
+  }), /requires agent_id and compensation_month/);
+  assert.throws(() => mapMovementRecord({
+    movement_id: "m2", date: "2026-11-02", type: "expense_payment", amount: 1000, currency: "RUB"
+  }), /requires expense_id/);
+  assert.throws(() => mapExpenseRecord({
+    expense_id: "e1", status: "accrued", amount: 100, currency: "RUB", category: "rent",
+    cost_type: "fixed", cost_class: "company_overhead"
+  }), /requires incurred_date and evidence_ref/);
+  assert.throws(() => mapExpenseRecord({
+    expense_id: "e2", status: "planned", amount: 100, currency: "RUB", category: "rent",
+    cost_type: "fixed", cost_class: "company_overhead"
+  }), /requires valid planned_date/);
+  assert.throws(() => mapExpenseRecord({
+    expense_id: "e3", status: "accrued", amount: 100, currency: "RUB", category: "repair",
+    incurred_date: "2026-11-01", evidence_ref: "invoice-3", cost_type: "variable", cost_class: "direct_deal_cost"
+  }), /requires deal_id/);
+});
