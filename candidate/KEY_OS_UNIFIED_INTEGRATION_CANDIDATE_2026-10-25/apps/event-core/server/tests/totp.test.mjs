@@ -24,7 +24,7 @@ test('RFC 6238 SHA-1 eight-digit test vectors', () => {
 
 test('verification applies only the explicitly configured time window and returns matched counter', () => {
   const options = { algorithm: 'sha1', digits: 6, periodSeconds: 30, window: 1 };
-  const previousCode = generateTotp(secret, 60, options);
+  const previousCode = generateTotp(secret, 30, options);
   assert.equal(verifyTotp(secret, previousCode, 89, options).valid, true);
   assert.equal(verifyTotp(secret, previousCode, 89, { ...options, window: 0 }).valid, false);
   assert.equal(verifyTotp(secret, '000000', 89, options).valid, false);
