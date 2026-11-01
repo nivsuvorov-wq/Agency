@@ -4,14 +4,11 @@ import { readFile } from 'node:fs/promises';
 
 const candidate = new URL('../../../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/', import.meta.url);
 
-test('canonical writer remains unchanged while isolated proposal adds the shared lead lock', async () => {
+test('canonical interaction writer revalidates current lead ownership under a row lock', async () => {
   const canonicalSource = await readFile(new URL('src/crm-repository.mjs', candidate), 'utf8');
-  const proposalSource = await readFile(new URL('../src/proposed-crm-repository.mjs', import.meta.url), 'utf8');
-  assert.match(canonicalSource, /SELECT lead_id FROM key_leads WHERE lead_id=\$1 AND contact_id=\$2/);
-  assert.doesNotMatch(canonicalSource, /SELECT lead_id, responsible_user_id[\s\S]{0,180}FOR UPDATE/);
-  assert.match(proposalSource, /SELECT lead_id, responsible_user_id[\s\S]{0,180}FOR UPDATE/);
-  assert.match(proposalSource, /lead\.rows\[0\]\.responsible_user_id !== actorId/);
-  assert.match(proposalSource, /KEY_CRM_PERMISSION_DENIED/);
+  assert.match(canonicalSource, /SELECT lead_id, responsible_user_id[\s\S]{0,180}FOR UPDATE/);
+  assert.match(canonicalSource, /lead\.rows\[0\]\.responsible_user_id !== actorId/);
+  assert.match(canonicalSource, /KEY_CRM_PERMISSION_DENIED/);
 });
 
 test('canonical contact schema retains global phone and email uniqueness', async () => {
