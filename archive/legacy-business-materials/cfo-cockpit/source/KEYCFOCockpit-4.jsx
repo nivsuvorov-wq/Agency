@@ -243,11 +243,10 @@ function getDealAge(deal) {
   return Math.max(0, daysBetween(parseISODate(base), getToday()));
 }
 
-// Допущение: поле deal.date = дата подписания ДДУ
+// Дата выплаты агенту определяется по фактическому поступлению комиссии и месячной ступени.
 function getPayoutInfo(deal, today) {
-  const due = addDays(parseISODate(deal.date), CONFIG.payoutDelayDays);
-  const status = deal.payoutPaid ? "paid" : due <= today ? "due" : "planned";
-  return { due, status };
+  if (deal.payoutPaid) return { due: null, status: "paid" };
+  return { due: null, status: "unavailable" };
 }
 
 function statusLevel(pct) {
@@ -835,10 +834,10 @@ export default function KEYCFOCockpit() {
       const chCpl = leads > 0 ? Math.round(spend / leads) : 0;
       const chCpql = qual > 0 ? Math.round(spend / qual) : 0;
       // Оценка налога по каналу: УСН на (комиссия − выплаты − агрегатор − реклама) + агрегатор
+      // Демонстрационный вклад канала до общих расходов; налог не рассчитывается.
       const chAggr = chGross * CONFIG.aggregatorRate;
-      const chTaxEst = Math.max((chGross - chBrokerPayout - chAggr - spend) * CONFIG.usnRate, 0);
-      const chProfit = Math.round(chGross - chBrokerPayout - chAggr - chTaxEst - spend);
-      const chRomi = spend > 0 ? Math.round((chProfit / spend) * 100) : 0;
+      const chContributionBeforeSharedCosts = Math.round(chGross - chBrokerPayout - chAggr - spend);
+      const chContributionToSpendPct = spend > 0 ? Math.round((chContributionBeforeSharedCosts / spend) * 100) : null;
 
       return {
         ...ch,
@@ -852,8 +851,8 @@ export default function KEYCFOCockpit() {
         chGross,
         chCpl,
         chCpql,
-        chProfit,
-        chRomi,
+        chContributionBeforeSharedCosts,
+        chContributionToSpendPct,
         lowSample: qual < 10
       };
     });
@@ -907,6 +906,7 @@ export default function KEYCFOCockpit() {
     const payouts = { dueAmount: 0, dueCount: 0, dueActUnpaidAmount: 0, plannedAmount: 0, plannedCount: 0 };
     obligationDeals.forEach(d => {
       const st = getPayoutInfo(d, today).status;
+      if (st === "unavailable") return;
       if (st === "due") {
         payouts.dueAmount += d.brokerPayout;
         payouts.dueCount += 1;
@@ -917,10 +917,13 @@ export default function KEYCFOCockpit() {
       }
     });
 
-    const netProfit = Math.round(
-      totalSignedGross - brokerPayoutsTotal - taxUsn - aggregatorFee - adSpendTotal - opexTotal - creditPayment
+    const preTaxContribution = Math.round(
+      totalSignedGross - brokerPayoutsTotal - aggregatorFee - adSpendTotal - opexTotal
     );
-    const profitabilityPct = totalSignedGross > 0 ? (netProfit / totalSignedGross) * 100 : 0;
+    const preTaxContributionMarginPct = totalSignedGross > 0 ? (preTaxContribution / totalSignedGross) * 100 : 0;
+    // Временные алиасы для совместимости старых компонентов; UI должен называть это вкладом, не прибылью.
+    const netProfit = preTaxContribution;
+    const profitabilityPct = preTaxContributionMarginPct;
 
     const totalLeads = filteredChannels.reduce((acc, c) => acc + c.leads, 0);
     const qualLeads = filteredChannels.reduce((acc, c) => acc + c.qual, 0);
@@ -970,6 +973,8 @@ export default function KEYCFOCockpit() {
     return {
       periodLabel,
       monthKey,
+      hasPeriodDeals: activeDeals.length > 0,
+      hasAnyDeals: channelDeals.length > 0,
       channelShare,
       taxIncome,
       paidPayoutsAmount,
@@ -992,6 +997,8 @@ export default function KEYCFOCockpit() {
       creditPayment,
       netProfit,
       profitabilityPct,
+      preTaxContribution,
+      preTaxContributionMarginPct,
       totalLeads,
       qualLeads,
       totalShowings,
@@ -2359,6 +2366,7 @@ export default function KEYCFOCockpit() {
     scope.forEach(d => {
       if (d.payoutPaid) return;
       const info = getPayoutInfo(d, today);
+      if (info.status === "unavailable") return;
       const late = info.due < today;
       const when = late ? today : info.due;
       if (when > end) return;
@@ -2387,7 +2395,7 @@ export default function KEYCFOCockpit() {
           if (dt.getDate() === r.day) items.push({ key: `${r.key}_${toISODate(dt)}`, date: dt, late: false, label: r.label, amount: r.amount });
         }
       });
-      undated.push({ label: "Налог УСН (оценка за месяц)", amount: metrics.taxUsn });
+      // Налоговый прогноз отключён до подтверждения налогового режима и методики.
     }
     // Сначала просроченные (старые выше), затем по датам
     items.sort((a, b) => (b.late ? 1 : 0) - (a.late ? 1 : 0) || a.date - b.date || (a.dueDate || 0) - (b.dueDate || 0) || b.amount - a.amount);
@@ -2419,7 +2427,7 @@ export default function KEYCFOCockpit() {
       endBalance = balance - cum;
     }
     return { today, items, days, undated, totalOut, dueNowOut, actUnpaidOut, expectedList, expectedIn, balance, gapDate, endBalance };
-  }, [deals, selectedChannel, manualBalance, metrics.taxUsn]);
+  }, [deals, selectedChannel, manualBalance]);
 
   // ---------- Контекст и заголовок-вывод ----------
   const todayD = getToday();
@@ -3835,7 +3843,8 @@ export default function KEYCFOCockpit() {
             {renderPlanFactTable("Детальная матрица маркетинга РНП", "Контроль стоимости привлечения лидов (меньше — лучше)", marketingRows, "Маркетинг")}
 
             <div className="p-4 sm:p-5 rounded-3xl kcard space-y-4" style={{ backgroundColor: C.surface, border: `1px solid ${C.border}` }}>
-              <h3 className="text-base font-bold" style={{ color: C.textPrimary }}>Детализация по рекламным каналам (Marketing Engine)</h3>
+              <h3 className="text-base font-bold" style={{ color: C.textPrimary }}>Детализация по рекламным каналам · ДЕМО</h3>
+              <p className="text-xs" style={{ color: C.textTertiary }}>Все каналы и показатели ниже — демонстрационные константы, не результаты рекламных кабинетов.</p>
               <div className="space-y-2.5 md:hidden">
                 {metrics.channelBreakdown.map(ch => (
                   <div key={ch.id} className="p-4 rounded-2xl space-y-2 tabular-nums" style={{ backgroundColor: C.surfaceRaised, border: `1px solid ${C.border}` }}>
