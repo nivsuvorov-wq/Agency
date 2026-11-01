@@ -32,9 +32,9 @@
 
 Все четыре PR объединены; main CI run #41208718954 прошёл 4/4 jobs. Это закрывает часть технических рисков Event Core, но не выбирает backend и не разрешает включать CRM routes.
 
-Оставшиеся блокеры D-01/production boundary: нет production login/token issuance/rotation/logout, cookie middleware и CSRF/Origin защиты; CRM handler всё ещё не подключён к active server; manager assignment/history/per-task handoff не реализованы; lifecycle transitions, identity provider, full permission matrix, backup/restore, operational/privacy gates не закрыты.
+Оставшиеся блокеры production boundary: нет production login/token issuance/rotation/logout, cookie middleware и live CSRF/Origin wiring; CRM handler всё ещё не подключён к active server; manager assignment/history/per-task handoff и shared task-version contract не завершены; credential lifecycle, MFA, full HTTP acceptance, backup/restore и operational/privacy gates не закрыты. D-01 backend ownership is owner-decided; D-03/D-04/D-05 decisions are recorded in section 9, but their implementation remains gated.
 
-**Обновлённая рекомендация, не решение владельца:** продолжить узкий Event Core vertical slice как наиболее готовый существующий host; не создавать третий backend заранее и не давать Local Admin собственные CRM writes. Вернуться к выбору D-01 после доказательства assignment/handoff, lifecycle и безопасной HTTP wiring. D-01 остаётся OPEN.
+**Историческая рекомендация, заменённая owner decision:** продолжить узкий Event Core vertical slice как единственный backend; Local Admin остаётся клиентом и не получает независимые CRM writes. D-01 теперь OWNER-DECIDED; это не разрешает production deployment или CRM route mounting.
 
 ## 2. Tenant/workspace model
 
