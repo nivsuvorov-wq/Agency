@@ -1,0 +1,83 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { calculateCfoCockpitViewModel } from "../../apps/cfo-cockpit/src/financeViewModel.mjs";
+
+const deal = (deal_id, extra = {}) => ({
+  deal_id, deal_type: "standard", agent_id: "a1", currency: "RUB",
+  expected_commission: 100000, expected_commission_confirmed: true,
+  evidence_refs: ["secure-doc-ref"], ddu_date: "2026-11-05", ...extra
+});
+const movement = (movement_id, date, type, amount, extra = {}) => ({
+  movement_id, date, type, amount, currency: "RUB",
+  reconciliation_status: "reconciled", evidence_ref: "bank-line-ref", ...extra
+});
+const expense = (expense_id, extra = {}) => ({
+  expense_id, status: "accrued", amount: 20000, currency: "RUB",
+  category: "rent", incurred_date: "2026-11-03", due_date: "2026-11-30",
+  cost_type: "fixed", cost_class: "company_overhead",
+  evidence_ref: "invoice-ref", ...extra
+});
+
+test("view model keeps cash, deal accrual, and expense obligations separate", () => {
+  const vm = calculateCfoCockpitViewModel({
+    registers: {
+      deals: [deal("d1")],
+      movements: [
+        movement("m1", "2026-11-10", "commission_receipt", 40000, { deal_id: "d1" }),
+        movement("m2", "2026-11-12", "expense_payment", 5000, { expense_id: "e1" })
+      ],
+      expenses: [expense("e1")]
+    },
+    from: "2026-11-01", to: "2026-11-30", openingBalance: 10000
+  });
+  assert.equal(vm.cash.grossCommissionReceipts, 40000);
+  assert.equal(vm.cash.netCashMovement, 35000);
+  assert.equal(vm.cash.closingBalance, 45000);
+  assert.equal(vm.deals.confirmedExpectedCommission, 100000);
+  assert.equal(vm.deals.netCommissionReceivedToDate, 40000);
+  assert.equal(vm.deals.receivableTotal, 60000);
+  assert.equal(vm.expenses.accruedInPeriod, 20000);
+  assert.equal(vm.expenses.paidInPeriod, 5000);
+  assert.equal(vm.expenses.outstandingAsOf, 15000);
+  assert.equal(vm.profitability.status, "not_calculated");
+  assert.equal(vm.profitability.value, null);
+});
+
+test("view model does not count unreconciled receipt as cash or commission received", () => {
+  const vm = calculateCfoCockpitViewModel({
+    registers: {
+      deals: [deal("d1")],
+      movements: [movement("m1", "2026-11-10", "commission_receipt", 40000, {
+        deal_id: "d1", reconciliation_status: "unreconciled"
+      })],
+      expenses: []
+    },
+    from: "2026-11-01", to: "2026-11-30"
+  });
+  assert.equal(vm.cash.grossCommissionReceipts, 0);
+  assert.equal(vm.deals.netCommissionReceivedToDate, 0);
+  assert.equal(vm.deals.receivableTotal, 100000);
+  assert.equal(vm.dataQuality.unreconciledMovementCount, 1);
+});
+
+test("view model surfaces missing commission basis instead of inventing receivable", () => {
+  const vm = calculateCfoCockpitViewModel({
+    registers: {
+      deals: [deal("d1", { expected_commission_confirmed: false, evidence_refs: [] })],
+      movements: [],
+      expenses: []
+    },
+    from: "2026-11-01", to: "2026-11-30"
+  });
+  assert.equal(vm.deals.confirmedExpectedCommission, 0);
+  assert.equal(vm.deals.receivableTotal, 0);
+  assert.equal(vm.deals.basisUnconfirmedCount, 1);
+});
+
+test("view model rejects missing or invalid register collections", () => {
+  assert.throws(() => calculateCfoCockpitViewModel({ from: "2026-11-01", to: "2026-11-30" }), /registers are required/);
+  assert.throws(() => calculateCfoCockpitViewModel({
+    registers: { deals: {}, movements: [], expenses: [] },
+    from: "2026-11-01", to: "2026-11-30"
+  }), /must be arrays/);
+});
