@@ -877,9 +877,6 @@ export default function KEYCFOCockpit() {
       totalSignedGross - brokerPayoutsTotal - aggregatorFee - adSpendTotal - opexTotal
     );
     const preTaxContributionMarginPct = totalSignedGross > 0 ? (preTaxContribution / totalSignedGross) * 100 : 0;
-    // Временные алиасы для совместимости старых компонентов; UI должен называть это вкладом, не прибылью.
-    const netProfit = preTaxContribution;
-    const profitabilityPct = preTaxContributionMarginPct;
 
     const totalLeads = filteredChannels.reduce((acc, c) => acc + c.leads, 0);
     const qualLeads = filteredChannels.reduce((acc, c) => acc + c.qual, 0);
@@ -944,8 +941,6 @@ export default function KEYCFOCockpit() {
       aggregatorFee,
       adSpendTotal,
       opexTotal,
-      netProfit,
-      profitabilityPct,
       preTaxContribution,
       preTaxContributionMarginPct,
       totalLeads,
@@ -1966,26 +1961,12 @@ export default function KEYCFOCockpit() {
         );
       case "payout":
         return rowsOf(metrics.brokerStats.map(b => [`${b.name} · ставка ${b.effectivePct}% · ДДУ ${b.dealCount}`, fmtRub(b.payoutTotal)]));
-      case "tax":
-        return (
-          <>
-            {rowsOf([
-              ["Ставка УСН", `${pctLabel(CONFIG.usnRate)}${CONFIG.usnRateConfirmed ? "" : " (не подтверждена)"}`],
-              ["Поступления за период", fmtRub(metrics.taxIncome)],
-              ["Расходы к вычету", fmtRub(metrics.taxExpenses)],
-              ["Налоговая база", fmtRub(metrics.taxBase)]
-            ])}
-            <div style={{ color: C.textTertiary }}>В расходы идут только выплаты брокерам, отмеченные выплаченными. Это оценка, не расчёт для декларации.</div>
-          </>
-        );
       case "aggr":
         return rowsOf([["Ставка агрегатора", pctLabel(CONFIG.aggregatorRate)], ["База: Gross комиссия", fmtRub(metrics.totalSignedGross)]]);
       case "ad":
         return rowsOf(metrics.channelBreakdown.map(c => [c.name, fmtRub(c.spend)]));
       case "opex":
         return <div style={{ color: C.textSecondary }}>Постоянный расход из CONFIG ({fmtRub(CONFIG.opexMonthly)} в месяц). День платежа не задан, поэтому в прогноз по дням он не входит.</div>;
-      case "credit":
-        return <div style={{ color: C.textSecondary }}>Платёж по кредиту {fmtRub(CONFIG.creditMonthly)} в месяц. Для налога учитывается: {CONFIG.creditDeductMode === "full" ? "весь платёж" : CONFIG.creditDeductMode === "interest" ? "только проценты" : "не учитывается"} (уточнить у бухгалтера).</div>;
       case "contribution":
         return (
           <button type="button" onClick={() => { setEditFactVal(String(allMetricsById.f2.factVal)); setDetailModal(allMetricsById.f2); }} className="px-3 py-1.5 rounded-xl text-xs font-bold kpress" style={{ backgroundColor: C.brassSoft, color: C.brass }}>Открыть разбор метрики →</button>
