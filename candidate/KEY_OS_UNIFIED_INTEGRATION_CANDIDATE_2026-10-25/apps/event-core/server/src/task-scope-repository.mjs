@@ -162,3 +162,18 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
 }
 
 export const TASK_VISIBILITY_POLICY = 'task_assignee_or_lead_owner';
+
+
+/**
+ * Owner-approved first-slice transition graph.
+ * The repository separately enforces current task assignee in SQL under row lock.
+ * Same-state requests are handled as no-ops before this policy is consulted.
+ */
+export function isFirstSliceTaskStatusTransitionAllowed(transition) {
+  return Boolean(
+    transition &&
+    transition.role === 'agent' &&
+    transition.fromStatus === 'open' &&
+    (transition.toStatus === 'completed' || transition.toStatus === 'cancelled')
+  );
+}
