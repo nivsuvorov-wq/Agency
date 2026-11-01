@@ -11,7 +11,7 @@ if (!connectionString || !explicitConsent) {
 
 const { Client, Pool } = await import('pg');
 const { createLeadRepository } = await import('../../../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/repository.mjs');
-const { createCrmRepository } = await import('../src/proposed-crm-repository.mjs');
+const { createCrmRepository } = await import('../../../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-repository.mjs');
 const { createTaskScopeRepository } = await import('../../../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/task-scope-repository.mjs');
 const { createLeadAssignmentRepository } = await import('../../lead-assignment/src/repository.mjs');
 const { createContactIdentityReviewRepository } = await import('../../contact-identity-review/src/repository.mjs');
