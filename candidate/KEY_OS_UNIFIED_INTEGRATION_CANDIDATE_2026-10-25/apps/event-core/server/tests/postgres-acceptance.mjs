@@ -1089,6 +1089,8 @@ try {
   await client.query(await sql('../sql/013_employee_sessions.sql'));
   await client.query(await sql('../sql/014_employee_credentials.sql'));
   await client.query(await sql('../sql/014_employee_credentials.sql'));
+  await client.query(await sql('../sql/015_argon2_phc_parameter_order.sql'));
+  await client.query(await sql('../sql/015_argon2_phc_parameter_order.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertLeadIdempotency();
