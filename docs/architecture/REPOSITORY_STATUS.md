@@ -211,3 +211,14 @@ Main source-tree workflow [#41246338819](https://github.com/nivsuvorov-wq/Agency
 The draft source audit in PR #55 described manager agency-wide lead-read as conflicting with AUTH-06's older team-scope recommendation because the audit did not find the owner approval in the reviewed decision register. Subsequent cross-check of the owner decision trackers resolves that narrow discrepancy: Issue #34 records the owner-approved manager view of all leads in the active agency, and Issue #50 explicitly confirms that this agency-wide manager lead-read remains in force for all leads.
 
 Accordingly, agency-wide manager lead list/detail is **not** an open policy decision for the first slice. The earlier team-scope recommendation is superseded for this specific read action. Do not generalize this approval: manager task list/detail, shared-contact access, inactive-exchange preview/claim fields, and mutations remain separate authorization decisions and must stay least-privilege.
+
+
+### 11.6 Runtime declaration and post-merge verification update (2026-11-01)
+
+The Local Admin package and Event Core server package previously declared Node `>=20`, while the maintained CI matrix validates Node 22.23.4, 24.x and 26.x. PR #66 aligned both `package.json` declarations and their corresponding `package-lock.json` root engine metadata to `>=22`; the lockfile SHA-256 manifest was refreshed without changing dependency versions.
+
+- PR #66: [Node engine and lockfile metadata alignment](https://github.com/nivsuvorov-wq/Agency/pull/66) — merged.
+- Pull-request source-tree CI [#41285100703](https://github.com/nivsuvorov-wq/Agency/actions/runs/41285100703) — 12/12 jobs successful.
+- Post-merge main CI [#41285183241](https://github.com/nivsuvorov-wq/Agency/actions/runs/41285183241) — 12/12 jobs successful, including source integrity, unit/build, Event Core PostgreSQL 16, Local Admin PostgreSQL 16 and opaque-session resolver tests.
+
+This is a supported-runtime declaration correction, not evidence of a new CRM capability or production readiness. Release remains `INTERNAL_ONLY`.
