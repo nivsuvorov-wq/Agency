@@ -1,6 +1,6 @@
 # KEY OS — decision register: canonical backend and data ownership
 
-**Статус:** PROPOSAL / NOT APPROVED  
+**Статус:** HISTORICAL PROPOSAL; decisions in section 9 supersede earlier OPEN/PROPOSED wording for D-01 and the listed identity/security items  
 **Дата:** 2026-10-31  
 **Основа:** runtime audit и source-to-canonical mapping в этой ветке.  
 **Правило:** решения ниже не считаются утверждёнными до явного решения владельца проекта. Документ нужен, чтобы не начинать реализацию на скрытых допущениях.
@@ -19,7 +19,7 @@
 
 Не создавать сразу новый сервис и не выбирать приложение по названию. Сначала зафиксировать единый backend contract и собрать минимальный backend vertical slice из уже проверенных компонентов. Для первого среза достаточно: trusted employee principal -> role/resource authorization -> agent assigned-only and manager agency-wide lead reads -> interaction + next task + audit transaction. После этого выбрать, в каком deployable host этот slice дешевле и безопаснее эксплуатировать.
 
-**Решение:** OPEN.  
+**Решение:** OWNER-DECIDED (2026-10-31): Event Core is the sole CRM backend/API/persistence owner; Local Admin is client-only and must not independently write CRM data.  
 **Запрет до решения:** не подключать оба приложения к разным writable CRM repositories.
 
 ### Техническое evidence update — 2026-10-31
@@ -32,9 +32,9 @@
 
 Все четыре PR объединены; main CI run #41208718954 прошёл 4/4 jobs. Это закрывает часть технических рисков Event Core, но не выбирает backend и не разрешает включать CRM routes.
 
-Оставшиеся блокеры D-01/production boundary: нет production login/token issuance/rotation/logout, cookie middleware и CSRF/Origin защиты; CRM handler всё ещё не подключён к active server; manager assignment/history/per-task handoff не реализованы; lifecycle transitions, identity provider, full permission matrix, backup/restore, operational/privacy gates не закрыты.
+Оставшиеся блокеры production boundary: нет production login/token issuance/rotation/logout, cookie middleware и live CSRF/Origin wiring; CRM handler всё ещё не подключён к active server; manager assignment/history/per-task handoff и shared task-version contract не завершены; credential lifecycle, MFA, full HTTP acceptance, backup/restore и operational/privacy gates не закрыты. D-01 backend ownership is owner-decided; D-03/D-04/D-05 decisions are recorded in section 9, but their implementation remains gated.
 
-**Обновлённая рекомендация, не решение владельца:** продолжить узкий Event Core vertical slice как наиболее готовый существующий host; не создавать третий backend заранее и не давать Local Admin собственные CRM writes. Вернуться к выбору D-01 после доказательства assignment/handoff, lifecycle и безопасной HTTP wiring. D-01 остаётся OPEN.
+**Историческая рекомендация, заменённая owner decision:** продолжить узкий Event Core vertical slice как единственный backend; Local Admin остаётся клиентом и не получает независимые CRM writes. D-01 теперь OWNER-DECIDED; это не разрешает production deployment или CRM route mounting.
 
 ## 2. Tenant/workspace model
 
@@ -170,3 +170,28 @@ OPEN implementation details:
 - production deployment, real client data migration, external exposure.
 
 **Статус документа остаётся PROPOSAL / NOT APPROVED.**
+
+
+## 9. Owner-approved decisions and implementation reconciliation (2026-11-01)
+
+This addendum supersedes earlier OPEN/PROPOSAL statements for the items explicitly listed. Other unresolved items in this document remain open.
+
+### D-01 — backend ownership
+OWNER-DECIDED: Event Core is the sole canonical CRM backend/API/persistence owner. Local Admin is client-only and must not independently write CRM data. This does not mean Event Core CRM routes are production-ready or may be mounted.
+
+### D-03 — employee accounts
+OWNER-DECIDED: native individual KEY OS employee accounts; immutable assigned username as canonical login; administrator provisioning + one-time employee activation; employee sets own password; Argon2id hashing with parameters benchmarked on deployment hardware; recommended minimum passphrase length 12 and common/compromised-password block; mandatory MFA for managers/admins before real CRM data, agents deferred in first slice; admin-triggered one-time reset without administrator visibility of final password; deactivation revokes all sessions. Numeric idle/absolute expiry and operational abuse thresholds remain open.
+
+### D-04 — principal and browser security boundary
+OWNER-DECIDED: canonical `authMethod=server-session`; omit assurance metadata in first slice; cookie `__Host-key_os_session` with Secure, HttpOnly, Path=/, SameSite=Lax and no Domain; exact configured Origin allowlist + session-bound synchronizer CSRF token + JSON content-type validation; no implicit proxy trust or proxy-supplied identity. Actual Origin values, TLS/proxy topology and numeric session durations remain open environment/implementation gates.
+
+### D-05 — first-slice permission boundary
+OWNER-DECIDED: agent assigned-lead read; manager agency-wide lead read; agent-only interaction and self-assigned follow-up on a currently assigned lead; current task assignee only may complete/cancel an open task, with completed/cancelled terminal in ordinary commands. Lead assignment/reassignment remains manager-only under the prior approved business contract; every open-task recipient is explicitly selected atomically and must be an active agent. D-07 task visibility and D-08 shared-contact read rules retain separate decision provenance and are not blanket D-05 grants.
+
+### Current implementation evidence
+- PR #89 merged: owner decisions and role/task policy documentation reconciled.
+- PR #90 merged: `server-session` principal semantics, explicit action-role map, task transition predicate, exact-Origin/session-bound CSRF verifier primitive, and isolated session proof with `__Host-key_os_session`, hash-only CSRF token and sliding idle expiry.
+- PR #90 CI #41310270446 and post-merge main CI #41310424268 both passed 12/12 jobs across Node 22/24/26 and disposable PostgreSQL 16.
+
+### Remaining gates
+No login/password provisioning, Argon2id implementation, TOTP/MFA enrollment/recovery, session issuance/rotation/logout, production cookie response, live Origin/TLS/proxy configuration or session duration values are implemented. Task transition and action policies are not wired to active HTTP routes; shared task version/handoff concurrency remains open. CRM routes remain unmounted; release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.

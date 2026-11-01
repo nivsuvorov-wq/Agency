@@ -21,7 +21,7 @@
 | Задача | `key_tasks`, interaction_id unique, status open/completed/cancelled | `tasks`, lead_id, status open/in_progress/done/cancelled, version | `tasks` | Разные статусы и обязательность interaction; нужна нормализация жизненного цикла |
 | Внешнее событие | `key_lead_events` (lead event history) + provider/submission uniqueness в `key_leads` | `external_event_ledger` (delivery count/status/idempotency) | `external_events` + отдельная бизнес-история | Не смешивать входящую доставку и пользовательское событие; разные семантики |
 | Аудит | `key_audit_events` + append-only trigger | `audit_log` в draft | `audit_events` | Различаются actor, event/action, entity identifiers, JSON shape; проверить grants, trigger, retention, export |
-| Сессии | только injected host-session contract; таблица не в Event Core SQL | `auth_sessions` draft | `sessions` | Реальный identity provider и runtime session implementation не выбраны |
+| Сессии | только injected server-session principal contract; production session lifecycle ещё не подключён | `auth_sessions` draft | `sessions` | D-03 native KEY OS account model OWNER-DECIDED; credential/session lifecycle and runtime wiring remain open |
 | Данные объектов | нет полноценного доменного каталога в этих SQL наборах | отсутствует | `developers`, `developments`, `properties`, `offers/prices/promotions` — отдельный модуль | Не включать в миграцию CRM до спецификации каталога и источников актуальности |
 
 ## 2. Различия, которые нельзя скрывать при миграции
@@ -95,3 +95,10 @@ Event Core содержит свободный текст `responsible_id` и nu
 - During lead reassignment, the manager chooses the recipient of every open task individually; no automatic bulk transfer.
 - Initial assignment reason is optional; reassignment reason is mandatory; assigning the same agent is a no-op with no new history/audit.
 - Matching normalized phone/email creates a warning/manual-review candidate. Merge is manual only; never auto-merge.
+
+
+## 7. Owner decision update — identity and access policy (2026-11-01)
+
+D-01 is owner-decided: Event Core is the sole CRM backend/API/persistence owner; Local Admin is client-only. D-03 is owner-decided: native employee accounts with immutable assigned username; no external SSO dependency. D-04 is owner-decided as `server-session` principal semantics, `__Host-key_os_session` cookie attributes, exact Origin allowlist + session-bound CSRF, and no implicit proxy trust. D-05 first-slice actions and task terminal transitions are owner-approved as recorded in the security policy and role matrix.
+
+PR #90 implements testable policy/request-integrity primitives and updates the isolated session proof. It does not implement login/password provisioning, Argon2id, TOTP/MFA, production session issuance/rotation/logout, live proxy/TLS configuration or route wiring. CRM routes remain unmounted and release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.
