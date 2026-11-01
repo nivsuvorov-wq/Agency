@@ -1,0 +1,103 @@
+import { mapFinanceRegisters } from "../../../src/finance/cfoCockpitAdapters.mjs";
+import {
+  calculateCashSummary,
+  calculateDealLedger,
+  calculateExpenseLedger
+} from "../../../src/finance/cfoCockpitKernel.mjs";
+
+/**
+ * Build the CFO Cockpit's verified financial view from canonical register rows.
+ * This intentionally does not calculate tax or net profit: the tax/legal method
+ * and full accrual accounting policy have not been approved.
+ */
+export function calculateCfoCockpitViewModel({
+  registers,
+  from,
+  to,
+  asOf = to,
+  openingBalance = null,
+  currency = "RUB"
+} = {}) {
+  if (!registers || typeof registers !== "object") {
+    throw new TypeError("canonical finance registers are required");
+  }
+  const mapped = mapFinanceRegisters(registers);
+  const cash = calculateCashSummary({
+    movements: mapped.movements,
+    from,
+    to,
+    openingBalance,
+    currency
+  });
+  const deals = calculateDealLedger({
+    deals: mapped.deals,
+    movements: mapped.movements,
+    asOf
+  });
+  const expenses = calculateExpenseLedger({
+    expenses: mapped.expenses,
+    movements: mapped.movements,
+    from,
+    to,
+    asOf,
+    currency
+  });
+
+  const unreconciledIds = new Set(
+    mapped.movements
+      .filter((m) => m.reconciliationStatus !== "reconciled" && (!asOf || m.date <= asOf))
+      .map((m) => m.movementId)
+  );
+  const dealCurrencyMismatchRows = deals.rows.filter((row) => row.currency !== currency);
+  const expenseCurrencyMismatchRows = mapped.expenses.filter((row) => row.currency !== currency);
+  const dealTotalsSafe = dealCurrencyMismatchRows.length === 0;
+  const expenseTotalsSafe = expenseCurrencyMismatchRows.length === 0;
+
+  return {
+    period: { from, to, asOf, currency },
+    cash: {
+      grossCommissionReceipts: cash.grossCommissionReceipts,
+      commissionRefunds: cash.commissionRefunds,
+      netCommissionReceipts: cash.netCommissionReceipts,
+      agentPayouts: cash.agentPayouts,
+      paidExpenses: cash.paidExpenses,
+      taxPayments: cash.taxPayments,
+      netCashMovement: cash.netCashMovement,
+      openingBalance: cash.openingBalance,
+      closingBalance: cash.closingBalance,
+      hasConfirmedData: cash.hasConfirmedData
+    },
+    deals: {
+      confirmedExpectedCommission: dealTotalsSafe ? deals.rows.reduce((sum, row) =>
+        sum + (row.expectedCommission === null ? 0 : row.expectedCommission), 0) : null,
+      netCommissionReceivedToDate: dealTotalsSafe ? deals.rows.reduce((sum, row) => sum + row.netReceived, 0) : null,
+      receivableTotal: dealTotalsSafe ? deals.receivableTotal : null,
+      awaitingReceiptCount: deals.rows.filter((row) => row.status === "awaiting_receipt").length,
+      basisUnconfirmedCount: deals.rows.filter((row) => row.status === "basis_unconfirmed").length,
+      reviewCount: deals.rows.filter((row) => [
+        "currency_review", "refund_review", "over_received_review"
+      ].includes(row.status)).length
+    },
+    expenses: {
+      accruedInPeriod: expenseTotalsSafe ? expenses.accruedInPeriod : null,
+      plannedInPeriod: expenseTotalsSafe ? expenses.plannedInPeriod : null,
+      paidInPeriod: expenseTotalsSafe ? expenses.paidInPeriod : null,
+      outstandingAsOf: expenseTotalsSafe ? expenses.outstandingAsOf : null,
+      outstandingCount: expenses.outstandingCount,
+      reviewCount: expenses.reviewRows.length
+    },
+    dataQuality: {
+      unreconciledMovementCount: unreconciledIds.size,
+      unallocatedCommissionMovementCount: deals.unallocatedMovements.length,
+      unallocatedExpensePaymentCount: expenses.unallocatedMovements.length,
+      currencyMismatchMovementCount: expenses.currencyMismatchMovementCount,
+      currencyMismatchDealCount: dealCurrencyMismatchRows.length,
+      currencyMismatchExpenseCount: expenseCurrencyMismatchRows.length
+    },
+    profitability: {
+      status: "not_calculated",
+      value: null,
+      reason: "Tax treatment and complete accrual accounting policy are not approved."
+    }
+  };
+}
