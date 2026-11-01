@@ -1036,7 +1036,7 @@ export default function KEYCFOCockpit() {
 
   const liveAiSummary = useMemo(() => {
     const worstBroker = [...metrics.brokerStats].sort((a, b) => a.carouselPct - b.carouselPct)[0];
-    return `Сводка за ${metrics.periodLabel}: Начисленная выручка ${fmtRub(metrics.totalSignedGross)} (${metrics.closedDealsCount} ДДУ), чистая прибыль ${fmtRub(metrics.netProfit)} (рентабельность ${metrics.profitabilityPct.toFixed(1)}%). Поступивший кэш (ДДС): ${fmtRub(metrics.cashGrossReceived)}, в дебиторке: ${fmtRub(metrics.accountsReceivable)}. Главная точка роста — ${worstBroker.name} (КЭВ ${worstBroker.carouselPct}%, SLA ${worstBroker.slaMin} мин).`;
+    return `ДЕМО-сводка за ${metrics.periodLabel}: комиссия по зарегистрированным ДДУ ${fmtRub(metrics.totalSignedGross)}; вклад до налога и финансирования ${fmtRub(metrics.preTaxContribution)} (не прибыль и не P&L). Отмечено оплаченным в реестре ${fmtRub(metrics.cashGrossReceived)} (не банковская выписка). Маркетинг и показатели команды — статические демо-данные; CRM и банк не подключены.`;
   }, [metrics]);
 
   const [aiCustomAnswer, setAiCustomAnswer] = useState("");
@@ -1047,17 +1047,17 @@ export default function KEYCFOCockpit() {
     const low = q.toLowerCase();
     if (low.includes("марж") || low.includes("прибыл") || low.includes("деньг") || low.includes("дебит")) {
       setAiCustomAnswer(
-        `Ответ по финансам (${metrics.periodLabel}): Валовая выручка ${fmtRub(metrics.totalSignedGross)}, чистая прибыль ${fmtRub(metrics.netProfit)} (маржа ${metrics.profitabilityPct.toFixed(1)}%). Налог УСН (оценка): ${fmtRub(metrics.taxUsn)}. В дебиторке застройщиков ожидает оплаты ${fmtRub(metrics.accountsReceivable)}, из них просрочено (>${CONFIG.overdueDays} дн) — ${fmtRub(metrics.overdueReceivable)}. Брокерам к выплате (срок наступил): ${fmtRub(metrics.payouts.dueAmount)}.`
+        `ДЕМО-данные (${metrics.periodLabel}): комиссия по ДДУ ${fmtRub(metrics.totalSignedGross)}; вклад до налога и финансирования ${fmtRub(metrics.preTaxContribution)} — не прибыль и не P&L. Отмечено оплаченным в реестре ${fmtRub(metrics.cashGrossReceived)} — не выписка. Налог не рассчитывается. Агентские выплаты не рассчитываются до подключения реестра фактических поступлений.`
       );
     } else if (low.includes("лид") || low.includes("маркет") || low.includes("рекл") || low.includes("cpql")) {
-      const reliable = metrics.channelBreakdown.filter(c => !c.lowSample).sort((a, b) => b.chRomi - a.chRomi);
+      const reliable = metrics.channelBreakdown.filter(c => !c.lowSample && c.chContributionToSpendPct !== null).sort((a, b) => b.chContributionToSpendPct - a.chContributionToSpendPct);
       const lowSample = metrics.channelBreakdown.filter(c => c.lowSample);
-      const bestText = reliable.length ? ` Лучший ROMI (оценка) у «${reliable[0].name}»: ${reliable[0].chRomi}%.` : "";
+      const bestText = reliable.length ? ` Лучшее отношение вклада до общих расходов к рекламному расходу (демо) у «${reliable[0].name}»: ${reliable[0].chContributionToSpendPct}%.` : "";
       const lowText = lowSample.length
         ? ` Мало данных для выводов (меньше 10 квал-лидов): ${lowSample.map(c => `${c.name} — ${c.qual}`).join(", ")}.`
         : "";
       setAiCustomAnswer(
-        `Ответ по маркетингу (${metrics.periodLabel}): Всего ${metrics.totalLeads} сырых лидов (CPL ${fmtRub(metrics.cpl)}) и ${metrics.qualLeads} квал-лидов (CPQL ${fmtRub(metrics.cpql)} при норме ≤ ${fmtRub(NORMS.cpql.plan)}).${bestText}${lowText}`
+        `ДЕМО-данные маркетинга (${metrics.periodLabel}): ${metrics.totalLeads} сырых лидов и ${metrics.qualLeads} квал-лидов. CPL/CPQL, клики, показы и брони — статические примеры, не подключены к CRM или рекламным кабинетам. ${bestText}${lowText}`
       );
     } else {
       const steps = [
@@ -1803,29 +1803,27 @@ export default function KEYCFOCockpit() {
         };
       case "f2":
         return {
-          formula: `Gross − выплаты брокерам − УСН (оценка ${pctLabel(CONFIG.usnRate)}) − агрегатор ${pctLabel(CONFIG.aggregatorRate)} − реклама − OPEX − кредит`,
+          formula: "Gross − агентские выплаты (демо) − агрегатор (демо) − рекламный расход (демо) − OPEX (демо). Налог и финансирование исключены.",
           components: [
             { label: "Gross комиссия", value: fmtRub(gross) },
             { label: "Выплаты брокерам", value: neg(metrics.brokerPayoutsTotal) },
-            { label: "Налог УСН (оценка)", value: neg(metrics.taxUsn) },
             { label: "Агрегатор", value: neg(metrics.aggregatorFee) },
             { label: "Реклама", value: neg(metrics.adSpendTotal) },
             { label: "OPEX", value: neg(metrics.opexTotal) },
-            { label: "Кредит", value: neg(metrics.creditPayment) },
-            { label: "Чистая прибыль", value: fmtRub(metrics.netProfit), strong: true }
+            { label: "Вклад до налога и финансирования", value: fmtRub(metrics.preTaxContribution), strong: true }
           ],
-          slice: byChannel("По каналам (оценка)", ["Канал", "Комиссия", "Прибыль канала"], c => ({ cells: [c.name, fmtRub(c.chGross), fmtRub(c.chProfit)], bad: c.chProfit < 0 }), "Прибыль канала считается без OPEX и кредита (они общие), поэтому сумма по каналам больше итоговой.")
+          slice: byChannel("Вклад каналов до общих расходов", ["Канал", "Комиссия", "Вклад"], c => ({ cells: [c.name, fmtRub(c.chGross), fmtRub(c.chContributionBeforeSharedCosts)], bad: c.chContributionBeforeSharedCosts < 0 }), "Демо-данные. Налог и финансирование исключены.")
         };
       case "f3":
         return {
-          formula: "Чистая прибыль ÷ Gross комиссия × 100%",
+          formula: "Вклад до налога и финансирования ÷ Gross комиссия × 100%",
           components: [
-            { label: "Чистая прибыль", value: fmtRub(metrics.netProfit) },
+            { label: "Вклад до налога и финансирования", value: fmtRub(metrics.preTaxContribution) },
             { label: "Gross комиссия", value: fmtRub(gross) },
-            { label: "Рентабельность", value: pct1(metrics.profitabilityPct), strong: true }
+            { label: "Доля вклада · ДЕМО", value: pct1(metrics.preTaxContributionMarginPct), strong: true }
           ],
           slice: null,
-          sliceNote: "По каналам маржа не считается: OPEX и кредит общие для компании."
+          sliceNote: "Это не чистая маржа и не показатель рентабельности бизнеса. Налог и финансирование исключены."
         };
       case "f4": {
         const paid = metrics.activeDeals.filter(d => d.status === "paid");
@@ -2430,12 +2428,12 @@ export default function KEYCFOCockpit() {
   // ---------- Контекст и заголовок-вывод ----------
   const todayD = getToday();
   const overviewContext = `1–${todayD.getDate()} ${MONTHS_SHORT_RU[todayD.getMonth()]} ${todayD.getFullYear()} (MTD) · ${currentChannelName} · сделки до ${lastDealDate ? fmtDM(parseISODate(lastDealDate)) : "—"} · ДЕМО`;
-  let overviewHeadline = `Чистая прибыль ${netProfitRow.planPct}% плана`;
-  if (metrics.accountsReceivable > 0) {
-    overviewHeadline += `, но ${fmtRub(metrics.accountsReceivable)} ещё не получены`;
-    if (metrics.overdueReceivable > 0) overviewHeadline += `, из них ${fmtRub(metrics.overdueReceivable)} просрочены`;
-  }
-  if (cashForecast.dueNowOut > 0) overviewHeadline += `. Выплаты брокерам, срок которых наступил: ${fmtRub(cashForecast.dueNowOut)}`;
+  let overviewHeadline = !metrics.hasPeriodDeals
+    ? "Нет данных о сделках за выбранный период. Финансовые показатели не подменяются нулями."
+    : "ДЕМО: вклад до налога и финансирования " + fmtRub(metrics.preTaxContribution) + ". Это не чистая прибыль и не P&L.";
+  if (metrics.hasAnyDeals && metrics.accountsReceivable > 0) overviewHeadline += " Открытая дебиторка по демо-реестру: " + fmtRub(metrics.accountsReceivable) + ".";
+  if (metrics.overdueReceivable > 0) overviewHeadline += " Из неё просрочено: " + fmtRub(metrics.overdueReceivable) + ".";
+  overviewHeadline += " Банк и CRM не подключены; налог не рассчитывается.";
 
   // ---------- Задача по просроченной сделке ----------
   const createTaskForDeal = (deal) => {
@@ -3518,7 +3516,7 @@ export default function KEYCFOCockpit() {
                 {wfSteps.map(st => {
                   const open = wfOpen === st.id;
                   const isTotal = st.type === "total";
-                  const barCol = st.id === "net" ? (st.val >= 0 ? C.green : C.red) : isTotal ? C.brass : st.id === "ad" ? C.blue : C.textTertiary;
+                  const barCol = st.id === "contribution" ? (st.val >= 0 ? C.green : C.red) : isTotal ? C.brass : st.id === "ad" ? C.blue : C.textTertiary;
                   const pCol = st.planPct !== null ? statusColor(st.planPct) : C.textTertiary;
                   return (
                     <div key={st.id} role="listitem" className="rounded-2xl" style={{ backgroundColor: isTotal ? "rgba(255,255,255,0.03)" : "transparent", border: `1px solid ${open ? C.border : "transparent"}` }}>
@@ -3530,8 +3528,8 @@ export default function KEYCFOCockpit() {
                       >
                         <div className="flex items-center justify-between gap-3 text-xs">
                           <span className="font-bold" style={{ color: isTotal ? C.textPrimary : C.textSecondary }}>{st.label}</span>
-                          <span className="tabular-nums font-bold" style={{ color: st.id === "net" ? barCol : C.textPrimary }}>
-                            {st.type === "cost" ? "−" : st.id === "net" ? "=" : ""} {fmtRub(st.val)}
+                          <span className="tabular-nums font-bold" style={{ color: st.id === "contribution" ? barCol : C.textPrimary }}>
+                            {st.type === "cost" ? "−" : st.id === "contribution" ? "=" : ""} {fmtRub(st.val)}
                             <span className="font-normal" style={{ color: C.textTertiary }}> · {st.shareOfGross}%</span>
                           </span>
                         </div>
