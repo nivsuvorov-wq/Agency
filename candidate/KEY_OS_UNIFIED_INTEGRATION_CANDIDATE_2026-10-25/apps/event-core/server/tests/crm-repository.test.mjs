@@ -4,7 +4,7 @@ import { createCrmRepository } from '../src/crm-repository.mjs';
 import { normalizePhoneKey } from '../src/repository.mjs';
 
 function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null,
-  leadOwnerId = 'b8b0d1e2-1234-4234-9234-123456789abc', leadExists = true } = {})
+  leadOwnerId = 'b8b0d1e2-1234-4234-9234-123456789abc', leadExists = true } = {}) {
   const calls = [];
   let interactionCount = 0;
   let taskCount = 0;
