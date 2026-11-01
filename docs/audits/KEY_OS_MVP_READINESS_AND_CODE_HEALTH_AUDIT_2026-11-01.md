@@ -222,3 +222,16 @@ The business-agency launch path is a separate dependency: `AGENCY_PROJECT_DIAGNO
 - The business-agency diagnostic is blank, so business launch readiness cannot be scored from the repository.
 
 **Final recommendation:** stop expanding the architecture surface. The foundation is good enough to build the first narrow, secure CRM vertical slice. Focus the next development cycle on authentication, contact identity, assignment/handoff, ownership-safe interaction, one connected UI and pilot acceptance. Refactor only where the current source scan proves a measurable maintenance or defect risk.
+
+
+## 10. Post-audit correction — D-03 owner decision reconciliation (2026-11-01)
+
+This section supersedes any ambiguity in this audit or older V46.8/PR #43/Issue #46 wording about whether the initial identity model/provider is selected.
+
+- D-03 is **OWNER-DECIDED**: native KEY OS employee accounts, individual employee login/password, Event Core as the sole credential-verification authority and opaque server-side session owner. An external SSO/managed identity provider is not a dependency for the initial model.
+- Still open under D-03: login identifier (email vs assigned username), invitation/bootstrap and enrollment/reset flow, password policy/hash parameters, MFA/recovery, idle/absolute session lifetime, rotation/revoke-all behavior, login abuse thresholds, and email/recovery delivery dependencies.
+- D-04 remains open: finalize and test the trusted-principal contract and protected HTTP boundary.
+- D-05 remains partial: manager agency-wide lead list/detail and agent assigned-lead read are decided; other action permissions remain separately gated.
+- The owner-approved manager agency-wide lead-read scope is not an unresolved team-scope question. It does not grant general manager task access, shared-contact PII access, inactive-exchange preview/claim, or additional mutations.
+
+This correction changes the policy inventory and sequencing language only. It is not evidence that employee login/session issuance, HTTP authorization/CSRF/Origin enforcement, or protected CRM routes are implemented. The release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED. Issue #46 and draft PRs #43/#55 have been annotated so stale statements are not treated as current approval state.
