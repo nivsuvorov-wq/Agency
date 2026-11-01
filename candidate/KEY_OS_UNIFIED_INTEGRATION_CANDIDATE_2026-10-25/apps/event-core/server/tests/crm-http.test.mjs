@@ -70,8 +70,14 @@ test('status mutation fails closed when host CSRF/Origin guard is not configured
   assert.equal((await noActionPolicy(request)).status, 403, 'CSRF success must not substitute for D-05 action permission');
   const deniedAction = createCrmHttpHandler({ ...base, authorizeAction: async () => false, verifyMutationRequest: async () => true });
   assert.equal((await deniedAction(request)).status, 403);
-  const rejectingGuard = createCrmHttpHandler({ ...base, authorizeAction: async () => true, verifyMutationRequest: async () => false });
+  let actionChecksAfterRejectedIntegrity = 0;
+  const rejectingGuard = createCrmHttpHandler({
+    ...base,
+    authorizeAction: async () => { actionChecksAfterRejectedIntegrity++; return true; },
+    verifyMutationRequest: async () => false
+  });
   assert.equal((await rejectingGuard(request)).status, 403);
+  assert.equal(actionChecksAfterRejectedIntegrity, 0, 'request-integrity rejection must happen before action authorization');
   const reopen = createCrmHttpHandler({ ...base, authorizeAction: async () => true, verifyMutationRequest: async () => true });
   assert.equal((await reopen({ ...request, body: { status: 'open' } })).status, 403, 'generic status PATCH must not reopen/restore tasks');
   assert.equal(writes, 0, 'unapproved or unprotected mutations must never reach the repository');
