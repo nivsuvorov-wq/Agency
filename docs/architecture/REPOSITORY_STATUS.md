@@ -276,57 +276,65 @@ These are decision-record and project-control corrections only. No application s
 
 The merged #69/#71 changes close narrow candidate gaps only. They do not authorize protected CRM route mounting or production use. D-04 and D-05 remain open/partial, D-03 credential lifecycle details remain open, and release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 
-### 11.10 Текущая очередь технических PR и маршрут интеграции (актуализировано 2026-11-01)
+### 11.10 Текущая очередь PR и интеграционный маршрут (актуализировано 2026-11-01)
 
-**Контрольный снимок:** `main = 29ac87b01396af52b958cb75adec4546d85f2468`. Полный post-merge CI [#41307670043](https://github.com/nivsuvorov-wq/Agency/actions/runs/41307670043) завершился успешно: 12/12 jobs. Снимок отражает состояние после интеграции PR #55, #54 и #85. Любые последующие действия требуют повторной проверки текущих SHA и CI.
+**Контрольный снимок:** `main = c0889588f0e90e31b846804014c1c05b8a6a1193`. Post-merge CI [#41308224626](https://github.com/nivsuvorov-wq/Agency/actions/runs/41308224626) завершился успешно: 12/12 jobs. Снимок отражает состояние после PR #86 и #87; SHA и CI необходимо перепроверять перед следующей операцией.
 
-#### Техническая очередь
+#### Технические PR
 
 | PR | Состояние | Содержание и решение |
 |---|---|---|
-| [#69](https://github.com/nivsuvorov-wq/Agency/pull/69) | **Merged** | Lead/contact ownership lock перед interaction/task/audit writes. Уже в canonical candidate; повторно не переносить. |
-| [#71](https://github.com/nivsuvorov-wq/Agency/pull/71) | **Merged** | Fail-closed action authorization seam и locked task-transition policy. Не является утверждённой role policy и не разрешает mount маршрутов. |
-| [#55](https://github.com/nivsuvorov-wq/Agency/pull/55) | **Merged** — `ca7a43dbbd85b92d6d2874e3aac1a7b9e96c365c` | Единый изолированный evidence corpus assignment/handoff + contact identity + first-cycle integration. PostgreSQL 16 acceptance прошёл. Код остаётся в `spikes/`; не переносить spike repository напрямую в Event Core. |
-| [#54](https://github.com/nivsuvorov-wq/Agency/pull/54) | **Merged** — `8fc01a9763ba69a430cb9fa5ec1bc81ea0366b3a` | Privacy-safe in-memory legacy identity preflight и synthetic PostgreSQL acceptance. Это не operational scanner: нет подключения к production DB, snapshot/pagination или хранения отчёта. |
-| [#51](https://github.com/nivsuvorov-wq/Agency/pull/51), [#52](https://github.com/nivsuvorov-wq/Agency/pull/52) | **Closed, not merged** | Самостоятельные дублирующие spike-пути заменены объединённым доказательным набором #55. Не открывать их повторно без новой причины. |
-| [#85](https://github.com/nivsuvorov-wq/Agency/pull/85) | **Merged** — `29ac87b01396af52b958cb75adec4546d85f2468` | Регрессионный guard: CRM HTTP routes остаются unmounted до закрытия identity, D-04 и D-05 release gates. Изменён только server-wiring test. |
-| [#70](https://github.com/nivsuvorov-wq/Agency/pull/70) | Open draft; branch rebased на контрольный main, 1 ahead / 0 behind | Узкий D-04 trusted-principal/HTTP boundary proposal. Только документация. Не owner-approved; authMethod label, assurance, cookie attributes, CSRF и proxy topology остаются открытыми решениями/предложениями. |
-| [#43](https://github.com/nivsuvorov-wq/Agency/pull/43) | Open draft; 134 ahead / 58 behind, diverged | Широкий пакет из 28 файлов. Не rebase/merge целиком: включает устаревшую формулировку D-03 (provider не выбран), пересекается с #70 и содержит несколько независимых D-05/assignment/task drafts. Полезные уникальные документы извлекать по одному после проверки против main. |
+| [#69](https://github.com/nivsuvorov-wq/Agency/pull/69) | **Merged** | Lead/contact ownership lock перед interaction/task/audit writes. Уже в candidate; повторно не переносить. |
+| [#71](https://github.com/nivsuvorov-wq/Agency/pull/71) | **Merged** | Fail-closed action authorization seam и locked task-transition policy. Это не утверждённая role policy и не разрешение маршрутов. |
+| [#55](https://github.com/nivsuvorov-wq/Agency/pull/55) | **Merged** — `ca7a43dbbd85b92d6d2874e3aac1a7b9e96c365c` | Объединённый изолированный evidence corpus assignment/handoff, contact identity и first-cycle integration. PostgreSQL 16 acceptance прошёл; код остаётся в `spikes/`, не переносить spike repository целиком в Event Core. |
+| [#54](https://github.com/nivsuvorov-wq/Agency/pull/54) | **Merged** — `8fc01a9763ba69a430cb9fa5ec1bc81ea0366b3a` | Privacy-safe in-memory legacy identity preflight + synthetic PostgreSQL acceptance. Не operational scanner: нет live DB read, snapshot/pagination или persistent report. |
+| [#51](https://github.com/nivsuvorov-wq/Agency/pull/51), [#52](https://github.com/nivsuvorov-wq/Agency/pull/52) | **Closed, not merged** | Дублирующие самостоятельные spike-пути заменены объединённым набором #55. Не открывать повторно без новой причины. |
+| [#85](https://github.com/nivsuvorov-wq/Agency/pull/85) | **Merged** — `29ac87b01396af52b958cb75adec4546d85f2468` | Static source-wiring guard: CRM HTTP routes остаются unmounted до закрытия identity, D-04 и D-05. Один тестовый файл. |
+| [#87](https://github.com/nivsuvorov-wq/Agency/pull/87) | **Merged** — `c0889588f0e90e31b846804014c1c05b8a6a1193` | Actual loopback HTTP negative test: lead-read/task-status CRM paths отвечают 404, не попадают в ingress; исправлено устаревшее описание 401/503 в session spike README. Runtime не менялся. |
+| [#70](https://github.com/nivsuvorov-wq/Agency/pull/70) | Open draft; 1 ahead / 0 behind на контрольном main | Узкий D-04 trusted-principal/HTTP boundary proposal. Документация; не owner-approved. Cookie/CSRF/proxy/authMethod/assurance решения остаются открытыми. |
+| [#43](https://github.com/nivsuvorov-wq/Agency/pull/43) | Open draft; 134 ahead / 60 behind, diverged | Широкий пакет из 28 файлов. Не rebase/merge целиком: устаревшая формулировка D-03 о выборе identity provider, пересечение с #70 и независимые D-05/assignment/task drafts. Извлекать только уникальные актуальные материалы по одному. |
 
 #### Подтверждённые пересечения и CI
 
-1. **#51/#52/#55:** одинаковые spike-пути assignment/contact identity сведены в #55. #51 и #52 закрыты как superseded, а не merged. Комбинированный PostgreSQL 16 integration workflow #41306629543 прошёл на head #55.
-2. **#54:** добавлен поверх объединённого contact-identity proof; preflight — pure summarizer, а не live database scanner. Комбинированный workflow #41307213753 прошёл.
-3. **#85:** изменяет один тестовый файл, не включает CRM HTTP routes и не меняет runtime. После перебазирования на main CI #41307568797 прошёл 12/12 jobs; post-merge main CI #41307670043 прошёл 12/12 jobs.
-4. **#70/#43:** пересекаются в D-03/D-04. #70 — узкий D-04 proposal; #43 — широкий устаревший набор. В #43 оставлен review-комментарий о противоречии с owner-approved native employee-account model и о безопасном способе дальнейшего извлечения документов.
-5. **#81/#73/#26:** финансовая и бизнес-операционная документация. Это отдельная очередь агентства, не техническая интеграция KEY OS; текущая работа их не меняет.
+1. **#51/#52/#55:** общие spike paths assignment/contact identity объединены в #55; #51 и #52 закрыты как superseded, не merged. Combined PostgreSQL 16 workflow #41306629543 прошёл.
+2. **#54:** read-only preflight реализован как pure in-memory summarizer и synthetic PostgreSQL acceptance. Workflow #41307213753 прошёл; production scanner не реализован.
+3. **#85/#87:** #85 запрещает случайное подключение CRM handler на уровне source wiring; #87 проверяет фактический HTTP response. PR CI #41307568797 и #41308139223 прошли по 12/12 jobs; main CI #41308224626 прошёл 12/12.
+4. **#86:** документационный PR удалил дублирующий второй экземпляр section 10 в `WORKING_AGREEMENT.md` и обновил PR map; merge commit `a085ebefdcebaf47afaf67b1f6c92db96b9ccb76`.
+5. **#70/#43:** пересекаются по identity/session/trusted-principal. #70 — узкий актуализируемый D-04 proposal; #43 — широкий устаревший пакет, по которому оставлен комментарий о противоречии с утверждённой D-03 native-account model.
+6. **#81/#73/#26:** финансовая и бизнес-операционная документация агентства, отдельная от технической интеграции KEY OS. Относительно контрольного main: #81 — 3 ahead / 8 behind; #73 — 2 ahead / 22 behind; #26 — 24 ahead / 76 behind. Не включать в технический integration batch.
 
-#### Следующий интеграционный маршрут
+#### D-04 source-to-contract recheck
 
-**A. D-04 / security boundary — следующий технический приоритет**
-- Сверить proposal #70 с реальным candidate source: session resolver, principal resolver, active HTTP server composition, request-integrity guard, action authorizer и task repository policy.
-- Разделить существующие тесты callback/handler-level и отсутствующие actual-server HTTP acceptance: реальная cookie/session extraction, Origin/CSRF, proxy/TLS boundary, 401/403/503 и no-write guarantees.
-- Зафиксировать unresolved owner decisions; не выбирать за владельца cookie/CSRF/proxy/assurance details.
-- Не подключать CRM routes, пока D-03 credential lifecycle, D-04 actual HTTP boundary и D-05 permissions/transition policy не закрыты и не протестированы.
+Проверены candidate `server.mjs`, `http-server.mjs`, `authz.mjs`, `crm-http.mjs`, `task-scope-repository.mjs`, их unit/HTTP tests и изолированный `spikes/postgres-session-resolver/`.
 
-**B. Assignment/handoff**
-- Использовать #55 и #51 как test/contract evidence, не как готовый production repository.
-- До реализации в Event Core закрыть D-04/D-05, task recipient eligibility, общую версию/lock стратегию для всех lead/task writers, legacy `responsible_id` consumer inventory и idempotency/audit contract.
-- Затем реализовывать один canonical command path с транзакционным PostgreSQL acceptance; не переносить spike code целиком.
+- **Trusted principal primitive:** `createPrincipalResolver` требует injected session resolver и authoritative user loader; сверяет UUID/ID, active state и допустимую роль; principal immutable; browser identity headers не являются источником identity. Invalid session → 401; session/user-store dependency failure → 503. Это покрыто `tests/authz.test.mjs`.
+- **Semantic label:** candidate сейчас выдаёт `authMethod: 'host-session'`; D-04 proposal использует `server-session`. Выбор единого semantic value остаётся owner decision; не переименовывать самовольно.
+- **Session proof:** isolated resolver разбирает одну cookie `key_os_session` с 32-byte base64url token, хранит SHA-256 hash, проверяет `revoked_at IS NULL`, `expires_at > now()` и active KEY user. Не реализованы login/password, issuance/rotation, idle timeout/last-seen, logout/revoke-all, cookie-setting/attributes, CSRF/Origin, rate limiting, recovery/MFA и production wiring. Это не часть active server composition.
+- **Active HTTP composition:** `server.mjs` создаёт ingress/webhook/health/voice server; CRM handler и session resolver не подключены. `http-server.mjs` не парсит CRM session cookie и не применяет CRM Origin/CSRF.
+- **Mutation controls:** `crm-http.mjs` требует injected `verifyMutationRequest` и `authorizeAction` для task status PATCH; `task-scope-repository.mjs` требует injected mutation scope и transition policy после row lock. В active server нет ни одной production policy wiring; synthetic callbacks не являются утверждёнными role grants/state graph.
+- **Proxy boundary:** `VOICE_TRUST_PROXY_AUTH` относится только к voice endpoint и ограничен loopback bind guard. Это не CRM principal transport и не доказательство реальной proxy header stripping/network boundary.
+- **HTTP evidence:** #85 и #87 доказывают, что CRM routes сейчас отсутствуют. #87 не доказывает работоспособность будущей authenticated CRM route, реальной cookie, Origin/CSRF, proxy или положительных/отрицательных authorization flows через mounted HTTP server.
 
-**C. Contact identity**
-- Использовать #52/#54/#55 для сценариев и доказательства split-writer collision.
-- До миграции определить версионированную RU/international phone/email normalization, все ingress/read/write consumers, operational read-only preflight, additive idempotent backfill, shadow verification, all-writer cutover и rollback/index-retirement gate.
-- Shared identifiers остаются manual-review candidates; automatic merge запрещён. Не использовать реальные PII в spike/CI.
+#### Следующий маршрут
 
-**D. Документы**
-- #43 не интегрировать единым пакетом. Уникальные актуальные документы переносить в канонические файлы малыми тематическими PR.
-- #70 оставить draft до source-to-contract review и owner decisions; сам факт наличия proposal не закрывает D-04.
+**A. D-04 / D-03 security boundary**
+- Сверить PR #70 с source и Issue #46; закрыть owner decisions по semantic `authMethod`, assurance need, cookie attributes, session lifecycle, CSRF design и реальной TLS/proxy topology.
+- До этих решений допустимы source audits, test scaffolding и isolated proofs; нельзя выбирать значения за владельца или подключать CRM routes.
+
+**B. D-05**
+- Сначала утвердить минимальную first-slice action matrix и task transition graph (Issue #47), затем реализовать explicit policy и actual HTTP acceptance. CSRF/request integrity и action authorization остаются независимыми проверками.
+- Не трактовать synthetic `open → completed` callback как утверждённую политику.
+
+**C. Assignment/handoff**
+- Использовать #55/#51 только как contract/test evidence. До Event Core implementation закрыть D-04/D-05, recipient eligibility (Issue #48), общий lock/version contract, legacy `responsible_id` consumers и idempotency/audit contract (Issue #34/#45).
+
+**D. Contact identity**
+- Использовать #52/#54/#55 как evidence split-writer collisions. До production path определить versioned RU/international normalization, all ingress/read/write consumers, operational read-only preflight, idempotent backfill, shadow verification, all-writer cutover и rollback/index-retirement gate. Shared identifiers — только manual review; auto-merge запрещён.
 
 #### Стоп-факторы
 
 - KEY OS остаётся `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
-- Успешный CI подтверждает только конкретный SHA и выполненные jobs, но не production readiness.
-- Никакой merge из этой очереди не разрешает production deployment, production migration, обработку реальной клиентской PII или mount CRM routes.
-- D-03 модель native employee accounts утверждена, но credential lifecycle открыт; D-04 открыт; D-05 частично закрыт только на уровне fail-closed seams, а не полной policy.
-- Внедрённые synthetic callbacks не являются утверждёнными role grants или task transition graph.
+- Ни один merge не разрешает production deployment, production migration, real client PII или CRM route mounting.
+- D-03 native employee-account model утверждена; credential lifecycle открыт. D-04 открыт. D-05 частично закрыт только fail-closed seams, полной policy нет.
+- CI подтверждает только конкретный commit SHA и выполненные jobs, не production readiness.
+- Synthetic callbacks и spikes не являются owner-approved policies или production implementations.
