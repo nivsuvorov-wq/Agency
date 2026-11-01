@@ -48,3 +48,26 @@ test('TOTP parameters and secret are mandatory and bounded', () => {
   assert.throws(() => generateTotp(secret, 60, { ...rfcOptions, periodSeconds: 5 }), /totp_period/);
   assert.throws(() => generateTotp(secret, 60, { ...rfcOptions, window: 3 }), /totp_window/);
 });
+
+
+test('RFC 6238 SHA-256 and SHA-512 eight-digit test vectors', () => {
+  const vectors = [
+    {
+      algorithm: 'sha256',
+      key: Buffer.from('12345678901234567890123456789012', 'ascii'),
+      expected: ['46119246', '68084774', '67062674', '91819424', '90698825', '77737706']
+    },
+    {
+      algorithm: 'sha512',
+      key: Buffer.from('1234567890123456789012345678901234567890123456789012345678901234', 'ascii'),
+      expected: ['90693936', '25091201', '99943326', '93441116', '38618901', '47863826']
+    }
+  ];
+  const times = [59, 1111111109, 1111111111, 1234567890, 2000000000, 20000000000];
+  for (const vector of vectors) {
+    const options = { algorithm: vector.algorithm, digits: 8, periodSeconds: 30, window: 0 };
+    for (let i = 0; i < times.length; i++) {
+      assert.equal(generateTotp(vector.key, times[i], options), vector.expected[i]);
+    }
+  }
+});
