@@ -132,7 +132,7 @@ test('malformed stored PHC hash is not treated as an ordinary wrong password', a
     credentialReader: { async findByUsername() { return { ...activeCredential, passwordHash: 'broken' }; } }
   });
   const result = await service.authenticate(command);
-  assert.equal(result.status, 401);
+  assert.equal(result.status, 503);
   assert.equal(calls.verify[0].hash, dummyHash);
   assert.equal(calls.sessions.length, 0);
 });
