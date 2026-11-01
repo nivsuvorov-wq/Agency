@@ -43,7 +43,7 @@ test('PostgreSQL session and user stores resolve a trusted principal', async () 
     userId,
     role: 'agent',
     active: true,
-    authMethod: 'host-session',
+    authMethod: 'server-session',
     sessionIdHash: expectedHash
   });
   assert.equal(Object.isFrozen(principal), true);
