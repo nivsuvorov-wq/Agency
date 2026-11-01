@@ -301,7 +301,7 @@ export function createFinanceRepository(pool, {
           if (!agent || agent.active !== true || agent.role !== 'agent') throw invalid('agent_id');
         }
         if (reversalOfId) {
-          const result = await client.query('SELECT id, movement_type, direction, amount, currency, deal_id, expense_id FROM key_finance_movements WHERE id=$1 FOR SHARE', [reversalOfId]);
+          const result = await client.query('SELECT id, movement_type, direction, amount, currency, deal_id, expense_id FROM key_finance_movements WHERE id=$1', [reversalOfId]);
           if (!result.rows[0]) throw invalid('reversal_of_id');
         }
         await authorize(authorizeRecordMovement, {
