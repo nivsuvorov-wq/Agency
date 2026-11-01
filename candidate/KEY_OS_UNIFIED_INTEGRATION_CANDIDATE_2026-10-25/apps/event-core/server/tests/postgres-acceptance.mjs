@@ -1162,6 +1162,314 @@ async function assertCrmInteractionReassignmentRace() {
   }
 }
 
+
+async function assertLeadAssignmentAtomicity() {
+  const contact = await client.query(
+    `INSERT INTO key_contacts (name, phone, email)
+     VALUES ('Assignment Acceptance Contact', '+7 999 333-44-55', 'assignment-acceptance@example.test')
+     RETURNING id`
+  );
+  const users = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES ($1,'Assignment Manager A','manager'),
+            ($2,'Assignment Manager B','manager'),
+            ($3,'Assignment Agent A','agent'),
+            ($4,'Assignment Agent B','agent'),
+            ($5,'Assignment Agent C','agent'),
+            ($6,'Assignment Operations','operations')
+     RETURNING id, email`,
+    [
+      `assignment-manager-a-${randomUUID()}@example.test`,
+      `assignment-manager-b-${randomUUID()}@example.test`,
+      `assignment-agent-a-${randomUUID()}@example.test`,
+      `assignment-agent-b-${randomUUID()}@example.test`,
+      `assignment-agent-c-${randomUUID()}@example.test`,
+      `assignment-ops-${randomUUID()}@example.test`
+    ]
+  );
+  const user = suffix => users.rows.find(row => row.email.startsWith('assignment-' + suffix)).id;
+  const managerA = user('manager-a-');
+  const managerB = user('manager-b-');
+  const agentA = user('agent-a-');
+  const agentB = user('agent-b-');
+  const agentC = user('agent-c-');
+  const operations = user('ops-');
+  const contactId = contact.rows[0].id;
+  const makeLead = async provider => {
+    const result = await client.query(
+      `INSERT INTO key_leads
+         (contact_id, provider, submission_id, received_at, responsible_id)
+       VALUES ($1,$2,$3,now(),'legacy-value-must-remain')
+       RETURNING lead_id`,
+      [contactId, provider, randomUUID()]
+    );
+    return result.rows[0].lead_id;
+  };
+  const makeTask = async (leadId, assignedTo, suffix) => {
+    const interaction = await client.query(
+      `INSERT INTO key_interactions
+         (contact_id, lead_id, actor_id, idempotency_key, channel, direction, occurred_at)
+       VALUES ($1,$2,$3,$4,'phone','outbound',now()) RETURNING id`,
+      [contactId, leadId, assignedTo, 'assignment-fixture-' + suffix + '-' + randomUUID()]
+    );
+    const task = await client.query(
+      `INSERT INTO key_tasks
+         (contact_id, lead_id, interaction_id, title, assigned_to, created_by, due_at)
+       VALUES ($1,$2,$3,$4,$5,$5,now() + interval '1 day') RETURNING id`,
+      [contactId, leadId, interaction.rows[0].id, 'Assignment task ' + suffix, assignedTo]
+    );
+    return task.rows[0].id;
+  };
+  const policy = {
+    // Explicit test fixture only. It does not decide the unresolved production
+    // task-recipient policy tracked by Issue #48.
+    authorize: async ({ actor, action }) =>
+      actor.active === true && actor.role === 'manager' &&
+      ['lead.assign', 'lead.reassign'].includes(action),
+    isEligibleTaskRecipient: async ({ recipient }) =>
+      recipient.active === true && recipient.role === 'agent'
+  };
+  const repository = createLeadAssignmentRepository(scopedPool(freshSchema), policy);
+  const managerPrincipal = userId => ({ userId, role: 'manager', active: true });
+
+  // Initial assignment, exact replay, changed-payload conflict and same-agent no-op.
+  const leadId = await makeLead('assignment-initial');
+  const initialCommand = {
+    leadId, targetAgentId: agentA, expectedCurrentAssigneeId: null,
+    expectedLeadVersion: 1, requestId: 'assignment-initial-command'
+  };
+  const initial = await repository.assignLead(managerPrincipal(managerA), initialCommand);
+  assert.equal(initial.assigneeId, agentA);
+  assert.equal(initial.leadVersion, 2);
+  const legacy = await client.query('SELECT responsible_id FROM key_leads WHERE lead_id=$1', [leadId]);
+  assert.equal(legacy.rows[0].responsible_id, 'legacy-value-must-remain');
+  const replay = await repository.assignLead(managerPrincipal(managerA), initialCommand);
+  assert.equal(replay.duplicate, true);
+  assert.equal(replay.assigneeId, agentA);
+  await assert.rejects(
+    repository.assignLead(managerPrincipal(managerA), { ...initialCommand, targetAgentId: agentB }),
+    error => error?.code === 'KEY_ASSIGNMENT_IDEMPOTENCY_CONFLICT'
+  );
+  const auditBeforeNoop = await client.query('SELECT count(*)::int AS n FROM key_audit_events WHERE entity_id=$1', [leadId]);
+  const noop = await repository.assignLead(managerPrincipal(managerA), {
+    leadId, targetAgentId: agentA, expectedCurrentAssigneeId: agentA,
+    expectedLeadVersion: 2, requestId: 'assignment-same-agent-noop'
+  });
+  assert.equal(noop.noOp, true);
+  const auditAfterNoop = await client.query('SELECT count(*)::int AS n FROM key_audit_events WHERE entity_id=$1', [leadId]);
+  const historyAfterNoop = await client.query('SELECT count(*)::int AS n FROM key_lead_assignments WHERE lead_id=$1', [leadId]);
+  assert.equal(auditAfterNoop.rows[0].n, auditBeforeNoop.rows[0].n, 'same-agent no-op must not add audit');
+  assert.equal(historyAfterNoop.rows[0].n, 1, 'same-agent no-op must not add business history');
+
+  // Exact open-task set, scoped preview, explicit per-task choices and unchanged-task no-op.
+  const taskA = await makeTask(leadId, agentA, 'open-a');
+  const taskB = await makeTask(leadId, agentB, 'open-b');
+  const completedTask = await makeTask(leadId, agentA, 'completed');
+  await client.query(`UPDATE key_tasks SET status='completed' WHERE id=$1`, [completedTask]);
+  const preview = await repository.previewLeadReassignment(managerPrincipal(managerA), leadId);
+  assert.equal(preview.currentAssigneeId, agentA);
+  assert.equal(preview.leadVersion, 2);
+  assert.equal(preview.tasks.length, 2, 'preview contains open tasks only');
+  assert.ok(preview.tasks.every(task =>
+    Object.keys(task).sort().join(',') === 'assignedTo,dueAt,priority,taskId,taskVersion'
+  ), 'preview must omit title, description, notes and contact data');
+  const rows = await client.query(
+    `SELECT id, assigned_to, assignment_version FROM key_tasks
+     WHERE lead_id=$1 AND status='open' ORDER BY id`,
+    [leadId]
+  );
+  const handoffs = rows.rows.map(task => ({
+    taskId: task.id,
+    expectedAssigneeId: task.assigned_to,
+    expectedVersion: Number(task.assignment_version),
+    newAssigneeId: task.id === taskA ? agentB : task.assigned_to
+  }));
+  const reassigned = await repository.assignLead(managerPrincipal(managerA), {
+    leadId, targetAgentId: agentB, expectedCurrentAssigneeId: agentA,
+    expectedLeadVersion: 2, requestId: 'assignment-reassign-command',
+    reason: 'Coverage handoff', taskHandoffs: handoffs
+  });
+  assert.equal(reassigned.assigneeId, agentB);
+  assert.equal(reassigned.leadVersion, 3);
+  assert.deepEqual(reassigned.changedTaskIds, [taskA]);
+  const taskAState = await client.query('SELECT assigned_to, assignment_version FROM key_tasks WHERE id=$1', [taskA]);
+  const taskBState = await client.query('SELECT assigned_to, assignment_version FROM key_tasks WHERE id=$1', [taskB]);
+  assert.equal(taskAState.rows[0].assigned_to, agentB);
+  assert.equal(Number(taskAState.rows[0].assignment_version), 2);
+  assert.equal(taskBState.rows[0].assigned_to, agentB);
+  assert.equal(Number(taskBState.rows[0].assignment_version), 1, 'unchanged task must not increment version');
+  const taskHistory = await client.query('SELECT count(*)::int AS n FROM key_task_assignments WHERE lead_id=$1', [leadId]);
+  assert.equal(taskHistory.rows[0].n, 1);
+  const assignmentAudit = await client.query(
+    `SELECT event_type FROM key_audit_events
+     WHERE request_id='assignment-reassign-command' ORDER BY event_type`
+  );
+  assert.deepEqual(assignmentAudit.rows.map(row => row.event_type), ['lead.reassigned', 'task.reassigned']);
+
+  // Stale/incomplete open-task map and ineligible recipients reject without partial changes.
+  await assert.rejects(repository.assignLead(managerPrincipal(managerA), {
+    leadId, targetAgentId: agentA, expectedCurrentAssigneeId: agentB,
+    expectedLeadVersion: 3, requestId: 'assignment-missing-task-map',
+    reason: 'Coverage change', taskHandoffs: []
+  }), error => error?.code === 'KEY_ASSIGNMENT_OPEN_TASK_SET_CHANGED');
+  const currentOpen = await client.query(
+    `SELECT id, assigned_to, assignment_version FROM key_tasks
+     WHERE lead_id=$1 AND status='open' ORDER BY id`,
+    [leadId]
+  );
+  await assert.rejects(repository.assignLead(managerPrincipal(managerA), {
+    leadId, targetAgentId: agentA, expectedCurrentAssigneeId: agentB,
+    expectedLeadVersion: 3, requestId: 'assignment-ineligible-recipient',
+    reason: 'Coverage change',
+    taskHandoffs: currentOpen.rows.map(task => ({
+      taskId: task.id, expectedAssigneeId: task.assigned_to,
+      expectedVersion: Number(task.assignment_version), newAssigneeId: operations
+    }))
+  }), error => error?.code === 'KEY_ASSIGNMENT_TASK_RECIPIENT_NOT_ELIGIBLE');
+  const afterDenied = await client.query(
+    'SELECT responsible_user_id, assignment_version FROM key_leads WHERE lead_id=$1',
+    [leadId]
+  );
+  assert.equal(afterDenied.rows[0].responsible_user_id, agentB);
+  assert.equal(Number(afterDenied.rows[0].assignment_version), 3);
+
+  // Recipient role is locked/re-read: if a role change wins first, the handoff rejects.
+  const roleRaceLead = await makeLead('assignment-role-race');
+  await repository.assignLead(managerPrincipal(managerA), {
+    leadId: roleRaceLead, targetAgentId: agentB, expectedCurrentAssigneeId: null,
+    expectedLeadVersion: 1, requestId: 'assignment-role-race-initial'
+  });
+  const roleRaceTask = await makeTask(roleRaceLead, agentB, 'role-race');
+  const roleChange = await concurrentPool.connect();
+  let roleChangeOpen = false;
+  try {
+    await roleChange.query(`SET search_path TO "${freshSchema}", public`);
+    await roleChange.query('BEGIN');
+    roleChangeOpen = true;
+    await roleChange.query('SELECT id FROM key_users WHERE id=$1 FOR UPDATE', [agentC]);
+    await roleChange.query(`UPDATE key_users SET role='operations' WHERE id=$1`, [agentC]);
+    const attempt = repository.assignLead(managerPrincipal(managerA), {
+      leadId: roleRaceLead, targetAgentId: agentA, expectedCurrentAssigneeId: agentB,
+      expectedLeadVersion: 2, requestId: 'assignment-role-race-reassign',
+      reason: 'Coverage change',
+      taskHandoffs: [{
+        taskId: roleRaceTask, expectedAssigneeId: agentB,
+        expectedVersion: 1, newAssigneeId: agentC
+      }]
+    });
+    let waiting = false;
+    for (let i = 0; i < 200; i++) {
+      const state = await client.query(
+        `SELECT 1 FROM pg_stat_activity
+         WHERE application_name='key-os-postgres-concurrency-tests'
+           AND wait_event_type='Lock'
+           AND query ILIKE '%FROM key_users%'
+           AND query ILIKE '%FOR SHARE%'
+         LIMIT 1`
+      );
+      if (state.rowCount) { waiting = true; break; }
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(waiting, true, 'assignment must wait on recipient user row');
+    await roleChange.query('COMMIT');
+    roleChangeOpen = false;
+    await assert.rejects(attempt,
+      error => error?.code === 'KEY_ASSIGNMENT_TASK_RECIPIENT_NOT_ELIGIBLE');
+  } finally {
+    if (roleChangeOpen) await roleChange.query('ROLLBACK').catch(() => {});
+    roleChange.release();
+  }
+  await client.query(`UPDATE key_users SET role='agent' WHERE id=$1`, [agentC]);
+  const roleRaceState = await client.query(
+    `SELECT l.responsible_user_id, t.assigned_to
+     FROM key_leads l JOIN key_tasks t ON t.lead_id=l.lead_id
+     WHERE l.lead_id=$1 AND t.id=$2`,
+    [roleRaceLead, roleRaceTask]
+  );
+  assert.equal(roleRaceState.rows[0].responsible_user_id, agentB);
+  assert.equal(roleRaceState.rows[0].assigned_to, agentB);
+
+  // A task-audit failure rolls back lead, task, histories and audit as one unit.
+  const rollbackLead = await makeLead('assignment-rollback');
+  await repository.assignLead(managerPrincipal(managerA), {
+    leadId: rollbackLead, targetAgentId: agentA, expectedCurrentAssigneeId: null,
+    expectedLeadVersion: 1, requestId: 'assignment-rollback-initial'
+  });
+  const rollbackTask = await makeTask(rollbackLead, agentA, 'rollback');
+  await client.query(`
+    CREATE FUNCTION key_test_fail_task_assignment_audit() RETURNS trigger LANGUAGE plpgsql AS $
+    BEGIN
+      IF NEW.event_type='task.reassigned' THEN RAISE EXCEPTION 'synthetic_task_assignment_audit_failure'; END IF;
+      RETURN NEW;
+    END; $;
+    CREATE TRIGGER key_test_fail_task_assignment_audit BEFORE INSERT ON key_audit_events
+    FOR EACH ROW EXECUTE FUNCTION key_test_fail_task_assignment_audit()
+  `);
+  await assert.rejects(repository.assignLead(managerPrincipal(managerA), {
+    leadId: rollbackLead, targetAgentId: agentB, expectedCurrentAssigneeId: agentA,
+    expectedLeadVersion: 2, requestId: 'assignment-audit-rollback',
+    reason: 'Coverage change',
+    taskHandoffs: [{
+      taskId: rollbackTask, expectedAssigneeId: agentA,
+      expectedVersion: 1, newAssigneeId: agentB
+    }]
+  }), /synthetic_task_assignment_audit_failure/);
+  await client.query('DROP TRIGGER key_test_fail_task_assignment_audit ON key_audit_events');
+  await client.query('DROP FUNCTION key_test_fail_task_assignment_audit()');
+  const rollbackState = await client.query(
+    'SELECT responsible_user_id, assignment_version FROM key_leads WHERE lead_id=$1',
+    [rollbackLead]
+  );
+  assert.equal(rollbackState.rows[0].responsible_user_id, agentA);
+  assert.equal(Number(rollbackState.rows[0].assignment_version), 2);
+  const rollbackTaskState = await client.query(
+    'SELECT assigned_to, assignment_version FROM key_tasks WHERE id=$1', [rollbackTask]
+  );
+  assert.equal(rollbackTaskState.rows[0].assigned_to, agentA);
+  assert.equal(Number(rollbackTaskState.rows[0].assignment_version), 1);
+  const rollbackHistory = await client.query(
+    'SELECT count(*)::int AS n FROM key_task_assignments WHERE task_id=$1', [rollbackTask]
+  );
+  assert.equal(rollbackHistory.rows[0].n, 0);
+  const rollbackAudit = await client.query(
+    `SELECT count(*)::int AS n FROM key_audit_events WHERE request_id='assignment-audit-rollback'`
+  );
+  assert.equal(rollbackAudit.rows[0].n, 0);
+
+  // Concurrent managers cannot both win the same expected lead version.
+  const raceLead = await makeLead('assignment-manager-race');
+  const contenders = await Promise.allSettled([
+    repository.assignLead(managerPrincipal(managerA), {
+      leadId: raceLead, targetAgentId: agentA, expectedCurrentAssigneeId: null,
+      expectedLeadVersion: 1, requestId: 'assignment-manager-race-a'
+    }),
+    repository.assignLead(managerPrincipal(managerB), {
+      leadId: raceLead, targetAgentId: agentB, expectedCurrentAssigneeId: null,
+      expectedLeadVersion: 1, requestId: 'assignment-manager-race-b'
+    })
+  ]);
+  assert.equal(contenders.filter(result => result.status === 'fulfilled').length, 1);
+  assert.equal(contenders.filter(result => result.status === 'rejected').length, 1);
+  const raceHistory = await client.query(
+    'SELECT count(*)::int AS n FROM key_lead_assignments WHERE lead_id=$1', [raceLead]
+  );
+  assert.equal(raceHistory.rows[0].n, 1);
+
+  // History tables enforce append-only semantics independently of repository code.
+  const history = await client.query(
+    'SELECT id FROM key_lead_assignments WHERE lead_id=$1 LIMIT 1', [leadId]
+  );
+  await assert.rejects(
+    client.query('UPDATE key_lead_assignments SET reason=$2 WHERE id=$1', [history.rows[0].id, 'tampered']),
+    error => error?.code === '55000'
+  );
+  await assert.rejects(
+    client.query('DELETE FROM key_lead_assignments WHERE id=$1', [history.rows[0].id]),
+    error => error?.code === '55000'
+  );
+  console.log('PASS: transactional lead assignment, explicit task handoff, recipient policy, idempotency, concurrency, audit rollback and append-only history');
+}
+
 try {
   await client.connect();
   await createSchema(freshSchema);
@@ -1207,6 +1515,7 @@ try {
   await assertAuthSessionStore(client, scopedPool(freshSchema));
   await assertEmployeeCredentialLifecycle(client, scopedPool(freshSchema));
   await assertPostgresLoginRateLimiter(client, scopedPool(freshSchema));
+  await assertLeadAssignmentAtomicity();
   console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle and shared login rate limiting');
 
   await createSchema(legacySchema);
