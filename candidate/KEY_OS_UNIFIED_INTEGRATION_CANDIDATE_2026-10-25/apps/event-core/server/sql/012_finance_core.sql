@@ -211,6 +211,14 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.created_by IS DISTINCT FROM NEW.updated_by OR
+       NEW.last_request_id IS DISTINCT FROM NEW.idempotency_key OR NEW.version <> 1 THEN
+      RAISE EXCEPTION 'new commission basis must be attributed to its creator and initial request';
+    END IF;
+    NEW.updated_at := NEW.created_at;
+    RETURN NEW;
+  END IF;
   IF NEW.id IS DISTINCT FROM OLD.id OR
      NEW.deal_id IS DISTINCT FROM OLD.deal_id OR
      NEW.created_by IS DISTINCT FROM OLD.created_by OR
@@ -221,7 +229,8 @@ BEGIN
   END IF;
   IF NEW.version <> OLD.version + 1 OR NEW.updated_by IS NULL OR
      length(trim(NEW.last_change_reason)) = 0 OR
-     length(trim(NEW.last_request_id)) = 0 THEN
+     length(trim(NEW.last_request_id)) = 0 OR
+     NEW.last_request_id IS NOT DISTINCT FROM OLD.last_request_id THEN
     RAISE EXCEPTION 'commission basis update requires next version, actor, request id and reason'
       USING ERRCODE = '23514';
   END IF;
@@ -272,6 +281,14 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.created_by IS DISTINCT FROM NEW.updated_by OR
+       NEW.last_request_id IS DISTINCT FROM NEW.idempotency_key OR NEW.version <> 1 THEN
+      RAISE EXCEPTION 'new expense must be attributed to its creator and initial request';
+    END IF;
+    NEW.updated_at := NEW.created_at;
+    RETURN NEW;
+  END IF;
   IF NEW.id IS DISTINCT FROM OLD.id OR
      NEW.created_by IS DISTINCT FROM OLD.created_by OR
      NEW.idempotency_key IS DISTINCT FROM OLD.idempotency_key OR
@@ -281,7 +298,8 @@ BEGIN
   END IF;
   IF NEW.version <> OLD.version + 1 OR NEW.updated_by IS NULL OR
      length(trim(NEW.last_change_reason)) = 0 OR
-     length(trim(NEW.last_request_id)) = 0 THEN
+     length(trim(NEW.last_request_id)) = 0 OR
+     NEW.last_request_id IS NOT DISTINCT FROM OLD.last_request_id THEN
     RAISE EXCEPTION 'expense update requires next version, actor, request id and reason'
       USING ERRCODE = '23514';
   END IF;
@@ -329,6 +347,12 @@ DECLARE
   original key_finance_movements%ROWTYPE;
   reversed_total numeric(24,6);
 BEGIN
+  IF NEW.reconciliation_status <> 'unreconciled' OR NEW.reconciled_by IS NOT NULL OR
+     NEW.reconciled_at IS NOT NULL OR NEW.reconciliation_request_id IS NOT NULL OR
+     NEW.version <> 1 THEN
+    RAISE EXCEPTION 'new movement must begin unreconciled at version one'
+      USING ERRCODE = '23514';
+  END IF;
   IF NEW.reversal_of_id IS NULL THEN
     RETURN NEW;
   END IF;
@@ -394,7 +418,8 @@ BEGIN
      NEW.idempotency_key IS DISTINCT FROM OLD.idempotency_key OR
      NEW.created_at IS DISTINCT FROM OLD.created_at OR
      NEW.version <> OLD.version + 1 OR
-     length(trim(NEW.reconciliation_request_id)) = 0 OR
+     NEW.reconciliation_request_id IS NULL OR length(trim(NEW.reconciliation_request_id)) = 0 OR
+     NEW.reconciliation_request_id IS NOT DISTINCT FROM OLD.reconciliation_request_id OR
      NEW.reconciled_by IS NULL OR NEW.reconciled_at IS NULL OR
      NEW.evidence_ref IS NULL OR length(trim(NEW.evidence_ref)) = 0 OR
      (OLD.evidence_ref IS NOT NULL AND NEW.evidence_ref IS DISTINCT FROM OLD.evidence_ref) THEN
@@ -438,7 +463,7 @@ $$;
 
 DROP TRIGGER IF EXISTS key_finance_commission_basis_before_update_trigger ON key_finance_commission_bases;
 CREATE TRIGGER key_finance_commission_basis_before_update_trigger
-  BEFORE UPDATE ON key_finance_commission_bases
+  BEFORE INSERT OR UPDATE ON key_finance_commission_bases
   FOR EACH ROW EXECUTE FUNCTION key_finance_commission_basis_before_update();
 DROP TRIGGER IF EXISTS key_finance_commission_basis_audit_trigger ON key_finance_commission_bases;
 CREATE TRIGGER key_finance_commission_basis_audit_trigger
@@ -455,7 +480,7 @@ CREATE TRIGGER key_finance_commission_basis_no_truncate_trigger
 
 DROP TRIGGER IF EXISTS key_finance_expense_before_update_trigger ON key_finance_expenses;
 CREATE TRIGGER key_finance_expense_before_update_trigger
-  BEFORE UPDATE ON key_finance_expenses
+  BEFORE INSERT OR UPDATE ON key_finance_expenses
   FOR EACH ROW EXECUTE FUNCTION key_finance_expense_before_update();
 DROP TRIGGER IF EXISTS key_finance_expense_audit_trigger ON key_finance_expenses;
 CREATE TRIGGER key_finance_expense_audit_trigger
