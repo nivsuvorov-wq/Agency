@@ -139,3 +139,58 @@ test("adapter enforces evidence and links required by financial event type", () 
     incurred_date: "2026-11-01", evidence_ref: "invoice-3", cost_type: "variable", cost_class: "direct_deal_cost"
   }), /requires deal_id/);
 });
+
+
+test("confirmed commission requires both a positive amount and evidence", () => {
+  assert.throws(() => mapDealRecord({
+    deal_id: "d1", deal_type: "standard", currency: "RUB",
+    expected_commission_confirmed: true, evidence_refs: ["contract-1"]
+  }), /requires a positive amount/);
+});
+
+test("register adapter rejects duplicate IDs in every register", () => {
+  const deal = { deal_id: "d1", deal_type: "standard", currency: "RUB" };
+  const movement = { movement_id: "m1", date: "2026-11-02", type: "other_inflow", amount: 10, currency: "RUB" };
+  const expense = {
+    expense_id: "e1", status: "planned", amount: 10, currency: "RUB", category: "rent",
+    planned_date: "2026-11-10", cost_type: "fixed", cost_class: "company_overhead"
+  };
+  assert.throws(() => mapFinanceRegisters({ deals: [deal, deal] }), /duplicate deal_id/);
+  assert.throws(() => mapFinanceRegisters({ movements: [movement, movement] }), /duplicate movement_id/);
+  assert.throws(() => mapFinanceRegisters({ expenses: [expense, expense] }), /duplicate expense_id/);
+});
+
+test("register adapter rejects broken links but permits explicitly unallocated commission movements", () => {
+  assert.throws(() => mapFinanceRegisters({
+    deals: [{ deal_id: "d1", deal_type: "standard", currency: "RUB" }],
+    movements: [{
+      movement_id: "m1", date: "2026-11-02", type: "commission_receipt",
+      amount: 100, currency: "RUB", deal_id: "missing-deal"
+    }]
+  }), /references unknown deal_id/);
+  assert.throws(() => mapFinanceRegisters({
+    expenses: [{
+      expense_id: "e1", status: "planned", amount: 10, currency: "RUB", category: "rent",
+      planned_date: "2026-11-10", cost_type: "fixed", cost_class: "company_overhead"
+    }],
+    movements: [{
+      movement_id: "m1", date: "2026-11-02", type: "expense_payment",
+      amount: 10, currency: "RUB", expense_id: "missing-expense"
+    }]
+  }), /references unknown expense_id/);
+  assert.throws(() => mapFinanceRegisters({
+    deals: [{ deal_id: "d1", deal_type: "standard", currency: "RUB" }],
+    expenses: [{
+      expense_id: "e1", status: "accrued", amount: 10, currency: "RUB", category: "fee",
+      incurred_date: "2026-11-01", evidence_ref: "invoice-1", cost_type: "variable",
+      cost_class: "direct_deal_cost", deal_id: "missing-deal"
+    }]
+  }), /references unknown deal_id/);
+  const valid = mapFinanceRegisters({
+    movements: [{
+      movement_id: "m-unallocated", date: "2026-11-02", type: "commission_receipt",
+      amount: 100, currency: "RUB"
+    }]
+  });
+  assert.equal(valid.movements[0].dealId, null);
+});
