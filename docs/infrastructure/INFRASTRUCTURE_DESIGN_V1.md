@@ -16,7 +16,7 @@ This document does not authorize purchases, production deployment, production mi
 1. Event Core remains sole owner of canonical CRM/Finance APIs, persistence, identity/session integration and audit.
 2. Local Admin is a client; no independent CRM/Finance write path.
 3. PostgreSQL remains the canonical relational database.
-4. Railway is the preferred candidate for the first synthetic-data staging deployment, subject to runtime compatibility, legal and commercial checks.
+4. Railway is the preferred candidate for a future synthetic-data staging deployment, but the current application runtime is not deployable there safely.
 5. Railway's managed PostgreSQL HA may provide in-platform database failover, but it is not an independent provider-level standby.
 6. Keep an independently controlled backup/export domain outside Railway, with separate account and credentials.
 7. Production topology and any second compute provider remain open until data residency/legal review and recovery testing are complete.
@@ -27,7 +27,7 @@ This document does not authorize purchases, production deployment, production mi
 
 ## 3. Candidate topology
 
-- **Railway staging:** Event Core and Local Admin-compatible deployment, PostgreSQL and object storage using synthetic data only.
+- **Future Railway staging:** only after the Event Core HTTP application is composed and protected; synthetic data only.
 - **Railway PostgreSQL:** evaluate managed PostgreSQL HA, PITR and connection pooling; enablement and restore behavior must be tested. HA is internal to Railway and does not satisfy provider-level disaster recovery by itself.
 - **Independent backup domain C:** encrypted PostgreSQL logical/base backups and WAL where supported, file/object exports and integrity manifests; separate provider/account and credentials.
 - **Recovery compute B:** an alternate provider or independently controlled environment capable of restoring the application and database exports. Exact provider and region remain undecided.
@@ -36,9 +36,21 @@ This document does not authorize purchases, production deployment, production mi
 
 Do not claim A/B provider independence by deploying multiple Railway services or regions. Distinct regions inside Railway may reduce some regional risks but do not protect against provider/account/control-plane failure.
 
-## 4. Initial capacity hypotheses
+## 4. Runtime readiness (blocking)
 
-For synthetic-data pilot only; not guaranteed capacity. Do not directly translate VPS sizing into Railway resource settings; measure actual CPU, memory, storage, egress and database workload.
+The repository audit on 2026-11-01 found that neither current server entrypoint is a safe KEY OS Railway target:
+
+- Event Core `server/src/server.mjs` is the marketing/webhook and optional voice-ingress candidate. It does not mount the CRM handler, login/session routes or Finance API. CRM path requests return 404 because no `crmHandler` is supplied.
+- Local Admin `src/server.mjs` is a loopback-only local demo backed by `LocalJsonRepository`; its health endpoint explicitly reports `LOCAL_DEMO_ONLY` and `productionConnected: false`. Its PostgreSQL adapter is not wired into the active server.
+- Browser UI persistence is not yet connected to the canonical Event Core PostgreSQL API.
+- Employee login/password verification, real Argon2id integration, manager/admin MFA, trusted-principal/CSRF/Origin composition and D-05 policy enforcement remain incomplete.
+- Finance repositories/read model are not exposed through protected HTTP routes; CFO Cockpit is not yet connected to them.
+
+Therefore no Dockerfile, Railway config-as-code manifest or deployment command should point at either current server entrypoint as the KEY OS service. See `RAILWAY_STAGING_READINESS_AUDIT_2026-11-01.md` for source paths, evidence and the ordered closure plan.
+
+## 5. Initial capacity hypotheses
+
+For a future synthetic-data pilot only; not guaranteed capacity. Do not directly translate VPS sizing into Railway resource settings; measure actual CPU, memory, storage, egress and database workload.
 
 | Component | Initial target |
 |---|---|
@@ -47,7 +59,7 @@ For synthetic-data pilot only; not guaranteed capacity. Do not directly translat
 | Property files | Use object storage, not ephemeral container filesystem; measure current and projected volume up to 100 GB |
 | Independent backup | Capacity based on database size, file volume, retention and change rate |
 
-## 5. Data and recovery
+## 6. Data and recovery
 
 ### PostgreSQL
 - Confirm repository/runtime PostgreSQL compatibility before selecting the Railway template/version.
@@ -70,7 +82,7 @@ RPO ≤ 60 minutes applies to acknowledged durable business changes and uploaded
 ### RTO semantics
 RTO ≤ 4 hours runs from incident declaration to verified availability of login, CRM read/write, deal/task operations, Finance read/write within authorization, audit visibility and document access. AI and nonessential integrations are excluded.
 
-## 6. Failover
+## 7. Failover
 
 1. Declare incident and appoint incident commander.
 2. Determine whether the outage is an application, database, regional, account or provider-wide event.
@@ -84,7 +96,7 @@ RTO ≤ 4 hours runs from incident declaration to verified availability of login
 
 **Stop condition:** if data integrity or the recovery point cannot be established, do not resume writes.
 
-## 7. Security and legal boundaries
+## 8. Security and legal boundaries
 
 - PostgreSQL is private-network-only; no public listener unless a documented, approved exception exists.
 - HTTPS for user ingress; administrative access through restricted channel and MFA.
@@ -97,7 +109,7 @@ RTO ≤ 4 hours runs from incident declaration to verified availability of login
 - This design does not itself establish 152-FZ compliance or authorize cross-border transfer. Obtain current legal review for each data flow and storage location before any real personal data is placed on Railway.
 - Do not send client identities, phones, addresses, deal documents or financial records to external AI by default.
 
-## 8. Portability
+## 9. Portability
 
 - Containerized services with pinned versions and reproducible builds.
 - Standard PostgreSQL and documented migrations.
@@ -106,11 +118,11 @@ RTO ≤ 4 hours runs from incident declaration to verified availability of login
 - Document DNS, TLS, firewall, backup, restore, monitoring and secret rotation.
 - Maintain a tested Railway exit/export procedure and periodic restore to an alternate provider.
 
-## 9. Cost envelope
+## 10. Cost envelope
 
 No reliable Railway total-cost estimate is approved yet. Railway's published Pro plan has a $20/month minimum, with metered CPU, memory, volumes, egress and object storage billed separately. Actual cost depends on measured workload, HA replica count, storage, traffic, backup retention, currency conversion, taxes and payment availability. Build a 12-month estimate from a synthetic-data pilot before purchase approval.
 
-## 10. Production gates
+## 11. Production gates
 
 No production deployment or real client data until:
 - trusted employee authentication/session and MFA controls are complete;
@@ -123,10 +135,10 @@ No production deployment or real client data until:
 - synthetic-data recovery rehearsal proves RPO ≤ 60 minutes and RTO ≤ 4 hours;
 - owner explicitly approves production activation.
 
-## 11. Open decisions
+## 12. Open decisions
 
 - Confirm Railway account/workspace plan, contracting entity, payment availability and full monthly cost.
-- Validate Event Core runtime and repository deployment compatibility.
+- Complete the Event Core protected HTTP runtime and Local Admin API-only client integration before staging.
 - Approve or reject Railway for any real personal data after 152-FZ/DPA/subprocessor review.
 - Select independent backup provider/account and alternate recovery compute.
 - Confirm whether RTO applies 24/7 or business hours; until decided, design response as 24/7.
