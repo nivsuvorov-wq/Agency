@@ -40,7 +40,7 @@ export function parseCfoRegisterSnapshot(jsonText, { maxBytes = DEFAULT_MAX_BYTE
   const unknownRootKeys = Object.keys(input).filter((key) => !allowedRootKeys.has(key));
   if (unknownRootKeys.length) throw new TypeError(`unsupported snapshot fields: ${unknownRootKeys.join(", ")}`);
   if (input.schema_version !== SNAPSHOT_VERSION) throw new TypeError("unsupported snapshot schema_version");
-  if (typeof input.generated_at !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(input.generated_at) || !Number.isFinite(Date.parse(input.generated_at))) {
+  if (typeof input.generated_at !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(input.generated_at) || !isDate(input.generated_at.slice(0, 10)) || !Number.isFinite(Date.parse(input.generated_at))) {
     throw new TypeError("generated_at must be an ISO-8601 UTC timestamp");
   }
   const from = requiredDate(input.from, "from");
