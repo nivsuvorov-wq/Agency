@@ -46,30 +46,61 @@ export default function CFORegisterStatusPanel({ registers = null, from, to, asO
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="rounded-2xl border border-white/10 p-3">
           <h3 className="text-xs font-bold text-slate-300">Движение денег</h3>
-          {metric("Комиссия Gross", v.cash.grossCommissionReceipts)}
-          {metric("Возвраты", v.cash.commissionRefunds)}
-          {metric("Комиссия net", v.cash.netCommissionReceipts)}
-          {metric("Выплаты агентам", v.cash.agentPayouts)}
-          {metric("Оплаченные расходы", v.cash.paidExpenses)}
-          {metric("Чистое движение", v.cash.netCashMovement)}
-          {metric("Остаток на конец", v.cash.closingBalance)}
+          {v.cash.hasConfirmedData ? (
+            <>
+              {metric("Сверенная комиссия Gross", v.cash.grossCommissionReceipts)}
+              {metric("Сверенные возвраты", v.cash.commissionRefunds)}
+              {metric("Комиссия net", v.cash.netCommissionReceipts)}
+              {metric("Сверенные выплаты агентам", v.cash.agentPayouts)}
+              {metric("Сверенные оплаты расходов", v.cash.paidExpenses)}
+              {metric("Чистое сверенное движение", v.cash.netCashMovement)}
+              {metric("Остаток на конец", v.cash.closingBalance)}
+            </>
+          ) : (
+            <p className="mt-3 text-xs leading-relaxed text-amber-200">
+              Нет подтверждённых операций или начального остатка. Денежные показатели не рассчитаны; непроверенные строки показаны в качестве данных.
+            </p>
+          )}
         </div>
         <div className="rounded-2xl border border-white/10 p-3">
           <h3 className="text-xs font-bold text-slate-300">Комиссия и дебиторка</h3>
-          {metric("Подтверждённая комиссия", v.deals.confirmedExpectedCommission)}
-          {metric("Получено net", v.deals.netCommissionReceivedToDate)}
-          {metric("Дебиторка", v.deals.receivableTotal)}
-          {metric("Ожидают оплаты", v.deals.awaitingReceiptCount)}
-          {metric("Без основания", v.deals.basisUnconfirmedCount)}
-          {metric("Требуют проверки", v.deals.reviewCount)}
+          {v.deals.recordCount === 0 ? (
+            <p className="mt-3 text-xs leading-relaxed text-amber-200">В реестре пока нет сделок. Комиссия и дебиторка не рассчитаны.</p>
+          ) : (
+            <>
+              {v.deals.confirmedBasisCount === 0 && (
+                <p className="mt-2 text-xs text-amber-200">Нет подтверждённых оснований комиссии. Сумма комиссии и дебиторка не рассчитываются.</p>
+              )}
+              {v.deals.confirmedExpectedCommission !== null && metric("Подтверждённая комиссия", v.deals.confirmedExpectedCommission)}
+              {v.deals.hasConfirmedReceipts && metric("Получено net по сделкам", v.deals.netCommissionReceivedToDate)}
+              {v.deals.receivableTotal !== null
+                ? metric("Дебиторка по проверенным сделкам", v.deals.receivableTotal)
+                : <p className="py-2 text-xs text-amber-200">Дебиторка не рассчитана: нет подтверждённой базы либо есть сделки на проверке.</p>}
+              {metric("Ожидают оплаты", v.deals.awaitingReceiptCount)}
+              {metric("Без основания", v.deals.basisUnconfirmedCount)}
+              {metric("Требуют проверки", v.deals.reviewCount)}
+            </>
+          )}
         </div>
         <div className="rounded-2xl border border-white/10 p-3">
           <h3 className="text-xs font-bold text-slate-300">Расходы и обязательства</h3>
-          {metric("Начислено", v.expenses.accruedInPeriod)}
-          {metric("План", v.expenses.plannedInPeriod)}
-          {metric("Оплачено", v.expenses.paidInPeriod)}
-          {metric("Остаток обязательств", v.expenses.outstandingAsOf)}
-          {metric("Требуют проверки", v.expenses.reviewCount)}
+          {v.expenses.periodRecordCount === 0 ? (
+            <p className="mt-3 text-xs leading-relaxed text-amber-200">В выбранном периоде нет записей расходов. Это не подтверждение нулевых затрат.</p>
+          ) : (
+            <>
+              {v.expenses.accruedInPeriod !== null
+                ? metric("Подтверждённо начислено", v.expenses.accruedInPeriod)
+                : <p className="py-2 text-xs text-slate-400">Нет подтверждённых начислений.</p>}
+              {v.expenses.plannedInPeriod !== null && metric("Плановые расходы", v.expenses.plannedInPeriod)}
+              {v.expenses.paidInPeriod !== null
+                ? metric("Сверенные оплаты", v.expenses.paidInPeriod)
+                : <p className="py-2 text-xs text-amber-200">Сумма оплат недоступна: нет подтверждённых оплат либо есть неразнесённые/несверенные операции.</p>}
+              {v.expenses.outstandingAsOf !== null
+                ? metric("Остаток подтверждённых обязательств", v.expenses.outstandingAsOf)
+                : <p className="py-2 text-xs text-amber-200">Остаток обязательств не рассчитан: отсутствует подтверждённая база или есть исключения.</p>}
+              {metric("Требуют проверки", v.expenses.reviewCount)}
+            </>
+          )}
         </div>
       </div>
       <div className="rounded-2xl border border-white/10 p-3">
