@@ -148,3 +148,10 @@ Migration `sql/012_finance_core.sql` adds three bounded Finance tables in the sa
 All three tables reference canonical KEY OS IDs and append to the existing `key_audit_events` ledger in the same transaction. Audit payloads intentionally omit counterparty and free-text purpose/description fields. No P&L, tax calculation, FX conversion, bank sync, finance API or browser persistence is introduced by this migration. Internal transfers are represented as paired rows sharing a transfer group and must be reconciled as such by a later command/read-model.
 
 Apply migration 012 only after 011 and only in the disposable PostgreSQL 16 acceptance environment. No production data or real bank statements are used. This migration does not grant permissions or mount Finance routes.
+
+
+### Finance write-command boundary (internal-only)
+
+`src/finance-repository.mjs` provides fail-closed command primitives for recording a commission basis against a canonical CRM deal, recording an expense/obligation, recording an actual cash movement, and reconciling a movement against an evidence reference. Each command requires the trusted server principal's actor ID and an explicit injected authorization policy. It uses Event Core's existing PostgreSQL pool, transaction boundary, canonical `key_deals`/`key_users` references and migration 012's audit triggers. Command idempotency is actor-scoped; changed-payload key reuse returns a conflict.
+
+The repository is not wired to `server.mjs` or an HTTP route. It does not calculate P&L/tax, import bank statements, decide agent compensation, expose read models, or authorize roles by itself. Expense settlement is derived from actual movement rows; an obligation cannot be manually marked paid. Internal transfers still require a later paired-transfer command/read model to guarantee balanced legs. Reversal amount limits are enforced by the database trigger under a row lock.
