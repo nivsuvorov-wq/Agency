@@ -7,7 +7,7 @@
 ## Основное направление — CFO Cockpit
 
 - [CFO Cockpit — спецификация восстановления и развития](CFO_COCKPIT_REBUILD_SPEC.md) — выбранное направление развития существующей UI-наработки и статус этапов.
-- [Финансовое ядро v0.1](../../src/finance/cfoCockpitKernel.mjs) — независимые расчёты движения денег, дебиторки и агентского вознаграждения; пока не подключено к UI и не является рабочей системой учёта. [Тесты](../../tests/finance/cfoCockpitKernel.test.mjs) — 18 сценариев.
+- [Финансовое ядро v0.1](../../src/finance/cfoCockpitKernel.mjs) — независимые расчёты движения денег, дебиторки и агентского вознаграждения; пока не подключено к UI и не является рабочей системой учёта. [Тесты](../../tests/finance/cfoCockpitKernel.test.mjs) — 21 сценарий.
 - Исходный UI-прототип [KEYCFOCockpit-4.jsx](../../archive/legacy-business-materials/cfo-cockpit/source/KEYCFOCockpit-4.jsx) и [повторный аудит](../../archive/legacy-business-materials/cfo-cockpit/audits/KEY_CFO_Cockpit_reaudit.md) сохранены в архиве. Версия 4 — выбранный UI-референс, но она остаётся демонстрационным прототипом с неподтверждёнными параметрами и дефектами P1/P2. Реальные данные в неё не загружать.
 - [Контрольный реестр финансовой модели в Notion](https://app.notion.com/p/40b6a1d2e97c81a5afebf228e1f16) и [шаблон карточки условий партнёра](https://app.notion.com/p/40b6a1d2e97c81b9beace1de036129ff) — рабочие материалы по источникам и сбору подтверждённых условий.
 
