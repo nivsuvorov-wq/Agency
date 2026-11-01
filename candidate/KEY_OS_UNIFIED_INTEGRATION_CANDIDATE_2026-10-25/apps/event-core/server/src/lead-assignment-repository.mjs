@@ -46,6 +46,18 @@ function normalizedCommand(command) {
 function hashPayload(payload) {
   return createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 }
+
+function trustedManagerPrincipal(principal) {
+  const actorId = uuid(principal?.userId, 'trusted_actor_id');
+  if (principal.active !== true || principal.role !== 'manager' ||
+      principal.authMethod !== 'server-session' ||
+      typeof principal.sessionIdHash !== 'string' ||
+      !/^[0-9a-f]{64}$/.test(principal.sessionIdHash)) {
+    throw denied('trusted_manager_session_required');
+  }
+  return actorId;
+}
+
 function assertPolicies(authorize, isEligibleTaskRecipient) {
   if (typeof authorize !== 'function') throw new TypeError('explicit_assignment_authorization_policy_required');
   if (typeof isEligibleTaskRecipient !== 'function') throw new TypeError('explicit_task_recipient_policy_required');
@@ -62,9 +74,8 @@ export function createLeadAssignmentRepository(pool, { authorize, isEligibleTask
 
   return Object.freeze({
     async previewLeadReassignment(principal, leadIdInput) {
-      const actorId = uuid(principal?.userId, 'trusted_actor_id');
+      const actorId = trustedManagerPrincipal(principal);
       const leadId = uuid(leadIdInput, 'lead_id');
-      if (principal.active !== true || principal.role !== 'manager') throw denied();
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
@@ -118,7 +129,7 @@ export function createLeadAssignmentRepository(pool, { authorize, isEligibleTask
     },
 
     async assignLead(principal, input) {
-      const actorId = uuid(principal?.userId, 'trusted_actor_id');
+      const actorId = trustedManagerPrincipal(principal);
       const command = normalizedCommand(input);
       const isReassignment = command.expectedCurrentAssigneeId !== null;
       const action = isReassignment ? 'lead.reassign' : 'lead.assign';
