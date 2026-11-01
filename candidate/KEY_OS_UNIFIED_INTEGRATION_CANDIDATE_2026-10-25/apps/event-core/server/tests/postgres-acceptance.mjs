@@ -1092,7 +1092,7 @@ try {
   await assertLeadScopeIsolation();
   await assertTaskStatusAuditAtomicity();
   await assertAuditLedgerAppendOnly();
-  await assertCanonicalDealEntity(client);
+  await assertCanonicalDealEntity(client, scopedPool(freshSchema));
   console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity and transactional deal audit');
 
   await createSchema(legacySchema);
