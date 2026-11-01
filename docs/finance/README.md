@@ -7,6 +7,7 @@
 ## Основное направление — CFO Cockpit
 
 - [CFO Cockpit — спецификация восстановления и развития](CFO_COCKPIT_REBUILD_SPEC.md) — выбранное направление развития существующей UI-наработки и статус этапов.
+- [Рабочая копия CFO Cockpit](../../apps/cfo-cockpit/README.md) — изолированная копия UI-референса; пока не production-приложение и не подключена к финансовому ядру.
 - [Финансовое ядро v0.1](../../src/finance/cfoCockpitKernel.mjs) — независимые расчёты движения денег, дебиторки, обязательств/оплат расходов и агентского вознаграждения; пока не подключено к UI и не является рабочей системой учёта. [Тесты ядра](../../tests/finance/cfoCockpitKernel.test.mjs) и [адаптеров](../../tests/finance/cfoCockpitAdapters.test.mjs).
 - [Канонический контракт реестров](CFO_COCKPIT_DATA_CONTRACT.md) и [адаптер snake_case → camelCase](../../src/finance/cfoCockpitAdapters.mjs) — техническая граница между будущим импортом и расчётным ядром.
 - Исходный UI-прототип [KEYCFOCockpit-4.jsx](../../archive/legacy-business-materials/cfo-cockpit/source/KEYCFOCockpit-4.jsx) и [повторный аудит](../../archive/legacy-business-materials/cfo-cockpit/audits/KEY_CFO_Cockpit_reaudit.md) сохранены в архиве. Версия 4 — выбранный UI-референс, но она остаётся демонстрационным прототипом с неподтверждёнными параметрами и дефектами P1/P2. Реальные данные в неё не загружать.
