@@ -58,8 +58,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 2511,
-      "sha256": "17cea7a6d9ee0980dc8973149f3d4c0725e27301e7bdd4caf801d1809ab20c75"
+      "bytes": 5099,
+      "sha256": "fa68c3cb6590bc459e20c963f6a8af2da89aa889e24ce3e6d8f14eeb08437738"
     },
     {
       "path": "apps/event-core/.github/workflows/key-os-candidate-ci.yml",
