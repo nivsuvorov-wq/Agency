@@ -155,3 +155,10 @@ Apply migration 012 only after 011 and only in the disposable PostgreSQL 16 acce
 `src/finance-repository.mjs` provides fail-closed command primitives for recording a commission basis against a canonical CRM deal, recording an expense/obligation, recording an actual cash movement, and reconciling a movement against an evidence reference. Each command requires the trusted server principal's actor ID and an explicit injected authorization policy. It uses Event Core's existing PostgreSQL pool, transaction boundary, canonical `key_deals`/`key_users` references and migration 012's audit triggers. Command idempotency is actor-scoped; changed-payload key reuse returns a conflict.
 
 The repository is not wired to `server.mjs` or an HTTP route. It does not calculate P&L/tax, import bank statements, decide agent compensation, expose read models, or authorize roles by itself. Expense settlement is derived from actual movement rows; an obligation cannot be manually marked paid. Internal transfers still require a later paired-transfer command/read model to guarantee balanced legs. Reversal amount limits are enforced by the database trigger under a row lock.
+
+
+### Finance read model (internal-only)
+
+`src/finance-read-model.mjs` adds authorized, read-only repeatable-read snapshots for the operational overview, one CRM deal's commission/expense/movement history, and the unreconciled-movement queue. Both overview and deal reads require explicit injected host policies; inactive/unknown users and policy errors fail closed. Deal history includes cash movements linked indirectly through a direct-deal expense.
+
+The overview groups cash movements by currency, direction and reconciliation state; expenses by currency, obligation status and cost class; and commission bases by currency/confirmation state. Commission bases are a current all-deals snapshot, while movement and expense totals honor the requested date period. The response explicitly does not claim a cash balance (there is no opening-balance model), verified bank cash for unreconciled rows, statutory P&L or tax figures. This read model is not mounted to an HTTP route or UI.
