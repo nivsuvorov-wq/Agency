@@ -61,3 +61,16 @@ test('preflight rejects missing normalizers, malformed rows and duplicate contac
   assert.throws(() => summarizeLegacyContactIdentity([{ id: '' }], normalizers), /legacy_contact_id_required/);
   assert.throws(() => summarizeLegacyContactIdentity([{ id: 'a' }, { id: 'a' }], normalizers), /duplicate_legacy_contact_id/);
 });
+
+test('empty identifiers are omitted without creating false collision or invalid counts', () => {
+  const report = summarizeLegacyContactIdentity([
+    { id: 'empty-a', phone: '', email: '   ' },
+    { id: 'empty-b', phone: null, email: null }
+  ], normalizers);
+  assert.equal(report.phone.contactsWithValue, 0);
+  assert.equal(report.email.contactsWithValue, 0);
+  assert.equal(report.phone.invalidValues, 0);
+  assert.equal(report.email.invalidValues, 0);
+  assert.equal(report.collisionGroupCount, 0);
+  assert.deepEqual(report.collisionContactIds, []);
+});
