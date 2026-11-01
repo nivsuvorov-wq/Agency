@@ -41,8 +41,9 @@
 - `createSessionMutationVerifier()` enforces exact HTTPS Origin allowlist, JSON content type and session-bound CSRF with constant-time hash comparison.
 - `createEmployeeLoginHttpHandler()` provides a framework-neutral POST login handler with Origin, JSON, body-size and trusted-client-key contracts. It is not mounted by active `server.mjs`.
 - `createEmployeeLoginRuntime()` now composes the Argon2id adapter, canonical credential reader, PostgreSQL rate limiter, canonical session store, trusted principal resolver, Origin/CSRF verifier and login handler over one exact PostgreSQL pool. All operational parameters remain mandatory; it does not start a server or mount routes.
+- `http-server.mjs` now has an explicit `employeeLoginHandler` injection seam with a required bounded login-body limit and server-generated request ID. The active `server.mjs` does not inject it, so the live candidate still returns 404 for `/api/auth/login`.
 - Runtime composition tests verify that nested policy objects cannot replace the canonical pool, session/principal resolution and CSRF checks use that pool, and hostile-Origin login requests are rejected.
-- CI run #410 passed all 15 jobs, including native Argon2, PostgreSQL 16 rate-limit acceptance, and login/Origin/CSRF unit tests. Compatibility audit #65 passed.
+- Consolidated CI run #429 passed all 15 jobs across Node 22.23.4 / 24 / 26, including PostgreSQL 16 acceptance, actual Node HTTP tests and native Argon2id/runtime acceptance. Compatibility audit #84 passed.
 
 ## Remaining blockers before route mounting
 
@@ -59,7 +60,7 @@
 
 ## Verification limits
 
-- PR #131 remains Draft; it consolidates the previously separate PR #130 login service. The former PR #130 should be closed as superseded only after the consolidated CI is green.
+- PR #131 remains Draft; it consolidates the previously separate PR #130 login service. PR #130 has been closed as superseded after the consolidated CI passed.
 - The active Event Core `server.mjs` has not been changed to mount login or protected CRM/Finance routes.
 - No numeric production Argon2 parameters, rate-limit thresholds, HMAC secrets, allowed origins or session lifetimes are configured.
 - Railway has not been deployed or load-tested. Ubuntu 22.04 CI proves native addon compatibility on that runner, not Railway image/libc compatibility or production latency.
