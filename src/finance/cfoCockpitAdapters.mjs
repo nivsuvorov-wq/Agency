@@ -1,0 +1,116 @@
+const DEAL_TYPES = new Set(["standard", "own_client"]);
+const MOVEMENT_TYPES = new Set([
+  "commission_receipt", "commission_refund", "agent_payout", "expense_payment",
+  "tax_payment", "owner_distribution", "internal_transfer", "other_inflow", "other_outflow"
+]);
+const EXPENSE_STATUSES = new Set(["planned", "accrued", "paid", "cancelled"]);
+const COST_TYPES = new Set(["fixed", "variable"]);
+const COST_CLASSES = new Set(["direct_deal_cost", "company_overhead"]);
+
+function requiredString(value, field) {
+  if (typeof value !== "string" || !value.trim()) throw new TypeError(field + " is required");
+  return value;
+}
+function optionalString(value) {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+function requiredPositiveNumber(value, field) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) throw new TypeError(field + " must be positive");
+  return value;
+}
+function requiredCurrency(value) {
+  return requiredString(value, "currency");
+}
+function arrayOrEmpty(value, field) {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.some((item) => typeof item !== "string" || !item.trim())) {
+    throw new TypeError(field + " must be an array of non-empty strings");
+  }
+  return [...value];
+}
+
+export function mapDealRecord(record) {
+  if (!record || typeof record !== "object") throw new TypeError("deal record is required");
+  const dealType = requiredString(record.deal_type, "deal_type");
+  if (!DEAL_TYPES.has(dealType)) throw new TypeError("unsupported deal_type");
+  return {
+    dealId: requiredString(record.deal_id, "deal_id"),
+    agentId: optionalString(record.agent_id),
+    dealType,
+    currency: requiredCurrency(record.currency),
+    expectedCommission: record.expected_commission == null ? null : requiredPositiveNumber(record.expected_commission, "expected_commission"),
+    expectedCommissionConfirmed: record.expected_commission_confirmed === true,
+    evidenceRefs: arrayOrEmpty(record.evidence_refs, "evidence_refs"),
+    bookingDate: optionalString(record.booking_date),
+    dduDate: optionalString(record.ddu_date),
+    actDate: optionalString(record.act_date),
+    projectId: optionalString(record.project_id),
+    partnerId: optionalString(record.partner_id),
+    partnerTermsVersionId: optionalString(record.partner_terms_version_id),
+    leadSourceId: optionalString(record.lead_source_id),
+    clientRef: optionalString(record.client_ref),
+    status: optionalString(record.status)
+  };
+}
+
+export function mapMovementRecord(record) {
+  if (!record || typeof record !== "object") throw new TypeError("movement record is required");
+  const type = requiredString(record.type, "type");
+  if (!MOVEMENT_TYPES.has(type)) throw new TypeError("unsupported movement type");
+  const reconciliationStatus = record.reconciliation_status === "reconciled" ? "reconciled" : "unreconciled";
+  return {
+    movementId: requiredString(record.movement_id, "movement_id"),
+    date: requiredString(record.date, "date"),
+    type,
+    amount: requiredPositiveNumber(record.amount, "amount"),
+    currency: requiredCurrency(record.currency),
+    dealId: optionalString(record.deal_id),
+    expenseId: optionalString(record.expense_id),
+    agentId: optionalString(record.agent_id),
+    compensationMonth: optionalString(record.compensation_month),
+    counterparty: optionalString(record.counterparty),
+    purpose: optionalString(record.purpose),
+    accountRef: optionalString(record.account_ref),
+    evidenceRef: optionalString(record.evidence_ref),
+    reconciliationStatus,
+    reconciledBy: optionalString(record.reconciled_by)
+  };
+}
+
+export function mapExpenseRecord(record) {
+  if (!record || typeof record !== "object") throw new TypeError("expense record is required");
+  const status = requiredString(record.status, "status");
+  const costType = requiredString(record.cost_type, "cost_type");
+  const costClass = requiredString(record.cost_class, "cost_class");
+  if (!EXPENSE_STATUSES.has(status)) throw new TypeError("unsupported expense status");
+  if (!COST_TYPES.has(costType)) throw new TypeError("unsupported cost_type");
+  if (!COST_CLASSES.has(costClass)) throw new TypeError("unsupported cost_class");
+  return {
+    expenseId: requiredString(record.expense_id, "expense_id"),
+    status,
+    amount: requiredPositiveNumber(record.amount, "amount"),
+    currency: requiredCurrency(record.currency),
+    category: requiredString(record.category, "category"),
+    incurredDate: optionalString(record.incurred_date),
+    plannedDate: optionalString(record.planned_date),
+    dueDate: optionalString(record.due_date),
+    costType,
+    costClass,
+    dealId: optionalString(record.deal_id),
+    counterparty: optionalString(record.counterparty),
+    description: optionalString(record.description),
+    approvedBy: optionalString(record.approved_by),
+    evidenceRef: optionalString(record.evidence_ref)
+  };
+}
+
+export function mapFinanceRegisters({ deals = [], movements = [], expenses = [] } = {}) {
+  if (!Array.isArray(deals) || !Array.isArray(movements) || !Array.isArray(expenses)) {
+    throw new TypeError("finance registers must be arrays");
+  }
+  return {
+    deals: deals.map(mapDealRecord),
+    movements: movements.map(mapMovementRecord),
+    expenses: expenses.map(mapExpenseRecord)
+  };
+}
