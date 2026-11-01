@@ -825,6 +825,19 @@ async function assertCrmInteractionTaskAtomicity() {
     [leadId, contactId, actorId]
   );
   const repository = createCrmRepository(scopedPool(freshSchema));
+  const otherActor = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES ('crm-other-agent@example.test', 'CRM Other Agent', 'agent')
+     RETURNING id`
+  );
+  const otherActorId = otherActor.rows[0].id;
+  const otherLeadId = randomUUID();
+  await client.query(
+    `INSERT INTO key_leads
+       (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
+     VALUES ($1, $2, 'crm-slice', 'crm-slice-other-owner', now(), $3::text, $3::uuid)`,
+    [otherLeadId, contactId, otherActorId]
+  );
   const command = {
     contactId,
     leadId,
@@ -998,6 +1011,32 @@ async function assertCrmInteractionTaskAtomicity() {
   );
   const afterNoLead = await client.query('SELECT count(*)::int AS n FROM key_interactions WHERE contact_id=$1', [contactId]);
   assert.equal(afterNoLead.rows[0].n, before.rows[0].n, 'standalone task attempt must not create an interaction');
+
+  const beforeFormerOwner = await client.query(
+    'SELECT count(*)::int AS n FROM key_interactions WHERE actor_id=$1 AND idempotency_key=$2',
+    [actorId, 'former-owner-must-not-write']
+  );
+  await assert.rejects(
+    repository.recordInteractionAndCreateTask({
+      ...command,
+      leadId: otherLeadId,
+      idempotencyKey: 'former-owner-must-not-write'
+    }),
+    error => error?.code === 'KEY_CRM_PERMISSION_DENIED' && error.status === 403
+  );
+  const afterFormerOwner = await client.query(
+    'SELECT count(*)::int AS n FROM key_interactions WHERE actor_id=$1 AND idempotency_key=$2',
+    [actorId, 'former-owner-must-not-write']
+  );
+  assert.equal(afterFormerOwner.rows[0].n, beforeFormerOwner.rows[0].n,
+    'a non-owner must be rejected before an interaction is persisted');
+  const formerOwnerTask = await client.query(
+    `SELECT count(*)::int AS n FROM key_tasks t
+     JOIN key_interactions i ON i.id=t.interaction_id
+     WHERE i.actor_id=$1 AND i.idempotency_key=$2`,
+    [actorId, 'former-owner-must-not-write']
+  );
+  assert.equal(formerOwnerTask.rows[0].n, 0, 'a non-owner must not create a follow-up task');
 }
 
 try {
