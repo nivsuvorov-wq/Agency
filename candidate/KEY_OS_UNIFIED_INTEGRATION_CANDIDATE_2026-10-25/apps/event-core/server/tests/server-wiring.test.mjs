@@ -24,6 +24,6 @@ test('employee login and mutation-integrity handlers remain unmounted until all 
   // allowed until production Argon2 parameters, shared limiter config, MFA,
   // session lifetimes, trusted proxy/client identity, allowed Origins and D-05
   // action/resource policy have been approved and actual HTTP tests pass.
-  assert.doesNotMatch(serverSource, /employee-login-http\\.mjs|createEmployeeLoginHttpHandler|employee-login-service\\.mjs|createEmployeeLoginService|login-rate-limiter\\.mjs|createPostgresLoginRateLimiter|session-mutation-integrity\\.mjs|createSessionMutationVerifier/);
-  assert.doesNotMatch(httpServerSource, /\\/api\\/auth\\/login/);
+  assert.doesNotMatch(serverSource, /employee-login-http\.mjs|createEmployeeLoginHttpHandler|employee-login-service\.mjs|createEmployeeLoginService|login-rate-limiter\.mjs|createPostgresLoginRateLimiter|session-mutation-integrity\.mjs|createSessionMutationVerifier/);
+  assert.doesNotMatch(httpServerSource, /\/api\/auth\/login/);
 });
