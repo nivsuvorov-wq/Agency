@@ -833,7 +833,6 @@ export default function KEYCFOCockpit() {
 
       const chCpl = leads > 0 ? Math.round(spend / leads) : 0;
       const chCpql = qual > 0 ? Math.round(spend / qual) : 0;
-      // Оценка налога по каналу: УСН на (комиссия − выплаты − агрегатор − реклама) + агрегатор
       // Демонстрационный вклад канала до общих расходов; налог не рассчитывается.
       const chAggr = chGross * CONFIG.aggregatorRate;
       const chContributionBeforeSharedCosts = Math.round(chGross - chBrokerPayout - chAggr - spend);
@@ -1079,14 +1078,14 @@ export default function KEYCFOCockpit() {
 
   const financeRows = useMemo(() => {
     const m = metrics.channelShare;
-    const minMarginPlan = businessPhase === "consolidation" ? 31.0 : NORMS.marginPct.plan;
+    const minMarginPlan = null;
     return [
       buildMetricRow({
         id: "f1",
         name: "Комиссия по зарегистрированным ДДУ · ДЕМО",
         sub: "Демонстрационный реестр; начисление требует подтверждающих документов",
-        goalVal: NORMS.grossRevenue.goal * m,
-        planVal: NORMS.grossRevenue.plan * m,
+        goalVal: null,
+        planVal: null,
         factVal: metrics.hasPeriodDeals ? metrics.totalSignedGross : null,
         formatFn: fmtRub,
         direction: "higher",
@@ -1097,8 +1096,8 @@ export default function KEYCFOCockpit() {
         id: "f2",
         name: "Вклад до налога и финансирования · ДЕМО",
         sub: "Gross − выплаты агентам − агрегатор − реклама − OPEX. Без налога и кредита; это не P&L.",
-        goalVal: NORMS.netProfit.goal * m,
-        planVal: NORMS.netProfit.plan * m,
+        goalVal: null,
+        planVal: null,
         factVal: metrics.hasPeriodDeals ? metrics.preTaxContribution : null,
         formatFn: fmtRub,
         direction: "higher",
@@ -1109,8 +1108,8 @@ export default function KEYCFOCockpit() {
         id: "f3",
         name: "Доля вклада до налога и финансирования · ДЕМО",
         sub: "Вклад / Gross. Не чистая маржа и не рентабельность бизнеса.",
-        goalVal: NORMS.marginPct.goal,
-        planVal: minMarginPlan,
+        goalVal: null,
+        planVal: null,
         factVal: metrics.hasPeriodDeals ? Number(metrics.preTaxContributionMarginPct.toFixed(1)) : null,
         formatFn: fmtPct,
         direction: "higher",
@@ -1121,8 +1120,8 @@ export default function KEYCFOCockpit() {
         id: "f4",
         name: "Отмечено оплаченным в реестре · ДЕМО",
         sub: "Ручной статус сделки; не банковская выписка и не подтверждённое поступление",
-        goalVal: NORMS.cashIn.goal * m,
-        planVal: NORMS.cashIn.plan * m,
+        goalVal: null,
+        planVal: null,
         factVal: metrics.hasPeriodDeals ? metrics.cashGrossReceived : null,
         formatFn: fmtRub,
         direction: "higher",
@@ -1732,8 +1731,8 @@ export default function KEYCFOCockpit() {
       label: "Вклад до налога и финансирования · ДЕМО",
       val: netProfitRow.factText,
       badge: "Доля вклада · ДЕМО; не чистая маржа",
-      sub: `План: ${netProfitRow.planText} · Выручка: ${financeRows[0].factText}`,
-      status: netProfitRow.factVal < 0 ? "danger" : heroStatus(netProfitRow.planPct),
+      sub: "Демонстрационная арифметика; нет подтверждённого плана или факта из учётной системы",
+      status: netProfitRow.factVal === null ? "neutral" : "warning",
       row: netProfitRow,
       nav: "finance",
       icon: Wallet
@@ -1741,9 +1740,9 @@ export default function KEYCFOCockpit() {
     {
       label: "Отмечено оплаченным в реестре · ДЕМО",
       val: cashInRow.factText,
-      badge: `В пути (дебиторка): ${fmtRub(metrics.accountsReceivable)}`,
-      sub: `План ДДС: ${cashInRow.planText} (${cashInRow.planPct}% плана)`,
-      status: heroStatus(cashInRow.planPct),
+      badge: "Не банковская выписка",
+      sub: "Ручной статус сделки; фактические поступления появятся после подключения денежного реестра",
+      status: cashInRow.factVal === null ? "neutral" : "warning",
       row: cashInRow,
       nav: "finance",
       icon: TrendingUp
@@ -1968,11 +1967,11 @@ export default function KEYCFOCockpit() {
     const m3 = allMetricsById.m3;
     const gross = metrics.totalSignedGross;
     const list = [
-      { id: "gross", label: "Gross комиссия · ДЕМО", type: "total", val: gross, plan: f1 ? f1.planVal : null, col: C.brass },
+      { id: "gross", label: "Gross комиссия · ДЕМО", type: "total", val: gross, plan: null, col: C.brass },
       { id: "payout", label: "Агентские выплаты · ДЕМО", type: "cost", val: metrics.brokerPayoutsTotal, plan: null },
       { id: "aggr", label: "Агрегатор · ДЕМО", type: "cost", val: metrics.aggregatorFee, plan: null },
-      { id: "ad", label: "Реклама · ДЕМО", type: "cost", val: metrics.adSpendTotal, plan: m3 ? m3.planVal : null },
-      { id: "opex", label: "OPEX · ДЕМО", type: "cost", val: metrics.opexTotal, plan: CONFIG.opexMonthly * metrics.channelShare },
+      { id: "ad", label: "Реклама · ДЕМО", type: "cost", val: metrics.adSpendTotal, plan: null },
+      { id: "opex", label: "OPEX · ДЕМО", type: "cost", val: metrics.opexTotal, plan: null },
       { id: "contribution", label: "Вклад до налога и финансирования · ДЕМО", type: "total", val: metrics.preTaxContribution, plan: null }
     ];
     const scaleMax = Math.max(gross, 1);
@@ -3504,7 +3503,7 @@ export default function KEYCFOCockpit() {
                     Структура вклада до налога и финансирования · ДЕМО
                   </h3>
                   <p className="text-xs" style={{ color: C.textSecondary }}>
-                    Куда уходит каждый рубль комиссии за {metrics.periodLabel}. Нажмите на статью, чтобы увидеть состав. План есть только у статей с нормой
+                    Иллюстративная раскладка по демонстрационным данным. Нажмите на статью, чтобы увидеть состав; нормативы не утверждены.
                   </p>
                 </div>
                 <span className="px-3 py-1 rounded-full text-xs font-bold tabular-nums self-start" style={{ backgroundColor: C.amberSoft, color: C.amber }}>
