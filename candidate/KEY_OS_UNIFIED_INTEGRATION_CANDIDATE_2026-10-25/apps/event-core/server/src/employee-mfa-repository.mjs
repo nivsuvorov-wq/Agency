@@ -88,7 +88,8 @@ export function createEmployeeMfaRepository({
       const employee = await lockActiveEmployee(client, id);
       await authorize(authorizeStartEnrollment, {
         actor: { id: employee.id, role: employee.role },
-        target: { id: employee.id, role: employee.role, active: employee.active }
+        target: { id: employee.id, role: employee.role, active: employee.active },
+        requestId: request
       });
       const result = await client.query(
         `INSERT INTO key_user_mfa
