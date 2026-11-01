@@ -95,7 +95,7 @@ AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
     IF NEW.updated_by IS DISTINCT FROM NEW.provisioned_by OR
-       NEW.last_request_id IS DISTINCT FROM NEW.idempotency_key OR NEW.version <> 1 THEN
+       length(trim(NEW.last_request_id)) = 0 OR NEW.version <> 1 THEN
       RAISE EXCEPTION 'new employee credentials must be attributed to provisioner and initial request';
     END IF;
     NEW.updated_at := NEW.created_at;
