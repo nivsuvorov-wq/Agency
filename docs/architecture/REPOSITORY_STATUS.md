@@ -219,7 +219,7 @@ The Local Admin package and Event Core server package previously declared Node `
 
 - PR #66: [Node engine and lockfile metadata alignment](https://github.com/nivsuvorov-wq/Agency/pull/66) — merged.
 - Pull-request source-tree CI [#41285100703](https://github.com/nivsuvorov-wq/Agency/actions/runs/41285100703) — 12/12 jobs successful.
-- Post-merge main CI [#41285183241](https://github.com/nivsuvorov-wq/Agency/actions/runs/41285183241) — 12/12 jobs successful, including source integrity, unit/build, Event Core PostgreSQL 16, Local Admin PostgreSQL 16 and opaque-session resolver tests.
+- Post-merge main CI [#41285356326](https://github.com/nivsuvorov-wq/Agency/actions/runs/41285356326) — 12/12 jobs successful, including source integrity, unit/build, Event Core PostgreSQL 16, Local Admin PostgreSQL 16 and opaque-session resolver tests. This supersedes the earlier post-PR #66 run #41285183241.
 
 This is a supported-runtime declaration correction, not evidence of a new CRM capability or production readiness. Release remains `INTERNAL_ONLY`.
 
@@ -251,4 +251,4 @@ After confirming the owner-approved D-03 native employee-account model, the rema
 - Draft PR #55 now records D-03 as decided, D-04 open, D-05 partial, and the approved manager agency-wide lead-read scope. It remains an isolated spike, is behind the current default-branch tip and must be rebased/retested before any merge consideration.
 - The 2026-11-01 MVP readiness audit now includes a post-audit D-03 correction section (commit `777281dbdbd4b8e054533ee1f1232c4dc28225cb`).
 
-These are decision-record and project-control corrections only. No application source, SQL, migration, route, archive or release boundary changed. No CI workflow was associated with the audit-only commit; the last full main verification remains the 12/12 run recorded in section 11.6. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+These are decision-record and project-control corrections only. No application source, SQL, migration, route, archive or release boundary changed. No CI workflow was associated with the audit-only commit; the latest recorded full main verification remains post-merge run #41285356326 (12/12), as recorded in section 11.6. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
