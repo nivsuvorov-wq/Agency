@@ -1,0 +1,34 @@
+name: Temporary current lockfile checksum bootstrap
+
+on:
+  push:
+    branches:
+      - auth/argon2id-runtime-2026-11-01
+    paths:
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/**/package-lock.json'
+      - '.github/workflows/lockfile-checksum-bootstrap.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  update-current-manifest:
+    if: github.repository == 'nivsuvorov-wq/Agency' && github.ref == 'refs/heads/auth/argon2id-runtime-2026-11-01'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Generate dated lockfile checksum manifest
+        run: |
+          set -euo pipefail
+          mkdir -p releases/internal
+          (cd candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25 && find apps -name package-lock.json -print0 | sort -z | xargs -0 sha256sum) > releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256
+          test "$(wc -l < releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256)" -eq 3
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256
+          if ! git diff --cached --quiet; then
+            git commit -m "docs(release): record current lockfile checksums"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
