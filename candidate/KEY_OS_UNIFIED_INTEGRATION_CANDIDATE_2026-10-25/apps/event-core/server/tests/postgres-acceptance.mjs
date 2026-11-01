@@ -609,6 +609,15 @@ async function assertTaskStatusAuditAtomicity() {
   assert.deepEqual(audit.rows[0].before_state, { status: 'open', assignmentVersion: 1 });
   assert.deepEqual(audit.rows[0].after_state, { status: 'completed', assignmentVersion: 2 });
   assert.equal(audit.rows[0].request_id, 'acceptance-audit-1');
+  const staleHandoff = await client.query(
+    `SELECT id FROM key_tasks WHERE id=$1 AND status='open' AND assignment_version=1`,
+    [taskId]
+  );
+  assert.equal(staleHandoff.rowCount, 0, 'a handoff preview based on the pre-status version must be stale');
+  const sameState = await repository.updateAssignedTaskStatus(principal, taskId, 'completed');
+  assert.equal(Number(sameState.assignment_version), 2, 'same-state retry is a no-op and must not increment the shared version');
+  const auditAfterNoOp = await client.query('SELECT count(*)::int AS n FROM key_audit_events WHERE entity_id=$1', [taskId]);
+  assert.equal(auditAfterNoOp.rows[0].n, 1, 'same-state retry must not create a duplicate audit event');
 
   const rollbackInteraction = await client.query(
     `INSERT INTO key_interactions
