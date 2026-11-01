@@ -37,3 +37,5 @@
 6. Хранить утверждённые правила с датой и ссылкой на решение владельца.
 
 До проверки модели финансовые прогнозы и кредитные рекомендации не считаются готовыми.
+
+- [Формат snapshot v1](CFO_COCKPIT_DATA_CONTRACT.md) — [JSON Schema](schemas/cfo-register-snapshot-v1.schema.json), [пустой пример](templates/cfo-register-snapshot-v1.empty.json), [парсер](../../src/finance/cfoCockpitSnapshot.mjs) и [тесты](../../tests/finance/cfoCockpitSnapshot.test.mjs). Только для обезличенного тестового обмена; не production-импорт.
