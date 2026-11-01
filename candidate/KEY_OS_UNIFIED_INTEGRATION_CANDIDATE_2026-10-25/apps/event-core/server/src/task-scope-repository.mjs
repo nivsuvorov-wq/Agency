@@ -6,9 +6,9 @@
  * excluded. Read visibility is deliberately separate from mutation permission.
  *
  * Task status mutation requires the explicit task_assignee SQL scope plus the
- * owner-approved transition predicate. This repository still does not wire the
- * policy into the active server; HTTP routes remain gated by D-04 and the shared
- * task-version contract used by lead handoff.
+ * hard-coded owner-approved transition graph and an injected additional policy.
+ * Status changes increment the shared assignment_version used by lead-handoff
+ * previews, invalidating stale previews even if a later operation changes status.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TASK_STATUS_MUTATION_POLICIES = new Set(['task_assignee']);
@@ -103,7 +103,7 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
       try {
         await client.query('BEGIN');
         const current = await client.query(
-          `SELECT t.id, t.contact_id, t.lead_id, t.title, t.status, t.updated_at
+          `SELECT t.id, t.contact_id, t.lead_id, t.title, t.status, t.assignment_version, t.updated_at
            FROM key_tasks AS t
            JOIN key_leads AS l ON l.lead_id = t.lead_id
            WHERE t.id = $1::uuid AND ${statusPredicate}
@@ -118,9 +118,15 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
           await client.query('COMMIT');
           return prior;
         }
-        let transitionAllowed = false;
+        let transitionAllowed = isFirstSliceTaskStatusTransitionAllowed({
+          actorId: principal.userId,
+          role: principal.role,
+          taskId,
+          fromStatus: prior.status,
+          toStatus: status
+        });
         try {
-          transitionAllowed = (await statusTransitionPolicy(Object.freeze({
+          transitionAllowed = transitionAllowed && (await statusTransitionPolicy(Object.freeze({
             actorId: principal.userId,
             role: principal.role,
             taskId,
@@ -131,13 +137,16 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
         if (!transitionAllowed) throw denied();
         const updatedResult = await client.query(
           `UPDATE key_tasks AS t
-           SET status = $3, updated_at = now()
+           SET status = $3,
+               assignment_version = t.assignment_version + 1,
+               updated_at = now()
            FROM key_leads AS l
            WHERE t.id = $1::uuid
              AND l.lead_id = t.lead_id
              AND ${statusPredicate}
-           RETURNING t.id, t.contact_id, t.lead_id, t.title, t.status, t.updated_at`,
-          [taskId, principal.userId, status]);
+             AND t.assignment_version = $4
+           RETURNING t.id, t.contact_id, t.lead_id, t.title, t.status, t.assignment_version, t.updated_at`,
+          [taskId, principal.userId, status, prior.assignment_version]);
         const updated = updatedResult.rows[0];
         if (!updated) {
           await client.query('ROLLBACK');
@@ -147,7 +156,8 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
           `INSERT INTO key_audit_events
              (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id)
            VALUES ($1::uuid, 'task.status_changed', 'task', $2::uuid, $3::jsonb, $4::jsonb, $5)`,
-          [principal.userId, taskId, JSON.stringify({ status: prior.status }), JSON.stringify({ status: updated.status }),
+          [principal.userId, taskId, JSON.stringify({ status: prior.status, assignmentVersion: Number(prior.assignment_version) }),
+            JSON.stringify({ status: updated.status, assignmentVersion: Number(updated.assignment_version) }),
             typeof requestId === 'string' ? requestId.slice(0, 200) : '']);
         await client.query('COMMIT');
         return updated;
