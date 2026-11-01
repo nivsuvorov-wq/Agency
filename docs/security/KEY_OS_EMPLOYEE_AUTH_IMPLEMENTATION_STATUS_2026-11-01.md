@@ -26,20 +26,22 @@
 
 ## Draft implementation
 
-**PR #130 — login service**
+**PR #131 — consolidated authentication slice (includes the former PR #130 login service)**
 - Adds canonical read-only credential lookup and service-layer composition of credential verification, a mandatory shared rate limiter and Event Core session issuance.
 - Unknown/inactive/unactivated accounts receive dummy-hash verification and generic credential failure.
 - Dependency outages and malformed stored PHC hashes fail closed; raw session token is delivered only through the secure cookie, not JSON.
 - Manager/admin credentials cannot receive a full session until an MFA flow exists.
 - CI run #410 passed all 12 jobs across Node 22.23.4, 24 and 26, including PostgreSQL 16 acceptance.
 
-**PR #131 — Argon2id and security boundaries**
+**PR #131 — Argon2id, login service and security boundaries**
 - Pins `argon2@0.45.1`, commits the npm-generated lockfile, and adds an explicit-parameter Argon2id PHC v=19 adapter plus per-process random dummy-hash generation.
 - Native hash/verify tests passed on Ubuntu 22.04 with Node 22.23.4, 24 and 26.
 - Migration 015 accepts both historical `m,t,p` and node-argon2's emitted `m,p,t` PHC parameter order without rewriting migration 014.
 - Migration 016 and `createPostgresLoginRateLimiter()` add atomic, shared PostgreSQL fixed-window throttling across HMAC-keyed username, trusted-client and username/client buckets. Raw usernames and client addresses are not stored. Thresholds, HMAC secret and cleanup schedule remain required configuration and are not set.
 - `createSessionMutationVerifier()` enforces exact HTTPS Origin allowlist, JSON content type and session-bound CSRF with constant-time hash comparison.
 - `createEmployeeLoginHttpHandler()` provides a framework-neutral POST login handler with Origin, JSON, body-size and trusted-client-key contracts. It is not mounted by active `server.mjs`.
+- `createEmployeeLoginRuntime()` now composes the Argon2id adapter, canonical credential reader, PostgreSQL rate limiter, canonical session store, trusted principal resolver, Origin/CSRF verifier and login handler over one exact PostgreSQL pool. All operational parameters remain mandatory; it does not start a server or mount routes.
+- Runtime composition tests verify that nested policy objects cannot replace the canonical pool, session/principal resolution and CSRF checks use that pool, and hostile-Origin login requests are rejected.
 - CI run #410 passed all 15 jobs, including native Argon2, PostgreSQL 16 rate-limit acceptance, and login/Origin/CSRF unit tests. Compatibility audit #65 passed.
 
 ## Remaining blockers before route mounting
@@ -51,13 +53,13 @@
 5. **Session policy:** approve numeric idle and absolute expiry values, rotation/revocation behavior and recovery.
 6. **Origin/TLS/proxy:** supply exact allowed production HTTPS origins and document the real TLS termination/proxy path. Never trust untrusted forwarding or identity headers.
 7. **Activation/reset delivery:** select a secure one-time token delivery mechanism and UI; no provider or outbox is configured.
-8. **Runtime composition:** connect the real Argon2 adapter, credential reader/repository, rate limiter, session store, principal resolver, login handler, mutation verifier and approved D-05 action/resource policy to the canonical Event Core server.
+8. **Runtime composition:** `createEmployeeLoginRuntime()` now composes Argon2, credential lookup, PostgreSQL rate limiter, session store, principal resolver, login handler and mutation verifier over one pool, but is not mounted in the server. Remaining work is approved configuration and D-05 action/resource policy composition.
 9. **HTTP acceptance:** test the actual Node HTTP server with synthetic employees and disposable PostgreSQL for positive/negative login, MFA, session, Origin, CSRF, action and resource authorization. Prove rejected requests cause zero domain/audit writes.
 10. **Operations:** add rate-limit cleanup scheduling, monitoring, secret recovery/rotation, backup/restore and rollback evidence.
 
 ## Verification limits
 
-- PR #130 and PR #131 remain Draft; neither is merged.
+- PR #131 remains Draft; it consolidates the previously separate PR #130 login service. The former PR #130 should be closed as superseded only after the consolidated CI is green.
 - The active Event Core `server.mjs` has not been changed to mount login or protected CRM/Finance routes.
 - No numeric production Argon2 parameters, rate-limit thresholds, HMAC secrets, allowed origins or session lifetimes are configured.
 - Railway has not been deployed or load-tested. Ubuntu 22.04 CI proves native addon compatibility on that runner, not Railway image/libc compatibility or production latency.
