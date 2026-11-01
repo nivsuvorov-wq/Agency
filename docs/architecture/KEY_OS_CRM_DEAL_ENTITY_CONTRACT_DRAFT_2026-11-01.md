@@ -1,0 +1,129 @@
+# KEY OS — CRM Deal / Transaction entity contract
+
+**Status:** DRAFT / OWNER DECISION REQUIRED / INTERNAL_ONLY  
+**Date:** 2026-11-01  
+**Purpose:** define the one canonical CRM transaction entity that Finance references; prevent CFO from creating a parallel deal register.
+
+## 1. Why this contract is required
+
+The current Event Core schema has contacts, leads, interactions, tasks and audit, but no canonical CRM deal/booking entity. CFO's existing data contract has `deal_id`, yet it is only a proposed finance-register identifier and has no FK to CRM. Creating Finance tables before defining this entity would reproduce the split-app problem at the database layer.
+
+The owner-approved unified architecture requires:
+- one CRM deal ID used by CRM and Finance;
+- one contact/lead identity, not duplicated in CFO;
+- one booking-agent identity that remains historically correct if the lead is later reassigned;
+- separate expected commission, confirmed basis and actual cash events.
+
+## 2. Source-derived business rules already recorded
+
+The owner-approved agent compensation policy (2026-11-01) establishes:
+- one client has one responsible agent as the normal model;
+- if the client is transferred, the agent who completed the booking receives the agreed commission share;
+- a co-agent/intermediary payment reduces the primary agent's base only when participation and allocation were agreed in advance;
+- a transaction classified as own-client requires self-sourcing, first registration in CRM/one register, no prior active agency work, and booking by that agent;
+- an own-client rate is 45%, distinct from the standard monthly 30/35/40% tier;
+- commission is counted for compensation in the month the agency actually receives it;
+- commission receipts, refunds, direct deductions, accrual and agent payout must be evidenced separately.
+
+The minimum deal/cash register proposal defines one row per deal/booking and requires a stable deal ID, client ID, one responsible agent, booking date, developer/project/property and partner terms. That document remains unapproved as an operating standard; it is used here as source material for a proposed data contract, not as an approved process.
+
+## 3. Proposed canonical CRM entity
+
+### `key_deals` — one row per confirmed booking / real-estate transaction
+
+Proposed fields:
+
+| Field | Meaning | Proposed rule |
+|---|---|---|
+| `id` | Immutable UUID | Primary key shared by CRM and Finance |
+| `lead_id` | Originating CRM lead | Required FK; a lead may have multiple deals over time |
+| `contact_id` | Client identity | Required FK; must match the contact on the linked lead |
+| `booking_agent_id` | Agent who completed the booking | Required FK to `key_users`; immutable after booking except audited correction |
+| `booked_at` | Booking timestamp | Required; evidence-backed event time |
+| `project_ref` | Project/development reference | Nullable until canonical property catalogue exists |
+| `property_ref` | Unit/property reference | Nullable until canonical property catalogue exists |
+| `created_by` | Employee who recorded the deal | Trusted server actor, not client payload |
+| `created_at`, `updated_at` | Audit timestamps | Server-generated |
+| `version` | Optimistic concurrency | Positive integer if mutable fields are introduced |
+
+### Cardinality proposal
+
+- One contact → many leads.
+- One lead → zero or many deals.
+- One deal → exactly one originating lead, one contact and one booking agent.
+- One booking/deal is one transaction/booking, not one client and not one CRM lead.
+- A new booking for the same client is a new deal ID; an amendment to the same booking is not silently duplicated as a new deal.
+- A lead reassignment after booking does not change `booking_agent_id`.
+
+This cardinality avoids assuming that one buyer enquiry can only ever produce one booking, while keeping the booked agent explicit for compensation.
+
+## 4. Boundary between CRM and Finance
+
+### CRM `key_deals` owns
+- transaction/booking identity;
+- links to lead, contact and booking agent;
+- booking timestamp and CRM lifecycle reference;
+- property/project references.
+
+### Finance owns (separate tables, same Event Core DB)
+- commission basis and partner-terms version;
+- deal type for compensation (standard / own_client) and evidence for own-client eligibility;
+- expected and confirmed commission values;
+- actual cash movements, partial receipts and refunds;
+- direct deal deductions with pre-approval/document evidence;
+- agent compensation accrual and payout;
+- reconciliation status and period close.
+
+Finance tables reference `key_deals.id`; they do not create their own independent `deal_id` namespace or duplicate contact/agent names.
+
+## 5. Proposed event and correction rules
+
+- Creating a CRM deal does not prove commission entitlement or receipt.
+- Confirming commission basis requires verified partner terms and evidence reference.
+- Actual receipt is a separate immutable movement; partial receipts are separate rows.
+- Refund is a separate movement linked to the original receipt; never overwrite/delete the receipt.
+- A post-booking lead reassignment does not rewrite the booking agent or compensation history.
+- A correction to booking agent, client or lead is an explicit audited correction with reason and reference; no silent update.
+- A co-agent share is a pre-agreed direct deal deduction with evidence, not a second primary booking agent.
+- Deal cancellation and post-payout refund/recovery require a separately approved lifecycle/compensation procedure.
+
+## 6. Decisions still required before migration
+
+| Decision | Recommendation | Why it matters |
+|---|---|---|
+| Is a deal created only after a confirmed booking? | **Yes** — use lead for pre-booking pipeline; create `key_deals` at booking | Prevents duplicating the lead pipeline and gives deal a clear meaning |
+| Lead → deal cardinality | **One-to-many** | A client/lead may result in multiple bookings; new booking gets new deal ID |
+| Required link to lead | **Required** | Every booking must have CRM source/history; own-client policy also requires first registration |
+| Booking agent | **Immutable snapshot** of agent who completed booking | Preserves compensation when the lead is transferred later |
+| Can a manager record a deal on behalf of an agent? | **Proposed yes**, with explicit actor vs booking_agent distinction and evidence | Must not confuse recorder with beneficiary |
+| Can one booking have multiple primary agents? | **No in first slice**; co-agent share is a pre-agreed direct deduction | Matches the current owner-approved compensation policy |
+| Deal cancellation states and transitions | **Do not implement yet** | Lifecycle statuses/transitions are not yet approved |
+| Property/project identifiers | Use nullable external references initially; introduce canonical catalogue separately | No approved property catalogue schema exists yet |
+
+## 7. Finance first-slice shape after this contract
+
+After owner approval, the first finance persistence slice should add:
+1. Commission basis linked to `key_deals.id`, with partner/terms references, expected amount, currency, confirmation flag and evidence reference.
+2. Cash movements linked to deal/basis where applicable, with exact amount, currency, date, type, reconciliation status and evidence; partial receipts/refunds are separate events.
+3. Expense/obligation records with direct/overhead classification and partial payments.
+4. Agent compensation calculation using the existing approved policy and finance kernel, not a duplicate formula in UI.
+
+All money values should use PostgreSQL `NUMERIC`, with explicit currency and precision conversion at the Node/kernel boundary. No mixed-currency aggregation without an approved FX policy.
+
+## 8. Safety and implementation boundary
+
+- No production migration or real data import is authorized by this draft.
+- No CRM or Finance route is mounted as part of this contract.
+- No UI localStorage or CFO snapshot becomes a persistence owner.
+- No role grants for new deal/finance mutations are implied; Finance permissions remain separate and fail closed.
+- The next implementation branch must include fresh-schema and PostgreSQL 16 acceptance, rollback/idempotency checks, and must preserve the current source-tree CI/artifact process.
+- If any cardinality or business rule is rejected, revise the contract before writing migration 011.
+
+## 9. Related sources
+
+- `docs/architecture/KEY_OS_UNIFIED_FINANCE_DOMAIN_DECISION_AND_PLAN_2026-11-01.md` — owner-approved unified architecture.
+- `docs/finance/AGENT_COMPENSATION_POLICY.md` — owner-approved working commercial model; legal review required.
+- `docs/finance/MINIMUM_DEAL_AND_CASH_REGISTER_SPEC.md` — unapproved minimum register proposal.
+- `docs/finance/CFO_COCKPIT_DATA_CONTRACT.md` — technical three-register contract.
+- `docs/operations/KEY_OS_BUYER_CRM_IMPLEMENTATION_GAP_REPORT_DRAFT_v0.1.md` — current CRM capability gaps.
+- Event Core migration 010 and current PostgreSQL acceptance harness.
