@@ -57,7 +57,8 @@ export function mapMovementRecord(record) {
   if (!record || typeof record !== "object") throw new TypeError("movement record is required");
   const type = requiredString(record.type, "type");
   if (!MOVEMENT_TYPES.has(type)) throw new TypeError("unsupported movement type");
-  const reconciliationStatus = record.reconciliation_status === "reconciled" ? "reconciled" : "unreconciled";
+  const reconciliationStatus = record.reconciliation_status == null ? "unreconciled" : record.reconciliation_status;
+  if (!["reconciled", "unreconciled"].includes(reconciliationStatus)) throw new TypeError("unsupported reconciliation_status");
   return {
     movementId: requiredString(record.movement_id, "movement_id"),
     date: requiredString(record.date, "date"),
