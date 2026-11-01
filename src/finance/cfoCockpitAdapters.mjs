@@ -51,10 +51,8 @@ export function mapDealRecord(record) {
   if (!record || typeof record !== "object") throw new TypeError("deal record is required");
   const dealType = requiredString(record.deal_type, "deal_type");
   if (!DEAL_TYPES.has(dealType)) throw new TypeError("unsupported deal_type");
-  if (record.expected_commission_confirmed != null && typeof record.expected_commission_confirmed !== "boolean") throw new TypeError("expected_commission_confirmed must be boolean");
   const evidenceRefs = arrayOrEmpty(record.evidence_refs, "evidence_refs");
   if (record.expected_commission_confirmed === true && evidenceRefs.length === 0) throw new TypeError("confirmed expected_commission requires evidence_refs");
-  //
   if (record.expected_commission_confirmed != null && typeof record.expected_commission_confirmed !== "boolean") throw new TypeError("expected_commission_confirmed must be boolean");
   return {
     dealId: requiredString(record.deal_id, "deal_id"),
@@ -85,7 +83,6 @@ export function mapMovementRecord(record) {
   const compensationMonth = optionalMonth(record.compensation_month, "compensation_month");
   if (type === "agent_payout" && (!optionalString(record.agent_id) || !compensationMonth)) throw new TypeError("agent_payout requires agent_id and compensation_month");
   if (type === "expense_payment" && !optionalString(record.expense_id)) throw new TypeError("expense_payment requires expense_id");
-  //
   return {
     movementId: requiredString(record.movement_id, "movement_id"),
     date: requiredDate(record.date, "date"),
@@ -116,7 +113,6 @@ export function mapExpenseRecord(record) {
   if (status === "planned" && !validDate(record.planned_date)) throw new TypeError("planned expense requires valid planned_date");
   if (["accrued", "paid"].includes(status) && (!validDate(record.incurred_date) || !optionalString(record.evidence_ref))) throw new TypeError("accrued/paid expense requires incurred_date and evidence_ref");
   if (costClass === "direct_deal_cost" && !optionalString(record.deal_id)) throw new TypeError("direct_deal_cost requires deal_id");
-  //
   return {
     expenseId: requiredString(record.expense_id, "expense_id"),
     status,
