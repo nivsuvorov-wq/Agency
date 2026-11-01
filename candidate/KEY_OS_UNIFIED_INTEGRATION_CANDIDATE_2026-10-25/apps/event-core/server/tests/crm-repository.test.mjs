@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createCrmRepository } from '../src/crm-repository.mjs';
 import { normalizePhoneKey } from '../src/repository.mjs';
 
-function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null } = {}) {
+function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null,
+  leadOwnerId = 'b8b0d1e2-1234-4234-9234-123456789abc', leadExists = true } = {}) {
   const calls = [];
   let interactionCount = 0;
   let taskCount = 0;
@@ -22,8 +23,11 @@ function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null }
       if (String(sql).includes('FROM key_contacts WHERE id=$1 FOR UPDATE')) {
         return { rowCount: 1, rows: [{ id: values[0] }] };
       }
-      if (String(sql).includes('FROM key_leads WHERE lead_id=$1 AND contact_id=$2')) {
-        return { rowCount: 1, rows: [{ lead_id: values[0] }] };
+      if (String(sql).includes('FROM key_leads') && String(sql).includes('FOR UPDATE')) {
+        return {
+          rowCount: leadExists ? 1 : 0,
+          rows: leadExists ? [{ lead_id: values[0], responsible_user_id: leadOwnerId }] : []
+        };
       }
       if (String(sql).includes('FROM key_users WHERE id=$1 AND active=true')) {
         return { rowCount: 1, rows: [{ id: values[0] }] };
@@ -94,6 +98,38 @@ test('CRM command validates input before opening a database connection', async (
   assert.equal(pool.calls.length, 0);
 });
 
+test('CRM command rejects a former lead owner before contact access or any writes', async () => {
+  const pool = mockPool({ leadOwnerId: 'c8b0d1e2-1234-4234-9234-123456789abc' });
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask(command),
+    error => error?.code === 'KEY_CRM_PERMISSION_DENIED' && error.status === 403
+  );
+  const sql = pool.calls.map(call => call.sql);
+  const leadLock = sql.findIndex(entry => entry.includes('FROM key_leads') && entry.includes('FOR UPDATE'));
+  assert.ok(leadLock > 0, 'the lead must be locked before checking its current owner');
+  assert.equal(sql.some(entry => entry.includes('FROM key_contacts')), false,
+    'former owner is rejected before contact access');
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_interactions')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_tasks')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_audit_events')), false);
+  assert.ok(sql.includes('ROLLBACK'));
+  assert.equal(sql.includes('COMMIT'), false);
+});
+
+test('CRM command rejects a missing lead before contact access or writes', async () => {
+  const pool = mockPool({ leadExists: false });
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask(command),
+    error => error?.code === 'KEY_CRM_VALIDATION_ERROR' && /lead_not_found_for_contact/.test(error.message)
+  );
+  const sql = pool.calls.map(call => call.sql);
+  assert.equal(sql.some(entry => entry.includes('FROM key_contacts')), false);
+  assert.equal(sql.some(entry => entry.includes('INSERT INTO key_interactions')), false);
+  assert.ok(sql.includes('ROLLBACK'));
+});
+
 test('CRM command creates interaction and next task inside one transaction', async () => {
   const pool = mockPool();
   const repo = createCrmRepository(pool);
@@ -107,6 +143,11 @@ test('CRM command creates interaction and next task inside one transaction', asy
   assert.ok(sql.some((entry) => entry.includes('INSERT INTO key_tasks')));
   assert.equal(sql.filter((entry) => entry.includes('INSERT INTO key_audit_events')).length, 2);
   assert.equal(sql.at(-1), 'COMMIT');
+  const leadLockIndex = sql.findIndex(entry => entry.includes('FROM key_leads') && entry.includes('FOR UPDATE'));
+  const contactLockIndex = sql.findIndex(entry => entry.includes('FROM key_contacts WHERE id=$1 FOR UPDATE'));
+  const interactionInsertIndex = sql.findIndex(entry => entry.includes('INSERT INTO key_interactions'));
+  assert.ok(leadLockIndex > 0 && contactLockIndex > leadLockIndex && interactionInsertIndex > contactLockIndex,
+    'lead ownership must be locked and checked before contact lock and domain writes');
   assert.ok(sql.findIndex((entry) => entry.includes('INSERT INTO key_interactions')) <
     sql.findIndex((entry) => entry.includes('INSERT INTO key_tasks')));
   assert.ok(sql.findIndex((entry) => entry.includes('INSERT INTO key_tasks')) <

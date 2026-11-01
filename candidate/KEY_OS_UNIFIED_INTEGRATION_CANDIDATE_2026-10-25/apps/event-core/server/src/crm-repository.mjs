@@ -4,6 +4,13 @@ const badInput = (message) => {
   return error;
 };
 
+const forbidden = (message) => {
+  const error = new Error(message);
+  error.code = 'KEY_CRM_PERMISSION_DENIED';
+  error.status = 403;
+  return error;
+};
+
 const allowedChannels = new Set(['phone', 'messenger', 'email', 'meeting', 'other']);
 const allowedDirections = new Set(['inbound', 'outbound', 'internal']);
 const allowedPriorities = new Set(['low', 'normal', 'high', 'urgent']);
@@ -69,6 +76,21 @@ export function createCrmRepository(pool) {
           'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
           [`crm-command:${actorId}:${idempotencyKey}`]
         );
+        // Lock and authorize the lead before touching its contact or writing anything.
+        // Assignment/handoff must take this same lead-row lock, so ownership cannot
+        // change between this check and the interaction/task/audit commit.
+        const lead = await client.query(
+          `SELECT lead_id, responsible_user_id
+           FROM key_leads
+           WHERE lead_id=$1 AND contact_id=$2
+           FOR UPDATE`,
+          [leadId, contactId]
+        );
+        if (!lead.rowCount) throw badInput('lead_not_found_for_contact');
+        if (lead.rows[0].responsible_user_id !== actorId) {
+          throw forbidden('lead_not_assigned_to_actor');
+        }
+
         const prior = await client.query(
           `SELECT i.id AS interaction_id, t.id AS task_id,
                   i.contact_id, i.lead_id, i.channel, i.direction, i.outcome, i.notes,
@@ -139,11 +161,6 @@ export function createCrmRepository(pool) {
         );
         if (!contact.rowCount) throw badInput('contact_not_found');
 
-        const lead = await client.query(
-          'SELECT lead_id FROM key_leads WHERE lead_id=$1 AND contact_id=$2',
-          [leadId, contactId]
-        );
-        if (!lead.rowCount) throw badInput('lead_not_found_for_contact');
         const actor = await client.query(
           'SELECT id FROM key_users WHERE id=$1 AND active=true',
           [actorId]
