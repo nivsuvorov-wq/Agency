@@ -123,7 +123,7 @@ export async function assertCanonicalDealEntity(client, pool) {
     error => error?.code === '55000'
   );
   await assert.rejects(
-    client.query("TRUNCATE TABLE key_deals"),
+    client.query("TRUNCATE TABLE key_deals CASCADE"),
     error => error?.code === '55000'
   );
 
@@ -152,4 +152,5 @@ export async function assertCanonicalDealEntity(client, pool) {
   );
   assert.equal(afterAuditFailure.rows[0].n, 3,
     'deal insert must roll back when its audit event cannot be committed');
+  return { dealId: first.dealId, actorId, bookingAgentId, leadId };
 }
