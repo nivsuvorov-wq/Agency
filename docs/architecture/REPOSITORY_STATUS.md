@@ -253,3 +253,24 @@ After confirming the owner-approved D-03 native employee-account model, the rema
 - Candidate README and `BRANCH_MANIFEST.json` now point to the latest post-merge main CI run [#41285356326](https://github.com/nivsuvorov-wq/Agency/actions/runs/41285356326). The README's recorded byte count/SHA-256 entry was refreshed so the manifest still verifies the edited file.
 
 These are decision-record and project-control corrections only. No application source, SQL, migration, route, archive or release boundary changed. No CI workflow was associated with the audit-only commit; the latest recorded full main verification remains post-merge run #41285356326 (12/12), as recorded in section 11.6. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+### 11.9 Interaction ownership guard and D-04 contract proposal (2026-11-01)
+
+Two follow-up work items were prepared after the D-03 reconciliation:
+
+**PR #69 — current lead ownership before interaction writes**
+- Draft PR: https://github.com/nivsuvorov-wq/Agency/pull/69
+- Adds an exact lead/contact `FOR UPDATE` lock in the interaction transaction and verifies `responsible_user_id = actorId` before contact access or interaction/task/audit writes.
+- A former owner is rejected with a generic 403; a missing lead is rejected before writes. Legacy `responsible_id` is unchanged.
+- Corrected source-tree CI [#41286962184](https://github.com/nivsuvorov-wq/Agency/actions/runs/41286962184) passed 12/12 jobs across Node 22.23.4, 24 and 26. The new former-owner and missing-lead unit tests passed; Event Core PostgreSQL 16 acceptance verified that a former-owner attempt persists neither an interaction nor a follow-up task.
+- The first PR run #41286906794 exposed a syntax error in the new test fixture; it was corrected before the successful run.
+- PR #69 remains Draft/unmerged. The command still accepts an actor ID as an internal input; any future HTTP adapter must derive it exclusively from the trusted principal. Exact idempotent replay after reassignment remains a separate policy question.
+
+**PR #70 — D-04 trusted principal and HTTP boundary proposal**
+- Draft PR: https://github.com/nivsuvorov-wq/Agency/pull/70
+- Adds `docs/security/KEY_OS_D04_TRUSTED_PRINCIPAL_HTTP_BOUNDARY_PROPOSAL_2026-11-01.md`.
+- The proposal distinguishes inspected source behavior from missing actual-server integration; records principal provenance, authoritative role refresh, 401/403/503 semantics, cookie/session boundary, Origin/CSRF proposal, reverse-proxy trust, middleware order and actual-HTTP acceptance requirements.
+- `server-session` as the canonical auth-method label, assurance metadata, cookie attributes, CSRF mechanism and proxy topology are explicitly marked proposed or OWNER DECISION REQUIRED. They are not approved decisions.
+- PR #70 is documentation-only and remains Draft. No session behavior, cookie parsing, CSRF enforcement, proxy configuration, route, migration or application code changed.
+
+Neither PR authorizes protected CRM route mounting or production use. D-04 and D-05 remain open/partial, D-03 credential lifecycle details remain open, and release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`. The latest full CI for PR #69 is not a new main-branch verification run; these draft branches have not been merged.
