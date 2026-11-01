@@ -58,7 +58,7 @@ export function createEmployeeLoginService({
 
       let permitted;
       try {
-        permitted = await rateLimiter.consume(Object.freeze({ username, clientKey }));
+        permitted = await rateLimiter.consume(Object.freeze({ username: username.toLowerCase(), clientKey }));
       } catch {
         return unavailable();
       }
