@@ -101,6 +101,18 @@ test('inactive and unactivated credentials use dummy hash and cannot create a se
   }
 });
 
+test('manager and admin passwords cannot issue a full session before MFA is configured', async () => {
+  for (const role of ['manager', 'admin']) {
+    const { service, calls } = harness({
+      credentialReader: { async findByUsername() { return { ...activeCredential, role }; } }
+    });
+    const result = await service.authenticate(command);
+    assert.equal(result.status, 403);
+    assert.deepEqual(result.body, { error: 'additional_verification_required' });
+    assert.equal(calls.sessions.length, 0);
+  }
+});
+
 test('wrong password does not create a session and response does not reveal account state', async () => {
   const { service, calls } = harness({
     verifyPassword: async () => false
