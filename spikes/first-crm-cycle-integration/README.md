@@ -4,7 +4,7 @@ INTERNAL_ONLY technical integration proof. This directory does not authorize a p
 
 ## Why this exists
 
-PR #51 (transactional lead assignment) and PR #52 (contact identity review) passed isolated PostgreSQL 16 tests. This integration branch composes both proofs with the canonical Event Core migration chain 001–009 and tests proposed concurrency contracts without changing the canonical source tree.
+PR #51 (transactional lead assignment) and PR #52 (contact identity review) passed isolated PostgreSQL 16 tests. This integration branch composes both isolated proofs with canonical Event Core migrations 001–009 and exercises the canonical interaction writer plus the proposed assignment/contact-review repositories. It does not copy the interaction writer into a second implementation.
 
 ## What the PostgreSQL 16 test does
 
@@ -40,7 +40,7 @@ The script refuses to connect unless both the database URL and explicit destruct
 ## Current boundary
 
 - Canonical Event Core source, SQL migrations, release archive and runtime wiring remain unchanged in this PR.
-- The proposed CRM interaction repository is an isolated copy under `src/`; it is not wired into `server.mjs` or an HTTP route.
+- The canonical `crm-repository.mjs` is exercised directly; this branch does not maintain a duplicate interaction repository.
 - Task status tests instantiate the candidate repository with its narrow `task_assignee` scope and a synthetic `open → completed` transition callback solely to test locking/assignee revalidation. The callback is an acceptance fixture, not an owner-approved D-05 policy or transition graph. This does not authorize route mounting.
 - No production database or client data is used.
 - Contact normalization policy, migration/backfill, writer cutover and rollback remain open.
