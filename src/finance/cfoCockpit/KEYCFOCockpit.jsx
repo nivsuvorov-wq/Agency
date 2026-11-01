@@ -251,27 +251,30 @@ function getPayoutInfo(deal, today) {
 }
 
 function statusLevel(pct) {
+  if (pct === null || pct === undefined || !Number.isFinite(Number(pct))) return "none";
   return pct >= CONFIG.status.ok ? "ok" : pct >= CONFIG.status.warn ? "warn" : "bad";
 }
 function statusColor(pct) {
   const l = statusLevel(pct);
-  return l === "ok" ? C.green : l === "warn" ? C.amber : C.red;
+  return l === "ok" ? C.green : l === "warn" ? C.amber : l === "none" ? C.textTertiary : C.red;
 }
 function statusBg(pct) {
   const l = statusLevel(pct);
-  return l === "ok" ? C.greenSoft : l === "warn" ? C.amberSoft : C.redSoft;
+  return l === "ok" ? C.greenSoft : l === "warn" ? C.amberSoft : l === "none" ? "rgba(255,255,255,0.05)" : C.redSoft;
 }
 function heroStatus(pct) {
   const l = statusLevel(pct);
-  return l === "ok" ? "positive" : l === "warn" ? "warning" : "danger";
+  return l === "ok" ? "positive" : l === "warn" ? "warning" : l === "none" ? "neutral" : "danger";
 }
 function statusWord(pct) {
   const l = statusLevel(pct);
-  return l === "ok" ? "В плане" : l === "warn" ? "Риск" : "Отставание";
+  return l === "ok" ? "В плане" : l === "warn" ? "Риск" : l === "none" ? "Не оценивается" : "Отставание";
 }
 // Шкала с отметками: заливка = факт, белая отметка = план, золотая = цель. Работает и для «меньше — лучше»
 function MetricScale({ row, height = 8 }) {
-  const maxV = Math.max(row.factVal, row.planVal, row.goalVal, 1) * 1.08;
+  if (row.factVal === null) return <div className="text-xs py-2" style={{ color: C.textTertiary }}>Нет данных за период</div>;
+  if (row.planPct === null) return <div className="text-xs py-2" style={{ color: C.textTertiary }}>План не утверждён — шкала не применяется</div>;
+  const maxV = Math.max(row.factVal, row.planVal, row.goalVal || 0, 1) * 1.08;
   const pos = (v) => `${Math.max(0, Math.min(100, (v / maxV) * 100))}%`;
   const col = statusColor(row.planPct);
   return (
@@ -321,6 +324,7 @@ function SliceTable({ slice }) {
 // Значок статуса вместо стрелок: стрелки зарезервированы под динамику к прошлому периоду (данных истории пока нет)
 function StatusIcon({ pct, size = 12 }) {
   const l = statusLevel(pct);
+  if (l === "none") return <span className="text-xs" aria-label="Не оценивается">—</span>;
   if (l === "ok") return <CheckCircle2 size={size} />;
   if (l === "warn") return <AlertTriangle size={size} />;
   return <XCircle size={size} />;
@@ -384,62 +388,32 @@ function formatClientPII(fullName, masked) {
 }
 
 function buildMetricRow({
-  id,
-  name,
-  sub,
-  goalVal,
-  planVal,
-  factVal,
-  formatFn,
-  direction = "higher",
-  isKey = false,
-  manualAllowed = false,
-  isManual = false
+  id, name, sub, goalVal, planVal, factVal, formatFn,
+  direction = "higher", isKey = false, manualAllowed = false, isManual = false
 }) {
-  const safeFact = Number(factVal) || 0;
-  const safePlan = Number(planVal) || 1;
-  const safeGoal = Number(goalVal) || 1;
-
-  let planPct = 0;
-  let goalPct = 0;
-
-  if (direction === "higher") {
-    planPct = Math.round((safeFact / safePlan) * 100);
-    goalPct = Math.round((safeFact / safeGoal) * 100);
-  } else {
-    planPct = safeFact > 0 ? Math.round((safePlan / safeFact) * 100) : 0;
-    goalPct = safeFact > 0 ? Math.round((safeGoal / safeFact) * 100) : 0;
-  }
-
-  // Отклонение от плана: в единицах метрики (₽, мин, п.п. для процентов) и в % от плана
-  const delta = safeFact - safePlan;
-  const deltaGood = direction === "higher" ? delta >= 0 : delta <= 0;
-  const isPctUnit = String(formatFn(safeFact)).trim().endsWith("%");
+  const hasFact = factVal !== null && factVal !== undefined && Number.isFinite(Number(factVal));
+  const hasPlan = planVal !== null && planVal !== undefined && Number.isFinite(Number(planVal)) && Number(planVal) > 0;
+  const hasGoal = goalVal !== null && goalVal !== undefined && Number.isFinite(Number(goalVal)) && Number(goalVal) > 0;
+  const safeFact = hasFact ? Number(factVal) : 0;
+  const safePlan = hasPlan ? Number(planVal) : 0;
+  const safeGoal = hasGoal ? Number(goalVal) : 0;
+  let planPct = null;
+  let goalPct = null;
+  if (hasFact && hasPlan) planPct = direction === "higher" ? Math.round((safeFact / safePlan) * 100) : safeFact > 0 ? Math.round((safePlan / safeFact) * 100) : 0;
+  if (hasFact && hasGoal) goalPct = direction === "higher" ? Math.round((safeFact / safeGoal) * 100) : safeFact > 0 ? Math.round((safeGoal / safeFact) * 100) : 0;
+  const delta = hasFact && hasPlan ? safeFact - safePlan : null;
+  const deltaGood = delta === null ? null : direction === "higher" ? delta >= 0 : delta <= 0;
+  const isPctUnit = hasFact && String(formatFn(safeFact)).trim().endsWith("%");
   const deltaSign = delta > 0 ? "+" : delta < 0 ? "−" : "";
-  const deltaAbs = String(formatFn(Math.abs(delta)));
-  const deltaText = delta === 0 ? "ровно по плану" : isPctUnit ? `${deltaSign}${deltaAbs.replace(/%$/, "")} п.п.` : `${deltaSign}${deltaAbs}`;
-  const deltaPctText = !isPctUnit && delta !== 0 ? `${deltaSign}${Math.abs(Math.round((delta / safePlan) * 100))}%` : "";
-
+  const deltaAbs = delta === null ? "" : String(formatFn(Math.abs(delta)));
+  const deltaText = !hasFact ? "Нет данных за период" : !hasPlan ? "План не утверждён" : delta === 0 ? "ровно по плану" : isPctUnit ? deltaSign + deltaAbs.replace(/%$/, "") + " п.п." : deltaSign + deltaAbs;
+  const deltaPctText = hasFact && hasPlan && !isPctUnit && delta !== 0 ? deltaSign + Math.abs(Math.round((delta / safePlan) * 100)) + "%" : "";
   return {
-    id,
-    name,
-    sub,
-    direction,
-    manualAllowed,
-    isManual,
-    fmt: formatFn,
-    deltaText,
-    deltaPctText,
-    deltaGood,
-    goalVal: safeGoal,
-    planVal: safePlan,
-    factVal: safeFact,
-    goalText: formatFn(safeGoal),
-    planText: formatFn(safePlan),
-    factText: formatFn(safeFact),
-    goalPct,
-    planPct,
-    isKey
+    id, name, sub, direction, manualAllowed, isManual, fmt: formatFn,
+    deltaText, deltaPctText, deltaGood,
+    goalVal: hasGoal ? safeGoal : null, planVal: hasPlan ? safePlan : null, factVal: hasFact ? safeFact : null,
+    goalText: hasGoal ? formatFn(safeGoal) : "—", planText: hasPlan ? formatFn(safePlan) : "—", factText: hasFact ? formatFn(safeFact) : "—",
+    goalPct, planPct, isKey
   };
 }
 
@@ -1278,13 +1252,17 @@ export default function KEYCFOCockpit() {
   const topDeviations = useMemo(() => {
     const all = [...financeRows, ...marketingRows, ...conversionRows];
     return all
-      .filter(r => r.planPct < CONFIG.status.ok)
+      .filter(r => r.planPct !== null && r.planPct < CONFIG.status.ok)
       .sort((a, b) => a.planPct - b.planPct)
       .slice(0, 3);
   }, [financeRows, marketingRows, conversionRows]);
 
   // Постановка задачи из метрики с сохранением baselineText («Было», UX-510)
   const createTaskFromMetric = (metricRow) => {
+    if (metricRow.factVal === null || metricRow.planPct === null) {
+      triggerToast("Для этой метрики нет подтверждённого факта и утверждённого плана. Задачу по отклонению создать нельзя.");
+      return;
+    }
     if (metricRow.isManual) {
       triggerToast(`Метрика «${metricRow.name}» в режиме «Что если». Верните расчётные факты, чтобы поставить задачу`);
       return;
@@ -1474,7 +1452,7 @@ export default function KEYCFOCockpit() {
   ];
 
   const renderPlanFactTable = (title, subtitle, rows, accentBadge) => {
-    const filteredRows = rows.filter(r => !onlyDeviations || r.planPct < CONFIG.status.ok);
+    const filteredRows = rows.filter(r => !onlyDeviations || (r.planPct !== null && r.planPct < CONFIG.status.ok));
     return (
       <div className="rounded-3xl overflow-hidden kcard" style={{ backgroundColor: C.surface, border: `1px solid ${C.border}` }}>
         <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style={{ borderBottom: `1px solid ${C.hairline}` }}>
@@ -1506,8 +1484,8 @@ export default function KEYCFOCockpit() {
         </div>
 
         {filteredRows.length === 0 ? (
-          <div className="p-8 text-center text-xs" style={{ color: C.green }}>
-            ✓ Все показатели в этом контуре выполняются на ≥ {CONFIG.status.ok}% от плана
+          <div className="p-8 text-center text-xs" style={{ color: rows.some(r => r.planPct === null) ? C.textTertiary : C.green }}>
+            {rows.some(r => r.planPct === null) ? "Нет подтверждённых данных или утверждённого плана для выбранных показателей" : "✓ Все показатели в этом контуре выполняются на ≥ " + CONFIG.status.ok + "% от плана"}
           </div>
         ) : (
           <>
@@ -1551,7 +1529,7 @@ export default function KEYCFOCockpit() {
                         </div>
                         <div className="text-xs mt-0.5 leading-snug" style={{ color: C.textTertiary }}>{row.sub}</div>
                       </div>
-                      {(row.planPct < CONFIG.status.ok || hasOpenTask) && (
+                      {((row.planPct !== null && row.planPct < CONFIG.status.ok) || hasOpenTask) && (
                         <button
                           type="button"
                           onClick={(e) => {
@@ -1589,7 +1567,7 @@ export default function KEYCFOCockpit() {
                     <div className="space-y-1.5 pt-2" style={{ borderTop: `1px solid ${C.hairline}` }}>
                       <MetricScale row={row} />
                       <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
-                        <span style={{ color: C.textSecondary }}>План: <strong style={{ color: C.textPrimary }}>{row.planText}</strong> ({row.planPct}%)</span>
+                        <span style={{ color: C.textSecondary }}>План: <strong style={{ color: C.textPrimary }}>{row.planText}</strong> ({row.planPct === null ? "—" : row.planPct + "%"})</span>
                         <span style={{ color: C.textSecondary }}>Цель: <strong style={{ color: C.brass }}>{row.goalText}</strong></span>
                       </div>
                       <div className="text-xs font-semibold tabular-nums" style={{ color: row.deltaGood ? C.green : pCol }}>
@@ -1675,7 +1653,7 @@ export default function KEYCFOCockpit() {
 
                         <td className="py-3.5 px-3 w-48">
                           <MetricScale row={row} />
-                          <div className="text-xs mt-0.5" style={{ color: C.textSecondary }}>{row.planPct}% плана · {row.goalPct}% цели</div>
+                          <div className="text-xs mt-0.5" style={{ color: C.textSecondary }}>{row.planPct === null ? "—" : row.planPct + "%"} плана · {row.goalPct === null ? "—" : row.goalPct + "%"} цели</div>
                         </td>
 
                         <td className="py-3.5 px-4 text-right">
@@ -1684,7 +1662,7 @@ export default function KEYCFOCockpit() {
                               <StatusIcon pct={row.planPct} size={11} />
                               {statusWord(row.planPct)}
                             </span>
-                            {(row.planPct < CONFIG.status.ok || hasOpenTask) && (
+                            {((row.planPct !== null && row.planPct < CONFIG.status.ok) || hasOpenTask) && (
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -4315,8 +4293,8 @@ export default function KEYCFOCockpit() {
                 </div>
                 <MetricScale row={row} />
                 <div className="flex items-center justify-between gap-2 text-xs tabular-nums flex-wrap">
-                  <span style={{ color: C.textSecondary }}>План: <strong style={{ color: C.textPrimary }}>{row.planText}</strong> ({row.planPct}%)</span>
-                  <span style={{ color: C.textSecondary }}>Цель: <strong style={{ color: C.brass }}>{row.goalText}</strong> ({row.goalPct}%)</span>
+                  <span style={{ color: C.textSecondary }}>План: <strong style={{ color: C.textPrimary }}>{row.planText}</strong> ({row.planPct === null ? "—" : row.planPct + "%"})</span>
+                  <span style={{ color: C.textSecondary }}>Цель: <strong style={{ color: C.brass }}>{row.goalText}</strong> ({row.goalPct === null ? "—" : row.goalPct + "%"})</span>
                 </div>
                 <div className="text-xs font-semibold tabular-nums" style={{ color: row.deltaGood ? C.green : sCol }}>
                   Отклонение от плана: {row.deltaText}{row.deltaPctText ? ` · ${row.deltaPctText}` : ""}
