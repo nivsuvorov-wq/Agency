@@ -213,7 +213,7 @@ export function createPostgresAuthSessionStore({
            JOIN key_users AS u ON u.id=s.user_id
            WHERE s.token_hash=$1 AND s.user_id=$2 AND u.active=true
              AND s.revoked_at IS NULL AND s.expires_at>now() AND s.idle_expires_at>now()
-           FOR UPDATE OF s`,
+           FOR UPDATE OF s, u`,
           [oldSessionIdHash, actorId]
         );
         if (current.rowCount !== 1) throw unauthorized();
