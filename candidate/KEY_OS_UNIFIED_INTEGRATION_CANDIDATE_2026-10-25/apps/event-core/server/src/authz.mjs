@@ -142,3 +142,29 @@ export const KEY_OS_FIRST_SLICE_ACTION_POLICY = Object.freeze({
   'task.status.complete': Object.freeze(['agent']),
   'task.status.cancel': Object.freeze(['agent'])
 });
+
+
+/**
+ * Creates the immutable first-slice named-action capability check.
+ * This answers only "may this role attempt this named action?".
+ * Resource ownership/assignment and field/transition scope remain enforced by
+ * the SQL repositories and their transaction-level invariants.
+ */
+export function createFirstSliceActionAuthorizer(policy = KEY_OS_FIRST_SLICE_ACTION_POLICY) {
+  if (!policy || typeof policy !== 'object' || Array.isArray(policy)) {
+    throw new TypeError('valid_action_permission_policy_required');
+  }
+  const snapshot = Object.freeze(Object.fromEntries(
+    Object.entries(policy).map(([key, roles]) => {
+      if (!key.trim() || !Array.isArray(roles) ||
+          roles.some(role => !KNOWN_ROLES.has(role)) ||
+          new Set(roles).size !== roles.length) {
+        throw new TypeError('invalid_action_permission_policy');
+      }
+      return [key, Object.freeze([...roles])];
+    })
+  ));
+  return async function authorizeFirstSliceAction(principal, action) {
+    return hasPermission(principal, action, snapshot);
+  };
+}
