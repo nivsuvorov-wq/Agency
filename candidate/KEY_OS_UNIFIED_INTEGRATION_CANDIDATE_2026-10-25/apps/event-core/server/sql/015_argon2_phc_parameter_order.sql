@@ -7,7 +7,7 @@ ALTER TABLE key_user_credentials
   ADD CONSTRAINT key_user_credentials_password_hash_check
     CHECK (
       password_hash IS NULL OR
-      password_hash ~ '^\\$argon2id\\$v=19\\$m=[1-9][0-9]*,(t=[1-9][0-9]*,p=[1-9][0-9]*|p=[1-9][0-9]*,t=[1-9][0-9]*)\\$[A-Za-z0-9+/]+={0,2}\\$[A-Za-z0-9+/]+={0,2}$'
+      password_hash ~ '^\$argon2id\$v=19\$m=[1-9][0-9]*,(t=[1-9][0-9]*,p=[1-9][0-9]*|p=[1-9][0-9]*,t=[1-9][0-9]*)\$[A-Za-z0-9+/]+={0,2}\$[A-Za-z0-9+/]+={0,2}$'
     );
 
 COMMENT ON CONSTRAINT key_user_credentials_password_hash_check ON key_user_credentials IS
