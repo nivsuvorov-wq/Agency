@@ -371,3 +371,23 @@ The owner explicitly accepted the consolidated decision package recorded in Issu
 - CRM routes remain unmounted. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 
 These changes establish policy and testable primitives only; passing CI is not production security acceptance.
+
+### 11.13 Actual HTTP boundary and shared task-version implementation (2026-11-01)
+
+**Current main:** `f11da0c85d00d27b5e87c3290b2ba10cc8e49d5b`.
+
+- **PR #92 — merged** (`3ea4afa5ecf76f64b264992a11948003dba9429d>): introduced an optional CRM handler injection seam in `http-server.mjs` for actual loopback HTTP acceptance. The active `server.mjs` still supplies no CRM handler; default CRM paths remain generic 404. Acceptance covers a positive authenticated agent task-complete request, trusted principal over forged identity headers/body, exact HTTPS Origin + session-bound CSRF, rejection before authorization/writes, manager mutation denial, invalid-session 401 and default-unmounted 404. PR CI #41311089950 passed 12/12; post-merge main CI #41311230667 passed 12/12.
+- **PR #93 — merged** (`f11da0c85d00d27b5e87c3290b2ba10cc8e49d5b>): migration `010_task_assignment_version.sql` adds the shared task `assignment_version`; status mutation now locks and compare-and-increments the version, includes before/after version in audit, and atomically rolls back status + version on audit failure. The owner-approved hard graph is enforced in the repository itself: agent-only `open → completed` / `open → cancelled`; terminal reopen/cross-transition is rejected even if an injected policy callback is permissive. Same-state retry remains a no-op.
+- PR #93 CI #41311906917 passed 12/12 jobs across Node 22/24/26 and disposable PostgreSQL 16; canonical Event Core/contact/assignment proof workflow #41311906985 passed. Post-merge main CI #41312030758 passed 12/12; canonical Event Core/contact/assignment workflow #41312030913 passed.
+- **Meaning of `assignment_version`:** the field name is retained for compatibility with the isolated handoff proof. Its canonical semantics now cover all task mutations that can change handoff eligibility, assignment or lifecycle. A status update invalidates an older handoff preview even if another later operation could otherwise restore a prior visible state.
+
+**Updated gate status:**
+- D-01 backend ownership, D-03 account model, D-04 principal/cookie/CSRF design, D-05 first-slice role/action decisions, task transition graph and active-agent-only handoff recipient policy are owner-decided.
+- Actual positive/negative HTTP acceptance exists through an injected test handler, but the active server still has no CRM handler, employee login, session cookie issuance or live CSRF/session-store wiring.
+- Shared task version + status increment are implemented; the manager lead assignment/handoff command is still not ported into Event Core.
+- The external consumer inventory for legacy `responsible_id` remains unavailable; preserve the legacy column unchanged. Assignment idempotency receipt scope/retention still needs explicit closure before porting the manager command.
+- Credential provisioning, Argon2id implementation/benchmark, MFA enrollment/recovery, session issuance/rotation/logout, numeric idle/absolute lifetimes, abuse thresholds, real Origin values and TLS/proxy topology remain incomplete.
+- OWASP review identified a material password-minimum correction because agents are not MFA-enforced in the first slice: recommended 15 characters for agents without MFA and 12 for managers/admins with mandatory MFA, plus a maximum of at least 64 and no silent truncation. This correction is recorded on Issue #46 but is **not owner-approved**; do not implement the credential policy until resolved.
+- CRM routes remain unmounted. No production migration or client PII was used. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+**Next safe sequence:** (1) resolve the password-policy correction before credential implementation; (2) close manager-command idempotency semantics/retention and verify the external `responsible_id` consumers; (3) port the isolated assignment/handoff repository into Event Core with active-agent recipient revalidation and the common lock order; (4) complete account/session lifecycle and environment-specific boundary checks; (5) only then run full mounted-route acceptance review.
