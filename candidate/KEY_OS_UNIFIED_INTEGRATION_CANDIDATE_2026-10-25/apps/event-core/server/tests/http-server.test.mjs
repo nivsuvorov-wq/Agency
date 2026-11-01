@@ -4,6 +4,9 @@ import net from 'node:net';
 import { createHmac } from 'node:crypto';
 import { createKeyHttpServer } from '../src/http-server.mjs';
 import { createIngressHandler } from '../src/adapter.mjs';
+import { createAuthenticatedCrmHttpHandler } from '../src/crm-http.mjs';
+import { createBrowserMutationVerifier, hashCsrfToken } from '../src/browser-mutation-integrity.mjs';
+import { hasPermission, KEY_OS_FIRST_SLICE_ACTION_POLICY } from '../src/authz.mjs';
 
 async function listen(server) {
   await new Promise((resolve, reject) => {
@@ -109,4 +112,111 @@ test('actual HTTP server does not expose CRM routes or process untrusted identit
   assert.equal(taskMutation.status, 404);
   assert.deepEqual(await taskMutation.json(), { error: 'not_found' });
   assert.equal(ingressCalls, 0, 'unmounted CRM requests must not be forwarded to another handler');
+});
+
+
+test('actual HTTP server enforces trusted principal, exact Origin, session-bound CSRF and named action policy when a test handler is injected', async (t) => {
+  const agentId = 'a8b0d1e2-1234-4234-9234-123456789abc';
+  const managerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const taskId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+  const rawSessionToken = 'A'.repeat(43);
+  const sessionIdHash = 'a'.repeat(64);
+  const csrfToken = 'B'.repeat(43);
+  const origin = 'https://crm.example.test';
+  let writes = 0;
+  let actionChecks = 0;
+  let currentRole = 'agent';
+  const verifyMutationRequest = createBrowserMutationVerifier({
+    allowedOrigins: [origin],
+    loadCsrfTokenHash: async (hash) => hash === sessionIdHash ? hashCsrfToken(csrfToken) : null
+  });
+  const crmHandler = createAuthenticatedCrmHttpHandler({
+    resolveSession: async (request) => {
+      if (request.headers.cookie !== '__Host-key_os_session=' + rawSessionToken) {
+        throw Object.assign(new Error('invalid session'), { status: 401 });
+      }
+      return { userId: currentRole === 'manager' ? managerId : agentId, sessionIdHash };
+    },
+    loadUser: async (id) => ({ id, role: currentRole, active: true }),
+    verifyMutationRequest,
+    authorizeAction: async (principal, action) => {
+      actionChecks++;
+      return hasPermission(principal, action, KEY_OS_FIRST_SLICE_ACTION_POLICY);
+    },
+    leadRepository: {
+      async listAssignedLeads() { return []; },
+      async getAssignedLead() { return null; }
+    },
+    taskRepository: {
+      async listAssignedTasks() { return []; },
+      async getAssignedTask() { return null; },
+      async updateAssignedTaskStatus(principal, id, status) {
+        assert.equal(principal.userId, agentId, 'actor must come from trusted principal, not request body');
+        assert.equal(id, taskId);
+        writes++;
+        return { id, status };
+      }
+    }
+  });
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 202, body: { accepted: true } }),
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 20 * 1024 * 1024,
+    internalApiToken: 'test-token',
+    crmHandler
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+  const url = base + '/api/crm/tasks/' + taskId + '/status';
+  const headers = {
+    cookie: '__Host-key_os_session=' + rawSessionToken,
+    origin,
+    'content-type': 'application/json',
+    'x-csrf-token': csrfToken
+  };
+
+  const allowed = await fetch(url, {
+    method: 'PATCH',
+    headers: { ...headers, 'x-user-id': 'forged-admin', 'x-role': 'admin' },
+    body: JSON.stringify({ status: 'completed', actorId: managerId, role: 'admin' })
+  });
+  assert.equal(allowed.status, 200);
+  assert.deepEqual(await allowed.json(), { item: { id: taskId, status: 'completed' } });
+  assert.equal(writes, 1);
+  assert.equal(actionChecks, 1);
+
+  const badOrigin = await fetch(url, {
+    method: 'PATCH',
+    headers: { ...headers, origin: 'https://crm.example.test.attacker.invalid' },
+    body: JSON.stringify({ status: 'completed' })
+  });
+  assert.equal(badOrigin.status, 403);
+  assert.equal(writes, 1);
+  assert.equal(actionChecks, 1, 'Origin/CSRF rejection must happen before action authorization');
+
+  const badCsrf = await fetch(url, {
+    method: 'PATCH',
+    headers: { ...headers, 'x-csrf-token': 'C'.repeat(43) },
+    body: JSON.stringify({ status: 'completed' })
+  });
+  assert.equal(badCsrf.status, 403);
+  assert.equal(writes, 1);
+
+  currentRole = 'manager';
+  const managerMutation = await fetch(url, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({ status: 'completed' })
+  });
+  assert.equal(managerMutation.status, 403, 'manager lead-read must not grant task status mutation');
+  assert.equal(writes, 1);
+
+  const invalidSession = await fetch(url, {
+    method: 'PATCH',
+    headers: { ...headers, cookie: '__Host-key_os_session=invalid' },
+    body: JSON.stringify({ status: 'completed' })
+  });
+  assert.equal(invalidSession.status, 401);
+  assert.equal(writes, 1);
 });
