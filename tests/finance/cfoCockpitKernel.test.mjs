@@ -384,7 +384,8 @@ test("expense payment currency mismatch blocks confirmed paid total", () => {
     expenses: [expense("e1")],
     movements: [movement("m1", "2026-11-08", "expense_payment", 400, { expenseId: "e1", currency: "USD" })]
   });
-  assert.equal(r.paidInPeriod, 400);
+  assert.equal(r.paidInPeriod, null);
+  assert.equal(r.rows[0].paidToDate, 0);
   assert.equal(r.rows[0].outstanding, null);
   assert.equal(r.rows[0].calculatedStatus, "review_required");
 });
