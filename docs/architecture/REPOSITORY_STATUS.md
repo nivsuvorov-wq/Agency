@@ -240,3 +240,15 @@ This decision does not close the implementation contract. The following remain e
 D-04 trusted-principal and protected HTTP integration remain open, as do the D-05 action/resource permission details. Therefore D-03 approval does **not** authorize mounting CRM routes or changing the INTERNAL_ONLY release boundary.
 
 The older wording in Issues #34 and #46 that describes identity/session authority as undecided or calls for selecting an external provider is superseded for the provider/model choice by the decision register. Those issue descriptions still contain valid implementation gates and should be read with this clarification.
+
+
+### 11.8 D-03 tracker and draft-PR reconciliation (2026-11-01)
+
+After confirming the owner-approved D-03 native employee-account model, the remaining stale tracker/draft wording was corrected:
+- Issue #46 title/body now distinguish the decided D-03 model from its still-open credential lifecycle details, D-04 trusted-principal/HTTP boundary and partial D-05 action permissions.
+- Issue #34's older “D-03 open / no provider selected” statement is explicitly superseded; assignment/handoff remains blocked by the independent D-04/D-05, recipient, compatibility and acceptance gates.
+- Draft PR #43 is explicitly marked in its description/comment as not mergeable as-is until its 22-document set is reconciled with the current D-03 decision. It remains draft.
+- Draft PR #55 now records D-03 as decided, D-04 open, D-05 partial, and the approved manager agency-wide lead-read scope. It remains an isolated spike, is behind the current default-branch tip and must be rebased/retested before any merge consideration.
+- The 2026-11-01 MVP readiness audit now includes a post-audit D-03 correction section (commit `777281dbdbd4b8e054533ee1f1232c4dc28225cb`).
+
+These are decision-record and project-control corrections only. No application source, SQL, migration, route, archive or release boundary changed. No CI workflow was associated with the audit-only commit; the last full main verification remains the 12/12 run recorded in section 11.6. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
