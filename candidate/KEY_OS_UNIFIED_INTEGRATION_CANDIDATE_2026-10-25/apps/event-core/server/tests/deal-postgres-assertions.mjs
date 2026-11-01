@@ -152,4 +152,5 @@ export async function assertCanonicalDealEntity(client, pool) {
   );
   assert.equal(afterAuditFailure.rows[0].n, 3,
     'deal insert must roll back when its audit event cannot be committed');
+  return { dealId: first.dealId, actorId, bookingAgentId, leadId };
 }
