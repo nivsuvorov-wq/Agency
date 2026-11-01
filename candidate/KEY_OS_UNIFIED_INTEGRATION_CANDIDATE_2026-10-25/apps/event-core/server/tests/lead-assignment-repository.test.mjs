@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createLeadAssignmentRepository } from '../src/lead-assignment-repository.mjs';
+import { createLeadAssignmentRepository, createLeadAssignmentRuntime } from '../src/lead-assignment-repository.mjs';
 
 const managerId = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const agentA = 'b8b0d1e2-1234-4234-9234-123456789abc';
@@ -248,4 +248,50 @@ test('handoff preview denies non-managers and missing action permission', async 
   });
   await assert.rejects(deniedRepo.previewLeadReassignment(principal, leadId), (error) => error.code === 'lead_assignment_permission_denied');
   assert.ok(!deniedPool.calls.some((call) => /FROM key_leads|FROM key_tasks/.test(call.sql)));
+});
+
+
+test('assignment runtime resolves trusted principal and uses the injected named D-05 action policy', async () => {
+  let resolvedRequest;
+  const authorizationCalls = [];
+  const pool = fakePool((sql) => {
+    if (/SELECT id, role, active/.test(sql)) return { rows: userRows([managerId, agentA]), rowCount: 2 };
+    if (/SELECT payload_hash, result/.test(sql)) return { rows: [], rowCount: 0 };
+    if (/SELECT lead_id, responsible_user_id/.test(sql)) {
+      return { rows: [{ lead_id: leadId, responsible_user_id: null, assignment_version: 1 }], rowCount: 1 };
+    }
+    if (/UPDATE key_leads/.test(sql)) return { rows: [{ assignment_version: 2 }], rowCount: 1 };
+    return { rows: [], rowCount: 1 };
+  });
+  const runtime = createLeadAssignmentRuntime({
+    pool,
+    authRuntime: {
+      async resolvePrincipal(request) {
+        resolvedRequest = request;
+        return principal;
+      },
+      async authorizeAction(actor, action) {
+        authorizationCalls.push({ actor, action });
+        return actor.role === 'manager' && action === 'lead.assign';
+      }
+    },
+    isEligibleTaskRecipient: async ({ recipient }) => recipient.active && recipient.role === 'agent'
+  });
+  const result = await runtime.assignLead({ headers: { cookie: 'opaque-session' } }, initial);
+  assert.equal(resolvedRequest.headers.cookie, 'opaque-session');
+  assert.equal(result.assigneeId, agentA);
+  assert.deepEqual(authorizationCalls, [{
+    actor: { userId: managerId, role: 'manager', active: true },
+    action: 'lead.assign'
+  }]);
+});
+
+test('assignment runtime requires trusted auth and explicit recipient policy', () => {
+  assert.throws(() => createLeadAssignmentRuntime({
+    pool: { connect: async () => ({ query: async () => ({ rows: [] }), release() {} }) }
+  }), /complete_employee_auth_runtime_required/);
+  assert.throws(() => createLeadAssignmentRuntime({
+    pool: { connect: async () => ({ query: async () => ({ rows: [] }), release() {} }) },
+    authRuntime: { resolvePrincipal: async () => principal, authorizeAction: async () => true }
+  }), /explicit_task_recipient_policy_required/);
 });
