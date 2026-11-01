@@ -1069,6 +1069,98 @@ async function assertCrmInteractionTaskAtomicity() {
   assert.equal(formerOwnerTask.rows[0].n, 0, 'a non-owner must not create a follow-up task');
 }
 
+
+async function assertCrmInteractionReassignmentRace() {
+  const contact = await client.query(
+    `INSERT INTO key_contacts (name, phone, email)
+     VALUES ('CRM Reassignment Race', '+7 999 222-44-55', 'crm-reassign-race@example.test')
+     RETURNING id`
+  );
+  const actors = await client.query(
+    `INSERT INTO key_users (email, display_name, role)
+     VALUES ('crm-race-owner@example.test', 'CRM Race Owner', 'agent'),
+            ('crm-race-new-owner@example.test', 'CRM Race New Owner', 'agent')
+     RETURNING id, email`
+  );
+  const oldOwner = actors.rows.find(row => row.email === 'crm-race-owner@example.test').id;
+  const newOwner = actors.rows.find(row => row.email === 'crm-race-new-owner@example.test').id;
+  const leadId = randomUUID();
+  const contactId = contact.rows[0].id;
+  await client.query(
+    `INSERT INTO key_leads
+       (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id)
+     VALUES ($1,$2,'crm-race','crm-race-lead',now(),$3::text,$3::uuid)`,
+    [leadId, contactId, oldOwner]
+  );
+
+  const blocker = await concurrentPool.connect();
+  let transactionOpen = false;
+  try {
+    await blocker.query(`SET search_path TO "${freshSchema}", public`);
+    await blocker.query('BEGIN');
+    transactionOpen = true;
+    await blocker.query('SELECT lead_id FROM key_leads WHERE lead_id=$1 FOR UPDATE', [leadId]);
+
+    const repository = createCrmRepository(scopedPool(freshSchema));
+    const command = {
+      contactId, leadId, actorId: oldOwner,
+      idempotencyKey: 'crm-reassignment-lock-race',
+      channel: 'phone', direction: 'outbound', outcome: 'connected', notes: '',
+      occurredAt: new Date().toISOString(),
+      nextTask: {
+        title: 'Race follow-up', description: '',
+        dueAt: new Date(Date.now() + 3600000).toISOString(),
+        assignedTo: oldOwner, priority: 'normal'
+      }
+    };
+    const attempt = repository.recordInteractionAndCreateTask(command);
+
+    // Do not rely on arbitrary sleeps: prove the repository command is blocked
+    // on the exact lead row lock before the manager-side ownership change commits.
+    let waiting = false;
+    for (let i = 0; i < 100; i++) {
+      const state = await client.query(
+        `SELECT 1
+         FROM pg_stat_activity
+         WHERE application_name='key-os-postgres-concurrency-tests'
+           AND wait_event_type='Lock'
+           AND query ILIKE '%FROM key_leads%'
+           AND query ILIKE '%FOR UPDATE%'
+         LIMIT 1`
+      );
+      if (state.rowCount) { waiting = true; break; }
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(waiting, true, 'interaction command must wait on the locked lead row');
+
+    await blocker.query(
+      `UPDATE key_leads
+       SET responsible_id=$2::text, responsible_user_id=$2::uuid
+       WHERE lead_id=$1`,
+      [leadId, newOwner]
+    );
+    await blocker.query('COMMIT');
+    transactionOpen = false;
+
+    await assert.rejects(
+      attempt,
+      error => error?.code === 'KEY_CRM_PERMISSION_DENIED' && error.status === 403
+    );
+    const persisted = await client.query(
+      `SELECT
+         (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1 AND idempotency_key=$2) AS interactions,
+         (SELECT count(*)::int FROM key_tasks WHERE lead_id=$3 AND created_by=$1) AS tasks,
+         (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$1 AND request_id=$2) AS audits`,
+      [oldOwner, command.idempotencyKey, leadId]
+    );
+    assert.deepEqual(persisted.rows[0], { interactions: 0, tasks: 0, audits: 0 },
+      'reassignment that wins the lead lock must prevent former-owner domain and audit writes');
+  } finally {
+    if (transactionOpen) await blocker.query('ROLLBACK').catch(() => {});
+    blocker.release();
+  }
+}
+
 try {
   await client.connect();
   await createSchema(freshSchema);
@@ -1101,6 +1193,7 @@ try {
   await assertConcurrentIdempotency();
   await assertIdentityConflictDoesNotMerge();
   await assertCrmInteractionTaskAtomicity();
+  await assertCrmInteractionReassignmentRace();
   await assertCrmRelationalIntegrity();
   await assertContactScope();
   await assertLeadScopeIsolation();
