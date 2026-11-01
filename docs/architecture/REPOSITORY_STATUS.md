@@ -274,7 +274,7 @@ These are decision-record and project-control corrections only. No application s
 - Documentation-only proposal covering principal provenance, authoritative role refresh, 401/403/503 semantics, session/cookie boundary, Origin/CSRF, reverse-proxy trust and actual-HTTP acceptance requirements.
 - At the time of this 2026-11-01 snapshot, `server-session`, assurance metadata, cookie attributes, CSRF mechanism and proxy topology were still proposed. Owner decisions and the subsequent implementation slice are recorded in sections 11.11–11.12.
 
-The merged #69/#71 changes close narrow candidate gaps only. They do not authorize protected CRM route mounting or production use. D-04 and D-05 remain open/partial, D-03 credential lifecycle details remain open, and release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+At the time of this 11.9 snapshot, D-04 and D-05 remained open/partial. Owner approvals and the first implementation slice are now recorded in 11.11–11.12. D-03 credential lifecycle, session issuance/rotation/logout, actual TLS/proxy configuration, shared task version and production release gates remain incomplete; protected CRM routes must stay unmounted and release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 
 ### 11.10 Текущая очередь PR и интеграционный маршрут (актуализировано 2026-11-01)
 
@@ -309,7 +309,7 @@ The merged #69/#71 changes close narrow candidate gaps only. They do not authori
 
 - **Trusted principal primitive:** `createPrincipalResolver` требует injected session resolver и authoritative user loader; сверяет UUID/ID, active state и допустимую роль; principal immutable; browser identity headers не являются источником identity. Invalid session → 401; session/user-store dependency failure → 503. Это покрыто `tests/authz.test.mjs`.
 - **Semantic label:** Before PR #90, candidate emitted `authMethod: 'host-session'`; owner selected `server-session`, and PR #90 changed the canonical principal label with unit and PostgreSQL integration coverage.
-- **Session proof:** isolated resolver разбирает одну cookie `key_os_session` с 32-byte base64url token, хранит SHA-256 hash, проверяет `revoked_at IS NULL`, `expires_at > now()` и active KEY user. Не реализованы login/password, issuance/rotation, idle timeout/last-seen, logout/revoke-all, cookie-setting/attributes, CSRF/Origin, rate limiting, recovery/MFA и production wiring. Это не часть active server composition.
+- **Session proof:** isolated resolver разбирает cookie `__Host-key_os_session` с 32-byte base64url token; хранит SHA-256 hashes session/CSRF; проверяет absolute + idle expiry, revocation и active KEY user; обновляет `last_seen_at` и sliding idle expiry, не превышая absolute expiry. Не реализованы login/password, issuance/rotation, logout/revoke-all, cookie-setting/attributes, live CSRF/Origin wiring, rate limiting, recovery/MFA и production wiring. Это не часть active server composition.
 - **Active HTTP composition:** `server.mjs` создаёт ingress/webhook/health/voice server; CRM handler и session resolver не подключены. `http-server.mjs` не парсит CRM session cookie и не применяет CRM Origin/CSRF.
 - **Mutation controls:** `crm-http.mjs` требует injected `verifyMutationRequest` и `authorizeAction` для task status PATCH; `task-scope-repository.mjs` требует injected mutation scope и transition policy после row lock. В active server нет ни одной production policy wiring; synthetic callbacks не являются утверждёнными role grants/state graph.
 - **Proxy boundary:** `VOICE_TRUST_PROXY_AUTH` относится только к voice endpoint и ограничен loopback bind guard. Это не CRM principal transport и не доказательство реальной proxy header stripping/network boundary.
@@ -356,8 +356,8 @@ The owner explicitly accepted the consolidated decision package recorded in Issu
 
 **Current main:** `4d7b6b9859cad297de495b11d5cba14a157a37e7`.
 
-- **PR #89 — merged** (`dac80bcccc3465f377f65cbafb1c00aca5d6f99e>): records the owner's D-03/D-04/D-05 decisions, reconciles the first-slice permission matrix, approves the task terminal-state graph and active-agent-only handoff recipients.
-- **PR #90 — merged** (`4d7b6b9859cad297de495b11d5cba14a157a37e7>): canonical principal label is now `server-session`; explicit least-privilege first-slice action-role map and task transition predicate are in candidate code; a dependency-injected exact-Origin / JSON / session-bound CSRF verifier was added; request-integrity dependency outage remains 503.
+- **PR #89 — merged** (`dac80bcccc3465f377f65cbafb1c00aca5d6f99e`): records the owner's D-03/D-04/D-05 decisions, reconciles the first-slice permission matrix, approves the task terminal-state graph and active-agent-only handoff recipients.
+- **PR #90 — merged** (`4d7b6b9859cad297de495b11d5cba14a157a37e7`): canonical principal label is now `server-session`; explicit least-privilege first-slice action-role map and task transition predicate are in candidate code; a dependency-injected exact-Origin / JSON / session-bound CSRF verifier was added; request-integrity dependency outage remains 503.
 - The isolated PostgreSQL session proof now uses `__Host-key_os_session`, stores only session and CSRF token hashes, requires an explicit idle-timeout configuration, slides idle expiry without exceeding absolute expiry, and rejects revoked/expired/inactive-user sessions.
 - PR #90 head CI [#41310270446](https://github.com/nivsuvorov-wq/Agency/actions/runs/41310270446) passed 12/12 jobs; post-merge main CI [#41310424268](https://github.com/nivsuvorov-wq/Agency/actions/runs/41310424268) passed 12/12 jobs across Node 22.23.4, 24.x and 26.x, including both disposable PostgreSQL 16 suites and the session resolver PostgreSQL 16 suite.
 
