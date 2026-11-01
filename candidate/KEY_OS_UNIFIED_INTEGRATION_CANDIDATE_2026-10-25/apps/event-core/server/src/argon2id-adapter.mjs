@@ -47,7 +47,7 @@ export function createArgon2idAdapter({
       throw new TypeError('invalid_password');
     }
     const encoded = await argon2.hash(password, options);
-    if (typeof encoded !== 'string' || !PHC_ARGON2ID.test(encoded)) {
+    if (typeof encoded !== 'string') {
       throw new Error('argon2id_hash_output_invalid');
     }
     return encoded;
