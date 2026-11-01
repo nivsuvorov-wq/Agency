@@ -186,7 +186,7 @@ These are valuable acceptance proofs, not canonical CRM runtime implementation. 
 
 1. **Manager lead-read scope is owner-approved agency-wide.** Issue #34 records manager visibility of all leads in the active agency, and Issue #50 explicitly clarifies that this owner-approved scope remains in force for all leads. The older AUTH-06/team-scope recommendation is superseded for this specific read action; it must not be treated as an unresolved blocker to manager lead list/detail. This does not grant general manager task access, broad contact access, inactive-exchange preview/claim permissions, or any additional mutation capabilities. Those remain separately gated.
 2. Freeze the D-05 action/resource permission matrix for lead read, task read, task status, interaction/task creation and lead assignment. Existing role checks and request-integrity callbacks do not substitute for named action authorization.
-3. Complete native employee authentication: credential provisioning/reset, secure password hashing, session issue/rotate/revoke/expiry, trusted principal integration, CSRF/Origin enforcement and abuse controls.
+3. Implement the owner-approved native employee authentication model in Event Core: credential provisioning/reset, secure password hashing, session issue/rotate/revoke/expiry, trusted-principal integration, CSRF/Origin enforcement and abuse controls. D-03 is decided; the login identifier and credential/session lifecycle details remain open.
 4. Define legal task status transitions and enforce them under row lock; enum validation alone is insufficient.
 5. Decide shared-contact visibility and the idempotency-replay contract after lead reassignment. The isolated interaction proof can return minimal prior resource IDs on exact replay before rechecking current ownership; this is a documented policy gap.
 6. Freeze versioned phone/email normalization with Russian and international test vectors; inventory every legacy writer and reader; design additive idempotent backfill, shadow verification, all-writer cutover and rollback. Never auto-merge shared identifiers.
@@ -222,3 +222,21 @@ The Local Admin package and Event Core server package previously declared Node `
 - Post-merge main CI [#41285183241](https://github.com/nivsuvorov-wq/Agency/actions/runs/41285183241) — 12/12 jobs successful, including source integrity, unit/build, Event Core PostgreSQL 16, Local Admin PostgreSQL 16 and opaque-session resolver tests.
 
 This is a supported-runtime declaration correction, not evidence of a new CRM capability or production readiness. Release remains `INTERNAL_ONLY`.
+
+
+### 11.7 D-03 native employee-account decision reconciliation (2026-11-01)
+
+The architecture decision register records D-03 as **OWNER-DECIDED (2026-10-31)**: use native KEY OS employee accounts with an individual login and password; Event Core owns credential verification and opaque server-side sessions. An external SSO/managed identity provider is not a dependency for the initial model.
+
+This decision does not close the implementation contract. The following remain explicit open items and must not be inferred:
+- login identifier: email or separately assigned username;
+- invitation/bootstrap and credential enrollment/reset ownership and flow;
+- password policy and secure password-hashing parameters;
+- MFA decision and recovery procedure;
+- idle/absolute session lifetimes, rotation and revoke-all behavior;
+- login abuse controls and their thresholds;
+- delivery/service dependencies for invitations and password recovery.
+
+D-04 trusted-principal and protected HTTP integration remain open, as do the D-05 action/resource permission details. Therefore D-03 approval does **not** authorize mounting CRM routes or changing the INTERNAL_ONLY release boundary.
+
+The older wording in Issues #34 and #46 that describes identity/session authority as undecided or calls for selecting an external provider is superseded for the provider/model choice by the decision register. Those issue descriptions still contain valid implementation gates and should be read with this clarification.
