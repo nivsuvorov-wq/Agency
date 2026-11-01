@@ -195,3 +195,13 @@ OWNER-DECIDED: agent assigned-lead read; manager agency-wide lead read; agent-on
 
 ### Remaining gates
 No login/password provisioning, Argon2id implementation, TOTP/MFA enrollment/recovery, session issuance/rotation/logout, production cookie response, live Origin/TLS/proxy configuration or session duration values are implemented. Task transition and action policies are not wired to active HTTP routes; shared task version/handoff concurrency remains open. CRM routes remain unmounted; release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+## 10. Implementation reconciliation after PR #92/#93 (2026-11-01)
+
+- PR #92 adds a real HTTP server injection seam for acceptance only. Active server composition remains without a CRM handler and CRM paths remain 404 by default.
+- PR #93 adds `key_tasks.assignment_version` through migration 010 and increments it atomically with task status changes; status before/after versions are included in audit.
+- The owner-approved transition graph is now a hard repository guard, independent of injected policy: only agent `open → completed` and `open → cancelled`; terminal transitions denied; same-state requests are no-ops.
+- CI: PR #92 post-merge main #41311230667 passed 12/12; PR #93 #41311906917 passed 12/12; post-merge main #41312030758 passed 12/12; canonical Event Core/contact/assignment proof #41312030913 passed.
+- The shared task-version sub-gate is closed. Manager assignment/handoff implementation remains open: idempotency receipt scope/retention needs explicit approval, external consumers of legacy `responsible_id` have not been inventoried, and the assignment command must be ported with active-agent revalidation, common lock order, history and audit.
+- Credential implementation remains blocked by the unresolved password-minimum refinement on Issue #46, in addition to MFA/session lifecycle and environment-specific security gates.
+- No CRM routes are mounted; no production migration/data operation is authorized. Release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.
