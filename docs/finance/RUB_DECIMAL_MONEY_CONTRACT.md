@@ -4,7 +4,7 @@
 
 ## Решение
 
-1. PostgreSQL NUMERIC пересекает persistence boundary как десятичная строка. Не преобразовывать значение в JavaScript Number при чтении.
+1. PostgreSQL NUMERIC пересекает persistence boundary как десятичная строка. Не преобразовывать значение в JavaScript Number при чтении. Finance migration 012 uses NUMERIC(24,6): the parser accepts up to six fractional digits only when digits after kopecks are zero (for example, 100.000000), and caps the integer part at 18 digits.
 2. Для текущего MVP в рублях одна денежная единица равна 100 копейкам. Внутри точного денежного модуля сумма представлена BigInt в копейках.
 3. Денежный JSON-контракт должен передавать десятичные строки, а не Number и не сериализуемый напрямую BigInt.
 4. Округление не выполняется при чтении, сложении или вычитании. Значение с ненулевыми цифрами мельче копейки отклоняется; нулевой хвост до шести знаков принимается для совместимости с NUMERIC(24,6). Автоматического округления нет.
