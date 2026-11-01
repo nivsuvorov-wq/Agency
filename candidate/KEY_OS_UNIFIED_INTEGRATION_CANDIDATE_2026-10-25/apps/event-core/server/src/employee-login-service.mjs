@@ -93,6 +93,12 @@ export function createEmployeeLoginService({
       if (malformedStoredHash) return unavailable();
       if (!eligible || passwordMatches !== true) return unauthorized();
 
+      // Managers/admins require MFA before receiving a session that could reach CRM data.
+      // Until the MFA challenge flow exists, fail closed rather than issuing a full session.
+      if (credential.role === 'manager' || credential.role === 'admin') {
+        return response(403, { error: 'additional_verification_required' });
+      }
+
       let session;
       try {
         session = await sessionStore.issueSession({
