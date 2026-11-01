@@ -274,3 +274,34 @@ Two follow-up work items were prepared after the D-03 reconciliation:
 - PR #70 is documentation-only and remains Draft. No session behavior, cookie parsing, CSRF enforcement, proxy configuration, route, migration or application code changed.
 
 Neither PR authorizes protected CRM route mounting or production use. D-04 and D-05 remain open/partial, D-03 credential lifecycle details remain open, and release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`. The latest full CI for PR #69 is not a new main-branch verification run; these draft branches have not been merged.
+
+
+### 11.10 Explicit CRM action and task-transition policy enforcement proposal (2026-11-01)
+
+- Draft PR #71: https://github.com/nivsuvorov-wq/Agency/pull/71
+- Adds fail-closed seams for named task completion/cancellation actions and a separately injected task-transition policy evaluated after locking the current task row.
+- CSRF/Origin request-integrity and action authorization remain independent controls. Generic PATCH cannot reopen a task through `status: open`.
+- CI run [#41289048755](https://github.com/nivsuvorov-wq/Agency/actions/runs/41289048755) passed 12/12 jobs for the source head across Node 22/24/26 and PostgreSQL 16 acceptance. A later documentation-only status update on the branch was not separately tested.
+- The fixture's `open -> completed` transition is a test mechanism only; it does not approve production role grants or task lifecycle policy. No CRM route is mounted and no production policy is wired.
+
+PR #71 remains Draft/unmerged. D-05 and Issue #47 policy approval remain open; release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+### 11.11 Working agreement and business-first project priority (2026-11-01)
+
+- PR #72: https://github.com/nivsuvorov-wq/Agency/pull/72 — **merged**.
+- Added [`docs/WORKING_AGREEMENT.md`](../WORKING_AGREEMENT.md), recording the owner's agreed collaboration protocol:
+  - near-term priority is business processes, roles, standards and basic management measurement before CRM expansion;
+  - broad technical autonomy applies within approved goals and business rules;
+  - business model, commercial policy, employee authority/data access, material legal/financial/privacy/security risk and production release remain owner decision boundaries;
+  - substantial work follows research → acceptance criteria → simplest adequate design → batched implementation → completed verification → status/documentation update;
+  - reporting is concise and includes changes, verification, remaining risks and decisions required.
+- Documentation-only. No runtime, business policy, CRM permissions, production configuration, data or release status changed. No executable tests were applicable.
+
+### 11.12 Agency operating process architecture draft (2026-11-01)
+
+- Draft PR #73: https://github.com/nivsuvorov-wq/Agency/pull/73.
+- Adds `docs/operations/AGENCY_OPERATING_PROCESS_ARCHITECTURE_DRAFT_2026-11-01.md`, a neutral high-level process map for the buyer journey, conditional property-supply journey, cross-functional support processes, responsibility functions, service principles, minimum management questions, exceptions and acceptance criteria for a first process.
+- The document is explicitly a draft. It does not assert that the agency has a selected segment, legal model, team, clients, properties, transactions or operating process. It does not approve staffing, fees, KPI targets, CRM schema, data permissions or legal procedures.
+- The committed document was fetched back and its expected sections verified. Documentation-only; no executable tests apply.
+
+Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`. PRs #69, #70 and #71 remain separate Draft technical/security work and do not authorize CRM route mounting or production use.
