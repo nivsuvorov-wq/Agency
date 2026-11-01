@@ -1115,6 +1115,12 @@ async function assertCrmInteractionReassignmentRace() {
       }
     };
     const attempt = repository.recordInteractionAndCreateTask(command);
+    // Attach rejection handling immediately; Node 26 treats a later assertion
+    // attachment as an unhandled rejection if the blocked command resumes first.
+    const observedAttempt = attempt.then(
+      value => ({ ok: true, value }),
+      error => ({ ok: false, error })
+    );
 
     // Do not rely on arbitrary sleeps: prove the repository command is blocked
     // on the exact lead row lock before the manager-side ownership change commits.
@@ -1143,10 +1149,10 @@ async function assertCrmInteractionReassignmentRace() {
     await blocker.query('COMMIT');
     transactionOpen = false;
 
-    await assert.rejects(
-      attempt,
-      error => error?.code === 'KEY_CRM_PERMISSION_DENIED' && error.status === 403
-    );
+    const attemptResult = await observedAttempt;
+    assert.equal(attemptResult.ok, false);
+    assert.equal(attemptResult.error?.code, 'KEY_CRM_PERMISSION_DENIED');
+    assert.equal(attemptResult.error?.status, 403);
     const persisted = await client.query(
       `SELECT
          (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1 AND idempotency_key=$2) AS interactions,
