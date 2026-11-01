@@ -250,5 +250,6 @@ After confirming the owner-approved D-03 native employee-account model, the rema
 - Draft PR #43 is explicitly marked in its description/comment as not mergeable as-is until its 22-document set is reconciled with the current D-03 decision. It remains draft.
 - Draft PR #55 now records D-03 as decided, D-04 open, D-05 partial, and the approved manager agency-wide lead-read scope. It remains an isolated spike, is behind the current default-branch tip and must be rebased/retested before any merge consideration.
 - The 2026-11-01 MVP readiness audit now includes a post-audit D-03 correction section (commit `777281dbdbd4b8e054533ee1f1232c4dc28225cb`).
+- Candidate README and `BRANCH_MANIFEST.json` now point to the latest post-merge main CI run [#41285356326](https://github.com/nivsuvorov-wq/Agency/actions/runs/41285356326). The README's recorded byte count/SHA-256 entry was refreshed so the manifest still verifies the edited file.
 
 These are decision-record and project-control corrections only. No application source, SQL, migration, route, archive or release boundary changed. No CI workflow was associated with the audit-only commit; the latest recorded full main verification remains post-merge run #41285356326 (12/12), as recorded in section 11.6. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
