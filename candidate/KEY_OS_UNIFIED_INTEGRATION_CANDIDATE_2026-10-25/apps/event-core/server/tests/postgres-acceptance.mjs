@@ -5,6 +5,7 @@ import { assertCanonicalDealEntity } from './deal-postgres-assertions.mjs';
 import { assertFinanceCore } from './finance-postgres-assertions.mjs';
 import { assertAuthSessionStore } from './auth-session-postgres-assertions.mjs';
 import { assertEmployeeCredentialLifecycle } from './employee-credential-postgres-assertions.mjs';
+import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -1091,6 +1092,8 @@ try {
   await client.query(await sql('../sql/014_employee_credentials.sql'));
   await client.query(await sql('../sql/015_argon2_phc_parameter_order.sql'));
   await client.query(await sql('../sql/015_argon2_phc_parameter_order.sql'));
+  await client.query(await sql('../sql/016_login_rate_limit_buckets.sql'));
+  await client.query(await sql('../sql/016_login_rate_limit_buckets.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertLeadIdempotency();
@@ -1107,7 +1110,8 @@ try {
   await assertFinanceCore(client, dealFixture);
   await assertAuthSessionStore(client, scopedPool(freshSchema));
   await assertEmployeeCredentialLifecycle(client, scopedPool(freshSchema));
-  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle and employee credential lifecycle');
+  await assertPostgresLoginRateLimiter(client, scopedPool(freshSchema));
+  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle and shared login rate limiting');
 
   await createSchema(legacySchema);
   await assertForwardMigration();
