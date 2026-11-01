@@ -40,10 +40,13 @@ function statusMutationPredicate(policy, actorPlaceholder = '$2', alias = 't') {
   return `${alias}.assigned_to = ${actorPlaceholder}::uuid`;
 }
 
-export function createTaskScopeRepository(pool, { statusMutationPolicy } = {}) {
+export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTransitionPolicy } = {}) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('query_capable_pool_required');
   if (statusMutationPolicy !== undefined && !TASK_STATUS_MUTATION_POLICIES.has(statusMutationPolicy)) {
     throw new TypeError('explicit_task_status_mutation_policy_required');
+  }
+  if (statusTransitionPolicy !== undefined && typeof statusTransitionPolicy !== 'function') {
+    throw new TypeError('explicit_task_status_transition_policy_required');
   }
   const listReadPredicate = readPredicate('$1');
   const actorReadPredicate = readPredicate('$2');
@@ -93,6 +96,7 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy } = {}) {
       validateTaskId(taskId);
       if (!['open', 'completed', 'cancelled'].includes(status)) throw denied();
       if (!statusPredicate) throw new TypeError('explicit_task_status_mutation_policy_required');
+      if (typeof statusTransitionPolicy !== 'function') throw new TypeError('explicit_task_status_transition_policy_required');
       // Status mutations require a transaction-capable pool: audit must commit atomically.
       if (typeof pool.connect !== 'function') throw new TypeError('transaction_capable_pool_required');
       const client = await pool.connect();
@@ -114,6 +118,17 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy } = {}) {
           await client.query('COMMIT');
           return prior;
         }
+        let transitionAllowed = false;
+        try {
+          transitionAllowed = (await statusTransitionPolicy(Object.freeze({
+            actorId: principal.userId,
+            role: principal.role,
+            taskId,
+            fromStatus: prior.status,
+            toStatus: status
+          }))) === true;
+        } catch { transitionAllowed = false; }
+        if (!transitionAllowed) throw denied();
         const updatedResult = await client.query(
           `UPDATE key_tasks AS t
            SET status = $3, updated_at = now()

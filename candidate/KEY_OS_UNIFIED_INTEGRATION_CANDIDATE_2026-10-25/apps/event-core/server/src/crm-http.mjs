@@ -24,7 +24,7 @@ function parseCursor(value, kind) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -90,14 +90,25 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
       if (taskMatch && path.endsWith('/status') && method === 'PATCH') {
+        if (!UUID.test(taskMatch[1])) return fail(400, 'invalid_resource_id');
+        const status = request?.body?.status;
+        if (!['open', 'completed', 'cancelled'].includes(status)) return fail(400, 'invalid_status');
+        // Reopen/restore semantics are not approved; do not expose them through generic PATCH.
+        if (status === 'open') return fail(403, 'task_status_transition_not_approved');
+        const action = status === 'completed' ? 'task.status.complete' : 'task.status.cancel';
+        if (typeof authorizeAction !== 'function') return fail(403, 'action_permission_not_configured');
+        let actionAllowed = false;
+        try {
+          actionAllowed = (await authorizeAction(principal, action, {
+            resourceType: 'task', resourceId: taskMatch[1]
+          })) === true;
+        } catch { actionAllowed = false; }
+        if (!actionAllowed) return fail(403, 'forbidden');
         if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
         let mutationAllowed = false;
         try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
         catch { mutationAllowed = false; }
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
-        if (!UUID.test(taskMatch[1])) return fail(400, 'invalid_resource_id');
-        const status = request?.body?.status;
-        if (!['open', 'completed', 'cancelled'].includes(status)) return fail(400, 'invalid_status');
         const item = await taskRepository.updateAssignedTaskStatus(principal, taskMatch[1], status, {
           requestId: typeof request?.requestId === 'string' ? request.requestId.slice(0, 200) : ''
         });
@@ -115,7 +126,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, authorizeAction, verifyMutationRequest });
 }
