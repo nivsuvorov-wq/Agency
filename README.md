@@ -1,43 +1,40 @@
 # KEY / Agency
 
-Private working repository for KEY, KEY OS and related internal systems.
+Закрытый рабочий репозиторий проекта агентства недвижимости KEY и внутреннего технического продукта KEY OS.
 
-> **Release status: INTERNAL_ONLY.** The repository contains an internal candidate source snapshot and CI acceptance evidence. No component is approved for production.
+> **KEY OS: INTERNAL_ONLY.** Наличие исходников, ZIP-релизов и успешных CI-проверок не означает готовность продукта к эксплуатации или разрешение использовать реальные данные клиентов.
 
-## Principles
-- Client trust and accuracy before short-term conversion.
-- Define processes and acceptance criteria before automating.
-- Preserve source snapshots and provenance; never silently overwrite baselines.
-- Separate verified facts, hypotheses, proposals and owner-approved decisions.
-- Use synthetic fixtures; keep credentials and personal data out of Git.
-- A green CI run proves only the checks explicitly executed against that commit and environment.
+## С чего начинать
 
-## Repository map
-- `docs/architecture/` — architecture, repository status, canonical data-model drafts and integration decisions.
-- `docs/audits/` — readable technical audit reports and runtime-boundary review.
-- [MVP readiness and code health audit (2026-11-01)](docs/audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md) — delivery status, remaining gates, code-health findings and planning estimate.
-- `docs/agent-profession/` — agent profession passport and competency matrix.
-- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` — preserved internal candidate source tree; Event Core and Local Admin remain separate applications and are not yet one production runtime.
-- `releases/internal/` — normalized internal candidate ZIP and SHA-256 manifests.
-- `.github/workflows/key-os-source-tree-ci.yml` — единственный активный CI: source integrity, byte-reproducible ZIP, unit/build и disposable PostgreSQL 16 acceptance.
-- `archive/ci-bootstrap/` — исторические workflow/patch/lockfile assets, не активная automation.
-- `docs/decisions/` — архитектурный реестр открытых решений.
-- [Single-agency / single-legal-entity owner decision](docs/architecture/KEY_OS_SINGLE_AGENCY_SINGLE_LEGAL_ENTITY_DECISION_2026-10-31.md) — no multi-tenant scope.
-- `archive/` — original audit packages, reference materials and skills, preserved with provenance.
-- `ci/` — CI support scripts and exact dependency lockfiles used to reproduce candidate checks.
+1. [Карта репозитория и порядок чтения](docs/INDEX.md).
+2. [Соглашение о работе с репозиторием](docs/WORKING_AGREEMENT.md).
+3. [Диагностика состояния проекта агентства](docs/strategy/AGENCY_PROJECT_DIAGNOSTIC_REGISTER_2026-10-31.md) — факты и неизвестные, которые нужно подтвердить.
+4. [Стратегическая концепция агентства](docs/strategy/HIGH_PERFORMANCE_REAL_ESTATE_AGENCY.md) — рабочая гипотеза, не утверждённая бизнес-модель.
+5. [Реестр архитектурных решений KEY OS](docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md) и [технический статус](docs/architecture/REPOSITORY_STATUS.md) — только если работа касается KEY OS.
 
-See [repository status and technical inventory](docs/architecture/REPOSITORY_STATUS.md) and [archive index](archive/README.md).
+## Карта
 
-## KEY OS safety boundary
-KEY OS remains **INTERNAL_ONLY**. The normalized candidate is a source snapshot, not a production release or an approved unified runtime. The CI pipeline has passed static/unit/build checks and isolated PostgreSQL 16 acceptance for the committed candidate tree. These results do not prove production authentication, agent/manager resource authorization, migration safety, privacy, backup/restore, monitoring, operational readiness or end-to-end client workflows.
+- `docs/strategy/` — стратегия, диагностика и исследование рынка.
+- `docs/business-plan/` — бизнес-план и исходные версии документов.
+- `docs/finance/` — финансовая модель, экономика и утверждённые финансовые правила (по мере проверки и переноса).
+- `docs/academy/` — обучение, ценности и стандарты агентов.
+- `docs/agent-profession/` — паспорт профессии и матрица компетенций.
+- `docs/architecture/`, `docs/decisions/`, `docs/operations/`, `docs/audits/` — техническая архитектура, решения, процессы и аудиты KEY OS.
+- `candidate/` — сохранённый внутренний исходный кандидат KEY OS.
+- `releases/internal/` — внутренние архивы кандидатов и контрольные суммы.
+- `spikes/` — изолированные технические исследования и прототипы.
+- `archive/` — исторические исходники, справочные материалы и технические архивы, не являющиеся действующей спецификацией.
 
-**D-01 owner decision (2026-10-31):** Event Core is the sole canonical CRM backend/API/persistence owner; Local Admin is client/interface only and must not write CRM data independently. They remain separate candidate applications, not one production runtime. Event Core CRM HTTP routes are not wired into the server runtime; trusted session ownership, D-05 action policy and approved object-level authorization remain integration gates. Local Admin PostgreSQL organization/auth migrations remain design drafts and are intentionally excluded from acceptance migration execution. See the architecture decision register for unresolved decisions.
+## Рабочие принципы
 
-No real client personal data or production database was used. Do not use the candidate with real client data or deploy it.
+- Сначала структура и измеримые процессы, затем автоматизация и AI.
+- Разделять проверенные факты, гипотезы, предложения и решения владельца.
+- Не считать документ утверждённым только потому, что он находится в репозитории.
+- Сохранять происхождение исходников; не перезаписывать исторические версии.
+- Работать через ветки и Pull Request; не экспериментировать напрямую в `main`.
+- Не добавлять секреты, реальные персональные данные клиентов, production-экспорты и дампы БД.
+- Проверять ссылки, хеши и применимость CI к конкретному commit.
 
-## Working rules
-1. Read the repository status, architecture decision register and archive index before technical work.
-2. Use branches and pull requests; do not push experiments directly to `main`.
-3. Preserve source archives and hashes. Mark proposals as proposals until explicitly approved.
-4. Never commit secrets, production exports, database dumps, real client PII or local state.
-5. Passing CI permits internal source maintenance only; it does not change `INTERNAL_ONLY` or authorize production migrations/deployment.
+## Статус KEY OS
+
+KEY OS остаётся **INTERNAL_ONLY**. Event Core определён владельцем как единственный backend/API/persistence owner CRM, Local Admin — клиентский интерфейс. Приложения остаются отдельными кандидатами, а не единым production runtime. Авторизация, объектные права, бизнес-политики, интеграция UI/API и операционная готовность имеют незакрытые gates. Подробности и актуальные ограничения — в [REPOSITORY_STATUS.md](docs/architecture/REPOSITORY_STATUS.md) и [MVP readiness audit](docs/audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md).
