@@ -72,10 +72,11 @@ export function createEmployeeLoginService({
       const accountCandidate = credential &&
         credential.active === true &&
         ROLES.has(credential.role) &&
-        typeof credential.userId === 'string';
-      const malformedStoredHash = accountCandidate &&
+        typeof credential.userId === 'string' && UUID.test(credential.userId);
+      const malformedStoredHash = accountCandidate && credential.passwordHash != null &&
         (typeof credential.passwordHash !== 'string' || !PHC_ARGON2ID.test(credential.passwordHash));
-      const eligible = accountCandidate && !malformedStoredHash;
+      const eligible = accountCandidate && !malformedStoredHash &&
+        typeof credential.passwordHash === 'string' && PHC_ARGON2ID.test(credential.passwordHash);
 
       // Always perform one Argon2id verification, including unknown, inactive or
       // malformed accounts, to reduce username/account-state timing differences.
@@ -101,7 +102,7 @@ export function createEmployeeLoginService({
       }
 
       if (!session || typeof session.sessionToken !== 'string' ||
-          typeof session.csrfToken !== 'string' ||
+          typeof session.csrfToken !== 'string' || !TOKEN.test(session.csrfToken) ||
           !(session.expiresAt instanceof Date || typeof session.expiresAt === 'string' || typeof session.expiresAt === 'number')) {
         return unavailable();
       }
