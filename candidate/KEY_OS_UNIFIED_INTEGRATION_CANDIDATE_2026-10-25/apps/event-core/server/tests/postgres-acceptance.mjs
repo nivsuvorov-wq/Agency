@@ -1397,11 +1397,11 @@ async function assertLeadAssignmentAtomicity() {
   });
   const rollbackTask = await makeTask(rollbackLead, agentA, 'rollback');
   await client.query(`
-    CREATE FUNCTION key_test_fail_task_assignment_audit() RETURNS trigger LANGUAGE plpgsql AS $
+    CREATE FUNCTION key_test_fail_task_assignment_audit() RETURNS trigger LANGUAGE plpgsql AS $body$
     BEGIN
       IF NEW.event_type='task.reassigned' THEN RAISE EXCEPTION 'synthetic_task_assignment_audit_failure'; END IF;
       RETURN NEW;
-    END; $;
+    END; $body$;
     CREATE TRIGGER key_test_fail_task_assignment_audit BEFORE INSERT ON key_audit_events
     FOR EACH ROW EXECUTE FUNCTION key_test_fail_task_assignment_audit()
   `);
