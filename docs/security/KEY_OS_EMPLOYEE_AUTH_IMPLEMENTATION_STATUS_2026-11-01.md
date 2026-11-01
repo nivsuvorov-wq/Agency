@@ -57,9 +57,17 @@
 - Verification returns the matched time counter so a future server-side MFA service can atomically reject replay. The primitive itself does not persist counters and therefore does not provide replay protection.
 - No enrollment/challenge routes, secret encoding, encryption-at-rest/key rotation, recovery codes, MFA state schema, rate limiting or manager/admin enforcement flow are implemented by this primitive. It is not imported by the login runtime; managers/admins remain denied full sessions.
 
+## MFA persistence candidate (not wired or production-applied)
+
+- Added migration `018_employee_mfa_state.sql`: one employee row, explicit `pending -> enabled` lifecycle, encrypted AES-256-GCM envelope only, enrollment expiry, monotonically increasing accepted TOTP counter, versioned writes, self-attribution and append-only audit events. Enabled state cannot be silently disabled, deleted, have its secret replaced, or accept a non-increasing counter.
+- Added `employee-mfa-repository.mjs`: self-enrollment only, injected key provider and authorization policies, encrypted secret persistence, enrollment confirmation, protected secret-envelope read for the same employee, and atomic compare-and-set TOTP counter consumption. The repository does not generate or verify a TOTP code itself; caller must decrypt, verify with `verifyTotp()`, then consume the returned counter. A replay race is resolved by the SQL predicate `last_accepted_counter < matchedCounter`.
+- Added unit tests for self-enrollment, policy denial, envelope-only storage, enablement, secret access scope and replay rejection. Added PostgreSQL acceptance assertions for migration constraints, encrypted storage, counter monotonicity and audit.
+- This is still a storage/cryptographic primitive only. No enrollment/challenge HTTP routes, login MFA challenge/session continuation, manager/admin full-session issuance, recovery codes, MFA reset/disable, enrollment-delivery UX, or challenge-specific abuse controls exist. Managers/admins continue to receive `additional_verification_required` and no full session.
+- Migration 018 has not been applied to a production or user database. No real secrets or accounts were used.
+
 ## Remaining blockers before route mounting
 
-1. **MFA:** integrate the isolated RFC 6238 primitive only after selecting secret encoding, encryption-at-rest and key rotation, enrollment/challenge state, atomic last-accepted-counter replay protection, recovery-code issuance/storage/consumption, rate limiting and recovery process. No full manager/admin session is issued by the current login service.
+1. **MFA:** complete recovery-code issuance/storage/one-time consumption and recovery policy; implement enrollment and challenge HTTP/session-continuation flows; connect `employee-mfa-repository` + `mfa-secret-envelope` + `totp` to login. Add challenge rate limiting and positive/negative PostgreSQL HTTP tests. No full manager/admin session is issued by the current login service.
 2. **Password policy:** reconcile the earlier 12-character recommendation with the later 15-character agent recommendation; enforce maximum length and common/compromised-password rejection using an approved source.
 3. **Argon2 production parameters:** benchmark memory cost, time cost and parallelism on the actual Railway image/architecture; current native acceptance values are low-cost test-only parameters.
 4. **Rate-limit policy:** approve window, attempts and block duration; provision/rotate the HMAC secret; define trusted client-key derivation and a scheduled cleanup owner.
@@ -72,7 +80,7 @@
 
 ## Verification limits
 
-- PR #131 remains Draft; it consolidates the previously separate PR #130 login service and adds the first-slice CRM runtime factory. PR #130 has been closed as superseded after the consolidated CI passed.
+- PR #131 remains Draft; it consolidates employee login, first-slice CRM composition, and an isolated MFA persistence candidate. The earlier CI run #439 (before the MFA additions) passed 15/15 jobs; subsequent runs have failed at job setup with `steps: null` / `logs_url: null`, including retry. The current head's full test result is not yet verified. PR #130 was closed as superseded after the earlier consolidated CI passed.
 - The active Event Core `server.mjs` has not been changed to mount login or protected CRM/Finance routes.
 - No numeric production Argon2 parameters, rate-limit thresholds, HMAC secrets, allowed origins or session lifetimes are configured.
 - Railway has not been deployed or load-tested. Ubuntu 22.04 CI proves native addon compatibility on that runner, not Railway image/libc compatibility or production latency.
