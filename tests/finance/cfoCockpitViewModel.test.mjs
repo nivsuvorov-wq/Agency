@@ -55,7 +55,8 @@ test("view model does not count unreconciled receipt as cash or commission recei
     from: "2026-11-01", to: "2026-11-30"
   });
   assert.equal(vm.cash.grossCommissionReceipts, 0);
-  assert.equal(vm.deals.netCommissionReceivedToDate, 0);
+  assert.equal(vm.cash.hasConfirmedData, false);
+  assert.equal(vm.deals.netCommissionReceivedToDate, null);
   assert.equal(vm.deals.receivableTotal, 100000);
   assert.equal(vm.dataQuality.unreconciledMovementCount, 1);
 });
@@ -69,8 +70,8 @@ test("view model surfaces missing commission basis instead of inventing receivab
     },
     from: "2026-11-01", to: "2026-11-30"
   });
-  assert.equal(vm.deals.confirmedExpectedCommission, 0);
-  assert.equal(vm.deals.receivableTotal, 0);
+  assert.equal(vm.deals.confirmedExpectedCommission, null);
+  assert.equal(vm.deals.receivableTotal, null);
   assert.equal(vm.deals.basisUnconfirmedCount, 1);
 });
 
@@ -97,4 +98,38 @@ test("view model refuses to aggregate deal and expense totals across currencies"
   assert.equal(vm.expenses.outstandingAsOf, null);
   assert.equal(vm.dataQuality.currencyMismatchDealCount, 1);
   assert.equal(vm.dataQuality.currencyMismatchExpenseCount, 1);
+});
+
+
+test("view model distinguishes empty registers from confirmed zero activity", () => {
+  const vm = calculateCfoCockpitViewModel({
+    registers: { deals: [], movements: [], expenses: [] },
+    from: "2026-11-01", to: "2026-11-30"
+  });
+  assert.equal(vm.cash.hasConfirmedData, false);
+  assert.equal(vm.deals.recordCount, 0);
+  assert.equal(vm.deals.confirmedExpectedCommission, null);
+  assert.equal(vm.deals.receivableTotal, null);
+  assert.equal(vm.expenses.recordCount, 0);
+  assert.equal(vm.expenses.periodRecordCount, 0);
+  assert.equal(vm.expenses.accruedInPeriod, null);
+  assert.equal(vm.expenses.plannedInPeriod, null);
+  assert.equal(vm.expenses.paidInPeriod, null);
+  assert.equal(vm.expenses.outstandingAsOf, null);
+});
+
+test("view model does not present a partial receivable sum as a complete total when a deal needs review", () => {
+  const vm = calculateCfoCockpitViewModel({
+    registers: {
+      deals: [deal("d1"), deal("d2", { deal_id: "d2" })],
+      movements: [
+        movement("m1", "2026-11-10", "commission_refund", 1000, { deal_id: "d2" })
+      ],
+      expenses: []
+    },
+    from: "2026-11-01", to: "2026-11-30"
+  });
+  assert.equal(vm.deals.confirmedBasisCount, 2);
+  assert.equal(vm.deals.reviewCount, 1);
+  assert.equal(vm.deals.receivableTotal, null);
 });
