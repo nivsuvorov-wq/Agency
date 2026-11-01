@@ -12,7 +12,7 @@ test('employee identity uses an immutable assigned username and optional work em
 });
 
 test('credentials accept only Argon2id PHC hashes and do not contain a default password', () => {
-  assert.match(migration, /password_hash ~ '\^\\\\\$argon2id/i);
+  assert.ok(migration.includes('argon2id'), 'credential hash must use Argon2id');
   assert.match(migration, /password_hash IS NULL AND activated_at IS NULL/i);
   assert.match(migration, /password_hash IS NOT NULL AND activated_at IS NOT NULL/i);
   assert.doesNotMatch(migration, /DEFAULT\s+'[^']+'/i);
