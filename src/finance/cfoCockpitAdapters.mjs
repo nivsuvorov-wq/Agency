@@ -80,6 +80,11 @@ export function mapMovementRecord(record) {
   if (!MOVEMENT_TYPES.has(type)) throw new TypeError("unsupported movement type");
   const reconciliationStatus = record.reconciliation_status == null ? "unreconciled" : record.reconciliation_status;
   if (!["reconciled", "unreconciled"].includes(reconciliationStatus)) throw new TypeError("unsupported reconciliation_status");
+  const evidenceRef = optionalString(record.evidence_ref);
+  const reconciledBy = optionalString(record.reconciled_by);
+  if (reconciliationStatus === "reconciled" && (!evidenceRef || !reconciledBy)) throw new TypeError("reconciled movement requires evidence_ref and reconciled_by");
+  const purpose = optionalString(record.purpose);
+  if (["other_inflow", "other_outflow"].includes(type) && !purpose) throw new TypeError("other movement requires purpose");
   const compensationMonth = optionalMonth(record.compensation_month, "compensation_month");
   if (type === "agent_payout" && (!optionalString(record.agent_id) || !compensationMonth)) throw new TypeError("agent_payout requires agent_id and compensation_month");
   if (type === "expense_payment" && !optionalString(record.expense_id)) throw new TypeError("expense_payment requires expense_id");
@@ -94,11 +99,11 @@ export function mapMovementRecord(record) {
     agentId: optionalString(record.agent_id),
     compensationMonth,
     counterparty: optionalString(record.counterparty),
-    purpose: optionalString(record.purpose),
+    purpose,
     accountRef: optionalString(record.account_ref),
-    evidenceRef: optionalString(record.evidence_ref),
+    evidenceRef,
     reconciliationStatus,
-    reconciledBy: optionalString(record.reconciled_by)
+    reconciledBy
   };
 }
 
