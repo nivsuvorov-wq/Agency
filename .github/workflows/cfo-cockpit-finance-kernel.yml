@@ -11,8 +11,6 @@ on:
       - 'tests/finance/cfoCockpitViewModel.test.mjs'
       - 'apps/cfo-cockpit/src/CFOCockpit.jsx'
       - 'apps/cfo-cockpit/src/CFORegisterStatusPanel.jsx'
-      - 'apps/cfo-cockpit/src/financeViewModel.mjs'
-      - 'tests/finance/cfoCockpitViewModel.test.mjs'
       - '.github/workflows/cfo-cockpit-finance-kernel.yml'
   push:
     branches:
@@ -22,6 +20,10 @@ on:
       - 'src/finance/cfoCockpitAdapters.mjs'
       - 'tests/finance/cfoCockpitKernel.test.mjs'
       - 'tests/finance/cfoCockpitAdapters.test.mjs'
+      - 'apps/cfo-cockpit/src/financeViewModel.mjs'
+      - 'tests/finance/cfoCockpitViewModel.test.mjs'
+      - 'apps/cfo-cockpit/src/CFOCockpit.jsx'
+      - 'apps/cfo-cockpit/src/CFORegisterStatusPanel.jsx'
       - '.github/workflows/cfo-cockpit-finance-kernel.yml'
 
 permissions:
