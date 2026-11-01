@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { createDealRepository } from '../src/deal-repository.mjs';
 
-export async function assertCanonicalDealEntity(client) {
+export async function assertCanonicalDealEntity(client, pool) {
   // Use synthetic, per-run phone values so this fixture cannot collide with other CRM tests.
   const firstPhone = 'deal-test-' + randomUUID();
   const secondPhone = 'deal-test-' + randomUUID();
@@ -26,16 +27,34 @@ export async function assertCanonicalDealEntity(client) {
     [leadId, contact.rows[0].id, bookingAgentId]
   );
 
+  // This test-only policy explicitly permits this manager/agent pairing. No
+  // production policy is implied; active HTTP routes remain unmounted.
+  const repository = createDealRepository(pool, {
+    authorizeCreateDeal: ({ actor, lead, bookingAgent }) =>
+      actor.role === 'manager' &&
+      lead.id === leadId &&
+      lead.responsibleUserId === bookingAgent.id &&
+      bookingAgent.role === 'agent'
+  });
   const firstKey = 'deal-create-acceptance-1';
-  const first = await client.query(
-    "INSERT INTO key_deals (lead_id, contact_id, booking_agent_id, booked_at, project_ref, property_ref, created_by, idempotency_key) VALUES ($1, $2, $3, now(), 'project-ref-1', 'unit-ref-1', $4, $5) RETURNING id",
-    [leadId, contact.rows[0].id, bookingAgentId, actorId, firstKey]
-  );
-  const dealId = first.rows[0].id;
+  const firstCommand = {
+    actorId,
+    leadId,
+    bookingAgentId,
+    idempotencyKey: firstKey,
+    bookedAt: new Date().toISOString(),
+    projectRef: 'project-ref-1',
+    propertyRef: 'unit-ref-1'
+  };
+  const first = await repository.createDeal(firstCommand);
+  assert.equal(first.duplicate, false);
+  assert.equal(first.leadId, leadId);
+  assert.equal(first.contactId, contact.rows[0].id);
+  assert.equal(first.bookingAgentId, bookingAgentId);
 
   const audit = await client.query(
     "SELECT actor_id, event_type, entity_type, entity_id, after_state, request_id FROM key_audit_events WHERE entity_type='deal' AND entity_id=$1",
-    [dealId]
+    [first.dealId]
   );
   assert.equal(audit.rowCount, 1, 'deal insert must append exactly one audit event');
   assert.equal(audit.rows[0].actor_id, actorId, 'audit actor is the trusted recorder, not the booking beneficiary');
@@ -47,24 +66,45 @@ export async function assertCanonicalDealEntity(client) {
   assert.equal(JSON.stringify(audit.rows[0].after_state).includes('Deal Acceptance Contact'), false,
     'deal audit must not copy client PII');
 
+  const replay = await repository.createDeal(firstCommand);
+  assert.equal(replay.duplicate, true, 'same actor/key/payload must return the original deal');
+  assert.equal(replay.dealId, first.dealId);
+
   await assert.rejects(
-    client.query(
-      "INSERT INTO key_deals (lead_id, contact_id, booking_agent_id, booked_at, created_by, idempotency_key) VALUES ($1, $2, $3, now(), $4, $5)",
-      [leadId, contact.rows[0].id, bookingAgentId, actorId, firstKey]
-    ),
-    error => error?.code === '23505'
+    repository.createDeal({ ...firstCommand, projectRef: 'different-project' }),
+    error => error?.code === 'KEY_CRM_IDEMPOTENCY_CONFLICT' && error.status === 409
   );
 
-  const second = await client.query(
-    "INSERT INTO key_deals (lead_id, contact_id, booking_agent_id, booked_at, created_by, idempotency_key) VALUES ($1, $2, $3, now() + interval '1 day', $4, $5) RETURNING id",
-    [leadId, contact.rows[0].id, bookingAgentId, actorId, 'deal-create-acceptance-2']
-  );
-  assert.notEqual(second.rows[0].id, dealId);
+  const second = await repository.createDeal({
+    ...firstCommand,
+    idempotencyKey: 'deal-create-acceptance-2',
+    bookedAt: new Date(Date.now() + 86400000).toISOString(),
+    projectRef: null,
+    propertyRef: null
+  });
+  assert.equal(second.duplicate, false);
+  assert.notEqual(second.dealId, first.dealId);
+
+  const concurrentCommand = {
+    ...firstCommand,
+    idempotencyKey: 'deal-create-concurrent-acceptance',
+    bookedAt: new Date(Date.now() + 172800000).toISOString(),
+    projectRef: null,
+    propertyRef: null
+  };
+  const concurrent = await Promise.all([
+    repository.createDeal(concurrentCommand),
+    repository.createDeal(concurrentCommand)
+  ]);
+  assert.equal(concurrent.filter(result => result.duplicate).length, 1,
+    'concurrent retries must produce exactly one new deal and one replay');
+  assert.equal(concurrent[0].dealId, concurrent[1].dealId);
+
   const sameLead = await client.query(
     "SELECT count(*)::int AS n FROM key_deals WHERE lead_id=$1",
     [leadId]
   );
-  assert.equal(sameLead.rows[0].n, 2, 'one CRM lead may produce multiple distinct bookings');
+  assert.equal(sameLead.rows[0].n, 3, 'one CRM lead may produce multiple distinct bookings');
 
   await assert.rejects(
     client.query(
@@ -75,11 +115,11 @@ export async function assertCanonicalDealEntity(client) {
   );
 
   await assert.rejects(
-    client.query("UPDATE key_deals SET booked_at=now() WHERE id=$1", [dealId]),
+    client.query("UPDATE key_deals SET booked_at=now() WHERE id=$1", [first.dealId]),
     error => error?.code === '55000'
   );
   await assert.rejects(
-    client.query("DELETE FROM key_deals WHERE id=$1", [dealId]),
+    client.query("DELETE FROM key_deals WHERE id=$1", [first.dealId]),
     error => error?.code === '55000'
   );
   await assert.rejects(
@@ -110,6 +150,6 @@ export async function assertCanonicalDealEntity(client) {
     "SELECT count(*)::int AS n FROM key_deals WHERE lead_id=$1",
     [leadId]
   );
-  assert.equal(afterAuditFailure.rows[0].n, 2,
+  assert.equal(afterAuditFailure.rows[0].n, 3,
     'deal insert must roll back when its audit event cannot be committed');
 }
