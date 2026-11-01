@@ -338,3 +338,16 @@ The merged #69/#71 changes close narrow candidate gaps only. They do not authori
 - D-03 native employee-account model утверждена; credential lifecycle открыт. D-04 открыт. D-05 частично закрыт только fail-closed seams, полной policy нет.
 - CI подтверждает только конкретный commit SHA и выполненные jobs, не production readiness.
 - Synthetic callbacks и spikes не являются owner-approved policies или production implementations.
+
+
+### 11.11 Owner approval of D-03 / D-04 / D-05 first-slice security policy (2026-11-01)
+
+The owner explicitly accepted the consolidated decision package recorded in Issue #46 and confirmed the task transition and recipient decisions in Issues #47 and #48.
+
+**D-03 approved:** native KEY OS employee accounts; immutable assigned username; administrator provisioning + one-time employee activation; Argon2id with deployment-hardware benchmark; recommended minimum passphrase length 12 and common/compromised-password block; MFA mandatory for managers/admins before real CRM data, agents deferred; admin-triggered reset without administrator visibility of final password; offboarding revokes all sessions. Exact abuse-control thresholds and numeric idle/absolute session durations remain open.
+
+**D-04 approved:** canonical `authMethod=server-session`; no assurance metadata in first slice; `__Host-key_os_session` cookie with Secure, HttpOnly, Path=/, SameSite=Lax and no Domain; exact configured Origin allowlist + session-bound synchronizer CSRF token + JSON content-type validation; no implicit proxy trust or proxy-supplied identity. Actual allowed Origin values and TLS/proxy topology remain environment-specific gates.
+
+**D-05 approved first-slice actions:** explicit agent assigned-lead read and manager agency-wide lead read; agent-only interaction + self-assigned follow-up on a currently assigned lead; current task assignee only may complete/cancel an open task, with completed/cancelled terminal in ordinary commands. Manager-only lead assignment/reassignment remains under its prior business approval; each open task recipient is selected individually and atomically, and recipient must be an active agent. Contact/task read visibility retains its separate D-08/D-07 decision provenance and is not a blanket D-05 grant.
+
+**Implementation is not yet complete.** Numeric session lifetimes, exact origin values, real TLS/proxy topology, password-hash parameters after benchmark, login abuse thresholds and remaining operational release gates are still open. Do not mount CRM routes or change `INTERNAL_ONLY / NOT PRODUCTION APPROVED` until the actual HTTP boundary, named permission wiring, locked repository invariants, PostgreSQL acceptance and end-to-end security tests pass.
