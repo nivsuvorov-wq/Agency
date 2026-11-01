@@ -49,9 +49,15 @@
 - The CRM factory is an injection candidate only. Active `server.mjs` still does not inject `crmHandler`; all CRM routes continue to return 404 in the active runtime.
 - Consolidated CI run #439 passed all 15 jobs across Node 22.23.4 / 24 / 26, including PostgreSQL 16, actual Node HTTP CRM tests and native Argon2id/runtime acceptance. Compatibility audit #90 passed.
 
+## Isolated MFA cryptographic primitive (not wired)
+
+- Added `src/totp.mjs` implementing RFC 6238 generation and verification with explicit algorithm, digit count, period and accepted clock window. Tests cover RFC SHA-1/SHA-256/SHA-512 vectors, malformed codes and parameter bounds.
+- Verification returns the matched time counter so a future server-side MFA service can atomically reject replay. The primitive itself does not persist counters and therefore does not provide replay protection.
+- No enrollment/challenge routes, secret encoding, encryption-at-rest/key rotation, recovery codes, MFA state schema, rate limiting or manager/admin enforcement flow are implemented by this primitive. It is not imported by the login runtime; managers/admins remain denied full sessions.
+
 ## Remaining blockers before route mounting
 
-1. **MFA:** implement manager/admin TOTP enrollment, challenge, recovery codes, secure secret-at-rest protection and enforcement. No full manager/admin session is issued by the current login service.
+1. **MFA:** integrate the isolated RFC 6238 primitive only after selecting secret encoding, encryption-at-rest and key rotation, enrollment/challenge state, atomic last-accepted-counter replay protection, recovery-code issuance/storage/consumption, rate limiting and recovery process. No full manager/admin session is issued by the current login service.
 2. **Password policy:** reconcile the earlier 12-character recommendation with the later 15-character agent recommendation; enforce maximum length and common/compromised-password rejection using an approved source.
 3. **Argon2 production parameters:** benchmark memory cost, time cost and parallelism on the actual Railway image/architecture; current native acceptance values are low-cost test-only parameters.
 4. **Rate-limit policy:** approve window, attempts and block duration; provision/rotate the HMAC secret; define trusted client-key derivation and a scheduled cleanup owner.
