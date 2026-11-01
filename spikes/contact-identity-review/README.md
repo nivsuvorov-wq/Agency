@@ -2,25 +2,29 @@
 
 **Status:** INTERNAL_ONLY / isolated proof / no CRM runtime wiring.
 
-This package proves the owner-approved intake invariant: a matching normalized phone or email is evidence for manual review, not proof of identity. A new enquiry is never silently attached to an existing contact and contacts are never automatically merged.
+A matching normalized phone or email is evidence for manual review, not proof of identity. A new enquiry is never silently attached to an existing contact and contacts are never automatically merged.
 
 ## Included
 
-- Separate contact-point records for phone and email.
-- Multiple contacts may share the same normalized phone or email.
-- Every intake creates a new contact and lead; the lead remains linked to its own provisional contact.
-- Any phone/email collision creates one durable review case with all matching contacts and matched key types.
-- Phone-to-contact-A plus email-to-contact-B creates one review case with both candidates.
+- Separate contact-point records for phone and email; multiple contacts may share an identifier.
+- Every intake creates a new provisional contact and lead.
+- Phone/email collisions create a durable review case with all matching contacts and matched key types.
 - Submission and identity keys are serialized with transaction-scoped advisory locks.
-- Normalization functions are injected; the spike does not silently approve a national phone-number normalization policy.
-- Raw lead metadata and review summaries contain no copied name, phone or email values.
+- Normalization functions are injected; no national phone-number normalization policy is silently selected.
+- Raw lead metadata and review summaries do not copy names, phone numbers or email values.
 - Exact duplicate provider submissions replay the original lead/review case.
+- A pure, read-only preflight summarizer groups legacy contact rows by injected application normalizers and returns only contact IDs and counts.
+- Synthetic PostgreSQL acceptance demonstrates why preflight is needed: legacy SQL uniqueness can admit phone/email variants that the application normalizer treats as equal.
+
+## Preflight limitations
+
+The preflight in this package is an in-memory summarizer, not an operational database scanner. It does not connect to or query a live database, paginate or snapshot production rows, write reports to storage, or modify contacts/indexes. The PostgreSQL test uses a synthetic copy of the legacy table shape. A future operational runner must use a read-only database role, a consistent snapshot, bounded batching, access controls and a reviewed report-retention policy before it is pointed at any real client data.
 
 ## Deliberate boundaries
 
 - No contact merge/unmerge command; survivor selection, relationship reassignment and compensating rollback remain open.
 - No review queue route/UI; reviewer permissions and minimum visible fields remain open.
-- No CRM runtime, production migration, real client data or deployment.
+- No backfill, index changes, writer cutover, production migration, CRM runtime, real client data or deployment.
 - The package does not modify the canonical candidate source tree or checksum-controlled release archive.
 
 See [DESIGN.md](./DESIGN.md) for the model, transaction contract and unresolved gates.
