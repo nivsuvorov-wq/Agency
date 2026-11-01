@@ -11,6 +11,7 @@
 
 ## Основное направление — CFO Cockpit
 
+- [План миграции на точные денежные значения](EXACT_MONEY_MIGRATION_PLAN.md) — поэтапная миграция repository → domain → kernel → snapshot/UI → защищённый runtime.
 - [Точный денежный примитив RUB](RUB_DECIMAL_MONEY_CONTRACT.md) — изолированный BigInt/копейки parser и arithmetic contract; пока не подключён к kernel/repository/API.
 - [CFO Cockpit — спецификация восстановления и развития](CFO_COCKPIT_REBUILD_SPEC.md) — выбранное направление развития существующей UI-наработки и статус этапов.
 - [Рабочая копия CFO Cockpit](../../apps/cfo-cockpit/README.md) — изолированная UI-копия с панелью, подключённой к расчётному view-model; production-источник реестров пока не подключён.
