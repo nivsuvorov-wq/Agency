@@ -1,0 +1,107 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  parseCfoRegisterSnapshot,
+  CFO_REGISTER_SNAPSHOT_VERSION
+} from "../../src/finance/cfoCockpitSnapshot.mjs";
+
+const validSnapshot = () => ({
+  schema_version: CFO_REGISTER_SNAPSHOT_VERSION,
+  generated_at: "2026-11-01T12:00:00.000Z",
+  from: "2026-10-01",
+  to: "2026-10-31",
+  as_of: "2026-11-01",
+  currency: "RUB",
+  opening_balance: null,
+  registers: {
+    deals: [{
+      deal_id: "deal-1", agent_id: "agent-1", deal_type: "standard", currency: "RUB",
+      expected_commission: 100000, expected_commission_confirmed: true, evidence_refs: ["contract-ref-1"]
+    }],
+    movements: [{
+      movement_id: "movement-1", date: "2026-10-15", type: "commission_receipt",
+      amount: 50000, currency: "RUB", deal_id: "deal-1",
+      reconciliation_status: "reconciled", evidence_ref: "bank-row-ref-1"
+    }],
+    expenses: [{
+      expense_id: "expense-1", status: "accrued", amount: 12000, currency: "RUB",
+      category: "rent", incurred_date: "2026-10-01", cost_type: "fixed",
+      cost_class: "company_overhead", evidence_ref: "invoice-ref-1"
+    }]
+  }
+});
+
+test("parses a valid versioned snapshot and maps all three registers", () => {
+  const parsed = parseCfoRegisterSnapshot(JSON.stringify(validSnapshot()));
+  assert.equal(parsed.schemaVersion, CFO_REGISTER_SNAPSHOT_VERSION);
+  assert.equal(parsed.currency, "RUB");
+  assert.equal(parsed.openingBalance, null);
+  assert.equal(parsed.registers.deals[0].dealId, "deal-1");
+  assert.equal(parsed.registers.movements[0].dealId, "deal-1");
+  assert.equal(parsed.registers.expenses[0].expenseId, "expense-1");
+});
+
+test("rejects malformed JSON, wrong root shape and unsupported version", () => {
+  assert.throws(() => parseCfoRegisterSnapshot("{"), /invalid JSON/);
+  assert.throws(() => parseCfoRegisterSnapshot("[]"), /root must be an object/);
+  const input = validSnapshot();
+  input.schema_version = "v0";
+  assert.throws(() => parseCfoRegisterSnapshot(JSON.stringify(input)), /unsupported snapshot schema_version/);
+});
+
+test("rejects snapshots over the configured byte limit", () => {
+  assert.throws(() => parseCfoRegisterSnapshot(JSON.stringify(validSnapshot()), { maxBytes: 10 }), /maximum allowed size/);
+  assert.throws(() => parseCfoRegisterSnapshot("{}", { maxBytes: 0 }), /positive safe integer/);
+});
+
+test("rejects invalid calendar dates and reversed or incomplete periods", () => {
+  const invalidDate = validSnapshot();
+  invalidDate.from = "2026-02-30";
+  assert.throws(() => parseCfoRegisterSnapshot(JSON.stringify(invalidDate)), /valid YYYY-MM-DD/);
+  const reversed = validSnapshot();
+  reversed.from = "2026-11-01";
+  reversed.to = "2026-10-31";
+  assert.throws(() => parseCfoRegisterSnapshot(JSON.stringify(reversed)), /from must not be after to/);
+  const staleAsOf = validSnapshot();
+  staleAsOf.as_of = "2026-10-30";
+  assert.throws(() => parseCfoRegisterSnapshot(JSON.stringify(staleAsOf)), /as_of must not be before to/);
+});
+
+test("rejects impossible generated timestamp, invalid currency and non-finite opening balance", () => {
+  const badTimestamp = validSnapshot();
+  badTimestamp.generated_at = "2026-02-30T12:00:00.000Z";
+  assert.throws(() => parseCfoRegisterSnapshot(JSON.stringify(badTimestamp)), /ISO-8601 UTC timestamp/);
+  const badCurrency = validSnapshot();
+  badCurrency.currency = "rub";
+  assert.throws(() => parseCfoRegisterSnapshot(JSON.stringify(badCurrency)), /three-letter uppercase/);
+  const badBalance = validSnapshot();
+  badBalance.opening_balance = "100";
+  assert.throws(() => parseCfoRegisterSnapshot(JSON.stringify(badBalance)), /finite number or null/);
+});
+
+test("rejects unknown envelope and register collection fields", () => {
+  const extraRoot = validSnapshot();
+  extraRoot.password = "should-not-be-here";
+  assert.throws(() => parseCfoRegisterSnapshot(JSON.stringify(extraRoot)), /unsupported snapshot fields/);
+  const extraRegister = validSnapshot();
+  extraRegister.registers.bank_accounts = [];
+  assert.throws(() => parseCfoRegisterSnapshot(JSON.stringify(extraRegister)), /unsupported register collections/);
+});
+
+test("rejects duplicate IDs and dangling references through the canonical adapter", () => {
+  const duplicate = validSnapshot();
+  duplicate.registers.deals.push({ ...duplicate.registers.deals[0] });
+  assert.throws(() => parseCfoRegisterSnapshot(JSON.stringify(duplicate)), /duplicate deal_id/);
+  const dangling = validSnapshot();
+  dangling.registers.movements[0].deal_id = "missing-deal";
+  assert.throws(() => parseCfoRegisterSnapshot(JSON.stringify(dangling)), /references unknown deal_id/);
+});
+
+test("accepts an empty template but does not invent opening balance or records", () => {
+  const input = validSnapshot();
+  input.opening_balance = null;
+  input.registers = { deals: [], movements: [], expenses: [] };
+  const parsed = parseCfoRegisterSnapshot(JSON.stringify(input));
+  assert.deepEqual(parsed.registers, { deals: [], movements: [], expenses: [] });
+  assert.equal(parsed.openingBalance, null);
+});
