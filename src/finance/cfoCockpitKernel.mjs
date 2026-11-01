@@ -3,6 +3,7 @@ const TYPES = new Set([
   "tax_payment", "owner_distribution", "internal_transfer", "other_inflow", "other_outflow"
 ]);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const round = (n) => Math.round(n * 100) / 100;
 const sum = (xs) => round(xs.reduce((a, b) => a + b, 0));
 
@@ -107,7 +108,7 @@ export function calculateDealLedger({ deals = [], movements = [], asOf = null } 
 }
 
 function payoutDate(month) {
-  if (typeof month !== "string" || !/^\d{4}-\d{2}$/.test(month)) throw new TypeError("month must be YYYY-MM");
+  if (typeof month !== "string" || !MONTH.test(month)) throw new TypeError("month must be a valid YYYY-MM");
   const [year, mm] = month.split("-").map(Number);
   if (mm < 1 || mm > 12) throw new TypeError("invalid month");
   return new Date(Date.UTC(year, mm, 15)).toISOString().slice(0, 10);
@@ -131,7 +132,7 @@ export function calculateAgentMonthlyCompensation({ agent, deals = [], movements
   for (const m of unverified) {
     const d = m.dealId ? dealMap.get(m.dealId) : null;
     const unallocatedCommission = ["commission_receipt", "commission_refund"].includes(m.type) && (!m.dealId || !d);
-    const unallocatedAgentPayout = m.type === "agent_payout" && !m.agentId;
+    const unallocatedAgentPayout = m.type === "agent_payout" && (!m.agentId || !MONTH.test(m.compensationMonth || ""));
     if (unallocatedCommission || unallocatedAgentPayout || (d && d.agentId === agent.agentId) || (m.type === "agent_payout" && m.agentId === agent.agentId)) {
       review.push(m.movementId + ": unreconciled or unallocated movement");
     }
@@ -174,8 +175,9 @@ export function calculateAgentMonthlyCompensation({ agent, deals = [], movements
   const variable = sum(breakdown.map((d) => d.variableCompensation));
   const hasReceipt = monthRows.some((m) => m.type === "commission_receipt" && dealMap.get(m.dealId)?.agentId === agent.agentId);
   const guarantee = agent.guaranteeEligible === true;
+  const malformedAgentPayouts = all.filter((m) => m.type === "agent_payout" && (!m.agentId || !MONTH.test(m.compensationMonth || "")));
+  if (malformedAgentPayouts.length) review.push("agent payout missing agent or compensation month");
   const agentPayoutRows = all.filter((m) => m.type === "agent_payout" && m.compensationMonth === month);
-  if (agentPayoutRows.some((m) => !m.agentId)) review.push("agent payout is not linked to an agent");
   const agentCurrency = agent.currency || "RUB";
   const ownPayoutRows = agentPayoutRows.filter((m) => m.agentId === agent.agentId);
   if (ownPayoutRows.some((m) => m.currency !== agentCurrency)) review.push("agent payout currency mismatch");
