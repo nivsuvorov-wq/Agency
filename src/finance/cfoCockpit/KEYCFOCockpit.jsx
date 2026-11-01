@@ -245,6 +245,7 @@ function getDealAge(deal) {
 
 // Допущение: поле deal.date = дата подписания ДДУ
 function getPayoutInfo(deal, today) {
+  if (deal.brokerPayout === null || deal.brokerPayout === undefined) return { due: null, status: "unavailable" };
   const due = addDays(parseISODate(deal.date), CONFIG.payoutDelayDays);
   const status = deal.payoutPaid ? "paid" : due <= today ? "due" : "planned";
   return { due, status };
@@ -992,13 +993,9 @@ export default function KEYCFOCockpit() {
     const priceNum = Number(newDealForm.price) || 0;
     const commPctNum = Number(newDealForm.commPct) || 0;
     const gross = Math.round(priceNum * (commPctNum / 100));
-    const brokerRate = newDealForm.brokerName.includes("Елена") || newDealForm.brokerName.includes("Максим") ? 30 : 35;
-    const brokerPayout = Math.round(gross * (brokerRate / 100));
-    const aggregator = Math.round(gross * CONFIG.aggregatorRate);
-    // Оценка: УСН на (комиссия − выплата брокеру − агрегатор). Реклама и OPEX на сделку не делятся
-    const usnEstimate = Math.max(Math.round((gross - brokerPayout - aggregator) * CONFIG.usnRate), 0);
-    const netContribution = gross - brokerPayout - aggregator - usnEstimate;
-    return { gross, brokerRate, brokerPayout, aggregator, usnEstimate, netContribution };
+    // Вознаграждение агента определяется по месячной ступени после фактического поступления комиссии.
+    // Удержания партнёра и налог нельзя оценить без карточки условий и подтверждённой налоговой методики.
+    return { gross };
   }, [newDealForm]);
 
   const liveAiSummary = useMemo(() => {
@@ -1325,6 +1322,10 @@ export default function KEYCFOCockpit() {
   const handleMarkPayoutPaid = (dealId) => {
     const target = deals.find(d => d.id === dealId);
     if (!target || target.payoutPaid) return;
+    if (target.brokerPayout === null || target.brokerPayout === undefined) {
+      triggerToast("Выплата агента не рассчитана: сначала нужно подтвердить поступление комиссии и месячную ступень.");
+      return;
+    }
     setDeals(prev => prev.map(d => d.id === dealId ? { ...d, payoutPaid: true, payoutPaidDate: toISODate(getToday()) } : d));
     appendAudit("CEO / Финансы", `Выплата брокеру ${target.brokerName} по ${dealId} отмечена выплаченной (${fmtRub(target.brokerPayout)})`);
     triggerToast(`Выплата ${fmtRub(target.brokerPayout)} брокеру ${target.brokerName} отмечена`, "Отменить", () => {
@@ -1386,10 +1387,11 @@ export default function KEYCFOCockpit() {
       project: newDealForm.project,
       brokerName: newDealForm.brokerName,
       channelId: newDealForm.channelId,
-      effectivePct: newDealPreview.brokerRate,
+      effectivePct: null,
       price: p,
       grossComm: newDealPreview.gross,
-      brokerPayout: newDealPreview.brokerPayout,
+      brokerPayout: null,
+      agentCompensationStatus: "awaiting_actual_commission_receipt",
       status: "pending",
       actDate: toISODate(getToday())
     };
@@ -2095,6 +2097,9 @@ export default function KEYCFOCockpit() {
     const info = getPayoutInfo(d, payoutToday);
     if (info.status === "paid") {
       return { text: "Выплачена", col: C.green, bg: C.greenSoft, Icon: Check, due: info.due };
+    }
+    if (info.status === "unavailable") {
+      return { text: "Не рассчитана — нет подтверждённого поступления", col: C.textTertiary, bg: "rgba(255,255,255,0.05)", Icon: Clock, due: null };
     }
     if (info.status === "due") {
       const late = daysBetween(info.due, payoutToday);
