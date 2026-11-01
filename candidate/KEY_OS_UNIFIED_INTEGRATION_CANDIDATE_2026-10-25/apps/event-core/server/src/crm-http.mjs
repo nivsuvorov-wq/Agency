@@ -95,6 +95,12 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!['open', 'completed', 'cancelled'].includes(status)) return fail(400, 'invalid_status');
         // Reopen/restore semantics are not approved; do not expose them through generic PATCH.
         if (status === 'open') return fail(403, 'task_status_transition_not_approved');
+        // Validate browser request integrity before consulting action policy or repositories.
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch { mutationAllowed = false; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
         const action = status === 'completed' ? 'task.status.complete' : 'task.status.cancel';
         if (typeof authorizeAction !== 'function') return fail(403, 'action_permission_not_configured');
         let actionAllowed = false;
@@ -104,11 +110,6 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           })) === true;
         } catch { actionAllowed = false; }
         if (!actionAllowed) return fail(403, 'forbidden');
-        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
-        let mutationAllowed = false;
-        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
-        catch { mutationAllowed = false; }
-        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
         const item = await taskRepository.updateAssignedTaskStatus(principal, taskMatch[1], status, {
           requestId: typeof request?.requestId === 'string' ? request.requestId.slice(0, 200) : ''
         });
