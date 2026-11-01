@@ -14,7 +14,7 @@ export function parseRubMoney(value) {
   if (typeof value !== "string") throw new TypeError("RUB amount must be a decimal string from the persistence boundary");
   const input = value.trim();
   const match = DECIMAL_RUB.exec(input);
-  if (!match) throw new TypeError("RUB amount must be a plain decimal string with at most two fractional digits");
+  if (!match) throw new TypeError("RUB amount must be a plain decimal string with at most six fractional digits");
   const sign = match[1] === "-" ? -1n : 1n;
   if (match[2].length > 18) throw new RangeError("RUB amount exceeds NUMERIC(24,6) integer capacity");
   const whole = BigInt(match[2]);
