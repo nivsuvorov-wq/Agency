@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createTaskScopeRepository, TASK_VISIBILITY_POLICY } from '../src/task-scope-repository.mjs';
+import { createTaskScopeRepository, TASK_VISIBILITY_POLICY, isFirstSliceTaskStatusTransitionAllowed } from '../src/task-scope-repository.mjs';
 
 const agentId = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const taskId = 'b8b0d1e2-1234-4234-9234-123456789abc';
@@ -174,4 +174,21 @@ test('task pagination uses a composite createdAt/id cursor', async () => {
   await repo.listAssignedTasks(principal, { limit: 10, before });
   assert.match(captured.sql, /\(t\.created_at, t\.id\) < \(\$3::timestamptz, \$4::uuid\)/);
   assert.deepEqual(captured.values, [agentId, 10, before.createdAt, taskId]);
+});
+
+
+test('owner-approved first-slice transition graph allows only open to completed/cancelled by agent', () => {
+  const base = { actorId: agentId, role: 'agent', taskId };
+  assert.equal(isFirstSliceTaskStatusTransitionAllowed({ ...base, fromStatus: 'open', toStatus: 'completed' }), true);
+  assert.equal(isFirstSliceTaskStatusTransitionAllowed({ ...base, fromStatus: 'open', toStatus: 'cancelled' }), true);
+  for (const transition of [
+    { ...base, fromStatus: 'completed', toStatus: 'open' },
+    { ...base, fromStatus: 'cancelled', toStatus: 'open' },
+    { ...base, fromStatus: 'completed', toStatus: 'cancelled' },
+    { ...base, fromStatus: 'cancelled', toStatus: 'completed' },
+    { ...base, fromStatus: 'open', toStatus: 'completed', role: 'manager' },
+    { ...base, fromStatus: 'open', toStatus: 'cancelled', role: 'admin' },
+    { ...base, fromStatus: 'open', toStatus: 'open' },
+    null
+  ]) assert.equal(isFirstSliceTaskStatusTransitionAllowed(transition), false);
 });

@@ -50,45 +50,45 @@ try {
     [userId, 'session-spike@example.test', 'agent']
   );
   const pool = { query: (sql, values) => client.query(sql, values) };
-  const resolve = createPostgresSessionResolver({ pool });
+  const resolve = createPostgresSessionResolver({ pool, idleTimeoutSeconds: 60 });
   const loadUser = createPostgresUserLoader({ pool });
   const resolvePrincipal = createPrincipalResolver({ resolveSession: resolve, loadUser });
 
   const validToken = token();
   await client.query(
-    "INSERT INTO key_sessions (user_id, token_hash, expires_at) VALUES ($1, $2, now() + interval '1 hour')",
-    [userId, hash(validToken)]
+    "INSERT INTO key_sessions (user_id, token_hash, csrf_token_hash, expires_at, idle_expires_at) VALUES ($1, $2, $3, now() + interval '1 hour', now() + interval '30 minutes')",
+    [userId, hash(validToken), hash(token())]
   );
-  const valid = await resolve({ headers: { cookie: `key_os_session=${validToken}` } });
+  const valid = await resolve({ headers: { cookie: `__Host-key_os_session=${validToken}` } });
   assert.deepEqual(valid, { userId, sessionIdHash: hash(validToken) });
-  const principal = await resolvePrincipal({ headers: { cookie: `key_os_session=${validToken}`, 'x-user-id': randomUUID(), 'x-role': 'admin' } });
-  assert.deepEqual(principal, { userId, role: 'agent', active: true, authMethod: 'host-session', sessionIdHash: hash(validToken) });
+  const principal = await resolvePrincipal({ headers: { cookie: `__Host-key_os_session=${validToken}`, 'x-user-id': randomUUID(), 'x-role': 'admin' } });
+  assert.deepEqual(principal, { userId, role: 'agent', active: true, authMethod: 'server-session', sessionIdHash: hash(validToken) });
   assert.equal(Object.isFrozen(principal), true);
 
   const revokedToken = token();
   await client.query(
-    "INSERT INTO key_sessions (user_id, token_hash, expires_at, revoked_at) VALUES ($1, $2, now() + interval '1 hour', now())",
-    [userId, hash(revokedToken)]
+    "INSERT INTO key_sessions (user_id, token_hash, csrf_token_hash, expires_at, idle_expires_at, revoked_at) VALUES ($1, $2, $3, now() + interval '1 hour', now() + interval '30 minutes', now())",
+    [userId, hash(revokedToken), hash(token())]
   );
-  assert.equal(await resolve({ headers: { cookie: `key_os_session=${revokedToken}` } }), null);
+  assert.equal(await resolve({ headers: { cookie: `__Host-key_os_session=${revokedToken}` } }), null);
 
   const expiredToken = token();
   await client.query(
-    "INSERT INTO key_sessions (user_id, token_hash, created_at, expires_at) VALUES ($1, $2, now() - interval '2 minutes', now() - interval '1 minute')",
-    [userId, hash(expiredToken)]
+    "INSERT INTO key_sessions (user_id, token_hash, csrf_token_hash, created_at, expires_at, idle_expires_at) VALUES ($1, $2, $3, now() - interval '10 minutes', now() - interval '1 minute', now() - interval '2 minutes')",
+    [userId, hash(expiredToken), hash(token())]
   );
-  assert.equal(await resolve({ headers: { cookie: `key_os_session=${expiredToken}` } }), null);
+  assert.equal(await resolve({ headers: { cookie: `__Host-key_os_session=${expiredToken}` } }), null);
 
   await assert.rejects(
     client.query(
-      "INSERT INTO key_sessions (user_id, token_hash, created_at, expires_at) VALUES ($1, $2, now(), now() - interval '1 minute')",
-      [userId, hash(token())]
+      "INSERT INTO key_sessions (user_id, token_hash, csrf_token_hash, created_at, expires_at, idle_expires_at) VALUES ($1, $2, $3, now(), now() - interval '1 minute', now() - interval '1 minute')",
+      [userId, hash(token()), hash(token())]
     ),
     error => error.code === '23514'
   );
 
   await client.query('UPDATE key_users SET active=false WHERE id=$1', [userId]);
-  assert.equal(await resolve({ headers: { cookie: `key_os_session=${validToken}` } }), null);
+  assert.equal(await resolve({ headers: { cookie: `__Host-key_os_session=${validToken}` } }), null);
   console.log('PASS: PostgreSQL 16 session, authoritative user lookup and trusted principal checks');
 } finally {
   if (created) await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});

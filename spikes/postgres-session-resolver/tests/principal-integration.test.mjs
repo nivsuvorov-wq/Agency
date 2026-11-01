@@ -15,8 +15,8 @@ test('PostgreSQL session and user stores resolve a trusted principal', async () 
   const pool = {
     async query(sql, values) {
       calls.push({ sql, values });
-      if (sql.includes('FROM key_sessions')) {
-        assert.deepEqual(values, [expectedHash]);
+      if (sql.includes('UPDATE key_sessions')) {
+        assert.deepEqual(values, [expectedHash, 60]);
         return { rowCount: 1, rows: [{ user_id: userId }] };
       }
       if (sql.includes('FROM key_users')) {
@@ -27,13 +27,13 @@ test('PostgreSQL session and user stores resolve a trusted principal', async () 
     }
   };
   const resolvePrincipal = createPrincipalResolver({
-    resolveSession: createPostgresSessionResolver({ pool }),
+    resolveSession: createPostgresSessionResolver({ pool, idleTimeoutSeconds: 60 }),
     loadUser: createPostgresUserLoader({ pool })
   });
 
   const principal = await resolvePrincipal({
     headers: {
-      cookie: `key_os_session=${rawToken}`,
+      cookie: `__Host-key_os_session=${rawToken}`,
       'x-user-id': 'forged-user',
       'x-role': 'admin'
     }
@@ -43,7 +43,7 @@ test('PostgreSQL session and user stores resolve a trusted principal', async () 
     userId,
     role: 'agent',
     active: true,
-    authMethod: 'host-session',
+    authMethod: 'server-session',
     sessionIdHash: expectedHash
   });
   assert.equal(Object.isFrozen(principal), true);

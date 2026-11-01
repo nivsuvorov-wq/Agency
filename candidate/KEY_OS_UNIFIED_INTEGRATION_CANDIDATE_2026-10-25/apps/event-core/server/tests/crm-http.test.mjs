@@ -206,3 +206,30 @@ test('authenticated handler distinguishes invalid sessions from auth dependency 
   assert.equal(invalidResponse.status, 401);
   assert.deepEqual(invalidResponse.body, { error: 'unauthorized' });
 });
+
+
+test('request-integrity dependency outage returns 503 and never reaches action policy or repository', async () => {
+  let actionChecks = 0;
+  let writes = 0;
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => principal,
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: {
+      async listAssignedTasks() { return []; },
+      async getAssignedTask() { return null; },
+      async updateAssignedTaskStatus() { writes++; return { id: taskId, status: 'completed' }; }
+    },
+    verifyMutationRequest: async () => { throw Object.assign(new Error('csrf store offline'), { status: 503 }); },
+    authorizeAction: async () => { actionChecks++; return true; }
+  });
+  const response = await handler({
+    method: 'PATCH',
+    url: `/api/crm/tasks/${taskId}/status`,
+    headers: { origin: 'https://crm.example.test', 'content-type': 'application/json' },
+    body: { status: 'completed' }
+  });
+  assert.equal(response.status, 503);
+  assert.deepEqual(response.body, { error: 'crm_temporarily_unavailable' });
+  assert.equal(actionChecks, 0);
+  assert.equal(writes, 0);
+});

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPrincipalResolver, hasPermission, requirePermission, getTrustedActorId, requireResourceAccess } from '../src/authz.mjs';
+import { createPrincipalResolver, hasPermission, requirePermission, getTrustedActorId, requireResourceAccess, KEY_OS_FIRST_SLICE_ACTION_POLICY } from '../src/authz.mjs';
 
 const userId = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const sessionIdHash = 'a'.repeat(64);
@@ -29,7 +29,7 @@ test('trusted session resolves principal from authoritative user record, ignorin
     userId,
     role: 'agent',
     active: true,
-    authMethod: 'host-session',
+    authMethod: 'server-session',
     sessionIdHash
   });
   assert.equal(Object.isFrozen(principal), true);
@@ -119,4 +119,20 @@ test('object-level authorization dependency failures return generic 503', async 
     requireResourceAccess(principal, resource, async () => { throw new Error('private database connection details'); }),
     (error) => error.status === 503 && error.message === 'authentication_service_unavailable'
   );
+});
+
+
+test('owner-approved first-slice named action policy is least-privilege and explicit', () => {
+  const agent = { userId, role: 'agent', active: true };
+  const manager = { userId, role: 'manager', active: true };
+  const admin = { userId, role: 'admin', active: true };
+  assert.equal(hasPermission(agent, 'interaction.record_and_followup', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(agent, 'task.status.complete', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(agent, 'task.status.cancel', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'lead.assign', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'lead.reassign', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'task.status.complete', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
+  assert.equal(hasPermission(admin, 'lead.read.agency', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
+  assert.equal(hasPermission(admin, 'interaction.record_and_followup', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
+  assert.equal(Object.isFrozen(KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
 });

@@ -5,10 +5,10 @@
  * the linked lead. The linked-lead join is mandatory, so standalone tasks remain
  * excluded. Read visibility is deliberately separate from mutation permission.
  *
- * Task status mutation requires a separately supplied, explicit policy. The only
- * narrow candidate policy currently supported is task_assignee; it is not a
- * complete owner-approved permission matrix and must not be wired to HTTP routes
- * until the remaining authorization decisions are closed.
+ * Task status mutation requires the explicit task_assignee SQL scope plus the
+ * owner-approved transition predicate. This repository still does not wire the
+ * policy into the active server; HTTP routes remain gated by D-04 and the shared
+ * task-version contract used by lead handoff.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TASK_STATUS_MUTATION_POLICIES = new Set(['task_assignee']);
@@ -162,3 +162,18 @@ export function createTaskScopeRepository(pool, { statusMutationPolicy, statusTr
 }
 
 export const TASK_VISIBILITY_POLICY = 'task_assignee_or_lead_owner';
+
+
+/**
+ * Owner-approved first-slice transition graph.
+ * The repository separately enforces current task assignee in SQL under row lock.
+ * Same-state requests are handled as no-ops before this policy is consulted.
+ */
+export function isFirstSliceTaskStatusTransitionAllowed(transition) {
+  return Boolean(
+    transition &&
+    transition.role === 'agent' &&
+    transition.fromStatus === 'open' &&
+    (transition.toStatus === 'completed' || transition.toStatus === 'cancelled')
+  );
+}
