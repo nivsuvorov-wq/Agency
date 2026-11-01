@@ -15,25 +15,53 @@ Official public documentation reviewed 2026-11-01:
 
 | Area | Published capability | Assessment for KEY OS |
 |---|---|---|
-| Application hosting | GitHub/container deployments, Dockerfile, health checks, config-as-code | Promising fit; must validate against Event Core entrypoint and startup/migration behavior |
-| Regions | EU West in Amsterdam; US West, US East and Singapore also listed | Amsterdam is the closest documented EU region; not a Russian data-residency solution |
-| PostgreSQL | Managed template; optional HA cluster with Patroni, etcd and HAProxy; optional PITR and connection pooling | Suitable for synthetic-data proof of concept; enable and test HA/PITR explicitly |
-| Object storage | Private S3-compatible buckets; bucket region chosen at creation and cannot be changed | Candidate for property files; still require independent off-platform backup/export |
-| Backups | Scheduled/on-demand volume backups; PostgreSQL PITR | Helpful recovery layers, but not a substitute for independent backup domain C |
-| Security / residency | Encryption at rest/in transit; services and volumes run in selected region; Railway says its own processing primarily occurs in the US | Must review DPA, subprocessors, logs, support access and all data flows before any personal data |
-| Pricing | Pro plan minimum $20/month plus metered resource usage; volumes, compute, memory, egress and buckets billed separately | Not a total-cost estimate; calculate from measured usage and actual storage requirements |
-| Availability | Plan page advertises availability targets; Railway database documentation says databases do not currently have a published uptime SLA | Do not treat the plan target as a database SLA or proof of RTO |
+| Application hosting | GitHub/container deployments, Dockerfile, health checks, config-as-code | Promising fit; must validate against the future Event Core entrypoint and startup/migration behavior |
+| Regions | EU West Metal in Amsterdam; US West, US East and Singapore also listed | Amsterdam is the closest documented EU region; not a Russian data-residency solution |
+| PostgreSQL | Managed template; optional HA cluster backed by Patroni, etcd and HAProxy; PITR and connection pooling can be enabled | Suitable for synthetic-data proof of concept; HA, PITR and pooling are opt-in and must be tested |
+| Object storage | Private S3-compatible buckets; bucket region fixed at creation | Good candidate for staging files, but important S3 features are currently unsupported (see below) |
+| Backups | Scheduled/on-demand volume backups; PostgreSQL PITR via continuous WAL archiving to a Railway bucket | Useful recovery layers, but PITR bucket is still within Railway's provider/account domain; require independent off-platform backup/export |
+| Security / residency | Services and volumes run in selected region; Railway says its own processing primarily happens in the US | Must review DPA, subprocessors, logs, support access and all data flows before any personal data |
+| Pricing | Pro subscription $20/month, including $20 resource usage credit; additional resource usage is billed when it exceeds included credit | Not a fixed total-cost estimate; model CPU, RAM, service egress, storage, bucket use and backups |
+| Availability | Pro plan advertises a 99.99% availability target; Railway says it does not currently publish a database uptime SLA | Do not treat plan availability target as a database SLA or proof of RTO |
+
+### Important Railway Buckets limitations
+
+Railway documents these current characteristics:
+- Buckets are private and S3-compatible; access is via credentials or presigned URLs.
+- Bucket storage is $0.015 per GB-month; bucket egress is free, but service egress is charged (including service-to-bucket uploads over the public network).
+- Bucket region cannot be changed after creation.
+- Server-side encryption, object versioning, object lock and bucket lifecycle configuration are **not currently supported**.
+- Bucket deletion is recoverable for 52 hours after deployment of the deletion; after that, stored objects are destroyed.
+- Buckets are not available on the private network.
+
+For KEY OS this means:
+- Do not use a Railway Bucket as the only copy of important documents or backups.
+- Do not assume immutability, version retention or lifecycle expiry controls.
+- Use a separately controlled backup domain with its own credentials and deletion protection.
+- Evaluate whether client files need a storage provider with server-side encryption, versioning and object-lock/WORM controls before any real data is introduced.
+- Prefer backend-mediated authorization or short-lived presigned URLs; never expose bucket credentials to the browser.
+
+### Current cost notes
+
+- Pro is $20/month and includes $20 of resource-usage credit; compute/volume usage beyond the included amount is charged.
+- Railway publishes RAM at $10/GB-month, CPU at $20/vCPU-month, volume storage at $0.15/GB-month and service egress at $0.05/GB.
+- Buckets are $0.015/GB-month with free bucket egress and API operations; service egress for uploads to buckets is still billed.
+- 100 GB in a bucket would be approximately $1.50/month for storage alone at the published rate, excluding compute, upload egress, independent copies, taxes, FX and any other services. This is not a total infrastructure quote.
+- Pro volume storage defaults to 50 GB and can be increased; it is not the right assumption for the 100 GB property-file requirement.
+- Set both soft and hard workspace usage limits before staging deployment; understand that reaching the hard limit takes workloads offline.
 
 Sources (official Railway documentation):
 - Regions: https://docs.railway.com/deployments/regions
 - PostgreSQL: https://docs.railway.com/databases/postgresql
 - PostgreSQL HA: https://docs.railway.com/databases/postgresql-ha
 - Database operations / SLA scope: https://docs.railway.com/databases
-- Backups: https://docs.railway.com/volumes/backups
+- PITR: https://docs.railway.com/volumes/point-in-time-recovery
 - Volumes: https://docs.railway.com/volumes/reference
-- Storage Buckets: https://docs.railway.com/storage-buckets
+- Storage Buckets and unsupported features: https://docs.railway.com/storage-buckets
+- Bucket billing: https://docs.railway.com/storage-buckets/billing
 - Security and data residency: https://docs.railway.com/enterprise/security
 - Pricing: https://railway.com/pricing
+- Cost controls: https://docs.railway.com/pricing/cost-control
 
 ### Railway-specific acceptance conditions
 
@@ -46,6 +74,7 @@ Sources (official Railway documentation):
 7. Prove an exit path: export PostgreSQL, objects, configuration and secrets metadata; restore to a non-Railway environment.
 8. Validate RPO ≤ 60 minutes and RTO ≤ 4 hours through a timed synthetic-data recovery exercise. Platform marketing claims are not test evidence.
 9. Confirm capacity and full cost for up to 100 GB files. Do not assume the application service volume is the right place for property media; evaluate Railway Buckets and independent copies.
+10. Do not rely on Railway Buckets for object lock, version history, lifecycle policies or server-side encryption; these are not currently supported.
 
 **Legal gate:** the agency operates in the Russian real-estate context. Before placing personal data of Russian citizens in Railway, obtain qualified review of 152-FZ localization, initial collection/storage requirements, cross-border transfer, DPA and subprocessors. An Amsterdam deployment is not presumed compliant. Railway may still be used for synthetic data or components that contain no regulated/personal data if the architecture and legal review support that separation.
 
@@ -94,7 +123,7 @@ Prices, taxes, availability and terms can change. Confirm final checkout price d
 - Private networking and firewall controls.
 - Stable network path between A and B.
 - PostgreSQL 16 compatibility and streaming replication/WAL support.
-- S3 API compatibility, versioning and object lock/immutability.
+- S3 API compatibility, versioning, object lock/immutability and server-side encryption.
 - Lifecycle policies, API limits, restore/egress cost and export speed.
 - Separate backup credentials from compute administrator credentials.
 
