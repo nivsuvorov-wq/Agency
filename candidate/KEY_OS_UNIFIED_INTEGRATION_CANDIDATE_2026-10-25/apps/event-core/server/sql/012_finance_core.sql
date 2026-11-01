@@ -47,7 +47,7 @@ CREATE INDEX IF NOT EXISTS key_finance_commission_basis_confirmation_idx
 CREATE TABLE IF NOT EXISTS key_finance_expenses (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   status text NOT NULL DEFAULT 'planned'
-    CHECK (status IN ('planned', 'accrued', 'paid', 'cancelled')),
+    CHECK (status IN ('planned', 'accrued', 'cancelled')),
   amount numeric(24,6) NOT NULL CHECK (amount > 0),
   currency text NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
   category text NOT NULL CHECK (length(trim(category)) BETWEEN 1 AND 120),
@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS key_finance_expenses (
   CONSTRAINT key_finance_expense_status_dates_check
     CHECK (
       (status <> 'planned' OR planned_date IS NOT NULL) AND
-      (status NOT IN ('accrued', 'paid') OR incurred_date IS NOT NULL)
+      (status <> 'accrued' OR incurred_date IS NOT NULL)
     ),
   CONSTRAINT key_finance_expense_evidence_ref_check
     CHECK (evidence_ref IS NULL OR length(trim(evidence_ref)) BETWEEN 1 AND 300),
