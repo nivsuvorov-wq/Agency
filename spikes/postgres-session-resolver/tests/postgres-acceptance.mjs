@@ -61,8 +61,8 @@ try {
   );
   const valid = await resolve({ headers: { cookie: `__Host-key_os_session=${validToken}` } });
   assert.deepEqual(valid, { userId, sessionIdHash: hash(validToken) });
-  const principal = await resolvePrincipal({ headers: { cookie: `key_os_session=${validToken}`, 'x-user-id': randomUUID(), 'x-role': 'admin' } });
-  assert.deepEqual(principal, { userId, role: 'agent', active: true, authMethod: 'host-session', sessionIdHash: hash(validToken) });
+  const principal = await resolvePrincipal({ headers: { cookie: `__Host-key_os_session=${validToken}`, 'x-user-id': randomUUID(), 'x-role': 'admin' } });
+  assert.deepEqual(principal, { userId, role: 'agent', active: true, authMethod: 'server-session', sessionIdHash: hash(validToken) });
   assert.equal(Object.isFrozen(principal), true);
 
   const revokedToken = token();
@@ -88,7 +88,7 @@ try {
   );
 
   await client.query('UPDATE key_users SET active=false WHERE id=$1', [userId]);
-  assert.equal(await resolve({ headers: { cookie: `key_os_session=${validToken}` } }), null);
+  assert.equal(await resolve({ headers: { cookie: `__Host-key_os_session=${validToken}` } }), null);
   console.log('PASS: PostgreSQL 16 session, authoritative user lookup and trusted principal checks');
 } finally {
   if (created) await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});
