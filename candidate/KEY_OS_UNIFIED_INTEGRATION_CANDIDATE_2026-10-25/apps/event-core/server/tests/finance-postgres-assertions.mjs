@@ -57,6 +57,13 @@ export async function assertFinanceCore(client, dealFixture) {
   const expenseId = expense.rows[0].id;
   await assert.rejects(
     client.query(
+      "INSERT INTO key_finance_expenses (status, amount, currency, category, planned_date, cost_type, cost_class, created_by, updated_by, idempotency_key, last_request_id) VALUES ('paid', 1000, 'RUB', 'invalid-manual-paid', CURRENT_DATE, 'fixed', 'company_overhead', $1, $1, 'finance-expense-manual-paid', 'finance-expense-manual-paid')",
+      [actorId]
+    ),
+    error => error?.code === '23514'
+  );
+  await assert.rejects(
+    client.query(
       "INSERT INTO key_finance_expenses (status, amount, currency, category, incurred_date, cost_type, cost_class, created_by, updated_by, idempotency_key, last_request_id) VALUES ('accrued', 1000, 'RUB', 'invalid-direct-cost', CURRENT_DATE, 'fixed', 'direct_deal_cost', $1, $1, 'finance-expense-no-deal', 'finance-expense-no-deal')",
       [actorId]
     ),
