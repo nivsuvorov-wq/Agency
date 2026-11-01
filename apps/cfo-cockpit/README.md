@@ -44,7 +44,7 @@
 
 ## Проверки
 
-- GitHub Actions запускает 60 тестов расчётного ядра, адаптеров, view-model и snapshot parser; дополнительно выполняется esbuild bundle/syntax validation JSX-графа.
+- GitHub Actions запускает 62 теста расчётного ядра, адаптеров, view-model, snapshot parser и no-data states; дополнительно выполняется esbuild bundle/syntax validation JSX-графа.
 - Отдельный шаг esbuild проверяет JSX-граф и импорты компонентов. Это синтаксическая bundle-проверка, а не полноценная браузерная сборка или runtime-тест приложения.
 
 ## Проверки целостности реестров
