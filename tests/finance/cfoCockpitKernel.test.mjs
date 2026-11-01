@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   calculateCashSummary,
   calculateDealLedger,
-  calculateAgentMonthlyCompensation
+  calculateAgentMonthlyCompensation,
+  calculateExpenseLedger
 } from "../../src/finance/cfoCockpitKernel.mjs";
 
 const movement = (movementId, date, type, amount, extra = {}) => ({
