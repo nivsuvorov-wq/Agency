@@ -95,7 +95,9 @@ AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
     IF NEW.updated_by IS DISTINCT FROM NEW.provisioned_by OR
-       length(trim(NEW.last_request_id)) = 0 OR NEW.version <> 1 THEN
+       length(trim(NEW.last_request_id)) = 0 OR NEW.version <> 1 OR
+       NEW.password_hash IS NOT NULL OR NEW.activated_at IS NOT NULL OR
+       NEW.password_changed_at IS NOT NULL THEN
       RAISE EXCEPTION 'new employee credentials must be attributed to provisioner and initial request';
     END IF;
     NEW.updated_at := NEW.created_at;
@@ -181,6 +183,13 @@ BEGIN
     RAISE EXCEPTION 'employee activation/reset tokens cannot be deleted'
       USING ERRCODE = '55000';
   END IF;
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.consumed_at IS NOT NULL OR NEW.consumed_by IS NOT NULL OR
+       NEW.revoked_at IS NOT NULL OR NEW.revoked_by IS NOT NULL THEN
+      RAISE EXCEPTION 'new employee one-time tokens must be unused';
+    END IF;
+    RETURN NEW;
+  END IF;
   IF NEW.id IS DISTINCT FROM OLD.id OR
      NEW.user_id IS DISTINCT FROM OLD.user_id OR
      NEW.purpose IS DISTINCT FROM OLD.purpose OR
@@ -248,7 +257,7 @@ $$;
 
 DROP TRIGGER IF EXISTS key_user_activation_tokens_before_update_trigger ON key_user_activation_tokens;
 CREATE TRIGGER key_user_activation_tokens_before_update_trigger
-  BEFORE UPDATE OR DELETE ON key_user_activation_tokens
+  BEFORE INSERT OR UPDATE OR DELETE ON key_user_activation_tokens
   FOR EACH ROW EXECUTE FUNCTION key_user_activation_tokens_before_update();
 DROP TRIGGER IF EXISTS key_user_activation_tokens_audit_trigger ON key_user_activation_tokens;
 CREATE TRIGGER key_user_activation_tokens_audit_trigger
