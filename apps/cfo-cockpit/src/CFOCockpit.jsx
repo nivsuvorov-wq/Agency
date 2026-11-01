@@ -1037,9 +1037,8 @@ export default function KEYCFOCockpit() {
         `ДЕМО-расчёт (${metrics.periodLabel}): начисленная комиссия ${fmtRub(metrics.totalSignedGross)}. Старый расчётный остаток ${fmtRub(metrics.netProfit)} не является чистой прибылью или ОПиУ. Налоговая цифра ${fmtRub(metrics.taxUsn)} — неподтверждённая оценка. Дебиторка и выплаты брокерам также показаны только на демонстрационных данных.`
       );
     } else if (low.includes("лид") || low.includes("маркет") || low.includes("рекл") || low.includes("cpql")) {
-      const reliable = metrics.channelBreakdown.filter(c => !c.lowSample).sort((a, b) => b.chRomi - a.chRomi);
       const lowSample = metrics.channelBreakdown.filter(c => c.lowSample);
-      const bestText = reliable.length ? ` Лучший ROMI (оценка) у «${reliable[0].name}»: ${reliable[0].chRomi}%.` : "";
+      const bestText = " ROMI не рассчитывается: нет подтверждённой методики распределения расходов и комиссионных поступлений.";
       const lowText = lowSample.length
         ? ` Мало данных для выводов (меньше 10 квал-лидов): ${lowSample.map(c => `${c.name} — ${c.qual}`).join(", ")}.`
         : "";
@@ -3005,7 +3004,7 @@ export default function KEYCFOCockpit() {
               <h1 className="text-base sm:text-xl font-bold tracking-tight mt-2 leading-snug" style={{ color: C.textPrimary }}>
                 {activeNav === "overview" && "Картина бизнеса: Финансы, Маркетинг и Конверсии"}
                 {activeNav === "finance" && "I. Финансы: Водопад P&L, Касса и Реестр сделок ДДУ"}
-                {activeNav === "marketing" && "II. Маркетинг: Трафик и окупаемость каналов (CPL, CPQL, ROMI)"}
+                {activeNav === "marketing" && "II. Маркетинг: Трафик и стоимость привлечения (демо CPL, CPQL)"}
                 {activeNav === "conversions" && "III. Конверсии: Воронка и полевая Карусель КЭВ"}
                 {activeNav === "kanban" && "Канбан управленческих решений (Замкнутый цикл РНП)"}
               </h1>
