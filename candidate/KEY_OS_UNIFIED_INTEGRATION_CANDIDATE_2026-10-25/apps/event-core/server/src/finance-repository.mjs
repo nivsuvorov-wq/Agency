@@ -1,5 +1,5 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const DECIMAL = /^(?:0|[1-9][0-9]{0,17})(?:\\.[0-9]{1,6})?$/;
+const DECIMAL = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 const CURRENCY = /^[A-Z]{3}$/;
 const MOVEMENT_TYPES = new Set([
   'commission_receipt', 'commission_refund', 'agent_payout',
@@ -36,7 +36,7 @@ function money(value, field = 'amount') {
     ? String(value)
     : value;
   if (typeof normalized !== 'string' || !DECIMAL.test(normalized) ||
-      /^0(?:\\.0{1,6})?$/.test(normalized)) throw invalid(field);
+      /^0(?:\.0{1,6})?$/.test(normalized)) throw invalid(field);
   return normalized;
 }
 function currency(value) {
@@ -44,7 +44,7 @@ function currency(value) {
   return value;
 }
 function date(value, field) {
-  if (typeof value !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) throw invalid(field);
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) throw invalid(field);
   const parsed = new Date(value + 'T00:00:00.000Z');
   if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) throw invalid(field);
   return value;
