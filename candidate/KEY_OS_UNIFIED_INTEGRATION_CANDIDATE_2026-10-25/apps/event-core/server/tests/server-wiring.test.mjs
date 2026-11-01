@@ -18,3 +18,12 @@ test('protected CRM routes remain unmounted until identity, D-04 and D-05 releas
   assert.doesNotMatch(serverSource, /crm-http\.mjs|createCrmHttpHandler|createAuthenticatedCrmHttpHandler|crmHandler/);
   assert.match(httpServerSource, /if \(!crmHandler\) return send\(404, \{ error: 'not_found' \}\)/);
 });
+
+test('employee login and mutation-integrity handlers remain unmounted until all auth gates close', () => {
+  // The handler/service modules are independently tested, but no runtime route is
+  // allowed until production Argon2 parameters, shared limiter config, MFA,
+  // session lifetimes, trusted proxy/client identity, allowed Origins and D-05
+  // action/resource policy have been approved and actual HTTP tests pass.
+  assert.doesNotMatch(serverSource, /employee-login-http\\.mjs|createEmployeeLoginHttpHandler|employee-login-service\\.mjs|createEmployeeLoginService|login-rate-limiter\\.mjs|createPostgresLoginRateLimiter|session-mutation-integrity\\.mjs|createSessionMutationVerifier/);
+  assert.doesNotMatch(httpServerSource, /\\/api\\/auth\\/login/);
+});
