@@ -61,12 +61,12 @@ test('task status mutation is separate from read visibility and requires explici
   assert.equal(updated.status, 'completed');
   const select = calls.find((call) => /FOR UPDATE OF t/.test(call.sql));
   assert.ok(select, 'status mutation must lock the task');
-  assert.match(select.sql, /t\\.assignment_version/ , 'locked read must obtain the current shared task version');
+  assert.match(select.sql, /t\.assignment_version/ , 'locked read must obtain the current shared task version');
   assert.match(select.sql, /t\.assigned_to = \$2::uuid/, 'status mutation is assignee-only, not OR visibility');
   assert.doesNotMatch(select.sql, /responsible_user_id/, 'lead-owner read access must not silently grant write access');
   assert.deepEqual(select.values, [taskId, agentId]);
   const update = calls.find((call) => /UPDATE key_tasks/.test(call.sql));
-  assert.match(update.sql, /assignment_version = t\\.assignment_version \\+ 1/);
+  assert.match(update.sql, /assignment_version = t\.assignment_version \+ 1/);
   assert.match(update.sql, /t\\.assignment_version = \\$4/);
   assert.deepEqual(update.values, [taskId, agentId, 'completed', 4]);
   const audit = calls.find((call) => /INSERT INTO key_audit_events/.test(call.sql));
