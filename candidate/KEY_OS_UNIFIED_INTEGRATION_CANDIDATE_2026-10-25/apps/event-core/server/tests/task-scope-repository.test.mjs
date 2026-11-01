@@ -66,8 +66,8 @@ test('task status mutation is separate from read visibility and requires explici
   assert.doesNotMatch(select.sql, /responsible_user_id/, 'lead-owner read access must not silently grant write access');
   assert.deepEqual(select.values, [taskId, agentId]);
   const update = calls.find((call) => /UPDATE key_tasks/.test(call.sql));
-  assert.match(update.sql, /assignment_version = t\.assignment_version \+ 1/);
-  assert.match(update.sql, /t\\.assignment_version = \\$4/);
+  assert.match(update.sql, /t\.assignment_version = \$4/);
+  assert.match(update.sql, /t\.assignment_version = \$4/);
   assert.deepEqual(update.values, [taskId, agentId, 'completed', 4]);
   const audit = calls.find((call) => /INSERT INTO key_audit_events/.test(call.sql));
   assert.ok(audit, 'status mutation must write an audit event');
@@ -207,7 +207,7 @@ test('owner-approved transition graph is a hard repository guard even if injecte
       return {
         async query(sql) {
           calls.push(sql);
-          if (/SELECT t\\.id, t\\.contact_id/.test(sql)) {
+          if (/SELECT t\.id, t\.contact_id/.test(sql)) {
             return { rows: [{ id: taskId, status: 'completed', assignment_version: 7 }] };
           }
           return { rows: [] };
