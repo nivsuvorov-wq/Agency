@@ -7,6 +7,8 @@ on:
       - 'src/finance/cfoCockpitAdapters.mjs'
       - 'tests/finance/cfoCockpitKernel.test.mjs'
       - 'tests/finance/cfoCockpitAdapters.test.mjs'
+      - 'apps/cfo-cockpit/src/financeViewModel.mjs'
+      - 'tests/finance/cfoCockpitViewModel.test.mjs'
       - '.github/workflows/cfo-cockpit-finance-kernel.yml'
   push:
     branches:
@@ -36,4 +38,4 @@ jobs:
         with:
           node-version: '22.23.4'
       - name: Run CFO Cockpit tests
-        run: node --test tests/finance/cfoCockpitKernel.test.mjs tests/finance/cfoCockpitAdapters.test.mjs
+        run: node --test tests/finance/cfoCockpitKernel.test.mjs tests/finance/cfoCockpitAdapters.test.mjs tests/finance/cfoCockpitViewModel.test.mjs
