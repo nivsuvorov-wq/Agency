@@ -1028,9 +1028,8 @@ export default function KEYCFOCockpit() {
     const brokerPayout = Math.round(gross * (brokerRate / 100));
     const aggregator = Math.round(gross * CONFIG.aggregatorRate);
     // Оценка: УСН на (комиссия − выплата брокеру − агрегатор). Реклама и OPEX на сделку не делятся
-    const usnEstimate = Math.max(Math.round((gross - brokerPayout - aggregator) * CONFIG.usnRate), 0);
-    const netContribution = gross - brokerPayout - aggregator - usnEstimate;
-    return { gross, brokerRate, brokerPayout, aggregator, usnEstimate, netContribution };
+    const preTaxContribution = gross - brokerPayout - aggregator;
+    return { gross, brokerRate, brokerPayout, aggregator, preTaxContribution };
   }, [newDealForm]);
 
   const liveAiSummary = useMemo(() => {
@@ -1077,8 +1076,6 @@ export default function KEYCFOCockpit() {
   };
 
   const financeRows = useMemo(() => {
-    const m = metrics.channelShare;
-    const minMarginPlan = null;
     return [
       buildMetricRow({
         id: "f1",
@@ -1139,8 +1136,8 @@ export default function KEYCFOCockpit() {
         isManual: customFacts["m1"] !== undefined,
         name: "Цена квалифицированного лида (CPQL)",
         sub: "Затраты на квал-лид с бюджетом ≥ 10 млн ₽ (меньше — лучше)",
-        goalVal: NORMS.cpql.goal,
-        planVal: NORMS.cpql.plan,
+        goalVal: null,
+        planVal: null,
         factVal: customFacts.m1 ?? metrics.cpql,
         formatFn: fmtRub,
         direction: "lower",
@@ -1152,8 +1149,8 @@ export default function KEYCFOCockpit() {
         isManual: customFacts["m2"] !== undefined,
         name: "Цена сырого лида (CPL)",
         sub: "Стоимость уникальной заявки со всех моно-лендингов (меньше — лучше)",
-        goalVal: NORMS.cpl.goal,
-        planVal: NORMS.cpl.plan,
+        goalVal: null,
+        planVal: null,
         factVal: customFacts.m2 ?? metrics.cpl,
         formatFn: fmtRub,
         direction: "lower",
@@ -1165,8 +1162,8 @@ export default function KEYCFOCockpit() {
         isManual: customFacts["m3"] !== undefined,
         name: "Рекламный бюджет (Медиамикс)",
         sub: "Фактически открученный бюджет за период",
-        goalVal: NORMS.adBudget.goal * m,
-        planVal: NORMS.adBudget.plan * m,
+        goalVal: null,
+        planVal: null,
         factVal: customFacts.m3 ?? metrics.adSpendTotal,
         formatFn: fmtRub,
         direction: "lower",
@@ -1178,8 +1175,8 @@ export default function KEYCFOCockpit() {
         isManual: customFacts["m4"] !== undefined,
         name: "Сырые лиды всего (Leads)",
         sub: "Общий поток уникальных обращений",
-        goalVal: Math.round(NORMS.leads.goal * m),
-        planVal: Math.round(NORMS.leads.plan * m),
+        goalVal: null,
+        planVal: null,
         factVal: customFacts.m4 ?? metrics.totalLeads,
         formatFn: (v) => `${Math.round(v)} шт`,
         direction: "higher",
@@ -1196,8 +1193,8 @@ export default function KEYCFOCockpit() {
         isManual: customFacts["c1"] !== undefined,
         name: "★ Индекс Карусели КЭВ (1+2 ЖК)",
         sub: "Доля выездов с показом 2–3 ЖК и фото листов осмотра в CRM",
-        goalVal: NORMS.carouselPct.goal,
-        planVal: NORMS.carouselPct.plan,
+        goalVal: null,
+        planVal: null,
         factVal: customFacts.c1 ?? metrics.carouselIndexPct,
         formatFn: fmtPct,
         direction: "higher",
@@ -1209,8 +1206,8 @@ export default function KEYCFOCockpit() {
         isManual: customFacts["c2"] !== undefined,
         name: "SLA первого звонка брокера",
         sub: `Среднее по отделу, взвешенное по лидам (меньше — лучше). Лидов у брокеров медленнее нормы: ${metrics.slaSlowLeadsPct}%`,
-        goalVal: NORMS.slaMin.goal,
-        planVal: NORMS.slaMin.plan,
+        goalVal: null,
+        planVal: null,
         factVal: customFacts.c2 ?? metrics.avgSlaMin,
         formatFn: (v) => `${Number(v).toFixed(1)} мин`,
         direction: "lower",
@@ -1222,8 +1219,8 @@ export default function KEYCFOCockpit() {
         isManual: customFacts["c3"] !== undefined,
         name: "Конверсия Лид → Квал (CR1)",
         sub: `Квалифицировано ${metrics.qualLeads} из ${metrics.totalLeads} лидов`,
-        goalVal: NORMS.crQualPct.goal,
-        planVal: NORMS.crQualPct.plan,
+        goalVal: null,
+        planVal: null,
         factVal: customFacts.c3 ?? Number(metrics.crQualPct.toFixed(1)),
         formatFn: fmtPct,
         direction: "higher",
@@ -1235,8 +1232,8 @@ export default function KEYCFOCockpit() {
         isManual: customFacts["c4"] !== undefined,
         name: "Конверсия Квал → Выездной показ",
         sub: `Проведено ${metrics.totalShowings} выездов из ${metrics.qualLeads} квал-лидов`,
-        goalVal: NORMS.crShowPct.goal,
-        planVal: NORMS.crShowPct.plan,
+        goalVal: null,
+        planVal: null,
         factVal: customFacts.c4 ?? Number(metrics.crShowPct.toFixed(1)),
         formatFn: fmtPct,
         direction: "higher",
@@ -1248,8 +1245,8 @@ export default function KEYCFOCockpit() {
         isManual: customFacts["c5"] !== undefined,
         name: "Конверсия Показ → Твёрдая бронь",
         sub: `Поставлено ${metrics.totalBookings} броней из ${metrics.totalShowings} показов`,
-        goalVal: NORMS.crBookPct.goal,
-        planVal: NORMS.crBookPct.plan,
+        goalVal: null,
+        planVal: null,
         factVal: customFacts.c5 ?? Number(metrics.crBookPct.toFixed(1)),
         formatFn: fmtPct,
         direction: "higher",
@@ -1261,8 +1258,8 @@ export default function KEYCFOCockpit() {
         isManual: customFacts["c6"] !== undefined,
         name: "Конверсия Бронь → ДДУ (Сделка)",
         sub: `Зарегистрировано ${metrics.closedDealsCount} ДДУ из ${metrics.totalBookings} твёрдых броней`,
-        goalVal: NORMS.crDealFromBookPct.goal,
-        planVal: NORMS.crDealFromBookPct.plan,
+        goalVal: null,
+        planVal: null,
         factVal: Number(metrics.crDealFromBookPct.toFixed(1)),
         formatFn: fmtPct,
         direction: "higher",
@@ -1962,9 +1959,6 @@ export default function KEYCFOCockpit() {
 
   // ---------- Водопад P&L: плавающие столбцы, план только там, где он есть в нормах ----------
   const wfSteps = (() => {
-    const f1 = allMetricsById.f1;
-    const f2 = allMetricsById.f2;
-    const m3 = allMetricsById.m3;
     const gross = metrics.totalSignedGross;
     const list = [
       { id: "gross", label: "Gross комиссия · ДЕМО", type: "total", val: gross, plan: null, col: C.brass },
@@ -4846,12 +4840,12 @@ export default function KEYCFOCockpit() {
                   <strong style={{ color: C.textSecondary }}>−{fmtRub(newDealPreview.aggregator)}</strong>
                 </div>
                 <div className="flex justify-between">
-                  <span style={{ color: C.textSecondary }}>УСН, оценка ({pctLabel(CONFIG.usnRate)}):</span>
-                  <strong style={{ color: C.textSecondary }}>−{fmtRub(newDealPreview.usnEstimate)}</strong>
+                  <span style={{ color: C.textTertiary }}>Налог:</span>
+                  <strong style={{ color: C.textTertiary }}>Не рассчитывается</strong>
                 </div>
                 <div className="flex justify-between pt-1" style={{ borderTop: `1px solid ${C.hairline}` }}>
-                  <span className="font-bold" style={{ color: C.textPrimary }}>Чистый вклад в KEY:</span>
-                  <strong style={{ color: C.green }}>+{fmtRub(newDealPreview.netContribution)}</strong>
+                  <span className="font-bold" style={{ color: C.textPrimary }}>Вклад до налога и финансирования · ДЕМО:</span>
+                  <strong style={{ color: C.green }}>+{fmtRub(newDealPreview.preTaxContribution)}</strong>
                 </div>
               </div>
 
