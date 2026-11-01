@@ -1043,7 +1043,7 @@ export default function KEYCFOCockpit() {
         ? ` Мало данных для выводов (меньше 10 квал-лидов): ${lowSample.map(c => `${c.name} — ${c.qual}`).join(", ")}.`
         : "";
       setAiCustomAnswer(
-        `Ответ по маркетингу (${metrics.periodLabel}): Всего ${metrics.totalLeads} сырых лидов (CPL ${fmtRub(metrics.cpl)}) и ${metrics.qualLeads} квал-лидов (CPQL ${fmtRub(metrics.cpql)} при норме ≤ ${fmtRub(NORMS.cpql.plan)}).${bestText}${lowText}`
+        `Ответ по маркетингу (${metrics.periodLabel}): Всего ${metrics.totalLeads} сырых лидов (CPL ${fmtRub(metrics.cpl)}) и ${metrics.qualLeads} квал-лидов (CPQL ${fmtRub(metrics.cpql)} при демо-пороге ≤ ${fmtRub(NORMS.cpql.plan)}).${bestText}${lowText}`
       );
     } else {
       const steps = [
@@ -1717,7 +1717,7 @@ export default function KEYCFOCockpit() {
     {
       label: "Демо-остаток (не ОПиУ)",
       val: netProfitRow.factText,
-      badge: `Маржа ${metrics.profitabilityPct.toFixed(1)}% (${netProfitRow.planPct}% плана)`,
+      badge: `Демо-коэффициент ${metrics.profitabilityPct.toFixed(1)}% (${netProfitRow.planPct}% демо-плана)`,
       sub: `План: ${netProfitRow.planText} · Выручка: ${financeRows[0].factText}`,
       status: netProfitRow.factVal < 0 ? "danger" : heroStatus(netProfitRow.planPct),
       row: netProfitRow,
@@ -1808,7 +1808,7 @@ export default function KEYCFOCockpit() {
           components: [
             { label: "Демо-остаток (не ОПиУ)", value: fmtRub(metrics.netProfit) },
             { label: "Gross комиссия", value: fmtRub(gross) },
-            { label: "Рентабельность", value: pct1(metrics.profitabilityPct), strong: true }
+            { label: "Демо-коэффициент", value: pct1(metrics.profitabilityPct), strong: true }
           ],
           slice: null,
           sliceNote: "По каналам маржа не считается: OPEX и кредит общие для компании."
