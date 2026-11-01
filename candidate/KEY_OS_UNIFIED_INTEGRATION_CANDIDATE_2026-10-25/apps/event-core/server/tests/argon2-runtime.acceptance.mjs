@@ -21,6 +21,7 @@ test('adapter requires explicit Argon2id resource parameters', () => {
 test('native Argon2id hashes produce PHC v=19 strings and verify correct/incorrect passwords', async () => {
   const adapter = createArgon2idAdapter(testParameters);
   const encoded = await adapter.hashPassword('correct horse battery staple');
+  console.log('ARGON2_TEST_PHC=' + encoded);
   assert.match(encoded, /^\$argon2id\$v=19\$/);
   assert.equal(await adapter.verifyPassword(encoded, 'correct horse battery staple'), true);
   assert.equal(await adapter.verifyPassword(encoded, 'incorrect password'), false);
