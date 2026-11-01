@@ -175,7 +175,7 @@ export function calculateAgentMonthlyCompensation({ agent, deals = [], movements
   const variable = sum(breakdown.map((d) => d.variableCompensation));
   const hasReceipt = monthRows.some((m) => m.type === "commission_receipt" && dealMap.get(m.dealId)?.agentId === agent.agentId);
   const guarantee = agent.guaranteeEligible === true;
-  const malformedAgentPayouts = all.filter((m) => m.type === "agent_payout" && ((!m.agentId && m.compensationMonth === month) || (!MONTH.test(m.compensationMonth || "") && m.date.slice(0, 7) === payoutDueDate.slice(0, 7))));
+  const malformedAgentPayouts = all.filter((m) => m.type === "agent_payout" && ((!m.agentId && m.compensationMonth === month) || (!MONTH.test(m.compensationMonth || "") && m.date.slice(0, 7) === dueDate.slice(0, 7))));
   if (malformedAgentPayouts.length) review.push("agent payout missing agent or compensation month");
   const agentPayoutRows = all.filter((m) => m.type === "agent_payout" && m.compensationMonth === month);
   const agentCurrency = agent.currency || "RUB";
