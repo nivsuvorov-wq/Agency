@@ -115,6 +115,14 @@ test("one fully paid standard deal uses 30 percent and pays on the 15th next mon
   assert.equal(r.payoutDueDate, "2026-12-15");
 });
 
+test("invalid confirmed commission amount is rejected", () => {
+  assert.throws(() => calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals: [deal("d1", "a1", { expectedCommission: NaN })],
+    movements: [movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" })],
+    month: "2026-11"
+  }), /confirmed expected commission/);
+});
+
 test("two standard deals use 35 percent on both", () => {
   const ds = [deal("d1"), deal("d2")];
   const ms = ds.map((d, i) => movement("m" + i, "2026-11-10", "commission_receipt", 1000, { dealId: d.dealId }));
@@ -165,6 +173,18 @@ test("unreconciled receipt blocks automatic payout instead of disappearing", () 
   assert.equal(r.payable, null);
 });
 
+test("agent payout with an unknown agent is blocked for review", () => {
+  const r = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals: [deal("d1")],
+    movements: [
+      movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
+      movement("m2", "2026-12-15", "agent_payout", 100, { compensationMonth: "2026-11" })
+    ], month: "2026-11"
+  });
+  assert.equal(r.status, "review_required");
+  assert.equal(r.payable, null);
+});
+
 test("refund blocks automatic agent payout pending a reversal rule", () => {
   const r = calculateAgentMonthlyCompensation({
     agent: { agentId: "a1" }, deals: [deal("d1")],
@@ -195,6 +215,18 @@ test("unapproved direct deduction blocks calculation", () => {
     deals: [deal("d1", "a1", { directDeductions: [{ amount: 200, approvalStatus: "pending" }] })],
     movements: [movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" })],
     month: "2026-11"
+  });
+  assert.equal(r.status, "review_required");
+  assert.equal(r.payable, null);
+});
+
+test("agent payout in another currency blocks automatic calculation", () => {
+  const r = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals: [deal("d1")],
+    movements: [
+      movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
+      movement("m2", "2026-12-15", "agent_payout", 100, { agentId: "a1", compensationMonth: "2026-11", currency: "USD" })
+    ], month: "2026-11"
   });
   assert.equal(r.status, "review_required");
   assert.equal(r.payable, null);
