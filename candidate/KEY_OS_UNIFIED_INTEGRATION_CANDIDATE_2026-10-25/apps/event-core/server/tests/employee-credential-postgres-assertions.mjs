@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createEmployeeCredentialRepository } from '../src/employee-credential-repository.mjs';
 import { createPostgresAuthSessionStore } from '../src/auth-session-store.mjs';
 
-const PHC = '$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$SGFzaA';
+const PHC = '$argon2id$v=19$m=19456,p=1,t=2$c2FsdA$SGFzaA';
 const allow = () => true;
 
 export async function assertEmployeeCredentialLifecycle(client, pool) {
