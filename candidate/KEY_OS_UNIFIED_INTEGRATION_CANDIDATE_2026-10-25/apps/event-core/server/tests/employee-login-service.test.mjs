@@ -5,7 +5,7 @@ import { createEmployeeLoginCredentialReader } from '../src/employee-login-crede
 
 const userId = '00000000-0000-4000-8000-000000000002';
 const dummyHash = '$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$SGFzaA';
-const realHash = '$argon2id$v=19$m=19456,t=2,p=1$c2FsdDI$SGFzaDI';
+const realHash = '$argon2id$v=19$m=19456,p=1,t=2$c2FsdDI$SGFzaDI';
 const session = {
   sessionToken: 'A'.repeat(43),
   csrfToken: 'B'.repeat(43),
