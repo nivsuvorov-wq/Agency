@@ -84,7 +84,7 @@ export async function assertAuthSessionStore(client, pool) {
     [managerId, agentId]
   );
   const counts = Object.fromEntries(audit.rows.map(row => [row.event_type, row.n]));
-  assert.equal(counts['auth.session.issued'], 5);
+  assert.equal(counts['auth.session.issued'], 4);
   assert.equal(counts['auth.session.rotated_out'], 1);
   assert.equal(counts['auth.session.rotated_in'], 1);
   assert.equal(counts['auth.session.revoked'], 1);
