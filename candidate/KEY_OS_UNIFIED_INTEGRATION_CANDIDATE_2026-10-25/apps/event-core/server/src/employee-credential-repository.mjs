@@ -184,7 +184,8 @@ export function createEmployeeCredentialRepository({
         'SELECT activated_at FROM key_user_credentials WHERE user_id=$1 FOR UPDATE',
         [userId]
       );
-      const target = { ...targetUser, activated_at: credential.rows[0]?.activated_at ?? null };
+      if (credential.rowCount !== 1) throw conflict();
+      const target = { ...targetUser, activated_at: credential.rows[0].activated_at };
       if (purpose === 'activation' && target.activated_at != null) throw conflict();
       if (purpose === 'password_reset' && target.activated_at == null) throw conflict();
       await authorize(policy, {
