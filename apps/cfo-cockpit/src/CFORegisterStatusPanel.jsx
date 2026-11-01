@@ -43,6 +43,9 @@ export default function CFORegisterStatusPanel({ registers = null, from, to, asO
         <h2 className="text-sm font-bold text-white">Финансовые данные из реестров</h2>
         <p className="mt-1 text-xs text-slate-400">ДДС отдельно от комиссии, дебиторки и обязательств</p>
       </div>
+      <div className="rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 text-xs leading-relaxed text-amber-100">
+        Сводка рассчитана только по переданным строкам. Сам файл не подтверждает полноту выгрузки и завершённость сверки всего периода. До сверки с выпиской и первичными документами это рабочая выборка, а не окончательный финансовый отчёт.
+      </div>
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="rounded-2xl border border-white/10 p-3">
           <h3 className="text-xs font-bold text-slate-300">Движение денег</h3>
@@ -58,7 +61,7 @@ export default function CFORegisterStatusPanel({ registers = null, from, to, asO
             </>
           ) : (
             <p className="mt-3 text-xs leading-relaxed text-amber-200">
-              Нет подтверждённых операций или начального остатка. Денежные показатели не рассчитаны; непроверенные строки показаны в качестве данных.
+              Нет подтверждённых операций или начального остатка. Денежные показатели не рассчитаны; количество несверенных строк см. в блоке качества данных.
             </p>
           )}
         </div>
