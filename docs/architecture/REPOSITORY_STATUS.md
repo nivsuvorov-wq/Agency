@@ -274,3 +274,45 @@ Two follow-up work items were prepared after the D-03 reconciliation:
 - PR #70 is documentation-only and remains Draft. No session behavior, cookie parsing, CSRF enforcement, proxy configuration, route, migration or application code changed.
 
 Neither PR authorizes protected CRM route mounting or production use. D-04 and D-05 remain open/partial, D-03 credential lifecycle details remain open, and release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`. The latest full CI for PR #69 is not a new main-branch verification run; these draft branches have not been merged.
+
+
+### 11.10 Текущая очередь технических PR и маршрут интеграции (2026-11-01)
+
+**Снимок:** main = ad2811ba2dad3a3231d7e9bca5f43e32ff610016. Все сведения о ветках ниже относятся к этому снимку GitHub; перед интеграцией повторно проверить refs и CI. Сравнение веток с текущим main показывает существенное отставание, даже если GitHub PR API сообщает mergeable=true.
+
+| PR | Содержание и фактическая роль | Состояние относительно main | Решение по маршруту |
+|---|---|---:|---|
+| [#69](https://github.com/nivsuvorov-wq/Agency/pull/69) | Candidate interaction repository: блокировка lead/contact пары и проверка текущего owner до contact access и записей | 4 ahead / 16 behind; CI 12/12 success на head 827d42d | Первый узкий candidate-hardening PR; rebase, повторный полный CI, затем рассмотреть merge |
+| [#71](https://github.com/nivsuvorov-wq/Agency/pull/71) | Явная action authorization для task complete/cancel и отдельная locked transition policy; reopen закрыт | 9 ahead / 15 behind; CI 12/12 success на head be60031 | Вторым после #69; rebase на обновлённый main, совместно проверить общий acceptance файл и повторить CI |
+| [#70](https://github.com/nivsuvorov-wq/Agency/pull/70) | Однофайловое D-04 HTTP/principal proposal | 1 ahead / 16 behind; документация | Не сливать как есть: сверить D-03 и D-04 с текущим реестром; предпочесть точечное дополнение существующего канонического документа, если оно нужно |
+| [#55](https://github.com/nivsuvorov-wq/Agency/pull/55) | Большой combined spike: копии assignment/contact proofs, synthetic PostgreSQL full-cycle, rollback и concurrency acceptance | 11 ahead / 36 behind | Не считать canonical implementation. Использовать как интеграционное доказательство/набор сценариев; не переносить spike-репозитории в runtime |
+| [#51](https://github.com/nivsuvorov-wq/Agency/pull/51) | Изолированный assignment/handoff proof | 3 ahead / 36 behind | Не сливать параллельно с #55: его файлы включены в combined proof. Использовать как спецификацию/тестовый источник для будущей canonical реализации |
+| [#52](https://github.com/nivsuvorov-wq/Agency/pull/52) | Изолированный collision-safe contact intake/review proof | 1 ahead / 36 behind | Не сливать параллельно с #55: его файлы включены в combined proof. Нужны утверждённая normalization policy и план безопасного cutover до реализации |
+| [#54](https://github.com/nivsuvorov-wq/Agency/pull/54) | Read-only legacy identity preflight, stacked on #52 | 36 ahead / 46 behind; GitHub сообщает dirty merge state | Не интегрировать сейчас. Сначала восстановить корректную базу/rebase и проверить ценность preflight на фоне полного inventory; никаких backfill/index changes |
+| [#43](https://github.com/nivsuvorov-wq/Agency/pull/43) | 27-file documentation batch: модели, contracts, decision drafts, gap reports, audits | 134 ahead / 50 behind | Не сливать как есть. Ветка содержит устаревшие копии решений (в частности прежний D-03 wording) и слишком широкий документальный diff; извлекать только актуальные изменения в существующие канонические документы |
+
+#### Подтверждённые пересечения
+
+1. **#69 и #71** меняют один и тот же файл candidate/.../apps/event-core/server/tests/postgres-acceptance.mjs; при этом source-файлы различны (crm-repository.mjs против crm-http.mjs/task-scope-repository.mjs). Это один интеграционный пакет с последовательной rebasing-проверкой, а не два независимых merge без общей регрессии. Рекомендуемый порядок: #69 → rebase #71 → проверить объединённый acceptance и весь CI.
+2. **#51/#52 и #55** содержат одинаковые spike paths: combined PR #55 заявляет и ранее проверял blob parity для assignment/contact proofs. Не сливать все три PR — это повторное внесение одинаковых proof-файлов и workflow. #55 остаётся источником сценариев полной интеграции, но его код не является canonical runtime.
+3. **#54** построен поверх ветки #52, а не непосредственно поверх актуального main; сейчас он dirty и значительно отстал. Его read-only preflight — отдельный шаг миграционной подготовки, не разрешение менять схему или данные.
+4. **#43/#70** пересекаются по смыслу identity/session/trusted-principal документации, хотя добавляют разные пути. #43 слишком широк и включает старые версии D-03; #70 должен быть проверен на согласованность с owner-decided native accounts и уже существующим session/principal contract. Не создавать ещё один параллельный реестр.
+5. **#71** также меняет этот статусный документ; его будущий rebase должен сохранить только актуальную запись и не вернуть устаревшие исторические статусы.
+
+#### Рекомендуемый интеграционный маршрут
+
+**Пакет A — безопасное candidate hardening:** #69, затем #71. Оба имеют успешные 12/12 CI на текущих head, но ветки отстают от main на 16 и 15 коммитов соответственно. Перед merge обязательны rebase и повторный CI; тесты должны подтвердить owner lock до всех interaction/task/audit writes, отдельные action/CSRF gates, fail-closed transition policy и атомарность audit. После merge CRM routes всё ещё остаются unmounted.
+
+**Пакет B — assignment/handoff:** использовать #51 как технический proof, #55 как combined concurrency/rollback acceptance. Не переносить spike repository напрямую в Event Core. Сначала закрыть D-04/D-05, task-recipient eligibility, version/lock contract для всех writers, legacy responsible_id consumer inventory и issue #34 acceptance. Затем реализовать один canonical repository/route path в Event Core и адаптировать доказательные тесты.
+
+**Пакет C — contact identity:** #52/#54/#55 подтверждают collision/review сценарии и split-writer gap, но не дают production normalization policy. До реализации: полный inventory ingress/read/write consumers; утверждённая versioned phone/email normalization; read-only collision preflight; additive idempotent backfill; shadow verification; controlled all-writer cutover; отдельный rollback/index-retirement gate. Automatic merge запрещён.
+
+**Пакет D — документы:** #43 не принимать единым batch. #70 и связанные материалы сверять с текущими owner decisions и обновлять существующие канонические документы малыми тематическими изменениями. PR #73/#26/#81 относятся к бизнес-операционной/финансовой работе и не входят в эту техническую очередь.
+
+#### Стоп-факторы и границы
+
+- Ни один из перечисленных PR не разрешает mount CRM routes, production migration, deployment, реальную клиентскую PII или смену INTERNAL_ONLY.
+- Успешный CI на старом head не переносится автоматически на rebase/новый commit.
+- D-03 выбран (native employee accounts), но credential lifecycle остаётся открытым; D-04 открыт; D-05 частично решён. Не превращать предложенные policy callbacks в утверждённые role grants.
+- PR #69/#71 закрывают узкие candidate gaps, но сами по себе не завершают authentication, authorization, CRM UI/API integration или production readiness.
+- После каждого merge обновить этот раздел с новым main SHA, фактическими CI и оставшимися PR; не оставлять устаревшие номера коммитов как текущий статус.
