@@ -287,3 +287,18 @@ test("unreconciled agent payout without an agent link blocks calculation", () =>
   assert.equal(r.status, "review_required");
   assert.equal(r.payable, null);
 });
+
+
+test("reconciled agent payout without a compensation month blocks calculation", () => {
+  const r = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals: [deal("d1")],
+    movements: [
+      movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
+      movement("m2", "2026-12-15", "agent_payout", 100, { agentId: "a1" })
+    ],
+    month: "2026-11"
+  });
+  assert.equal(r.status, "review_required");
+  assert.equal(r.payable, null);
+  assert.match(r.reviewReasons.join(" "), /compensation month/);
+});
