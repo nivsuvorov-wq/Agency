@@ -1083,8 +1083,8 @@ export default function KEYCFOCockpit() {
     return [
       buildMetricRow({
         id: "f1",
-        name: "Валовая выручка (Gross Комиссия)",
-        sub: "Начислено по зарегистрированным ДДУ (Авто из реестра сделок)",
+        name: "Комиссия по зарегистрированным ДДУ · ДЕМО",
+        sub: "Демонстрационный реестр; начисление требует подтверждающих документов",
         goalVal: NORMS.grossRevenue.goal * m,
         planVal: NORMS.grossRevenue.plan * m,
         factVal: metrics.totalSignedGross,
@@ -1095,11 +1095,11 @@ export default function KEYCFOCockpit() {
       }),
       buildMetricRow({
         id: "f2",
-        name: "Чистая прибыль бизнеса (Net Profit)",
-        sub: "После выплаты брокерам, налога УСН (оценка), агрегатора, рекламы, OPEX и кредита",
+        name: "Вклад до налога и финансирования · ДЕМО",
+        sub: "Gross − выплаты агентам − агрегатор − реклама − OPEX. Без налога и кредита; это не P&L.",
         goalVal: NORMS.netProfit.goal * m,
         planVal: NORMS.netProfit.plan * m,
-        factVal: metrics.netProfit,
+        factVal: metrics.preTaxContribution,
         formatFn: fmtRub,
         direction: "higher",
         isKey: true,
@@ -1107,11 +1107,11 @@ export default function KEYCFOCockpit() {
       }),
       buildMetricRow({
         id: "f3",
-        name: "Рентабельность по чистой прибыли",
-        sub: businessPhase === "consolidation" ? "Режим Закрепления: норма маржи повышена до ≥ 31%" : "Доля чистой прибыли в начисленной выручке",
+        name: "Доля вклада до налога и финансирования · ДЕМО",
+        sub: "Вклад / Gross. Не чистая маржа и не рентабельность бизнеса.",
         goalVal: NORMS.marginPct.goal,
         planVal: minMarginPlan,
-        factVal: Number(metrics.profitabilityPct.toFixed(1)),
+        factVal: Number(metrics.preTaxContributionMarginPct.toFixed(1)),
         formatFn: fmtPct,
         direction: "higher",
         isKey: false,
@@ -1119,8 +1119,8 @@ export default function KEYCFOCockpit() {
       }),
       buildMetricRow({
         id: "f4",
-        name: "Поступившая выручка (Cash In / ДДС)",
-        sub: "Акты, отмеченные оплаченными в реестре сделок (не данные выписки)",
+        name: "Отмечено оплаченным в реестре · ДЕМО",
+        sub: "Ручной статус сделки; не банковская выписка и не подтверждённое поступление",
         goalVal: NORMS.cashIn.goal * m,
         planVal: NORMS.cashIn.plan * m,
         factVal: metrics.cashGrossReceived,
@@ -1729,7 +1729,7 @@ export default function KEYCFOCockpit() {
 
   const overviewHeroCards = [
     {
-      label: "Чистая прибыль (ОПиУ)",
+      label: "Вклад до налога и финансирования · ДЕМО",
       val: netProfitRow.factText,
       badge: `Маржа ${metrics.profitabilityPct.toFixed(1)}% (${netProfitRow.planPct}% плана)`,
       sub: `План: ${netProfitRow.planText} · Выручка: ${financeRows[0].factText}`,
@@ -1739,7 +1739,7 @@ export default function KEYCFOCockpit() {
       icon: Wallet
     },
     {
-      label: "Поступивший кэш (ДДС)",
+      label: "Отмечено оплаченным в реестре · ДЕМО",
       val: cashInRow.factText,
       badge: `В пути (дебиторка): ${fmtRub(metrics.accountsReceivable)}`,
       sub: `План ДДС: ${cashInRow.planText} (${cashInRow.planPct}% плана)`,
@@ -1749,7 +1749,7 @@ export default function KEYCFOCockpit() {
       icon: TrendingUp
     },
     {
-      label: "Дебиторка (не получено)",
+      label: "Открытая дебиторка · ДЕМО",
       val: fmtRub(metrics.accountsReceivable),
       badge: metrics.overdueReceivable > 0 ? `Просрочено: ${fmtRub(metrics.overdueReceivable)}` : "Просрочки нет",
       sub: `Актов в ожидании: ${metrics.openDeals.length}${metrics.carryOverCount > 0 ? `, из прошлых месяцев: ${metrics.carryOverCount}` : ""} · норма оплаты ≤ ${CONFIG.overdueDays} дн.`,
@@ -1759,7 +1759,7 @@ export default function KEYCFOCockpit() {
       icon: Clock
     },
     {
-      label: "★ Карусель КЭВ",
+      label: "Карусель КЭВ · ДЕМО",
       val: carouselRow.factText,
       badge: `${metrics.closedDealsCount} ДДУ из ${metrics.totalBookings} броней (${metrics.crDealFromBookPct.toFixed(0)}%)`,
       sub: `План КЭВ ≥ ${carouselRow.planText} · Цель ${carouselRow.goalText}`,
@@ -1970,14 +1970,12 @@ export default function KEYCFOCockpit() {
     const m3 = allMetricsById.m3;
     const gross = metrics.totalSignedGross;
     const list = [
-      { id: "gross", label: "Gross комиссия", type: "total", val: gross, plan: f1 ? f1.planVal : null, col: C.brass },
-      { id: "payout", label: "Выплаты брокерам", type: "cost", val: metrics.brokerPayoutsTotal, plan: null },
-      { id: "tax", label: "Налог УСН (оценка)", type: "cost", val: metrics.taxUsn, plan: null },
-      { id: "aggr", label: "Агрегатор", type: "cost", val: metrics.aggregatorFee, plan: null },
-      { id: "ad", label: "Реклама", type: "cost", val: metrics.adSpendTotal, plan: m3 ? m3.planVal : null },
-      { id: "opex", label: "OPEX", type: "cost", val: metrics.opexTotal, plan: CONFIG.opexMonthly * metrics.channelShare },
-      { id: "credit", label: "Кредит", type: "cost", val: metrics.creditPayment, plan: CONFIG.creditMonthly * metrics.channelShare },
-      { id: "net", label: "Чистая прибыль", type: "total", val: metrics.netProfit, plan: f2 ? f2.planVal : null }
+      { id: "gross", label: "Gross комиссия · ДЕМО", type: "total", val: gross, plan: f1 ? f1.planVal : null, col: C.brass },
+      { id: "payout", label: "Агентские выплаты · ДЕМО", type: "cost", val: metrics.brokerPayoutsTotal, plan: null },
+      { id: "aggr", label: "Агрегатор · ДЕМО", type: "cost", val: metrics.aggregatorFee, plan: null },
+      { id: "ad", label: "Реклама · ДЕМО", type: "cost", val: metrics.adSpendTotal, plan: m3 ? m3.planVal : null },
+      { id: "opex", label: "OPEX · ДЕМО", type: "cost", val: metrics.opexTotal, plan: CONFIG.opexMonthly * metrics.channelShare },
+      { id: "contribution", label: "Вклад до налога и финансирования · ДЕМО", type: "total", val: metrics.preTaxContribution, plan: null }
     ];
     const scaleMax = Math.max(gross, 1);
     let run = 0;
@@ -3505,14 +3503,14 @@ export default function KEYCFOCockpit() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 className="text-base font-bold" style={{ color: C.textPrimary }}>
-                    Водопад P&L: от комиссии по ДДУ до чистой прибыли
+                    Структура вклада до налога и финансирования · ДЕМО
                   </h3>
                   <p className="text-xs" style={{ color: C.textSecondary }}>
                     Куда уходит каждый рубль комиссии за {metrics.periodLabel}. Нажмите на статью, чтобы увидеть состав. План есть только у статей с нормой
                   </p>
                 </div>
                 <span className="px-3 py-1 rounded-full text-xs font-bold tabular-nums self-start" style={{ backgroundColor: metrics.netProfit >= 0 ? C.greenSoft : C.redSoft, color: metrics.netProfit >= 0 ? C.green : C.red }}>
-                  Чистая рентабельность: {metrics.profitabilityPct.toFixed(1)}%
+                  ДЕМО · не P&L
                 </span>
               </div>
 
