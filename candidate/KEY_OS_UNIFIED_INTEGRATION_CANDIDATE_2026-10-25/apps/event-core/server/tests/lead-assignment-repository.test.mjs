@@ -8,7 +8,7 @@ const agentA = 'b8b0d1e2-1234-4234-9234-123456789abc';
 const agentB = 'c8b0d1e2-1234-4234-9234-123456789abc';
 const leadId = 'd8b0d1e2-1234-4234-9234-123456789abc';
 const taskId = 'e8b0d1e2-1234-4234-9234-123456789abc';
-const principal = { userId: managerId, role: 'manager', active: true };
+const principal = { userId: managerId, role: 'manager', active: true, authMethod: 'server-session', sessionIdHash: 'a'.repeat(64) };
 const initial = {
   leadId, targetAgentId: agentA, expectedCurrentAssigneeId: null,
   expectedLeadVersion: 1, requestId: 'assign-1'
