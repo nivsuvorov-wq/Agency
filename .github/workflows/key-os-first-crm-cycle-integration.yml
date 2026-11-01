@@ -63,6 +63,12 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
+      - name: Test contact identity PostgreSQL acceptance
+        working-directory: spikes/contact-identity-review
+        env:
+          KEY_OS_TEST_DATABASE_URL: postgresql://key_os_cycle_test:key_os_cycle_test_only@127.0.0.1:55432/key_os_cycle_test
+          KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
+        run: npm run test:postgres
       - name: Test integration audit
         working-directory: spikes/first-crm-cycle-integration
         env:

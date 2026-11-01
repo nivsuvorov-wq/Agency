@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { summarizeLegacyContactIdentity } from '../src/legacy-preflight.mjs';
 
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 if (!connectionString || process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS !== '1') {
@@ -57,6 +58,52 @@ try {
   created = true;
   await client.query('SET search_path TO "' + schema + '", public');
   await client.query('CREATE EXTENSION IF NOT EXISTS pgcrypto');
+
+  // Read-only preflight against a synthetic copy of the legacy key_contacts shape.
+  // The old SQL unique indexes do not catch application-normalized 7/8 phone
+  // variants or whitespace-normalized email collisions.
+  await client.query(`
+    CREATE TABLE legacy_key_contacts (
+      id uuid PRIMARY KEY,
+      phone text NOT NULL DEFAULT '',
+      email text NOT NULL DEFAULT '',
+      phone_key text GENERATED ALWAYS AS (
+        NULLIF(regexp_replace(phone, '[^0-9]', '', 'g'), '')
+      ) STORED
+    );
+    CREATE UNIQUE INDEX legacy_phone_key_uq ON legacy_key_contacts(phone_key)
+      WHERE phone_key IS NOT NULL;
+    CREATE UNIQUE INDEX legacy_email_uq ON legacy_key_contacts(lower(email))
+      WHERE email <> '';
+  `);
+  const legacyIds = [
+    '11111111-1111-4111-8111-111111111111',
+    '22222222-2222-4222-8222-222222222222',
+    '33333333-3333-4333-8333-333333333333'
+  ];
+  await client.query(
+    `INSERT INTO legacy_key_contacts (id, phone, email) VALUES
+      ($1, '+7 (999) 123-45-67', 'buyer@example.test'),
+      ($2, '8 999 123-45-67', 'buyer-two@example.test'),
+      ($3, '+7 900 111-22-33', ' buyer@example.test ')`,
+    legacyIds
+  );
+  const legacyRows = await client.query(
+    'SELECT id::text AS id, phone, email FROM legacy_key_contacts ORDER BY id'
+  );
+  const preflight = summarizeLegacyContactIdentity(legacyRows.rows, normalizers);
+  assert.equal(preflight.totalContacts, 3);
+  assert.equal(preflight.phone.collisionGroupCount, 1);
+  assert.equal(preflight.email.collisionGroupCount, 1);
+  assert.equal(preflight.collisionContactCount, 3);
+  assert.deepEqual(preflight.collisionContactIds, legacyIds);
+  const preflightOutput = JSON.stringify(preflight);
+  assert.ok(!preflightOutput.includes('+7 (999) 123-45-67'));
+  assert.ok(!preflightOutput.includes('buyer@example.test'));
+  assert.ok(!preflightOutput.includes('9991234567'));
+  const legacyCount = await client.query('SELECT count(*)::int AS n FROM legacy_key_contacts');
+  assert.equal(legacyCount.rows[0].n, 3, 'preflight does not mutate legacy contacts');
+
   await client.query(await readFile(new URL('../sql/001_contact_identity_review.sql', import.meta.url), 'utf8'));
 
   const { createContactIdentityReviewRepository } = await import('../src/repository.mjs');
