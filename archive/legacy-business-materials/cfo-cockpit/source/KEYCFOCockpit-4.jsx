@@ -1731,7 +1731,7 @@ export default function KEYCFOCockpit() {
     {
       label: "Вклад до налога и финансирования · ДЕМО",
       val: netProfitRow.factText,
-      badge: `Маржа ${metrics.profitabilityPct.toFixed(1)}% (${netProfitRow.planPct}% плана)`,
+      badge: "Доля вклада · ДЕМО; не чистая маржа",
       sub: `План: ${netProfitRow.planText} · Выручка: ${financeRows[0].factText}`,
       status: netProfitRow.factVal < 0 ? "danger" : heroStatus(netProfitRow.planPct),
       row: netProfitRow,
@@ -3015,7 +3015,7 @@ export default function KEYCFOCockpit() {
               <h1 className="text-base sm:text-xl font-bold tracking-tight mt-2 leading-snug" style={{ color: C.textPrimary }}>
                 {activeNav === "overview" && "Картина бизнеса: Финансы, Маркетинг и Конверсии"}
                 {activeNav === "finance" && "I. Финансы: Водопад P&L, Касса и Реестр сделок ДДУ"}
-                {activeNav === "marketing" && "II. Маркетинг: Трафик и окупаемость каналов (CPL, CPQL, ROMI)"}
+                {activeNav === "marketing" && "II. Маркетинг · ДЕМО: стоимость привлечения (CPL, CPQL) и вклад каналов"}
                 {activeNav === "conversions" && "III. Конверсии: Воронка и полевая Карусель КЭВ"}
                 {activeNav === "kanban" && "Канбан управленческих решений (Замкнутый цикл РНП)"}
               </h1>
@@ -3507,7 +3507,7 @@ export default function KEYCFOCockpit() {
                     Куда уходит каждый рубль комиссии за {metrics.periodLabel}. Нажмите на статью, чтобы увидеть состав. План есть только у статей с нормой
                   </p>
                 </div>
-                <span className="px-3 py-1 rounded-full text-xs font-bold tabular-nums self-start" style={{ backgroundColor: metrics.netProfit >= 0 ? C.greenSoft : C.redSoft, color: metrics.netProfit >= 0 ? C.green : C.red }}>
+                <span className="px-3 py-1 rounded-full text-xs font-bold tabular-nums self-start" style={{ backgroundColor: C.amberSoft, color: C.amber }}>
                   ДЕМО · не P&L
                 </span>
               </div>
