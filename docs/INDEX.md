@@ -25,6 +25,10 @@
 
 ### KEY OS — только для отдельной технической работы
 
+0. [Продуктовые принципы и guardrails](product/KEY_OS_PRODUCT_GUARDRAILS.md) — обязательная проверка продуктового смысла, архитектурной соразмерности, данных, AI, безопасности и приёмки.
+1. Корневой [AGENTS.md](../AGENTS.md) — краткие инструкции для работы с репозиторием.
+
+
 1. [Технический статус и инвентаризация](architecture/REPOSITORY_STATUS.md).
 2. [Реестр архитектурных решений](decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md).
 3. [MVP readiness и code-health аудит](audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md).
