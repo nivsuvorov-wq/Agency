@@ -4,7 +4,7 @@ import { createEmployeeLoginService } from './employee-login-service.mjs';
 import { createEmployeeLoginHttpHandler } from './employee-login-http.mjs';
 import { createPostgresLoginRateLimiter } from './login-rate-limiter.mjs';
 import { createPostgresAuthSessionStore } from './auth-session-store.mjs';
-import { createPrincipalResolver } from './authz.mjs';
+import { createPrincipalResolver, createFirstSliceActionAuthorizer } from './authz.mjs';
 import { createSessionMutationVerifier } from './session-mutation-integrity.mjs';
 
 /**
@@ -76,10 +76,12 @@ export async function createEmployeeLoginRuntime({
     sessionStore,
     allowedOrigins
   });
+  const authorizeAction = createFirstSliceActionAuthorizer();
 
   return Object.freeze({
     handleLoginRequest,
     resolvePrincipal,
+    authorizeAction,
     verifyMutationRequest,
     cleanupExpiredLoginBuckets: () => rateLimiter.pruneExpired()
   });
