@@ -46,8 +46,8 @@ export async function createEmployeeLoginRuntime({
   const password = createArgon2idAdapter(argon2Parameters);
   const dummyPasswordHash = await password.createDummyPasswordHash();
   const credentialReader = createEmployeeLoginCredentialReader({ pool });
-  const rateLimiter = createPostgresLoginRateLimiter({ pool, ...rateLimitPolicy });
-  const sessionStore = createPostgresAuthSessionStore({ pool, ...sessionPolicy });
+  const rateLimiter = createPostgresLoginRateLimiter({ ...rateLimitPolicy, pool });
+  const sessionStore = createPostgresAuthSessionStore({ ...sessionPolicy, pool });
   const loginService = createEmployeeLoginService({
     credentialReader,
     verifyPassword: password.verifyPassword,
