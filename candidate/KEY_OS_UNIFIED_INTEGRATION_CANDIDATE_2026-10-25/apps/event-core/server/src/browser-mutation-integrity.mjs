@@ -6,7 +6,7 @@ function validOrigin(value) {
   if (typeof value !== 'string' || value.length > 512 || value === 'null') return false;
   try {
     const parsed = new URL(value);
-    return parsed.origin === value && !parsed.username && !parsed.password &&
+    return parsed.protocol === 'https:' && parsed.origin === value && !parsed.username && !parsed.password &&
       parsed.pathname === '/' && parsed.search === '' && parsed.hash === '';
   } catch {
     return false;
