@@ -69,7 +69,7 @@ test('database errors propagate to the principal boundary', async () => {
 });
 
 test('cookie name and idle timeout are validated', async () => {
-  assert.throws(() => createPostgresSessionResolver({ pool: fakePool(), idleTimeoutSeconds }), /positive_idle_timeout_required/);
+  assert.throws(() => createPostgresSessionResolver({ pool: fakePool() }), /positive_idle_timeout_required/);
   assert.throws(() => createPostgresSessionResolver({ pool: fakePool(), cookieName: 'bad=name', idleTimeoutSeconds }), /invalid_session_cookie_name/);
   assert.throws(() => createPostgresSessionResolver({ pool: fakePool(), idleTimeoutSeconds: 0 }), /positive_idle_timeout_required/);
   const pool = fakePool();
