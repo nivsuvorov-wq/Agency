@@ -62,7 +62,7 @@
 |---|---|---|
 | `expense_id` | string | Обязательный уникальный ID |
 | `status` | enum | `planned` / `accrued` / `cancelled`; settlement is derived from actual linked movement rows |
-| `amount`, `currency` | positive number, string | Обязательны |
+| `amount`, `currency` | positive decimal string, string | Обязательны |
 | `category` | string | Обязательная статья расхода |
 | `incurred_date` | date/null | Обязательна для accrued/paid |
 | `planned_date` | date/null | Обязательна для planned |
