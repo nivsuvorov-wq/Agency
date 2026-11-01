@@ -66,6 +66,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
       if (url.pathname === '/api/auth/login') {
         if (!employeeLoginHandler) return send(404, { error: 'not_found' });
         if (req.method !== 'POST') return send(405, { error: 'method_not_allowed' }, { allow: 'POST' });
+        if (size > loginMaxBodyBytes) return send(413, { error: 'request_too_large' });
         const contentType = req.headers['content-type'] || '';
         if (typeof contentType !== 'string' ||
             contentType.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
