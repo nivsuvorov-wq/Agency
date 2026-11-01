@@ -36,6 +36,9 @@ export function parseCfoRegisterSnapshot(jsonText, { maxBytes = DEFAULT_MAX_BYTE
     throw new TypeError("snapshot contains invalid JSON");
   }
   if (!isPlainObject(input)) throw new TypeError("snapshot root must be an object");
+  const allowedRootKeys = new Set(["schema_version", "generated_at", "from", "to", "as_of", "currency", "opening_balance", "registers"]);
+  const unknownRootKeys = Object.keys(input).filter((key) => !allowedRootKeys.has(key));
+  if (unknownRootKeys.length) throw new TypeError(`unsupported snapshot fields: ${unknownRootKeys.join(", ")}`);
   if (input.schema_version !== SNAPSHOT_VERSION) throw new TypeError("unsupported snapshot schema_version");
   if (typeof input.generated_at !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(input.generated_at) || !Number.isFinite(Date.parse(input.generated_at))) {
     throw new TypeError("generated_at must be an ISO-8601 UTC timestamp");
@@ -44,7 +47,7 @@ export function parseCfoRegisterSnapshot(jsonText, { maxBytes = DEFAULT_MAX_BYTE
   const to = requiredDate(input.to, "to");
   const asOf = requiredDate(input.as_of, "as_of");
   if (from > to) throw new RangeError("from must not be after to");
-  if (asOf < from) throw new RangeError("as_of must not be before from");
+  if (asOf < to) throw new RangeError("as_of must not be before to");
   if (typeof input.currency !== "string" || !CURRENCY.test(input.currency)) {
     throw new TypeError("currency must be a three-letter uppercase currency code");
   }
@@ -52,6 +55,9 @@ export function parseCfoRegisterSnapshot(jsonText, { maxBytes = DEFAULT_MAX_BYTE
     throw new TypeError("opening_balance must be a finite number or null");
   }
   if (!isPlainObject(input.registers)) throw new TypeError("registers must be an object");
+  const allowedRegisterKeys = new Set(["deals", "movements", "expenses"]);
+  const unknownRegisterKeys = Object.keys(input.registers).filter((key) => !allowedRegisterKeys.has(key));
+  if (unknownRegisterKeys.length) throw new TypeError(`unsupported register collections: ${unknownRegisterKeys.join(", ")}`);
   const registers = mapFinanceRegisters(input.registers);
   return {
     schemaVersion: SNAPSHOT_VERSION,
