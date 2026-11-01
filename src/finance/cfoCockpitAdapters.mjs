@@ -52,6 +52,10 @@ export function mapDealRecord(record) {
   const dealType = requiredString(record.deal_type, "deal_type");
   if (!DEAL_TYPES.has(dealType)) throw new TypeError("unsupported deal_type");
   if (record.expected_commission_confirmed != null && typeof record.expected_commission_confirmed !== "boolean") throw new TypeError("expected_commission_confirmed must be boolean");
+  const evidenceRefs = arrayOrEmpty(record.evidence_refs, "evidence_refs");
+  if (record.expected_commission_confirmed === true && evidenceRefs.length === 0) throw new TypeError("confirmed expected_commission requires evidence_refs");
+  //
+  if (record.expected_commission_confirmed != null && typeof record.expected_commission_confirmed !== "boolean") throw new TypeError("expected_commission_confirmed must be boolean");
   return {
     dealId: requiredString(record.deal_id, "deal_id"),
     agentId: optionalString(record.agent_id),
@@ -59,7 +63,7 @@ export function mapDealRecord(record) {
     currency: requiredCurrency(record.currency),
     expectedCommission: record.expected_commission == null ? null : requiredPositiveNumber(record.expected_commission, "expected_commission"),
     expectedCommissionConfirmed: record.expected_commission_confirmed === true,
-    evidenceRefs: arrayOrEmpty(record.evidence_refs, "evidence_refs"),
+    evidenceRefs,
     bookingDate: optionalDate(record.booking_date, "booking_date"),
     dduDate: optionalDate(record.ddu_date, "ddu_date"),
     actDate: optionalDate(record.act_date, "act_date"),
@@ -78,6 +82,9 @@ export function mapMovementRecord(record) {
   if (!MOVEMENT_TYPES.has(type)) throw new TypeError("unsupported movement type");
   const reconciliationStatus = record.reconciliation_status == null ? "unreconciled" : record.reconciliation_status;
   if (!["reconciled", "unreconciled"].includes(reconciliationStatus)) throw new TypeError("unsupported reconciliation_status");
+  if (type === "agent_payout" && (!optionalString(record.agent_id) || !optionalMonth(record.compensation_month, "compensation_month"))) throw new TypeError("agent_payout requires agent_id and compensation_month");
+  if (type === "expense_payment" && !optionalString(record.expense_id)) throw new TypeError("expense_payment requires expense_id");
+  //
   return {
     movementId: requiredString(record.movement_id, "movement_id"),
     date: requiredDate(record.date, "date"),
@@ -105,6 +112,10 @@ export function mapExpenseRecord(record) {
   if (!EXPENSE_STATUSES.has(status)) throw new TypeError("unsupported expense status");
   if (!COST_TYPES.has(costType)) throw new TypeError("unsupported cost_type");
   if (!COST_CLASSES.has(costClass)) throw new TypeError("unsupported cost_class");
+  if (status === "planned" && !validDate(record.planned_date)) throw new TypeError("planned expense requires valid planned_date");
+  if (["accrued", "paid"].includes(status) && (!validDate(record.incurred_date) || !optionalString(record.evidence_ref))) throw new TypeError("accrued/paid expense requires incurred_date and evidence_ref");
+  if (costClass === "direct_deal_cost" && !optionalString(record.deal_id)) throw new TypeError("direct_deal_cost requires deal_id");
+  //
   return {
     expenseId: requiredString(record.expense_id, "expense_id"),
     status,
