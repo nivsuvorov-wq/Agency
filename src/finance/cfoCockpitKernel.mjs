@@ -130,13 +130,19 @@ export function calculateAgentMonthlyCompensation({ agent, deals = [], movements
   const unverified = movements.filter((m) => m.reconciliationStatus !== "reconciled" && m.date.slice(0, 7) === month);
   for (const m of unverified) {
     const d = m.dealId ? dealMap.get(m.dealId) : null;
-    if ((d && d.agentId === agent.agentId) || (m.type === "agent_payout" && m.agentId === agent.agentId)) review.push(m.movementId + ": unreconciled movement");
+    const unallocatedCommission = ["commission_receipt", "commission_refund"].includes(m.type) && (!m.dealId || !d);
+    const unallocatedAgentPayout = m.type === "agent_payout" && !m.agentId;
+    if (unallocatedCommission || unallocatedAgentPayout || (d && d.agentId === agent.agentId) || (m.type === "agent_payout" && m.agentId === agent.agentId)) {
+      review.push(m.movementId + ": unreconciled or unallocated movement");
+    }
   }
   const receiptDealIds = new Set(monthRows.filter((m) => m.type === "commission_receipt").map((m) => m.dealId));
   const eligible = [];
   for (const id of receiptDealIds) {
     const d = dealMap.get(id);
-    if (!d || d.agentId !== agent.agentId) { review.push("receipt cannot be matched to agent"); continue; }
+    if (!d) { review.push("receipt cannot be matched to deal"); continue; }
+    if (!d.agentId) { review.push("deal has no assigned agent"); continue; }
+    if (d.agentId !== agent.agentId) continue;
     const lifetime = all.filter((m) => m.dealId === id);
     const dealReceipts = sum(lifetime.filter((m) => m.type === "commission_receipt").map((m) => m.amount));
     const monthReceipts = sum(monthRows.filter((m) => m.dealId === id && m.type === "commission_receipt").map((m) => m.amount));
