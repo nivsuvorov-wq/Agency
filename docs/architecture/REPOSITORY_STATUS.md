@@ -167,3 +167,40 @@ Issue #32 was implemented by merged PR #35 and verified again in the merged curr
 - **D-01 owner decision (2026-10-31):** Event Core is the sole canonical CRM backend/API/persistence owner; Local Admin is client-only and must not write CRM data independently. This selects architectural ownership, not production readiness. CRM routes remain unwired; do not create a third backend or activate protected routes before D-04/D-05 and the remaining release gates are closed.
 
 The architecture/status/matrix documents were updated after main CI run #41208718954. Those commits are documentation-only; the workflow is scoped to source/release/workflow paths and was not re-run for the documentation changes. No runtime source, schema, migration, deployment or production data changed in those documentation commits.
+
+
+## 11. First-cycle integration evidence and canonical next work (2026-11-01)
+
+This section is the current integration snapshot. Earlier sections remain useful as dated history where their status is explicitly tied to the earlier commit or date.
+
+### 11.1 Isolated proofs — demonstrated behavior, not shipped features
+
+- **PR #51 — lead assignment and per-task handoff:** isolated PostgreSQL 16 proof for manager-only assignment/reassignment, explicit recipients for open tasks, version checks, idempotency, transactional history/audit and bounded lead-scoped preview. It is not wired into the canonical Event Core runtime or HTTP routes.
+- **PR #52 — contact identity intake/review:** isolated proof creates a provisional contact for new provider submissions and records matching contacts as review candidates. It does not auto-attach or auto-merge contacts. Phone/email normalization is injected and is not yet an approved Russian production normalization contract.
+- **PR #54 — legacy identity preflight:** read-only synthetic preflight demonstrates that legacy raw-digit phone and lower(email) indexes can miss collisions under application normalization. It does not backfill, alter indexes or touch canonical source.
+- **PR #55 — combined first-cycle integration audit:** combines assignment/contact proofs with canonical migrations 001–009 in disposable PostgreSQL 16. Its acceptance exercises synthetic intake → assignment → interaction/follow-up → task completion → reassignment, idempotent replay, injected rollback, interaction/assignment race in both serial orders, task status/handoff race in both serial orders, and wrong-owner denial. It deliberately reproduces the remaining contact split-writer gap. The proposed owner-lock repository and domain proofs remain under `spikes/`; canonical Event Core source, migration chain, release archive and route wiring are unchanged.
+
+These are valuable acceptance proofs, not canonical CRM runtime implementation. Do not merge spike directories wholesale.
+
+### 11.2 Additional blockers before canonical integration
+
+1. Reconcile the manager global-vs-team lead scope: candidate SQL allows agency-wide manager reads while authorization documents still recommend team scope. Do not resolve this by inference.
+2. Freeze the D-05 action/resource permission matrix for lead read, task read, task status, interaction/task creation and lead assignment. Existing role checks and request-integrity callbacks do not substitute for named action authorization.
+3. Complete native employee authentication: credential provisioning/reset, secure password hashing, session issue/rotate/revoke/expiry, trusted principal integration, CSRF/Origin enforcement and abuse controls.
+4. Define legal task status transitions and enforce them under row lock; enum validation alone is insufficient.
+5. Decide shared-contact visibility and the idempotency-replay contract after lead reassignment. The isolated interaction proof can return minimal prior resource IDs on exact replay before rechecking current ownership; this is a documented policy gap.
+6. Freeze versioned phone/email normalization with Russian and international test vectors; inventory every legacy writer and reader; design additive idempotent backfill, shadow verification, all-writer cutover and rollback. Never auto-merge shared identifiers.
+7. Integrate assignment/handoff into the canonical Event Core repository only after a shared row-version/lock contract applies to every relevant lead/task writer and the contact split-writer gap is resolved.
+8. Integrate the lead ownership guard into the canonical interaction/follow-up writer, with atomic audit and idempotency.
+9. Mount only minimum protected routes after authentication, CSRF/Origin, permission and SQL resource-scope acceptance passes.
+10. Connect one UI to Event Core as the only CRM API; keep Local Admin JSON/PostgreSQL drafts isolated from CRM use.
+11. Run browser-level E2E acceptance with synthetic manager + at least two agents, including direct-ID/list/search/cursor denial, session revocation, stale retries, concurrency, rollback and PII-safe errors/logs.
+12. Complete staging, TLS/proxy, secrets, shared rate limiting, monitoring, backup/restore rehearsal, retention/deletion and rollback runbooks before an internal pilot.
+
+### 11.3 Sequencing and release boundary
+
+Do not add AI scoring, advanced analytics, marketing integrations, broad manager task access or production voice workflows during the first CRM slice. First complete identity and authorization, contact identity, assignment/handoff, ownership-safe interaction writes and one connected UI. Preserve `INTERNAL_ONLY` until all release gates pass and the owner explicitly approves a release.
+
+### 11.4 Verification boundary
+
+Main source-tree workflow [#41246338819](https://github.com/nivsuvorov-wq/Agency/actions/runs/41246338819) passed 12/12 jobs across Node 22.23.4, 24.x and 26.x, including disposable PostgreSQL 16 acceptance. PR #55's combined integration proof is separate evidence and does not alter canonical source. No real client data, production credentials, production database, deployment or production migration was used or approved.
