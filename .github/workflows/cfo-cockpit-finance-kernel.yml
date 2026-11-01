@@ -9,6 +9,8 @@ on:
       - 'tests/finance/cfoCockpitAdapters.test.mjs'
       - 'apps/cfo-cockpit/src/financeViewModel.mjs'
       - 'tests/finance/cfoCockpitViewModel.test.mjs'
+      - 'apps/cfo-cockpit/src/CFOCockpit.jsx'
+      - 'apps/cfo-cockpit/src/CFORegisterStatusPanel.jsx'
       - 'apps/cfo-cockpit/src/financeViewModel.mjs'
       - 'tests/finance/cfoCockpitViewModel.test.mjs'
       - '.github/workflows/cfo-cockpit-finance-kernel.yml'
@@ -41,3 +43,5 @@ jobs:
           node-version: '22.23.4'
       - name: Run CFO Cockpit tests
         run: node --test tests/finance/cfoCockpitKernel.test.mjs tests/finance/cfoCockpitAdapters.test.mjs tests/finance/cfoCockpitViewModel.test.mjs
+      - name: Validate CFO Cockpit JSX bundle
+        run: npx --yes esbuild@0.24.2 apps/cfo-cockpit/src/CFOCockpit.jsx --bundle --external:react --external:lucide-react --outfile=/tmp/cfo-cockpit.js
