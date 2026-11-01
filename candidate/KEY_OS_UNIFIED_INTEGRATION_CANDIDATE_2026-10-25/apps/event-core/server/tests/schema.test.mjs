@@ -76,3 +76,28 @@ test('scope list ordering migration declares matching compound cursor indexes', 
   assert.match(migration, /key_tasks_created_cursor_idx/i);
   assert.match(migration, /ON key_tasks\(created_at DESC, id DESC\)/i);
 });
+
+
+test('migration 011 defines one canonical CRM deal per booking with shared lead/contact identity', async () => {
+  const migration = await readSql('../sql/011_crm_deals.sql');
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS key_deals/i);
+  assert.match(migration, /booking_agent_id uuid NOT NULL REFERENCES key_users\(id\)/i);
+  assert.match(migration, /created_by uuid NOT NULL REFERENCES key_users\(id\)/i);
+  assert.match(migration, /FOREIGN KEY \(lead_id, contact_id\)[\s\S]*REFERENCES key_leads\(lead_id, contact_id\)/i);
+  assert.match(migration, /UNIQUE \(created_by, idempotency_key\)/i);
+  assert.match(migration, /CREATE INDEX IF NOT EXISTS key_deals_booking_agent_booked_at_idx/i);
+  assert.match(migration, /CREATE INDEX IF NOT EXISTS key_deals_lead_booked_at_idx/i);
+});
+
+test('deal creation writes an identifier-only audit event and confirmed deals are immutable', async () => {
+  const migration = await readSql('../sql/011_crm_deals.sql');
+  assert.match(migration, /AFTER INSERT ON key_deals[\s\S]*EXECUTE FUNCTION key_deals_audit_insert/i);
+  assert.match(migration, /'deal\.booked'/);
+  assert.match(migration, /'leadId', NEW\.lead_id/);
+  assert.match(migration, /'contactId', NEW\.contact_id/);
+  assert.match(migration, /'bookingAgentId', NEW\.booking_agent_id/);
+  assert.match(migration, /BEFORE UPDATE OR DELETE ON key_deals/i);
+  assert.match(migration, /BEFORE TRUNCATE ON key_deals/i);
+  assert.match(migration, /ERRCODE = '55000'/i);
+  assert.doesNotMatch(migration, /NEW\.contact_id\s*\).*name|NEW\.notes|NEW\.phone|NEW\.email/i);
+});
