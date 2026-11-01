@@ -342,3 +342,37 @@ export function createLeadAssignmentRepository(pool, { authorize, isEligibleTask
     }
   });
 }
+
+
+/**
+ * Compose manager assignment commands with the trusted Event Core principal
+ * resolver and named D-05 action policy. Recipient eligibility remains a
+ * mandatory injected owner-policy seam; this factory adds no HTTP route.
+ */
+export function createLeadAssignmentRuntime({ pool, authRuntime, isEligibleTaskRecipient } = {}) {
+  if (!authRuntime ||
+      typeof authRuntime.resolvePrincipal !== 'function' ||
+      typeof authRuntime.authorizeAction !== 'function') {
+    throw new TypeError('complete_employee_auth_runtime_required');
+  }
+  if (typeof isEligibleTaskRecipient !== 'function') {
+    throw new TypeError('explicit_task_recipient_policy_required');
+  }
+  const repository = createLeadAssignmentRepository(pool, {
+    authorize: ({ actor, action }) => authRuntime.authorizeAction(
+      Object.freeze({ userId: actor.id, role: actor.role, active: actor.active }),
+      action
+    ),
+    isEligibleTaskRecipient
+  });
+  return Object.freeze({
+    async assignLead(request, command) {
+      const principal = await authRuntime.resolvePrincipal(request);
+      return repository.assignLead(principal, command);
+    },
+    async previewLeadReassignment(request, leadId) {
+      const principal = await authRuntime.resolvePrincipal(request);
+      return repository.previewLeadReassignment(principal, leadId);
+    }
+  });
+}
