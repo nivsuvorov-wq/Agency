@@ -53,6 +53,7 @@ export function mapDealRecord(record) {
   if (!DEAL_TYPES.has(dealType)) throw new TypeError("unsupported deal_type");
   const evidenceRefs = arrayOrEmpty(record.evidence_refs, "evidence_refs");
   if (record.expected_commission_confirmed === true && evidenceRefs.length === 0) throw new TypeError("confirmed expected_commission requires evidence_refs");
+  if (record.expected_commission_confirmed === true && (typeof record.expected_commission !== "number" || !Number.isFinite(record.expected_commission) || record.expected_commission <= 0)) throw new TypeError("confirmed expected_commission requires a positive amount");
   if (record.expected_commission_confirmed != null && typeof record.expected_commission_confirmed !== "boolean") throw new TypeError("expected_commission_confirmed must be boolean");
   return {
     dealId: requiredString(record.deal_id, "deal_id"),
@@ -136,9 +137,38 @@ export function mapFinanceRegisters({ deals = [], movements = [], expenses = [] 
   if (!Array.isArray(deals) || !Array.isArray(movements) || !Array.isArray(expenses)) {
     throw new TypeError("finance registers must be arrays");
   }
-  return {
+  const mapped = {
     deals: deals.map(mapDealRecord),
     movements: movements.map(mapMovementRecord),
     expenses: expenses.map(mapExpenseRecord)
   };
+
+  const assertUnique = (rows, key, label) => {
+    const seen = new Set();
+    for (const row of rows) {
+      const id = row[key];
+      if (seen.has(id)) throw new TypeError(`duplicate ${label}: ${id}`);
+      seen.add(id);
+    }
+    return seen;
+  };
+  const dealIds = assertUnique(mapped.deals, "dealId", "deal_id");
+  const expenseIds = assertUnique(mapped.expenses, "expenseId", "expense_id");
+  assertUnique(mapped.movements, "movementId", "movement_id");
+
+  for (const movement of mapped.movements) {
+    if (movement.dealId && !dealIds.has(movement.dealId)) {
+      throw new TypeError(`movement ${movement.movementId} references unknown deal_id: ${movement.dealId}`);
+    }
+    if (movement.expenseId && !expenseIds.has(movement.expenseId)) {
+      throw new TypeError(`movement ${movement.movementId} references unknown expense_id: ${movement.expenseId}`);
+    }
+  }
+  for (const expense of mapped.expenses) {
+    if (expense.dealId && !dealIds.has(expense.dealId)) {
+      throw new TypeError(`expense ${expense.expenseId} references unknown deal_id: ${expense.dealId}`);
+    }
+  }
+
+  return mapped;
 }
