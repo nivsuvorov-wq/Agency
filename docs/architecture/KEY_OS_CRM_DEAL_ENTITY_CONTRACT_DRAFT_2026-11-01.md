@@ -1,6 +1,6 @@
 # KEY OS — CRM Deal / Transaction entity contract
 
-**Status:** DRAFT / OWNER DECISION REQUIRED / INTERNAL_ONLY  
+**Status:** OWNER-APPROVED MODEL / IMPLEMENTATION INTERNAL_ONLY  
 **Date:** 2026-11-01  
 **Purpose:** define the one canonical CRM transaction entity that Finance references; prevent CFO from creating a parallel deal register.
 
@@ -87,7 +87,20 @@ Finance tables reference `key_deals.id`; they do not create their own independen
 - A co-agent share is a pre-agreed direct deal deduction with evidence, not a second primary booking agent.
 - Deal cancellation and post-payout refund/recovery require a separately approved lifecycle/compensation procedure.
 
-## 6. Decisions still required before migration
+## 6. Owner decisions recorded 2026-11-01
+
+The owner approved this canonical model in the project conversation on 2026-11-01:
+
+- A deal is created at confirmed booking; pre-booking pipeline remains a lead.
+- One lead may produce multiple deals; each distinct booking gets a new deal ID.
+- Every deal must reference its originating lead and the same contact as that lead.
+- The booking agent is captured as an immutable snapshot, independent from the employee who records the deal.
+- One primary booking agent per deal in the first slice; co-agent participation is handled only through pre-agreed, evidenced direct allocation, not multiple primary agents.
+- The actor and booking beneficiary are separate identities. The database permits them to differ, but manager/on-behalf permission must be explicitly defined and implemented before any such command is exposed.
+- Deal cancellation states and transitions remain out of scope until separately approved.
+- Project/property references remain nullable until a canonical catalogue is approved.
+
+## 7. Remaining policy questions before user-facing commands
 
 | Decision | Recommendation | Why it matters |
 |---|---|---|
@@ -100,9 +113,9 @@ Finance tables reference `key_deals.id`; they do not create their own independen
 | Deal cancellation states and transitions | **Do not implement yet** | Lifecycle statuses/transitions are not yet approved |
 | Property/project identifiers | Use nullable external references initially; introduce canonical catalogue separately | No approved property catalogue schema exists yet |
 
-## 7. Finance first-slice shape after this contract
+## 8. Finance first-slice shape after this contract
 
-After owner approval, the first finance persistence slice should add:
+The first finance persistence slice should add:
 1. Commission basis linked to `key_deals.id`, with partner/terms references, expected amount, currency, confirmation flag and evidence reference.
 2. Cash movements linked to deal/basis where applicable, with exact amount, currency, date, type, reconciliation status and evidence; partial receipts/refunds are separate events.
 3. Expense/obligation records with direct/overhead classification and partial payments.
@@ -110,16 +123,16 @@ After owner approval, the first finance persistence slice should add:
 
 All money values should use PostgreSQL `NUMERIC`, with explicit currency and precision conversion at the Node/kernel boundary. No mixed-currency aggregation without an approved FX policy.
 
-## 8. Safety and implementation boundary
+## 9. Safety and implementation boundary
 
 - No production migration or real data import is authorized by this draft.
 - No CRM or Finance route is mounted as part of this contract.
 - No UI localStorage or CFO snapshot becomes a persistence owner.
 - No role grants for new deal/finance mutations are implied; Finance permissions remain separate and fail closed.
 - The next implementation branch must include fresh-schema and PostgreSQL 16 acceptance, rollback/idempotency checks, and must preserve the current source-tree CI/artifact process.
-- If any cardinality or business rule is rejected, revise the contract before writing migration 011.
+- User-facing create/update commands require a separate permission and lifecycle review; this contract alone does not mount routes or authorize manager-on-behalf writes.
 
-## 9. Related sources
+## 10. Related sources
 
 - `docs/architecture/KEY_OS_UNIFIED_FINANCE_DOMAIN_DECISION_AND_PLAN_2026-11-01.md` — owner-approved unified architecture.
 - `docs/finance/AGENT_COMPENSATION_POLICY.md` — owner-approved working commercial model; legal review required.
