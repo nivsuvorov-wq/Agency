@@ -130,7 +130,7 @@ export function calculateExpenseLedger({ expenses = [], movements = [], from = n
     else if (paidToDate + 0.01 >= expense.amount) calculatedStatus = "paid";
     else if (paidToDate > 0) calculatedStatus = "partially_paid";
     else calculatedStatus = "accrued";
-    const outstanding = confirmedAccrual && !currencyMismatch && paidToDate - expense.amount <= 0.01
+    const outstanding = confirmedAccrual && !reviewReasons.length && paidToDate - expense.amount <= 0.01
       ? Math.max(0, round(expense.amount - paidToDate))
       : null;
     const rowDate = expense.incurredDate || expense.plannedDate;
@@ -146,7 +146,7 @@ export function calculateExpenseLedger({ expenses = [], movements = [], from = n
   const rows = allRows.filter((row) => (!from || (row.rowDate && row.rowDate >= from)) && (!to || (row.rowDate && row.rowDate <= to)) && (!cutoff || (row.rowDate && row.rowDate <= cutoff)));
   const accruedRows = rows.filter((row) => ["accrued", "paid"].includes(row.status) && row.outstanding !== null);
   const plannedRows = rows.filter((row) => row.status === "planned");
-  const paidInPeriod = sum(confirmedPayments.filter((m) => inPeriod(m, from, to) && m.currency === currency).map((m) => m.amount));
+  const paidInPeriod = sum(confirmedPayments.filter((m) => inPeriod(m, from, to) && m.currency === currency && m.expenseId && expenseIds.has(m.expenseId)).map((m) => m.amount));
   const currencyMismatchMovements = confirmedPayments.filter((m) => inPeriod(m, from, to) && m.currency !== currency);
   const outstandingRows = allRows.filter((row) => ["accrued", "paid"].includes(row.status) && row.outstanding !== null && (!cutoff || (row.incurredDate && row.incurredDate <= cutoff)));
   const reviewRows = allRows.filter((row) => row.reviewReasons.length > 0);
