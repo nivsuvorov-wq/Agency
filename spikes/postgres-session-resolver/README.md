@@ -4,15 +4,15 @@
 
 ## What this proves
 
-- A browser presents one opaque 32-byte random base64url cookie value.
-- The database stores only its SHA-256 hash.
-- A session is accepted only when it is unexpired, not revoked, and belongs to an active KEY user; the schema rejects expiry at or before session creation.
+- A browser presents one opaque 32-byte random base64url cookie value using the approved name `__Host-key_os_session`.
+- The database stores only its SHA-256 hash; the session-bound CSRF synchronizer token is also stored as a SHA-256 hash.
+- A session is accepted only when both absolute and idle expiry are in the future, it is not revoked, and it belongs to an active KEY user. Successful resolution updates last-seen and slides idle expiry without exceeding absolute expiry.
 - The resolver returns only the user ID and token hash for the existing trusted-principal adapter.
 - Missing, malformed, duplicate, and oversized cookie values are rejected before a database query.
 
 ## What this does not implement
 
-No login, password verification, session issuance, rotation, logout endpoint, idle-timeout enforcement or last-seen updates, session retention/cleanup policy, cookie-setting policy, CSRF/Origin middleware, rate limiting, account recovery, MFA, or production HTTP wiring. A real host must issue random tokens and set HttpOnly, Secure, SameSite, Path, and expiry attributes correctly; it must revoke sessions on logout and account/security events. Cookie-authenticated mutations require a separately reviewed CSRF/Origin defense. This adapter alone is not a complete authentication system.
+No login, password verification, session issuance/rotation, logout endpoint, cookie-setting/attribute enforcement, CSRF/Origin middleware wiring, rate limiting, account recovery, MFA, or production HTTP wiring. Idle timeout is an explicit required resolver configuration; numeric production durations remain undecided and no default is selected. A real host must issue random session and CSRF tokens, persist only their hashes, set HttpOnly, Secure, SameSite=Lax, Path=/, no Domain, and expiry attributes correctly; it must revoke sessions on logout and account/security events. The `__Host-` prefix requires HTTPS. Cookie-authenticated mutations require a separately reviewed CSRF/Origin defense. This adapter alone is not a complete authentication system.
 
 ## Run unit tests
 
