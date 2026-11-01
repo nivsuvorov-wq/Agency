@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
+import CFORegisterStatusPanel from "./CFORegisterStatusPanel.jsx";
 import {
   LayoutDashboard,
   Wallet,
@@ -475,7 +476,7 @@ function Wordmark({ compact, subtitle = "REAL ESTATE · RNP" }) {
   );
 }
 
-export default function KEYCFOCockpit() {
+export default function KEYCFOCockpit({ financeRegisters = null } = {}) {
   const [activeNav, setActiveNav] = useState("overview");
   const [finPeriod, setFinPeriod] = useState("month");
   const [selectedChannel, setSelectedChannel] = useState("all");
@@ -3003,7 +3004,7 @@ export default function KEYCFOCockpit() {
 
               <h1 className="text-base sm:text-xl font-bold tracking-tight mt-2 leading-snug" style={{ color: C.textPrimary }}>
                 {activeNav === "overview" && "Картина бизнеса: Финансы, Маркетинг и Конверсии"}
-                {activeNav === "finance" && "I. Финансы: Водопад P&L, Касса и Реестр сделок ДДУ"}
+                {activeNav === "finance" && "I. Финансы: Движение денег, комиссия и обязательства"}
                 {activeNav === "marketing" && "II. Маркетинг: Трафик и стоимость привлечения (демо CPL, CPQL)"}
                 {activeNav === "conversions" && "III. Конверсии: Воронка и полевая Карусель КЭВ"}
                 {activeNav === "kanban" && "Канбан управленческих решений (Замкнутый цикл РНП)"}
@@ -3483,21 +3484,27 @@ export default function KEYCFOCockpit() {
         {/* ЭКРАН 1: ФИНАНСЫ */}
         {activeNav === "finance" && (
           <div className="space-y-5">
-            {renderPlanFactTable("Детальная финансовая матрица РНП", "ОПиУ (по подписанным ДДУ) и ДДС (по оплаченным актам)", financeRows, "Финансы")}
+            <CFORegisterStatusPanel
+              registers={financeRegisters}
+              from={`${toISODate(getToday()).slice(0, 7)}-01`}
+              to={toISODate(getToday())}
+              asOf={toISODate(getToday())}
+            />
+            {renderPlanFactTable("Демо-матрица финансов", "Исторические демонстрационные показатели; не ОПиУ и не фактический ДДС", financeRows, "Финансы")}
 
-            {/* ВОДОПАД P&L: плавающие столбцы, план у статей с нормой, разбор по клику */}
+            {/* Демонстрационный водопад старой формулы; не использовать как P&L */}
             <div className="p-4 sm:p-5 rounded-3xl kcard space-y-4" style={{ backgroundColor: C.surface, border: `1px solid ${C.border}` }}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 className="text-base font-bold" style={{ color: C.textPrimary }}>
-                    Водопад P&L: от комиссии по ДДУ до чистой прибыли
+                    Демо-водопад старой формулы (не P&L)
                   </h3>
                   <p className="text-xs" style={{ color: C.textSecondary }}>
-                    Куда уходит каждый рубль комиссии за {metrics.periodLabel}. Нажмите на статью, чтобы увидеть состав. План есть только у статей с нормой
+                    Историческая демо-иллюстрация за {metrics.periodLabel}; состав расходов, налоги и плановые значения не подтверждены
                   </p>
                 </div>
                 <span className="px-3 py-1 rounded-full text-xs font-bold tabular-nums self-start" style={{ backgroundColor: metrics.netProfit >= 0 ? C.greenSoft : C.redSoft, color: metrics.netProfit >= 0 ? C.green : C.red }}>
-                  Чистая рентабельность: {metrics.profitabilityPct.toFixed(1)}%
+                  Демо-коэффициент: {metrics.profitabilityPct.toFixed(1)}%
                 </span>
               </div>
 
