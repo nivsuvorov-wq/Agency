@@ -77,3 +77,36 @@ test('JSON ingress body over 256 KiB still returns 413', async (t) => {
   });
   assert.equal(response.status, 413);
 });
+
+
+test('actual HTTP server does not expose CRM routes or process untrusted identity headers', async (t) => {
+  let ingressCalls = 0;
+  const server = createKeyHttpServer({
+    ingress: async () => { ingressCalls++; return { status: 202, body: { accepted: true } }; },
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 20 * 1024 * 1024,
+    internalApiToken: 'test-token'
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+
+  const lead = await fetch(`${base}/api/crm/leads`, {
+    headers: { 'x-user-id': 'untrusted-user', 'x-role': 'elevated' }
+  });
+  assert.equal(lead.status, 404);
+  assert.deepEqual(await lead.json(), { error: 'not_found' });
+
+  const taskMutation = await fetch(`${base}/api/crm/tasks/d8b0d1e2-1234-4234-9234-123456789abc/status`, {
+    method: 'PATCH',
+    headers: {
+      'content-type': 'application/json',
+      'x-user-id': 'untrusted-user',
+      'x-role': 'elevated'
+    },
+    body: JSON.stringify({ status: 'completed' })
+  });
+  assert.equal(taskMutation.status, 404);
+  assert.deepEqual(await taskMutation.json(), { error: 'not_found' });
+  assert.equal(ingressCalls, 0, 'unmounted CRM requests must not be forwarded to another handler');
+});
