@@ -161,7 +161,7 @@ test('self logout revokes only the actor-owned session and audits in one transac
 test('session rotation atomically issues a replacement and revokes the old session', async () => {
   const pool = createPool(async sql => {
     if (sql === 'BEGIN' || sql === 'COMMIT') return empty();
-    if (sql.includes('SELECT s.id, s.user_id')) return { rows: [{ id: sessionId, user_id: actorId }], rowCount: 1 };
+    if (sql.includes('SELECT s.id, s.user_id')) { assert.match(sql, /FOR UPDATE OF s, u/); return { rows: [{ id: sessionId, user_id: actorId }], rowCount: 1 }; }
     if (sql.includes('INSERT INTO key_sessions')) return { rows: [{ id: replacementId, expires_at: new Date('2026-11-02T04:00:00Z'), idle_expires_at: new Date('2026-11-01T20:30:00Z') }], rowCount: 1 };
     if (sql.includes('UPDATE key_sessions SET revoked_at')) return { rows: [{ id: sessionId }], rowCount: 1 };
     if (sql.includes('INSERT INTO key_audit_events')) return empty();
