@@ -218,3 +218,67 @@ CRM и Finance — bounded contexts, а не дублирующие прилож
 - [CFO data-source decision draft (superseded)](../finance/CFO_COCKPIT_DATA_SOURCE_DECISION_DRAFT_v0.1.md)
 - [Repository status](REPOSITORY_STATUS.md)
 - [MVP readiness audit](../audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md)
+
+
+---
+
+## 12. Реализация после PR #119–#123 — актуализация плана на 2026-11-01
+
+**Этот раздел уточняет и заменяет устаревшие описания текущего состояния в разделах 2, 6 и 10.** Архитектурное направление из раздела 1 остаётся действующим.
+
+### 12.1. Что уже реализовано в candidate source tree
+
+- **PR #119 — merged:** canonical CRM deal/booking creation command; одна сделка связана с canonical lead/contact и неизменяемым booking agent; есть fail-closed injected policy, idempotency и audit.
+- **PR #120 — merged:** migration 012 Finance Core; commission basis, expense/obligation и actual cash movement в том же Event Core PostgreSQL.
+- **PR #121 — merged:** Finance write commands для commission basis, expenses, movements и reconciliation; четыре обязательные injected authorization policies.
+- **PR #122 — merged:** read-only Finance read models для overview, deal finance и очереди несверенных движений; repeatable-read snapshot и обязательные read policies.
+- **PR #123 — merged:** обновлены repository status, CFO rebuild roadmap и expense data contract.
+- CFO calculation kernel, adapters, view-model и no-data UI остаются отдельным проверяемым слоем. Finance-specific workflow run #51 завершился успешно: 62/62 теста и JSX bundle validation на commit 857253490d7a3745ce43f24f67cd654214715617.
+
+Эти результаты подтверждают candidate source и тестируемые модули. Они не означают, что миграции применены к рабочей БД, HTTP routes подключены, UI получает реальные данные или система допущена к эксплуатации.
+
+### 12.2. Исправление прежних формулировок
+
+Следующие утверждения из ранней версии этого плана устарели:
+
+- «Migration 010 — последняя» — после неё в candidate source tree появились 011 (canonical CRM deals) и 012 (Finance Core).
+- «Finance SQL tables / repository / read-model отсутствуют» — schema, write repository и read-model существуют в candidate source tree и прошли отдельные CI/PostgreSQL acceptance PR #120–#122.
+- «Следующая задача — спроектировать и реализовать Finance schema/repository» — этот этап уже выполнен в candidate code; повторно создавать параллельную реализацию нельзя.
+
+Точный источник остаётся dated integration-candidate tree. Эти модули не подключены к активному Event Core HTTP runtime и не являются production persistence.
+
+### 12.3. Фактический статус этапов
+
+| Этап | Статус | Что ещё требуется |
+|---|---|---|
+| Canonical CRM deal identity | **Реализован в candidate** | Lifecycle corrections/cancellation policy остаётся отдельным вопросом |
+| Finance persistence, migration 012 | **Реализована и протестирована в disposable PostgreSQL 16** | Не применять к production; проверить migration/archive pipeline при дальнейших изменениях |
+| Finance write commands | **Реализованы как изолированный repository module** | Host composition, trusted actor, реальные named policies и HTTP acceptance |
+| Finance read models | **Реализованы как изолированный read module** | DTO contract, route composition, auth boundary и UI consumer |
+| CFO calculation kernel | **Реализован; 62 теста прошли** | Точный денежный тип на границе SQL → API → JS, policy edge cases и authoritative input mapping |
+| Finance/CFO HTTP integration | **Не реализована** | Login/session lifecycle, MFA, CSRF/Origin, D-05 permissions и server composition |
+| Unified CRM + Finance UI | **Не реализована** | Встроить CFO tab в единый shell после закрытия protected API gates |
+| Opening balances / bank accounts / transfers | **Не реализованы** | Account model, verified opening balance, paired internal transfer и reconciliation workflow |
+| Agent compensation from canonical Finance data | **Частично** | Нет authoritative direct-deduction records, guarantee eligibility period и monthly read model/statement |
+| Reconciliation pilot | **Не начат** | Только synthetic/anonymized data, complete source period, manual sign-off |
+| Production release | **BLOCKED / INTERNAL_ONLY** | Отдельные security, privacy, legal, operations и owner release decisions |
+
+### 12.4. Новые интеграционные риски, выявленные при сверке
+
+1. PostgreSQL NUMERIC в Finance read-model возвращается строками, тогда как CFO adapters/kernel ожидают JavaScript numbers. Нельзя делать неявное преобразование и считать точность доказанной. До UI integration определить единый decimal DTO/rounding contract и покрыть крайние суммы тестами.
+2. Утверждённая agent compensation policy разрешает вычитать только документированные и заранее согласованные прямые удержания. В текущем Finance schema нет отдельного authoritative command/read record для этих approvals; поле directDeductions в чистом kernel input не заменяет persisted evidence.
+3. Гарантия 30 000 ₽ действует первые три месяца, но eligibility нельзя задавать произвольным UI boolean. Нужны подтверждённая дата начала и версия/период действия условия агента.
+4. Finance read-model пока не предоставляет готовую помесячную ведомость агентского вознаграждения. Её нельзя строить из неполной сводки overview.
+5. Без account/opening-balance model и парной команды internal transfer нельзя показывать подтверждённый остаток денег на счетах или консолидированный closing balance.
+6. Evidence refs пока являются ссылками/идентификаторами, а не контролируемым хранилищем документов с правами, retention и проверяемой загрузкой.
+
+### 12.5. Обновлённая последовательность
+
+1. Сначала завершить финансовую методику данных: decimal DTO, прямые удержания, eligibility гарантии и месячный agent compensation read-model. Проверить эти контракты unit + PostgreSQL acceptance без подключения routes.
+2. Отдельно завершить account/opening-balance/paired-transfer и документально подтверждённую reconciliation модель. До этого cash balance остаётся недоступным.
+3. Закрыть trusted employee login/session/MFA, CSRF/Origin, named Finance permissions, evidence access и active server composition. Финансовые routes остаются unmounted до прохождения этих gates.
+4. Подключить Finance API к CFO вкладке в едином UI shell, с явными состояниями no-data, stale, unreconciled, incomplete, review-required и demo.
+5. Пройти полный синтетический месяц от canonical CRM deal до commission basis, cash movement, reconciliation, agent statement и CFO drill-down.
+6. Провести сверку обезличенного набора; реальные данные и production deployment требуют отдельного решения владельца.
+
+Параллельно вести отдельную финансовую модель агентства для планирования и сценариев. Она не заменяет CFO фактический учёт; спецификация — [AGENCY_FINANCIAL_MODEL_SPEC.md](../finance/AGENCY_FINANCIAL_MODEL_SPEC.md).
