@@ -91,6 +91,13 @@ test('missing, malformed, wrong-session and invalid CSRF tokens are denied', asy
   const wrongToken = { ...validRequest, headers: { ...validRequest.headers, 'x-csrf-token': 'D'.repeat(43) } };
   assert.equal(await verifier(wrongToken, principal), false);
   assert.equal(calls.length, 1);
+
+  const wrongSession = makeVerifier({
+    sessionStore: { async loadCsrfTokenHash() { return 'b'.repeat(64); } }
+  });
+  assert.equal(await wrongSession.verifier(validRequest, {
+    ...principal, sessionIdHash: 'c'.repeat(64)
+  }), false);
 });
 
 test('missing or revoked server-side CSRF state denies the request', async () => {
