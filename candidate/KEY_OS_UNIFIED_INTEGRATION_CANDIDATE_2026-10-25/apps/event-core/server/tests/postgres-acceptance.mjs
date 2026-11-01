@@ -22,6 +22,7 @@ const { createLeadRepository } = await import('../src/repository.mjs');
 const { createCrmRepository } = await import('../src/crm-repository.mjs');
 const { createTaskScopeRepository } = await import('../src/task-scope-repository.mjs');
 const { createContactScopeRepository } = await import('../src/contact-scope-repository.mjs');
+const { createLeadAssignmentRepository } = await import('../src/lead-assignment-repository.mjs');
 const { createLeadScopeRepository } = await import('../src/lead-scope-repository.mjs');
 const client = new Client({
   connectionString,
@@ -1186,6 +1187,8 @@ try {
   await client.query(await sql('../sql/015_argon2_phc_parameter_order.sql'));
   await client.query(await sql('../sql/016_login_rate_limit_buckets.sql'));
   await client.query(await sql('../sql/016_login_rate_limit_buckets.sql'));
+  await client.query(await sql('../sql/017_lead_assignment.sql'));
+  await client.query(await sql('../sql/017_lead_assignment.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertLeadIdempotency();
