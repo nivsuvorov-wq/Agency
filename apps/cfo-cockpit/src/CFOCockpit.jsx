@@ -1461,7 +1461,7 @@ export default function KEYCFOCockpit({ financeRegisters = null } = {}) {
 
   const NAV_ITEMS = [
     { id: "overview", shortLabel: "Сводка", label: "Сводный пульт (3 столпа)", sub: "Всё как на ладони", icon: LayoutDashboard },
-    { id: "finance", shortLabel: "Финансы", label: "I. Финансы (Деньги и ДДУ)", sub: "Водопад P&L, касса, реестр ДДУ", icon: Wallet, badge: metrics.overdueDeals.length ? `${metrics.overdueDeals.length}` : null },
+    { id: "finance", shortLabel: "Финансы", label: "I. Финансы (Деньги и ДДУ)", sub: "Демо-водопад, касса, реестр ДДУ", icon: Wallet, badge: metrics.overdueDeals.length ? `${metrics.overdueDeals.length}` : null },
     { id: "marketing", shortLabel: "Маркетинг", label: "II. Маркетинг (Трафик)", sub: "CPL, CPQL, CTR, CPC", icon: Megaphone },
     { id: "conversions", shortLabel: "Конверсии", label: "III. Конверсии (КЭВ)", sub: "Квал → Показ → Бронь → ДДУ", icon: Filter },
     { id: "kanban", shortLabel: "Канбан", label: "Канбан решений РНП", sub: "Задачи по отклонениям", icon: Kanban, badge: kanbanTasks.filter(t => t.col !== "completed").length }
@@ -1950,7 +1950,7 @@ export default function KEYCFOCockpit({ financeRegisters = null } = {}) {
     }
   };
 
-  // ---------- Водопад P&L: плавающие столбцы, план только там, где он есть в нормах ----------
+  // ---------- Демонстрационный водопад старой формулы; не бухгалтерский P&L ----------
   const wfSteps = (() => {
     const f1 = allMetricsById.f1;
     const f2 = allMetricsById.f2;
