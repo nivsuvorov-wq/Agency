@@ -988,7 +988,7 @@ export default function KEYCFOCockpit() {
 
   const liveAiSummary = useMemo(() => {
     const worstBroker = [...metrics.brokerStats].sort((a, b) => a.carouselPct - b.carouselPct)[0];
-    return `Сводка за ${metrics.periodLabel}: Начисленная выручка ${fmtRub(metrics.totalSignedGross)} (${metrics.closedDealsCount} ДДУ), чистая прибыль ${fmtRub(metrics.netProfit)} (рентабельность ${metrics.profitabilityPct.toFixed(1)}%). Поступивший кэш (ДДС): ${fmtRub(metrics.cashGrossReceived)}, в дебиторке: ${fmtRub(metrics.accountsReceivable)}. Главная точка роста — ${worstBroker.name} (КЭВ ${worstBroker.carouselPct}%, SLA ${worstBroker.slaMin} мин).`;
+    return `ДЕМО-сводка за ${metrics.periodLabel}: комиссия по зарегистрированным ДДУ ${fmtRub(metrics.totalSignedGross)} (${metrics.closedDealsCount} ДДУ). Вклад до налога и финансирования (демо, не P&L): ${fmtRub(metrics.preTaxContribution)}. Отмечено оплаченным в реестре (не банковская выписка): ${fmtRub(metrics.cashGrossReceived)}; открытая дебиторка: ${fmtRub(metrics.accountsReceivable)}. Маркетинг и показатели команды — статические демо-данные; CRM и банк не подключены. Самый слабый демо-показатель КЭВ: ${worstBroker.name} (${worstBroker.carouselPct}%).`;
   }, [metrics]);
 
   const [aiCustomAnswer, setAiCustomAnswer] = useState("");
@@ -999,17 +999,17 @@ export default function KEYCFOCockpit() {
     const low = q.toLowerCase();
     if (low.includes("марж") || low.includes("прибыл") || low.includes("деньг") || low.includes("дебит")) {
       setAiCustomAnswer(
-        `Ответ по финансам (${metrics.periodLabel}): Валовая выручка ${fmtRub(metrics.totalSignedGross)}, чистая прибыль ${fmtRub(metrics.netProfit)} (маржа ${metrics.profitabilityPct.toFixed(1)}%). Налог УСН (оценка): ${fmtRub(metrics.taxUsn)}. В дебиторке застройщиков ожидает оплаты ${fmtRub(metrics.accountsReceivable)}, из них просрочено (>${CONFIG.overdueDays} дн) — ${fmtRub(metrics.overdueReceivable)}. Брокерам к выплате (срок наступил): ${fmtRub(metrics.payouts.dueAmount)}.`
+        `Демо-данные (${metrics.periodLabel}): комиссия по зарегистрированным ДДУ ${fmtRub(metrics.totalSignedGross)}; демонстрационный вклад до налога и финансирования (не прибыль и не P&L) ${fmtRub(metrics.preTaxContribution)}. Отмечено оплаченным в реестре (не выписка) ${fmtRub(metrics.cashGrossReceived)}; открытая дебиторка ${fmtRub(metrics.accountsReceivable)}. Налог не рассчитывается: налоговая методика не подтверждена. Сроки и суммы агентских выплат в этом прототипе не считаются фактом до подключения реестра поступлений.`
       );
     } else if (low.includes("лид") || low.includes("маркет") || low.includes("рекл") || low.includes("cpql")) {
-      const reliable = metrics.channelBreakdown.filter(c => !c.lowSample).sort((a, b) => b.chRomi - a.chRomi);
+      const reliable = metrics.channelBreakdown.filter(c => !c.lowSample && c.chContributionToSpendPct !== null).sort((a, b) => b.chContributionToSpendPct - a.chContributionToSpendPct);
       const lowSample = metrics.channelBreakdown.filter(c => c.lowSample);
-      const bestText = reliable.length ? ` Лучший ROMI (оценка) у «${reliable[0].name}»: ${reliable[0].chRomi}%.` : "";
+      const bestText = reliable.length ? ` Лучшее отношение вклада до общих расходов к рекламному расходу (демо) у «${reliable[0].name}»: ${reliable[0].chContributionToSpendPct}%.` : "";
       const lowText = lowSample.length
         ? ` Мало данных для выводов (меньше 10 квал-лидов): ${lowSample.map(c => `${c.name} — ${c.qual}`).join(", ")}.`
         : "";
       setAiCustomAnswer(
-        `Ответ по маркетингу (${metrics.periodLabel}): Всего ${metrics.totalLeads} сырых лидов (CPL ${fmtRub(metrics.cpl)}) и ${metrics.qualLeads} квал-лидов (CPQL ${fmtRub(metrics.cpql)} при норме ≤ ${fmtRub(NORMS.cpql.plan)}).${bestText}${lowText}`
+        `ДЕМО-данные маркетинга (${metrics.periodLabel}): ${metrics.totalLeads} сырых лидов и ${metrics.qualLeads} квал-лидов. CPL/CPQL, клики, показы и брони — статические примеры, не подключены к CRM или рекламным кабинетам. ${bestText}${lowText}`
       );
     } else {
       const steps = [
