@@ -16,8 +16,13 @@ export function parseRubMoney(value) {
   const match = DECIMAL_RUB.exec(input);
   if (!match) throw new TypeError("RUB amount must be a plain decimal string with at most two fractional digits");
   const sign = match[1] === "-" ? -1n : 1n;
+  if (match[2].length > 18) throw new RangeError("RUB amount exceeds NUMERIC(24,6) integer capacity");
   const whole = BigInt(match[2]);
-  const fraction = BigInt((match[3] || "").padEnd(RUB_SCALE, "0") || "0");
+  const fractionalDigits = match[3] || "";
+  if (fractionalDigits.length > RUB_SCALE && /[1-9]/.test(fractionalDigits.slice(RUB_SCALE))) {
+    throw new TypeError("RUB amount cannot contain fractions smaller than one kopeck");
+  }
+  const fraction = BigInt(fractionalDigits.slice(0, RUB_SCALE).padEnd(RUB_SCALE, "0") || "0");
   return Object.freeze({ currency: "RUB", scale: RUB_SCALE, minorUnits: sign * (whole * 100n + fraction) });
 }
 
