@@ -7,6 +7,7 @@ test("parses PostgreSQL decimal strings exactly into kopecks", () => {
   assert.equal(parseRubMoney("12").minorUnits, 1200n);
   assert.equal(parseRubMoney("12.3").minorUnits, 1230n);
   assert.equal(parseRubMoney("12.34").minorUnits, 1234n);
+  assert.equal(parseRubMoney("12.340000").minorUnits, 1234n); // PostgreSQL NUMERIC(24,6) representation
   assert.equal(parseRubMoney("-0.01").minorUnits, -1n);
 });
 
@@ -17,14 +18,14 @@ test("adds and subtracts without floating-point drift", () => {
   assert.equal(formatRubMoney(subtractRubMoney(parseRubMoney("100.00"), parseRubMoney("0.01"))), "99.99");
 });
 
-test("preserves values beyond JavaScript safe integer range", () => {
-  const value = parseRubMoney("900719925474099312345.67");
-  assert.equal(formatRubMoney(value), "900719925474099312345.67");
-  assert.equal(value.minorUnits, 90071992547409931234567n);
+test("preserves values beyond JavaScript safe integer range while respecting NUMERIC(24,6)", () => {
+  const value = parseRubMoney("90071992547409.93");
+  assert.equal(formatRubMoney(value), "90071992547409.93");
+  assert.equal(value.minorUnits, 9007199254740993n);
 });
 
 test("rejects numbers, exponent notation, excess precision and malformed strings", () => {
-  for (const value of [100, 0.1, "1e3", "1.234", "01.00", ".50", "1,25", "", "NaN"]) assert.throws(() => parseRubMoney(value));
+  for (const value of [100, 0.1, "1e3", "1.234", "1.234000", "01.00", ".50", "1,25", "", "NaN"]) assert.throws(() => parseRubMoney(value));
 });
 
 test("rejects mixed or forged money objects", () => {
