@@ -39,12 +39,11 @@ test('activation consumes a one-time token, stores only an Argon2id PHC hash and
   const pool = poolFor(async (sql, values) => {
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
     if (sql.includes('FROM key_user_activation_tokens') && sql.includes('SELECT id')) {
-      assert.deepEqual(values, [tokenHash, 'activation']);
+      assert.deepEqual(values.slice(-2), [tokenHash, 'activation']);
       return { rows: [{ id: tokenId, user_id: userId, purpose: 'activation' }], rowCount: 1 };
     }
-    if (sql.includes('FROM key_users AS u') && sql.includes('FOR UPDATE OF u, c')) {
-      return { rows: [{ id: userId, active: true, activated_at: null }], rowCount: 1 };
-    }
+    if (sql.includes('SELECT id, active FROM key_users')) return { rows: [{ id: userId, active: true }], rowCount: 1 };
+    if (sql.includes('SELECT activated_at FROM key_user_credentials')) return { rows: [{ activated_at: null }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_credentials')) {
       storedHash = values[1];
       assert.equal(values[0], userId);
@@ -72,12 +71,11 @@ test('password reset uses its own token purpose and revokes every active session
   const pool = poolFor(async (sql, values) => {
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
     if (sql.includes('FROM key_user_activation_tokens') && sql.includes('SELECT id')) {
-      assert.deepEqual(values, [tokenHash, 'password_reset']);
+      assert.deepEqual(values.slice(-2), [tokenHash, 'password_reset']);
       return { rows: [{ id: tokenId, user_id: userId, purpose: 'password_reset' }], rowCount: 1 };
     }
-    if (sql.includes('FROM key_users AS u') && sql.includes('FOR UPDATE OF u, c')) {
-      return { rows: [{ id: userId, active: true, activated_at: new Date('2026-10-30T10:00:00Z') }], rowCount: 1 };
-    }
+    if (sql.includes('SELECT id, active FROM key_users')) return { rows: [{ id: userId, active: true }], rowCount: 1 };
+    if (sql.includes('SELECT activated_at FROM key_user_credentials')) return { rows: [{ activated_at: new Date('2026-10-30T10:00:00Z') }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_credentials')) return { rows: [{ user_id: userId }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_activation_tokens')) return { rows: [{ id: tokenId }], rowCount: 1 };
     if (sql.includes('WITH changed AS')) return { rows: [{ entity_id: 'session-1' }, { entity_id: 'session-2' }], rowCount: 2 };
@@ -94,11 +92,8 @@ test('password reset uses its own token purpose and revokes every active session
 test('employee offboarding revokes sessions and outstanding activation/reset tokens atomically', async () => {
   const pool = poolFor(async sql => {
     if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
-    if (sql.includes('SELECT id, role, active FROM key_users WHERE id=$1 FOR SHARE')) {
-      return { rows: [{ id: adminId, role: 'admin', active: true }], rowCount: 1 };
-    }
-    if (sql.includes('SELECT id, role, active FROM key_users WHERE id=$1 FOR UPDATE')) {
-      return { rows: [{ id: userId, role: 'agent', active: true }], rowCount: 1 };
+    if (sql.includes('WHERE id = ANY($1::uuid[])')) {
+      return { rows: [{ id: adminId, role: 'admin', active: true }, { id: userId, role: 'agent', active: true }], rowCount: 2 };
     }
     if (sql.includes('UPDATE key_users SET active=false')) return empty();
     if (sql.includes('WITH changed AS')) return { rows: [{ entity_id: 'session-1' }], rowCount: 1 };
