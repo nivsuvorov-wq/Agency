@@ -1198,10 +1198,10 @@ async function assertLeadAssignmentAtomicity() {
   const makeLead = async provider => {
     const result = await client.query(
       `INSERT INTO key_leads
-         (contact_id, provider, submission_id, received_at, responsible_id)
-       VALUES ($1,$2,$3,now(),'legacy-value-must-remain')
+         (lead_id, contact_id, provider, submission_id, received_at, responsible_id)
+       VALUES ($1,$2,$3,$4,now(),'legacy-value-must-remain')
        RETURNING lead_id`,
-      [contactId, provider, randomUUID()]
+      [randomUUID(), contactId, provider, randomUUID()]
     );
     return result.rows[0].lead_id;
   };
