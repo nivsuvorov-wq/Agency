@@ -249,7 +249,7 @@ test("recorded agent payout reduces remaining payable for its compensation month
 
 
 test("agent monthly compensation ignores receipts belonging to other agents", () => {
-  const deals = [deal("d1", "a1"), deal("d2", "a2")];
+  const deals = [deal("d1", "a1"), deal("d2", "a2", { expectedCommission: 2000 })];
   const movements = [
     movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
     movement("m2", "2026-11-11", "commission_receipt", 2000, { dealId: "d2" })
