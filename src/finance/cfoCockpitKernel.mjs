@@ -93,6 +93,7 @@ export function calculateExpenseLedger({ expenses = [], movements = [], from = n
   if (to && !dateOk(to)) throw new TypeError("invalid to date");
   if (asOf && !dateOk(asOf)) throw new TypeError("invalid asOf date");
   if (from && to && from > to) throw new RangeError("from must not be after to");
+  if (typeof currency !== "string" || !currency) throw new TypeError("currency is required");
   const cutoff = asOf || to || null;
   const expenseIds = new Set();
   for (const expense of expenses) {
@@ -102,11 +103,12 @@ export function calculateExpenseLedger({ expenses = [], movements = [], from = n
   }
   const eligibleMovements = movements.filter((m) => m.type === "expense_payment" && (!cutoff || m.date <= cutoff));
   const confirmedPayments = confirmed(eligibleMovements);
-  const unallocatedMovements = eligibleMovements.filter((m) => !m.expenseId || !expenseIds.has(m.expenseId));
-  const unreconciledMovements = eligibleMovements.filter((m) => m.reconciliationStatus !== "reconciled");
+  const periodExpensePayments = eligibleMovements.filter((m) => inPeriod(m, from, to));
+  const unallocatedMovements = periodExpensePayments.filter((m) => !m.expenseId || !expenseIds.has(m.expenseId));
+  const unreconciledMovements = periodExpensePayments.filter((m) => m.reconciliationStatus !== "reconciled");
   const allRows = expenses.map((expense) => {
     const linked = eligibleMovements.filter((m) => m.expenseId === expense.expenseId);
-    const paidRows = confirmedPayments.filter((m) => m.expenseId === expense.expenseId);
+    const paidRows = confirmedPayments.filter((m) => m.expenseId === expense.expenseId && m.currency === expense.currency);
     const paidToDate = sum(paidRows.map((m) => m.amount));
     const paidInPeriod = sum(paidRows.filter((m) => inPeriod(m, from, to)).map((m) => m.amount));
     const currencyMismatch = linked.some((m) => m.currency !== expense.currency);
@@ -141,7 +143,7 @@ export function calculateExpenseLedger({ expenses = [], movements = [], from = n
       outstanding, evidenceConfirmed, reviewReasons, rowDate
     };
   });
-  const rows = allRows.filter((row) => (!from || (row.rowDate && row.rowDate >= from)) && (!to || (row.rowDate && row.rowDate <= to)));
+  const rows = allRows.filter((row) => (!from || (row.rowDate && row.rowDate >= from)) && (!to || (row.rowDate && row.rowDate <= to)) && (!cutoff || (row.rowDate && row.rowDate <= cutoff)));
   const accruedRows = rows.filter((row) => ["accrued", "paid"].includes(row.status) && row.outstanding !== null);
   const plannedRows = rows.filter((row) => row.status === "planned");
   const paidInPeriod = sum(confirmedPayments.filter((m) => inPeriod(m, from, to) && m.currency === currency).map((m) => m.amount));
