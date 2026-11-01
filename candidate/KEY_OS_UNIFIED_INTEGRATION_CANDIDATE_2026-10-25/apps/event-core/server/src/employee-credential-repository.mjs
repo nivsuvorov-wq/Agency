@@ -216,8 +216,15 @@ export function createEmployeeCredentialRepository({
     const rawToken = command.token;
     if (typeof rawToken !== 'string' || !TOKEN.test(rawToken)) throw unauthorized();
     const request = requestId(command.requestId);
-    const encodedPassword = await hashPassword(command.password, argon2idHash, passwordPolicy, purpose);
     const tokenHash = tokenDigest(rawToken);
+    const candidate = await pool.query(
+      `SELECT id FROM key_user_activation_tokens
+       WHERE token_hash=$1 AND purpose=$2
+         AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at>now()`,
+      [tokenHash, purpose]
+    );
+    if (candidate.rowCount !== 1) throw unauthorized();
+    const encodedPassword = await hashPassword(command.password, argon2idHash, passwordPolicy, purpose);
 
     return withTransaction(pool, async client => {
       const tokenResult = await client.query(
@@ -351,19 +358,33 @@ export function createEmployeeCredentialRepository({
           actor: { id: actor.id, role: actor.role },
           target: { id: target.id, role: target.role, active: target.active }
         });
-        if (target.active === false) return Object.freeze({ deactivated: false, revokedSessions: 0 });
-        await client.query('UPDATE key_users SET active=false, updated_at=now() WHERE id=$1', [userId]);
+        if (target.active === true) {
+          await client.query('UPDATE key_users SET active=false, updated_at=now() WHERE id=$1', [userId]);
+        }
         const revokedSessions = await revokeUserSessions(
           client, actorId, userId, request, 'auth.session.revoked_on_deactivation'
         );
-        await client.query(
-          `INSERT INTO key_audit_events
-             (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
-           VALUES ($1,'auth.employee.deactivated','employee',$2,
-                   jsonb_build_object('active',true), jsonb_build_object('active',false),$3,now())`,
-          [actorId, userId, request]
+        const revokedTokens = await client.query(
+          `UPDATE key_user_activation_tokens
+           SET revoked_at=now(), revoked_by=$2, last_request_id=$3
+           WHERE user_id=$1 AND consumed_at IS NULL AND revoked_at IS NULL
+           RETURNING id`,
+          [userId, actorId, request]
         );
-        return Object.freeze({ deactivated: true, revokedSessions });
+        if (target.active === true) {
+          await client.query(
+            `INSERT INTO key_audit_events
+               (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
+             VALUES ($1,'auth.employee.deactivated','employee',$2,
+                     jsonb_build_object('active',true), jsonb_build_object('active',false),$3,now())`,
+            [actorId, userId, request]
+          );
+        }
+        return Object.freeze({
+          deactivated: target.active === true,
+          revokedSessions,
+          revokedTokens: revokedTokens.rowCount
+        });
       });
     }
   });
