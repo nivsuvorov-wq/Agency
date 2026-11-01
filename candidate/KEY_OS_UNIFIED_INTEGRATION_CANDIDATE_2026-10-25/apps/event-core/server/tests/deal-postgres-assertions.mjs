@@ -123,7 +123,7 @@ export async function assertCanonicalDealEntity(client, pool) {
     error => error?.code === '55000'
   );
   await assert.rejects(
-    client.query("TRUNCATE TABLE key_deals"),
+    client.query("TRUNCATE TABLE key_deals CASCADE"),
     error => error?.code === '55000'
   );
 
