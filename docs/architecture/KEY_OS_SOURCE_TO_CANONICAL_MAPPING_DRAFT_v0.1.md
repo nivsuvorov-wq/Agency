@@ -40,7 +40,7 @@ Event Core содержит свободный текст `responsible_id` и nu
 
 ## 3. Рекомендуемая целевая граница
 
-Рекомендация с учётом owner decision (backend всё ещё не выбран):
+Owner-decided backend boundary: Event Core is the sole CRM backend/API/persistence owner; Local Admin is client-only:
 1. Один backend владеет schema, repositories, transactions, authz и audit.
 2. Event Core и Local Admin становятся разными клиентами/модулями этого backend, а не независимыми CRM persistence owners.
 3. Текущая single-agency модель использует единую границу агентства без `organization_id` и multi-tenant memberships; внутренний доступ к каждой записи ограничивается серверной role/resource policy.
@@ -102,3 +102,11 @@ Event Core содержит свободный текст `responsible_id` и nu
 D-01 is owner-decided: Event Core is the sole CRM backend/API/persistence owner; Local Admin is client-only. D-03 is owner-decided: native employee accounts with immutable assigned username; no external SSO dependency. D-04 is owner-decided as `server-session` principal semantics, `__Host-key_os_session` cookie attributes, exact Origin allowlist + session-bound CSRF, and no implicit proxy trust. D-05 first-slice actions and task terminal transitions are owner-approved as recorded in the security policy and role matrix.
 
 PR #90 implements testable policy/request-integrity primitives and updates the isolated session proof. It does not implement login/password provisioning, Argon2id, TOTP/MFA, production session issuance/rotation/logout, live proxy/TLS configuration or route wiring. CRM routes remain unmounted and release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+## 8. Implementation update — HTTP boundary and task version (2026-11-01)
+
+PR #92 merged: actual loopback HTTP acceptance can inject a CRM handler for tests, while active `server.mjs` continues to provide no handler and CRM routes remain 404. PR #93 merged: `assignment_version` is now the shared optimistic-concurrency version for task handoff and lifecycle; status mutations compare-and-increment it and include versions in audit. The owner-approved terminal transition graph is enforced in the repository, and same-state operations do not increment the version.
+
+CI: PR #93 12/12; post-merge main 12/12; canonical Event Core/contact/assignment proof passed.
+
+Still open: credential lifecycle and password-policy correction; actual Origin/TLS/proxy configuration; manager assignment/handoff command port; idempotency receipt retention/scope; external legacy `responsible_id` consumer inventory. No CRM routes or production migrations are enabled.
