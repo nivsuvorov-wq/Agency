@@ -92,22 +92,11 @@ const NORMS = {
 const CONFIG = {
   // null = реальная сегодняшняя дата. Для демо можно зафиксировать, например, "2026-10-29"
   asOf: null,
-  // Налог УСН «доходы минус расходы». Ставка НЕ ПОДТВЕРЖДЕНА (база 15%, регионально 5–15%)
-  usnRate: 0.15,
-  usnRateConfirmed: false,
   aggregatorRate: 0.024,
   opexMonthly: 135000,
   creditMonthly: 74300,
-  // Что из кредитного платежа признаётся расходом для УСН: "full" | "interest" | "none". Уточнить у бухгалтера
-  creditDeductMode: "full",
-  // Нужен, только если creditDeductMode === "interest" (сумма процентов в месяц, ₽)
-  creditInterestMonthly: null,
-  // Срок выплаты брокеру = дата ДДУ + N дней (независимо от оплаты акта застройщиком)
-  payoutDelayDays: 14,
   // Акт считается просроченным, если ждёт оплаты дольше N дней
   overdueDays: 15,
-  // true: в расходы УСН идут только выплаты, отмеченные как «выплачена»; false: ещё и те, у которых срок наступил
-  taxCountsPayoutOnlyWhenPaid: true,
   // Норма неснижаемого остатка на депозите, ₽ (это норма, а не остаток: реальный остаток придёт из интеграции с банком)
   depositFloor: 800000,
   // Единые пороги статуса по % плана: «в плане» ≥ ok, «риск» ≥ warn, ниже — «отставание».
@@ -882,40 +871,8 @@ export default function KEYCFOCockpit() {
     const channelShare = selectedChannel === "all" ? 1 : (adSpendTotal / (totalCompanySpend || 1));
 
     const opexTotal = Math.round(CONFIG.opexMonthly * channelShare);
-    const creditPayment = Math.round(CONFIG.creditMonthly * channelShare);
-
-    // УСН «доходы минус расходы» по поступлению (оценка). Ставка в CONFIG, пока не подтверждена
-    const taxIncome = cashGrossReceived;
-    const deductiblePayouts = activeDeals
-      .filter(d => d.payoutPaid || (!CONFIG.taxCountsPayoutOnlyWhenPaid && getPayoutInfo(d, today).status === "due"))
-      .reduce((acc, d) => acc + d.brokerPayout, 0);
-    const paidPayoutsAmount = activeDeals.filter(d => d.payoutPaid).reduce((acc, d) => acc + d.brokerPayout, 0);
-    const taxAggregator = Math.round(taxIncome * CONFIG.aggregatorRate);
-    const taxCredit = CONFIG.creditDeductMode === "full"
-      ? creditPayment
-      : CONFIG.creditDeductMode === "interest"
-        ? Math.round((CONFIG.creditInterestMonthly || 0) * channelShare)
-        : 0;
-    const taxExpenses = deductiblePayouts + taxAggregator + adSpendTotal + opexTotal + taxCredit;
-    const taxBase = taxIncome - taxExpenses;
-    const taxUsn = Math.max(Math.round(taxBase * CONFIG.usnRate), 0);
-
     // Обязательства по выплатам брокерам: не привязаны к периоду (неоплаченная выплата прошлого месяца остаётся долгом)
     const obligationDeals = channelDeals;
-    const payouts = { dueAmount: 0, dueCount: 0, dueActUnpaidAmount: 0, plannedAmount: 0, plannedCount: 0 };
-    obligationDeals.forEach(d => {
-      const st = getPayoutInfo(d, today).status;
-      if (st === "unavailable") return;
-      if (st === "due") {
-        payouts.dueAmount += d.brokerPayout;
-        payouts.dueCount += 1;
-        if (d.status === "pending") payouts.dueActUnpaidAmount += d.brokerPayout;
-      } else if (st === "planned") {
-        payouts.plannedAmount += d.brokerPayout;
-        payouts.plannedCount += 1;
-      }
-    });
-
     const preTaxContribution = Math.round(
       totalSignedGross - brokerPayoutsTotal - aggregatorFee - adSpendTotal - opexTotal
     );
@@ -975,11 +932,6 @@ export default function KEYCFOCockpit() {
       hasPeriodDeals: activeDeals.length > 0,
       hasAnyDeals: channelDeals.length > 0,
       channelShare,
-      taxIncome,
-      paidPayoutsAmount,
-      taxExpenses,
-      taxBase,
-      payouts,
       activeDeals,
       totalSignedGross,
       cashGrossReceived,
@@ -989,11 +941,9 @@ export default function KEYCFOCockpit() {
       registryDeals,
       carryOverCount,
       brokerPayoutsTotal,
-      taxUsn,
       aggregatorFee,
       adSpendTotal,
       opexTotal,
-      creditPayment,
       netProfit,
       profitabilityPct,
       preTaxContribution,
