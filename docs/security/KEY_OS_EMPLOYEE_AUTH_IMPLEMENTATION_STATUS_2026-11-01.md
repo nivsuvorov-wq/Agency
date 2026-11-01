@@ -47,6 +47,8 @@
 - `createFirstSliceCrmRuntime()` composes agent/manager lead reads, agent scoped task/contact reads, and agent-assignee task completion/cancellation over the same canonical pool and auth runtime. The task status path requires Origin/CSRF, named D-05 action authorization, assignee-only SQL under row lock, the approved `open -> completed|cancelled` graph, shared task-version increment and atomic audit write.
 - Actual Node HTTP acceptance exercises the composed CRM handler: agent task completion commits task + audit; manager task status and failed CSRF are denied before domain writes. Manager task/contact access remains denied.
 - The CRM factory is an injection candidate only. Active `server.mjs` still does not inject `crmHandler`; all CRM routes continue to return 404 in the active runtime.
+- `lead-assignment-repository.mjs` + migration `017_lead_assignment.sql` now implement manager initial assignment/reassignment, exact open-task handoff map, monotonic lead/task versions, append-only histories, audit, idempotency receipts and scoped handoff preview. `createLeadAssignmentRuntime()` derives the principal from the trusted auth runtime and delegates `lead.assign` / `lead.reassign` to the named D-05 policy.
+- Assignment and preview are not exposed through HTTP. The task-recipient policy is mandatory injected configuration; Issue #48 remains open, and no production recipient rule is selected. The handoff-preview field allowlist also remains a technical proposal awaiting owner review. Managers cannot yet obtain full login sessions because MFA is not implemented.
 - Consolidated CI run #439 passed all 15 jobs across Node 22.23.4 / 24 / 26, including PostgreSQL 16, actual Node HTTP CRM tests and native Argon2id/runtime acceptance. Compatibility audit #90 passed.
 
 ## Isolated MFA cryptographic primitive (not wired)
@@ -64,7 +66,7 @@
 5. **Session policy:** approve numeric idle and absolute expiry values, rotation/revocation behavior and recovery.
 6. **Origin/TLS/proxy:** supply exact allowed production HTTPS origins and document the real TLS termination/proxy path. Never trust untrusted forwarding or identity headers.
 7. **Activation/reset delivery:** select a secure one-time token delivery mechanism and UI; no provider or outbox is configured.
-8. **Runtime composition:** employee auth and the first-slice CRM read/task-status handler are composed over one canonical pool. Neither login nor CRM handler is injected into active `server.mjs`. Remaining work includes MFA, activation/reset delivery, approved deployment parameters, interaction creation with transactional lead-owner revalidation, manager assignment/handoff and actual disposable-PostgreSQL HTTP acceptance.
+8. **Runtime composition:** employee auth, first-slice CRM read/task-status handler and manager assignment repository are composed over the canonical pool. None is injected into active `server.mjs`. Remaining work includes MFA, activation/reset delivery, approved deployment parameters, recipient eligibility decision, handoff-preview field approval, protected manager HTTP routes and actual disposable-PostgreSQL HTTP acceptance.
 9. **HTTP acceptance:** test the actual Node HTTP server with synthetic employees and disposable PostgreSQL for positive/negative login, MFA, session, Origin, CSRF, action and resource authorization. Prove rejected requests cause zero domain/audit writes.
 10. **Operations:** add rate-limit cleanup scheduling, monitoring, secret recovery/rotation, backup/restore and rollback evidence.
 
