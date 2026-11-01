@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS key_user_mfa (
   CONSTRAINT key_user_mfa_request_id_check CHECK (length(trim(last_request_id)) BETWEEN 1 AND 200),
   CONSTRAINT key_user_mfa_envelope_check CHECK (
     jsonb_typeof(secret_envelope) = 'object' AND
-    jsonb_object_length(secret_envelope) = 6 AND
+    secret_envelope ?& ARRAY['version','algorithm','keyId','nonce','ciphertext','authTag'] AND
+    secret_envelope - ARRAY['version','algorithm','keyId','nonce','ciphertext','authTag'] = '{}'::jsonb AND
     secret_envelope->>'version' = '1' AND
     secret_envelope->>'algorithm' = 'aes-256-gcm' AND
     secret_envelope->>'keyId' ~ '^[A-Za-z0-9._-]{1,64}$' AND
@@ -53,7 +54,7 @@ BEGIN
   IF NEW.user_id IS DISTINCT FROM OLD.user_id OR
      NEW.created_at IS DISTINCT FROM OLD.created_at OR
      NEW.version <> OLD.version + 1 OR
-     NEW.updated_by IS NULL OR
+     NEW.updated_by IS DISTINCT FROM NEW.user_id OR
      length(trim(NEW.last_request_id)) = 0 OR
      NEW.last_request_id IS NOT DISTINCT FROM OLD.last_request_id THEN
     RAISE EXCEPTION 'employee MFA update requires immutable identity, next version, actor and request'
