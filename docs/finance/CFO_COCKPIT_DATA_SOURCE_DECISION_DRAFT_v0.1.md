@@ -14,7 +14,7 @@
 2. В репозитории определён технический контракт трёх реестров и snapshot v1. Парсер snapshot только валидирует данные в памяти и не обеспечивает хранение, пользователей, права, журнал изменений или синхронизацию.
 3. По owner-approved D-01 Event Core — единственный backend/API/persistence owner для CRM-домена; Local Admin — client/interface-only. Это решение само по себе не назначает владельца финансового домена.
 4. Текущий статус KEY OS в `docs/architecture/REPOSITORY_STATUS.md` — `INTERNAL_ONLY`: Event Core CRM HTTP handler не подключён к активному server entrypoint, trusted identity/session и полный набор защищённых маршрутов остаются release gates. Local Admin runtime использует локальный JSON; его PostgreSQL/auth материалы являются draft, не production storage.
-5. В репозитории не найдено подключённого финансового API, финансовых таблиц/миграций или утверждённого production-хранилища для реестров.
+5. В проверенных материалах CFO Cockpit не обнаружено подключённого финансового API, финансовых таблиц/миграций или утверждённого production-хранилища для реестров; это не является аудитом всех внешних систем агентства.
 
 ## 3. Архитектурный принцип
 
