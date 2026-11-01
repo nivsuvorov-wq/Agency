@@ -68,10 +68,16 @@ export function calculateCfoCockpitViewModel({
       hasConfirmedData: cash.hasConfirmedData
     },
     deals: {
-      confirmedExpectedCommission: dealTotalsSafe ? deals.rows.reduce((sum, row) =>
-        sum + (row.expectedCommission === null ? 0 : row.expectedCommission), 0) : null,
-      netCommissionReceivedToDate: dealTotalsSafe ? deals.rows.reduce((sum, row) => sum + row.netReceived, 0) : null,
-      receivableTotal: dealTotalsSafe ? deals.receivableTotal : null,
+      recordCount: deals.rows.length,
+      confirmedBasisCount: deals.rows.filter((row) => row.expectedCommission !== null).length,
+      hasConfirmedReceipts: deals.rows.some((row) => row.grossReceipts > 0 || row.refunds > 0),
+      confirmedExpectedCommission: dealTotalsSafe && deals.rows.some((row) => row.expectedCommission !== null)
+        ? deals.rows.reduce((sum, row) => sum + (row.expectedCommission === null ? 0 : row.expectedCommission), 0) : null,
+      netCommissionReceivedToDate: dealTotalsSafe && deals.rows.some((row) => row.grossReceipts > 0 || row.refunds > 0)
+        ? deals.rows.reduce((sum, row) => sum + row.netReceived, 0) : null,
+      receivableTotal: dealTotalsSafe && deals.rows.some((row) => row.expectedCommission !== null) &&
+        !deals.rows.some((row) => ["currency_review", "refund_review", "over_received_review"].includes(row.status))
+        ? deals.receivableTotal : null,
       awaitingReceiptCount: deals.rows.filter((row) => row.status === "awaiting_receipt").length,
       basisUnconfirmedCount: deals.rows.filter((row) => row.status === "basis_unconfirmed").length,
       reviewCount: deals.rows.filter((row) => [
@@ -79,10 +85,25 @@ export function calculateCfoCockpitViewModel({
       ].includes(row.status)).length
     },
     expenses: {
-      accruedInPeriod: expenseTotalsSafe ? expenses.accruedInPeriod : null,
-      plannedInPeriod: expenseTotalsSafe ? expenses.plannedInPeriod : null,
-      paidInPeriod: expenseTotalsSafe ? expenses.paidInPeriod : null,
-      outstandingAsOf: expenseTotalsSafe ? expenses.outstandingAsOf : null,
+      recordCount: mapped.expenses.length,
+      periodRecordCount: expenses.rows.length,
+      confirmedAccrualCount: expenses.rows.filter((row) => row.allocationConfirmed).length,
+      plannedCount: expenses.rows.filter((row) => row.status === "planned").length,
+      confirmedPaymentCount: mapped.movements.filter((movement) =>
+        movement.type === "expense_payment" && movement.reconciliationStatus === "reconciled" &&
+        (!from || movement.date >= from) && (!to || movement.date <= to)
+      ).length,
+      accruedInPeriod: expenseTotalsSafe && expenses.rows.some((row) => row.allocationConfirmed)
+        ? expenses.accruedInPeriod : null,
+      plannedInPeriod: expenseTotalsSafe && expenses.rows.some((row) => row.status === "planned")
+        ? expenses.plannedInPeriod : null,
+      paidInPeriod: expenseTotalsSafe && expenses.unallocatedMovements.length === 0 &&
+        expenses.unreconciledMovements.length === 0 && expenses.currencyMismatchMovementCount === 0 &&
+        mapped.movements.some((movement) => movement.type === "expense_payment" &&
+          movement.reconciliationStatus === "reconciled" && (!from || movement.date >= from) &&
+          (!to || movement.date <= to)) ? expenses.paidInPeriod : null,
+      outstandingAsOf: expenseTotalsSafe && expenses.reviewRows.length === 0 &&
+        expenses.rows.some((row) => row.allocationConfirmed) ? expenses.outstandingAsOf : null,
       outstandingCount: expenses.outstandingCount,
       reviewCount: expenses.reviewRows.length
     },
