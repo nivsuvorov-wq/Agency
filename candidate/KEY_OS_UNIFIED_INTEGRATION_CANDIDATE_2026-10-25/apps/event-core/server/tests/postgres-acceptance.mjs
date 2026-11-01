@@ -1067,6 +1067,7 @@ try {
   await client.query(await sql('../sql/008_scope_list_order_indexes.sql'));
   await client.query(await sql('../sql/009_relational_integrity_constraints.sql'));
   await client.query(await sql('../sql/010_task_assignment_version.sql'));
+  await client.query(await sql('../sql/010_task_assignment_version.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertLeadIdempotency();
