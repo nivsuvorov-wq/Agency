@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { assertCanonicalDealEntity } from './deal-postgres-assertions.mjs';
 import { assertFinanceCore } from './finance-postgres-assertions.mjs';
 import { assertAuthSessionStore } from './auth-session-postgres-assertions.mjs';
+import { assertEmployeeCredentialLifecycle } from './employee-credential-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -1086,6 +1087,8 @@ try {
   await client.query(await sql('../sql/012_finance_core.sql'));
   await client.query(await sql('../sql/013_employee_sessions.sql'));
   await client.query(await sql('../sql/013_employee_sessions.sql'));
+  await client.query(await sql('../sql/014_employee_credentials.sql'));
+  await client.query(await sql('../sql/014_employee_credentials.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertLeadIdempotency();
@@ -1101,7 +1104,8 @@ try {
   const dealFixture = await assertCanonicalDealEntity(client, scopedPool(freshSchema));
   await assertFinanceCore(client, dealFixture);
   await assertAuthSessionStore(client, scopedPool(freshSchema));
-  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants and employee session lifecycle');
+  await assertEmployeeCredentialLifecycle(client, scopedPool(freshSchema));
+  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle and employee credential lifecycle');
 
   await createSchema(legacySchema);
   await assertForwardMigration();

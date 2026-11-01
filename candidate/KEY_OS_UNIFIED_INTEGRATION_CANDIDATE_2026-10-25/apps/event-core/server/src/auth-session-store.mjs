@@ -207,6 +207,8 @@ export function createPostgresAuthSessionStore({
       if (!oldSessionIdHash) throw invalid('session_id_hash');
       const secrets = newSecrets();
       return withTransaction(pool, async client => {
+        const user = await client.query('SELECT id FROM key_users WHERE id=$1 AND active=true FOR UPDATE', [actorId]);
+        if (user.rowCount !== 1) throw unauthorized();
         const current = await client.query(
           `SELECT s.id, s.user_id
            FROM key_sessions AS s
