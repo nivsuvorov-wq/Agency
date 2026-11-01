@@ -81,3 +81,20 @@ test("view model rejects missing or invalid register collections", () => {
     from: "2026-11-01", to: "2026-11-30"
   }), /must be arrays/);
 });
+
+test("view model refuses to aggregate deal and expense totals across currencies", () => {
+  const vm = calculateCfoCockpitViewModel({
+    registers: {
+      deals: [deal("d1"), deal("d2", { deal_id: "d2", currency: "USD", expected_commission: 1000 })],
+      movements: [],
+      expenses: [expense("e1"), expense("e2", { expense_id: "e2", currency: "USD", amount: 100 })]
+    },
+    from: "2026-11-01", to: "2026-11-30"
+  });
+  assert.equal(vm.deals.confirmedExpectedCommission, null);
+  assert.equal(vm.deals.receivableTotal, null);
+  assert.equal(vm.expenses.accruedInPeriod, null);
+  assert.equal(vm.expenses.outstandingAsOf, null);
+  assert.equal(vm.dataQuality.currencyMismatchDealCount, 1);
+  assert.equal(vm.dataQuality.currencyMismatchExpenseCount, 1);
+});
