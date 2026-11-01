@@ -147,3 +147,42 @@ test('policy callback failures fail closed without leaking policy exceptions', a
   );
   assert.ok(calls.includes('ROLLBACK'));
 });
+
+test('commission basis idempotent replay compares documentary reference arrays by value', async () => {
+  const calls = [];
+  const existingId = '00000000-0000-4000-8000-000000000099';
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          calls.push(sql);
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases')) return {
+            rowCount: 1,
+            rows: [{
+              id: existingId, deal_id: dealId, deal_type: 'standard', currency: 'RUB',
+              expected_commission: '450000.00', expected_commission_confirmed: true,
+              evidence_refs: ['signed-commission-agreement', 'booking-document'],
+              partner_ref: null, partner_terms_version_ref: null, ddu_date: null, act_date: null
+            }]
+          };
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool);
+  const result = await repo.recordCommissionBasis({
+    actorId, dealId, idempotencyKey: 'commission-replay',
+    dealType: 'standard', currency: 'RUB', expectedCommission: '450000.00',
+    expectedCommissionConfirmed: true,
+    evidenceRefs: ['signed-commission-agreement', 'booking-document']
+  });
+  assert.deepEqual(result, { duplicate: true, commissionBasisId: existingId, dealId });
+  assert.ok(calls.includes('COMMIT'));
+  assert.equal(calls.some(sql => sql.includes('INSERT INTO key_finance_commission_bases')), false);
+});
