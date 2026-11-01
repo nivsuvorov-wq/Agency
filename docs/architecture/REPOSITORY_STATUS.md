@@ -254,65 +254,66 @@ After confirming the owner-approved D-03 native employee-account model, the rema
 
 These are decision-record and project-control corrections only. No application source, SQL, migration, route, archive or release boundary changed. No CI workflow was associated with the audit-only commit; the latest recorded full main verification remains post-merge run #41285356326 (12/12), as recorded in section 11.6. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 
-### 11.9 Interaction ownership guard and D-04 contract proposal (2026-11-01)
+### 11.9 Interaction ownership guard, task action enforcement and D-04 proposal (2026-11-01)
 
-Two follow-up work items were prepared after the D-03 reconciliation:
-
-**PR #69 — current lead ownership before interaction writes**
-- Draft PR: https://github.com/nivsuvorov-wq/Agency/pull/69
+**PR #69 — current lead ownership before interaction writes — MERGED**
+- Merge commit: `95905934a2d07476c10737b70ca2e06dde1c9b86` (2026-11-01 11:53:50 UTC).
 - Adds an exact lead/contact `FOR UPDATE` lock in the interaction transaction and verifies `responsible_user_id = actorId` before contact access or interaction/task/audit writes.
 - A former owner is rejected with a generic 403; a missing lead is rejected before writes. Legacy `responsible_id` is unchanged.
-- Corrected source-tree CI [#41286962184](https://github.com/nivsuvorov-wq/Agency/actions/runs/41286962184) passed 12/12 jobs across Node 22.23.4, 24 and 26. The new former-owner and missing-lead unit tests passed; Event Core PostgreSQL 16 acceptance verified that a former-owner attempt persists neither an interaction nor a follow-up task.
-- The first PR run #41286906794 exposed a syntax error in the new test fixture; it was corrected before the successful run.
-- PR #69 remains Draft/unmerged. The command still accepts an actor ID as an internal input; any future HTTP adapter must derive it exclusively from the trusted principal. Exact idempotent replay after reassignment remains a separate policy question.
+- Post-merge main CI [#41303913580](https://github.com/nivsuvorov-wq/Agency/actions/runs/41303913580) passed 12/12 jobs.
+
+**PR #71 — explicit action and task-transition enforcement seam — MERGED**
+- Rebased onto main, preserving #69's PostgreSQL acceptance changes; merge commit: `1f1c57ba84b8741809c422535cb8909ce9e1b0cd` (2026-11-01 12:05:54 UTC).
+- The HTTP handler requires an explicit server-injected action authorizer for `task.status.complete` and `task.status.cancel`; CSRF/Origin request-integrity remains a separate gate.
+- The task repository requires a separate transition policy, evaluated only after locking the current task row inside the transaction. Missing, throwing or denying policy fails closed before update/audit. Generic PATCH cannot reopen/restore a task.
+- PR-head CI [#41304705265](https://github.com/nivsuvorov-wq/Agency/actions/runs/41304705265) passed 12/12 jobs; post-merge main CI [#41304836989](https://github.com/nivsuvorov-wq/Agency/actions/runs/41304836989) also passed 12/12 jobs.
+- The acceptance callback is synthetic and verifies transaction mechanics only. It is not an owner-approved transition graph or role grant. Issue #47 and D-05 remain open; no policy is wired into the active server and CRM routes remain unmounted.
 
 **PR #70 — D-04 trusted principal and HTTP boundary proposal**
 - Draft PR: https://github.com/nivsuvorov-wq/Agency/pull/70
-- Adds `docs/security/KEY_OS_D04_TRUSTED_PRINCIPAL_HTTP_BOUNDARY_PROPOSAL_2026-11-01.md`.
-- The proposal distinguishes inspected source behavior from missing actual-server integration; records principal provenance, authoritative role refresh, 401/403/503 semantics, cookie/session boundary, Origin/CSRF proposal, reverse-proxy trust, middleware order and actual-HTTP acceptance requirements.
-- `server-session` as the canonical auth-method label, assurance metadata, cookie attributes, CSRF mechanism and proxy topology are explicitly marked proposed or OWNER DECISION REQUIRED. They are not approved decisions.
-- PR #70 is documentation-only and remains Draft. No session behavior, cookie parsing, CSRF enforcement, proxy configuration, route, migration or application code changed.
+- Documentation-only proposal covering principal provenance, authoritative role refresh, 401/403/503 semantics, session/cookie boundary, Origin/CSRF, reverse-proxy trust and actual-HTTP acceptance requirements.
+- `server-session` as canonical auth-method label, assurance metadata, cookie attributes, CSRF mechanism and proxy topology remain proposed or OWNER DECISION REQUIRED. No session behavior, cookie parsing, CSRF enforcement, proxy configuration, route, migration or application code changed.
 
-Neither PR authorizes protected CRM route mounting or production use. D-04 and D-05 remain open/partial, D-03 credential lifecycle details remain open, and release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`. The latest full CI for PR #69 is not a new main-branch verification run; these draft branches have not been merged.
+The merged #69/#71 changes close narrow candidate gaps only. They do not authorize protected CRM route mounting or production use. D-04 and D-05 remain open/partial, D-03 credential lifecycle details remain open, and release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 
+### 11.10 Текущая очередь технических PR и маршрут интеграции (обновлено 2026-11-01)
 
-### 11.10 Текущая очередь технических PR и маршрут интеграции (2026-11-01)
+**Снимок:** main = `1f1c57ba84b8741809c422535cb8909ce9e1b0cd`. Проверка веток выполнена после merge #71. Значения ahead/behind относятся к этому SHA и должны быть перепроверены перед любым последующим действием.
 
-**Снимок:** main = ad2811ba2dad3a3231d7e9bca5f43e32ff610016. Все сведения о ветках ниже относятся к этому снимку GitHub; перед интеграцией повторно проверить refs и CI. Сравнение веток с текущим main показывает существенное отставание, даже если GitHub PR API сообщает mergeable=true.
-
-| PR | Содержание и фактическая роль | Состояние относительно main | Решение по маршруту |
+| PR | Фактическое содержание | Состояние относительно main | Решение |
 |---|---|---:|---|
-| [#69](https://github.com/nivsuvorov-wq/Agency/pull/69) | Candidate interaction repository: блокировка lead/contact пары и проверка текущего owner до contact access и записей | 4 ahead / 16 behind; CI 12/12 success на head 827d42d | Первый узкий candidate-hardening PR; rebase, повторный полный CI, затем рассмотреть merge |
-| [#71](https://github.com/nivsuvorov-wq/Agency/pull/71) | Явная action authorization для task complete/cancel и отдельная locked transition policy; reopen закрыт | 9 ahead / 15 behind; CI 12/12 success на head be60031 | Вторым после #69; rebase на обновлённый main, совместно проверить общий acceptance файл и повторить CI |
-| [#70](https://github.com/nivsuvorov-wq/Agency/pull/70) | Однофайловое D-04 HTTP/principal proposal | 1 ahead / 16 behind; документация | Не сливать как есть: сверить D-03 и D-04 с текущим реестром; предпочесть точечное дополнение существующего канонического документа, если оно нужно |
-| [#55](https://github.com/nivsuvorov-wq/Agency/pull/55) | Большой combined spike: копии assignment/contact proofs, synthetic PostgreSQL full-cycle, rollback и concurrency acceptance | 11 ahead / 36 behind | Не считать canonical implementation. Использовать как интеграционное доказательство/набор сценариев; не переносить spike-репозитории в runtime |
-| [#51](https://github.com/nivsuvorov-wq/Agency/pull/51) | Изолированный assignment/handoff proof | 3 ahead / 36 behind | Не сливать параллельно с #55: его файлы включены в combined proof. Использовать как спецификацию/тестовый источник для будущей canonical реализации |
-| [#52](https://github.com/nivsuvorov-wq/Agency/pull/52) | Изолированный collision-safe contact intake/review proof | 1 ahead / 36 behind | Не сливать параллельно с #55: его файлы включены в combined proof. Нужны утверждённая normalization policy и план безопасного cutover до реализации |
-| [#54](https://github.com/nivsuvorov-wq/Agency/pull/54) | Read-only legacy identity preflight, stacked on #52 | 36 ahead / 46 behind; GitHub сообщает dirty merge state | Не интегрировать сейчас. Сначала восстановить корректную базу/rebase и проверить ценность preflight на фоне полного inventory; никаких backfill/index changes |
-| [#43](https://github.com/nivsuvorov-wq/Agency/pull/43) | 27-file documentation batch: модели, contracts, decision drafts, gap reports, audits | 134 ahead / 50 behind | Не сливать как есть. Ветка содержит устаревшие копии решений (в частности прежний D-03 wording) и слишком широкий документальный diff; извлекать только актуальные изменения в существующие канонические документы |
+| [#69](https://github.com/nivsuvorov-wq/Agency/pull/69) | Lead/contact ownership lock перед interaction/task/audit writes | **Merged** | Часть canonical candidate; не переносить повторно |
+| [#71](https://github.com/nivsuvorov-wq/Agency/pull/71) | Отдельная action authorization и locked task-transition policy; fail-closed | **Merged** | Часть candidate; не является разрешением маршрутов или production policy |
+| [#70](https://github.com/nivsuvorov-wq/Agency/pull/70) | D-04 trusted-principal/HTTP boundary proposal | Open draft; 1 ahead / 19 behind | Использовать как proposal, сверить с D-03 и текущим session resolver; не сливать без актуализации и review |
+| [#55](https://github.com/nivsuvorov-wq/Agency/pull/55) | Combined assignment/contact identity proofs и PostgreSQL concurrency/rollback acceptance | Open draft; 11 ahead / 39 behind | Evidence corpus; не переносить spike-код в canonical Event Core |
+| [#51](https://github.com/nivsuvorov-wq/Agency/pull/51) | Изолированный lead assignment/handoff proof | Open draft; 3 ahead / 39 behind | Не сливать параллельно с #55; использовать для contract/test inventory |
+| [#52](https://github.com/nivsuvorov-wq/Agency/pull/52) | Collision-safe contact identity intake/review proof | Open draft; 1 ahead / 39 behind | Не сливать параллельно с #55; normalization и cutover policy не готовы к production |
+| [#54](https://github.com/nivsuvorov-wq/Agency/pull/54) | Read-only legacy identity preflight, stacked on #52 | Open draft; 36 ahead / 49 behind; base remains #52 | Не интегрировать отдельно; оценить уникальную пользу preflight после inventory и rebase |
+| [#43](https://github.com/nivsuvorov-wq/Agency/pull/43) | Широкий documentation batch: contracts, decisions, audits, gap reports | Open draft; 134 ahead / 53 behind | Не сливать 27 файлов целиком; извлекать только актуальные уникальные факты в канонические документы |
+| [#83](https://github.com/nivsuvorov-wq/Agency/pull/83) | Рабочее соглашение, стартовая точка docs/INDEX и эта карта PR | Документационный PR; rebased на текущий main | Проверить diff и merge без runtime изменений |
 
 #### Подтверждённые пересечения
 
-1. **#69 и #71** меняют один и тот же файл candidate/.../apps/event-core/server/tests/postgres-acceptance.mjs; при этом source-файлы различны (crm-repository.mjs против crm-http.mjs/task-scope-repository.mjs). Это один интеграционный пакет с последовательной rebasing-проверкой, а не два независимых merge без общей регрессии. Рекомендуемый порядок: #69 → rebase #71 → проверить объединённый acceptance и весь CI.
-2. **#51/#52 и #55** содержат одинаковые spike paths: combined PR #55 заявляет и ранее проверял blob parity для assignment/contact proofs. Не сливать все три PR — это повторное внесение одинаковых proof-файлов и workflow. #55 остаётся источником сценариев полной интеграции, но его код не является canonical runtime.
-3. **#54** построен поверх ветки #52, а не непосредственно поверх актуального main; сейчас он dirty и значительно отстал. Его read-only preflight — отдельный шаг миграционной подготовки, не разрешение менять схему или данные.
-4. **#43/#70** пересекаются по смыслу identity/session/trusted-principal документации, хотя добавляют разные пути. #43 слишком широк и включает старые версии D-03; #70 должен быть проверен на согласованность с owner-decided native accounts и уже существующим session/principal contract. Не создавать ещё один параллельный реестр.
-5. **#71** также меняет этот статусный документ; его будущий rebase должен сохранить только актуальную запись и не вернуть устаревшие исторические статусы.
+1. **#69/#71** оба меняли PostgreSQL acceptance. Интегрированы последовательно; текущий main CI 12/12 подтверждает combined state.
+2. **#51/#52/#55** дублируют spike paths: #55 включает proof-наборы assignment и contact identity. Не сливать эти PR одновременно и не копировать spike repositories в Event Core.
+3. **#54** stacked на #52 и добавляет read-only preflight в те же contact identity paths. Его база сильно отстаёт; отдельный merge сейчас создаст конфликт/дублирование.
+4. **#43/#70** пересекаются по identity/session/trusted-principal документации. #43 слишком широк и включает superseded wording; #70 — proposal, а не решение.
+5. После merge #69/#71 остаются отдельные нерешённые блокеры: D-04 trusted principal/HTTP boundary, D-05 permission matrix и Issue #47 transition policy; assignment/handoff recipient eligibility and version contract; contact identity normalization/cutover.
 
-#### Рекомендуемый интеграционный маршрут
+#### Рекомендуемый следующий маршрут
 
-**Пакет A — безопасное candidate hardening:** #69, затем #71. Оба имеют успешные 12/12 CI на текущих head, но ветки отстают от main на 16 и 15 коммитов соответственно. Перед merge обязательны rebase и повторный CI; тесты должны подтвердить owner lock до всех interaction/task/audit writes, отдельные action/CSRF gates, fail-closed transition policy и атомарность audit. После merge CRM routes всё ещё остаются unmounted.
+**A. Security boundary (D-04):** провести точечный source-to-contract review текущего session resolver, active server composition, request-integrity middleware и будущего HTTP boundary. Обновить только существующий канонический decision/contract документ. Не монтировать CRM routes и не вводить cookie/proxy/MFA policy без требуемых решений.
 
-**Пакет B — assignment/handoff:** использовать #51 как технический proof, #55 как combined concurrency/rollback acceptance. Не переносить spike repository напрямую в Event Core. Сначала закрыть D-04/D-05, task-recipient eligibility, version/lock contract для всех writers, legacy responsible_id consumer inventory и issue #34 acceptance. Затем реализовать один canonical repository/route path в Event Core и адаптировать доказательные тесты.
+**B. Assignment/handoff:** использовать #51 как contract/test source и #55 как combined acceptance corpus. До canonical реализации закрыть D-04/D-05, recipient eligibility, общий version/lock contract для всех lead/task writers, legacy `responsible_id` consumer inventory и Issue #34 acceptance. Затем реализовать один путь в Event Core, не переносить spike repository целиком.
 
-**Пакет C — contact identity:** #52/#54/#55 подтверждают collision/review сценарии и split-writer gap, но не дают production normalization policy. До реализации: полный inventory ingress/read/write consumers; утверждённая versioned phone/email normalization; read-only collision preflight; additive idempotent backfill; shadow verification; controlled all-writer cutover; отдельный rollback/index-retirement gate. Automatic merge запрещён.
+**C. Contact identity:** использовать #52/#54/#55 для сценариев, но не считать normalization production-ready. Сначала inventory всех ingress/read/write consumers, versioned RU/international phone/email normalization, read-only collision preflight, additive idempotent backfill, shadow verification, all-writer cutover и rollback/index-retirement gate. Shared identifiers никогда не auto-merge.
 
-**Пакет D — документы:** #43 не принимать единым batch. #70 и связанные материалы сверять с текущими owner decisions и обновлять существующие канонические документы малыми тематическими изменениями. PR #73/#26/#81 относятся к бизнес-операционной/финансовой работе и не входят в эту техническую очередь.
+**D. Documentation cleanup:** #43 не принимать единым batch. #70 актуализировать малыми тематическими изменениями после D-04 source review. PR #73/#26/#81 — отдельная бизнес/финансовая очередь, не техническая интеграция KEY OS.
 
 #### Стоп-факторы и границы
 
-- Ни один из перечисленных PR не разрешает mount CRM routes, production migration, deployment, реальную клиентскую PII или смену INTERNAL_ONLY.
-- Успешный CI на старом head не переносится автоматически на rebase/новый commit.
-- D-03 выбран (native employee accounts), но credential lifecycle остаётся открытым; D-04 открыт; D-05 частично решён. Не превращать предложенные policy callbacks в утверждённые role grants.
-- PR #69/#71 закрывают узкие candidate gaps, но сами по себе не завершают authentication, authorization, CRM UI/API integration или production readiness.
-- После каждого merge обновить этот раздел с новым main SHA, фактическими CI и оставшимися PR; не оставлять устаревшие номера коммитов как текущий статус.
+- Release остаётся `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+- Никакой merge из этой очереди не разрешает production deployment, production migration, реальную клиентскую PII или смену release gate.
+- D-03 model decided (native employee accounts), credential lifecycle открыт; D-04 открыт; D-05 частично решён. Не превращать injected callbacks в утверждённые role grants.
+- Успешный CI подтверждает только конкретный commit SHA и реально выполненные jobs.
+- Следующая работа — аудит contracts/writers/consumers и точечная интеграция; не начинать широкий rewrite или расширение UI.
