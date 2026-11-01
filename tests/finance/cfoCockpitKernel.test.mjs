@@ -246,3 +246,59 @@ test("recorded agent payout reduces remaining payable for its compensation month
   assert.equal(r.remainingPayable, 200);
   assert.equal(r.overpaidToAgent, 0);
 });
+
+
+test("agent monthly compensation ignores receipts belonging to other agents", () => {
+  const deals = [deal("d1", "a1"), deal("d2", "a2", { expectedCommission: 2000 })];
+  const movements = [
+    movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
+    movement("m2", "2026-11-11", "commission_receipt", 2000, { dealId: "d2" })
+  ];
+  const a1 = calculateAgentMonthlyCompensation({ agent: { agentId: "a1" }, deals, movements, month: "2026-11" });
+  const a2 = calculateAgentMonthlyCompensation({ agent: { agentId: "a2" }, deals, movements, month: "2026-11" });
+  assert.equal(a1.status, "calculated");
+  assert.equal(a1.paidDealCount, 1);
+  assert.equal(a1.payable, 300);
+  assert.equal(a2.status, "calculated");
+  assert.equal(a2.paidDealCount, 1);
+  assert.equal(a2.payable, 600);
+});
+
+test("unreconciled unallocated commission receipt blocks agent calculation", () => {
+  const r = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals: [],
+    movements: [movement("m1", "2026-11-10", "commission_receipt", 1000, { reconciliationStatus: "unreconciled" })],
+    month: "2026-11"
+  });
+  assert.equal(r.status, "review_required");
+  assert.equal(r.payable, null);
+  assert.match(r.reviewReasons.join(" "), /unallocated movement/);
+});
+
+test("unreconciled agent payout without an agent link blocks calculation", () => {
+  const r = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals: [deal("d1")],
+    movements: [
+      movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
+      movement("m2", "2026-11-15", "agent_payout", 100, { compensationMonth: "2026-11", reconciliationStatus: "unreconciled" })
+    ],
+    month: "2026-11"
+  });
+  assert.equal(r.status, "review_required");
+  assert.equal(r.payable, null);
+});
+
+
+test("reconciled agent payout without a compensation month blocks calculation", () => {
+  const r = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals: [deal("d1")],
+    movements: [
+      movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
+      movement("m2", "2026-12-15", "agent_payout", 100, { agentId: "a1" })
+    ],
+    month: "2026-11"
+  });
+  assert.equal(r.status, "review_required");
+  assert.equal(r.payable, null);
+  assert.match(r.reviewReasons.join(" "), /compensation month/);
+});
