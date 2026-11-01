@@ -302,3 +302,98 @@ test("reconciled agent payout without a compensation month blocks calculation", 
   assert.equal(r.payable, null);
   assert.match(r.reviewReasons.join(" "), /compensation month/);
 });
+
+
+
+const expense = (expenseId, extra = {}) => ({
+  expenseId, status: "accrued", amount: 1000, currency: "RUB", category: "rent",
+  incurredDate: "2026-11-01", dueDate: "2026-11-10", costType: "fixed",
+  costClass: "company_overhead", evidenceRef: "invoice-" + expenseId, ...extra
+});
+
+test("expense ledger separates accrued obligations from reconciled cash payments", () => {
+  const r = calculateExpenseLedger({
+    expenses: [expense("e1")],
+    movements: [movement("m1", "2026-11-08", "expense_payment", 400, { expenseId: "e1" })],
+    from: "2026-11-01", to: "2026-11-30", asOf: "2026-11-30"
+  });
+  assert.equal(r.accruedInPeriod, 1000);
+  assert.equal(r.paidInPeriod, 400);
+  assert.equal(r.outstandingAsOf, 600);
+  assert.equal(r.rows[0].calculatedStatus, "partially_paid");
+});
+
+test("expense ledger carries prior-month outstanding obligations forward", () => {
+  const r = calculateExpenseLedger({
+    expenses: [expense("e1", { incurredDate: "2026-10-20" })],
+    movements: [],
+    from: "2026-11-01", to: "2026-11-30", asOf: "2026-11-30"
+  });
+  assert.equal(r.rows.length, 0);
+  assert.equal(r.outstandingAsOf, 1000);
+  assert.equal(r.outstandingCount, 1);
+});
+
+test("planned expenses are separate from accrued obligations", () => {
+  const r = calculateExpenseLedger({
+    expenses: [expense("e1", { status: "planned", incurredDate: undefined, plannedDate: "2026-11-10" })]
+  });
+  assert.equal(r.plannedInPeriod, 1000);
+  assert.equal(r.accruedInPeriod, 0);
+  assert.equal(r.outstandingAsOf, 0);
+  assert.equal(r.rows[0].calculatedStatus, "planned");
+});
+
+test("accrued expense without evidence is excluded from confirmed obligation total", () => {
+  const r = calculateExpenseLedger({ expenses: [expense("e1", { evidenceRef: "" })] });
+  assert.equal(r.accruedInPeriod, 0);
+  assert.equal(r.outstandingAsOf, 0);
+  assert.equal(r.rows[0].calculatedStatus, "review_required");
+  assert.match(r.rows[0].reviewReasons.join(" "), /lacks evidence/);
+});
+
+test("expense marked paid without matching reconciled payment is flagged", () => {
+  const r = calculateExpenseLedger({ expenses: [expense("e1", { status: "paid" })] });
+  assert.equal(r.outstandingAsOf, 0);
+  assert.equal(r.rows[0].calculatedStatus, "review_required");
+  assert.match(r.rows[0].reviewReasons.join(" "), /payments are insufficient/);
+});
+
+test("unreconciled and unallocated expense payments are surfaced but not counted as paid", () => {
+  const r = calculateExpenseLedger({
+    expenses: [expense("e1")],
+    movements: [
+      movement("m1", "2026-11-08", "expense_payment", 400, { expenseId: "e1", reconciliationStatus: "unreconciled" }),
+      movement("m2", "2026-11-09", "expense_payment", 200, { expenseId: "missing" }),
+      movement("m3", "2026-11-10", "expense_payment", 100)
+    ]
+  });
+  assert.equal(r.paidInPeriod, 0);
+  assert.equal(r.unreconciledMovements.length, 1);
+  assert.equal(r.unallocatedMovements.length, 2);
+});
+
+test("direct deal expenses require a deal link", () => {
+  assert.throws(() => calculateExpenseLedger({
+    expenses: [expense("e1", { costClass: "direct_deal_cost" })]
+  }), /requires dealId/);
+});
+
+test("expense payment currency mismatch blocks confirmed paid total", () => {
+  const r = calculateExpenseLedger({
+    expenses: [expense("e1")],
+    movements: [movement("m1", "2026-11-08", "expense_payment", 400, { expenseId: "e1", currency: "USD" })]
+  });
+  assert.equal(r.paidInPeriod, 400);
+  assert.equal(r.rows[0].outstanding, null);
+  assert.equal(r.rows[0].calculatedStatus, "review_required");
+});
+
+test("expense marked paid with full reconciled payment is paid", () => {
+  const r = calculateExpenseLedger({
+    expenses: [expense("e1", { status: "paid" })],
+    movements: [movement("m1", "2026-11-08", "expense_payment", 1000, { expenseId: "e1" })]
+  });
+  assert.equal(r.rows[0].calculatedStatus, "paid");
+  assert.equal(r.rows[0].outstanding, 0);
+});
