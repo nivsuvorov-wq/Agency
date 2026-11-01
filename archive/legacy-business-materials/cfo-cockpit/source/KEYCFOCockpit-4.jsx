@@ -1087,7 +1087,7 @@ export default function KEYCFOCockpit() {
         sub: "Демонстрационный реестр; начисление требует подтверждающих документов",
         goalVal: NORMS.grossRevenue.goal * m,
         planVal: NORMS.grossRevenue.plan * m,
-        factVal: metrics.totalSignedGross,
+        factVal: metrics.hasPeriodDeals ? metrics.totalSignedGross : null,
         formatFn: fmtRub,
         direction: "higher",
         isKey: true,
@@ -1099,7 +1099,7 @@ export default function KEYCFOCockpit() {
         sub: "Gross − выплаты агентам − агрегатор − реклама − OPEX. Без налога и кредита; это не P&L.",
         goalVal: NORMS.netProfit.goal * m,
         planVal: NORMS.netProfit.plan * m,
-        factVal: metrics.preTaxContribution,
+        factVal: metrics.hasPeriodDeals ? metrics.preTaxContribution : null,
         formatFn: fmtRub,
         direction: "higher",
         isKey: true,
@@ -1111,7 +1111,7 @@ export default function KEYCFOCockpit() {
         sub: "Вклад / Gross. Не чистая маржа и не рентабельность бизнеса.",
         goalVal: NORMS.marginPct.goal,
         planVal: minMarginPlan,
-        factVal: Number(metrics.preTaxContributionMarginPct.toFixed(1)),
+        factVal: metrics.hasPeriodDeals ? Number(metrics.preTaxContributionMarginPct.toFixed(1)) : null,
         formatFn: fmtPct,
         direction: "higher",
         isKey: false,
@@ -1123,7 +1123,7 @@ export default function KEYCFOCockpit() {
         sub: "Ручной статус сделки; не банковская выписка и не подтверждённое поступление",
         goalVal: NORMS.cashIn.goal * m,
         planVal: NORMS.cashIn.plan * m,
-        factVal: metrics.cashGrossReceived,
+        factVal: metrics.hasPeriodDeals ? metrics.cashGrossReceived : null,
         formatFn: fmtRub,
         direction: "higher",
         isKey: false,
@@ -2045,7 +2045,7 @@ export default function KEYCFOCockpit() {
         return <div style={{ color: C.textSecondary }}>Постоянный расход из CONFIG ({fmtRub(CONFIG.opexMonthly)} в месяц). День платежа не задан, поэтому в прогноз по дням он не входит.</div>;
       case "credit":
         return <div style={{ color: C.textSecondary }}>Платёж по кредиту {fmtRub(CONFIG.creditMonthly)} в месяц. Для налога учитывается: {CONFIG.creditDeductMode === "full" ? "весь платёж" : CONFIG.creditDeductMode === "interest" ? "только проценты" : "не учитывается"} (уточнить у бухгалтера).</div>;
-      case "net":
+      case "contribution":
         return (
           <button type="button" onClick={() => { setEditFactVal(String(allMetricsById.f2.factVal)); setDetailModal(allMetricsById.f2); }} className="px-3 py-1.5 rounded-xl text-xs font-bold kpress" style={{ backgroundColor: C.brassSoft, color: C.brass }}>Открыть разбор метрики →</button>
         );
@@ -2473,7 +2473,7 @@ export default function KEYCFOCockpit() {
   const attentionItems = (() => {
     const list = [];
     [...metrics.overdueDeals].sort((a, b) => b.grossComm - a.grossComm).forEach(d => {
-      const payoutNote = getPayoutInfo(d, todayD).status !== "planned" && !d.payoutPaid ? ` · выплата брокеру ${fmtRub(d.brokerPayout)} уже должна быть сделана` : "";
+      const payoutNote = getPayoutInfo(d, todayD).status !== "planned" && getPayoutInfo(d, todayD).status !== "unavailable" && !d.payoutPaid ? ` · выплата брокеру ${fmtRub(d.brokerPayout)} уже должна быть сделана` : "";
       list.push({
         key: `deal_${d.id}`,
         kind: "deal",
@@ -3571,10 +3571,10 @@ export default function KEYCFOCockpit() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {[
                   {
-                    name: "1. Операционный счёт ИП",
-                    tag: "Расчёт",
-                    sum: fmtRub(metrics.cashGrossReceived - metrics.paidPayoutsAmount - metrics.adSpendTotal - metrics.opexTotal),
-                    desc: "Поступления за период − выплаченное брокерам − реклама − OPEX. Это не остаток на счёте",
+                    name: "1. Денежный остаток",
+                    tag: "Нет данных",
+                    sum: "—",
+                    desc: "Нужны сверенный реестр денежных операций и начальный остаток на дату начала периода.",
                     color: C.brass
                   },
                   {
@@ -3585,17 +3585,17 @@ export default function KEYCFOCockpit() {
                     color: C.green
                   },
                   {
-                    name: "3. Налог УСН (оценка)",
-                    tag: "Расчёт",
-                    sum: fmtRub(metrics.taxUsn),
-                    desc: `${pctLabel(CONFIG.usnRate)} × (поступления ${fmtRub(metrics.taxIncome)} − расходы ${fmtRub(metrics.taxExpenses)})${CONFIG.usnRateConfirmed ? "" : " · ставка не подтверждена"}`,
+                    name: "3. Налог",
+                    tag: "Не рассчитывается",
+                    sum: "—",
+                    desc: "Налоговый режим и методика не подтверждены. Нужна проверка бухгалтера.",
                     color: C.blue
                   },
                   {
-                    name: "4. К выплате брокерам (срок наступил)",
-                    tag: "Расчёт",
-                    sum: fmtRub(metrics.payouts.dueAmount),
-                    desc: `Выплат: ${metrics.payouts.dueCount} · ещё запланировано ${fmtRub(metrics.payouts.plannedAmount)} (${metrics.payouts.plannedCount})${metrics.payouts.dueActUnpaidAmount > 0 ? ` · из них по неоплаченным актам ${fmtRub(metrics.payouts.dueActUnpaidAmount)}` : ""}`,
+                    name: "4. Вознаграждение агентам",
+                    tag: "После поступления",
+                    sum: "—",
+                    desc: "Не назначается по дате ДДУ. Расчёт требует реестра фактических поступлений и месячной ступени агента.",
                     color: C.textSecondary
                   }
                 ].map((acc, i) => (
@@ -3848,7 +3848,7 @@ export default function KEYCFOCockpit() {
                   <div key={ch.id} className="p-4 rounded-2xl space-y-2 tabular-nums" style={{ backgroundColor: C.surfaceRaised, border: `1px solid ${C.border}` }}>
                     <div className="flex justify-between font-bold text-xs">
                       <span style={{ color: C.textPrimary }}>{ch.name}</span>
-                      <span style={{ color: ch.chProfit > 0 ? C.green : C.red }}>ROMI {ch.chRomi}%</span>
+                      <span style={{ color: ch.chContributionBeforeSharedCosts > 0 ? C.green : C.red }}>Вклад {fmtRub(ch.chContributionBeforeSharedCosts)}</span>
                     </div>
                     <div className="text-xs" style={{ color: C.textSecondary }}>
                       Расход: {fmtRub(ch.spend)} · Клики: {ch.clicks} (CTR {ch.chCtr}%) · CPC: {ch.chCpc} ₽
@@ -3875,7 +3875,7 @@ export default function KEYCFOCockpit() {
                       <th className="py-3 px-3 text-right">CPL</th>
                       <th className="py-3 px-3 text-right">CPQL</th>
                       <th className="py-3 px-3 text-right">ДДУ</th>
-                      <th className="py-3 px-3 text-right">ROMI / Вклад</th>
+                      <th className="py-3 px-3 text-right">Вклад до общих расходов · ДЕМО</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -3900,8 +3900,8 @@ export default function KEYCFOCockpit() {
                           {fmtRub(ch.chCpql)}
                         </td>
                         <td className="py-3.5 px-3 text-right" style={{ color: C.textPrimary }}>{ch.dealsCount} шт</td>
-                        <td className="py-3.5 px-3 text-right font-bold" style={{ color: ch.chProfit > 0 ? C.green : C.red }}>
-                          {fmtRub(ch.chProfit)} ({ch.chRomi}%)
+                        <td className="py-3.5 px-3 text-right font-bold" style={{ color: ch.chContributionBeforeSharedCosts > 0 ? C.green : C.red }}>
+                          {fmtRub(ch.chContributionBeforeSharedCosts)} ({ch.chContributionToSpendPct === null ? "—" : ch.chContributionToSpendPct + "% к расходу"})
                         </td>
                       </tr>
                     ))}
@@ -3915,6 +3915,9 @@ export default function KEYCFOCockpit() {
         {/* ЭКРАН 3: КОНВЕРСИИ */}
         {activeNav === "conversions" && (
           <div className="space-y-5">
+            <div className="p-3 rounded-2xl text-xs" style={{ backgroundColor: C.amberSoft, color: C.amber }}>
+              ДЕМО: лиды, показы, брони, конверсии и показатели команды — статические примеры. Источник CRM не подключён; нормативы не утверждены.
+            </div>
             {/* ВОРОНКА ПРОДАЖ: шаги, конверсии к плану, узкое место, разрез по клику */}
             <div className="p-4 sm:p-5 rounded-3xl kcard space-y-4" style={{ backgroundColor: C.surface, border: `1px solid ${C.border}` }}>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
