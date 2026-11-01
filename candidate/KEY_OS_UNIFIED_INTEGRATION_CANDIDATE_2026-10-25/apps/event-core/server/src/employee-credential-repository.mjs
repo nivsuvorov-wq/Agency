@@ -79,6 +79,14 @@ async function lockCommand(client, actorId, key, namespace) {
     [namespace + ':' + actorId + ':' + key]
   );
 }
+async function lockUsers(client, userIds) {
+  const ids = [...new Set(userIds)].sort();
+  const result = await client.query(
+    'SELECT id, role, active FROM key_users WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE',
+    [ids]
+  );
+  return result.rows;
+}
 async function lockActor(client, actorId) {
   const result = await client.query(
     'SELECT id, role, active FROM key_users WHERE id=$1 FOR SHARE',
@@ -168,17 +176,15 @@ export function createEmployeeCredentialRepository({
 
     return withTransaction(pool, async client => {
       await lockCommand(client, actorId, request, 'employee-one-time-token');
-      const actor = await lockActor(client, actorId);
-      const targetResult = await client.query(
-        `SELECT u.id, u.role, u.active, c.activated_at
-         FROM key_users AS u
-         JOIN key_user_credentials AS c ON c.user_id=u.id
-         WHERE u.id=$1
-         FOR UPDATE OF u, c`,
+      const lockedUsers = await lockUsers(client, [actorId, userId]);
+      const actor = lockedUsers.find(user => user.id === actorId);
+      const targetUser = lockedUsers.find(user => user.id === userId);
+      if (!actor || actor.active !== true || !targetUser || targetUser.active !== true) throw forbidden();
+      const credential = await client.query(
+        'SELECT activated_at FROM key_user_credentials WHERE user_id=$1 FOR UPDATE',
         [userId]
       );
-      const target = targetResult.rows[0];
-      if (!target || target.active !== true) throw forbidden();
+      const target = { ...targetUser, activated_at: credential.rows[0]?.activated_at ?? null };
       if (purpose === 'activation' && target.activated_at != null) throw conflict();
       if (purpose === 'password_reset' && target.activated_at == null) throw conflict();
       await authorize(policy, {
@@ -218,7 +224,7 @@ export function createEmployeeCredentialRepository({
     const request = requestId(command.requestId);
     const tokenHash = tokenDigest(rawToken);
     const candidate = await pool.query(
-      `SELECT id FROM key_user_activation_tokens
+      `SELECT id, user_id FROM key_user_activation_tokens
        WHERE token_hash=$1 AND purpose=$2
          AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at>now()`,
       [tokenHash, purpose]
@@ -227,26 +233,27 @@ export function createEmployeeCredentialRepository({
     const encodedPassword = await hashPassword(command.password, argon2idHash, passwordPolicy, purpose);
 
     return withTransaction(pool, async client => {
+      const userResult = await client.query(
+        'SELECT id, active FROM key_users WHERE id=$1 FOR UPDATE',
+        [candidate.rows[0].user_id]
+      );
+      const targetUser = userResult.rows[0];
+      if (!targetUser || targetUser.active !== true) throw unauthorized();
+      const credentialResult = await client.query(
+        'SELECT activated_at FROM key_user_credentials WHERE user_id=$1 FOR UPDATE',
+        [targetUser.id]
+      );
+      const target = { ...targetUser, activated_at: credentialResult.rows[0]?.activated_at ?? null };
       const tokenResult = await client.query(
         `SELECT id, user_id, purpose
          FROM key_user_activation_tokens
-         WHERE token_hash=$1 AND purpose=$2
+         WHERE id=$1 AND token_hash=$2 AND purpose=$3
            AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at>now()
          FOR UPDATE`,
-        [tokenHash, purpose]
+        [candidate.rows[0].id, tokenHash, purpose]
       );
       const token = tokenResult.rows[0];
-      if (!token) throw unauthorized();
-      const credentialResult = await client.query(
-        `SELECT u.id, u.active, c.activated_at
-         FROM key_users AS u
-         JOIN key_user_credentials AS c ON c.user_id=u.id
-         WHERE u.id=$1
-         FOR UPDATE OF u, c`,
-        [token.user_id]
-      );
-      const target = credentialResult.rows[0];
-      if (!target || target.active !== true) throw unauthorized();
+      if (!token || token.user_id !== target.id) throw unauthorized();
       if (purpose === 'activation' && target.activated_at != null) throw unauthorized();
       if (purpose === 'password_reset' && target.activated_at == null) throw unauthorized();
 
@@ -347,13 +354,10 @@ export function createEmployeeCredentialRepository({
       const userId = uuid(command.userId, 'user_id');
       const request = requestId(command.requestId);
       return withTransaction(pool, async client => {
-        const actor = await lockActor(client, actorId);
-        const targetResult = await client.query(
-          'SELECT id, role, active FROM key_users WHERE id=$1 FOR UPDATE',
-          [userId]
-        );
-        const target = targetResult.rows[0];
-        if (!target) throw forbidden();
+        const lockedUsers = await lockUsers(client, [actorId, userId]);
+        const actor = lockedUsers.find(user => user.id === actorId);
+        const target = lockedUsers.find(user => user.id === userId);
+        if (!actor || actor.active !== true || !target) throw forbidden();
         await authorize(authorizeDeactivateEmployee, {
           actor: { id: actor.id, role: actor.role },
           target: { id: target.id, role: target.role, active: target.active }
