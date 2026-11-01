@@ -24,8 +24,8 @@ test('confirmed commission basis requires positive amount and documentary refere
   assert.match(migration, /last_change_reason text NOT NULL DEFAULT ''/i);
 });
 
-test('expense model separates planned/accrued/paid status, direct costs and overhead', () => {
-  assert.match(migration, /status IN \('planned', 'accrued', 'paid', 'cancelled'\)/i);
+test('expense model separates planned/accrued status, direct costs and overhead', () => {
+  assert.match(migration, /status IN \('planned', 'accrued', 'cancelled'\)/i);
   assert.match(migration, /cost_type text NOT NULL CHECK \(cost_type IN \('fixed', 'variable'\)\)/i);
   assert.match(migration, /cost_class text NOT NULL CHECK \(cost_class IN \('direct_deal_cost', 'company_overhead'\)\)/i);
   assert.match(migration, /cost_class = 'direct_deal_cost' AND deal_id IS NOT NULL/i);
