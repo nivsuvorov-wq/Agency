@@ -63,7 +63,7 @@ export async function assertFinanceCore(client, dealFixture) {
     error => error?.code === '23514'
   );
   await client.query(
-    "UPDATE key_finance_expenses SET status='paid', updated_by=$2, version=2, last_change_reason='Payment evidence reviewed', last_request_id='finance-expense-paid-1' WHERE id=$1",
+    "UPDATE key_finance_expenses SET status='accrued', updated_by=$2, version=2, last_change_reason='Accrual evidence reviewed', last_request_id='finance-expense-accrued-1' WHERE id=$1",
     [expenseId, actorId]
   );
   const expenseAudit = await client.query(
