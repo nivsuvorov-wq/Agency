@@ -7,7 +7,7 @@ const userA = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const userB = 'b8b0d1e2-1234-4234-9234-123456789abc';
 const oldKey = randomBytes(32);
 const newKey = randomBytes(32);
-const keys = new Map([['kms-key-v1', oldKey], ['kms-key-v2', newKey]]);
+const keys = new Map([['kms-key-v1', oldKey], ['kms-key-alias', oldKey], ['kms-key-v2', newKey]]);
 const keyProvider = async keyId => keys.get(keyId) ?? null;
 
 test('MFA secret envelope round-trips with AES-256-GCM and user-bound AAD', async () => {
@@ -53,6 +53,9 @@ test('MFA secret envelope authenticates nonce, ciphertext, tag and key ID', asyn
   await assert.rejects(decryptMfaSecret({
     userId: userA, envelope: mutate('keyId', 'missing-key'), keyProvider
   }), /mfa_encryption_key_unavailable/);
+  await assert.rejects(decryptMfaSecret({
+    userId: userA, envelope: mutate('keyId', 'kms-key-alias'), keyProvider
+  }), /mfa_secret_decryption_failed/);
 });
 
 test('key IDs support decrypting old envelopes and encrypting with a rotated key', async () => {
