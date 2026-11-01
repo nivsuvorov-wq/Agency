@@ -1,0 +1,14 @@
+{
+  "schema_version": "cfo-register-snapshot/v1",
+  "generated_at": "2026-11-01T00:00:00.000Z",
+  "from": "2026-10-01",
+  "to": "2026-10-31",
+  "as_of": "2026-11-01",
+  "currency": "RUB",
+  "opening_balance": null,
+  "registers": {
+    "deals": [],
+    "movements": [],
+    "expenses": []
+  }
+}
