@@ -2,7 +2,8 @@ import http from 'node:http';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 
-export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrincipal, maxAudioBytes, internalApiToken }) {
+export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrincipal, maxAudioBytes, internalApiToken, crmHandler = null }) {
+  if (crmHandler !== null && typeof crmHandler !== 'function') throw new TypeError('crm_handler_must_be_function');
   const server = http.createServer(async (req, res) => {
     const send = (status, body, headers = {}) => {
       if (res.headersSent || res.destroyed || req.socket.destroyed) return;
@@ -59,6 +60,23 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
         chunks.push(chunk);
       }
       const rawBody = Buffer.concat(chunks).toString('utf8');
+      if (/^\/api\/crm(?:\/|$)/.test(url.pathname)) {
+        // The active server composition deliberately supplies no CRM handler. This
+        // injection seam exists for actual-server acceptance and future reviewed wiring.
+        if (!crmHandler) return send(404, { error: 'not_found' });
+        let body;
+        if (rawBody.length > 0) {
+          try { body = JSON.parse(rawBody); }
+          catch { return send(400, { error: 'invalid_json' }); }
+        }
+        const result = await crmHandler({
+          method: req.method,
+          url: url.pathname + url.search,
+          headers: req.headers,
+          body
+        });
+        return send(result.status, result.body, result.headers);
+      }
       if (req.method === 'GET' && url.pathname === '/health') return send(200, { ok: true });
       if (req.method === 'POST' && url.pathname === '/internal/leads') {
         const auth = req.headers.authorization || '';
