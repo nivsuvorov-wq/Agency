@@ -78,6 +78,10 @@ test('origin allowlist configuration rejects non-origin and duplicate values', (
     loadCsrfTokenHash: async () => null
   }), /valid_origin_allowlist_and_csrf_store_required/);
   assert.throws(() => createBrowserMutationVerifier({
+    allowedOrigins: ['http://crm.example.test'],
+    loadCsrfTokenHash: async () => null
+  }), /valid_origin_allowlist_and_csrf_store_required/);
+  assert.throws(() => createBrowserMutationVerifier({
     allowedOrigins: [origin, origin],
     loadCsrfTokenHash: async () => null
   }), /valid_origin_allowlist_and_csrf_store_required/);

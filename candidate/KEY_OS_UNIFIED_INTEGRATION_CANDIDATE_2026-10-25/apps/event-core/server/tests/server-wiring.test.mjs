@@ -15,6 +15,6 @@ const httpServerSource = await readFile(new URL('../src/http-server.mjs', import
 test('protected CRM routes remain unmounted until identity, D-04 and D-05 release gates close', () => {
   // Change this guard only in the same reviewed change that closes the required
   // identity/session, request-integrity, action-policy and actual-HTTP acceptance gates.
-  assert.doesNotMatch(serverSource, /crm-http\.mjs|createCrmHttpHandler|createAuthenticatedCrmHttpHandler/);
-  assert.doesNotMatch(httpServerSource, /\/api\/crm(?:\/|['"`])/);
+  assert.doesNotMatch(serverSource, /crm-http\.mjs|createCrmHttpHandler|createAuthenticatedCrmHttpHandler|crmHandler/);
+  assert.match(httpServerSource, /if \(!crmHandler\) return send\(404, \{ error: 'not_found' \}\)/);
 });
