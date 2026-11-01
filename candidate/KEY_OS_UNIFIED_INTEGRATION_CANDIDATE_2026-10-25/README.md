@@ -22,7 +22,7 @@ See the current [repository status](../../../docs/architecture/REPOSITORY_STATUS
 
 The original manifest below records an **October 26, 2026 snapshot**. Its PostgreSQL acceptance field accurately describes that historical environment and must not be read as the current repository status.
 
-Subsequent main-branch CI has executed disposable PostgreSQL 16 acceptance for Event Core and Local Admin and passed the current source-tree workflow on Node 22.23.4, 24.x and 26.x. The latest recorded post-merge source run is [#41246338819](https://github.com/nivsuvorov-wq/Agency/actions/runs/41246338819), 12/12 jobs successful. This proves only the checks run by that workflow; it is not production/security certification, full user acceptance or authorization to deploy.
+Subsequent main-branch CI has executed disposable PostgreSQL 16 acceptance for Event Core and Local Admin and passed the current source-tree workflow on Node 22.23.4, 24.x and 26.x. The latest recorded post-merge source run is [#41285183241](https://github.com/nivsuvorov-wq/Agency/actions/runs/41285183241), 12/12 jobs successful. Candidate Local Admin and Event Core server package metadata now declare Node `>=22`, matching the verified Node 22.23.4, 24.x and 26.x matrix; their lockfile root metadata and SHA-256 manifest are synchronized. This proves only the checks run by that workflow; it is not production/security certification, full user acceptance or authorization to deploy.
 
 ## Directory layout
 
