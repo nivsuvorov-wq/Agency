@@ -1,0 +1,12 @@
+{
+  "name": "key-os-first-crm-cycle-integration-audit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-force-exit --test-concurrency=1 tests/*.test.mjs",
+    "test:postgres": "node tests/postgres-acceptance.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "dependencies": { "pg": "8.16.3" }
+}

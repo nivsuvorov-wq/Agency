@@ -1,0 +1,75 @@
+name: KEY OS first CRM cycle integration compatibility audit
+
+on:
+  pull_request:
+    paths:
+      - 'spikes/first-crm-cycle-integration/**'
+      - 'spikes/lead-assignment/**'
+      - 'spikes/contact-identity-review/**'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-repository.mjs'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/repository.mjs'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/**'
+      - '.github/workflows/key-os-first-crm-cycle-integration.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'spikes/first-crm-cycle-integration/**'
+      - 'spikes/lead-assignment/**'
+      - 'spikes/contact-identity-review/**'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-repository.mjs'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/repository.mjs'
+      - 'candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/**'
+      - '.github/workflows/key-os-first-crm-cycle-integration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: key-os-first-crm-cycle-integration-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  postgres16-integration-audit:
+    name: Canonical Event Core plus contact and assignment proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
+        env:
+          POSTGRES_DB: key_os_cycle_test
+          POSTGRES_USER: key_os_cycle_test
+          POSTGRES_PASSWORD: key_os_cycle_test_only
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U key_os_cycle_test -d key_os_cycle_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.4'
+      - name: Test assignment proof
+        working-directory: spikes/lead-assignment
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+      - name: Test contact identity proof
+        working-directory: spikes/contact-identity-review
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+      - name: Test integration audit
+        working-directory: spikes/first-crm-cycle-integration
+        env:
+          KEY_OS_TEST_DATABASE_URL: postgresql://key_os_cycle_test:key_os_cycle_test_only@127.0.0.1:55432/key_os_cycle_test
+          KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
+          PGSSL: disable
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run test:postgres

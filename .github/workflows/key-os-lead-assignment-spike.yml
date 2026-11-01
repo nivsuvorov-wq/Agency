@@ -1,0 +1,57 @@
+name: KEY OS lead assignment spike CI
+
+on:
+  pull_request:
+    paths:
+      - 'spikes/lead-assignment/**'
+      - '.github/workflows/key-os-lead-assignment-spike.yml'
+  push:
+    branches:
+      - main
+    paths:
+      - 'spikes/lead-assignment/**'
+      - '.github/workflows/key-os-lead-assignment-spike.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: key-os-lead-assignment-spike-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  lead-assignment-postgres16:
+    name: Lead assignment unit and PostgreSQL 16 acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16.15-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
+        env:
+          POSTGRES_DB: key_os_assignment_test
+          POSTGRES_USER: key_os_assignment_test
+          POSTGRES_PASSWORD: key_os_assignment_test_only
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U key_os_assignment_test -d key_os_assignment_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.4'
+      - name: Install exact locked dependencies
+        working-directory: spikes/lead-assignment
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run unit tests
+        working-directory: spikes/lead-assignment
+        run: npm test
+      - name: Run disposable PostgreSQL 16 acceptance
+        working-directory: spikes/lead-assignment
+        env:
+          KEY_OS_TEST_DATABASE_URL: postgres://key_os_assignment_test:key_os_assignment_test_only@127.0.0.1:55432/key_os_assignment_test
+          KEY_OS_ALLOW_DESTRUCTIVE_TESTS: '1'
+        run: npm run test:postgres
