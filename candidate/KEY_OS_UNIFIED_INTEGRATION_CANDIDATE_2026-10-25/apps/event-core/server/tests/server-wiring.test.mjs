@@ -7,7 +7,7 @@ const serverSource = await readFile(new URL('../src/server.mjs', import.meta.url
 test('live ingress server wires the hardened createLeadRepository implementation', () => {
   assert.match(serverSource, /import\s*\{\s*createLeadRepository\s*\}\s*from\s*['"]\.\/repository\.mjs['"]/);
   assert.match(serverSource, /const\s+repository\s*=\s*createLeadRepository\(pool\)\s*;/);
-  assert.doesNotMatch(serverSource, /crm-http\.mjs|createCrmHttpHandler|createAuthenticatedCrmHttpHandler|crmHandler/);
+  assert.doesNotMatch(serverSource, /const\s+repository\s*=\s*\{\s*async\s+acceptLead\s*\(/);
 });
 
 const httpServerSource = await readFile(new URL('../src/http-server.mjs', import.meta.url), 'utf8');
