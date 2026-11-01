@@ -809,11 +809,11 @@ export default function KEYCFOCockpit() {
 
       const chCpl = leads > 0 ? Math.round(spend / leads) : 0;
       const chCpql = qual > 0 ? Math.round(spend / qual) : 0;
-      // Оценка налога по каналу: УСН на (комиссия − выплаты − агрегатор − реклама) + агрегатор
+      // Аддитивный вклад канала до общих расходов, налога и финансирования.
+      // Это демо-оценка: рекламный расход и ставка агрегатора пока не подтверждены.
       const chAggr = chGross * CONFIG.aggregatorRate;
-      const chTaxEst = Math.max((chGross - chBrokerPayout - chAggr - spend) * CONFIG.usnRate, 0);
-      const chProfit = Math.round(chGross - chBrokerPayout - chAggr - chTaxEst - spend);
-      const chRomi = spend > 0 ? Math.round((chProfit / spend) * 100) : 0;
+      const chContributionBeforeSharedCosts = Math.round(chGross - chBrokerPayout - chAggr - spend);
+      const chContributionToSpendPct = spend > 0 ? Math.round((chContributionBeforeSharedCosts / spend) * 100) : null;
 
       return {
         ...ch,
@@ -827,8 +827,8 @@ export default function KEYCFOCockpit() {
         chGross,
         chCpl,
         chCpql,
-        chProfit,
-        chRomi,
+        chContributionBeforeSharedCosts,
+        chContributionToSpendPct,
         lowSample: qual < 10
       };
     });
@@ -851,7 +851,7 @@ export default function KEYCFOCockpit() {
     const accountsReceivable = openDeals.reduce((acc, d) => acc + d.grossComm, 0);
     const overdueReceivable = openDeals.filter(d => getDealAge(d) > CONFIG.overdueDays).reduce((acc, d) => acc + d.grossComm, 0);
 
-    const brokerPayoutsTotal = activeDeals.reduce((acc, d) => acc + d.brokerPayout, 0);
+    const brokerPayoutsTotal = activeDeals.reduce((acc, d) => acc + (Number(d.brokerPayout) || 0), 0);
     const aggregatorFee = Math.round(totalSignedGross * CONFIG.aggregatorRate);
 
     const adSpendTotal = filteredChannels.reduce((acc, c) => acc + c.spend, 0);
@@ -861,21 +861,8 @@ export default function KEYCFOCockpit() {
     const opexTotal = Math.round(CONFIG.opexMonthly * channelShare);
     const creditPayment = Math.round(CONFIG.creditMonthly * channelShare);
 
-    // УСН «доходы минус расходы» по поступлению (оценка). Ставка в CONFIG, пока не подтверждена
-    const taxIncome = cashGrossReceived;
-    const deductiblePayouts = activeDeals
-      .filter(d => d.payoutPaid || (!CONFIG.taxCountsPayoutOnlyWhenPaid && getPayoutInfo(d, today).status === "due"))
-      .reduce((acc, d) => acc + d.brokerPayout, 0);
-    const paidPayoutsAmount = activeDeals.filter(d => d.payoutPaid).reduce((acc, d) => acc + d.brokerPayout, 0);
-    const taxAggregator = Math.round(taxIncome * CONFIG.aggregatorRate);
-    const taxCredit = CONFIG.creditDeductMode === "full"
-      ? creditPayment
-      : CONFIG.creditDeductMode === "interest"
-        ? Math.round((CONFIG.creditInterestMonthly || 0) * channelShare)
-        : 0;
-    const taxExpenses = deductiblePayouts + taxAggregator + adSpendTotal + opexTotal + taxCredit;
-    const taxBase = taxIncome - taxExpenses;
-    const taxUsn = Math.max(Math.round(taxBase * CONFIG.usnRate), 0);
+    // Налоговая оценка отключена: налоговый режим и методика расчёта не подтверждены.
+    // Не подменять отсутствие методики ставкой CONFIG.usnRate.
 
     // Обязательства по выплатам брокерам: не привязаны к периоду (неоплаченная выплата прошлого месяца остаётся долгом)
     const obligationDeals = channelDeals;
@@ -883,19 +870,23 @@ export default function KEYCFOCockpit() {
     obligationDeals.forEach(d => {
       const st = getPayoutInfo(d, today).status;
       if (st === "due") {
-        payouts.dueAmount += d.brokerPayout;
+        payouts.dueAmount += Number(d.brokerPayout) || 0;
         payouts.dueCount += 1;
-        if (d.status === "pending") payouts.dueActUnpaidAmount += d.brokerPayout;
+        if (d.status === "pending") payouts.dueActUnpaidAmount += Number(d.brokerPayout) || 0;
       } else if (st === "planned") {
-        payouts.plannedAmount += d.brokerPayout;
+        payouts.plannedAmount += Number(d.brokerPayout) || 0;
         payouts.plannedCount += 1;
       }
     });
 
-    const netProfit = Math.round(
-      totalSignedGross - brokerPayoutsTotal - taxUsn - aggregatorFee - adSpendTotal - opexTotal - creditPayment
+    // Демонстрационный вклад до налога и финансирования, не прибыль и не P&L.
+    // Полный платёж по кредиту исключён: тело кредита не является операционным расходом.
+    const preTaxContribution = Math.round(
+      totalSignedGross - brokerPayoutsTotal - aggregatorFee - adSpendTotal - opexTotal
     );
-    const profitabilityPct = totalSignedGross > 0 ? (netProfit / totalSignedGross) * 100 : 0;
+    const preTaxContributionMarginPct = totalSignedGross > 0
+      ? Number(((preTaxContribution / totalSignedGross) * 100).toFixed(1))
+      : null;
 
     const totalLeads = filteredChannels.reduce((acc, c) => acc + c.leads, 0);
     const qualLeads = filteredChannels.reduce((acc, c) => acc + c.qual, 0);
@@ -924,7 +915,7 @@ export default function KEYCFOCockpit() {
       return {
         ...b,
         dealCount: bDeals.length,
-        payoutTotal: bDeals.reduce((sum, d) => sum + d.brokerPayout, 0)
+        payoutTotal: bDeals.reduce((sum, d) => sum + (Number(d.brokerPayout) || 0), 0)
       };
     });
 
@@ -946,10 +937,8 @@ export default function KEYCFOCockpit() {
       periodLabel,
       monthKey,
       channelShare,
-      taxIncome,
-      paidPayoutsAmount,
-      taxExpenses,
-      taxBase,
+      hasPeriodDeals: periodDeals.length > 0,
+      hasAnyDeals: deals.length > 0,
       payouts,
       activeDeals,
       totalSignedGross,
@@ -960,13 +949,12 @@ export default function KEYCFOCockpit() {
       registryDeals,
       carryOverCount,
       brokerPayoutsTotal,
-      taxUsn,
       aggregatorFee,
       adSpendTotal,
       opexTotal,
       creditPayment,
-      netProfit,
-      profitabilityPct,
+      preTaxContribution,
+      preTaxContributionMarginPct,
       totalLeads,
       qualLeads,
       totalShowings,
