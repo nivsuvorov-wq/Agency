@@ -100,3 +100,17 @@ test("mapped expenses feed the calculation kernel without field guessing", () =>
   assert.equal(r.paidInPeriod, 250);
   assert.equal(r.outstandingAsOf, 750);
 });
+
+
+test("adapter rejects malformed dates, months and non-boolean confirmation", () => {
+  assert.throws(() => mapMovementRecord({
+    movement_id: "m1", date: "2026-02-30", type: "commission_receipt", amount: 100, currency: "RUB"
+  }), /valid YYYY-MM-DD/);
+  assert.throws(() => mapMovementRecord({
+    movement_id: "m2", date: "2026-11-02", type: "agent_payout", amount: 100, currency: "RUB",
+    compensation_month: "2026-13"
+  }), /YYYY-MM/);
+  assert.throws(() => mapDealRecord({
+    deal_id: "d1", deal_type: "standard", currency: "RUB", expected_commission_confirmed: "true"
+  }), /must be boolean/);
+});
