@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { assertCanonicalDealEntity } from './deal-postgres-assertions.mjs';
 import { assertFinanceCore } from './finance-postgres-assertions.mjs';
+import { assertAuthSessionStore } from './auth-session-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -1083,6 +1084,8 @@ try {
   await client.query(await sql('../sql/011_crm_deals.sql'));
   await client.query(await sql('../sql/012_finance_core.sql'));
   await client.query(await sql('../sql/012_finance_core.sql'));
+  await client.query(await sql('../sql/013_employee_sessions.sql'));
+  await client.query(await sql('../sql/013_employee_sessions.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertLeadIdempotency();
@@ -1097,7 +1100,8 @@ try {
   await assertAuditLedgerAppendOnly();
   const dealFixture = await assertCanonicalDealEntity(client, scopedPool(freshSchema));
   await assertFinanceCore(client, dealFixture);
-  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance commission/expense/movement invariants');
+  await assertAuthSessionStore(client, scopedPool(freshSchema));
+  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants and employee session lifecycle');
 
   await createSchema(legacySchema);
   await assertForwardMigration();
