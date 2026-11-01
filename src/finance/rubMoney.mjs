@@ -1,5 +1,5 @@
 const RUB_SCALE = 2;
-const DECIMAL_RUB = /^(-?)(0|[1-9][0-9]*)(?:\.([0-9]{1,2}))?$/;
+const DECIMAL_RUB = /^(-?)(0|[1-9][0-9]*)(?:\.([0-9]{1,6}))?$/;
 
 function assertRubMoney(value, field = "money") {
   if (!value || typeof value !== "object" || value.currency !== "RUB" ||
