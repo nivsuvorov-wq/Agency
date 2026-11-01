@@ -1,6 +1,7 @@
 import argon2 from 'argon2';
+import { randomBytes } from 'node:crypto';
 
-const PHC_ARGON2ID = /^\\$argon2id\\$v=19\\$m=[1-9][0-9]*,t=[1-9][0-9]*,p=[1-9][0-9]*\\$[A-Za-z0-9+/]+={0,2}\\$[A-Za-z0-9+/]+={0,2}$/;
+const PHC_ARGON2ID = /^\$argon2id\$v=19\$m=[1-9][0-9]*,t=[1-9][0-9]*,p=[1-9][0-9]*\$[A-Za-z0-9+/]+={0,2}\$[A-Za-z0-9+/]+={0,2}$/;
 
 function positiveInteger(value, field) {
   if (!Number.isSafeInteger(value) || value < 1) {
@@ -41,29 +42,31 @@ export function createArgon2idAdapter({
     saltLength: saltBytes
   });
 
+  async function hashPassword(password) {
+    if (typeof password !== 'string' || password.length === 0) {
+      throw new TypeError('invalid_password');
+    }
+    const encoded = await argon2.hash(password, options);
+    if (typeof encoded !== 'string' || !PHC_ARGON2ID.test(encoded)) {
+      throw new Error('argon2id_hash_output_invalid');
+    }
+    return encoded;
+  }
+
+  async function verifyPassword(encoded, password) {
+    if (typeof encoded !== 'string' || !PHC_ARGON2ID.test(encoded) ||
+        typeof password !== 'string' || password.length === 0) {
+      throw new TypeError('invalid_argon2id_verify_input');
+    }
+    return argon2.verify(encoded, password);
+  }
+
   return Object.freeze({
-    async hashPassword(password) {
-      if (typeof password !== 'string' || password.length === 0) {
-        throw new TypeError('invalid_password');
-      }
-      const encoded = await argon2.hash(password, options);
-      if (typeof encoded !== 'string' || !PHC_ARGON2ID.test(encoded)) {
-        throw new Error('argon2id_hash_output_invalid');
-      }
-      return encoded;
-    },
-
-    async verifyPassword(encoded, password) {
-      if (typeof encoded !== 'string' || !PHC_ARGON2ID.test(encoded) ||
-          typeof password !== 'string' || password.length === 0) {
-        throw new TypeError('invalid_argon2id_verify_input');
-      }
-      return argon2.verify(encoded, password);
-    },
-
+    hashPassword,
+    verifyPassword,
     async createDummyPasswordHash() {
-      const randomSecret = (await import('node:crypto')).randomBytes(32).toString('base64url');
-      return this.hashPassword(randomSecret);
+      const randomSecret = randomBytes(32).toString('base64url');
+      return hashPassword(randomSecret);
     }
   });
 }
