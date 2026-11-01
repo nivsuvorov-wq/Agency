@@ -119,6 +119,7 @@ export function createFinanceReadModel(pool, {
             'No opening cash balances are recorded; this response is not a cash balance.',
             'Unreconciled movements are shown separately and must not be treated as verified bank cash.',
             'Expected commission is not cash received.',
+            'Commission basis totals are a current all-deals snapshot, not filtered by the movement/expense date period.',
             'This is an operational management view, not statutory P&L, tax or accounting reporting.'
           ])
         });
