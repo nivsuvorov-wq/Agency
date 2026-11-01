@@ -93,7 +93,14 @@ async function lockCommand(client, actorId, key, namespace) {
   );
 }
 function payloadEqual(actual, expected) {
-  return Object.entries(expected).every(([key, value]) => (actual[key] ?? null) === value);
+  return Object.entries(expected).every(([key, value]) => {
+    const current = actual[key] ?? null;
+    if (Array.isArray(current) || Array.isArray(value)) {
+      return Array.isArray(current) && Array.isArray(value) &&
+        JSON.stringify(current) === JSON.stringify(value);
+    }
+    return current === value;
+  });
 }
 
 /**
