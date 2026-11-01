@@ -1010,5 +1010,20 @@
     "status": "PREPARED; LIVE_POSTGRES_ACCEPTANCE_NOT_RUN",
     "test": "Event Core 69/69; Event Core server 69/69; Local Admin 58 passed, 2 PostgreSQL-dependent skipped; runner guard 6/6",
     "release_status": "INTERNAL_ONLY"
+  },
+  "snapshot_status": "HISTORICAL_SNAPSHOT",
+  "snapshot_note": "This manifest records the candidate assembled and tested on 2026-10-26. Original source archive hashes, per-file hashes and historical test observations are retained as provenance. The historical postgres_live_acceptance field is not the current repository status.",
+  "superseding_verification": {
+    "date": "2026-11-01",
+    "latest_recorded_post_merge_source_run": "https://github.com/nivsuvorov-wq/Agency/actions/runs/41246338819",
+    "result": "12/12 jobs successful",
+    "node_lines": [
+      "22.23.4",
+      "24.x",
+      "26.x"
+    ],
+    "postgres_acceptance": "Disposable PostgreSQL 16 acceptance for Event Core and Local Admin passed in the source-tree workflow.",
+    "scope_limit": "Workflow evidence is not production authentication, security certification, complete CRM lifecycle acceptance or deployment approval.",
+    "release_status": "INTERNAL_ONLY"
   }
 }
