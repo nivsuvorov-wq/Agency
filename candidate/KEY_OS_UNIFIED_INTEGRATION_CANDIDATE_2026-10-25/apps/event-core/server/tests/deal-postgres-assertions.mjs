@@ -2,11 +2,16 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
 export async function assertCanonicalDealEntity(client) {
+  // Use synthetic, per-run phone values so this fixture cannot collide with other CRM tests.
+  const firstPhone = 'deal-test-' + randomUUID();
+  const secondPhone = 'deal-test-' + randomUUID();
   const contact = await client.query(
-    "INSERT INTO key_contacts (name, phone, email) VALUES ('Deal Acceptance Contact', '+7 999 222-33-44', 'deal-contact@example.test') RETURNING id"
+    "INSERT INTO key_contacts (name, phone, email) VALUES ('Deal Acceptance Contact', $1, 'deal-contact@example.test') RETURNING id",
+    [firstPhone]
   );
   const secondContact = await client.query(
-    "INSERT INTO key_contacts (name, phone, email) VALUES ('Mismatched Deal Contact', '+7 999 222-33-45', 'deal-contact-mismatch@example.test') RETURNING id"
+    "INSERT INTO key_contacts (name, phone, email) VALUES ('Mismatched Deal Contact', $1, 'deal-contact-mismatch@example.test') RETURNING id",
+    [secondPhone]
   );
   const bookingAgentId = randomUUID();
   const actorId = randomUUID();
