@@ -43,7 +43,11 @@
 - `createEmployeeLoginRuntime()` now composes the Argon2id adapter, canonical credential reader, PostgreSQL rate limiter, canonical session store, trusted principal resolver, Origin/CSRF verifier and login handler over one exact PostgreSQL pool. All operational parameters remain mandatory; it does not start a server or mount routes.
 - `http-server.mjs` now has an explicit `employeeLoginHandler` injection seam with a required bounded login-body limit and server-generated request ID. The active `server.mjs` does not inject it, so the live candidate still returns 404 for `/api/auth/login`.
 - Runtime composition tests verify that nested policy objects cannot replace the canonical pool, session/principal resolution and CSRF checks use that pool, and hostile-Origin login requests are rejected.
-- Consolidated CI run #429 passed all 15 jobs across Node 22.23.4 / 24 / 26, including PostgreSQL 16 acceptance, actual Node HTTP tests and native Argon2id/runtime acceptance. Compatibility audit #84 passed.
+- `createFirstSliceActionAuthorizer()` snapshots the owner-approved D-05 named capability map and denies unknown roles/actions. It is a role-capability check only; SQL repositories still enforce record ownership and transition invariants.
+- `createFirstSliceCrmRuntime()` composes agent/manager lead reads, agent scoped task/contact reads, and agent-assignee task completion/cancellation over the same canonical pool and auth runtime. The task status path requires Origin/CSRF, named D-05 action authorization, assignee-only SQL under row lock, the approved `open -> completed|cancelled` graph, shared task-version increment and atomic audit write.
+- Actual Node HTTP acceptance exercises the composed CRM handler: agent task completion commits task + audit; manager task status and failed CSRF are denied before domain writes. Manager task/contact access remains denied.
+- The CRM factory is an injection candidate only. Active `server.mjs` still does not inject `crmHandler`; all CRM routes continue to return 404 in the active runtime.
+- Consolidated CI run #439 passed all 15 jobs across Node 22.23.4 / 24 / 26, including PostgreSQL 16, actual Node HTTP CRM tests and native Argon2id/runtime acceptance. Compatibility audit #90 passed.
 
 ## Remaining blockers before route mounting
 
@@ -54,13 +58,13 @@
 5. **Session policy:** approve numeric idle and absolute expiry values, rotation/revocation behavior and recovery.
 6. **Origin/TLS/proxy:** supply exact allowed production HTTPS origins and document the real TLS termination/proxy path. Never trust untrusted forwarding or identity headers.
 7. **Activation/reset delivery:** select a secure one-time token delivery mechanism and UI; no provider or outbox is configured.
-8. **Runtime composition:** `createEmployeeLoginRuntime()` now composes Argon2, credential lookup, PostgreSQL rate limiter, session store, principal resolver, login handler and mutation verifier over one pool, but is not mounted in the server. Remaining work is approved configuration and D-05 action/resource policy composition.
+8. **Runtime composition:** employee auth and the first-slice CRM read/task-status handler are composed over one canonical pool. Neither login nor CRM handler is injected into active `server.mjs`. Remaining work includes MFA, activation/reset delivery, approved deployment parameters, interaction creation with transactional lead-owner revalidation, manager assignment/handoff and actual disposable-PostgreSQL HTTP acceptance.
 9. **HTTP acceptance:** test the actual Node HTTP server with synthetic employees and disposable PostgreSQL for positive/negative login, MFA, session, Origin, CSRF, action and resource authorization. Prove rejected requests cause zero domain/audit writes.
 10. **Operations:** add rate-limit cleanup scheduling, monitoring, secret recovery/rotation, backup/restore and rollback evidence.
 
 ## Verification limits
 
-- PR #131 remains Draft; it consolidates the previously separate PR #130 login service. PR #130 has been closed as superseded after the consolidated CI passed.
+- PR #131 remains Draft; it consolidates the previously separate PR #130 login service and adds the first-slice CRM runtime factory. PR #130 has been closed as superseded after the consolidated CI passed.
 - The active Event Core `server.mjs` has not been changed to mount login or protected CRM/Finance routes.
 - No numeric production Argon2 parameters, rate-limit thresholds, HMAC secrets, allowed origins or session lifetimes are configured.
 - Railway has not been deployed or load-tested. Ubuntu 22.04 CI proves native addon compatibility on that runner, not Railway image/libc compatibility or production latency.
