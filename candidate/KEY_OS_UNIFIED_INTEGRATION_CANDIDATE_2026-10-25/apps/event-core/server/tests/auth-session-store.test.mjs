@@ -40,7 +40,7 @@ const empty = () => ({ rows: [], rowCount: 0 });
 test('session store requires explicit valid idle and absolute lifetimes', () => {
   assert.throws(() => createPostgresAuthSessionStore({ pool: createPool(empty) }), /invalid_idle_timeout_seconds/);
   assert.throws(() => createPostgresAuthSessionStore({ pool: createPool(empty), ...options, idleTimeoutSeconds: 0 }), /invalid_idle_timeout_seconds/);
-  assert.throws(() => createPostgresAuthSessionStore({ pool: createPool(empty), ...options, idleTimeoutSeconds: 3600 }), /invalid_session_lifetime_order/);
+  assert.throws(() => createPostgresAuthSessionStore({ pool: createPool(empty), ...options, idleTimeoutSeconds: 1800, absoluteLifetimeSeconds: 1200 }), /invalid_session_lifetime_order/);
   assert.throws(() => createPostgresAuthSessionStore({ pool: { query() {} }, ...options }), /transaction_capable_postgres_pool_required/);
 });
 
