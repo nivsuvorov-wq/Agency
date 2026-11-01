@@ -834,11 +834,7 @@ export default function KEYCFOCockpit() {
 
       const chCpl = leads > 0 ? Math.round(spend / leads) : 0;
       const chCpql = qual > 0 ? Math.round(spend / qual) : 0;
-      // Оценка налога по каналу: УСН на (комиссия − выплаты − агрегатор − реклама) + агрегатор
-      const chAggr = chGross * CONFIG.aggregatorRate;
-      const chTaxEst = Math.max((chGross - chBrokerPayout - chAggr - spend) * CONFIG.usnRate, 0);
-      const chProfit = Math.round(chGross - chBrokerPayout - chAggr - chTaxEst - spend);
-      const chRomi = spend > 0 ? Math.round((chProfit / spend) * 100) : 0;
+      // Канальный вклад/ROMI не рассчитываем: расходы и налоговые правила пока не подтверждены.
 
       return {
         ...ch,
@@ -852,8 +848,6 @@ export default function KEYCFOCockpit() {
         chGross,
         chCpl,
         chCpql,
-        chProfit,
-        chRomi,
         lowSample: qual < 10
       };
     });
@@ -1029,7 +1023,7 @@ export default function KEYCFOCockpit() {
 
   const liveAiSummary = useMemo(() => {
     const worstBroker = [...metrics.brokerStats].sort((a, b) => a.carouselPct - b.carouselPct)[0];
-    return `Сводка за ${metrics.periodLabel}: Начисленная выручка ${fmtRub(metrics.totalSignedGross)} (${metrics.closedDealsCount} ДДУ), чистая прибыль ${fmtRub(metrics.netProfit)} (рентабельность ${metrics.profitabilityPct.toFixed(1)}%). Поступивший кэш (ДДС): ${fmtRub(metrics.cashGrossReceived)}, в дебиторке: ${fmtRub(metrics.accountsReceivable)}. Главная точка роста — ${worstBroker.name} (КЭВ ${worstBroker.carouselPct}%, SLA ${worstBroker.slaMin} мин).`;
+    return `ДЕМО-сводка за ${metrics.periodLabel}: начисленная комиссия ${fmtRub(metrics.totalSignedGross)} (${metrics.closedDealsCount} ДДУ). Старый расчётный остаток (не ОПиУ и не подтверждённая прибыль): ${fmtRub(metrics.netProfit)}. Поступивший кэш (ДДС, демо): ${fmtRub(metrics.cashGrossReceived)}, дебиторка (демо): ${fmtRub(metrics.accountsReceivable)}. Главная точка роста — ${worstBroker.name} (КЭВ ${worstBroker.carouselPct}%, SLA ${worstBroker.slaMin} мин).`;
   }, [metrics]);
 
   const [aiCustomAnswer, setAiCustomAnswer] = useState("");
@@ -1040,17 +1034,16 @@ export default function KEYCFOCockpit() {
     const low = q.toLowerCase();
     if (low.includes("марж") || low.includes("прибыл") || low.includes("деньг") || low.includes("дебит")) {
       setAiCustomAnswer(
-        `Ответ по финансам (${metrics.periodLabel}): Валовая выручка ${fmtRub(metrics.totalSignedGross)}, чистая прибыль ${fmtRub(metrics.netProfit)} (маржа ${metrics.profitabilityPct.toFixed(1)}%). Налог УСН (оценка): ${fmtRub(metrics.taxUsn)}. В дебиторке застройщиков ожидает оплаты ${fmtRub(metrics.accountsReceivable)}, из них просрочено (>${CONFIG.overdueDays} дн) — ${fmtRub(metrics.overdueReceivable)}. Брокерам к выплате (срок наступил): ${fmtRub(metrics.payouts.dueAmount)}.`
+        `ДЕМО-расчёт (${metrics.periodLabel}): начисленная комиссия ${fmtRub(metrics.totalSignedGross)}. Старый расчётный остаток ${fmtRub(metrics.netProfit)} не является чистой прибылью или ОПиУ. Налоговая цифра ${fmtRub(metrics.taxUsn)} — неподтверждённая оценка. Дебиторка и выплаты брокерам также показаны только на демонстрационных данных.`
       );
     } else if (low.includes("лид") || low.includes("маркет") || low.includes("рекл") || low.includes("cpql")) {
-      const reliable = metrics.channelBreakdown.filter(c => !c.lowSample).sort((a, b) => b.chRomi - a.chRomi);
       const lowSample = metrics.channelBreakdown.filter(c => c.lowSample);
-      const bestText = reliable.length ? ` Лучший ROMI (оценка) у «${reliable[0].name}»: ${reliable[0].chRomi}%.` : "";
+      const bestText = " ROMI не рассчитывается: нет подтверждённой методики распределения расходов и комиссионных поступлений.";
       const lowText = lowSample.length
         ? ` Мало данных для выводов (меньше 10 квал-лидов): ${lowSample.map(c => `${c.name} — ${c.qual}`).join(", ")}.`
         : "";
       setAiCustomAnswer(
-        `Ответ по маркетингу (${metrics.periodLabel}): Всего ${metrics.totalLeads} сырых лидов (CPL ${fmtRub(metrics.cpl)}) и ${metrics.qualLeads} квал-лидов (CPQL ${fmtRub(metrics.cpql)} при норме ≤ ${fmtRub(NORMS.cpql.plan)}).${bestText}${lowText}`
+        `Ответ по маркетингу (${metrics.periodLabel}): Всего ${metrics.totalLeads} сырых лидов (CPL ${fmtRub(metrics.cpl)}) и ${metrics.qualLeads} квал-лидов (CPQL ${fmtRub(metrics.cpql)} при демо-пороге ≤ ${fmtRub(NORMS.cpql.plan)}).${bestText}${lowText}`
       );
     } else {
       const steps = [
@@ -1088,8 +1081,8 @@ export default function KEYCFOCockpit() {
       }),
       buildMetricRow({
         id: "f2",
-        name: "Чистая прибыль бизнеса (Net Profit)",
-        sub: "После выплаты брокерам, налога УСН (оценка), агрегатора, рекламы, OPEX и кредита",
+        name: "Демо-остаток по старой формуле (не ОПиУ)",
+        sub: "Непроверенная демонстрационная формула; не использовать как чистую прибыль или финансовый результат",
         goalVal: NORMS.netProfit.goal * m,
         planVal: NORMS.netProfit.plan * m,
         factVal: metrics.netProfit,
@@ -1100,8 +1093,8 @@ export default function KEYCFOCockpit() {
       }),
       buildMetricRow({
         id: "f3",
-        name: "Рентабельность по чистой прибыли",
-        sub: businessPhase === "consolidation" ? "Режим Закрепления: норма маржи повышена до ≥ 31%" : "Доля чистой прибыли в начисленной выручке",
+        name: "Демо-коэффициент к начисленной комиссии",
+        sub: "Не является рентабельностью или подтверждённой маржой; рассчитан по старой демо-формуле",
         goalVal: NORMS.marginPct.goal,
         planVal: minMarginPlan,
         factVal: Number(metrics.profitabilityPct.toFixed(1)),
@@ -1722,9 +1715,9 @@ export default function KEYCFOCockpit() {
 
   const overviewHeroCards = [
     {
-      label: "Чистая прибыль (ОПиУ)",
+      label: "Демо-остаток (не ОПиУ)",
       val: netProfitRow.factText,
-      badge: `Маржа ${metrics.profitabilityPct.toFixed(1)}% (${netProfitRow.planPct}% плана)`,
+      badge: `Демо-коэффициент ${metrics.profitabilityPct.toFixed(1)}% (${netProfitRow.planPct}% демо-плана)`,
       sub: `План: ${netProfitRow.planText} · Выручка: ${financeRows[0].factText}`,
       status: netProfitRow.factVal < 0 ? "danger" : heroStatus(netProfitRow.planPct),
       row: netProfitRow,
@@ -1805,17 +1798,17 @@ export default function KEYCFOCockpit() {
             { label: "Реклама", value: neg(metrics.adSpendTotal) },
             { label: "OPEX", value: neg(metrics.opexTotal) },
             { label: "Кредит", value: neg(metrics.creditPayment) },
-            { label: "Чистая прибыль", value: fmtRub(metrics.netProfit), strong: true }
+            { label: "Демо-остаток (не ОПиУ)", value: fmtRub(metrics.netProfit), strong: true }
           ],
-          slice: byChannel("По каналам (оценка)", ["Канал", "Комиссия", "Прибыль канала"], c => ({ cells: [c.name, fmtRub(c.chGross), fmtRub(c.chProfit)], bad: c.chProfit < 0 }), "Прибыль канала считается без OPEX и кредита (они общие), поэтому сумма по каналам больше итоговой.")
+          slice: byChannel("Комиссия по каналам (демо)", ["Канал", "ДДУ", "Комиссия Gross"], c => ({ cells: [c.name, String(c.dealsCount), fmtRub(c.chGross)] }), null)
         };
       case "f3":
         return {
-          formula: "Чистая прибыль ÷ Gross комиссия × 100%",
+          formula: "Старый демо-остаток ÷ Gross комиссия × 100% (не финансовая рентабельность)",
           components: [
-            { label: "Чистая прибыль", value: fmtRub(metrics.netProfit) },
+            { label: "Демо-остаток (не ОПиУ)", value: fmtRub(metrics.netProfit) },
             { label: "Gross комиссия", value: fmtRub(gross) },
-            { label: "Рентабельность", value: pct1(metrics.profitabilityPct), strong: true }
+            { label: "Демо-коэффициент", value: pct1(metrics.profitabilityPct), strong: true }
           ],
           slice: null,
           sliceNote: "По каналам маржа не считается: OPEX и кредит общие для компании."
@@ -1970,7 +1963,7 @@ export default function KEYCFOCockpit() {
       { id: "ad", label: "Реклама", type: "cost", val: metrics.adSpendTotal, plan: m3 ? m3.planVal : null },
       { id: "opex", label: "OPEX", type: "cost", val: metrics.opexTotal, plan: CONFIG.opexMonthly * metrics.channelShare },
       { id: "credit", label: "Кредит", type: "cost", val: metrics.creditPayment, plan: CONFIG.creditMonthly * metrics.channelShare },
-      { id: "net", label: "Чистая прибыль", type: "total", val: metrics.netProfit, plan: f2 ? f2.planVal : null }
+      { id: "net", label: "Демо-остаток (не ОПиУ)", type: "total", val: metrics.netProfit, plan: f2 ? f2.planVal : null }
     ];
     const scaleMax = Math.max(gross, 1);
     let run = 0;
@@ -2424,7 +2417,7 @@ export default function KEYCFOCockpit() {
   // ---------- Контекст и заголовок-вывод ----------
   const todayD = getToday();
   const overviewContext = `1–${todayD.getDate()} ${MONTHS_SHORT_RU[todayD.getMonth()]} ${todayD.getFullYear()} (MTD) · ${currentChannelName} · сделки до ${lastDealDate ? fmtDM(parseISODate(lastDealDate)) : "—"} · ДЕМО`;
-  let overviewHeadline = `Чистая прибыль ${netProfitRow.planPct}% плана`;
+  let overviewHeadline = `Демо-остаток по старой формуле: ${netProfitRow.planPct}% демо-плана`;
   if (metrics.accountsReceivable > 0) {
     overviewHeadline += `, но ${fmtRub(metrics.accountsReceivable)} ещё не получены`;
     if (metrics.overdueReceivable > 0) overviewHeadline += `, из них ${fmtRub(metrics.overdueReceivable)} просрочены`;
@@ -3011,7 +3004,7 @@ export default function KEYCFOCockpit() {
               <h1 className="text-base sm:text-xl font-bold tracking-tight mt-2 leading-snug" style={{ color: C.textPrimary }}>
                 {activeNav === "overview" && "Картина бизнеса: Финансы, Маркетинг и Конверсии"}
                 {activeNav === "finance" && "I. Финансы: Водопад P&L, Касса и Реестр сделок ДДУ"}
-                {activeNav === "marketing" && "II. Маркетинг: Трафик и окупаемость каналов (CPL, CPQL, ROMI)"}
+                {activeNav === "marketing" && "II. Маркетинг: Трафик и стоимость привлечения (демо CPL, CPQL)"}
                 {activeNav === "conversions" && "III. Конверсии: Воронка и полевая Карусель КЭВ"}
                 {activeNav === "kanban" && "Канбан управленческих решений (Замкнутый цикл РНП)"}
               </h1>
@@ -3841,7 +3834,7 @@ export default function KEYCFOCockpit() {
                   <div key={ch.id} className="p-4 rounded-2xl space-y-2 tabular-nums" style={{ backgroundColor: C.surfaceRaised, border: `1px solid ${C.border}` }}>
                     <div className="flex justify-between font-bold text-xs">
                       <span style={{ color: C.textPrimary }}>{ch.name}</span>
-                      <span style={{ color: ch.chProfit > 0 ? C.green : C.red }}>ROMI {ch.chRomi}%</span>
+                      <span style={{ color: C.textSecondary }}>Комиссия Gross: {fmtRub(ch.chGross)}</span>
                     </div>
                     <div className="text-xs" style={{ color: C.textSecondary }}>
                       Расход: {fmtRub(ch.spend)} · Клики: {ch.clicks} (CTR {ch.chCtr}%) · CPC: {ch.chCpc} ₽
@@ -3868,7 +3861,7 @@ export default function KEYCFOCockpit() {
                       <th className="py-3 px-3 text-right">CPL</th>
                       <th className="py-3 px-3 text-right">CPQL</th>
                       <th className="py-3 px-3 text-right">ДДУ</th>
-                      <th className="py-3 px-3 text-right">ROMI / Вклад</th>
+                      <th className="py-3 px-3 text-right">Комиссия Gross</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -3893,8 +3886,8 @@ export default function KEYCFOCockpit() {
                           {fmtRub(ch.chCpql)}
                         </td>
                         <td className="py-3.5 px-3 text-right" style={{ color: C.textPrimary }}>{ch.dealsCount} шт</td>
-                        <td className="py-3.5 px-3 text-right font-bold" style={{ color: ch.chProfit > 0 ? C.green : C.red }}>
-                          {fmtRub(ch.chProfit)} ({ch.chRomi}%)
+                        <td className="py-3.5 px-3 text-right font-bold" style={{ color: C.textPrimary }}>
+                          {fmtRub(ch.chGross)}
                         </td>
                       </tr>
                     ))}
