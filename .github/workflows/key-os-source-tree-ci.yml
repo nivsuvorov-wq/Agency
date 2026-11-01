@@ -67,9 +67,9 @@ jobs:
           sha256sum --check KEY_OS_CANDIDATE_CRM_AUDIT_2026-10-31.sha256
           unzip -tq KEY_OS_CANDIDATE_CRM_AUDIT_2026-10-31.zip
           cd "$GITHUB_WORKSPACE"
-          test -f "releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256"
-          (cd "$CANDIDATE_ROOT" && sha256sum --check "$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256")
-          test "$(wc -l < releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-10-31.sha256)" -eq 3
+          test -f "releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256"
+          (cd "$CANDIDATE_ROOT" && sha256sum --check "$GITHUB_WORKSPACE/releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256")
+          test "$(wc -l < releases/internal/KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256)" -eq 3
           test -f "$CANDIDATE_ROOT/apps/event-core/build/build.py"
           test -f "$CANDIDATE_ROOT/apps/event-core/package-lock.json"
           test -f "$CANDIDATE_ROOT/apps/event-core/server/package-lock.json"
