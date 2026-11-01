@@ -28,7 +28,7 @@ function validUserId(value) {
 }
 
 /**
- * Resolves a trusted host session to an active KEY OS user.
+ * Resolves a trusted server session to an active KEY OS user.
  * resolveSession must validate the session cryptographically/server-side and return
  * { userId, sessionIdHash }; invalid credentials may be signaled with status 401.
  * loadUser must query the authoritative user store. Dependency failures return 503,
@@ -71,7 +71,7 @@ export function createPrincipalResolver({ resolveSession, loadUser }) {
       userId: user.id,
       role: user.role,
       active: true,
-      authMethod: 'host-session',
+      authMethod: 'server-session',
       sessionIdHash: session.sessionIdHash.toLowerCase()
     });
   };
@@ -126,3 +126,19 @@ export async function requireResourceAccess(principal, { resourceType, resourceI
   if (allowed !== true) throw denied('forbidden');
   return principal;
 }
+
+
+/**
+ * Owner-approved first-slice named action policy (2026-11-01).
+ * Resource scope and transactional invariants remain enforced independently by repositories.
+ * This map is an explicit role-capability layer, not a substitute for record/field scope.
+ */
+export const KEY_OS_FIRST_SLICE_ACTION_POLICY = Object.freeze({
+  'lead.read.assigned': Object.freeze(['agent']),
+  'lead.read.agency': Object.freeze(['manager']),
+  'lead.assign': Object.freeze(['manager']),
+  'lead.reassign': Object.freeze(['manager']),
+  'interaction.record_and_followup': Object.freeze(['agent']),
+  'task.status.complete': Object.freeze(['agent']),
+  'task.status.cancel': Object.freeze(['agent'])
+});
