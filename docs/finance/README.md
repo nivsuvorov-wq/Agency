@@ -11,6 +11,7 @@
 
 ## Основное направление — CFO Cockpit
 
+- [Точный денежный примитив RUB](RUB_DECIMAL_MONEY_CONTRACT.md) — изолированный BigInt/копейки parser и arithmetic contract; пока не подключён к kernel/repository/API.
 - [CFO Cockpit — спецификация восстановления и развития](CFO_COCKPIT_REBUILD_SPEC.md) — выбранное направление развития существующей UI-наработки и статус этапов.
 - [Рабочая копия CFO Cockpit](../../apps/cfo-cockpit/README.md) — изолированная UI-копия с панелью, подключённой к расчётному view-model; production-источник реестров пока не подключён.
 - [Финансовое ядро v0.1](../../src/finance/cfoCockpitKernel.mjs), [адаптеры](../../src/finance/cfoCockpitAdapters.mjs) и [view-model CFO Cockpit](../../apps/cfo-cockpit/src/financeViewModel.mjs) — расчёты ДДС, комиссии/дебиторки, расходов/обязательств и агентского вознаграждения. Это не рабочая система учёта и не production-импорт. [Тесты ядра](../../tests/finance/cfoCockpitKernel.test.mjs), [адаптеров](../../tests/finance/cfoCockpitAdapters.test.mjs) и [view-model](../../tests/finance/cfoCockpitViewModel.test.mjs).
