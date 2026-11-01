@@ -238,6 +238,9 @@ test('handoff preview denies non-managers and missing action permission', async 
   const repo = createLeadAssignmentRepository(pool, policies);
   await assert.rejects(repo.previewLeadReassignment({ ...principal, role: 'agent' }, leadId), (error) => error.status === 403);
   assert.equal(connects, 0);
+  await assert.rejects(repo.previewLeadReassignment({ ...principal, authMethod: undefined }, leadId), /trusted_manager_session_required/);
+  await assert.rejects(repo.assignLead({ ...principal, sessionIdHash: 'short' }, initial), /trusted_manager_session_required/);
+  assert.equal(connects, 0);
 
   const deniedPool = fakePool((sql) => {
     if (/SELECT id, role, active/.test(sql)) return { rows: [{ id: managerId, role: 'manager', active: true }], rowCount: 1 };
