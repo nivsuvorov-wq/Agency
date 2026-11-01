@@ -85,6 +85,11 @@ test('runtime composes session principal, Origin/CSRF verifier and cleanup over 
     method: 'GET',
     headers: { cookie: '__Host-key_os_session=' + sessionToken }
   });
+  assert.equal(await runtime.authorizeAction(principal, 'task.status.complete'), true);
+  assert.equal(await runtime.authorizeAction(principal, 'lead.assign'), false);
+  assert.equal(await runtime.authorizeAction({ ...principal, role: 'manager' }, 'lead.assign'), true);
+  assert.equal(await runtime.authorizeAction({ ...principal, role: 'admin' }, 'interaction.record_and_followup'), false);
+
   assert.deepEqual(principal, {
     userId, role: 'agent', active: true,
     authMethod: 'server-session',
