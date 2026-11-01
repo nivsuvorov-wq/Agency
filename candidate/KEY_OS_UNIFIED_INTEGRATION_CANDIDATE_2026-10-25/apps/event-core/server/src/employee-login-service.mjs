@@ -69,12 +69,13 @@ export function createEmployeeLoginService({
         return unavailable();
       }
 
-      const eligible = credential &&
+      const accountCandidate = credential &&
         credential.active === true &&
         ROLES.has(credential.role) &&
-        typeof credential.userId === 'string' &&
-        typeof credential.passwordHash === 'string' &&
-        PHC_ARGON2ID.test(credential.passwordHash);
+        typeof credential.userId === 'string';
+      const malformedStoredHash = accountCandidate &&
+        (typeof credential.passwordHash !== 'string' || !PHC_ARGON2ID.test(credential.passwordHash));
+      const eligible = accountCandidate && !malformedStoredHash;
 
       // Always perform one Argon2id verification, including unknown, inactive or
       // malformed accounts, to reduce username/account-state timing differences.
@@ -86,6 +87,7 @@ export function createEmployeeLoginService({
         return unavailable();
       }
 
+      if (malformedStoredHash) return unavailable();
       if (!eligible || passwordMatches !== true) return unauthorized();
 
       let session;
