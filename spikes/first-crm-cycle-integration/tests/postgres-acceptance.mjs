@@ -691,7 +691,10 @@ try {
   }));
   const statusFirstBlocker = await pool.connect();
   const statusFirstRepository = createTaskScopeRepository(scopedPool('key-os-task-status-first'), {
-    statusMutationPolicy: 'task_assignee'
+    statusMutationPolicy: 'task_assignee',
+    // Synthetic acceptance-only graph; D-05 remains unapproved.
+    statusTransitionPolicy: async transition =>
+      transition.fromStatus === 'open' && transition.toStatus === 'completed'
   });
   const assignmentWaitsForStatus = createLeadAssignmentRepository(scopedPool('key-os-assignment-waits-status'), {
     authorize: async () => true,
@@ -775,7 +778,10 @@ try {
     isEligibleTaskRecipient: async () => true
   });
   const statusWaitsForAssignment = createTaskScopeRepository(scopedPool('key-os-task-status-waits-assignment'), {
-    statusMutationPolicy: 'task_assignee'
+    statusMutationPolicy: 'task_assignee',
+    // Synthetic acceptance-only graph; D-05 remains unapproved.
+    statusTransitionPolicy: async transition =>
+      transition.fromStatus === 'open' && transition.toStatus === 'completed'
   });
   let assignmentFirstPromise;
   let staleStatusPromise;
