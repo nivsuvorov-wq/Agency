@@ -39,3 +39,5 @@
 До проверки модели финансовые прогнозы и кредитные рекомендации не считаются готовыми.
 
 - [Формат snapshot v1](CFO_COCKPIT_DATA_CONTRACT.md) — [JSON Schema](schemas/cfo-register-snapshot-v1.schema.json), [пустой пример](templates/cfo-register-snapshot-v1.empty.json), [парсер](../../src/finance/cfoCockpitSnapshot.mjs) и [тесты](../../tests/finance/cfoCockpitSnapshot.test.mjs). Только для обезличенного тестового обмена; не production-импорт.
+
+- [Проект решения об источнике финансовых данных](CFO_COCKPIT_DATA_SOURCE_DECISION_DRAFT_v0.1.md) — сравнение вариантов backend/source of truth и production gates; DRAFT, не утверждено владельцем.
