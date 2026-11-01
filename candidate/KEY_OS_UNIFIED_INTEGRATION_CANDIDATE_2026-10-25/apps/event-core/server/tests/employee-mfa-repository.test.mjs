@@ -198,4 +198,8 @@ test('invalid counters, requests, expiry and encryption keys fail closed', async
     userId, actorId: userId, secret, keyId: 'kms-test-v1',
     expiresAt: 'not-a-date', requestId: 'bad-expiry'
   }), /valid_mfa_enrollment_expiry_required/);
+  await assert.rejects(repo.startEnrollment({
+    userId, actorId: userId, secret, keyId: 'kms-test-v1',
+    expiresAt: new Date(Date.now() - 1000), requestId: 'expired-enrollment'
+  }), /future_mfa_enrollment_expiry_required/);
 });
