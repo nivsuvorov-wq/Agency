@@ -17,7 +17,7 @@ export function createEmployeeLoginCredentialReader({ pool } = {}) {
         `SELECT c.user_id, c.username, c.password_hash, u.role, u.active
          FROM key_user_credentials AS c
          JOIN key_users AS u ON u.id = c.user_id
-         WHERE c.username = $1
+         WHERE c.username_normalized = lower($1)
          LIMIT 1`,
         [value]
       );
