@@ -65,7 +65,7 @@ Run #12 отдельно проверил уже закоммиченное sour
 
 Критические ограничения:
 - CRM HTTP handler намеренно не подключён в `server.mjs`;
-- `authz.mjs` ожидает trusted host session resolver и authoritative user lookup;
+- `authz.mjs` ожидает trusted server-session resolver и authoritative user lookup;
 - manager/admin/operations visibility не выводится из названия роли; отсутствующая policy должна закрывать доступ;
 - agent task read visibility is implemented as task executor OR current linked-lead owner, with standalone tasks excluded; merged PR #35 and PostgreSQL acceptance cover the two-agent/two-lead shared-contact case. Read visibility does not grant task mutation or linked lead/contact access;
 - multi-tenant/organization scoping отсутствует в Event Core SQL; это соответствует owner-approved single-agency scope; remaining agent/manager resource authorization and protected route wiring are separate open gates;
@@ -97,7 +97,7 @@ Event Core и Local Admin остаются разными кандидатами
 Архитектурные решения и блокирующие вопросы:
 - **D-01 OWNER-DECIDED:** Event Core — единственный CRM backend/API/persistence owner; Local Admin — client/interface only, без независимых CRM writes.
 - Внутренняя граница доступа: правила manager/agent visibility и resource scope в едином агентстве.
-- **D-03 OWNER-DECIDED:** native KEY OS employee accounts with individual logins/passwords; Event Core owns credential verification and opaque server-side sessions; no initial SSO dependency. Login identifier and credential lifecycle remain open. **D-04 OPEN:** trusted principal contract, HTTP wiring and CSRF/Origin for cookie-authenticated mutations.
+- **D-03 OWNER-DECIDED:** native KEY OS employee accounts with individual logins/passwords; Event Core owns credential verification and opaque server-side sessions; no initial SSO dependency. Login identifier and credential lifecycle remain open in this historical paragraph; see owner-approved D-03/D-04 addenda in sections 11.11–11.12.
 - CRM lifecycle/status mapping и разрешённые переходы.
 - Lead assignment, task ownership/visibility и reassignment policy; отдельные command-level permission gates.
 - Audit readers, минимизация PII в audit metadata, retention/export/deletion.
@@ -272,7 +272,7 @@ These are decision-record and project-control corrections only. No application s
 **PR #70 — D-04 trusted principal and HTTP boundary proposal**
 - Draft PR: https://github.com/nivsuvorov-wq/Agency/pull/70
 - Documentation-only proposal covering principal provenance, authoritative role refresh, 401/403/503 semantics, session/cookie boundary, Origin/CSRF, reverse-proxy trust and actual-HTTP acceptance requirements.
-- `server-session` as canonical auth-method label, assurance metadata, cookie attributes, CSRF mechanism and proxy topology remain proposed or OWNER DECISION REQUIRED. No session behavior, cookie parsing, CSRF enforcement, proxy configuration, route, migration or application code changed.
+- At the time of this 2026-11-01 snapshot, `server-session`, assurance metadata, cookie attributes, CSRF mechanism and proxy topology were still proposed. Owner decisions and the subsequent implementation slice are recorded in sections 11.11–11.12.
 
 The merged #69/#71 changes close narrow candidate gaps only. They do not authorize protected CRM route mounting or production use. D-04 and D-05 remain open/partial, D-03 credential lifecycle details remain open, and release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 
@@ -308,7 +308,7 @@ The merged #69/#71 changes close narrow candidate gaps only. They do not authori
 Проверены candidate `server.mjs`, `http-server.mjs`, `authz.mjs`, `crm-http.mjs`, `task-scope-repository.mjs`, их unit/HTTP tests и изолированный `spikes/postgres-session-resolver/`.
 
 - **Trusted principal primitive:** `createPrincipalResolver` требует injected session resolver и authoritative user loader; сверяет UUID/ID, active state и допустимую роль; principal immutable; browser identity headers не являются источником identity. Invalid session → 401; session/user-store dependency failure → 503. Это покрыто `tests/authz.test.mjs`.
-- **Semantic label:** candidate сейчас выдаёт `authMethod: 'host-session'`; D-04 proposal использует `server-session`. Выбор единого semantic value остаётся owner decision; не переименовывать самовольно.
+- **Semantic label:** Before PR #90, candidate emitted `authMethod: 'host-session'`; owner selected `server-session`, and PR #90 changed the canonical principal label with unit and PostgreSQL integration coverage.
 - **Session proof:** isolated resolver разбирает одну cookie `key_os_session` с 32-byte base64url token, хранит SHA-256 hash, проверяет `revoked_at IS NULL`, `expires_at > now()` и active KEY user. Не реализованы login/password, issuance/rotation, idle timeout/last-seen, logout/revoke-all, cookie-setting/attributes, CSRF/Origin, rate limiting, recovery/MFA и production wiring. Это не часть active server composition.
 - **Active HTTP composition:** `server.mjs` создаёт ingress/webhook/health/voice server; CRM handler и session resolver не подключены. `http-server.mjs` не парсит CRM session cookie и не применяет CRM Origin/CSRF.
 - **Mutation controls:** `crm-http.mjs` требует injected `verifyMutationRequest` и `authorizeAction` для task status PATCH; `task-scope-repository.mjs` требует injected mutation scope и transition policy после row lock. В active server нет ни одной production policy wiring; synthetic callbacks не являются утверждёнными role grants/state graph.
@@ -351,3 +351,23 @@ The owner explicitly accepted the consolidated decision package recorded in Issu
 **D-05 approved first-slice actions:** explicit agent assigned-lead read and manager agency-wide lead read; agent-only interaction + self-assigned follow-up on a currently assigned lead; current task assignee only may complete/cancel an open task, with completed/cancelled terminal in ordinary commands. Manager-only lead assignment/reassignment remains under its prior business approval; each open task recipient is selected individually and atomically, and recipient must be an active agent. Contact/task read visibility retains its separate D-08/D-07 decision provenance and is not a blanket D-05 grant.
 
 **Implementation is not yet complete.** Numeric session lifetimes, exact origin values, real TLS/proxy topology, password-hash parameters after benchmark, login abuse thresholds and remaining operational release gates are still open. Do not mount CRM routes or change `INTERNAL_ONLY / NOT PRODUCTION APPROVED` until the actual HTTP boundary, named permission wiring, locked repository invariants, PostgreSQL acceptance and end-to-end security tests pass.
+
+### 11.12 Owner-approved security policy implementation update (2026-11-01)
+
+**Current main:** `4d7b6b9859cad297de495b11d5cba14a157a37e7`.
+
+- **PR #89 — merged** (`dac80bcccc3465f377f65cbafb1c00aca5d6f99e>): records the owner's D-03/D-04/D-05 decisions, reconciles the first-slice permission matrix, approves the task terminal-state graph and active-agent-only handoff recipients.
+- **PR #90 — merged** (`4d7b6b9859cad297de495b11d5cba14a157a37e7>): canonical principal label is now `server-session`; explicit least-privilege first-slice action-role map and task transition predicate are in candidate code; a dependency-injected exact-Origin / JSON / session-bound CSRF verifier was added; request-integrity dependency outage remains 503.
+- The isolated PostgreSQL session proof now uses `__Host-key_os_session`, stores only session and CSRF token hashes, requires an explicit idle-timeout configuration, slides idle expiry without exceeding absolute expiry, and rejects revoked/expired/inactive-user sessions.
+- PR #90 head CI [#41310270446](https://github.com/nivsuvorov-wq/Agency/actions/runs/41310270446) passed 12/12 jobs; post-merge main CI [#41310424268](https://github.com/nivsuvorov-wq/Agency/actions/runs/41310424268) passed 12/12 jobs across Node 22.23.4, 24.x and 26.x, including both disposable PostgreSQL 16 suites and the session resolver PostgreSQL 16 suite.
+
+**Still not implemented / still blocked:**
+- No credential provisioning/login/password verification or Argon2id dependency/schema yet.
+- No session issuance, rotation, logout/revoke-all HTTP endpoint or cookie-setting response.
+- No real allowed-Origin values, live CSRF/session-store wiring, TLS termination or reverse-proxy topology.
+- No numeric idle/absolute expiry values; the resolver requires a deployment-supplied idle timeout and does not choose one.
+- No TOTP enrollment/recovery implementation; manager/admin MFA must be enforced before any real CRM data.
+- The approved task transition predicate is not wired into active HTTP/server composition; shared task-version increment and handoff concurrency contract remain open.
+- CRM routes remain unmounted. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+These changes establish policy and testable primitives only; passing CI is not production security acceptance.
