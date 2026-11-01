@@ -26,8 +26,8 @@ async function loadKey(keyProvider, keyId) {
   return key;
 }
 
-function aadFor(userId, version) {
-  return Buffer.from('key-os:mfa-secret:v' + version + ':user:' + userId.toLowerCase(), 'utf8');
+function aadFor(userId, keyId, version) {
+  return Buffer.from('key-os:mfa-secret:v' + version + ':user:' + userId.toLowerCase() + ':key:' + keyId, 'utf8');
 }
 
 function decodeBase64Url(value, field, expectedLength = null) {
@@ -54,7 +54,7 @@ export async function encryptMfaSecret({ userId, secret, keyId, keyProvider } = 
   const key = await loadKey(keyProvider, keyId);
   const nonce = randomBytes(12);
   const cipher = createCipheriv(ALGORITHM, key, nonce, { authTagLength: 16 });
-  cipher.setAAD(aadFor(userId, VERSION));
+  cipher.setAAD(aadFor(userId, keyId, VERSION));
   const ciphertext = Buffer.concat([cipher.update(secret), cipher.final()]);
   const authTag = cipher.getAuthTag();
   return Object.freeze({
@@ -90,7 +90,7 @@ export async function decryptMfaSecret({ userId, envelope, keyProvider } = {}) {
   const key = await loadKey(keyProvider, keyId);
   try {
     const decipher = createDecipheriv(ALGORITHM, key, nonce, { authTagLength: 16 });
-    decipher.setAAD(aadFor(userId, VERSION));
+    decipher.setAAD(aadFor(userId, keyId, VERSION));
     decipher.setAuthTag(authTag);
     const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
     if (plaintext.length < 16 || plaintext.length > 128) {
