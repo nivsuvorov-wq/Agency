@@ -391,3 +391,27 @@ These changes establish policy and testable primitives only; passing CI is not p
 - CRM routes remain unmounted. No production migration or client PII was used. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 
 **Next safe sequence:** (1) resolve the password-policy correction before credential implementation; (2) close manager-command idempotency semantics/retention and verify the external `responsible_id` consumers; (3) port the isolated assignment/handoff repository into Event Core with active-agent recipient revalidation and the common lock order; (4) complete account/session lifecycle and environment-specific boundary checks; (5) only then run full mounted-route acceptance review.
+
+### 11.14 Unified CRM + Finance foundation in canonical Event Core (2026-11-01)
+
+**Current main after this milestone:** `bd81647eb8774ba4ee655dc365df514795b5fe43`.
+
+- **PR #119 — merged** (`54355cae9c8758bfdf1bd69089d40e1d83b98427`): first guarded canonical CRM deal-creation command. A booking is a separate immutable deal linked to the canonical lead/contact and booking agent; it uses an explicit fail-closed authorization policy, transactional idempotency and shared audit. No route is mounted.
+- **PR #120 — merged** (`d169088953d217e12795a259597a4ec52b51dcae`): migration `012_finance_core.sql` adds commission basis, expense/obligation and actual cash-movement tables in the same Event Core PostgreSQL database. All reference canonical CRM deal/user IDs; finance writes append to the existing audit ledger. Movement facts are immutable except for one-way evidence-backed reconciliation; reversals are linked and amount-bounded.
+- **PR #121 — merged** (`0aa07371b2893c3991e3161b6235b1409b3e44a5`): fail-closed Finance commands for commission basis, expenses, cash movements and reconciliation. Four explicit host authorization policies are required. Expense settlement is derived from cash movements; an expense cannot be manually marked paid. No route/server wiring.
+- **PR #122 — merged** (`bd81647eb8774ba4ee655dc365df514795b5fe43`): read-only repeatable-read Finance views for operational overview, deal-linked financial history and unreconciled movement queue. Read access requires explicit host policies. Overview deliberately does not claim cash balance, statutory P&L or tax values.
+- PR #120 PostgreSQL 16 acceptance initially caught a deal truncate test that conflicted with new foreign keys; the test was corrected to exercise the trigger with `TRUNCATE ... CASCADE`. A later review also removed the manually writable `paid` expense status because it could contradict the cash ledger. PR #120 CI passed 12/12; PR #121 CI passed 12/12 after correcting decimal/date regexes and array-value idempotency comparison; PR #122 CI passed 12/12. All three include PostgreSQL 16 acceptance across Node 22.23.4, 24 and 26.
+- The migration and modules remain under the dated integration-candidate source tree. They are **not production-applied**, not mounted to HTTP routes and not connected to the browser UI. No real client/bank data was used.
+
+**Architecture outcome:** CRM and Finance now share one canonical Event Core persistence owner and IDs. This is the first coherent data/write/read foundation, not yet a working user-facing unified cockpit.
+
+**Still blocked / not implemented:**
+- Active trusted employee session/login lifecycle, production CSRF/origin wiring, complete resource authorization and audited role policies. Existing CRM routes remain unmounted; Finance routes must remain unmounted too.
+- Finance commands/read models are not composed into `server.mjs`; no HTTP contract or browser UI integration exists.
+- No controlled document storage or evidence upload; `evidence_ref` values are references only.
+- No opening cash balance/account model, paired internal-transfer command, bank import/reconciliation workflow, or cash-balance read model.
+- No agent compensation calculation/payout liability command. Existing policy specification remains separate from cash movement facts.
+- No approved accounting/tax methodology, statutory P&L, FX conversion, or marketing ROI.
+- No deployment/backup/restore/release approval; repository remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+**Next safe sequence:** (1) close trusted principal/session, CSRF and named Finance/CRM read-write authorization gates; (2) define the minimum protected evidence-document reference contract and reconciliation workflow; (3) add an opening-balance/account model and paired internal-transfer command before displaying cash balances; (4) connect the Finance read model to a CFO tab inside the existing Local Admin shell only after the same authenticated Event Core API boundary is approved; (5) implement the approved agent-compensation calculation as a separate derived command/read model with manual review gates; (6) only then conduct a synthetic-data end-to-end pilot. Do not activate production routes or migrations as part of this candidate milestone.

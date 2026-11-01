@@ -61,7 +61,7 @@
 | Поле | Тип | Правило |
 |---|---|---|
 | `expense_id` | string | Обязательный уникальный ID |
-| `status` | enum | `planned` / `accrued` / `paid` / `cancelled` |
+| `status` | enum | `planned` / `accrued` / `cancelled`; settlement is derived from actual linked movement rows |
 | `amount`, `currency` | positive number, string | Обязательны |
 | `category` | string | Обязательная статья расхода |
 | `incurred_date` | date/null | Обязательна для accrued/paid |
@@ -73,7 +73,7 @@
 | `counterparty`, `description`, `approved_by` | string/null | Дополнительный контекст |
 | `evidence_ref` | string/null | Документ-основание; без него accrued/paid не входит в подтверждённый долг |
 
-Фактическая оплата связывается через `movement.expense_id` на одну или несколько операций `expense_payment`. Не хранить единственный movement_id как единственное поле связи: допускаются частичные оплаты. Статус `paid` без достаточной сверенной суммы — исключение, не подтверждённая оплата.
+Фактическая оплата связывается через `movement.expense_id` на одну или несколько операций `expense_payment`. Не хранить единственный movement_id как единственное поле связи: допускаются частичные оплаты. Состояние оплаты рассчитывается по сумме связанных фактических движений и их сверке; его нельзя вручную записывать в статус обязательства. Частичная/неполная/несверенная оплата остаётся исключением.
 
 ## 5. Техническое отображение в ядро
 
