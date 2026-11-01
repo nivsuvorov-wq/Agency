@@ -4,9 +4,12 @@ on:
   pull_request:
     paths:
       - 'src/finance/cfoCockpitKernel.mjs'
+      - 'src/finance/rubMoney.mjs'
       - 'src/finance/cfoCockpitAdapters.mjs'
+      - 'src/finance/rubMoney.mjs'
       - 'src/finance/cfoCockpitSnapshot.mjs'
       - 'tests/finance/cfoCockpitSnapshot.test.mjs'
+      - 'tests/finance/rubMoney.test.mjs'
       - 'tests/finance/cfoCockpitKernel.test.mjs'
       - 'tests/finance/cfoCockpitAdapters.test.mjs'
       - 'apps/cfo-cockpit/src/financeViewModel.mjs'
