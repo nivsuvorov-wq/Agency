@@ -72,7 +72,7 @@ export function calculateDealLedger({ deals = [], movements = [], asOf = null } 
     if (!d || typeof d.dealId !== "string" || !d.dealId) throw new TypeError("dealId is required");
     if (ids.has(d.dealId)) throw new Error("duplicate dealId");
     ids.add(d.dealId);
-    if (d.expectedCommissionConfirmed && (typeof d.expectedCommission !== "number" || d.expectedCommission <= 0)) throw new TypeError("confirmed expected commission must be positive");
+    if (d.expectedCommissionConfirmed && (typeof d.expectedCommission !== "number" || !Number.isFinite(d.expectedCommission) || d.expectedCommission <= 0)) throw new TypeError("confirmed expected commission must be positive");
   }
   const rows = deals.map((d) => {
     const linked = rowsInScope.filter((m) => m.dealId === d.dealId);
@@ -122,6 +122,7 @@ export function calculateAgentMonthlyCompensation({ agent, deals = [], movements
   const dealMap = new Map();
   for (const d of deals) {
     if (!d || !d.dealId) throw new TypeError("dealId is required");
+    if (d.expectedCommissionConfirmed && (typeof d.expectedCommission !== "number" || !Number.isFinite(d.expectedCommission) || d.expectedCommission <= 0)) throw new TypeError("confirmed expected commission must be positive");
     if (dealMap.has(d.dealId)) throw new Error("duplicate dealId");
     dealMap.set(d.dealId, d);
   }
