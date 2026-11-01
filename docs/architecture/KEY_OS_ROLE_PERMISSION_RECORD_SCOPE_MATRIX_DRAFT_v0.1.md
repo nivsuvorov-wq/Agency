@@ -222,3 +222,28 @@ Remain `INTERNAL_ONLY`. This draft changes no code, database schema, runtime per
 - **Duplicate identity:** normalized phone/email collision warns for manual review; merge is manual only, never automatic.
 
 Still open: exact manager task actions, permitted task-recipient set, the detailed task handoff UI/transaction, contact merge workflow and exchange preview fields. Do not infer permissions from this matrix until implemented and tested.
+
+
+## 11. Owner-approved first-slice policy reconciliation (2026-11-01)
+
+This dated addendum is authoritative where earlier draft rows use generic “Proposed” labels. The broader matrix remains a draft for capabilities not explicitly listed here.
+
+### Explicit D-05 read capabilities
+- Agent: `lead.read.assigned` — leads currently assigned to that agent only.
+- Manager: `lead.read.agency` — all leads in the agency, including unassigned leads.
+
+### Separate approved visibility invariants
+- Contact: agent may read a shared contact only if at least one linked lead is currently assigned to that agent (D-08). Manager lead-read does not grant contact-detail access.
+- Task: visible to current task assignee OR current owner of the linked lead (D-07). Visibility does not grant mutation, manager-wide task access or unrelated lead/contact history.
+
+### Owner-approved first-slice actions
+- Manager-only `lead.assign` and `lead.reassign` under the approved assignment contract. Reassignment reason is mandatory; every open task gets an individually selected recipient in the same atomic transaction.
+- Handoff recipient must be an active KEY OS user with authoritative role `agent`, revalidated inside the transaction. No manager/admin/operations recipient exception.
+- Agent-only `interaction.record_and_followup` on a currently assigned lead; follow-up task assigned to the actor only; current lead ownership must be revalidated inside the same transaction.
+- `task.status.complete` / `task.status.cancel`: current task assignee only, from `open`; `completed` and `cancelled` terminal for ordinary commands; same-state is no-op. Corrections require a separate future audited action and a new owner decision.
+
+### Not granted
+Admin/operations CRM access, manager task status changes, generic task update/reopen, cross-agent task delegation, broad search/count/export, stage changes, contact merge and client-data deletion remain denied/not in the first slice.
+
+### Enforcement status
+These are approved policy decisions, not proof of complete runtime enforcement. D-03/D-04 session lifecycle and actual HTTP boundary, D-05 policy wiring, transaction-level scope, PostgreSQL acceptance and actual-server tests remain required. CRM routes stay unmounted and release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.
