@@ -76,6 +76,7 @@ export function createEmployeeMfaRepository({
     if (id !== actorId) throw new Error('mfa_self_enrollment_required');
     const request = requestId(command.requestId);
     const expiresAt = expiry(command.expiresAt);
+    if (expiresAt.getTime() <= Date.now()) throw new TypeError('future_mfa_enrollment_expiry_required');
     if (!Buffer.isBuffer(command.secret) || command.secret.length < 16 || command.secret.length > 128) {
       throw new TypeError('mfa_secret_must_be_16_to_128_bytes');
     }
