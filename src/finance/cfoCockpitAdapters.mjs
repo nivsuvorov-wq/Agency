@@ -21,6 +21,24 @@ function requiredPositiveNumber(value, field) {
 function requiredCurrency(value) {
   return requiredString(value, "currency");
 }
+function validDate(value) {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const date = new Date(value + "T00:00:00.000Z");
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+function requiredDate(value, field) {
+  if (!validDate(value)) throw new TypeError(field + " must be a valid YYYY-MM-DD date");
+  return value;
+}
+function optionalDate(value, field) {
+  if (value == null || value === "") return null;
+  return requiredDate(value, field);
+}
+function optionalMonth(value, field) {
+  if (value == null || value === "") return null;
+  if (typeof value !== "string" || !/^\\d{4}-(0[1-9]|1[0-2])$/.test(value)) throw new TypeError(field + " must be YYYY-MM");
+  return value;
+}
 function arrayOrEmpty(value, field) {
   if (value == null) return [];
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string" || !item.trim())) {
@@ -33,6 +51,7 @@ export function mapDealRecord(record) {
   if (!record || typeof record !== "object") throw new TypeError("deal record is required");
   const dealType = requiredString(record.deal_type, "deal_type");
   if (!DEAL_TYPES.has(dealType)) throw new TypeError("unsupported deal_type");
+  if (record.expected_commission_confirmed != null && typeof record.expected_commission_confirmed !== "boolean") throw new TypeError("expected_commission_confirmed must be boolean");
   return {
     dealId: requiredString(record.deal_id, "deal_id"),
     agentId: optionalString(record.agent_id),
@@ -41,9 +60,9 @@ export function mapDealRecord(record) {
     expectedCommission: record.expected_commission == null ? null : requiredPositiveNumber(record.expected_commission, "expected_commission"),
     expectedCommissionConfirmed: record.expected_commission_confirmed === true,
     evidenceRefs: arrayOrEmpty(record.evidence_refs, "evidence_refs"),
-    bookingDate: optionalString(record.booking_date),
-    dduDate: optionalString(record.ddu_date),
-    actDate: optionalString(record.act_date),
+    bookingDate: optionalDate(record.booking_date, "booking_date"),
+    dduDate: optionalDate(record.ddu_date, "ddu_date"),
+    actDate: optionalDate(record.act_date, "act_date"),
     projectId: optionalString(record.project_id),
     partnerId: optionalString(record.partner_id),
     partnerTermsVersionId: optionalString(record.partner_terms_version_id),
@@ -61,14 +80,14 @@ export function mapMovementRecord(record) {
   if (!["reconciled", "unreconciled"].includes(reconciliationStatus)) throw new TypeError("unsupported reconciliation_status");
   return {
     movementId: requiredString(record.movement_id, "movement_id"),
-    date: requiredString(record.date, "date"),
+    date: requiredDate(record.date, "date"),
     type,
     amount: requiredPositiveNumber(record.amount, "amount"),
     currency: requiredCurrency(record.currency),
     dealId: optionalString(record.deal_id),
     expenseId: optionalString(record.expense_id),
     agentId: optionalString(record.agent_id),
-    compensationMonth: optionalString(record.compensation_month),
+    compensationMonth: optionalMonth(record.compensation_month, "compensation_month"),
     counterparty: optionalString(record.counterparty),
     purpose: optionalString(record.purpose),
     accountRef: optionalString(record.account_ref),
@@ -92,9 +111,9 @@ export function mapExpenseRecord(record) {
     amount: requiredPositiveNumber(record.amount, "amount"),
     currency: requiredCurrency(record.currency),
     category: requiredString(record.category, "category"),
-    incurredDate: optionalString(record.incurred_date),
-    plannedDate: optionalString(record.planned_date),
-    dueDate: optionalString(record.due_date),
+    incurredDate: optionalDate(record.incurred_date, "incurred_date"),
+    plannedDate: optionalDate(record.planned_date, "planned_date"),
+    dueDate: optionalDate(record.due_date, "due_date"),
     costType,
     costClass,
     dealId: optionalString(record.deal_id),
