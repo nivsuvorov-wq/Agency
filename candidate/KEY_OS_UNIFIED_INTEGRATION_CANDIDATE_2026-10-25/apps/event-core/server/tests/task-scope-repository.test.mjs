@@ -37,8 +37,8 @@ test('task status mutation is separate from read visibility and requires explici
       return {
         async query(sql, values) {
           calls.push({ sql, values });
-          if (/SELECT t\.id, t\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'open', title: 'Follow up' }] };
-          if (/UPDATE key_tasks/.test(sql)) return { rows: [{ id: taskId, status: 'completed', title: 'Follow up' }] };
+          if (/SELECT t\.id, t\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'open', assignment_version: 4, title: 'Follow up' }] };
+          if (/UPDATE key_tasks/.test(sql)) return { rows: [{ id: taskId, status: 'completed', assignment_version: 5, title: 'Follow up' }] };
           return { rows: [], rowCount: 1 };
         },
         release() { calls.push({ sql: 'RELEASE', values: [] }); }
@@ -66,7 +66,7 @@ test('task status mutation is separate from read visibility and requires explici
   assert.deepEqual(select.values, [taskId, agentId]);
   const audit = calls.find((call) => /INSERT INTO key_audit_events/.test(call.sql));
   assert.ok(audit, 'status mutation must write an audit event');
-  assert.deepEqual(audit.values, [agentId, taskId, JSON.stringify({ status: 'open' }), JSON.stringify({ status: 'completed' }), 'req-123']);
+  assert.deepEqual(audit.values, [agentId, taskId, JSON.stringify({ status: 'open', assignmentVersion: 4 }), JSON.stringify({ status: 'completed', assignmentVersion: 5 }), 'req-123']);
   assert.ok(calls.findIndex((call) => /INSERT INTO key_audit_events/.test(call.sql)) < calls.findIndex((call) => call.sql === 'COMMIT'));
 });
 
@@ -191,4 +191,30 @@ test('owner-approved first-slice transition graph allows only open to completed/
     { ...base, fromStatus: 'open', toStatus: 'open' },
     null
   ]) assert.equal(isFirstSliceTaskStatusTransitionAllowed(transition), false);
+});
+
+
+test('owner-approved transition graph is a hard repository guard even if injected policy is permissive', async () => {
+  const calls = [];
+  const repo = createTaskScopeRepository({
+    async query() { return { rows: [] }; },
+    async connect() {
+      return {
+        async query(sql) {
+          calls.push(sql);
+          if (/SELECT t\\.id, t\\.contact_id/.test(sql)) {
+            return { rows: [{ id: taskId, status: 'completed', assignment_version: 7 }] };
+          }
+          return { rows: [] };
+        },
+        release() {}
+      };
+    }
+  }, {
+    statusMutationPolicy: 'task_assignee',
+    statusTransitionPolicy: async () => true
+  });
+  await assert.rejects(repo.updateAssignedTaskStatus(principal, taskId, 'cancelled'), error => error?.status === 403);
+  assert.ok(!calls.some(sql => /UPDATE key_tasks/.test(sql)), 'terminal task must not be reopened/cross-transitioned by a permissive callback');
+  assert.ok(!calls.some(sql => /INSERT INTO key_audit_events/.test(sql)));
 });
