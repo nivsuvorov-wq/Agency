@@ -101,6 +101,7 @@ export function calculateExpenseLedger({ expenses = [], movements = [], from = n
     if (expenseIds.has(expense.expenseId)) throw new Error("duplicate expenseId");
     expenseIds.add(expense.expenseId);
   }
+  const expenseMap = new Map(expenses.map((expense) => [expense.expenseId, expense]));
   const eligibleMovements = movements.filter((m) => m.type === "expense_payment" && (!cutoff || m.date <= cutoff));
   const confirmedPayments = confirmed(eligibleMovements);
   const periodExpensePayments = eligibleMovements.filter((m) => inPeriod(m, from, to));
@@ -140,14 +141,15 @@ export function calculateExpenseLedger({ expenses = [], movements = [], from = n
       incurredDate: expense.incurredDate || null, plannedDate: expense.plannedDate || null,
       dueDate: expense.dueDate || null, costType: expense.costType, costClass: expense.costClass,
       dealId: expense.dealId || null, paidToDate, paidInPeriod,
-      outstanding, evidenceConfirmed, reviewReasons, rowDate
+      outstanding, evidenceConfirmed, allocationConfirmed: confirmedAccrual && !reviewReasons.length, reviewReasons, rowDate
     };
   });
   const rows = allRows.filter((row) => (!from || (row.rowDate && row.rowDate >= from)) && (!to || (row.rowDate && row.rowDate <= to)) && (!cutoff || (row.rowDate && row.rowDate <= cutoff)));
   const accruedRows = rows.filter((row) => ["accrued", "paid"].includes(row.status) && row.outstanding !== null);
   const plannedRows = rows.filter((row) => row.status === "planned");
-  const paidInPeriod = sum(confirmedPayments.filter((m) => inPeriod(m, from, to) && m.currency === currency && m.expenseId && expenseIds.has(m.expenseId)).map((m) => m.amount));
-  const currencyMismatchMovements = confirmedPayments.filter((m) => inPeriod(m, from, to) && m.currency !== currency);
+  const currencyMismatchMovements = confirmedPayments.filter((m) => inPeriod(m, from, to) && m.expenseId && expenseMap.has(m.expenseId) && (m.currency !== currency || m.currency !== expenseMap.get(m.expenseId).currency));
+  const allocatableExpenseIds = new Set(allRows.filter((row) => row.allocationConfirmed).map((row) => row.expenseId));
+  const paidInPeriod = sum(confirmedPayments.filter((m) => inPeriod(m, from, to) && m.currency === currency && m.expenseId && allocatableExpenseIds.has(m.expenseId)).map((m) => m.amount));
   const outstandingRows = allRows.filter((row) => ["accrued", "paid"].includes(row.status) && row.outstanding !== null && (!cutoff || (row.incurredDate && row.incurredDate <= cutoff)));
   const reviewRows = allRows.filter((row) => row.reviewReasons.length > 0);
   return {
