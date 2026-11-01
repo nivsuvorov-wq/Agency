@@ -99,7 +99,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
         let mutationAllowed = false;
         try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
-        catch { mutationAllowed = false; }
+        catch (error) {
+          if (error?.status === 503) throw error;
+          mutationAllowed = false;
+        }
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
         const action = status === 'completed' ? 'task.status.complete' : 'task.status.cancel';
         if (typeof authorizeAction !== 'function') return fail(403, 'action_permission_not_configured');
