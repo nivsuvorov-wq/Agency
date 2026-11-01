@@ -71,10 +71,13 @@ For a future synthetic-data pilot only; not guaranteed capacity. Do not directly
 
 ### Files
 - Use a storage abstraction compatible with S3 semantics.
-- Railway Buckets are a candidate for primary object storage; region is fixed at bucket creation.
-- Maintain an independent copy/export outside Railway, with versioning/integrity checks and separate credentials.
-- Track upload completion and replication status in application metadata.
-- Restore database and objects to a consistent point; validate referenced objects before declaring recovery complete.
+- Railway Buckets are a candidate for synthetic staging files, not an approved sole repository for important business documents.
+- Current Railway Bucket documentation lists server-side encryption, object versioning, object lock and lifecycle configuration as unsupported. Do not assume WORM/immutability, version retention or automatic expiry.
+- Buckets are private S3-compatible storage, but are not on Railway private networking; uploads from a Railway service incur service egress even though bucket egress is free.
+- Bucket region is fixed at creation. Select the intended region before creating any bucket.
+- Maintain an independent copy/export outside Railway, with integrity checks and separate credentials/deletion protection.
+- Never expose bucket credentials to the browser. Use backend authorization or short-lived presigned URLs.
+- Before real client/property-owner documents are accepted, choose a storage design with suitable encryption, retention, versioning and recovery controls, then review legal/data-location constraints.
 
 ### RPO semantics
 RPO ≤ 60 minutes applies to acknowledged durable business changes and uploaded files at the incident point. Report actual latest recoverable timestamp for database and files separately. If either exceeds 60 minutes, RPO failed.
@@ -120,7 +123,7 @@ RTO ≤ 4 hours runs from incident declaration to verified availability of login
 
 ## 10. Cost envelope
 
-No reliable Railway total-cost estimate is approved yet. Railway's published Pro plan has a $20/month minimum, with metered CPU, memory, volumes, egress and object storage billed separately. Actual cost depends on measured workload, HA replica count, storage, traffic, backup retention, currency conversion, taxes and payment availability. Build a 12-month estimate from a synthetic-data pilot before purchase approval.
+No reliable Railway total-cost estimate is approved yet. Railway's published Pro subscription is $20/month and includes $20 of resource-usage credit; additional usage is billed when consumption exceeds the included amount. Published resource rates include RAM, CPU, volume storage and service egress. Railway Buckets are billed separately by stored GB-month; bucket egress is free but service-to-bucket upload traffic can incur service egress. A 100 GB bucket would be about $1.50/month for storage alone at the published $0.015/GB-month rate, excluding compute, service egress, independent copies, taxes, FX and other services. This is not a total infrastructure quote. Build a 12-month estimate from measured workload before purchase approval.
 
 ## 11. Production gates
 
