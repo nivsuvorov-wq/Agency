@@ -28,7 +28,7 @@ function harness(overrides = {}) {
     async updateAssignedTaskStatus(p, id, status, options) { calls.push(['task-status', p.userId, id, status, options]); return id === taskId ? { id, status } : null; },
     ...overrides.taskRepository
   };
-  return { calls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('lead and task list/detail routes pass trusted principal to scoped repositories', async () => {
@@ -66,13 +66,23 @@ test('status mutation fails closed when host CSRF/Origin guard is not configured
   const noGuard = createCrmHttpHandler(base);
   const request = { method: 'PATCH', url: `/api/crm/tasks/${taskId}/status`, body: { status: 'completed' } };
   assert.equal((await noGuard(request)).status, 403);
-  const rejectingGuard = createCrmHttpHandler({ ...base, verifyMutationRequest: async () => false });
+  const noActionPolicy = createCrmHttpHandler({ ...base, verifyMutationRequest: async () => true });
+  assert.equal((await noActionPolicy(request)).status, 403, 'CSRF success must not substitute for D-05 action permission');
+  const deniedAction = createCrmHttpHandler({ ...base, authorizeAction: async () => false, verifyMutationRequest: async () => true });
+  assert.equal((await deniedAction(request)).status, 403);
+  const rejectingGuard = createCrmHttpHandler({ ...base, authorizeAction: async () => true, verifyMutationRequest: async () => false });
   assert.equal((await rejectingGuard(request)).status, 403);
-  assert.equal(writes, 0, 'unprotected mutations must never reach the repository');
+  const reopen = createCrmHttpHandler({ ...base, authorizeAction: async () => true, verifyMutationRequest: async () => true });
+  assert.equal((await reopen({ ...request, body: { status: 'open' } })).status, 403, 'generic status PATCH must not reopen/restore tasks');
+  assert.equal(writes, 0, 'unapproved or unprotected mutations must never reach the repository');
 });
 
-test('status update accepts only supported values and delegates scoped update', async () => {
-  const { handler, calls } = harness();
+test('status update requires a named action permission and delegates scoped update', async () => {
+  const { handler, calls } = harness({ authorizeAction: async (_principal, action, resource) => {
+    assert.equal(action, 'task.status.complete');
+    assert.deepEqual(resource, { resourceType: 'task', resourceId: taskId });
+    return true;
+  } });
   assert.equal((await handler({ method: 'PATCH', url: `/api/crm/tasks/${taskId}/status`, body: { status: 'completed' }, requestId: 'req-http-1' })).status, 200);
   assert.deepEqual(calls.at(-1), ['task-status', agentId, taskId, 'completed', { requestId: 'req-http-1' }]);
   assert.equal((await handler({ method: 'PATCH', url: `/api/crm/tasks/${taskId}/status`, body: { status: 'deleted' } })).status, 400);
@@ -143,6 +153,7 @@ test('authenticated handler resolves identity from trusted session and authorita
       return { userId: agentId, sessionIdHash: 'a'.repeat(64) };
     },
     loadUser: async () => ({ id: agentId, role: 'agent', active: true }),
+    authorizeAction: async () => true,
     verifyMutationRequest: async () => true,
     leadRepository: { async listAssignedLeads(p) { assert.equal(p.userId, agentId); return []; }, async getAssignedLead() { return null; } },
     taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; }, async updateAssignedTaskStatus() { return null; } }

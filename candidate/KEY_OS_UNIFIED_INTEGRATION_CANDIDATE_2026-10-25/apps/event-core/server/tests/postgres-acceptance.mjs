@@ -590,7 +590,10 @@ async function assertTaskStatusAuditAtomicity() {
     [contactId, leadId, interaction.rows[0].id, actorId]
   );
   const taskId = task.rows[0].id;
-  const repository = createTaskScopeRepository(scopedPool(freshSchema), { statusMutationPolicy: 'task_assignee' });
+  const repository = createTaskScopeRepository(scopedPool(freshSchema), {
+    statusMutationPolicy: 'task_assignee',
+    statusTransitionPolicy: async transition => transition.fromStatus === 'open' && transition.toStatus === 'completed'
+  });
   const principal = { userId: actorId, role: 'agent', active: true };
   const updated = await repository.updateAssignedTaskStatus(principal, taskId, 'completed', { requestId: 'acceptance-audit-1' });
   assert.equal(updated.status, 'completed');

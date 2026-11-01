@@ -49,7 +49,14 @@ test('task status mutation is separate from read visibility and requires explici
   await assert.rejects(readOnlyRepo.updateAssignedTaskStatus(principal, taskId, 'completed'), /explicit_task_status_mutation_policy_required/);
   assert.equal(calls.length, 0, 'no mutation query may run without an explicit mutation policy');
 
-  const repo = createTaskScopeRepository(pool, { statusMutationPolicy: 'task_assignee' });
+  const noTransitionPolicy = createTaskScopeRepository(pool, { statusMutationPolicy: 'task_assignee' });
+  await assert.rejects(noTransitionPolicy.updateAssignedTaskStatus(principal, taskId, 'completed'), /explicit_task_status_transition_policy_required/);
+  assert.equal(calls.length, 0, 'missing transition policy must fail before opening a transaction');
+
+  const repo = createTaskScopeRepository(pool, {
+    statusMutationPolicy: 'task_assignee',
+    statusTransitionPolicy: async transition => transition.fromStatus === 'open' && transition.toStatus === 'completed'
+  });
   const updated = await repo.updateAssignedTaskStatus(principal, taskId, 'completed', { requestId: 'req-123' });
   assert.equal(updated.status, 'completed');
   const select = calls.find((call) => /FOR UPDATE OF t/.test(call.sql));
@@ -63,8 +70,32 @@ test('task status mutation is separate from read visibility and requires explici
   assert.ok(calls.findIndex((call) => /INSERT INTO key_audit_events/.test(call.sql)) < calls.findIndex((call) => call.sql === 'COMMIT'));
 });
 
+test('locked transition policy denies forbidden transitions without updating or auditing', async () => {
+  const calls = [];
+  const repo = createTaskScopeRepository({
+    async query() { return { rows: [] }; },
+    async connect() {
+      return {
+        async query(sql) {
+          calls.push(sql);
+          if (/SELECT t\.id, t\.contact_id/.test(sql)) return { rows: [{ id: taskId, status: 'cancelled' }] };
+          return { rows: [] };
+        },
+        release() { calls.push('RELEASE'); }
+      };
+    }
+  }, { statusMutationPolicy: 'task_assignee', statusTransitionPolicy: async transition => transition.fromStatus === 'open' && transition.toStatus === 'completed' });
+  await assert.rejects(repo.updateAssignedTaskStatus(principal, taskId, 'completed'), error => error?.status === 403);
+  assert.ok(calls.some(sql => /FOR UPDATE OF t/.test(sql)), 'transition must be checked after locking the current task row');
+  assert.ok(!calls.some(sql => /UPDATE key_tasks/.test(sql)), 'forbidden transition must not update task');
+  assert.ok(!calls.some(sql => /INSERT INTO key_audit_events/.test(sql)), 'forbidden transition must not write audit');
+  assert.ok(calls.includes('ROLLBACK'));
+});
+
 test('status mutation fails closed when transaction support is unavailable', async () => {
-  const repo = createTaskScopeRepository({ async query() { return { rows: [] }; } }, { statusMutationPolicy: 'task_assignee' });
+  const repo = createTaskScopeRepository({ async query() { return { rows: [] }; } }, {
+    statusMutationPolicy: 'task_assignee', statusTransitionPolicy: async () => true
+  });
   await assert.rejects(repo.updateAssignedTaskStatus(principal, taskId, 'completed'), /transaction_capable_pool_required/);
 });
 
@@ -84,7 +115,9 @@ test('audit failure rolls back the task status mutation', async () => {
         release() { calls.push('RELEASE'); }
       };
     }
-  }, { statusMutationPolicy: 'task_assignee' });
+  }, {
+    statusMutationPolicy: 'task_assignee', statusTransitionPolicy: async () => true
+  });
   await assert.rejects(repo.updateAssignedTaskStatus(principal, taskId, 'completed'), /audit storage unavailable/);
   assert.ok(calls.includes('ROLLBACK'));
   assert.ok(!calls.includes('COMMIT'));
@@ -128,7 +161,7 @@ test('database failures propagate without unscoped fallback', async () => {
   const repo = createTaskScopeRepository({
     async query() { throw new Error('database unavailable'); },
     async connect() { throw new Error('database unavailable'); }
-  }, { statusMutationPolicy: 'task_assignee' });
+  }, { statusMutationPolicy: 'task_assignee', statusTransitionPolicy: async () => true });
   await assert.rejects(repo.listAssignedTasks(principal), /database unavailable/);
   await assert.rejects(repo.getAssignedTask(principal, taskId), /database unavailable/);
   await assert.rejects(repo.updateAssignedTaskStatus(principal, taskId, 'completed'), /database unavailable/);
