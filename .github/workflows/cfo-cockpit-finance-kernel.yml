@@ -9,6 +9,8 @@ on:
       - 'tests/finance/cfoCockpitAdapters.test.mjs'
       - 'apps/cfo-cockpit/src/financeViewModel.mjs'
       - 'tests/finance/cfoCockpitViewModel.test.mjs'
+      - 'apps/cfo-cockpit/src/financeViewModel.mjs'
+      - 'tests/finance/cfoCockpitViewModel.test.mjs'
       - '.github/workflows/cfo-cockpit-finance-kernel.yml'
   push:
     branches:
