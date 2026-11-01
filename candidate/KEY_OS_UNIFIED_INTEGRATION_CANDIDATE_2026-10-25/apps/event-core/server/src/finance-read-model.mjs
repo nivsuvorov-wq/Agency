@@ -158,7 +158,7 @@ export function createFinanceReadModel(pool, {
           `SELECT id, movement_date, movement_type, direction, amount, currency,
                   expense_id, agent_id, compensation_month, transfer_group_id,
                   reversal_of_id, reconciliation_status, evidence_ref, version, created_at
-           FROM key_finance_movements WHERE deal_id=$1
+           FROM key_finance_movements m WHERE m.deal_id=$1 OR m.expense_id IN (SELECT id FROM key_finance_expenses WHERE deal_id=$1)
            ORDER BY movement_date DESC, id DESC`,
           [dealId]
         );
