@@ -1236,7 +1236,7 @@ async function assertLeadAssignmentAtomicity() {
       recipient.active === true && recipient.role === 'agent'
   };
   const repository = createLeadAssignmentRepository(scopedPool(freshSchema), policy);
-  const managerPrincipal = userId => ({ userId, role: 'manager', active: true });
+  const managerPrincipal = userId => ({ userId, role: 'manager', active: true, authMethod: 'server-session', sessionIdHash: 'b'.repeat(64) });
 
   // Initial assignment, exact replay, changed-payload conflict and same-agent no-op.
   const leadId = await makeLead('assignment-initial');
