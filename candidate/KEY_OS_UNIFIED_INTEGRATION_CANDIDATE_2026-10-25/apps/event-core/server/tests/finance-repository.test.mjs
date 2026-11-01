@@ -1,0 +1,149 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createFinanceRepository } from '../src/finance-repository.mjs';
+
+const actorId = '00000000-0000-4000-8000-000000000001';
+const dealId = '00000000-0000-4000-8000-000000000002';
+const expenseId = '00000000-0000-4000-8000-000000000003';
+const movementId = '00000000-0000-4000-8000-000000000004';
+
+const allow = () => true;
+const policies = {
+  authorizeRecordCommissionBasis: allow,
+  authorizeRecordExpense: allow,
+  authorizeRecordMovement: allow,
+  authorizeReconcileMovement: allow
+};
+function repository(pool = { async connect() { throw new Error('db_should_not_be_touched'); } }, options = policies) {
+  return createFinanceRepository(pool, options);
+}
+
+test('finance repository requires a transaction-capable pool and all explicit policies', () => {
+  assert.throws(() => createFinanceRepository({ query() {} }, policies), /transaction_capable_pool_required/);
+  assert.throws(() => createFinanceRepository({ connect() {} }), /explicit_finance_policy_required/);
+  assert.throws(() => createFinanceRepository({ connect() {} }, {
+    ...policies, authorizeRecordMovement: undefined
+  }), /explicit_finance_policy_required/);
+});
+
+test('commission basis validates money, currency, classification and evidence before DB access', async () => {
+  const repo = repository();
+  const valid = {
+    actorId, dealId, idempotencyKey: 'commission-1',
+    dealType: 'standard', currency: 'RUB', expectedCommission: '450000.00'
+  };
+  for (const patch of [
+    { actorId: 'not-a-uuid' },
+    { dealType: 'unknown' },
+    { currency: 'rub' },
+    { expectedCommission: '-1' },
+    { expectedCommission: '1e6' },
+    { expectedCommission: '0' },
+    { expectedCommission: '1.1234567' },
+    { expectedCommissionConfirmed: true, evidenceRefs: [] },
+    { evidenceRefs: [''] },
+    { evidenceRefs: Array(21).fill('evidence') }
+  ]) {
+    await assert.rejects(
+      repo.recordCommissionBasis({ ...valid, ...patch }),
+      error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+    );
+  }
+});
+
+test('expense command rejects manually paid status and inconsistent dates/classification', async () => {
+  const repo = repository();
+  const valid = {
+    actorId, idempotencyKey: 'expense-1', status: 'planned',
+    amount: '10000.00', currency: 'RUB', category: 'rent',
+    costType: 'fixed', costClass: 'company_overhead',
+    plannedDate: '2026-11-15'
+  };
+  for (const patch of [
+    { status: 'paid' },
+    { status: 'planned', plannedDate: null },
+    { status: 'accrued', incurredDate: null },
+    { costClass: 'direct_deal_cost', dealId: null },
+    { costClass: 'company_overhead', dealId },
+    { amount: 'NaN' },
+    { amount: '0' },
+    { amount: '1000000000000000000' },
+    { currency: 'RU' },
+    { category: '   ' }
+  ]) {
+    await assert.rejects(
+      repo.recordExpense({ ...valid, ...patch }),
+      error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+    );
+  }
+});
+
+test('movement command rejects invalid direction, transfer, payout, date and linkage inputs before DB access', async () => {
+  const repo = repository();
+  const valid = {
+    actorId, idempotencyKey: 'movement-1', movementDate: '2026-11-01',
+    movementType: 'commission_receipt', direction: 'inflow',
+    amount: '500000.00', currency: 'RUB', dealId
+  };
+  for (const patch of [
+    { movementDate: '2026-02-30' },
+    { movementType: 'commission_receipt', direction: 'outflow' },
+    { movementType: 'agent_payout', direction: 'outflow', dealId: null },
+    { movementType: 'agent_payout', direction: 'outflow', agentId: null, compensationMonth: '2026-11-01' },
+    { movementType: 'agent_payout', direction: 'outflow', agentId: actorId, compensationMonth: '2026-11-02' },
+    { movementType: 'internal_transfer', direction: 'inflow', transferGroupId: null },
+    { movementType: 'expense_payment', direction: 'outflow', expenseId: null },
+    { movementType: 'other_inflow', direction: 'inflow', amount: '-10' },
+    { movementType: 'other_inflow', direction: 'inflow', amount: '10.0000001' },
+    { movementType: 'other_inflow', direction: 'inflow', currency: 'руб' }
+  ]) {
+    await assert.rejects(
+      repo.recordMovement({ ...valid, ...patch }),
+      error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+    );
+  }
+});
+
+test('reconciliation command validates identity and documentary reference before DB access', async () => {
+  const repo = repository();
+  await assert.rejects(
+    repo.reconcileMovement({ actorId, movementId: 'bad', evidenceRef: 'bank-row-1', requestId: 'reconcile-1' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+  );
+  await assert.rejects(
+    repo.reconcileMovement({ actorId, movementId, evidenceRef: ' ', requestId: 'reconcile-1' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+  );
+});
+
+test('policy callback failures fail closed without leaking policy exceptions', async () => {
+  const calls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          calls.push(sql);
+          if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases')) return { rows: [], rowCount: 0 };
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool, {
+    ...policies,
+    authorizeRecordCommissionBasis: () => { throw new Error('policy_secret'); }
+  });
+  await assert.rejects(
+    repo.recordCommissionBasis({
+      actorId, dealId, idempotencyKey: 'policy-deny',
+      dealType: 'standard', currency: 'RUB', expectedCommission: '100000'
+    }),
+    error => error?.code === 'KEY_FINANCE_PERMISSION_DENIED' && !error.message.includes('policy_secret')
+  );
+  assert.ok(calls.includes('ROLLBACK'));
+});
