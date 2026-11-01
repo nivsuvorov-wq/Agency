@@ -43,13 +43,15 @@ export function calculateCfoCockpitViewModel({
     currency
   });
 
-  const unreconciledIds = new Set([
-    ...cash.unreconciledMovementCount
-      ? mapped.movements.filter((m) => m.date >= from && m.date <= to && m.reconciliationStatus !== "reconciled").map((m) => m.movementId)
-      : [],
-    ...deals.unreconciledMovements.map((m) => m.movementId),
-    ...expenses.unreconciledMovements.map((m) => m.movementId)
-  ]);
+  const unreconciledIds = new Set(
+    mapped.movements
+      .filter((m) => m.reconciliationStatus !== "reconciled" && (!asOf || m.date <= asOf))
+      .map((m) => m.movementId)
+  );
+  const dealCurrencyMismatchRows = deals.rows.filter((row) => row.currency !== currency);
+  const expenseCurrencyMismatchRows = mapped.expenses.filter((row) => row.currency !== currency);
+  const dealTotalsSafe = dealCurrencyMismatchRows.length === 0;
+  const expenseTotalsSafe = expenseCurrencyMismatchRows.length === 0;
 
   return {
     period: { from, to, asOf, currency },
@@ -66,10 +68,10 @@ export function calculateCfoCockpitViewModel({
       hasConfirmedData: cash.hasConfirmedData
     },
     deals: {
-      confirmedExpectedCommission: deals.rows.reduce((sum, row) =>
-        sum + (row.expectedCommission === null ? 0 : row.expectedCommission), 0),
-      netCommissionReceivedToDate: deals.rows.reduce((sum, row) => sum + row.netReceived, 0),
-      receivableTotal: deals.receivableTotal,
+      confirmedExpectedCommission: dealTotalsSafe ? deals.rows.reduce((sum, row) =>
+        sum + (row.expectedCommission === null ? 0 : row.expectedCommission), 0) : null,
+      netCommissionReceivedToDate: dealTotalsSafe ? deals.rows.reduce((sum, row) => sum + row.netReceived, 0) : null,
+      receivableTotal: dealTotalsSafe ? deals.receivableTotal : null,
       awaitingReceiptCount: deals.rows.filter((row) => row.status === "awaiting_receipt").length,
       basisUnconfirmedCount: deals.rows.filter((row) => row.status === "basis_unconfirmed").length,
       reviewCount: deals.rows.filter((row) => [
@@ -77,10 +79,10 @@ export function calculateCfoCockpitViewModel({
       ].includes(row.status)).length
     },
     expenses: {
-      accruedInPeriod: expenses.accruedInPeriod,
-      plannedInPeriod: expenses.plannedInPeriod,
-      paidInPeriod: expenses.paidInPeriod,
-      outstandingAsOf: expenses.outstandingAsOf,
+      accruedInPeriod: expenseTotalsSafe ? expenses.accruedInPeriod : null,
+      plannedInPeriod: expenseTotalsSafe ? expenses.plannedInPeriod : null,
+      paidInPeriod: expenseTotalsSafe ? expenses.paidInPeriod : null,
+      outstandingAsOf: expenseTotalsSafe ? expenses.outstandingAsOf : null,
       outstandingCount: expenses.outstandingCount,
       reviewCount: expenses.reviewRows.length
     },
@@ -88,7 +90,9 @@ export function calculateCfoCockpitViewModel({
       unreconciledMovementCount: unreconciledIds.size,
       unallocatedCommissionMovementCount: deals.unallocatedMovements.length,
       unallocatedExpensePaymentCount: expenses.unallocatedMovements.length,
-      currencyMismatchMovementCount: expenses.currencyMismatchMovementCount
+      currencyMismatchMovementCount: expenses.currencyMismatchMovementCount,
+      currencyMismatchDealCount: dealCurrencyMismatchRows.length,
+      currencyMismatchExpenseCount: expenseCurrencyMismatchRows.length
     },
     profitability: {
       status: "not_calculated",
