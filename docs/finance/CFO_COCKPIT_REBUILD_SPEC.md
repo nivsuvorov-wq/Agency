@@ -67,6 +67,7 @@ Cockpit не должен изображать точность там, где �
 - `client_ref` — псевдонимизированная ссылка, не открытое ФИО;
 - `deal_type` — standard / own_client;
 - `expected_commission` и валюта — ожидаемая сумма, не денежное поступление;
+- `expected_commission_confirmed` — явный флаг подтверждения основания; по умолчанию false, без документа не даёт права включать сумму в подтверждённый расчёт;
 - `evidence_refs` — ссылки на подтверждающие документы с контролем доступа;
 - `status` — отдельный статус процесса сделки, не заменяющий денежные события.
 
@@ -90,6 +91,7 @@ Cockpit не должен изображать точность там, где �
 - `movement_id`, `date`, `type`, `amount`, `currency`;
 - `deal_id` для сделочных операций, если связь установима;
 - `expense_id` или `agent_id` для соответствующих выплат;
+- `compensation_month` для `agent_payout`, чтобы связать фактическую выплату с месяцем начисления;
 - `counterparty`, `purpose`, `account_ref`;
 - `evidence_ref`, `reconciliation_status`, `reconciled_by`.
 
