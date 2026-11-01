@@ -40,4 +40,5 @@
 
 - [Формат snapshot v1](CFO_COCKPIT_DATA_CONTRACT.md) — [JSON Schema](schemas/cfo-register-snapshot-v1.schema.json), [пустой пример](templates/cfo-register-snapshot-v1.empty.json), [парсер](../../src/finance/cfoCockpitSnapshot.mjs) и [тесты](../../tests/finance/cfoCockpitSnapshot.test.mjs). Только для обезличенного тестового обмена; не production-импорт.
 
-- [Проект решения об источнике финансовых данных](CFO_COCKPIT_DATA_SOURCE_DECISION_DRAFT_v0.1.md) — сравнение вариантов backend/source of truth и production gates; DRAFT, не утверждено владельцем.
+- [Архитектурное решение и план интеграции CRM + Finance в KEY OS](../architecture/KEY_OS_UNIFIED_FINANCE_DOMAIN_DECISION_AND_PLAN_2026-11-01.md) — утверждённое владельцем направление единого продукта и Event Core finance bounded context; реализация и production-допуск остаются поэтапными.
+- [Предыдущий проект решения об источнике финансовых данных](CFO_COCKPIT_DATA_SOURCE_DECISION_DRAFT_v0.1.md) — исторический DRAFT, superseded архитектурным решением от 2026-11-01; не использовать как актуальное описание выбранного направления.
