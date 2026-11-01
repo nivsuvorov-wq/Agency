@@ -37,6 +37,7 @@ test('commission basis validates money, currency, classification and evidence be
     { dealType: 'unknown' },
     { currency: 'rub' },
     { expectedCommission: '-1' },
+    { expectedCommission: 450000 },
     { expectedCommission: '1e6' },
     { expectedCommission: '0' },
     { expectedCommission: '1.1234567' },
@@ -66,6 +67,7 @@ test('expense command rejects manually paid status and inconsistent dates/classi
     { costClass: 'direct_deal_cost', dealId: null },
     { costClass: 'company_overhead', dealId },
     { amount: 'NaN' },
+    { amount: 10000 },
     { amount: '0' },
     { amount: '1000000000000000000' },
     { currency: 'RU' },
@@ -94,6 +96,7 @@ test('movement command rejects invalid direction, transfer, payout, date and lin
     { movementType: 'internal_transfer', direction: 'inflow', transferGroupId: null },
     { movementType: 'expense_payment', direction: 'outflow', expenseId: null },
     { movementType: 'other_inflow', direction: 'inflow', amount: '-10' },
+    { movementType: 'other_inflow', direction: 'inflow', amount: 10 },
     { movementType: 'other_inflow', direction: 'inflow', amount: '10.0000001' },
     { movementType: 'other_inflow', direction: 'inflow', currency: 'руб' }
   ]) {
