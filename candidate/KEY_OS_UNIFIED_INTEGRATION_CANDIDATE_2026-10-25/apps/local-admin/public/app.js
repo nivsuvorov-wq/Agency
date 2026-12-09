@@ -178,7 +178,7 @@ async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
     if(kind==='properties'&&!state.projects.length){const r=await crmRequest('/api/crm/catalog/projects?limit=100');state.projects=Array.isArray(r.items)?r.items:[];}
     state.selectedId=state[kind][0]?.id||null;
   } catch(error){state.error=error.message;}
-  finally{state.loading=false;renderCrmWorkspace();}
+  finally{state.loading=false;state.saving=false;renderCrmWorkspace();}
 }
 function renderRealEstateCatalogPanel(){
  const state=crmState.catalog,kind=state.kind,manager=crmState.user?.role==='manager',items=state[kind]||[];
@@ -1221,16 +1221,16 @@ document.addEventListener('submit', async event => {
     data.expectedCommission=String(data.expectedCommission);data.expectedCommissionConfirmed=commissionForm.querySelector('[name="expectedCommissionConfirmed"]').checked;
     data.evidenceRefs=data.evidenceRef?[data.evidenceRef]:[];delete data.evidenceRef;
     for(const key of ['partnerRef','partnerTermsVersionRef','dduDate','actDate'])if(!data[key])data[key]=null;
-    data.idempotencyKey=crypto.randomUUID();const button=commissionForm.querySelector('button[type="submit"]');button.disabled=true;crmState.finance.saving=true;
+    data.idempotencyKey=commissionForm.dataset.idempotencyKey||(commissionForm.dataset.idempotencyKey=crypto.randomUUID());const button=commissionForm.querySelector('button[type="submit"]');button.disabled=true;crmState.finance.saving=true;
     try{await crmRequest('/api/crm/finance/commission-bases',{method:'POST',body:data});toast('Основание комиссии записано.');await loadCrmFinanceOverview();}
-    catch(error){toast(error.message,'error');button.disabled=false;crmState.finance.saving=false;renderCrmWorkspace();}return;
+    catch(error){toast(error.message,'error');button.disabled=false;crmState.finance.saving=false;}return;
   }
   const receiptForm=event.target.closest('[data-finance-receipt-form]');
   if(receiptForm){
-    event.preventDefault();const data=Object.fromEntries(new FormData(receiptForm).entries());data.idempotencyKey=crypto.randomUUID();
+    event.preventDefault();const data=Object.fromEntries(new FormData(receiptForm).entries());data.idempotencyKey=receiptForm.dataset.idempotencyKey||(receiptForm.dataset.idempotencyKey=crypto.randomUUID());
     const button=receiptForm.querySelector('button[type="submit"]');button.disabled=true;crmState.finance.saving=true;
     try{await crmRequest('/api/crm/finance/movements',{method:'POST',body:data});toast('Поступление записано как несверенное.');await loadCrmFinanceOverview();}
-    catch(error){toast(error.message,'error');button.disabled=false;crmState.finance.saving=false;renderCrmWorkspace();}return;
+    catch(error){toast(error.message,'error');button.disabled=false;crmState.finance.saving=false;}return;
   }
 
   const spendForm=event.target.closest('[data-marketing-spend-form]');
