@@ -291,3 +291,86 @@
 ### 12.6. Граница текущей работы
 
 Этот раздел согласует смысл уже описанного бизнес-процесса с архитектурной моделью, но не утверждает весь lifecycle contract и не разрешает реализацию. D-INT-06 остаётся PROPOSED. Не менять существующую колонку Kanban, SQL schema, assignment repository или реальные данные до утверждения канонических полей, preview policy, claim permissions и транзакционного контракта.
+
+
+### 12.7. Командный контракт для биржи
+
+Предлагаются три отдельные команды. Это не generic PATCH и не разрешение на их runtime-подключение.
+
+**A. Record outbound no-answer**
+
+Команда записывает квалифицирующую попытку связи:
+- actor берётся только из trusted server principal;
+- lead должен быть в рабочем состоянии assigned и назначен текущему actor;
+- activity: channel=phone, direction=outbound, outcome=no_answer;
+- idempotency key обязателен;
+- событие привязывается к конкретному lead и contact;
+- после вставки activity система пересчитывает количество разных qualifying local dates;
+- если достигнут порог трёх дат, в той же транзакции выполняется release-to-exchange;
+- повтор той же логической команды не создаёт вторую activity и не запускает повторный release.
+
+В текущей миграции 003 уже есть поля key_interactions: lead_id, contact_id, actor_id, idempotency_key, channel, direction, outcome, occurred_at и уникальность (actor_id, idempotency_key). Это подходящая основа для подсчёта, но в схеме ещё нет утверждённого agency timezone и отдельного канонического no-answer enum/check constraint.
+
+**B. Release lead to exchange**
+
+Release выполняется внутри транзакции команды записи третьего квалифицирующего дня:
+1. Заблокировать lead row и проверить текущего ответственного/рабочее состояние.
+2. Пересчитать qualifying distinct dates из сохранённых outbound phone no_answer activities в timezone агентства.
+3. Убедиться, что порог достигнут и lead ещё assigned/open для работы.
+4. Сохранить прежнего ответственного в истории назначения как release_to_exchange.
+5. Очистить responsible_user_id и перевести work_state в inactive_exchange.
+6. Добавить audit event с причиной/основанием и ссылкой на activity, не копируя заметки или PII.
+7. Зафиксировать activity, release, историю и audit одной транзакцией.
+
+Если lead уже paused, won, lost, do_not_contact или находится в другом состоянии, автоматический release не выполняется. Точные приоритеты при гонке с pause/close/reassignment должны быть проверены по состоянию под row lock.
+
+**C. Claim exchange lead**
+
+Команда claimExchangeLead принимает leadId, expectedVersion и requestId. Новый ответственный — только userId из trusted principal; клиент не передаёт targetAgentId.
+
+Транзакция:
+1. Проверяет active agent principal и отдельное permission leads.claim_exchange.
+2. Получает lock lead row.
+3. Проверяет work_state=inactive_exchange, commercial_status=open и responsible_user_id IS NULL.
+4. Проверяет expectedVersion и idempotency receipt.
+5. Назначает lead текущему actor, переводит work_state в assigned, увеличивает version.
+6. Добавляет immutable assignment event типа exchange_claim и audit.
+7. Commit.
+
+Два параллельных claim должны дать ровно одного победителя; второй получает 409 conflict/already_claimed. После commit новый агент получает обычный scope владельца лида. До commit никакой расширенный доступ к контактным данным или истории не предоставляется.
+
+### 12.8. Важное уточнение к модели истории назначений
+
+Ранее созданный draft KEY_OS_LEAD_ASSIGNMENT_COMMAND_CONTRACT_DRAFT_v0.1.md описывает relation key_lead_assignments с new_assignee_id как обязательным. Этого недостаточно для полного журнала обмена: release в биржу должен зафиксировать снятие прежнего владельца без назначения нового агента.
+
+Предлагается расширить модель до append-only assignment event log с полями:
+- lead_id;
+- event_type: initial_assignment / manager_reassignment / release_to_exchange / exchange_claim;
+- previous_assignee_id nullable;
+- new_assignee_id nullable;
+- actor_id (для автоматического release — actor, создавший qualifying activity; для claim/manager assignment — пользователь-командодатель);
+- occurred_at;
+- request_id / idempotency reference;
+- reason или source_activity_id, если применимо.
+
+Ограничения должны связывать тип события с допустимыми значениями:
+- initial_assignment: previous=NULL, new=agent;
+- manager_reassignment: previous=agent, new=другой agent;
+- release_to_exchange: previous=agent, new=NULL;
+- exchange_claim: previous=NULL, new=claiming agent.
+
+Это архитектурная рекомендация, не миграция. Текущий draft и spike нельзя переносить в runtime без согласования event shape, idempotency receipt, legacy responsible_id invariant и task handoff.
+
+### 12.9. Порядок реализации после утверждения модели
+
+1. Утвердить раздельные коммерческий результат, рабочее состояние, stage и assignment owner.
+2. Утвердить timezone агентства и квалифицирующие outcomes/activities.
+3. Утвердить pre-claim preview и exact eligible-agent policy.
+4. Утвердить поведение открытых задач при release и claim.
+5. Реализовать assignment event log и read-only preflight, затем миграцию только после проверки данных.
+6. Реализовать atomic no-answer + release command.
+7. Реализовать first-claim-wins command и безопасный exchange preview.
+8. Подключить UI очереди менеджера и биржи агентов через Event Core; не добавлять второй backend.
+9. Только после этого включать drag-and-drop/кнопки Kanban, которые вызывают те же domain commands.
+
+До прохождения этих gates не запускать автоматический перевод в биржу, self-claim или изменение owner в UI.
