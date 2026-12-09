@@ -27,7 +27,7 @@ async function harness({ validChallenge = true, validCode = true, complete = tru
     async recordFailure(value) { calls.failures.push(value); return { failedAttempts: 1, locked: false }; },
     async completeTotp(value) {
       calls.complete.push(value);
-      return complete ? { userId, purpose: 'mfa_login' } : null;
+      return complete ? { userId, purpose: 'mfa_login', role: 'manager' } : null;
     }
   };
   const mfaRepository = {
@@ -68,7 +68,7 @@ test('valid one-time TOTP challenge creates session only after atomic counter/ch
   assert.match(result.headers['set-cookie'], /^__Host-key_os_session=/);
   assert.equal(calls.complete.length, 1);
   assert.equal(calls.complete[0].matchedCounter, Math.floor((now / 1000) / 30));
-  assert.deepEqual(calls.sessions, [{ userId, requestId }]);
+  assert.deepEqual(calls.sessions, [{ userId, expectedRole: 'manager', requestId }]);
   assert.equal(calls.rate.length, 1);
   assert.deepEqual(calls.rate[0], { username: 'owner.manager', clientKey: 'trusted-client' });
 });
