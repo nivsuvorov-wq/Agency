@@ -107,8 +107,8 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
             prior.lead_id === leadId &&
             prior.booking_agent_id === bookingAgentId &&
             sameDate(prior.booked_at, bookedAt) &&
-            (prior.project_ref ?? null) === projectRef &&
-            (prior.property_ref ?? null) === propertyRef &&
+            ((propertyId || requestedProjectId) || (prior.project_ref ?? null) === projectRef) &&
+            (propertyId || (prior.property_ref ?? null) === propertyRef) &&
             (!requestedProjectId || (prior.project_id ?? null) === requestedProjectId) &&
             (prior.property_id ?? null) === propertyId;
           if (!samePayload) throw conflict();
