@@ -264,3 +264,20 @@
 
 .crm-custom-field-section { min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--border, #e5e7eb); border-radius: 9px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
 .crm-custom-field-section legend { padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--text-muted, #737373); }
+
+
+/* Unified CRM object browser and record cards */
+.crm-object-browser { display:grid; grid-template-columns:minmax(260px,340px) minmax(0,1fr); gap:16px; align-items:start; }
+.crm-object-list,.crm-object-detail { min-width:0; }
+.crm-object-switch { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; }
+.crm-object-switch button { border:1px solid var(--border,#e5e7eb); border-radius:8px; padding:7px 10px; background:var(--surface,#fff); color:inherit; font:inherit; cursor:pointer; }
+.crm-object-switch button.active { border-color:var(--accent,#64748b); background:var(--surface-muted,#f1f5f9); font-weight:600; }
+.crm-object-row { display:grid; width:100%; gap:4px; padding:11px 10px; text-align:left; border:0; border-top:1px solid var(--border,#e5e7eb); background:transparent; color:inherit; cursor:pointer; }
+.crm-object-row.selected { background:var(--surface-muted,#f1f5f9); box-shadow:inset 3px 0 var(--accent,#64748b); }
+.crm-object-row small { color:var(--text-muted,#737373); overflow-wrap:anywhere; }
+.crm-object-detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin:16px 0; }
+.crm-object-detail-field { min-width:0; display:grid; gap:5px; padding:10px; border:1px solid var(--border,#e5e7eb); border-radius:9px; }
+.crm-object-detail-field span { color:var(--text-muted,#737373); font-size:11px; text-transform:capitalize; }
+.crm-object-detail-field strong { overflow-wrap:anywhere; font-size:13px; font-weight:550; }
+.crm-object-custom-form { display:grid; gap:12px; margin-top:18px; }
+@media (max-width:760px) { .crm-object-browser { grid-template-columns:minmax(0,1fr); } .crm-object-list { max-height:430px; overflow:auto; } }
