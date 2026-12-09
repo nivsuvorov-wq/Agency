@@ -113,9 +113,14 @@ export function createRealEstateCatalogRepository(pool){
     let eventType='details_changed';
     if(kind==='properties'){
      const changed=(a,b)=>String(a??'')!==String(b??'');
-     eventType=changed(before.price,after.price)?'price_changed':changed(before.status,after.status)?'status_changed':'details_changed';
-     await client.query('INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
-      [id,principal.userId,eventType,JSON.stringify(before),JSON.stringify(after)]);
+     const historyTypes=[];
+     if(changed(before.price,after.price))historyTypes.push('price_changed');
+     if(changed(before.status,after.status))historyTypes.push('status_changed');
+     if(!historyTypes.length)historyTypes.push('details_changed');
+     for(const historyType of historyTypes){
+      await client.query('INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
+       [id,principal.userId,historyType,JSON.stringify(before),JSON.stringify(after)]);
+     }
     }
     await client.query("INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at) VALUES($1::uuid,$2,$3,$4::uuid,$5::jsonb,$6::jsonb,$7,now())",
      [principal.userId,SINGULAR[kind]+'.updated',SINGULAR[kind],id,JSON.stringify(before),JSON.stringify(after),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
