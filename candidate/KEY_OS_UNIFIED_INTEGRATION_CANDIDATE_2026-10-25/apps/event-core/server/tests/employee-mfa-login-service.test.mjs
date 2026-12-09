@@ -22,7 +22,7 @@ async function harness({ validChallenge = true, validCode = true, complete = tru
   const challengeRepository = {
     async inspect(value) {
       calls.inspect.push(value);
-      return validChallenge ? { userId, purpose: 'mfa_login' } : null;
+      return validChallenge ? { userId, username: 'owner.manager', purpose: 'mfa_login' } : null;
     },
     async recordFailure(value) { calls.failures.push(value); return { failedAttempts: 1, locked: false }; },
     async completeTotp(value) {
@@ -70,6 +70,7 @@ test('valid one-time TOTP challenge creates session only after atomic counter/ch
   assert.equal(calls.complete[0].matchedCounter, Math.floor((now / 1000) / 30));
   assert.deepEqual(calls.sessions, [{ userId, requestId }]);
   assert.equal(calls.rate.length, 1);
+  assert.deepEqual(calls.rate[0], { username: 'owner.manager', clientKey: 'trusted-client' });
 });
 
 test('invalid TOTP records a failed attempt and never issues a session', async () => {
