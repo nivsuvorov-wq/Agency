@@ -35,7 +35,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -60,6 +60,33 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     }
 
     try {
+      const recordCommandMatch = path.match(/^\\/api\\/crm\\/records\\/(tasks|contacts)(?:\\/([0-9a-f-]{36})\\/details)?$/i);
+      if (recordCommandMatch) {
+        if (!crmRecordCommandRepository) return fail(404,'not_found');
+        if (url.search) return fail(400,'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403,'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = await verifyMutationRequest(request,principal) === true; }
+        catch(error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403,'mutation_request_rejected');
+        const [,kind,recordId] = recordCommandMatch;
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !['requestId','title','description','dueAt','priority','assignedTo','name','phone','email','leadId'].includes(key))) return fail(400,'invalid_record_payload');
+        if (kind === 'tasks' && method === 'POST' && !recordId) {
+          const item = await crmRecordCommandRepository.createTask(principal,body);
+          return json(201,{item});
+        }
+        if (kind === 'tasks' && method === 'PATCH' && recordId) {
+          const item = await crmRecordCommandRepository.updateTaskDetails(principal,recordId,body);
+          return item ? json(200,{item}) : fail(404,'not_found');
+        }
+        if (kind === 'contacts' && method === 'PATCH' && recordId) {
+          const item = await crmRecordCommandRepository.updateContactDetails(principal,recordId,body);
+          return item ? json(200,{item}) : fail(404,'not_found');
+        }
+        return fail(405,'method_not_allowed');
+      }
       const contactLeadsMatch = path.match(/^\/api\/crm\/contacts\/([0-9a-f-]{36})\/leads$/i);
       if (contactLeadsMatch) {
         if (method !== 'GET') return fail(405,'method_not_allowed');
