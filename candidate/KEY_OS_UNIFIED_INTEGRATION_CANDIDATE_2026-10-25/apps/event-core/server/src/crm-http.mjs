@@ -65,17 +65,58 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (url.search) return fail(400, 'invalid_query');
         return json(200, { user: { id: principal.userId, role: principal.role } });
       }
+      const metadataValuesMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/records\/([0-9a-f-]{36})\/values$/i);
+      const metadataFieldsMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/fields$/);
       if (path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/')) {
-        if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
-        if (url.search) return fail(400, 'invalid_query');
         if (!objectFieldMetadataRepository) return fail(404, 'not_found');
         if (path === '/api/crm/metadata/objects') {
-          const items = await objectFieldMetadataRepository.listObjects(principal);
-          return json(200, { items });
+          if (method !== 'GET' || url.search) return fail(method === 'GET' ? 400 : 405, method === 'GET' ? 'invalid_query' : 'method_not_allowed');
+          return json(200, { items: await objectFieldMetadataRepository.listObjects(principal) });
+        }
+        if (metadataValuesMatch) {
+          const [, objectKey, recordId] = metadataValuesMatch;
+          if (url.search) return fail(400, 'invalid_query');
+          if (method === 'GET') {
+            const items = await objectFieldMetadataRepository.getRecordValues(principal, objectKey, recordId);
+            return items === null ? fail(404, 'not_found') : json(200, { items });
+          }
+          if (method !== 'PATCH') return fail(405, 'method_not_allowed');
+          if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+          let mutationAllowed = false;
+          try { mutationAllowed = await verifyMutationRequest(request, principal) === true; }
+          catch (error) { if (error?.status === 503) throw error; }
+          if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+          const body = request?.body;
+          if (!body || typeof body !== 'object' || Array.isArray(body) ||
+              Object.keys(body).some(key => key !== 'values') ||
+              !body.values || typeof body.values !== 'object' || Array.isArray(body.values)) return fail(400, 'invalid_custom_field_values');
+          const items = await objectFieldMetadataRepository.updateRecordValues(principal, objectKey, recordId, body.values);
+          return items === null ? fail(404, 'not_found') : json(200, { items });
+        }
+        if (metadataFieldsMatch) {
+          const [, objectKey] = metadataFieldsMatch;
+          if (method !== 'POST') return fail(405, 'method_not_allowed');
+          if (url.search) return fail(400, 'invalid_query');
+          if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+          let mutationAllowed = false;
+          try { mutationAllowed = await verifyMutationRequest(request, principal) === true; }
+          catch (error) { if (error?.status === 503) throw error; }
+          if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+          const body = request?.body;
+          const allowed = ['key','label','description','type','nullable','options'];
+          if (!body || typeof body !== 'object' || Array.isArray(body) ||
+              Object.keys(body).some(key => !allowed.includes(key)) ||
+              typeof body.key !== 'string' || typeof body.label !== 'string' || typeof body.type !== 'string' ||
+              (body.description != null && typeof body.description !== 'string') ||
+              (body.nullable != null && typeof body.nullable !== 'boolean') ||
+              (body.options != null && !Array.isArray(body.options))) return fail(400, 'invalid_custom_field_payload');
+          const item = await objectFieldMetadataRepository.createCustomField(principal, objectKey, body);
+          return item ? json(201, { item }) : fail(404, 'not_found');
         }
         const objectKey = path.slice('/api/crm/metadata/objects/'.length);
         if (!objectKey || objectKey.includes('/')) return fail(400, 'invalid_object_key');
+        if (method !== 'GET' || url.search) return fail(method === 'GET' ? 400 : 405, method === 'GET' ? 'invalid_query' : 'method_not_allowed');
         const item = await objectFieldMetadataRepository.getObject(principal, objectKey);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
@@ -412,6 +453,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.status === 403) return fail(403, 'forbidden');
       if (error?.status === 404) return fail(404, 'not_found');
       if (error?.status === 400 && error?.message === 'invalid_object_key') return fail(400, 'invalid_object_key');
+      if (error?.status === 422) return fail(422, error.message || 'invalid_custom_field');
       if (error?.code === 'KEY_MANUAL_LEAD_VALIDATION_ERROR') return fail(400, 'invalid_lead_payload');
       if (error?.code === 'KEY_LEAD_DETAILS_VALIDATION_ERROR') return fail(422, error.message || 'invalid_lead_details');
       if (error?.code === 'KEY_CRM_VALIDATION_ERROR') return fail(400, 'invalid_interaction_payload');
