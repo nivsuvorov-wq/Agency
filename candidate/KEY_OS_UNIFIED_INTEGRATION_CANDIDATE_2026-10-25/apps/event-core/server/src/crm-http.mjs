@@ -60,8 +60,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     }
 
     try {
-      const recordListMatch = path.match(/^\\/api\\/crm\\/records\\/([a-z][a-z0-9_]{1,62})$/);
-      const recordDetailMatch = path.match(/^\\/api\\/crm\\/records\\/([a-z][a-z0-9_]{1,62})\\/([0-9a-f-]{36})$/i);
+      const recordListMatch = path.match(/^\/api\/crm\/records\/([a-z][a-z0-9_]{1,62})$/);
+      const recordDetailMatch = path.match(/^\/api\/crm\/records\/([a-z][a-z0-9_]{1,62})\/([0-9a-f-]{36})$/i);
       if (recordListMatch || recordDetailMatch) {
         if (method !== 'GET') return fail(405,'method_not_allowed');
         if (!crmRecordScopeRepository) return fail(404,'not_found');
@@ -76,7 +76,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (keys.some(key => !['limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400,'invalid_query');
         const limit = parseLimit(url.searchParams.get('limit'));
         const offsetRaw = url.searchParams.get('offset');
-        const offset = offsetRaw === null ? 0 : (/^\\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
+        const offset = offsetRaw === null ? 0 : (/^\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
         if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 10000) return fail(400,'invalid_query');
         const items = await crmRecordScopeRepository.list(principal,objectKey,{limit,offset});
         return json(200,{items,limit,offset});
