@@ -843,6 +843,36 @@ document.addEventListener('submit', async event => {
     finally { if (button.isConnected) button.disabled = false; }
     return;
   }
+  const objectLoadForm = event.target.closest('[data-custom-object-load]');
+  if (objectLoadForm) {
+    event.preventDefault();
+    const data = new FormData(objectLoadForm);
+    await loadCustomObjectRecord(String(data.get('objectKey')),String(data.get('recordId')).trim());
+    return;
+  }
+  const objectSaveForm = event.target.closest('[data-custom-object-save]');
+  if (objectSaveForm) {
+    event.preventDefault();
+    const button = objectSaveForm.querySelector('button[type="submit"]'); button.disabled = true;
+    try {
+      const objectKey = objectSaveForm.dataset.customObjectSave;
+      const object = crmState.metadata.objects.find(item => item.key === objectKey);
+      const data = new FormData(objectSaveForm), values = {};
+      for (const field of (object?.fields || []).filter(item => !item.system)) {
+        const raw = data.get(field.key);
+        if (raw === null || raw === '') values[field.key] = null;
+        else if (['number','currency'].includes(field.type)) values[field.key] = Number(raw);
+        else if (field.type === 'boolean') values[field.key] = raw === 'true' ? true : raw === 'false' ? false : null;
+        else if (['json','multi_select'].includes(field.type)) values[field.key] = JSON.parse(raw);
+        else values[field.key] = raw;
+      }
+      await crmRequest('/api/crm/metadata/objects/' + encodeURIComponent(objectKey) + '/records/' + encodeURIComponent(objectSaveForm.dataset.recordId) + '/values',{method:'PATCH',body:{values}});
+      toast('Пользовательские поля сохранены.');
+      await loadCustomObjectRecord(objectKey,objectSaveForm.dataset.recordId);
+    } catch(error) { toast(error.message,'error'); }
+    finally { if (button.isConnected) button.disabled = false; }
+    return;
+  }
   const valuesForm = event.target.closest('[data-custom-values-save]');
   if (valuesForm) {
     event.preventDefault();
