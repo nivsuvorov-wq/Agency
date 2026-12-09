@@ -23,6 +23,7 @@ export function createLeadDetailsCommandRepository(pool) {
           principal.authMethod !== 'server-session' || !UUID.test(principal.userId || '') ||
           !/^[a-f0-9]{64}$/.test(principal.sessionIdHash || '')) throw denied();
       if (!UUID.test(leadId || '')) throw invalid('lead_id');
+      leadId = leadId.toLowerCase();
 
       const requestId = typeof command?.requestId === 'string' ? command.requestId.trim() : '';
       const expectedVersion = command?.expectedVersion;
