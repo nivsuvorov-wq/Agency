@@ -1,4 +1,5 @@
 const badInput = field => Object.assign(new Error('invalid_' + field), { code: 'KEY_CRM_VALIDATION_ERROR' });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const identityConflict = () => Object.assign(new Error('contact_identity_conflict'), { code: 'KEY_CONTACT_IDENTITY_CONFLICT', status: 409 });
 
 function text(value, field, max, { required = false } = {}) {
@@ -16,6 +17,7 @@ export function createManualLeadRepository(pool) {
   if (!pool || typeof pool.connect !== 'function') throw new TypeError('transaction_capable_pool_required');
   return Object.freeze({
     async createLead(command) {
+      if (!UUID.test(command?.actorId || '')) throw badInput('actor_id');
       const requestId = text(command?.requestId, 'request_id', 200, { required: true });
       const contact = {
         name: text(command?.contact?.name, 'contact_name', 120, { required: true }),
@@ -23,6 +25,9 @@ export function createManualLeadRepository(pool) {
         email: text(command?.contact?.email, 'contact_email', 160)
       };
       if (!contact.phone && !contact.email) throw badInput('contact_phone_or_email');
+      const phoneDigits = normalizePhone(contact.phone);
+      if (contact.phone && (phoneDigits.length < 5 || phoneDigits.length > 20)) throw badInput('contact_phone');
+      if (contact.email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(contact.email)) throw badInput('contact_email');
       const source = text(command?.source, 'source', 80) || 'Manual';
       const channel = text(command?.channel, 'channel', 40);
       const property = text(command?.property, 'property', 120);
