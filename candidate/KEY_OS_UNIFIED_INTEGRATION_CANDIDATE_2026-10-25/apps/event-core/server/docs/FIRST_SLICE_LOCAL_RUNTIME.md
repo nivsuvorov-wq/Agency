@@ -48,3 +48,26 @@ Do not work around this by creating a session manually or disabling the role che
 The login limiter uses the socket peer address. If Event Core is placed behind a reverse proxy, the socket peer will be the proxy address unless the network boundary is changed. Do not start trusting forwarding headers as a shortcut. A production proxy-aware resolver needs an explicit trusted-proxy allowlist and tests.
 
 Before running locally, apply the Event Core SQL migrations required by the auth and CRM repositories to a disposable PostgreSQL database. Do not point this candidate at production or real customer data. This document does not provide production values or authorize deployment.
+
+
+## First manager bootstrap (local only)
+
+After applying the reviewed Event Core migrations to a disposable local PostgreSQL database, the first manager account is created only through the owner-operated CLI. There is no public registration route and no bootstrap endpoint.
+
+Run from this package directory:
+
+```bash
+npm run bootstrap:first-manager
+```
+
+Required environment:
+- `KEY_OS_BOOTSTRAP_ENV=local` (the command refuses `NODE_ENV=production`);
+- `DATABASE_URL` pointing to the intended local database;
+- `KEY_OS_ARGON2_MEMORY_COST_KIB`, `KEY_OS_ARGON2_TIME_COST`, `KEY_OS_ARGON2_PARALLELISM`, `KEY_OS_ARGON2_HASH_LENGTH`, `KEY_OS_ARGON2_SALT_LENGTH`;
+- `KEY_OS_PASSWORD_MIN_LENGTH` (explicit owner-selected value from 12 to 128).
+
+The CLI accepts username, display name and optional email interactively; the password is entered twice without terminal echo and is never accepted as a command-line argument or environment variable. Before writing, it displays the database host/name and requires the exact phrase `CREATE FIRST MANAGER`.
+
+The transaction takes an advisory lock and table locks, refuses to run if any manager/admin account already exists (active or inactive), creates the manager and activates the Argon2id credential in one transaction. The existing credential triggers append the provisioning and activation audit events. The CLI uses the canonical `key_users` and `key_user_credentials` tables; it does not create a parallel identity store.
+
+This command is a local owner bootstrap, not a production provisioning workflow. Manager login remains denied until the MFA enrollment and login challenge lifecycle is implemented. Do not run it against production or real customer data.
