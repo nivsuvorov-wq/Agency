@@ -48,7 +48,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     const path = url.pathname;
     const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') || path === '/api/crm/records' || path.startsWith('/api/crm/records/') ||
-      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path === '/api/crm/saved-views' || path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/') || path.endsWith('/timeline');
+      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/catalog/') || path === '/api/crm/saved-views' || path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/') || path.endsWith('/timeline');
     if (!isCrmPath) return fail(404, 'not_found');
 
     let principal;
