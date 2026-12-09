@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('lead and task list/detail routes pass trusted principal to scoped repositories', async () => {
@@ -99,6 +99,85 @@ test('status update requires a named action permission and delegates scoped upda
   assert.deepEqual(calls.at(-1), ['task-status', agentId, taskId, 'completed', { requestId: 'req-http-1' }]);
   assert.equal((await handler({ method: 'PATCH', url: `/api/crm/tasks/${taskId}/status`, body: { status: 'deleted' } })).status, 400);
   assert.equal(calls.length, 1);
+});
+
+test('manager assignment routes delegate preview and atomic assignment to the assignment runtime', async () => {
+  const manager = { userId: agentId, role: 'manager', active: true };
+  const calls = [];
+  const assignmentRuntime = {
+    async previewLeadReassignment(request, id) {
+      calls.push(['preview', request.requestId, id]);
+      return { leadId: id, currentAssigneeId: null, leadVersion: 1, tasks: [] };
+    },
+    async assignLead(request, command) {
+      calls.push(['assign', request.requestId, command]);
+      return { duplicate: false, noOp: false, leadId: command.leadId, assigneeId: otherId, leadVersion: 2, changedTaskIds: [] };
+    }
+  };
+  const { handler } = harness({
+    resolvePrincipal: async () => manager,
+    assignmentRuntime
+  });
+  const preview = await handler({
+    method: 'GET', url: `/api/crm/leads/${leadId}/assignment`, requestId: 'preview-1'
+  });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.body.item.leadVersion, 1);
+  assert.deepEqual(calls[0], ['preview', 'preview-1', leadId]);
+
+  const response = await handler({
+    method: 'POST',
+    url: `/api/crm/leads/${leadId}/assignment`,
+    requestId: 'assignment-http-1',
+    body: {
+      targetAgentId: otherId,
+      expectedCurrentAssigneeId: null,
+      expectedLeadVersion: 1,
+      requestId: 'assignment-command-1'
+    }
+  });
+  assert.equal(response.status, 201);
+  assert.equal(calls[1][0], 'assign');
+  assert.equal(calls[1][1], 'assignment-http-1');
+  assert.deepEqual(calls[1][2], {
+    leadId,
+    targetAgentId: otherId,
+    expectedCurrentAssigneeId: null,
+    expectedLeadVersion: 1,
+    requestId: 'assignment-command-1',
+    reason: undefined,
+    taskHandoffs: []
+  });
+});
+
+test('manager assignment mutation fails closed on CSRF rejection and unknown identity fields', async () => {
+  let writes = 0;
+  const assignmentRuntime = {
+    async assignLead() { writes++; return { duplicate: false }; },
+    async previewLeadReassignment() { return {}; }
+  };
+  const request = {
+    method: 'POST',
+    url: `/api/crm/leads/${leadId}/assignment`,
+    body: {
+      targetAgentId: otherId,
+      expectedCurrentAssigneeId: null,
+      expectedLeadVersion: 1,
+      requestId: 'assignment-command-2'
+    }
+  };
+  const denied = harness({ assignmentRuntime, verifyMutationRequest: async () => false });
+  assert.equal((await denied.handler(request)).status, 403);
+  assert.equal(writes, 0);
+
+  const unknown = harness({ assignmentRuntime });
+  assert.equal((await unknown.handler({
+    ...request, body: { ...request.body, actorId: agentId }
+  })).status, 400);
+  assert.equal((await unknown.handler({
+    ...request, body: { ...request.body, leadId }
+  })).status, 400);
+  assert.equal(writes, 0);
 });
 
 test('interaction route scopes the lead and derives contact and actor from trusted server state', async () => {
