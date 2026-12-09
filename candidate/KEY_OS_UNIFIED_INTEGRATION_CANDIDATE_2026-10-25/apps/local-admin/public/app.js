@@ -424,6 +424,7 @@ function renderObjectMetadataPanel() {
 async function loadCustomLeadValues() {
   if (!crmState.metadata.loaded || !crmState.leads.length) { crmState.metadata.values = []; crmState.metadata.recordValues = []; return; }
   crmState.metadata.valuesLoading = true; crmState.metadata.valuesError = '';
+  crmState.metadata.values = []; crmState.metadata.recordValues = [];
   try {
     const ids = crmState.leads.map(item => item.lead_id);
     const response = await crmRequest('/api/crm/metadata/objects/leads/records/values?ids=' + ids.map(encodeURIComponent).join(','));
