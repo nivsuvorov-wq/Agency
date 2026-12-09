@@ -99,6 +99,22 @@ export function createObjectFieldMetadataRepository(pool) {
         WHERE o.object_key=$1 AND o.is_active=true ORDER BY f.position,f.field_key`, [objectKey,recordId]);
       return result.rows.map(row => ({ key: row.field_key,label:row.label,type:row.field_type,options:row.options,value:row.value }));
     },
+    async getRecordsValues(principal, objectKey, recordIds) {
+      validateActive(principal);
+      if (objectKey !== 'leads' || !Array.isArray(recordIds) || recordIds.length > 100 ||
+          recordIds.some(id => !UUID.test(id || ''))) throw invalid('invalid_record_references');
+      const result = await pool.query(`SELECT v.record_id, f.field_key, f.label, f.field_type, f.options, v.value
+        FROM key_object_metadata o
+        JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false
+        LEFT JOIN key_custom_field_values v ON v.field_metadata_id=f.id AND v.object_metadata_id=o.id
+          AND v.record_id=ANY($2::uuid[])
+        JOIN key_leads l ON l.lead_id=ANY($2::uuid[]) AND l.lead_id=v.record_id
+        WHERE o.object_key=$1 AND o.is_active=true
+          AND ($3::text='manager' OR l.responsible_user_id=$4::uuid)
+        ORDER BY v.record_id,f.position,f.field_key`,[objectKey,recordIds,principal.role,principal.userId]);
+      return result.rows.map(row => ({ recordId: row.record_id,key:row.field_key,label:row.label,
+        type:row.field_type,options:row.options,value:row.value }));
+    },
     async updateRecordValues(principal, objectKey, recordId, values) {
       validateManager(principal);
       if (!KEY.test(objectKey || '') || !UUID.test(recordId || '') || !values || typeof values !== 'object' || Array.isArray(values) ||
