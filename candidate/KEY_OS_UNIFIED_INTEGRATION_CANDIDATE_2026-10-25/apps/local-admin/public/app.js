@@ -777,6 +777,11 @@ function renderCrmMarketingAnalyticsPanel() {
   '<div class="crm-metrics"><article><span>Новые лиды</span><strong>'+number(summary.leads)+'</strong></article><article><span>Лиды с UTM</span><strong>'+number(summary.utm_attributed_leads)+'</strong></article><article><span>Доля UTM-атрибуции</span><strong>'+percent(summary.utm_attributed_leads,summary.leads)+'</strong></article><article><span>Лиды с бронью</span><strong>'+number(summary.leads_with_booking)+'</strong></article><article><span>Брони</span><strong>'+number(summary.bookings)+'</strong></article><article><span>Завершённые сделки</span><strong>'+number(summary.completed_deals)+'</strong></article></div>'+
   '<section class="crm-panel"><div class="crm-panel-heading"><h3>Эффективность источников</h3></div><div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Источник</th><th>Канал</th><th>Лиды</th><th>С бронью</th><th>Конверсия</th><th>Сделки</th></tr></thead><tbody>'+(sourceRows||'<tr><td colspan="6">Нет лидов за выбранный период</td></tr>')+'</tbody></table></div></section>'+
   '<section class="crm-panel"><div class="crm-panel-heading"><h3>UTM-кампании</h3></div><div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Источник UTM</th><th>Канал UTM</th><th>Кампания</th><th>Лиды</th><th>С бронью</th><th>Конверсия</th><th>Сделки</th></tr></thead><tbody>'+(campaignRows||'<tr><td colspan="7">UTM-метки пока не поступали</td></tr>')+'</tbody></table></div></section>'+
+  '<section class="crm-panel"><div class="crm-panel-heading"><h3>Рекламные расходы</h3><span class="crm-muted">Ручной реестр подтверждённых затрат</span></div>'+
+  '<form data-marketing-spend-form class="crm-form-grid"><label>Дата<input name="spendDate" type="date" value="'+esc(state.to||new Date().toISOString().slice(0,10))+'" required></label><label>Источник<input name="source" maxlength="80" placeholder="Avito" required></label><label>Канал<input name="channel" maxlength="40" placeholder="Платное размещение"></label><label>Кампания<input name="campaign" maxlength="160" placeholder="Название кампании"></label><label>Сумма<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Валюта<select name="currency"><option value="RUB">RUB</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label><label class="crm-form-wide">Комментарий<input name="note" maxlength="1000" placeholder="Основание или номер отчёта"></label><div class="crm-form-wide"><button type="submit" class="primary-button">Добавить расход</button></div></form>'+
+  (crmState.marketingSpend.error?'<p class="crm-error">'+esc(crmState.marketingSpend.error)+'</p>':'')+
+  '<div class="crm-metrics">'+(crmState.marketingSpend.totals||[]).map(x=>'<article><span>Расходы · '+esc(x.currency)+'</span><strong>'+number(x.total)+'</strong><small>'+number(x.entries)+' записей</small></article>').join('')+'</div>'+
+  '<div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Дата</th><th>Источник</th><th>Канал</th><th>Кампания</th><th>Сумма</th><th>Комментарий</th></tr></thead><tbody>'+(crmState.marketingSpend.items||[]).map(x=>'<tr><td>'+esc(String(x.spend_date).slice(0,10))+'</td><td>'+esc(x.source)+'</td><td>'+esc(x.channel||'—')+'</td><td>'+esc(x.campaign||'—')+'</td><td>'+number(x.amount)+' '+esc(x.currency)+'</td><td>'+esc(x.note||'—')+'</td></tr>').join('')+'</tbody></table></div></section>'+
   '<p class="crm-hint">Отчёт строится по лидам, полученным в выбранном периоде. Источник и канал берутся из карточки лида; UTM — из входящих raw_metadata (utm_source, utm_medium, utm_campaign и вложенного объекта utm). Если источник не передаёт UTM, кампания не будет определена. Расходы, CPL и ROI не рассчитываются: в CRM пока нет подтверждённого реестра рекламных затрат.</p>')+'</section>';
 }
 function renderCrmAnalyticsPanel() {
@@ -1176,6 +1181,14 @@ document.addEventListener('click', event => {
   }
 });
 document.addEventListener('submit', async event => {
+  const spendForm=event.target.closest('[data-marketing-spend-form]');
+  if(spendForm){
+    event.preventDefault();const data=Object.fromEntries(new FormData(spendForm).entries());data.amount=Number(data.amount);
+    const button=spendForm.querySelector('button[type="submit"]');button.disabled=true;
+    try{await crmRequest('/api/crm/marketing/spend',{method:'POST',body:data});toast('Рекламный расход записан.');spendForm.reset();await loadCrmMarketingSpend();}
+    catch(error){toast(error.message,'error');}
+    finally{if(button.isConnected)button.disabled=false;}return;
+  }
   const requirementForm=event.target.closest('[data-buyer-requirement-save]');
   if(requirementForm){
     event.preventDefault();const leadId=requirementForm.dataset.leadId,data=Object.fromEntries(new FormData(requirementForm).entries());
