@@ -162,7 +162,64 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', savedLeadViews: [] };
+function readSavedLeadViews() {
+  try { const value = JSON.parse(localStorage.getItem('keyos.crm.leadViews') || '[]'); return Array.isArray(value) ? value.filter(item => item && typeof item.name === 'string' && ['table', 'kanban', 'calendar'].includes(item.view)).slice(0, 20) : []; }
+  catch { return []; }
+}
+crmState.savedLeadViews = readSavedLeadViews();
+function visibleCrmLeads() {
+  const query = crmState.leadQuery.trim().toLocaleLowerCase('ru');
+  const items = crmState.leads.filter(lead => {
+    const haystack = [lead.interest, lead.property, lead.contact_name, lead.contact_phone, lead.contact_email, lead.source, lead.status, lead.lead_id].join(' ').toLocaleLowerCase('ru');
+    return (crmState.leadStatus === 'all' || lead.status === crmState.leadStatus) && (!query || haystack.includes(query));
+  });
+  const sorters = {
+    received_desc: (a, b) => new Date(b.received_at || 0) - new Date(a.received_at || 0),
+    received_asc: (a, b) => new Date(a.received_at || 0) - new Date(b.received_at || 0),
+    name_asc: (a, b) => String(a.contact_name || '').localeCompare(String(b.contact_name || ''), 'ru'),
+    name_desc: (a, b) => String(b.contact_name || '').localeCompare(String(a.contact_name || ''), 'ru')
+  };
+  return items.sort(sorters[crmState.leadSort] || sorters.received_desc);
+}
+function crmStatusLabel(status) {
+  return ({ unassigned: 'Не назначен', active: 'В работе', paused: 'Приостановлен', inactive_exchange: 'Биржа', closed: 'Закрыт', completed: 'Завершён', new: 'Новый' })[status] || status || 'Без статуса';
+}
+function renderCrmKanban(leads, manager) {
+  const statuses = [...new Set([...['unassigned', 'active', 'paused', 'inactive_exchange', 'closed', 'completed'], ...leads.map(item => item.status).filter(Boolean)])];
+  return '<div class="crm-kanban">' + statuses.map(status => {
+    const items = leads.filter(item => (item.status || '') === status);
+    return '<section class="crm-kanban-column"><header><strong>' + esc(crmStatusLabel(status)) + '</strong><span>' + items.length + '</span></header>' +
+      (items.length ? items.map(lead => '<article class="crm-kanban-card"><button type="button" data-crm-open="' + esc(lead.lead_id) + '"><strong>' + esc(lead.interest || lead.property || 'Запрос клиента') + '</strong><span>' + esc(lead.contact_name || 'Контакт') + '</span><small>' + esc(lead.source || 'Источник не указан') + ' · ' + esc(fmtDate(lead.received_at)) + '</small></button>' +
+        (manager && !lead.responsible_user_id ? '<label class="crm-assign-control"><span>Назначить</span><select data-crm-assign="' + esc(lead.lead_id) + '"><option value="">Выбрать агента…</option>' + crmState.agents.map(item => '<option value="' + esc(item.id) + '">' + esc(item.display_name || item.email) + '</option>').join('') + '</select></label>' : '') + '</article>').join('') : '<p class="crm-kanban-empty">Нет записей</p>') + '</section>';
+  }).join('') + '</div>';
+}
+function renderCrmCalendar() {
+  const dated = crmState.tasks.filter(task => task.due_at);
+  const undated = crmState.tasks.filter(task => !task.due_at);
+  const groups = new Map();
+  for (const task of dated.sort((a, b) => new Date(a.due_at) - new Date(b.due_at))) {
+    const key = new Date(task.due_at).toLocaleDateString('sv-SE');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(task);
+  }
+  const dayMarkup = [...groups.entries()].map(([day, tasks]) => '<section class="crm-calendar-day"><h3>' + esc(new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(day + 'T12:00:00'))) + '</h3>' + tasks.map(task => '<article class="crm-calendar-event"><span class="crm-calendar-time">' + esc(fmtDate(task.due_at, true)) + '</span><strong>' + esc(task.title) + '</strong><small>' + esc(task.status || 'open') + ' · ' + esc(task.priority || 'normal') + '</small></article>').join('') + '</section>').join('');
+  return '<div class="crm-calendar">' + (dayMarkup || '<p class="crm-empty">В календаре пока нет задач со сроком.</p>') + (undated.length ? '<section class="crm-calendar-day"><h3>Без срока · ' + undated.length + '</h3>' + undated.map(task => '<article class="crm-calendar-event"><strong>' + esc(task.title) + '</strong><small>Требует планирования</small></article>').join('') + '</section>' : '') + '</div>';
+}
+function saveCurrentLeadView() {
+  const name = window.prompt('Название представления');
+  if (!name || !name.trim()) return;
+  const view = { id: crypto.randomUUID(), name: name.trim().slice(0, 60), view: crmState.leadView, status: crmState.leadStatus, sort: crmState.leadSort, query: crmState.leadQuery };
+  crmState.savedLeadViews = [...crmState.savedLeadViews.filter(item => item.name !== view.name), view].slice(-20);
+  try { localStorage.setItem('keyos.crm.leadViews', JSON.stringify(crmState.savedLeadViews)); toast('Представление сохранено в настройках этого браузера.'); }
+  catch { toast('Браузер не разрешил сохранить представление.', 'error'); }
+}
+function applySavedLeadView(id) {
+  const view = crmState.savedLeadViews.find(item => item.id === id);
+  if (!view) return;
+  crmState.leadView = view.view; crmState.leadStatus = view.status || 'all'; crmState.leadSort = view.sort || 'received_desc'; crmState.leadQuery = view.query || '';
+  renderCrmWorkspace();
+}
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const headers = { ...(options.body !== undefined ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) };
@@ -190,7 +247,8 @@ function renderCrmWorkspace() {
   const agent = crmState.user?.role === 'agent';
   const manager = crmState.user?.role === 'manager';
   const selected = crmState.leads.find(item => item.lead_id === crmState.selectedLeadId) || null;
-  const leadRows = crmState.leads.map(lead => {
+  const visibleLeads = visibleCrmLeads();
+  const leadRows = visibleLeads.map(lead => {
     const agent = crmState.agents.find(item => item.id === lead.responsible_user_id);
     const assignment = manager
       ? (lead.responsible_user_id
@@ -204,6 +262,9 @@ function renderCrmWorkspace() {
       esc(lead.contact_name || 'Контакт') + ' · ' + esc(lead.contact_phone || lead.contact_email || 'Контакты не указаны') + '<br>' + esc(lead.source || 'Источник не указан') + ' · ' + esc(lead.lead_id) + '</small></span><span class="crm-lead-status">' +
       esc(lead.status || '—') + '</span><span class="crm-lead-date">' + esc(fmtDate(lead.received_at, true)) + '</span></button>' + assignment + '</div>';
   }).join('');
+  const leadKanban = renderCrmKanban(visibleLeads, manager);
+  const leadViewContent = crmState.leadView === 'kanban' ? leadKanban : crmState.leadView === 'calendar' ? (agent ? renderCrmCalendar() : '<p class="crm-hint">Календарь задач доступен в персональном рабочем пространстве агента. Менеджерский календарь потребует отдельной области доступа к задачам.</p>') : '<div class="crm-lead-list">' + (leadRows || '<p class="crm-empty">В доступной области пока нет лидов.</p>') + '</div>';
+  const statuses = [...new Set(['all', ...crmState.leads.map(item => item.status).filter(Boolean)])];
   const createForm = manager
     ? '<form id="crmCreateLeadForm" class="crm-create-form" hidden>' +
       '<div class="crm-panel-heading"><div><p class="eyebrow">НОВАЯ ЗАПИСЬ</p><h3>Контакт и лид</h3></div><button type="button" class="text-button" data-crm-create-close>Закрыть</button></div>' +
@@ -260,9 +321,13 @@ function renderCrmWorkspace() {
     (agent ? '<article><span>Мои задачи</span><strong>' + crmState.tasks.length + '</strong></article>' : '') +
     '<article><span>Роль</span><strong>' + (manager ? 'Менеджер' : 'Агент') + '</strong></article></div>' +
     '<div class="crm-layout"><section class="crm-panel crm-leads"><div class="crm-panel-heading"><div><p class="eyebrow">ВОРОНКА</p><h2>Лиды</h2></div><span class="crm-muted">' +
-    crmState.leads.length + ' загружено</span></div>' + createForm + '<label class="crm-search"><span>Поиск по интересу или источнику</span><input id="crmLeadSearch" type="search" placeholder="Начните вводить…"></label>' +
-    '<div class="crm-lead-list">' + (leadRows || '<p class="crm-empty">В доступной области пока нет лидов.</p>') +
-    '</div><p class="crm-hint">Доступ к записям ограничивается Event Core на стороне PostgreSQL, а не фильтром интерфейса.</p></section>' +
+    crmState.leads.length + ' загружено</span></div>' + createForm + '<div class="crm-view-toolbar"><label class="crm-search"><span>Поиск по доступным лидам</span><input id="crmLeadSearch" type="search" value="' + esc(crmState.leadQuery) + '" placeholder="Имя, телефон, ЖК, источник…"></label>' +
+    '<select id="crmLeadStatusFilter" aria-label="Фильтр по статусу">' + statuses.map(status => '<option value="' + esc(status) + '" ' + (crmState.leadStatus === status ? 'selected' : '') + '>' + esc(status === 'all' ? 'Все статусы' : crmStatusLabel(status)) + '</option>').join('') + '</select>' +
+    '<select id="crmLeadSort" aria-label="Сортировка"><option value="received_desc" ' + (crmState.leadSort === 'received_desc' ? 'selected' : '') + '>Сначала новые</option><option value="received_asc" ' + (crmState.leadSort === 'received_asc' ? 'selected' : '') + '>Сначала старые</option><option value="name_asc" ' + (crmState.leadSort === 'name_asc' ? 'selected' : '') + '>Имя А–Я</option><option value="name_desc" ' + (crmState.leadSort === 'name_desc' ? 'selected' : '') + '>Имя Я–А</option></select>' +
+    '<div class="crm-view-switch"><button type="button" data-crm-view="table" class="' + (crmState.leadView === 'table' ? 'active' : '') + '">Таблица</button><button type="button" data-crm-view="kanban" class="' + (crmState.leadView === 'kanban' ? 'active' : '') + '">Канбан</button>' + (agent ? '<button type="button" data-crm-view="calendar" class="' + (crmState.leadView === 'calendar' ? 'active' : '') + '">Календарь</button>' : '') + '</div>' +
+    '<select id="crmSavedLeadViews" aria-label="Сохранённые представления"><option value="">Мои представления</option>' + crmState.savedLeadViews.map(view => '<option value="' + esc(view.id) + '">' + esc(view.name) + '</option>').join('') + '</select><button type="button" class="outline-button" data-crm-save-view>Сохранить вид</button></div>' +
+    '<div class="crm-view-count">Показано ' + visibleLeads.length + ' из ' + crmState.leads.length + ' загруженных записей</div>' + leadViewContent +
+    '<p class="crm-hint">Фильтрация и сортировка применяются к загруженной области данных. Политика доступа к записям остаётся на стороне Event Core / PostgreSQL.</p></section>' +
     '<div class="crm-side">' + detail + tasks + '</div></div>') +
     '<footer class="crm-footer">Локальный MVP · Event Core — единственный источник данных · VPS не подключён</footer></div>';
   const due = root.querySelector('input[name="dueAt"]');
@@ -300,6 +365,9 @@ async function loadCrmWorkspace() {
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', async event => {
+  const viewButton = event.target.closest('[data-crm-view]');
+  if (viewButton) { crmState.leadView = viewButton.dataset.crmView; renderCrmWorkspace(); return; }
+  if (event.target.closest('[data-crm-save-view]')) { saveCurrentLeadView(); return; }
   const taskAction = event.target.closest('[data-crm-task-status]');
   if (taskAction) {
     const taskId = taskAction.dataset.taskId;
@@ -326,8 +394,14 @@ document.addEventListener('click', async event => {
 });
 document.addEventListener('input', event => {
   if (event.target.id !== 'crmLeadSearch') return;
-  const query = event.target.value.toLowerCase().trim();
-  document.querySelectorAll('.crm-lead-entry').forEach(row => { row.hidden = !row.textContent.toLowerCase().includes(query); });
+  crmState.leadQuery = event.target.value;
+  const query = crmState.leadQuery.toLocaleLowerCase('ru').trim();
+  document.querySelectorAll('.crm-lead-entry, .crm-kanban-card').forEach(row => { row.hidden = !row.textContent.toLocaleLowerCase('ru').includes(query); });
+});
+document.addEventListener('change', event => {
+  if (event.target.id === 'crmLeadStatusFilter') { crmState.leadStatus = event.target.value; renderCrmWorkspace(); }
+  if (event.target.id === 'crmLeadSort') { crmState.leadSort = event.target.value; renderCrmWorkspace(); }
+  if (event.target.id === 'crmSavedLeadViews') applySavedLeadView(event.target.value);
 });
 document.addEventListener('change', async event => {
   const select = event.target.closest('[data-crm-assign]');
