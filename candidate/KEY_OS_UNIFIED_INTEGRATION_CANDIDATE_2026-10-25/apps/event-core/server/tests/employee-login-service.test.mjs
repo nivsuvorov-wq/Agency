@@ -12,7 +12,7 @@ const session = {
   expiresAt: '2026-11-02T04:00:00.000Z'
 };
 const activeCredential = {
-  userId, username: 'agent.one', passwordHash: realHash, role: 'agent', active: true
+  userId, username: 'agent.one', passwordHash: realHash, role: 'agent', active: true, mfaState: null
 };
 const command = {
   username: 'agent.one',
