@@ -494,7 +494,7 @@ function renderCrmWorkspace() {
   const selectedSavedView = crmState.savedLeadViews.find(item => item.id === crmState.selectedSavedViewId);
   const canManageSelectedView = !!selectedSavedView && (selectedSavedView.visibility === 'shared' ? manager : selectedSavedView.ownerUserId === crmState.user?.id);
   const selected = crmState.leads.find(item => item.lead_id === crmState.selectedLeadId) || null;
-  const selectedCustomFields = crmState.metadata.objects.find(item => item.key === 'leads')?.fields.filter(field => !field.system) || [];
+  const selectedCustomFields = crmState.metadata.objects.find(item => item.key === 'leads')?.fields.filter(field => !field.system && (field.settings?.agentVisible !== false || manager)) || [];
   const selectedCustomMarkup = selected && selectedCustomFields.length ? '<section class="crm-custom-record-fields"><h3>Дополнительные поля</h3>' +
     (crmState.metadata.valuesLoading ? '<p class="crm-hint">Загружаем значения…</p>' : '<form data-custom-values-save="' + esc(selected.lead_id) + '">' + groupCustomFields(selectedCustomFields).map(group => '<fieldset class="crm-custom-field-section"><legend>' + esc(group.section) + '</legend>' + group.fields.map(field => {
       const item = crmState.metadata.values.find(value => value.key === field.key), value = item?.value;
@@ -506,8 +506,9 @@ function renderCrmWorkspace() {
       if (field.type === 'datetime') input = '<input type="datetime-local" name="' + esc(field.key) + '" value="' + esc(raw) + '">';
       if (field.type === 'boolean') input = '<select name="' + esc(field.key) + '"><option value="">—</option><option value="true" ' + (value === true ? 'selected' : '') + '>Да</option><option value="false" ' + (value === false ? 'selected' : '') + '>Нет</option></select>';
       if (field.type === 'select') input = '<select name="' + esc(field.key) + '"><option value="">—</option>' + (field.options || []).map(option => '<option value="' + esc(option.value) + '" ' + (value === option.value ? 'selected' : '') + '>' + esc(option.label) + '</option>').join('') + '</select>';
+      if (field.nullable === false || field.settings?.required === true) input = input.replace('<input ', '<input required ').replace('<textarea ', '<textarea required ').replace('<select ', '<select required ');
       return '<label class="crm-custom-value-field"><span>' + esc(field.label) + '</span>' + input + '</label>';
-    }).join('') + '<button class="outline-button" type="submit">Сохранить дополнительные поля</button></form>') + '</section>' : '';
+    }).join('') + '</fieldset>').join('') + '<button class="outline-button" type="submit">Сохранить дополнительные поля</button></form>') + '</section>' : '';
   const visibleLeads = visibleCrmLeads();
   const leadRows = visibleLeads.map(lead => {
     const agent = crmState.agents.find(item => item.id === lead.responsible_user_id);
