@@ -60,6 +60,21 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     }
 
     try {
+      const catalogItemMatch = path.match(/^\\/api\\/crm\\/catalog\\/(developers|projects|properties)\\/([0-9a-f-]{36})$/i);
+      if (catalogItemMatch) {
+        if (!realEstateCatalogRepository) return fail(404, 'not_found');
+        if (method !== 'PATCH') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = await verifyMutationRequest(request, principal) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const [, kind, id] = catalogItemMatch;
+        const item = await realEstateCatalogRepository.update(principal, kind, id, request?.body);
+        return item ? json(200, { item }) : fail(404, 'not_found');
+      }
       const catalogMatch = path.match(/^\/api\/crm\/catalog\/(developers|projects|properties)$/);
       if (catalogMatch) {
         if (!realEstateCatalogRepository) return fail(404, 'not_found');
