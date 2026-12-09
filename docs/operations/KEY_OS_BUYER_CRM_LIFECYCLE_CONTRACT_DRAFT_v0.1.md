@@ -357,3 +357,10 @@ Successful claim changes ownership only through the atomic Event Core command. T
 На рассмотрение владельца вынесен сокращённый allowlist: opaque exchange_ref; нормализованные property_category и transaction_type; coarse location_area; широкий budget_band; rooms_band; purchase_horizon; грубая корзина received_age; unanswered_days_count. Все информационные поля необязательны и выводятся только из структурированных нормализованных данных. Journey stage, source/channel, PII, свободный текст, заметки, файлы и история взаимодействий/задач/сделок исключены.
 
 Это предложение не утверждает allowlist и не открывает preview. Необходимы отдельное подтверждение состава и решения по порогу подавления редких комбинаций, rate limits, claim caps и task handoff.
+
+
+### 14.2. Решение владельца: manager-only exchange assignment (2026-12-09)
+
+Утверждено: все заявки из биржи распределяет руководитель вручную. Агент не видит очередь для самостоятельного выбора и не может забрать заявку себе. Self-claim endpoint/permission/UI не создаются. Руководитель назначает заявку конкретному активному агенту; assignment, ownership update и audit должны фиксироваться атомарно с проверкой версии/idempotency и отсутствия другого ответственного.
+
+Автоматическое распределение и capacity/AI scoring не входят в первый контур. Ограничения на количество self-claims не требуются, поскольку self-claim отсутствует. Отдельно предстоит определить сортировку manager queue и рабочие критерии ручного распределения. Это решение не открывает агентский preview и не закрывает AUTH-14.
