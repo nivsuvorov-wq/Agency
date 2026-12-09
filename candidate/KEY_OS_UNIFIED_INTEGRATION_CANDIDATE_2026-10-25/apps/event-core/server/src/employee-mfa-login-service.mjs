@@ -72,7 +72,7 @@ export function createEmployeeMfaLoginService({
       let challenge;
       try { challenge = await challengeRepository.inspect(token); }
       catch { return response(503, { error: 'authentication_temporarily_unavailable' }); }
-      if (!challenge || challenge.purpose !== 'mfa_login') {
+      if (!challenge || challenge.purpose !== 'mfa_login' || typeof challenge.username !== 'string') {
         return response(401, { error: 'invalid_challenge' });
       }
 
