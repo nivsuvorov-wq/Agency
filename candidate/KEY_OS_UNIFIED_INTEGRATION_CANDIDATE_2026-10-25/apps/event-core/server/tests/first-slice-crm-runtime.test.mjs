@@ -28,6 +28,7 @@ function fakePool() {
         async query(sql, values = []) {
           calls.push({ kind: 'client', sql, values });
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
+          if (sql.includes('pg_advisory_xact_lock')) return { rowCount: 1, rows: [] };
           if (sql.includes('SELECT t.id, t.contact_id, t.lead_id')) {
             return { rowCount: 1, rows: [{
               id: taskId, contact_id: leadId, lead_id: leadId, title: 'Follow up',
