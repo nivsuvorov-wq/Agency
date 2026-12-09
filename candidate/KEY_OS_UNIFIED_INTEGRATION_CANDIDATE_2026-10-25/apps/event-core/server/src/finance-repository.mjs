@@ -162,11 +162,6 @@ export function createFinanceRepository(pool, {
           'SELECT * FROM key_finance_commission_bases WHERE created_by=$1 AND idempotency_key=$2',
           [actorId, idempotencyKey]
         );
-        const existingBasis = await client.query(
-          'SELECT id FROM key_finance_commission_bases WHERE deal_id=$1',
-          [dealId]
-        );
-        if (existingBasis.rowCount) throw conflict();
         if (prior.rowCount) {
           const row = prior.rows[0];
           if (!payloadEqual({
@@ -185,6 +180,11 @@ export function createFinanceRepository(pool, {
           })) throw conflict();
           return { duplicate: true, commissionBasisId: row.id, dealId: row.deal_id };
         }
+        const existingBasis = await client.query(
+          'SELECT id FROM key_finance_commission_bases WHERE deal_id=$1',
+          [dealId]
+        );
+        if (existingBasis.rowCount) throw conflict();
         const inserted = await client.query(
           `INSERT INTO key_finance_commission_bases
              (deal_id, deal_type, currency, expected_commission, expected_commission_confirmed,
