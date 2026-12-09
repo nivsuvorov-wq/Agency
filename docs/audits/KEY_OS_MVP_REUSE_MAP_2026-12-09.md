@@ -59,6 +59,20 @@ The immediate work is integration, not more platform architecture: complete the 
 ### Open PRs are not delivered functionality
 At the latest repository refresh, PRs #127, #129, #131 and #135 remain open. In particular, #131 is a draft composition candidate and must not be treated as active server wiring. PR #135 is a Finance decimal-input candidate and is outside the first CRM slice. Recheck each PR and its CI before depending on it.
 
+### Focused review of PR #131
+
+PR #131 head is `217459edc4a1335567368add8ec956487f0237e4`. Its candidate changes are useful, but they are not a finished CRM runtime:
+
+- Adds Argon2id adapter, employee login service/HTTP handler, PostgreSQL login rate limiter, session composition and CSRF/Origin verifier.
+- Adds `createFirstSliceCrmRuntime()` for scoped lead/task/contact reads and task status mutation over the same canonical PostgreSQL pool.
+- Adds a standalone manager lead-assignment repository with mandatory injected authorization and recipient-eligibility policies.
+- Adds TOTP and encrypted MFA-secret persistence primitives.
+- Does **not** mount login or CRM handlers in active `server.mjs`; the active paths remain 404.
+- Does **not** implement the interaction + follow-up task command in this composition or expose manager assignment/handoff through CRM HTTP routes.
+- Leaves material operational/security settings unresolved (Argon2 cost/password policy, MFA recovery and challenge continuation, session lifetimes, trusted proxy/client key, Origin allowlist, secrets/key management).
+
+The current head's two available pull-request workflow runs (#41344402965 and #41344402971) are both marked failed. Earlier audit evidence reports that failed attempts did not expose step logs; therefore this is **unverified CI**, not proof of a source defect. Do not merge or deploy PR #131 as-is. Reuse its modules selectively only after a valid full CI run, source review, resolution of owner-policy gates, and explicit integration tests.
+
 ## 4. Canonical architecture for the MVP
 
 ```text
