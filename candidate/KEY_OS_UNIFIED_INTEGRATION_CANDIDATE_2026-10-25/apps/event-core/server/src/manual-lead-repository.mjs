@@ -54,6 +54,8 @@ export function createManualLeadRepository(pool) {
       try {
         await client.query('BEGIN');
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['manual-lead:' + requestId]);
+        const actor = await client.query('SELECT id, role, active FROM key_users WHERE id=$1::uuid FOR SHARE', [actorId]);
+        if (!actor.rowCount || actor.rows[0].role !== 'manager' || actor.rows[0].active !== true) throw denied();
         const prior = await client.query("SELECT lead_id, contact_id, raw_metadata->>'requestHash' AS request_hash FROM key_leads WHERE provider='manual' AND submission_id=$1", [requestId]);
         if (prior.rowCount) {
           if (prior.rows[0].request_hash !== payloadHash) throw idempotencyConflict();
