@@ -60,7 +60,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     }
 
     try {
-      const contactLeadsMatch = path.match(/^\\/api\\/crm\\/contacts\\/([0-9a-f-]{36})\\/leads$/i);
+      const contactLeadsMatch = path.match(/^\/api\/crm\/contacts\/([0-9a-f-]{36})\/leads$/i);
       if (contactLeadsMatch) {
         if (method !== 'GET') return fail(405,'method_not_allowed');
         if (url.search) return fail(400,'invalid_query');
