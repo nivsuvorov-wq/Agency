@@ -317,12 +317,16 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         catch (error) { if (error?.status === 503) throw error; mutationAllowed = false; }
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
         const body = request?.body;
-        const allowed = ['requestId', 'contact', 'contactId', 'source', 'channel', 'property', 'interestType', 'interest', 'status'];
+        const allowed = ['requestId', 'contact', 'contactId', 'source', 'channel', 'property', 'interestType', 'interest', 'status', 'attribution'];
+        const attributionKeys = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','landing_page','referrer'];
+        const attributionValid = body?.attribution == null || (typeof body.attribution === 'object' && !Array.isArray(body.attribution) &&
+          Object.keys(body.attribution).every(key => attributionKeys.includes(key)) &&
+          Object.values(body.attribution).every(value => typeof value === 'string'));
         const contactKeys = ['name', 'phone', 'email'];
         const hasSelectedContact = typeof body?.contactId === 'string';
         const hasNewContact = body?.contact && typeof body.contact === 'object' && !Array.isArray(body.contact);
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
-            Object.keys(body).some(key => !allowed.includes(key)) ||
+            Object.keys(body).some(key => !allowed.includes(key)) || !attributionValid ||
             typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200 ||
             hasSelectedContact === Boolean(hasNewContact) ||
             (hasSelectedContact && !UUID.test(body.contactId)) ||
@@ -340,7 +344,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const result = await manualLeadRepository.createLead({
           principal, requestId: body.requestId, contactId: body.contactId ?? null, contact: body.contact,
           source: body.source, channel: body.channel, property: body.property,
-          interestType: body.interestType, interest: body.interest, status: body.status
+          interestType: body.interestType, interest: body.interest, status: body.status, attribution: body.attribution
         });
         return json(result.duplicate ? 200 : 201, { item: result });
       }
