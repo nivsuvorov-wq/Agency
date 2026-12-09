@@ -110,7 +110,6 @@ export function createRealEstateCatalogRepository(pool){
     values.push(id);
     const updated=await client.query('UPDATE '+spec.table+' SET '+sets.join(',')+',updated_at=now() WHERE id=$'+values.length+'::uuid RETURNING '+spec.select,values);
     const after=updated.rows[0];
-    let eventType='details_changed';
     if(kind==='properties'){
      const changed=(a,b)=>String(a??'')!==String(b??'');
      const historyTypes=[];
