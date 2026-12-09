@@ -16,6 +16,7 @@ import { createCrmRecordScopeRepository } from './crm-record-scope-repository.mj
 import { createCrmRecordCommandRepository } from './crm-record-command-repository.mjs';
 import { createDealRepository } from './deal-repository.mjs';
 import { createDealLifecycleRepository } from './deal-lifecycle-repository.mjs';
+import { createCrmSalesAnalyticsRepository } from './crm-sales-analytics-repository.mjs';
 import { createRealEstateCatalogRepository } from './real-estate-catalog-repository.mjs';
 import { createBuyerMatchingRepository } from './buyer-matching-repository.mjs';
 
@@ -67,6 +68,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   const realEstateCatalogRepository = createRealEstateCatalogRepository(pool);
   const buyerMatchingRepository = createBuyerMatchingRepository(pool);
   const dealLifecycleRepository = createDealLifecycleRepository(pool);
+  const salesAnalyticsRepository = createCrmSalesAnalyticsRepository(pool);
   const dealCommandRepository = createDealRepository(pool, {
     // Booking is recorded by a manager on behalf of the agent currently responsible for the lead.
     // The booking-agent identity remains immutable in the canonical deal record.
@@ -95,6 +97,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     crmRecordCommandRepository,
     dealCommandRepository,
     dealLifecycleRepository,
+    salesAnalyticsRepository,
     realEstateCatalogRepository,
     buyerMatchingRepository
   });
