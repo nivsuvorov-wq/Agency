@@ -37,8 +37,11 @@ BEGIN
        NEW.created_at IS DISTINCT FROM OLD.created_at OR
        NEW.failed_attempts < OLD.failed_attempts OR
        NEW.failed_attempts > OLD.failed_attempts + 1 OR
+       NOT (
+         (NEW.failed_attempts = OLD.failed_attempts + 1 AND NEW.consumed_at IS NOT DISTINCT FROM OLD.consumed_at) OR
+         (NEW.failed_attempts = OLD.failed_attempts AND OLD.consumed_at IS NULL AND NEW.consumed_at IS NOT NULL)
+       ) OR
        (OLD.consumed_at IS NOT NULL AND NEW.consumed_at IS DISTINCT FROM OLD.consumed_at) OR
-       (NEW.consumed_at IS NOT NULL AND OLD.consumed_at IS NULL AND NEW.failed_attempts IS DISTINCT FROM OLD.failed_attempts) OR
        NEW.last_request_id IS NOT DISTINCT FROM OLD.last_request_id OR
        length(trim(NEW.last_request_id)) = 0 THEN
       RAISE EXCEPTION 'invalid authentication challenge transition'
