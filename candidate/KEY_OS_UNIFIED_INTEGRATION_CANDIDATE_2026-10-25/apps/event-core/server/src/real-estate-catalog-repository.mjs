@@ -21,7 +21,7 @@ const COLUMNS=Object.freeze({legalName:'legal_name',developerId:'developer_id',u
 function validate(principal){if(!principal||principal.active!==true||!['agent','manager'].includes(principal.role)||!UUID.test(principal.userId||''))throw denied();}
 function normalize(kind,input){
  const spec=SPECS[kind];if(!spec||!input||typeof input!=='object'||Array.isArray(input))throw invalid('invalid_catalog_payload');
- const keys=Object.keys(input);if(!keys.length||keys.some(k=>!spec.fields.includes(k)))throw invalid('invalid_catalog_fields');
+ const keys=Object.keys(input).filter(k=>k!=='requestId');if(!keys.length||keys.some(k=>!spec.fields.includes(k)))throw invalid('invalid_catalog_fields');
  const out={};
  for(const k of spec.fields){
   if(!(k in input))continue;
@@ -51,6 +51,7 @@ export function createRealEstateCatalogRepository(pool){
    validate(principal);const s=SPECS[kind];
    if(!s||!Number.isInteger(limit)||limit<1||limit>100||!Number.isInteger(offset)||offset<0||offset>10000)throw invalid('invalid_catalog_query');
    if(typeof query!=='string'||query.length>120)throw invalid('invalid_catalog_query');
+   if(status!==null&&typeof status!=='string')throw invalid('invalid_catalog_query');
    const values=[];const where=[];
    if(query.trim()){values.push('%'+query.trim()+'%');where.push(kind==='developers'?'name ILIKE $'+values.length:kind==='projects'?'(name ILIKE $'+values.length+' OR city ILIKE $'+values.length+')':'(unit_number ILIKE $'+values.length+' OR building ILIKE $'+values.length+' OR section ILIKE $'+values.length+')');}
    if(projectId){if(!UUID.test(projectId))throw invalid('invalid_project_id');values.push(projectId);where.push((kind==='properties'?'project_id':'id')+'=$'+values.length+'::uuid');}
