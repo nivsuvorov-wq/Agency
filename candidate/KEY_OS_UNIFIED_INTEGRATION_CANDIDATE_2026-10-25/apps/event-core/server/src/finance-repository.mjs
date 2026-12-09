@@ -301,10 +301,11 @@ export function createFinanceRepository(pool, {
           if (!deal) throw invalid('deal_id');
         }
         if (expenseId) {
-          const result = await client.query('SELECT id, deal_id, currency, amount FROM key_finance_expenses WHERE id=$1 FOR UPDATE', [expenseId]);
+          const result = await client.query('SELECT id, deal_id, currency, amount, status FROM key_finance_expenses WHERE id=$1 FOR UPDATE', [expenseId]);
           expense = result.rows[0];
           if (!expense) throw invalid('expense_id');
           if (expense.currency !== moneyCurrency) throw invalid('expense_currency');
+          if (movementType === 'expense_payment' && expense.status !== 'accrued') throw invalid('expense_not_accrued');
           if (dealId && expense.deal_id !== dealId) throw invalid('expense_deal_mismatch');
         }
         if (agentId) {
@@ -351,12 +352,15 @@ export function createFinanceRepository(pool, {
             `SELECT amount,
                     COALESCE((SELECT sum(amount) FROM key_finance_movements
                               WHERE expense_id=$1 AND movement_type='expense_payment'
-                                AND direction='outflow'), 0)::numeric AS paid_total
+                                AND direction='outflow'), 0)::numeric AS paid_total,
+                    COALESCE((SELECT sum(amount) FROM key_finance_movements
+                              WHERE expense_id=$1 AND movement_type='expense_payment'
+                                AND direction='outflow'), 0)::numeric + $2::numeric <= amount AS within_limit
              FROM key_finance_expenses WHERE id=$1`,
-            [expenseId]
+            [expenseId, amount]
           );
           const row = capacity.rows[0];
-          if (!row || row.paid_total + amount > row.amount) throw invalid('expense_payment_exceeds_outstanding');
+          if (!row || row.within_limit !== true) throw invalid('expense_payment_exceeds_outstanding');
         }
         const inserted = await client.query(
           `INSERT INTO key_finance_movements
