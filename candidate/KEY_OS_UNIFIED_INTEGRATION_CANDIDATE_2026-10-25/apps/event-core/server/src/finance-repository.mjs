@@ -301,7 +301,7 @@ export function createFinanceRepository(pool, {
           if (!deal) throw invalid('deal_id');
         }
         if (expenseId) {
-          const result = await client.query('SELECT id, deal_id, currency, amount FROM key_finance_expenses WHERE id=$1 FOR SHARE', [expenseId]);
+          const result = await client.query('SELECT id, deal_id, currency, amount FROM key_finance_expenses WHERE id=$1 FOR UPDATE', [expenseId]);
           expense = result.rows[0];
           if (!expense) throw invalid('expense_id');
           if (expense.currency !== moneyCurrency) throw invalid('expense_currency');
@@ -345,6 +345,18 @@ export function createFinanceRepository(pool, {
           });
           if (!same) throw conflict();
           return { duplicate: true, movementId: row.id };
+        }
+        if (movementType === 'expense_payment') {
+          const capacity = await client.query(
+            `SELECT amount,
+                    COALESCE((SELECT sum(amount) FROM key_finance_movements
+                              WHERE expense_id=$1 AND movement_type='expense_payment'
+                                AND direction='outflow'), 0)::numeric AS paid_total
+             FROM key_finance_expenses WHERE id=$1`,
+            [expenseId]
+          );
+          const row = capacity.rows[0];
+          if (!row || row.paid_total + amount > row.amount) throw invalid('expense_payment_exceeds_outstanding');
         }
         const inserted = await client.query(
           `INSERT INTO key_finance_movements
