@@ -35,7 +35,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -530,6 +530,17 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!dealScopeRepository || typeof dealScopeRepository.listDealsForLead !== 'function') return fail(404, 'not_found');
         const items = await dealScopeRepository.listDealsForLead(principal, dealsMatchGet[1]);
         return json(200, { items });
+      }
+      if (path === '/api/crm/analytics/sales') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['from','to'].includes(key)) || new Set(keys).size !== keys.length ||
+            !url.searchParams.has('from') || !url.searchParams.has('to')) return fail(400, 'invalid_query');
+        if (!salesAnalyticsRepository || typeof salesAnalyticsRepository.getSalesAnalytics !== 'function') return fail(404, 'not_found');
+        const report = await salesAnalyticsRepository.getSalesAnalytics(principal, {
+          from: url.searchParams.get('from'), to: url.searchParams.get('to')
+        });
+        return json(200, { report });
       }
       const dealLifecycleMatch = path.match(/^\/api\/crm\/deals\/([^/]+)\/lifecycle$/);
       if (dealLifecycleMatch) {
