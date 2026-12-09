@@ -24,11 +24,15 @@ export function createDealScopeRepository(pool) {
         : '';
       const result = await pool.query(
         `SELECT d.id, d.lead_id, d.booked_at, d.project_ref, d.property_ref,
-                d.booking_agent_id, u.display_name AS booking_agent_name,
+                d.project_id, pr.name AS project_name, d.property_id,
+                p.unit_number AS property_unit_number, p.building AS property_building,
+                p.section AS property_section, d.booking_agent_id, u.display_name AS booking_agent_name,
                 d.created_at
          FROM key_deals AS d
          JOIN key_leads AS l ON l.lead_id = d.lead_id
          JOIN key_users AS u ON u.id = d.booking_agent_id
+         LEFT JOIN key_projects AS pr ON pr.id = d.project_id
+         LEFT JOIN key_properties AS p ON p.id = d.property_id
          WHERE d.lead_id = $1::uuid ${scope}
          ORDER BY d.booked_at DESC, d.id DESC
          LIMIT 100`,
