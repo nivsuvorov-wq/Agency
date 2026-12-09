@@ -1,6 +1,6 @@
 -- KEY OS migration 020: metadata registry for objects and fields.
 -- First slice mirrors Twenty's metadata-driven model without copying its source code.
--- Physical domain tables remain authoritative; dynamic field storage is a later slice.
+-- Physical domain tables remain authoritative; custom values are stored separately by migration 021.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS key_object_metadata (
