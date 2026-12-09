@@ -35,7 +35,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, realEstateCatalogRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -60,6 +60,35 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     }
 
     try {
+      const catalogMatch = path.match(/^\/api\/crm\/catalog\/(developers|projects|properties)$/);
+      if (catalogMatch) {
+        if (!realEstateCatalogRepository) return fail(404, 'not_found');
+        const kind = catalogMatch[1];
+        if (method === 'GET') {
+          const keys = [...url.searchParams.keys()];
+          if (keys.some(key => !['limit','offset','q','projectId','status'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+          const limit = parseLimit(url.searchParams.get('limit'));
+          const offsetRaw = url.searchParams.get('offset');
+          const offset = offsetRaw === null ? 0 : (/^\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
+          if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 10000) return fail(400, 'invalid_query');
+          const items = await realEstateCatalogRepository.list(principal, kind, {
+            limit, offset, query: url.searchParams.get('q') || '',
+            projectId: url.searchParams.get('projectId') || null,
+            status: url.searchParams.get('status') || null
+          });
+          return json(200, { items, limit, offset });
+        }
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = await verifyMutationRequest(request, principal) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const item = await realEstateCatalogRepository.create(principal, kind, request?.body);
+        return json(201, { item });
+      }
       const recordCommandMatch = path.match(new RegExp('^/api/crm/records/(tasks|contacts)/([0-9a-f-]{36})/details$', 'i'));
       if (recordCommandMatch) {
         if (!crmRecordCommandRepository) return fail(404, 'not_found');
