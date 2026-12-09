@@ -25,10 +25,10 @@
 | Views | Named/saved views with mode, filters and sorting | Browser-local saved lead views added; server-synced personal/team views planned |
 | Kanban | Configurable columns, cards, counts, drag/drop, quick actions | Read-only status board added; lifecycle-safe drag/drop and column configuration planned |
 | Calendar | Month/week/day calendar, task/event cards, due-date navigation | Agent task agenda view added; full month/week calendar and manager scope planned |
-| Record pages | Record header, details, tabs, related panels, contextual actions | Lead record panel now has Details / Actions tabs; related panels and generic record renderer planned |
-| Relations | Contact ↔ leads, lead ↔ tasks/activities/deals, property/developer relations, relation picker | Current lead/contact references retained; generic relation picker planned |
+| Record pages | Record header, details, tabs, related panels, contextual actions | Lead record panel has Details / Actions / History / Relations tabs; generic record renderer planned |
+| Relations | Contact ↔ leads, lead ↔ tasks/activities/deals, property/developer relations, relation picker | Read-only lead relations projection now returns contact, tasks, interactions and bookings under SQL scope; generic editable relation picker and property/developer relations planned |
 | Forms | Reusable create/edit forms, validation, field layouts, relation fields | Current create-lead and interaction forms retained; form schema system planned |
-| Activity timeline | Chronological calls, messages, meetings, notes, system events | Agent-scoped SQL read model, cursor-paginated HTTP handler contract and lead-card timeline tab added; handler is still not mounted in the running server; manager timeline and additional event types planned |
+| Activity timeline | Chronological calls, messages, meetings, notes, system events | Agent-scoped SQL read model, cursor-paginated HTTP route, authenticated runtime composition and lead-card timeline tab added; end-to-end runtime verification, manager scope and additional event types remain |
 | Global search | Search across contacts, leads, deals, tasks and property inventory | Current search limited to loaded leads; indexed server-side global search planned |
 | Workflow | Trigger/event/action definitions, conditions, delays, execution history | Event Core/outbox foundation exists; user-configurable workflow builder planned |
 | API | Consistent resource endpoints, cursor pagination, filters, sorts, relation expansion | Existing CRM endpoints retained; unified query contract planned |
