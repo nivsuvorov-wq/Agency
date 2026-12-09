@@ -25,7 +25,7 @@
 | Views | Named/saved views with mode, filters and sorting | Browser-local saved lead views added; server-synced personal/team views planned |
 | Kanban | Configurable columns, cards, counts, drag/drop, quick actions | Read-only status board added; lifecycle-safe drag/drop and column configuration planned |
 | Calendar | Month/week/day calendar, task/event cards, due-date navigation | Agent task agenda view added; full month/week calendar and manager scope planned |
-| Record pages | Record header, details, tabs, related panels, contextual actions | Existing lead detail panel retained; tabbed record page planned |
+| Record pages | Record header, details, tabs, related panels, contextual actions | Lead record panel now has Details / Actions tabs; related panels and generic record renderer planned |
 | Relations | Contact ↔ leads, lead ↔ tasks/activities/deals, property/developer relations, relation picker | Current lead/contact references retained; generic relation picker planned |
 | Forms | Reusable create/edit forms, validation, field layouts, relation fields | Current create-lead and interaction forms retained; form schema system planned |
 | Activity timeline | Chronological calls, messages, meetings, notes, system events | Interaction write path exists; timeline read API/UI planned |
