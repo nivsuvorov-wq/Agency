@@ -281,3 +281,11 @@
 .crm-object-detail-field strong { overflow-wrap:anywhere; font-size:13px; font-weight:550; }
 .crm-object-custom-form { display:grid; gap:12px; margin-top:18px; }
 @media (max-width:760px) { .crm-object-browser { grid-template-columns:minmax(0,1fr); } .crm-object-list { max-height:430px; overflow:auto; } }
+
+
+.crm-related-links { display:grid; gap:8px; margin-top:18px; padding-top:14px; border-top:1px solid var(--border,#e5e7eb); }
+.crm-related-links h3 { margin:0; font-size:14px; }
+.crm-related-link { display:grid; gap:4px; width:100%; padding:10px 12px; text-align:left; color:inherit; background:var(--surface-muted,#f8fafc); border:1px solid var(--border,#e5e7eb); border-radius:9px; cursor:pointer; }
+.crm-related-link span { color:var(--text-muted,#737373); font-size:12px; overflow-wrap:anywhere; }
+.crm-related-inline { padding:0; border:0; background:none; color:var(--accent,#2563eb); font:inherit; font-weight:600; text-align:left; cursor:pointer; }
+.crm-related-inline:hover,.crm-related-link:hover { text-decoration:underline; }
