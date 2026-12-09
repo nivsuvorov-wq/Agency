@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', savedLeadViews: [] };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', savedLeadViews: [], recordTab: 'details' };
 function readSavedLeadViews() {
   try { const value = JSON.parse(localStorage.getItem('keyos.crm.leadViews') || '[]'); return Array.isArray(value) ? value.filter(item => item && typeof item.name === 'string' && ['table', 'kanban', 'calendar'].includes(item.view)).slice(0, 20) : []; }
   catch { return []; }
@@ -306,12 +306,16 @@ function renderCrmWorkspace() {
       '<p class="crm-hint">Взаимодействие, задача и аудит сохраняются одной транзакцией Event Core.</p></form>';
     else interaction = '<p class="crm-hint">Менеджерский режим: просмотр лидов. Запись взаимодействий доступна ответственному агенту.</p>';
     detail = '<section class="crm-panel crm-detail"><div class="crm-panel-heading"><div><p class="eyebrow">КАРТОЧКА ЛИДА</p><h2>' +
-      esc(selected.interest || selected.property || 'Запрос клиента') + '</h2></div><span class="crm-lead-status">' + esc(selected.status || '—') +
-      '</span></div><dl class="crm-facts"><div><dt>Источник</dt><dd>' + esc(selected.source || 'Не указан') +
+      esc(selected.interest || selected.property || 'Запрос клиента') + '</h2></div><span class="crm-lead-status">' + esc(crmStatusLabel(selected.status)) +
+      '</span></div><nav class="crm-record-tabs" aria-label="Разделы карточки">' +
+      '<button type="button" data-crm-record-tab="details" class="' + (crmState.recordTab === 'details' ? 'active' : '') + '">Данные</button>' +
+      '<button type="button" data-crm-record-tab="actions" class="' + (crmState.recordTab === 'actions' ? 'active' : '') + '">Действия</button></nav>' +
+      '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'details' ? '' : 'hidden') + '><dl class="crm-facts"><div><dt>Источник</dt><dd>' + esc(selected.source || 'Не указан') +
       '</dd></div><div><dt>Клиент</dt><dd>' + esc(selected.contact_name || 'Не указан') + '</dd></div><div><dt>Телефон</dt><dd>' + esc(selected.contact_phone || 'Не указан') + '</dd></div><div><dt>Email</dt><dd>' + esc(selected.contact_email || 'Не указан') + '</dd></div><div><dt>Канал</dt><dd>' + esc(selected.channel || 'Не указан') + '</dd></div><div><dt>Объект / интерес</dt><dd>' +
       esc(selected.property || selected.interest || 'Не указан') + '</dd></div><div><dt>Следующее действие</dt><dd>' +
       esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
-      '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>' + interaction + '</section>';
+      '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl></div>' +
+      '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'actions' ? '' : 'hidden') + '>' + interaction + '</div></section>';
   }
   const tasks = agent ? '<section class="crm-panel crm-tasks"><div class="crm-panel-heading"><div><p class="eyebrow">МОИ ДЕЙСТВИЯ</p><h2>Задачи</h2></div><span class="crm-muted">' +
     crmState.tasks.length + ' записей</span></div>' + (crmState.tasks.length ? crmState.tasks.map(task => {
@@ -376,6 +380,8 @@ async function loadCrmWorkspace() {
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', async event => {
+  const recordTab = event.target.closest('[data-crm-record-tab]');
+  if (recordTab) { crmState.recordTab = recordTab.dataset.crmRecordTab === 'actions' ? 'actions' : 'details'; renderCrmWorkspace(); return; }
   const viewButton = event.target.closest('[data-crm-view]');
   if (viewButton) { crmState.leadView = viewButton.dataset.crmView; renderCrmWorkspace(); return; }
   if (event.target.closest('[data-crm-save-view]')) { saveCurrentLeadView(); return; }
@@ -398,7 +404,7 @@ document.addEventListener('click', async event => {
     return;
   }
   const open = event.target.closest('[data-crm-open]');
-  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; renderCrmWorkspace(); }
+  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; crmState.recordTab = 'details'; renderCrmWorkspace(); }
   if (event.target.closest('[data-crm-refresh]')) loadCrmWorkspace();
   if (event.target.closest('[data-crm-create-toggle]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) { form.hidden = false; form.querySelector('input[name="name"]')?.focus(); } }
   if (event.target.closest('[data-crm-create-close]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) form.hidden = true; }
