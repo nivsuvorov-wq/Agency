@@ -60,6 +60,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     }
 
     try {
+      const contactLeadsMatch = path.match(/^\\/api\\/crm\\/contacts\\/([0-9a-f-]{36})\\/leads$/i);
+      if (contactLeadsMatch) {
+        if (method !== 'GET') return fail(405,'method_not_allowed');
+        if (url.search) return fail(400,'invalid_query');
+        if (!crmRecordScopeRepository || typeof crmRecordScopeRepository.listContactLeads !== 'function') return fail(404,'not_found');
+        const items = await crmRecordScopeRepository.listContactLeads(principal,contactLeadsMatch[1]);
+        return json(200,{items});
+      }
       const recordListMatch = path.match(/^\/api\/crm\/records\/([a-z][a-z0-9_]{1,62})$/);
       const recordDetailMatch = path.match(/^\/api\/crm\/records\/([a-z][a-z0-9_]{1,62})\/([0-9a-f-]{36})$/i);
       if (recordListMatch || recordDetailMatch) {
