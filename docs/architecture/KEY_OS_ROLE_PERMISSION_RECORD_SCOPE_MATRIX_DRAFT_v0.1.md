@@ -266,3 +266,10 @@ Manager agency-wide lead reads remain a separate capability and do not imply con
 Утверждены только ограничения для потенциальной карточки биржи до claim: бюджет — широкими диапазонами; расположение — укрупнённой территорией. Точные значения/адреса/координаты/ЖК запрещены. Если сочетание полей может идентифицировать клиента, поля скрываются по принципу fail-closed.
 
 AUTH-14 и остальная политика preview остаются OPEN. Это решение не предоставляет агентам доступ к preview и не разрешает runtime endpoint, claim или обход существующих scope-проверок.
+
+
+### 13.2. Минимальный preview allowlist — на рассмотрении (2026-12-09)
+
+Предлагаемый состав карточки до claim: exchange_ref; property_category; transaction_type; coarse location_area; broad budget_band; rooms_band; purchase_horizon; coarse received_age; unanswered_days_count. Journey stage, source/channel, PII, свободный текст, заметки, документы и история активностей исключаются из MVP-предложения.
+
+Предложение не является разрешением на чтение. AUTH-14 остаётся OPEN; до утверждения полного набора и остальных мер агентский preview/claim недоступны. Все scope-проверки продолжают выполняться сервером.
