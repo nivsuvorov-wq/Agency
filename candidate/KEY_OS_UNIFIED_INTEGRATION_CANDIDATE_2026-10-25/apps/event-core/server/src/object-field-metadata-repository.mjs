@@ -149,6 +149,7 @@ export function createObjectFieldMetadataRepository(pool) {
         LEFT JOIN key_custom_field_values v ON v.field_metadata_id=f.id AND v.object_metadata_id=o.id
           AND v.record_id=r."${primaryKey}"
         WHERE r."${primaryKey}"=ANY($2::uuid[]) ${visibility}
+          AND ($5::text <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false')
         ORDER BY r."${primaryKey}",f.position,f.field_key`,
         objectKey === 'leads' ? [object.rows[0].id,recordIds,principal.role,principal.userId,principal.role] : [object.rows[0].id,recordIds,principal.role,null,principal.role]);
       return result.rows.map(row => ({ recordId: row.record_id,key:row.field_key,label:row.label,
@@ -170,7 +171,8 @@ export function createObjectFieldMetadataRepository(pool) {
       if (!record.rows[0]) return null;
       const keys = Object.keys(values);
       const fields = keys.length ? await pool.query(`SELECT * FROM key_field_metadata
-        WHERE object_metadata_id=$1::uuid AND is_active=true AND is_system=false AND field_key=ANY($2::text[])\n          AND ($3::text <> 'agent' OR settings->>'agentVisible' IS DISTINCT FROM 'false')`,
+        WHERE object_metadata_id=$1::uuid AND is_active=true AND is_system=false AND field_key=ANY($2::text[])
+          AND ($3::text <> 'agent' OR settings->>'agentVisible' IS DISTINCT FROM 'false')`,
         [object.rows[0].id,keys,principal.role]) : { rows: [] };
       if (fields.rows.length !== keys.length) throw invalid('unknown_custom_field');
       const fieldByKey = new Map(fields.rows.map(field => [field.field_key,field]));
