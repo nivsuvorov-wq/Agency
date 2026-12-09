@@ -430,6 +430,19 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const nextCursor = result.nextCursor ? result.nextCursor.occurredAt + '|' + result.nextCursor.eventId : null;
         return json(200, { items: result.items, hasMore: result.hasMore, nextCursor });
       }
+      const buyerSuggestionsMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/buyer-matching\/suggestions$/);
+      if (buyerSuggestionsMatch) {
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (!UUID.test(buyerSuggestionsMatch[1])) return fail(400, 'invalid_resource_id');
+        const params = [...url.searchParams.keys()];
+        if (params.some(key => key !== 'limit') || params.length > 1) return fail(400, 'invalid_query');
+        const rawLimit = url.searchParams.get('limit');
+        const limit = rawLimit === null ? 20 : Number(rawLimit);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 50) return fail(400, 'invalid_limit');
+        const result = await buyerMatchingRepository.suggest(principal, buyerSuggestionsMatch[1], { limit });
+        return result ? json(200, result) : fail(404, 'not_found');
+      }
       const buyerMatchingMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/buyer-matching$/);
       if (buyerMatchingMatch) {
         if (!buyerMatchingRepository) return fail(404, 'not_found');
