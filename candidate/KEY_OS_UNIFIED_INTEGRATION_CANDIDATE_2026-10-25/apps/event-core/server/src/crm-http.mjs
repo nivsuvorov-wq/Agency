@@ -67,7 +67,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (path === '/api/crm/saved-views') {
         if (!crmSavedViewRepository) return fail(404, 'not_found');
-        if (url.search) return fail(400, 'invalid_query');
+        if (url.search && method !== 'DELETE') return fail(400, 'invalid_query');
         if (method === 'GET') return json(200, { items: await crmSavedViewRepository.list(principal) });
         if (method === 'POST') {
           if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
