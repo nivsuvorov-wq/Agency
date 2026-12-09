@@ -30,7 +30,7 @@ export function createDealLifecycleRepository(pool){
  if(!pool||typeof pool.connect!=='function'||typeof pool.query!=='function')throw new TypeError('transaction_capable_pool_required');
  async function assertDealScope(client,principal,dealId,{lock=false}={}){
   const result=await client.query(
-   `SELECT d.id,d.lead_id,l.responsible_user_id
+   `SELECT d.id,d.lead_id,d.property_id,l.responsible_user_id
     FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id
     WHERE d.id=$1::uuid ${lock?'FOR UPDATE OF d,l':''}`,[dealId]);
   const deal=result.rows[0];
@@ -72,6 +72,21 @@ export function createDealLifecycleRepository(pool){
       VALUES($1::uuid,$2::uuid,$3,$4,$5,$6) RETURNING id,deal_id,actor_id,from_status,to_status,note,created_at`,
      [dealId,principal.userId,fromStatus,toStatus,note,idempotencyKey]);
     const event=inserted.rows[0];
+    const inventoryStatus = toStatus === 'completed' ? 'sold' : toStatus === 'cancelled' ? 'available' : null;
+    if (inventoryStatus && (await client.query(
+      "UPDATE key_properties SET status=$2,updated_at=now() WHERE id=$1::uuid AND status='reserved' RETURNING id",
+      [deal.property_id,inventoryStatus]
+    )).rowCount) {
+      const beforeStatus='reserved';
+      await client.query(
+       "INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,'status_changed',$3::jsonb,$4::jsonb)",
+       [deal.property_id,principal.userId,JSON.stringify({status:beforeStatus}),JSON.stringify({status:inventoryStatus,dealId})]);
+      await client.query(
+       "INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at) VALUES($1::uuid,'property.lifecycle_status_changed','property',$2::uuid,$3::jsonb,$4::jsonb,$5,now())",
+       [principal.userId,deal.property_id,JSON.stringify({status:beforeStatus}),JSON.stringify({status:inventoryStatus,dealId}),idempotencyKey]);
+    } else if (inventoryStatus && deal.property_id) {
+      throw conflict('booked_property_not_reserved');
+    }
     await client.query(
      `INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
       VALUES($1::uuid,'deal.lifecycle_changed','deal',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
