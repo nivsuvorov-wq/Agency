@@ -81,6 +81,14 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     assert.equal(demo.status, 404);
     assert.deepEqual(await demo.json(), { error: 'demo_api_disabled' });
 
+    const missingOrigin = await fetch(base + '/api/auth/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username: 'owner.manager', password: 'test-password' })
+    });
+    assert.equal(missingOrigin.status, 403);
+    assert.deepEqual(upstreamRequests, []);
+
     const login = await fetch(base + '/api/auth/login', {
       method: 'POST',
       headers: { origin: base, 'content-type': 'application/json' },
