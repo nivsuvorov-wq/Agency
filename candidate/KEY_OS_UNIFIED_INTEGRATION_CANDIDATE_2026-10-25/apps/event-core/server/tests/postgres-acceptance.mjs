@@ -26,6 +26,7 @@ const { createTaskScopeRepository } = await import('../src/task-scope-repository
 const { createContactScopeRepository } = await import('../src/contact-scope-repository.mjs');
 const { createLeadAssignmentRepository } = await import('../src/lead-assignment-repository.mjs');
 const { createLeadScopeRepository } = await import('../src/lead-scope-repository.mjs');
+const { createManualLeadRepository } = await import('../src/manual-lead-repository.mjs');
 const client = new Client({
   connectionString,
   ssl: process.env.PGSSL === 'disable' ? false : undefined,
@@ -1172,6 +1173,60 @@ async function assertCrmInteractionReassignmentRace() {
 }
 
 
+async function assertManualLeadCreation() {
+  const managerId = randomUUID();
+  await client.query(
+    "INSERT INTO key_users (id, email, display_name, role) VALUES ($1,$2,$3,'manager')",
+    [managerId, 'manual-lead-manager-' + randomUUID() + '@example.test', 'Manual Lead Manager']
+  );
+  const principal = {
+    userId: managerId, role: 'manager', active: true,
+    authMethod: 'server-session', sessionIdHash: 'a'.repeat(64)
+  };
+  const repository = createManualLeadRepository(scopedPool(freshSchema));
+  const requestId = 'manual-lead-' + randomUUID();
+  const command = {
+    principal, requestId,
+    contact: { name: 'Manual Intake Contact', phone: '+7 (900) 123-45-67', email: 'manual-intake-' + randomUUID() + '@example.test' },
+    source: 'Avito', channel: 'phone', property: 'Apartment', interestType: 'buy',
+    interest: 'Two bedroom apartment', status: 'new'
+  };
+  const created = await repository.createLead(command);
+  assert.equal(created.duplicate, false);
+  const retry = await repository.createLead(command);
+  assert.equal(retry.duplicate, true);
+  assert.equal(retry.leadId, created.leadId);
+  await assert.rejects(repository.createLead({ ...command, source: 'Different source' }),
+    error => error.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT');
+
+  await assert.rejects(repository.createLead({
+    ...command, requestId: 'manual-collision-' + randomUUID(),
+    contact: { name: 'Duplicate Identity', phone: '8 900 123-45-67', email: 'different-' + randomUUID() + '@example.test' }
+  }), error => error.code === 'KEY_CONTACT_IDENTITY_CONFLICT');
+
+  const audit = await client.query(
+    "SELECT count(*)::int AS n FROM key_audit_events WHERE entity_type='lead' AND entity_id=$1",
+    [created.leadId]
+  );
+  assert.equal(audit.rows[0].n, 1, 'manual lead creation must append one audit event');
+
+  await client.query("CREATE FUNCTION key_test_fail_manual_lead_audit() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN IF NEW.event_type = 'lead.created.manual' THEN RAISE EXCEPTION 'synthetic_manual_lead_audit_failure'; END IF; RETURN NEW; END $function$");
+  await client.query('CREATE TRIGGER key_test_fail_manual_lead_audit BEFORE INSERT ON key_audit_events FOR EACH ROW EXECUTE FUNCTION key_test_fail_manual_lead_audit()');
+  const rollbackRequest = 'manual-rollback-' + randomUUID();
+  const rollbackEmail = 'manual-rollback-' + randomUUID() + '@example.test';
+  await assert.rejects(repository.createLead({
+    principal, requestId: rollbackRequest,
+    contact: { name: 'Rollback Contact', phone: '+7 900 555-44-33', email: rollbackEmail },
+    source: 'Manual', status: 'new'
+  }), /synthetic_manual_lead_audit_failure/);
+  await client.query('DROP TRIGGER key_test_fail_manual_lead_audit ON key_audit_events');
+  await client.query('DROP FUNCTION key_test_fail_manual_lead_audit()');
+  const rollbackContact = await client.query('SELECT count(*)::int AS n FROM key_contacts WHERE email=$1', [rollbackEmail]);
+  const rollbackLead = await client.query("SELECT count(*)::int AS n FROM key_leads WHERE provider='manual' AND submission_id=$1", [rollbackRequest]);
+  assert.equal(rollbackContact.rows[0].n, 0, 'contact insert must roll back with failed audit');
+  assert.equal(rollbackLead.rows[0].n, 0, 'lead insert must roll back with failed audit');
+}
+
 async function assertLeadAssignmentAtomicity() {
   const contact = await client.query(
     `INSERT INTO key_contacts (name, phone, email)
@@ -1512,6 +1567,7 @@ try {
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
+  await assertManualLeadCreation();
   await assertLeadIdempotency();
   await assertConcurrentContactCreation();
   await assertConcurrentIdempotency();
@@ -1530,7 +1586,7 @@ try {
   await assertPostgresLoginRateLimiter(client, scopedPool(freshSchema));
   await assertEmployeeMfaState(client, scopedPool(freshSchema));
   await assertLeadAssignmentAtomicity();
-  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle and shared login rate limiting');
+  console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic manual lead/contact/audit creation, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle and shared login rate limiting');
 
   await createSchema(bootstrapSchema);
   await client.query(await sql('../sql/001_init.sql'));
