@@ -318,7 +318,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           : await leadRepository.getAssignedLead(principal, leadMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
-      const leadDetailsMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/details$/);
+      const leadDetailsMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/details$/);
       if (leadDetailsMatch) {
         if (method !== 'PATCH') return fail(405, 'method_not_allowed');
         if (!UUID.test(leadDetailsMatch[1])) return fail(400, 'invalid_resource_id');
