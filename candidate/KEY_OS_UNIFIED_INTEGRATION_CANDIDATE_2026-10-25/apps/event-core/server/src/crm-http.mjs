@@ -35,7 +35,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     try { url = new URL(request?.url || '/', 'http://key-os.local'); }
     catch { return fail(400, 'invalid_request'); }
     const path = url.pathname;
-    const isCrmPath = path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
+    const isCrmPath = path === '/api/crm/me' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') ||
       path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/');
     if (!isCrmPath) return fail(404, 'not_found');
@@ -49,6 +49,11 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     }
 
     try {
+      if (path === '/api/crm/me') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        return json(200, { user: { id: principal.userId, role: principal.role } });
+      }
       const contactMatch = path.match(/^\/api\/crm\/contacts\/([^/]+)$/);
       if (contactMatch && method === 'GET') {
         if (!UUID.test(contactMatch[1])) return fail(400, 'invalid_resource_id');
