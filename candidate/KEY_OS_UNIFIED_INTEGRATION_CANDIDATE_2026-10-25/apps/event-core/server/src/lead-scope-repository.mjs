@@ -2,7 +2,7 @@
  * Conservative query-level scope for the first CRM authorization slice.
  * Agents read only their assigned leads. Managers have the owner-approved read scope across all agency leads,
  * including unassigned leads. No admin/operations scope is inferred from role names.
- * This repository is not wired to HTTP routes.
+ * The authenticated CRM HTTP handler uses these methods; contact fields are joined only after the lead scope predicate is defined.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied = () => Object.assign(new Error('forbidden'), { code: 'forbidden', status: 403 });
