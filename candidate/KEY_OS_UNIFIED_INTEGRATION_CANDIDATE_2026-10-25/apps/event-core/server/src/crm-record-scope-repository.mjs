@@ -50,6 +50,19 @@ export function createCrmRecordScopeRepository(pool) {
         [principal.userId,limit,offset]);
       return result.rows;
     },
+    async listContactLeads(principal, contactId) {
+      validate(principal);
+      if (!UUID.test(contactId || '')) throw Object.assign(new Error('invalid_record_reference'),{status:400});
+      const scope = principal.role === 'manager'
+        ? "EXISTS (SELECT 1 FROM key_users u WHERE u.id=$2::uuid AND u.role='manager' AND u.active=true)"
+        : 'l.responsible_user_id=$2::uuid';
+      const result = await pool.query(`SELECT l.lead_id,l.contact_id,l.received_at,l.source,l.property,l.interest,l.status,l.responsible_user_id
+        FROM key_leads l
+        JOIN key_contacts c ON c.id=l.contact_id
+        WHERE c.id=$1::uuid AND ${scope}
+        ORDER BY l.received_at DESC,l.lead_id DESC LIMIT 100`,[contactId,principal.userId]);
+      return result.rows;
+    },
     async get(principal, objectKey, recordId) {
       validate(principal);
       const spec=OBJECTS[objectKey];
