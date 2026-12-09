@@ -204,6 +204,40 @@ export function createFinanceReadModel(pool, {
       });
     },
 
+    async listExpenses(query = {}) {
+      const actorId = uuid(query.actorId, 'actor_id');
+      const limit = page(query.limit, 100, 200);
+      const offset = page(query.offset, 0, 100000);
+      const status = query.status == null ? null : query.status;
+      if (status != null && !['planned', 'accrued', 'cancelled'].includes(status)) throw invalid('status');
+      return withReadSnapshot(pool, async client => {
+        const actor = await activeActor(client, actorId);
+        await authorize(authorizeReadFinance, {
+          actor: { id: actor.id, role: actor.role },
+          purpose: 'expense_register'
+        });
+        const result = await client.query(
+          `SELECT e.id, e.status, e.amount::text AS amount, e.currency, e.category,
+                  e.incurred_date, e.planned_date, e.due_date, e.cost_type, e.cost_class,
+                  e.deal_id, e.counterparty_ref, e.description, e.evidence_ref,
+                  e.created_at, e.updated_at,
+                  COALESCE(p.paid_total, 0)::text AS paid_total,
+                  GREATEST(e.amount - COALESCE(p.paid_total, 0), 0)::text AS outstanding
+           FROM key_finance_expenses e
+           LEFT JOIN LATERAL (
+             SELECT sum(m.amount) AS paid_total
+             FROM key_finance_movements m
+             WHERE m.expense_id=e.id AND m.movement_type='expense_payment' AND m.direction='outflow'
+           ) p ON true
+           WHERE ($1::text IS NULL OR e.status=$1)
+           ORDER BY COALESCE(e.due_date, e.incurred_date, e.planned_date) DESC, e.created_at DESC
+           LIMIT $2 OFFSET $3`,
+          [status, limit, offset]
+        );
+        return Object.freeze({ items: result.rows, limit, offset });
+      });
+    },
+
     async listUnreconciledMovements(query = {}) {
       const actorId = uuid(query.actorId, 'actor_id');
       const limit = page(query.limit, 50, 100);
