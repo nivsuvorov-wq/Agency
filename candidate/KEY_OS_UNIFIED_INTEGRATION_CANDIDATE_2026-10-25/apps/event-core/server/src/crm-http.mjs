@@ -93,7 +93,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           return fail(400, 'invalid_lead_payload');
         }
         const result = await manualLeadRepository.createLead({
-          actorId: principal.userId, requestId: body.requestId, contact: body.contact,
+          principal, requestId: body.requestId, contact: body.contact,
           source: body.source, channel: body.channel, property: body.property,
           interestType: body.interestType, interest: body.interest, status: body.status
         });
