@@ -4,7 +4,7 @@ BEGIN;
 
 CREATE TABLE IF NOT EXISTS key_user_mfa (
   user_id uuid PRIMARY KEY REFERENCES key_users(id) ON DELETE RESTRICT,
-  state text NOT NULL CHECK (state IN ('pending', 'enabled')),
+  state text NOT NULL CONSTRAINT key_user_mfa_state_value_check CHECK (state IN ('pending', 'enabled')),
   secret_envelope jsonb NOT NULL,
   last_accepted_counter bigint NOT NULL DEFAULT -1 CHECK (last_accepted_counter >= -1),
   enrollment_expires_at timestamptz,
