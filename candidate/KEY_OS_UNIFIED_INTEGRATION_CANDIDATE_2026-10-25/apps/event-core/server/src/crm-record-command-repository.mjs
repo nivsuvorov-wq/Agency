@@ -7,7 +7,7 @@ const text=(value,field,max,{required=false}={})=>{
   return value.trim();
 };
 const date=(value)=>{
-  if(value==null||value==='')return null;
+  if(value==null||value==='')throw invalid('invalid_due_at');
   const parsed=new Date(value);
   if(Number.isNaN(parsed.getTime()))throw invalid('invalid_due_at');
   return parsed.toISOString();
