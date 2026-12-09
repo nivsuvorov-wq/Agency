@@ -407,7 +407,7 @@ document.addEventListener('input', event => {
   if (event.target.id !== 'crmLeadSearch') return;
   crmState.leadQuery = event.target.value;
   const query = crmState.leadQuery.toLocaleLowerCase('ru').trim();
-  document.querySelectorAll('.crm-lead-entry, .crm-kanban-card').forEach(row => { row.hidden = !row.textContent.toLocaleLowerCase('ru').includes(query); });
+  document.querySelectorAll('.crm-lead-entry, .crm-kanban-card, .crm-data-table tbody tr').forEach(row => { row.hidden = !row.textContent.toLocaleLowerCase('ru').includes(query); });
 });
 document.addEventListener('change', event => {
   if (event.target.id === 'crmLeadStatusFilter') { crmState.leadStatus = event.target.value; renderCrmWorkspace(); }
