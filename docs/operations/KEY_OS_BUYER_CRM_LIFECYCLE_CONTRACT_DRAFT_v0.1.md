@@ -343,3 +343,10 @@ Interim rule remains deny-by-default for agent preview until owner approval. Can
 Never expose client identity/contact channels, exact location or budget, free-text request/notes, attachments, provider payloads, activity/task/timeline/deal/audit history or prior assignment history before claim. Do not rely on frontend field hiding. Direct-ID, list, search, count, cursor, nested-resource and alternate endpoints must enforce the same pre-claim denial.
 
 Successful claim changes ownership only through the atomic Event Core command. Thereafter normal scoped repositories apply; contact visibility still follows the separate approved shared-contact rule. This addendum does not approve AUTH-14, the field allowlist, eligibility, rate limits or task handoff behavior.
+
+
+### 14. Частичное решение владельца по budget/location bands (2026-12-09)
+
+Утверждено только следующее ограничение pre-claim preview: бюджет — исключительно широкими диапазонами; расположение — исключительно укрупнённой территорией. Точные суммы, адреса, координаты и конкретные ЖК/объекты не показываются. Если сочетание диапазонов с другими атрибутами может идентифицировать клиента, соответствующие поля скрываются (fail-closed).
+
+Это не является утверждением полного preview allowlist или AUTH-14. Остальные поля, категории территории, критерий подавления редких комбинаций, source/channel, rate limits, claim caps и task handoff остаются открытыми; runtime preview/claim не разрешены.
