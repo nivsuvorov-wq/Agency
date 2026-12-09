@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', savedLeadViews: [], recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', metadata: { objects: [], loading: false, loaded: false, error: '' } };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', savedLeadViews: [], recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', metadata: { objects: [], loading: false, loaded: false, error: '', values: [], valuesLoading: false, valuesError: '' } };
 function readSavedLeadViews() {
   try { const value = JSON.parse(localStorage.getItem('keyos.crm.leadViews') || '[]'); return Array.isArray(value) ? value.filter(item => item && typeof item.name === 'string' && ['table', 'kanban', 'calendar'].includes(item.view)).slice(0, 20) : []; }
   catch { return []; }
@@ -330,13 +330,33 @@ function renderObjectMetadataPanel() {
   const metadata = crmState.metadata;
   if (metadata.loading) return '<section class="crm-panel crm-metadata-panel"><p>Загружаем структуру объектов…</p></section>';
   if (metadata.error) return '<section class="crm-panel crm-metadata-panel"><h2>Объекты и поля</h2><p class="crm-error">' + esc(metadata.error) + '</p><button class="outline-button" type="button" data-crm-metadata-reload>Повторить</button></section>';
-  return '<section class="crm-panel crm-metadata-panel"><div class="crm-panel-heading"><div><p class="eyebrow">МОДЕЛЬ ДАННЫХ</p><h2>Объекты и поля</h2></div><span class="crm-muted">' + metadata.objects.length + ' объектов</span></div>' +
-    '<p class="crm-hint">Единый реестр структуры CRM. Сейчас подключены системные объекты; управление пользовательскими полями и физическое хранение их значений добавим следующим этапом.</p>' +
-    '<div class="crm-metadata-grid">' + metadata.objects.map(object => '<article class="crm-metadata-card"><div class="crm-metadata-card-title"><span class="crm-metadata-icon">' + esc(object.icon || '◈') + '</span><div><strong>' + esc(object.labelPlural) + '</strong><small>' + esc(object.key) + '</small></div></div>' +
-      '<p>' + esc(object.description || '') + '</p><div class="crm-metadata-card-meta"><span>' + (object.system ? 'Системный объект' : 'Пользовательский объект') + '</span><span>' + (object.searchable ? 'Участвует в поиске' : 'Без поиска') + '</span></div>' +
-      '<div class="crm-metadata-fields"><strong>Поля</strong><span>' + object.fields.length + '</span></div>' +
-      (object.fields.length ? '<ul>' + object.fields.map(field => '<li><span>' + esc(field.label) + '</span><small>' + esc(field.key) + ' · ' + esc(field.type) + '</small></li>').join('') + '</ul>' : '<p class="crm-hint">Описание полей будет добавлено в следующем проходе.</p>') +
-      '</article>').join('') + '</div></section>';
+  const cards = metadata.objects.map(object => '<article class="crm-metadata-card"><div class="crm-metadata-card-title"><span class="crm-metadata-icon">' + esc(object.icon || '◈') + '</span><div><strong>' + esc(object.labelPlural) + '</strong><small>' + esc(object.key) + '</small></div></div><p>' + esc(object.description || '') + '</p><div class="crm-metadata-fields"><strong>Поля</strong><span>' + object.fields.length + '</span></div>' +
+    '<ul>' + object.fields.map(field => '<li><span>' + esc(field.label) + '</span><small>' + esc(field.key) + ' · ' + esc(field.type) + (field.system ? ' · системное' : ' · пользовательское') + '</small></li>').join('') + '</ul>' +
+    '<form class="crm-custom-field-form" data-custom-field-add="' + esc(object.key) + '"><strong>Добавить поле</strong><input name="key" required pattern="[a-z][a-z0-9_]{1,62}" placeholder="field_key"><input name="label" required maxlength="120" placeholder="Название поля"><select name="type"><option value="text">Текст</option><option value="long_text">Длинный текст</option><option value="number">Число</option><option value="currency">Деньги</option><option value="boolean">Да / нет</option><option value="date">Дата</option><option value="datetime">Дата и время</option><option value="select">Список</option><option value="multi_select">Множественный список</option><option value="email">Email</option><option value="phone">Телефон</option><option value="url">Ссылка</option><option value="json">JSON</option></select><input name="options" placeholder=\'Опции JSON для списков: [{"value":"a","label":"А"}]\'><label><input type="checkbox" name="nullable" checked> Может быть пустым</label><button class="outline-button" type="submit">Создать поле</button><small class="crm-hint" data-form-error></small></form></article>').join('');
+  const lead = crmState.leads.find(item => item.lead_id === crmState.selectedLeadId);
+  const fields = metadata.objects.find(item => item.key === 'leads')?.fields.filter(field => !field.system) || [];
+  const values = new Map(metadata.values.map(item => [item.key,item.value]));
+  const valuesForm = lead ? '<section class="crm-panel crm-custom-values"><h2>Дополнительные поля лида</h2><p class="crm-hint">' + esc(lead.contact_name || lead.lead_id) + '</p>' +
+    (metadata.valuesLoading ? '<p>Загружаем значения…</p>' : metadata.valuesError ? '<p class="crm-error">' + esc(metadata.valuesError) + '</p>' :
+    (fields.length ? '<form data-custom-values-save="' + esc(lead.lead_id) + '">' + fields.map(field => {
+      const value = values.get(field.key);
+      let input = '<input name="' + esc(field.key) + '" value="' + esc(value == null ? '' : (typeof value === 'object' ? JSON.stringify(value) : value)) + '">';
+      if (field.type === 'boolean') input = '<select name="' + esc(field.key) + '"><option value="">—</option><option value="true" ' + (value === true ? 'selected' : '') + '>Да</option><option value="false" ' + (value === false ? 'selected' : '') + '>Нет</option></select>';
+      if (field.type === 'select') input = '<select name="' + esc(field.key) + '"><option value="">—</option>' + field.options.map(option => '<option value="' + esc(option.value) + '" ' + (value === option.value ? 'selected' : '') + '>' + esc(option.label) + '</option>').join('') + '</select>';
+      return '<label class="crm-custom-value-field"><span>' + esc(field.label) + '</span>' + input + '</label>';
+    }).join('') + '<button class="primary-button" type="submit">Сохранить значения</button></form>' : '<p class="crm-hint">Добавьте пользовательские поля для объекта «Лиды» выше.</p>')) + '</section>' :
+    '<section class="crm-panel crm-custom-values"><h2>Значения полей</h2><p class="crm-hint">Выберите лид в списке, чтобы редактировать его пользовательские поля.</p></section>';
+  return '<section class="crm-panel crm-metadata-panel"><div class="crm-panel-heading"><div><p class="eyebrow">МОДЕЛЬ ДАННЫХ</p><h2>Объекты и поля</h2></div><span class="crm-muted">' + metadata.objects.length + ' объектов</span></div><p class="crm-hint">Добавляйте собственные поля. Их значения хранятся отдельно в PostgreSQL, без изменения основных таблиц CRM.</p><div class="crm-metadata-grid">' + cards + '</div>' + valuesForm + '</section>';
+}
+async function loadCustomLeadValues() {
+  const lead = crmState.leads.find(item => item.lead_id === crmState.selectedLeadId);
+  if (!lead || !crmState.metadata.loaded) { crmState.metadata.values = []; return; }
+  crmState.metadata.valuesLoading = true; crmState.metadata.valuesError = '';
+  try {
+    const response = await crmRequest('/api/crm/metadata/objects/leads/records/' + encodeURIComponent(lead.lead_id) + '/values');
+    crmState.metadata.values = Array.isArray(response.items) ? response.items : [];
+  } catch(error) { crmState.metadata.valuesError = error.message; }
+  finally { crmState.metadata.valuesLoading = false; }
 }
 async function loadObjectMetadata() {
   crmState.metadata.loading = true;
@@ -346,6 +366,7 @@ async function loadObjectMetadata() {
     const response = await crmRequest('/api/crm/metadata/objects');
     crmState.metadata.objects = Array.isArray(response.items) ? response.items : [];
     crmState.metadata.loaded = true;
+    await loadCustomLeadValues();
   } catch (error) {
     crmState.metadata.error = error.message;
   } finally {
@@ -637,6 +658,46 @@ document.addEventListener('click', event => {
     }
     document.getElementById('crmSelectedContact').hidden = true;
     document.getElementById('crmContactSearch').focus();
+  }
+});
+document.addEventListener('submit', async event => {
+  const fieldForm = event.target.closest('[data-custom-field-add]');
+  if (fieldForm) {
+    event.preventDefault();
+    const data = new FormData(fieldForm), button = fieldForm.querySelector('button[type="submit"]'), error = fieldForm.querySelector('[data-form-error]');
+    button.disabled = true; error.textContent = '';
+    try {
+      const type = String(data.get('type')), raw = String(data.get('options') || '').trim();
+      const options = ['select','multi_select'].includes(type) ? JSON.parse(raw || '[]') : [];
+      await crmRequest('/api/crm/metadata/objects/' + encodeURIComponent(fieldForm.dataset.customFieldAdd) + '/fields', {
+        method: 'POST', body: { key: data.get('key'), label: data.get('label'), type, nullable: data.get('nullable') === 'on', options }
+      });
+      toast('Пользовательское поле создано.');
+      await loadObjectMetadata();
+    } catch(error) { error.textContent = error.message; }
+    finally { if (button.isConnected) button.disabled = false; }
+    return;
+  }
+  const valuesForm = event.target.closest('[data-custom-values-save]');
+  if (valuesForm) {
+    event.preventDefault();
+    const button = valuesForm.querySelector('button[type="submit"]'); button.disabled = true;
+    try {
+      const object = crmState.metadata.objects.find(item => item.key === 'leads'), data = new FormData(valuesForm), values = {};
+      for (const field of (object?.fields || []).filter(item => !item.system)) {
+        const raw = data.get(field.key);
+        if (raw === null || raw === '') values[field.key] = null;
+        else if (['number','currency'].includes(field.type)) values[field.key] = Number(raw);
+        else if (field.type === 'boolean') values[field.key] = raw === 'true' ? true : raw === 'false' ? false : null;
+        else if (['json','multi_select'].includes(field.type)) values[field.key] = JSON.parse(raw);
+        else values[field.key] = raw;
+      }
+      await crmRequest('/api/crm/metadata/objects/leads/records/' + encodeURIComponent(valuesForm.dataset.customValuesSave) + '/values', { method: 'PATCH', body: { values } });
+      toast('Дополнительные поля сохранены.');
+      await loadCustomLeadValues(); renderCrmWorkspace();
+    } catch(error) { toast(error.message, 'error'); }
+    finally { if (button.isConnected) button.disabled = false; }
+    return;
   }
 });
 document.addEventListener('submit', async event => {
