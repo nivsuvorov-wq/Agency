@@ -67,6 +67,30 @@ export function createCrmSavedViewRepository(pool) {
         [input.id || null,principal.userId,input.name.trim(),visibility,JSON.stringify(definition)]);
       return mapView(result.rows[0]);
     },
+    async update(principal, viewId, input) {
+      validatePrincipal(principal);
+      if (!UUID.test(viewId || '') || !input || typeof input !== 'object' || Array.isArray(input) ||
+          Object.keys(input).some(key => !['name','visibility','definition'].includes(key)) ||
+          (input.name != null && (typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 60)) ||
+          (input.visibility != null && !['personal','shared'].includes(input.visibility))) throw invalid();
+      const current = await pool.query(`SELECT id,owner_user_id,visibility FROM key_crm_saved_views WHERE id=$1::uuid LIMIT 1`, [viewId]);
+      const row = current.rows[0];
+      if (!row) return null;
+      const isOwner = row.owner_user_id === principal.userId;
+      const isManager = principal.role === 'manager';
+      if ((!isOwner && !isManager) || (row.visibility === 'shared' && !isManager)) throw denied();
+      const visibility = input.visibility || row.visibility;
+      if (visibility === 'shared' && !isManager) throw denied();
+      if (row.visibility === 'shared' && visibility === 'personal' && !isManager) throw denied();
+      const definition = input.definition == null ? null : normalizeDefinition(input.definition);
+      const result = await pool.query(`UPDATE key_crm_saved_views
+        SET name=COALESCE($2,name), visibility=$3,
+            definition=COALESCE($4::jsonb,definition), updated_at=now()
+        WHERE id=$1::uuid
+        RETURNING id,name,visibility,object_key,definition,owner_user_id,created_at,updated_at`,
+        [viewId,input.name == null ? null : input.name.trim(),visibility,definition == null ? null : JSON.stringify(definition)]);
+      return result.rows[0] ? mapView(result.rows[0]) : null;
+    },
     async remove(principal, viewId) {
       validatePrincipal(principal);
       if (!UUID.test(viewId || '')) throw invalid('invalid_saved_view_id');
