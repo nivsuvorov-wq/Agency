@@ -35,7 +35,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -317,6 +317,35 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           ? await leadRepository.getLeadForManager(principal, leadMatch[1])
           : await leadRepository.getAssignedLead(principal, leadMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
+      }
+      const leadDetailsMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/details$/);
+      if (leadDetailsMatch) {
+        if (method !== 'PATCH') return fail(405, 'method_not_allowed');
+        if (!UUID.test(leadDetailsMatch[1])) return fail(400, 'invalid_resource_id');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!leadDetailsCommandRepository || typeof leadDetailsCommandRepository.updateLeadDetails !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; mutationAllowed = false; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body;
+        const allowed = ['requestId', 'expectedVersion', 'changes'];
+        const fields = ['source', 'channel', 'property', 'interestType', 'interest', 'nextAction'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200 ||
+            !Number.isSafeInteger(body.expectedVersion) || body.expectedVersion < 1 ||
+            !body.changes || typeof body.changes !== 'object' || Array.isArray(body.changes) ||
+            Object.keys(body.changes).some(key => !fields.includes(key)) ||
+            Object.keys(body.changes).length === 0 ||
+            Object.values(body.changes).some(value => typeof value !== 'string')) return fail(400, 'invalid_lead_details_payload');
+        let updateAllowed = false;
+        try { updateAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.update.details') === true; }
+        catch { updateAllowed = false; }
+        if (!updateAllowed) return fail(403, 'forbidden');
+        const result = await leadDetailsCommandRepository.updateLeadDetails(principal, leadDetailsMatch[1], body);
+        return json(200, { item: result.item, duplicate: result.duplicate });
       }
       if (path === '/api/crm/tasks' && method === 'GET') {
         const limit = parseLimit(url.searchParams.get('limit'));
