@@ -248,7 +248,8 @@ function renderCrmObjectRecordsPanel() {
       ? '<label class="crm-custom-value-field"><span>Имя</span><input name="name" required maxlength="120" value="' + esc(selected.name || '') + '"></label><label class="crm-custom-value-field"><span>Телефон</span><input name="phone" maxlength="40" value="' + esc(selected.phone || '') + '"></label><label class="crm-custom-value-field"><span>Email</span><input name="email" type="email" maxlength="160" value="' + esc(selected.email || '') + '"></label>'
       : '<label class="crm-custom-value-field"><span>Название задачи</span><input name="title" required maxlength="200" value="' + esc(selected.title || '') + '"></label><label class="crm-custom-value-field"><span>Описание</span><textarea name="description" maxlength="2000">' + esc(selected.description || '') + '</textarea></label><label class="crm-custom-value-field"><span>Срок</span><input name="dueAt" type="datetime-local" value="' + esc(selected.due_at ? new Date(selected.due_at).toISOString().slice(0,16) : '') + '"></label><label class="crm-custom-value-field"><span>Приоритет</span><select name="priority">' + ['low','normal','high','urgent'].map(value => '<option value="' + value + '" ' + ((selected.priority || 'normal') === value ? 'selected' : '') + '>' + value + '</option>').join('') + '</select></label>') +
     '<button class="primary-button" type="submit">Сохранить стандартные поля</button></form>' : '';
-  const createTaskForm = manager && key === 'tasks' ? '<form class="crm-object-custom-form" data-record-create-task><h3>Новая задача</h3><label class="crm-custom-value-field"><span>Лид</span><select name="leadId" required>' + crmState.leads.map(lead => '<option value="' + esc(lead.lead_id) + '">' + esc(lead.contact_name || lead.interest || lead.lead_id) + '</option>').join('') + '</select></label><label class="crm-custom-value-field"><span>Название</span><input name="title" required maxlength="200"></label><label class="crm-custom-value-field"><span>Описание</span><textarea name="description" maxlength="2000"></textarea></label><label class="crm-custom-value-field"><span>Срок</span><input name="dueAt" type="datetime-local"></label><label class="crm-custom-value-field"><span>Приоритет</span><select name="priority"><option value="normal">Обычный</option><option value="low">Низкий</option><option value="high">Высокий</option><option value="urgent">Срочный</option></select></label><button class="primary-button" type="submit">Создать задачу</button></form>' : '';
+  const createInteractionForm = !manager && key === 'interactions' ? '<form class="crm-object-custom-form" data-record-create-interaction><h3>Новое взаимодействие и следующая задача</h3><label class="crm-custom-value-field"><span>Лид</span><select name="leadId" required>' + crmState.leads.map(lead => '<option value="' + esc(lead.lead_id) + '">' + esc(lead.contact_name || lead.interest || lead.lead_id) + '</option>').join('') + '</select></label><label class="crm-custom-value-field"><span>Канал</span><select name="channel"><option value="phone">Телефон</option><option value="messenger">Мессенджер</option><option value="email">Email</option><option value="meeting">Встреча</option><option value="other">Другое</option></select></label><label class="crm-custom-value-field"><span>Направление</span><select name="direction"><option value="outbound">Исходящее</option><option value="inbound">Входящее</option><option value="internal">Внутреннее</option></select></label><label class="crm-custom-value-field"><span>Результат</span><input name="outcome" maxlength="200"></label><label class="crm-custom-value-field"><span>Заметки</span><textarea name="notes" maxlength="5000"></textarea></label><label class="crm-custom-value-field"><span>Дата взаимодействия</span><input name="occurredAt" type="datetime-local" required></label><h4>Следующая задача</h4><label class="crm-custom-value-field"><span>Название</span><input name="taskTitle" required maxlength="200"></label><label class="crm-custom-value-field"><span>Описание</span><textarea name="taskDescription" maxlength="2000"></textarea></label><label class="crm-custom-value-field"><span>Срок</span><input name="dueAt" type="datetime-local" required></label><label class="crm-custom-value-field"><span>Приоритет</span><select name="priority"><option value="normal">Обычный</option><option value="low">Низкий</option><option value="high">Высокий</option><option value="urgent">Срочный</option></select></label><button class="primary-button" type="submit">Записать взаимодействие</button></form>' : '';
+  const createDealForm = manager && key === 'deals' ? '<form class="crm-object-custom-form" data-record-create-deal><h3>Зафиксировать бронирование</h3><label class="crm-custom-value-field"><span>Лид</span><select name="leadId" required>' + crmState.leads.filter(lead => lead.responsible_user_id).map(lead => '<option value="' + esc(lead.lead_id) + '" data-booking-agent="' + esc(lead.responsible_user_id) + '">' + esc(lead.contact_name || lead.interest || lead.lead_id) + '</option>').join('') + '</select></label><label class="crm-custom-value-field"><span>Дата бронирования</span><input name="bookedAt" type="datetime-local" required></label><label class="crm-custom-value-field"><span>Проект / ЖК</span><input name="projectRef" maxlength="200"></label><label class="crm-custom-value-field"><span>Объект / квартира</span><input name="propertyRef" maxlength="200"></label><button class="primary-button" type="submit">Подтвердить бронирование</button><p class="crm-hint">Бронирование фиксируется как отдельный неизменяемый факт. Агент берётся из текущего ответственного по лиду.</p></form>' : '';
   const metadataFields = crmState.metadata.objects.find(object => object.key === key)?.fields.filter(field => !field.system && field.settings?.managerVisible !== false) || [];
   const customForm = manager && selected && metadataFields.length ? '<form class="crm-object-custom-form" data-record-custom-save="' + esc(key) + '" data-record-id="' + esc(selected.id) + '">' + groupCustomFields(metadataFields).map(group => '<fieldset class="crm-custom-field-section"><legend>' + esc(group.section) + '</legend>' + group.fields.map(field => {
     const value = state.values.find(item => item.key === field.key)?.value, raw = value == null ? '' : (typeof value === 'object' ? JSON.stringify(value) : String(value));
@@ -265,7 +266,7 @@ function renderCrmObjectRecordsPanel() {
   const contactLeadLinks = key === 'contacts' && selected ? '<section class="crm-related-links"><h3>Лиды контакта · ' + state.contactLeads.length + '</h3>' + (state.contactLeads.length ? state.contactLeads.map(lead => '<button type="button" class="crm-related-link" data-crm-related-lead="' + esc(lead.lead_id) + '"><strong>' + esc(lead.interest || lead.property || 'Запрос клиента') + '</strong><span>' + esc(crmStatusLabel(lead.status)) + ' · ' + esc(fmtDate(lead.received_at)) + '</span></button>').join('') : '<p class="crm-hint">У контакта пока нет доступных лидов.</p>') + '</section>' : '';
   const linkedLead = selected?.lead_id ? '<section class="crm-related-links"><h3>Связанный лид</h3><button type="button" class="crm-related-link" data-crm-related-lead="' + esc(selected.lead_id) + '"><strong>Открыть карточку лида</strong><span>' + esc(selected.lead_id) + '</span></button></section>' : '';
   const linkedContact = selected?.contact_id && key !== 'contacts' ? '<button type="button" class="crm-related-inline" data-crm-related-object="contacts" data-crm-related-id="' + esc(selected.contact_id) + '">Открыть контакт</button>' : '';
-  return '<section class="crm-object-browser"><aside class="crm-panel crm-object-list"><div class="crm-panel-heading"><h2>' + esc(CRM_OBJECT_LABELS[key]) + '</h2><span>' + items.length + '</span></div><nav class="crm-object-switch">' + Object.entries(CRM_OBJECT_LABELS).map(([objectKey,label]) => '<button type="button" data-crm-object-tab="' + objectKey + '" class="' + (key === objectKey ? 'active' : '') + '">' + label + '</button>').join('') + '</nav>' + (state.loading ? '<p>Загрузка…</p>' : state.error ? '<p class="crm-error">' + esc(state.error) + '</p>' : rows || '<p class="crm-hint">Записей в доступной области нет.</p>') + '</aside><section class="crm-panel crm-object-detail">' + (selected ? '<p class="eyebrow">КАРТОЧКА · ' + esc(CRM_OBJECT_LABELS[key]) + '</p><h2>' + esc(title(selected)) + '</h2><div class="crm-object-detail-grid">' + baseFields + '</div>' + (state.values.length ? '<h3>Пользовательские поля</h3>' + state.values.map(value => '<div class="crm-object-detail-field"><span>' + esc(value.label) + '</span><strong>' + esc(value.value == null ? '—' : typeof value.value === 'object' ? JSON.stringify(value.value) : String(value.value)) + '</strong></div>').join('') : '') + standardEditForm + customForm + linkedContact + contactLeadLinks + linkedLead : '<p class="crm-hint">Выберите запись слева, чтобы открыть карточку.</p>') + createTaskForm + '</section></section>';
+  return '<section class="crm-object-browser"><aside class="crm-panel crm-object-list"><div class="crm-panel-heading"><h2>' + esc(CRM_OBJECT_LABELS[key]) + '</h2><span>' + items.length + '</span></div><nav class="crm-object-switch">' + Object.entries(CRM_OBJECT_LABELS).map(([objectKey,label]) => '<button type="button" data-crm-object-tab="' + objectKey + '" class="' + (key === objectKey ? 'active' : '') + '">' + label + '</button>').join('') + '</nav>' + (state.loading ? '<p>Загрузка…</p>' : state.error ? '<p class="crm-error">' + esc(state.error) + '</p>' : rows || '<p class="crm-hint">Записей в доступной области нет.</p>') + '</aside><section class="crm-panel crm-object-detail">' + (selected ? '<p class="eyebrow">КАРТОЧКА · ' + esc(CRM_OBJECT_LABELS[key]) + '</p><h2>' + esc(title(selected)) + '</h2><div class="crm-object-detail-grid">' + baseFields + '</div>' + (state.values.length ? '<h3>Пользовательские поля</h3>' + state.values.map(value => '<div class="crm-object-detail-field"><span>' + esc(value.label) + '</span><strong>' + esc(value.value == null ? '—' : typeof value.value === 'object' ? JSON.stringify(value.value) : String(value.value)) + '</strong></div>').join('') : '') + standardEditForm + customForm + linkedContact + contactLeadLinks + linkedLead : '<p class="crm-hint">Выберите запись слева, чтобы открыть карточку.</p>') + createInteractionForm + createDealForm + '</section></section>';
 }
 function groupCustomFields(fields) {
   const groups = new Map();
@@ -983,15 +984,48 @@ document.addEventListener('submit', async event => {
     } catch(error) { toast(error.message,'error'); }
     return;
   }
-  const createTaskForm = event.target.closest('[data-record-create-task]');
-  if (createTaskForm) {
+  const interactionForm = event.target.closest('[data-record-create-interaction]');
+  if (interactionForm) {
     event.preventDefault();
-    const body = Object.fromEntries(new FormData(createTaskForm).entries());
-    body.dueAt = body.dueAt ? new Date(body.dueAt).toISOString() : null;
+    const data = Object.fromEntries(new FormData(interactionForm).entries());
+    const leadId = data.leadId;
+    const body = {
+      idempotencyKey: crypto.randomUUID(),
+      channel: data.channel,
+      direction: data.direction,
+      occurredAt: new Date(data.occurredAt).toISOString(),
+      outcome: data.outcome,
+      notes: data.notes,
+      nextTask: {
+        title: data.taskTitle,
+        description: data.taskDescription,
+        dueAt: new Date(data.dueAt).toISOString(),
+        priority: data.priority
+      }
+    };
     try {
-      await crmRequest('/api/crm/records/tasks',{method:'POST',body});
-      toast('Задача создана.');
-      await loadCrmObjectRecords('tasks');
+      await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/interactions',{method:'POST',body});
+      toast('Взаимодействие и следующая задача сохранены.');
+      await loadCrmObjectRecords('interactions');
+    } catch(error) { toast(error.message,'error'); }
+    return;
+  }
+  const dealForm = event.target.closest('[data-record-create-deal]');
+  if (dealForm) {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(dealForm).entries());
+    const selectedLead = dealForm.querySelector('[name="leadId"] option:checked');
+    const body = {
+      idempotencyKey: crypto.randomUUID(),
+      bookingAgentId: selectedLead?.dataset.bookingAgent,
+      bookedAt: new Date(data.bookedAt).toISOString(),
+      projectRef: data.projectRef,
+      propertyRef: data.propertyRef
+    };
+    try {
+      await crmRequest('/api/crm/leads/' + encodeURIComponent(data.leadId) + '/deals',{method:'POST',body});
+      toast('Бронирование зафиксировано.');
+      await loadCrmObjectRecords('deals');
     } catch(error) { toast(error.message,'error'); }
     return;
   }
