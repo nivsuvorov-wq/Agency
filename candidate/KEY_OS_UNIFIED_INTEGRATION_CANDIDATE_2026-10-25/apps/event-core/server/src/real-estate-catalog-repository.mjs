@@ -67,10 +67,10 @@ export function createRealEstateCatalogRepository(pool){
    const client=await pool.connect();
    try{
     await client.query('BEGIN');
-    if(data.developer_id){
+    if(data.developer_id&&data.developer_id!==before.developer_id){
      const r=await client.query("SELECT id FROM key_developers WHERE id=$1::uuid AND status='active' FOR SHARE",[data.developer_id]);if(!r.rowCount)throw invalid('developer_not_found_or_inactive');
     }
-    if(data.project_id){
+    if(data.project_id&&data.project_id!==before.project_id){
      const r=await client.query("SELECT id FROM key_projects WHERE id=$1::uuid AND status IN ('active','completed') FOR SHARE",[data.project_id]);if(!r.rowCount)throw invalid('project_not_found_or_unavailable');
     }
     const cols=Object.keys(data);const vals=cols.map(k=>data[k]);const placeholders=vals.map((_,i)=>'$'+(i+1));
