@@ -505,17 +505,20 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         catch (error) { if (error?.status === 503) throw error; }
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
         const body = request?.body;
-        const allowed = ['idempotencyKey','bookingAgentId','bookedAt','projectRef','propertyRef'];
+        const allowed = ['idempotencyKey','bookingAgentId','bookedAt','projectRef','propertyRef','projectId','propertyId'];
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !allowed.includes(key)) ||
             typeof body.idempotencyKey !== 'string' || typeof body.bookingAgentId !== 'string' ||
             typeof body.bookedAt !== 'string' ||
             (body.projectRef != null && typeof body.projectRef !== 'string') ||
-            (body.propertyRef != null && typeof body.propertyRef !== 'string')) return fail(400, 'invalid_deal_payload');
+            (body.propertyRef != null && typeof body.propertyRef !== 'string') ||
+            (body.projectId != null && typeof body.projectId !== 'string') ||
+            (body.propertyId != null && typeof body.propertyId !== 'string')) return fail(400, 'invalid_deal_payload');
         const result = await dealCommandRepository.createDeal({
           actorId: principal.userId, leadId: dealsMatch[1],
           bookingAgentId: body.bookingAgentId, bookedAt: body.bookedAt,
           projectRef: body.projectRef, propertyRef: body.propertyRef,
+          projectId: body.projectId, propertyId: body.propertyId,
           idempotencyKey: body.idempotencyKey
         });
         return json(result.duplicate ? 200 : 201, { item: result });
