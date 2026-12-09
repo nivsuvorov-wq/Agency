@@ -67,7 +67,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (path === '/api/crm/saved-views') {
         if (!crmSavedViewRepository) return fail(404, 'not_found');
-        if (url.search && method !== 'DELETE') return fail(400, 'invalid_query');
+        if (url.search && !['DELETE','PATCH'].includes(method)) return fail(400, 'invalid_query');
         if (method === 'GET') return json(200, { items: await crmSavedViewRepository.list(principal) });
         if (method === 'POST') {
           if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
@@ -77,6 +77,17 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
           const item = await crmSavedViewRepository.create(principal, request?.body);
           return json(201, { item });
+        }
+        if (method === 'PATCH') {
+          if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+          let mutationAllowed = false;
+          try { mutationAllowed = await verifyMutationRequest(request, principal) === true; }
+          catch (error) { if (error?.status === 503) throw error; }
+          if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+          const id = url.searchParams.get('id');
+          if (!id || url.searchParams.size !== 1) return fail(400, 'invalid_saved_view_id');
+          const item = await crmSavedViewRepository.update(principal, id, request?.body);
+          return item ? json(200, { item }) : fail(404, 'not_found');
         }
         if (method === 'DELETE') {
           if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
