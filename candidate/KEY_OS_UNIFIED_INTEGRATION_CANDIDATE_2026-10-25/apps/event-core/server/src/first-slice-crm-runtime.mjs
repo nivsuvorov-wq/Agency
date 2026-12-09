@@ -15,6 +15,7 @@ import { createCrmSavedViewRepository } from './crm-saved-view-repository.mjs';
 import { createCrmRecordScopeRepository } from './crm-record-scope-repository.mjs';
 import { createCrmRecordCommandRepository } from './crm-record-command-repository.mjs';
 import { createDealRepository } from './deal-repository.mjs';
+import { createRealEstateCatalogRepository } from './real-estate-catalog-repository.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -61,6 +62,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   const crmSavedViewRepository = createCrmSavedViewRepository(pool);
   const crmRecordScopeRepository = createCrmRecordScopeRepository(pool);
   const crmRecordCommandRepository = createCrmRecordCommandRepository(pool);
+  const realEstateCatalogRepository = createRealEstateCatalogRepository(pool);
   const dealCommandRepository = createDealRepository(pool, {
     // Booking is recorded by a manager on behalf of the agent currently responsible for the lead.
     // The booking-agent identity remains immutable in the canonical deal record.
@@ -87,7 +89,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     crmSavedViewRepository,
     crmRecordScopeRepository,
     crmRecordCommandRepository,
-    dealCommandRepository
+    dealCommandRepository,
+    realEstateCatalogRepository
   });
 
   return Object.freeze({ handleCrmRequest: handler });
