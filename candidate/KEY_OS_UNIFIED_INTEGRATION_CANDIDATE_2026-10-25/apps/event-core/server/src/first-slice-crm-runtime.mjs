@@ -1,4 +1,5 @@
 import { createCrmHttpHandler } from './crm-http.mjs';
+import { createCrmRepository } from './crm-repository.mjs';
 import { createLeadScopeRepository } from './lead-scope-repository.mjs';
 import { createTaskScopeRepository } from './task-scope-repository.mjs';
 import { createContactScopeRepository } from './contact-scope-repository.mjs';
@@ -24,6 +25,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   }
 
   const leadRepository = createLeadScopeRepository(pool);
+  const crmRepository = createCrmRepository(pool);
   const taskRepository = createTaskScopeRepository(pool, {
     statusMutationPolicy: 'task_assignee',
     // The repository applies the immutable open -> completed/cancelled graph
@@ -38,7 +40,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     verifyMutationRequest: authRuntime.verifyMutationRequest,
     leadRepository,
     taskRepository,
-    contactRepository
+    contactRepository,
+    crmRepository
   });
 
   return Object.freeze({ handleCrmRequest: handler });
