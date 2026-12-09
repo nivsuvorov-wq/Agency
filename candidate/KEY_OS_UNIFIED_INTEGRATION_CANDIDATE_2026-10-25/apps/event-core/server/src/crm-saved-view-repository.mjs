@@ -95,7 +95,7 @@ export function createCrmSavedViewRepository(pool) {
       validatePrincipal(principal);
       if (!UUID.test(viewId || '')) throw invalid('invalid_saved_view_id');
       const result = await pool.query(`DELETE FROM key_crm_saved_views
-        WHERE id=$1::uuid AND (owner_user_id=$2::uuid OR ($3::boolean AND visibility='shared'))
+        WHERE id=$1::uuid AND ((visibility='personal' AND owner_user_id=$2::uuid) OR ($3::boolean AND visibility='shared'))
         RETURNING id`, [viewId,principal.userId,principal.role === 'manager']);
       return result.rowCount > 0;
     }
