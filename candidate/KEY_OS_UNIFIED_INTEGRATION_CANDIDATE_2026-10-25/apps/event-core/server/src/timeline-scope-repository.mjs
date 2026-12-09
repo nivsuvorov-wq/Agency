@@ -75,11 +75,12 @@ export function createTimelineScopeRepository(pool) {
                WHEN 'task.status_changed' THEN 'Изменён статус задачи'
                WHEN 'lead.assigned' THEN 'Лид назначен'
                WHEN 'lead.reassigned' THEN 'Лид переназначен'
+               WHEN 'lead.details_updated' THEN 'Обновлены данные лида'
                ELSE 'Изменение записи'
              END AS title,
              NULL::text AS channel,
              NULL::text AS direction,
-             NULL::text AS outcome,
+             CASE WHEN a.event_type='lead.details_updated' THEN a.after_state->>'changedFieldsLabel' ELSE NULL::text END AS outcome,
              NULL::text AS notes,
              COALESCE(a.after_state->>'status', t.status) AS task_status,
              a.actor_id,
@@ -89,13 +90,13 @@ export function createTimelineScopeRepository(pool) {
              ON a.entity_type = 'task' AND t.id = a.entity_id
            LEFT JOIN key_users AS u ON u.id = a.actor_id
            JOIN key_leads AS l
-             ON l.lead_id = COALESCE(t.lead_id, NULLIF(a.after_state->>'leadId', '')::uuid)
+             ON l.lead_id = COALESCE(t.lead_id, CASE WHEN a.entity_type='lead' THEN a.entity_id ELSE NULL::uuid END, NULLIF(a.after_state->>'leadId', '')::uuid)
            WHERE l.lead_id = $1::uuid
              AND l.responsible_user_id = $2::uuid
              AND (
                (a.entity_type = 'task' AND a.event_type IN ('task.created', 'task.status_changed') AND t.id IS NOT NULL)
                OR
-               (a.entity_type = 'lead' AND a.event_type IN ('lead.assigned', 'lead.reassigned'))
+               (a.entity_type = 'lead' AND a.event_type IN ('lead.assigned', 'lead.reassigned', 'lead.details_updated'))
              )
          )
          SELECT event_id, occurred_at, event_type, title, channel, direction,
