@@ -86,9 +86,10 @@ export function createEmployeeAuthChallengeRepository({
     async inspect(token) {
       const hash = tokenHash(token);
       const result = await pool.query(
-        `SELECT c.user_id, c.purpose, c.expires_at, c.failed_attempts
+        `SELECT c.user_id, c.purpose, c.expires_at, c.failed_attempts, cred.username
          FROM key_user_auth_challenges c
          JOIN key_users u ON u.id=c.user_id
+         JOIN key_user_credentials cred ON cred.user_id=c.user_id
          WHERE c.token_hash=$1 AND c.consumed_at IS NULL
            AND c.expires_at>now() AND c.failed_attempts<$2 AND u.active=true
          LIMIT 1`,
@@ -99,7 +100,8 @@ export function createEmployeeAuthChallengeRepository({
         userId: result.rows[0].user_id,
         purpose: result.rows[0].purpose,
         expiresAt: result.rows[0].expires_at,
-        failedAttempts: Number(result.rows[0].failed_attempts)
+        failedAttempts: Number(result.rows[0].failed_attempts),
+        username: result.rows[0].username
       });
     },
 
@@ -117,6 +119,33 @@ export function createEmployeeAuthChallengeRepository({
       return result.rowCount === 1
         ? Object.freeze({ failedAttempts: Number(result.rows[0].failed_attempts), locked: Number(result.rows[0].failed_attempts) >= maxFailedAttempts })
         : Object.freeze({ failedAttempts: maxFailedAttempts, locked: true });
+    },
+
+    async completeEnrollment({ token, requestId } = {}) {
+      const hash = tokenHash(token);
+      const request = validRequestId(requestId);
+      return withTransaction(pool, async client => {
+        const challenge = await client.query(
+          `SELECT c.id, c.user_id
+           FROM key_user_auth_challenges c
+           JOIN key_user_mfa m ON m.user_id=c.user_id AND m.state='enabled'
+           JOIN key_users u ON u.id=c.user_id AND u.active=true
+           WHERE c.token_hash=$1 AND c.purpose='mfa_enrollment'
+             AND c.consumed_at IS NULL AND c.expires_at>now()
+             AND c.failed_attempts<$2
+           FOR UPDATE OF c, m, u`,
+          [hash, maxFailedAttempts]
+        );
+        if (challenge.rowCount !== 1) return false;
+        const consumed = await client.query(
+          `UPDATE key_user_auth_challenges
+           SET consumed_at=now(), last_request_id=$2
+           WHERE id=$1 AND consumed_at IS NULL
+           RETURNING id`,
+          [challenge.rows[0].id, request]
+        );
+        return consumed.rowCount === 1;
+      });
     },
 
     async completeTotp({ token, expectedPurpose, matchedCounter, requestId } = {}) {
