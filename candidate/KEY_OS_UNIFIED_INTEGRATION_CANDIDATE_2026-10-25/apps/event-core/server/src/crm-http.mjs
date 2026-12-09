@@ -102,9 +102,6 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
         catch (error) { if (error?.status === 503) throw error; mutationAllowed = false; }
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
-        let createAllowed = false;
-        try { createAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.create') === true; } catch { createAllowed = false; }
-        if (!createAllowed) return fail(403, 'forbidden');
         const body = request?.body;
         const allowed = ['requestId', 'contact', 'contactId', 'source', 'channel', 'property', 'interestType', 'interest', 'status'];
         const contactKeys = ['name', 'phone', 'email'];
