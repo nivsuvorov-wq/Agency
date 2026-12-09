@@ -23,9 +23,12 @@ const eventCoreAuthProxy = hasEventCoreUrl ? createEventCoreAuthProxy({
   eventCoreOrigin: process.env.KEY_EVENT_CORE_ORIGIN
 }) : null;
 
-const repository = new LocalJsonRepository({ filePath: process.env.KEY_LOCAL_DATA_FILE ? path.resolve(process.env.KEY_LOCAL_DATA_FILE) : path.join(root, 'data', 'dev-store.json'), seedPath: process.env.KEY_LOCAL_SEED_FILE ? path.resolve(process.env.KEY_LOCAL_SEED_FILE) : path.join(root, 'data', 'seed.json') });
-await repository.init();
-const service = new KeyOsService(repository);
+let service = null;
+if (!eventCoreAuthProxy) {
+  const repository = new LocalJsonRepository({ filePath: process.env.KEY_LOCAL_DATA_FILE ? path.resolve(process.env.KEY_LOCAL_DATA_FILE) : path.join(root, 'data', 'dev-store.json'), seedPath: process.env.KEY_LOCAL_SEED_FILE ? path.resolve(process.env.KEY_LOCAL_SEED_FILE) : path.join(root, 'data', 'seed.json') });
+  await repository.init();
+  service = new KeyOsService(repository);
+}
 const allowedHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 const contentTypes = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml; charset=utf-8', '.json': 'application/json; charset=utf-8' };
 
