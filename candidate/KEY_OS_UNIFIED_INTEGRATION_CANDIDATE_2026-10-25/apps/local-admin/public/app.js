@@ -603,8 +603,13 @@ document.addEventListener('submit', async event => {
       source: data.get('source'), channel: data.get('channel'), property: data.get('property'),
       interestType: data.get('interestType'), interest: data.get('interest'), status: 'new'
     }});
-    createForm.reset(); createForm.hidden = true;
-    toast(result.item?.duplicate ? 'Запрос уже был обработан.' : 'Лид и контакт созданы.');
+    createForm.reset();
+    createForm.querySelector('[name="contactId"]').value = '';
+    for (const field of ['name', 'phone', 'email']) createForm.querySelector('[name="' + field + '"]').readOnly = false;
+    document.getElementById('crmSelectedContact').hidden = true;
+    document.getElementById('crmContactResults').innerHTML = '';
+    createForm.hidden = true;
+    toast(result.item?.duplicate ? 'Запрос уже был обработан.' : 'Лид создан с выбранным контактом.');
     await loadCrmWorkspace();
   } catch (error) {
     errorNode.textContent = error.message === 'Ошибка CRM: contact_identity_conflict'
