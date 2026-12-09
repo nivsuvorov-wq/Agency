@@ -515,7 +515,7 @@ test('manager can create a lead with a new contact only after CSRF and named per
 
 test('lead creation rejects browser-supplied actor identity and agents cannot create leads or enumerate staff', async () => {
   let writes = 0;
-  const handler = createCrmHttpHandler({
+  const agentHandler = createCrmHttpHandler({
     resolvePrincipal: async () => principal,
     leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
     taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
@@ -524,9 +524,23 @@ test('lead creation rejects browser-supplied actor identity and agents cannot cr
     verifyMutationRequest: async () => true,
     authorizeAction: async () => true
   });
-  const payload = { requestId: 'manual-req-2', actorId: agentId, contact: { name: 'Client', phone: '123' } };
-  assert.equal((await handler({ method: 'POST', url: '/api/crm/leads', body: payload })).status, 400);
-  assert.equal((await handler({ method: 'GET', url: '/api/crm/agents' })).status, 403);
+  const payload = { requestId: 'manual-req-2', contact: { name: 'Client', phone: '12345' } };
+  assert.equal((await agentHandler({ method: 'POST', url: '/api/crm/leads', body: payload })).status, 403);
+  assert.equal((await agentHandler({ method: 'GET', url: '/api/crm/agents' })).status, 403);
+
+  const managerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const managerHandler = createCrmHttpHandler({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    manualLeadRepository: { async createLead() { writes++; return {}; } },
+    verifyMutationRequest: async () => true,
+    authorizeAction: async () => true
+  });
+  assert.equal((await managerHandler({
+    method: 'POST', url: '/api/crm/leads',
+    body: { ...payload, actorId: agentId }
+  })).status, 400, 'actor identity is not an accepted request field');
   assert.equal(writes, 0);
 });
 
