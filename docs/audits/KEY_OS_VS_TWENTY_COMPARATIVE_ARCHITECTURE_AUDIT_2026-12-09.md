@@ -304,3 +304,46 @@
 - Enterprise entitlement, commercial terms, hosting, support and exact cost were not independently confirmed with Twenty.
 - No estimates in hours, money, migration duration, or conversion/ROI are made.
 - The document is not a legal opinion, security certification, production approval, or owner-approved architecture decision.
+
+
+---
+
+## Addendum — refresh repository state (2026-12-09, 12:34 MSK)
+
+This refresh checks whether the repository state changed after the source snapshot used above. It is a GitHub metadata/source review only; no build, deployment, runtime test, or workflow was started.
+
+### Current refs
+
+- **KEY OS / Agency main:** HEAD `162d6144677fe349a2e0643186ff7d50bd5822f3` (2026-12-09 09:34 UTC).
+- The KEY OS code snapshot remains the one reviewed at `c87195f3fe719093b3582d5efd03b6e8dc3a0111` (2026-12-08 21:43 UTC). Commits after that snapshot only add/update the comparative audit documents and documentation index. The c87195 commit itself adds the ninth split Twenty archive file; it does not change KEY OS application source.
+- **Twenty / Agency-twenty:** branch `c--fix-relation-table-widget-filtering`, HEAD `1ca276b12198f7c5c00dfce471c5391eb543cf88` (2026-12-09 09:27 UTC). The latest commit only updates the architecture documentation index; the immediately preceding commit `9ffec8a7b6b2d2282f30af8eab565505f79e0784` adds the functional-fit matrix. No open pull requests were returned for this repository.
+
+### Open KEY OS pull requests — not part of main
+
+The current open PR list contains #127, #129, #131 and #135. Their changes must not be counted as delivered main-branch functionality.
+
+| PR | Scope | Current evidence / boundary |
+|---|---|---|
+| [#127 Infrastructure Design v1](https://github.com/nivsuvorov-wq/Agency/pull/127) | Hosting, recovery topology, Railway due diligence | Documentation only. No Railway project/resource or deployment was activated. The PR itself says current Event Core routes, login/session, Finance and UI/API integration are not ready for deployment. |
+| [#129 Argon2id adapter selection](https://github.com/nivsuvorov-wq/Agency/pull/129) | Selects `argon2@0.45.1` as the candidate adapter | Documentation only; no dependency or runtime integration in this PR. |
+| [#131 Auth/CRM/assignment candidate composition](https://github.com/nivsuvorov-wq/Agency/pull/131) | Argon2id login composition, rate limiting, CSRF/Origin, first-slice CRM composition, task mutation and MFA persistence primitives | Still open. The PR explicitly says active `server.mjs` does not inject login/CRM handlers; login and CRM paths remain 404. Interaction/follow-up, manager assignment/reassignment/handoff, MFA recovery and production configuration remain incomplete. Treat as unmerged candidate code, not a working CRM runtime. |
+| [#135 Exact RUB decimal inputs](https://github.com/nivsuvorov-wq/Agency/pull/135) | BigInt/kopeck arithmetic and decimal-string boundary for Finance | Still open and not connected to the active runtime/CFO UI. Its description says full CI jobs did not reach runner allocation; focused local checks are not a substitute for complete CI. |
+
+The open PRs were last updated on 2026-11-01. Their present open state was rechecked on 2026-12-09; no later merge into main was found. The main-branch status document remains dated 2026-11-01, so it should not be treated as a live dashboard.
+
+### License finding reconfirmed from the inspected Twenty branch
+
+The branch's `LICENSE` says most of the project is under GNU AGPL v3, while files marked `/* @license Enterprise */` are governed by a separate Twenty Commercial License. That commercial text conditions production use of the Enterprise-licensed software on agreeing to Twenty's Terms and holding a valid Enterprise Edition subscription for the required hosts and seats. Therefore:
+
+- Do not assume every file/function in the repository is available under AGPL.
+- Identify the exact Enterprise-marked files required for row-level access and any other must-have capability.
+- Obtain a legal review of the applicable AGPL and commercial terms for the intended deployment and modification model.
+- Confirm actual entitlement and total subscription cost with Twenty before treating Enterprise-dependent security as an available option.
+
+This is a repository-license reading, not legal advice or confirmation of a quote/plan.
+
+### Effect on the comparative conclusion
+
+The refresh does **not** change the preliminary direction: Twenty remains the stronger candidate as a ready-made general CRM platform; KEY OS remains valuable as a source of domain rules, transaction patterns and acceptance tests. It does strengthen one qualification: recent KEY OS work visible in open PRs narrows some backend gaps, but it does not close the active-runtime/UI integration gap and must not be counted as shipped.
+
+The next decision-grade step remains a bounded PoC, preceded by the Twenty Enterprise/license gate. No platform choice is made by this addendum.
