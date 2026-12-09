@@ -593,12 +593,14 @@ async function loadBuyerMatching(){
  const leadId=crmState.selectedLeadId;if(!leadId)return;
  const state=crmState.buyerMatching;if(state.leadId!==leadId){state.item=null;state.properties=[];}state.leadId=leadId;state.loading=true;state.error='';renderCrmWorkspace();
  try{
-  const [matching,properties]=await Promise.all([
-   crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/buyer-matching'),
-   crmRequest('/api/crm/catalog/properties?limit=100&status=available')
-  ]);
+  const matching=await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/buyer-matching');
   if(crmState.selectedLeadId!==leadId)return;
-  state.item=matching.item||null;state.properties=Array.isArray(properties.items)?properties.items:[];
+  state.item=matching.item||{requirement:null,items:[]};
+  try{
+   const properties=await crmRequest('/api/crm/catalog/properties?limit=100&status=available');
+   if(crmState.selectedLeadId!==leadId)return;
+   state.properties=Array.isArray(properties.items)?properties.items:[];
+  }catch(error){state.error='Потребность доступна, но каталог объектов не загрузился: '+error.message;}
  }catch(error){if(crmState.selectedLeadId===leadId)state.error=error.message;}
  finally{if(crmState.selectedLeadId===leadId){state.loading=false;renderCrmWorkspace();}}
 }
