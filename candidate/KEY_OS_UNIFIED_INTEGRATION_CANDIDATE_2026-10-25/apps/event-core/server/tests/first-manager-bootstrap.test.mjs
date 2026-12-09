@@ -55,7 +55,6 @@ test('first manager bootstrap creates one manager and an activated Argon2id cred
   assert.equal(credentialInsert.values[0], userId);
   assert.equal(credentialInsert.values[1], input.username);
   assert.equal(credentialInsert.values[2].startsWith('owner-bootstrap:'), true);
-  assert.equal(credentialInsert.values[2].startsWith('owner-bootstrap:'), true);
   assert.equal(credentialInsert.values[3].length > 0, true);
   const credentialActivation = pool.calls.find(x => x.sql?.includes('UPDATE key_user_credentials SET password_hash'));
   assert.deepEqual(credentialActivation.values.slice(0, 3), [userId, phc, userId]);
