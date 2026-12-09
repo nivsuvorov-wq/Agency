@@ -5,7 +5,8 @@ import { createEmployeeLoginHttpHandler } from './employee-login-http.mjs';
 import { createPostgresLoginRateLimiter } from './login-rate-limiter.mjs';
 import { createPostgresAuthSessionStore } from './auth-session-store.mjs';
 import { createPrincipalResolver, createFirstSliceActionAuthorizer } from './authz.mjs';
-import { createSessionMutationVerifier } from './session-mutation-integrity.mjs';\nimport { createEmployeeAuthChallengeRepository } from './employee-auth-challenge-repository.mjs';
+import { createSessionMutationVerifier } from './session-mutation-integrity.mjs';
+import { createEmployeeAuthChallengeRepository } from './employee-auth-challenge-repository.mjs';
 
 /**
  * Compose the first-slice Event Core employee-auth services over one canonical
@@ -47,7 +48,8 @@ export async function createEmployeeLoginRuntime({
   const dummyPasswordHash = await password.createDummyPasswordHash();
   const credentialReader = createEmployeeLoginCredentialReader({ pool });
   const rateLimiter = createPostgresLoginRateLimiter({ ...rateLimitPolicy, pool });
-  const sessionStore = createPostgresAuthSessionStore({ ...sessionPolicy, pool });\n  const challengeRepository = createEmployeeAuthChallengeRepository({ pool });
+  const sessionStore = createPostgresAuthSessionStore({ ...sessionPolicy, pool });
+  const challengeRepository = createEmployeeAuthChallengeRepository({ pool });
   const loginService = createEmployeeLoginService({
     credentialReader,
     verifyPassword: password.verifyPassword,
@@ -79,7 +81,10 @@ export async function createEmployeeLoginRuntime({
   const authorizeAction = createFirstSliceActionAuthorizer();
 
   return Object.freeze({
-    handleLoginRequest,\n    challengeRepository,\n    sessionStore,\n    rateLimiter,
+    handleLoginRequest,
+    challengeRepository,
+    sessionStore,
+    rateLimiter,
     resolvePrincipal,
     authorizeAction,
     verifyMutationRequest,
