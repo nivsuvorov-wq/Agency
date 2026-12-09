@@ -83,6 +83,32 @@ export function createObjectFieldMetadataRepository(pool) {
           input.type,input.nullable !== false,JSON.stringify(options)]);
       return mapField(result.rows[0]);
     },
+    async updateFieldPresentation(principal, objectKey, fieldKey, input) {
+      validateManager(principal);
+      if (!KEY.test(objectKey || '') || !KEY.test(fieldKey || '') || !input || typeof input !== 'object' || Array.isArray(input)) throw invalid('invalid_field_presentation');
+      const allowed = ['position','settings'];
+      if (Object.keys(input).some(key => !allowed.includes(key))) throw invalid('invalid_field_presentation');
+      const position = input.position;
+      const settings = input.settings;
+      if (!Number.isInteger(position) || position < 0 || position > 100000) throw invalid('invalid_field_position');
+      if (!settings || typeof settings !== 'object' || Array.isArray(settings) ||
+          Object.keys(settings).some(key => !['section','required','agentVisible','managerVisible'].includes(key)) ||
+          (settings.section != null && (typeof settings.section !== 'string' || settings.section.trim().length > 80)) ||
+          (settings.required != null && typeof settings.required !== 'boolean') ||
+          (settings.agentVisible != null && typeof settings.agentVisible !== 'boolean') ||
+          (settings.managerVisible != null && typeof settings.managerVisible !== 'boolean')) throw invalid('invalid_field_settings');
+      const result = await pool.query(`UPDATE key_field_metadata f SET position=$3,settings=$4::jsonb,updated_at=now()
+        FROM key_object_metadata o
+        WHERE f.object_metadata_id=o.id AND o.object_key=$1 AND o.is_active=true
+          AND f.field_key=$2 AND f.is_active=true AND f.is_system=false
+        RETURNING f.*`,[objectKey,fieldKey,position,JSON.stringify({
+          section: String(settings.section || '').trim().slice(0,80),
+          required: settings.required === true,
+          agentVisible: settings.agentVisible !== false,
+          managerVisible: settings.managerVisible !== false
+        })]);
+      return result.rows[0] ? mapField(result.rows[0]) : null;
+    },
     async getRecordValues(principal, objectKey, recordId) {
       validateActive(principal);
       if (!KEY.test(objectKey || '') || !UUID.test(recordId || '')) throw invalid('invalid_record_reference');
