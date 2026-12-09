@@ -28,7 +28,7 @@
 | Record pages | Record header, details, tabs, related panels, contextual actions | Lead record panel now has Details / Actions tabs; related panels and generic record renderer planned |
 | Relations | Contact ↔ leads, lead ↔ tasks/activities/deals, property/developer relations, relation picker | Current lead/contact references retained; generic relation picker planned |
 | Forms | Reusable create/edit forms, validation, field layouts, relation fields | Current create-lead and interaction forms retained; form schema system planned |
-| Activity timeline | Chronological calls, messages, meetings, notes, system events | Interaction write path exists; timeline read API/UI planned |
+| Activity timeline | Chronological calls, messages, meetings, notes, system events | Agent-scoped SQL read model, cursor-paginated HTTP handler contract and lead-card timeline tab added; handler is still not mounted in the running server; manager timeline and additional event types planned |
 | Global search | Search across contacts, leads, deals, tasks and property inventory | Current search limited to loaded leads; indexed server-side global search planned |
 | Workflow | Trigger/event/action definitions, conditions, delays, execution history | Event Core/outbox foundation exists; user-configurable workflow builder planned |
 | API | Consistent resource endpoints, cursor pagination, filters, sorts, relation expansion | Existing CRM endpoints retained; unified query contract planned |
@@ -95,7 +95,7 @@ The current implementation is intentionally a first slice, not feature parity wi
 
 1. Complete reusable list-view model and server-side query contract.
 2. Build record pages with tabs and related panels.
-3. Add activity timeline read model and task calendar.
+3. Finish trusted-session wiring for the CRM HTTP handler, then activate the activity timeline read model and task calendar.
 4. Add reusable relation picker and CRUD form primitives.
 5. Add configurable Kanban lifecycle actions with domain-safe transitions.
 6. Add user/team saved views backed by PostgreSQL.
