@@ -1197,7 +1197,7 @@ async function assertManualLeadCreation() {
   assert.equal(agents.some(agent => agent.id === inactiveAgentId), false, 'directory excludes inactive agents');
   const repository = createManualLeadRepository(scoped);
   const requestId = 'manual-lead-' + randomUUID();
-  const phoneDigits = '9' + randomUUID().replaceAll('-', '').slice(0, 9);
+  const phoneDigits = '9' + String(Math.floor(100000000 + Math.random() * 900000000));
   const command = {
     principal, requestId,
     contact: { name: 'Manual Intake Contact', phone: '+7 ' + phoneDigits, email: 'manual-intake-' + randomUUID() + '@example.test' },
@@ -1227,7 +1227,7 @@ async function assertManualLeadCreation() {
   await client.query('CREATE TRIGGER key_test_fail_manual_lead_audit BEFORE INSERT ON key_audit_events FOR EACH ROW EXECUTE FUNCTION key_test_fail_manual_lead_audit()');
   const rollbackRequest = 'manual-rollback-' + randomUUID();
   const rollbackEmail = 'manual-rollback-' + randomUUID() + '@example.test';
-  const rollbackPhone = '+7 ' + ('9' + randomUUID().replaceAll('-', '').slice(0, 9));
+  const rollbackPhone = '+7 ' + ('9' + String(Math.floor(100000000 + Math.random() * 900000000)));
   await assert.rejects(repository.createLead({
     principal, requestId: rollbackRequest,
     contact: { name: 'Rollback Contact', phone: rollbackPhone, email: rollbackEmail },
