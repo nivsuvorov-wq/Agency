@@ -154,3 +154,11 @@
 .crm-timeline>.outline-button{justify-self:start;margin-top:8px}
 .crm-record-tabs{flex-wrap:wrap}
 @media(max-width:600px){.crm-timeline-content>header{display:grid;gap:3px}}
+
+/* KEY OS related booking records */
+.crm-related-list{display:grid;gap:8px;padding:16px 20px 20px}
+.crm-related-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(120px,auto);gap:12px;align-items:center;padding:12px;border:1px solid #edf0f5;border-radius:9px;background:#fff}
+.crm-related-item>div{display:grid;gap:5px;min-width:0}
+.crm-related-item strong,.crm-related-item span{font-size:11px;color:#3b4558;overflow-wrap:anywhere}
+.crm-related-item small{font-size:10px;color:#929aaa;overflow-wrap:anywhere}
+@media(max-width:600px){.crm-related-item{grid-template-columns:1fr;gap:8px}}
