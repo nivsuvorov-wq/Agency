@@ -218,7 +218,7 @@ async function saveCurrentLeadView() {
       id: crypto.randomUUID(), name: name.trim().slice(0, 60), visibility, objectKey: 'leads',
       definition: { view: crmState.leadView, status: crmState.leadStatus, sort: crmState.leadSort }
     }});
-    crmState.savedLeadViews = [...crmState.savedLeadViews.filter(item => item.id !== response.item.id && item.name !== response.item.name), response.item];
+    crmState.savedLeadViews = [...crmState.savedLeadViews.filter(item => item.id !== response.item.id), response.item];
     toast(visibility === 'shared' ? 'Общее представление сохранено для команды.' : 'Личное представление сохранено.');
     renderCrmWorkspace();
   } catch(error) { toast(error.message, 'error'); }
@@ -233,7 +233,8 @@ async function removeSavedLeadView(id) {
 function applySavedLeadView(id) {
   const view = crmState.savedLeadViews.find(item => item.id === id);
   if (!view) return;
-  crmState.leadView = view.view; crmState.leadStatus = view.status || 'all'; crmState.leadSort = view.sort || 'received_desc'; crmState.leadQuery = '';
+  const definition = view.definition || view;
+  crmState.leadView = definition.view || 'table'; crmState.leadStatus = definition.status || 'all'; crmState.leadSort = definition.sort || 'received_desc'; crmState.leadQuery = '';
   renderCrmWorkspace();
 }
 async function crmRequest(path, options = {}) {
