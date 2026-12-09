@@ -85,7 +85,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (keys.some(key => !['q', 'limit'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
         const query = url.searchParams.get('q');
         const limit = parseLimit(url.searchParams.get('limit'));
-        if (typeof query !== 'string' || query.trim().length < 2 || !Number.isInteger(limit) || limit < 1 || limit > 50) return fail(400, 'invalid_query');
+        if (typeof query !== 'string' || query.trim().length < 2 || query.trim().length > 120 || !Number.isInteger(limit) || limit < 1 || limit > 50) return fail(400, 'invalid_query');
         if (!contactRepository || typeof contactRepository.searchContactsForLeadCreation !== 'function') return fail(404, 'not_found');
         let searchAllowed = false;
         try { searchAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.create_from_existing_contact') === true; } catch { searchAllowed = false; }
