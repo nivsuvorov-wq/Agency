@@ -348,7 +348,7 @@ Release выполняется внутри транзакции команды 
 
 Предлагается расширить модель до append-only assignment event log с полями:
 - lead_id;
-- event_type: initial_assignment / manager_reassignment / release_to_exchange / exchange_claim;
+- event_type: initial_assignment / manager_reassignment / release_to_exchange / manager_exchange_assignment;
 - previous_assignee_id nullable;
 - new_assignee_id nullable;
 - actor_id (для автоматического release — actor, создавший qualifying activity; для claim/manager assignment — пользователь-командодатель);
@@ -395,7 +395,7 @@ Preview — отдельная серверная проекция, а не об
 
 | Поле | Формат | Решение для MVP |
 |---|---|---|
-| exchange_ref | Непрозрачный идентификатор карточки очереди | Обязательно для claim; не является средством авторизации |
+| exchange_ref | Непрозрачный идентификатор карточки очереди | Обязательно для manager assignment; не является средством авторизации |
 | property_category | Нормализованная категория недвижимости | Показывать только enum |
 | transaction_type | Покупка / аренда / другая разрешённая категория | Показывать только enum |
 | location_area | Укрупнённая территория | Показывать только coarse area; скрывать при риске идентификации |
@@ -454,7 +454,7 @@ Opaque reference и UUID не являются security boundary. Любой end
 2. Не включать source/channel в MVP; их возможное раскрытие требует отдельного решения.
 3. Утвердить технический критерий подавления редких комбинаций (предлагаемый ориентир — не показывать комбинацию, если ей соответствуют менее 5 активных заявок; до утверждения действует fail-closed).
 4. Самостоятельный claim исключён. Уточнить правила руководительского распределения: критерии выбора агента, сортировку очереди и возможность массового назначения; автоматическое распределение и capacity scoring не входят в первый контур.
-5. Утвердить, какие задачи переходят/остаются после release и claim; preview не раскрывает их в любом случае.
+5. Утвердить, какие задачи переходят/остаются после release и manager assignment; preview не раскрывает их в любом случае.
 
 До этих решений AUTH-14 остаётся OPEN, preview endpoint для агентов не реализовывать, а claim не подключать к UI.
 
