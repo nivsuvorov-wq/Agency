@@ -52,6 +52,8 @@ test('creates contact, lead and audit atomically using trusted actor', async () 
   assert.ok(sql.some(x => x.includes('INSERT INTO key_leads')));
   assert.ok(sql.some(x => x.includes('INSERT INTO key_audit_events')));
   assert.equal(sql.at(-1), 'COMMIT');
+  const phoneLookup = pool.calls.find(x => x.sql.includes('FROM key_contacts WHERE phone_key'));
+  assert.equal(phoneLookup.values[0], '9001112233');
   const leadInsert = pool.calls.find(x => x.sql.includes('INSERT INTO key_leads'));
   assert.equal(leadInsert.values[1], 'manual');
   assert.equal(leadInsert.values[2], command.requestId);
