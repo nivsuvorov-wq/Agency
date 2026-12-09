@@ -205,7 +205,7 @@ export function createFinanceRepository(pool, {
       const dealId = uuid(command.dealId, 'deal_id');
       const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 200);
       const ratePercent = money(command.ratePercent, 'rate_percent');
-      if (Number(ratePercent) > 100) throw invalid('rate_percent');
+      if (!/^(?:[0-9]{1,3})(?:\.[0-9]{1,4})?$/.test(ratePercent) || Number(ratePercent) > 100) throw invalid('rate_percent');
       return withTransaction(pool, async client => {
         await lockCommand(client, actorId, idempotencyKey, 'finance-agent-commission-allocation');
         const actor = await lockActor(client, actorId);
@@ -348,6 +348,13 @@ export function createFinanceRepository(pool, {
           const result = await client.query('SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR ' + (movementType === 'agent_payout' ? 'UPDATE' : 'SHARE'), [dealId]);
           deal = result.rows[0];
           if (!deal) throw invalid('deal_id');
+        }
+        if (['commission_receipt', 'commission_refund'].includes(movementType) && dealId) {
+          const basisResult = await client.query(
+            'SELECT currency FROM key_finance_commission_bases WHERE deal_id=$1',
+            [dealId]
+          );
+          if (basisResult.rows[0] && basisResult.rows[0].currency !== moneyCurrency) throw invalid('commission_currency');
         }
         if (expenseId) {
           const result = await client.query('SELECT id, deal_id, currency, amount, status FROM key_finance_expenses WHERE id=$1 FOR UPDATE', [expenseId]);
