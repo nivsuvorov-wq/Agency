@@ -43,7 +43,7 @@ export function createDealLifecycleRepository(pool){
    const client=await pool.connect();
    try{
     await assertDealScope(client,principal,dealId);
-    const result=await client.query(SELECT+` WHERE e.deal_id=$1::uuid ORDER BY e.created_at,e.id`,[dealId]);
+    const result=await client.query(SELECT+` WHERE e.deal_id=$1::uuid ORDER BY e.sequence_no`,[dealId]);
     return result.rows;
    }finally{client.release();}
   },
@@ -63,14 +63,15 @@ export function createDealLifecycleRepository(pool){
      await client.query('COMMIT');return {duplicate:true,event};
     }
     await assertDealScope(client,principal,dealId,{lock:true});
-    const latest=await client.query(`SELECT to_status FROM key_deal_lifecycle_events WHERE deal_id=$1::uuid ORDER BY created_at DESC,id DESC LIMIT 1 FOR UPDATE`,[dealId]);
+    const latest=await client.query(`SELECT to_status,sequence_no FROM key_deal_lifecycle_events WHERE deal_id=$1::uuid ORDER BY sequence_no DESC LIMIT 1 FOR UPDATE`,[dealId]);
     const fromStatus=latest.rows[0]?.to_status;
+    const sequenceNo=Number(latest.rows[0]?.sequence_no||0)+1;
     if(!fromStatus)throw invalid('deal_lifecycle_not_initialized');
     if(!NEXT[fromStatus]?.includes(toStatus)&&!(toStatus==='cancelled'&&!['completed','cancelled'].includes(fromStatus)))throw conflict('invalid_lifecycle_transition');
     const inserted=await client.query(
-     `INSERT INTO key_deal_lifecycle_events(deal_id,actor_id,from_status,to_status,note,idempotency_key)
-      VALUES($1::uuid,$2::uuid,$3,$4,$5,$6) RETURNING id,deal_id,actor_id,from_status,to_status,note,created_at`,
-     [dealId,principal.userId,fromStatus,toStatus,note,idempotencyKey]);
+     `INSERT INTO key_deal_lifecycle_events(deal_id,sequence_no,actor_id,from_status,to_status,note,idempotency_key)
+      VALUES($1::uuid,$2,$3::uuid,$4,$5,$6,$7) RETURNING id,deal_id,sequence_no,actor_id,from_status,to_status,note,created_at`,
+     [dealId,sequenceNo,principal.userId,fromStatus,toStatus,note,idempotencyKey]);
     const event=inserted.rows[0];
     const inventoryStatus = toStatus === 'completed' ? 'sold' : toStatus === 'cancelled' ? 'available' : null;
     if (inventoryStatus && (await client.query(
