@@ -14,9 +14,9 @@ export function createEmployeeLoginCredentialReader({ pool } = {}) {
     async findByUsername(value) {
       if (typeof value !== 'string' || !USERNAME.test(value)) return null;
       const result = await pool.query(
-        `SELECT c.user_id, c.username, c.password_hash, u.role, u.active
+        `SELECT c.user_id, c.username, c.password_hash, u.role, u.active, m.state AS mfa_state
          FROM key_user_credentials AS c
-         JOIN key_users AS u ON u.id = c.user_id
+         JOIN key_users AS u ON u.id = c.user_id\n         LEFT JOIN key_user_mfa AS m ON m.user_id = u.id
          WHERE c.username_normalized = lower($1)
          LIMIT 1`,
         [value]
@@ -28,7 +28,7 @@ export function createEmployeeLoginCredentialReader({ pool } = {}) {
         username: row.username,
         passwordHash: row.password_hash,
         role: row.role,
-        active: row.active === true && ROLES.has(row.role)
+        active: row.active === true && ROLES.has(row.role),\n        mfaState: row.mfa_state ?? null
       });
     }
   });
