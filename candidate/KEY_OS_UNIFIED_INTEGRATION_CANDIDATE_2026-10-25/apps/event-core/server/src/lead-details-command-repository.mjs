@@ -39,12 +39,15 @@ export function createLeadDetailsCommandRepository(pool) {
         await client.query('BEGIN');
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['lead-details:' + principal.userId + ':' + requestId]);
 
+        const actor = await client.query('SELECT id FROM key_users WHERE id=$1::uuid AND role=\\'manager\\' AND active=true', [principal.userId]);
+        if (!actor.rowCount) throw denied();
+
         const prior = await client.query(
           'SELECT after_state FROM key_audit_events WHERE actor_id=$1::uuid AND entity_type=\'lead\' AND entity_id=$2::uuid AND event_type=\'lead.details_updated\' AND request_id=$3 ORDER BY occurred_at DESC LIMIT 1',
-          [principal.userId, leadId, requestId]
+          [principal.userId, requestId]
         );
         if (prior.rowCount) {
-          if (prior.rows[0].after_state?.payloadHash !== payloadHash) throw conflict('lead_details_idempotency_conflict');
+          if (prior.rows[0].entity_id !== leadId || prior.rows[0].after_state?.payloadHash !== payloadHash) throw conflict('lead_details_idempotency_conflict');
           const current = await client.query(
             'SELECT l.lead_id, l.contact_id, l.source, l.channel, l.property, l.interest_type, l.interest, l.next_action, l.assignment_version, l.updated_at FROM key_leads AS l WHERE l.lead_id=$1::uuid',
             [leadId]
