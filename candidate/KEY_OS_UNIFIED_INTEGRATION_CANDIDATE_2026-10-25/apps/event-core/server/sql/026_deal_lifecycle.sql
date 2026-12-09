@@ -68,6 +68,16 @@ CREATE TRIGGER key_deals_seed_lifecycle_trigger
   AFTER INSERT ON key_deals
   FOR EACH ROW EXECUTE FUNCTION key_deals_seed_lifecycle();
 
+-- Existing immutable bookings receive their initial lifecycle event as part of migration.
+INSERT INTO key_deal_lifecycle_events
+  (deal_id,sequence_no,actor_id,from_status,to_status,note,idempotency_key,created_at)
+SELECT d.id,1,d.created_by,NULL,'booking_confirmed',NULL,'booking:'||d.id::text,d.created_at
+FROM key_deals d
+WHERE NOT EXISTS (
+  SELECT 1 FROM key_deal_lifecycle_events e WHERE e.deal_id=d.id
+)
+ON CONFLICT DO NOTHING;
+
 COMMENT ON TABLE key_deal_lifecycle_events IS
   'Append-only progress events for an immutable confirmed booking. Current status is the latest event.';
 COMMENT ON COLUMN key_deal_lifecycle_events.note IS
