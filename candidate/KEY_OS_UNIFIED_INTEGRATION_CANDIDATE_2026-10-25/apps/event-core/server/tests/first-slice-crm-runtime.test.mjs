@@ -65,6 +65,8 @@ function fakePool() {
           if (sql.includes('FROM key_users WHERE id=$1 AND active=true')) return { rowCount: 1, rows: [{ id: values[0] }] };
           if (sql.includes('INSERT INTO key_interactions')) return { rowCount: 1, rows: [{ id: 'd8b0d1e2-1234-4234-9234-123456789abc' }] };
           if (sql.includes('INSERT INTO key_tasks')) return { rowCount: 1, rows: [{ id: 'e8b0d1e2-1234-4234-9234-123456789abc' }] };
+          if (sql.includes('INSERT INTO key_lead_assignments')) return { rowCount: 1, rows: [] };
+          if (sql.includes('INSERT INTO key_lead_assignment_commands')) return { rowCount: 1, rows: [] };
           if (sql.includes('INSERT INTO key_audit_events')) return { rowCount: 1, rows: [] };
           throw new Error('unexpected_transaction_query');
         },
