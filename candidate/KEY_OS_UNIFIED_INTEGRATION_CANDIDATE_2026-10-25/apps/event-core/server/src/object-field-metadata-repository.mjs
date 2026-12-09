@@ -126,7 +126,7 @@ export function createObjectFieldMetadataRepository(pool) {
         JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false
         LEFT JOIN key_custom_field_values v ON v.field_metadata_id=f.id AND v.record_id=$2::uuid
           AND v.object_metadata_id=o.id
-        WHERE o.object_key=$1 AND o.is_active=true AND ($3::text <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') ORDER BY f.position,f.field_key`, [objectKey,recordId,principal.role]);
+        WHERE o.object_key=$1 AND o.is_active=true AND ($3::text <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false')\n          AND ($3::text <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false') ORDER BY f.position,f.field_key`, [objectKey,recordId,principal.role]);
       return result.rows.map(row => ({ key: row.field_key,label:row.label,type:row.field_type,options:row.options,value:row.value }));
     },
     async getRecordsValues(principal, objectKey, recordIds) {
@@ -150,6 +150,7 @@ export function createObjectFieldMetadataRepository(pool) {
           AND v.record_id=r."${primaryKey}"
         WHERE r."${primaryKey}"=ANY($2::uuid[]) ${visibility}
           AND ($5::text <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false')
+          AND ($5::text <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false')
         ORDER BY r."${primaryKey}",f.position,f.field_key`,
         objectKey === 'leads' ? [object.rows[0].id,recordIds,principal.role,principal.userId,principal.role] : [object.rows[0].id,recordIds,principal.role,null,principal.role]);
       return result.rows.map(row => ({ recordId: row.record_id,key:row.field_key,label:row.label,
