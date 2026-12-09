@@ -1,5 +1,6 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const KEY = /^[a-z][a-z0-9_]{1,62}$/;
+const PRIMARY_KEYS = Object.freeze({ contacts: 'id', leads: 'lead_id', tasks: 'id', interactions: 'id', deals: 'id' });
 const FIELD_TYPES = new Set(['text','long_text','email','phone','number','currency','boolean','date','datetime','select','multi_select','url','json']);
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
 const invalid = (code = 'invalid_field') => Object.assign(new Error(code), { status: 422 });
@@ -96,8 +97,9 @@ export function createObjectFieldMetadataRepository(pool) {
       const object = await pool.query('SELECT id,table_name FROM key_object_metadata WHERE object_key=$1 AND is_active=true', [objectKey]);
       if (!object.rows[0]) return null;
       const tableName = object.rows[0].table_name;
-      if (!/^key_[a-z][a-z0-9_]{1,62}$/.test(tableName)) throw new Error('invalid_metadata_table_name');
-      const record = await pool.query(`SELECT 1 FROM "${tableName}" WHERE id=$1::uuid LIMIT 1`, [recordId]);
+      const primaryKey = PRIMARY_KEYS[objectKey];
+      if (!primaryKey || tableName !== 'key_' + objectKey) throw new Error('invalid_metadata_record_mapping');
+      const record = await pool.query(`SELECT 1 FROM "${tableName}" WHERE "${primaryKey}"=$1::uuid LIMIT 1`, [recordId]);
       if (!record.rows[0]) return null;
       const keys = Object.keys(values);
       const fields = keys.length ? await pool.query(`SELECT * FROM key_field_metadata
