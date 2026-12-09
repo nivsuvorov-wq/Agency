@@ -135,8 +135,9 @@ export function createBuyerMatchingRepository(pool){
    const client=await pool.connect();try{
     await client.query('BEGIN');
     if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
-    const req=await client.query('SELECT id FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR UPDATE',[leadId]);
+    const req=await client.query('SELECT id,status FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR UPDATE',[leadId]);
     if(!req.rowCount)throw invalid('buyer_requirement_required');
+    if(req.rows[0].status!=='active')throw invalid('buyer_requirement_not_active');
     const property=await client.query("SELECT id FROM key_properties WHERE id=$1::uuid AND status='available' FOR SHARE",[propertyId]);
     if(!property.rowCount)throw invalid('property_not_available');
     const existing=await client.query('SELECT * FROM key_buyer_shortlist_items WHERE requirement_id=$1::uuid AND property_id=$2::uuid FOR UPDATE',[req.rows[0].id,propertyId]);
@@ -155,7 +156,7 @@ export function createBuyerMatchingRepository(pool){
     if(created||existing.rows[0]?.status==='removed'){
      await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
        VALUES($1::uuid,'buyer_shortlist_item.added','buyer_shortlist_item',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
-      [principal.userId,item.id,JSON.stringify(existing.rows[0]||{}),JSON.stringify(item),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+      [principal.userId,item.id,JSON.stringify({status:existing.rows[0]?.status||null}),JSON.stringify({status:item.status,position:item.position}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
     }
     await client.query('COMMIT');return {item,duplicate:!created&&existing.rows[0]?.status!=='removed'};
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
