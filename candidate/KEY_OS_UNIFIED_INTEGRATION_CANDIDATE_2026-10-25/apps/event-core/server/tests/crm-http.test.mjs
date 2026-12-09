@@ -140,6 +140,33 @@ test('interaction route scopes the lead and derives contact and actor from trust
   assert.equal(crmCalls[0].nextTask.assignedTo, agentId);
 });
 
+test('interaction route returns 200 for a repository-confirmed idempotent replay', async () => {
+  const { handler } = harness({
+    leadRepository: {
+      async getAssignedLead() { return { lead_id: leadId, contact_id: contactId }; }
+    },
+    crmRepository: {
+      async recordInteractionAndCreateTask() {
+        return { duplicate: true, interactionId: 'interaction-existing', taskId: 'task-existing' };
+      }
+    },
+    authorizeAction: async () => true
+  });
+  const response = await handler({
+    method: 'POST',
+    url: `/api/crm/leads/${leadId}/interactions`,
+    body: {
+      idempotencyKey: 'same-command-retry',
+      channel: 'phone',
+      direction: 'outbound',
+      occurredAt: '2026-12-09T12:00:00.000Z',
+      nextTask: { title: 'Send shortlist', dueAt: '2026-12-10T12:00:00.000Z' }
+    }
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.body.item.duplicate, true);
+});
+
 test('interaction route fails closed before scoped reads and writes when CSRF or action permission is denied', async () => {
   let actionChecks = 0;
   const deniedIntegrity = harness({
