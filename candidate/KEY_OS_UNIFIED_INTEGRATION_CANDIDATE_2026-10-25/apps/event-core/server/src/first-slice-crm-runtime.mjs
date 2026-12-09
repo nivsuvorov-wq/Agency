@@ -92,6 +92,11 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     }
   });
   const financeRepository = createFinanceRepository(pool, {
+    authorizeRecordAgentAllocation: async ({ actor }) =>
+      actor.role === 'manager' && await authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.agent_compensation.configure'
+      ) === true,
     authorizeRecordCommissionBasis: async ({ actor }) =>
       actor.role === 'manager' && await authRuntime.authorizeAction(
         { userId: actor.id, role: actor.role, active: true },
@@ -102,10 +107,10 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
         { userId: actor.id, role: actor.role, active: true },
         'finance.expense.record'
       ) === true,
-    authorizeRecordMovement: async ({ actor }) =>
+    authorizeRecordMovement: async ({ actor, movementType }) =>
       actor.role === 'manager' && await authRuntime.authorizeAction(
         { userId: actor.id, role: actor.role, active: true },
-        'finance.movement.record'
+        movementType === 'agent_payout' ? 'finance.agent_compensation.pay' : 'finance.movement.record'
       ) === true,
     authorizeReconcileMovement: async ({ actor }) =>
       actor.role === 'manager' && await authRuntime.authorizeAction(
