@@ -75,7 +75,7 @@ export function createCrmRecordCommandRepository(pool){
         const before=current.rows[0],values=[contactId],sets=[];
         for(const key of keys){
           const value=text(input[key],key,key==='name'?120:key==='phone'?40:160,{required:key==='name'});
-          if(key==='email'&&value&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value))throw invalid('invalid_email');
+          if(key==='email'&&value&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))throw invalid('invalid_email');
           values.push(value);sets.push(key+'=$'+values.length);
         }
         sets.push('updated_at=now()');
