@@ -89,3 +89,43 @@
 .crm-task-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .crm-task-actions button { min-height: 34px; padding: 6px 10px; font-size: 12px; }
 .crm-task-actions button:disabled { opacity: .55; cursor: wait; }
+
+
+/* KEY OS CRM workspace views: table, Kanban, calendar, filters and saved views */
+.crm-view-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 10px}
+.crm-view-toolbar .crm-search{flex:1 1 240px;min-width:220px;margin:0}
+.crm-view-toolbar select{min-height:38px;max-width:190px;border:1px solid #e3e7ee;border-radius:7px;background:#fff;padding:8px 10px;color:#596579;font:inherit;font-size:12px}
+.crm-view-switch{display:flex;gap:3px;padding:3px;background:#f0f2f7;border-radius:8px}
+.crm-view-switch button{border:0;background:transparent;color:#727d90;border-radius:6px;padding:8px 11px;font-size:11px;cursor:pointer}
+.crm-view-switch button.active{background:#fff;color:#343e51;box-shadow:0 1px 4px #1c274014}
+.crm-view-toolbar>.outline-button{min-height:36px;padding:7px 10px;font-size:11px}
+.crm-view-count{font-size:10px;color:#929bad;margin:0 0 10px}
+.crm-table-wrap{width:100%;overflow:auto;border:1px solid #edf0f5;border-radius:9px}
+.crm-data-table{width:100%;border-collapse:collapse;min-width:760px;background:#fff}
+.crm-data-table th{padding:12px 13px;text-align:left;background:#fafbfc;color:#929bad;font-size:9px;letter-spacing:.5px;font-weight:700;white-space:nowrap;border-bottom:1px solid #edf0f5}
+.crm-data-table td{padding:12px 13px;border-bottom:1px solid #f0f2f6;color:#536075;font-size:11px;vertical-align:middle}
+.crm-data-table tr:last-child td{border-bottom:0}
+.crm-data-table td small,.crm-table-record small{display:block;color:#9aa3b1;font-size:10px;margin-top:4px;max-width:240px;overflow:hidden;text-overflow:ellipsis}
+.crm-table-record{border:0;background:none;padding:0;text-align:left;color:#394458;cursor:pointer;font:inherit}
+.crm-table-record:hover strong{color:#5965ce}
+.crm-data-table select{max-width:160px;border:1px solid #e5e8ef;border-radius:6px;padding:6px;background:#fff;color:#586478;font-size:11px}
+.crm-status-tag{display:inline-flex;padding:5px 8px;border-radius:20px;background:#f0f2f8;color:#606b80;font-size:10px;white-space:nowrap}
+.crm-kanban{display:grid;grid-auto-columns:minmax(210px,1fr);grid-auto-flow:column;gap:10px;overflow-x:auto;padding:2px 1px 12px}
+.crm-kanban-column{min-width:210px;background:#f6f7fa;border:1px solid #edf0f5;border-radius:10px;padding:10px}
+.crm-kanban-column>header{display:flex;justify-content:space-between;align-items:center;padding:2px 2px 10px;color:#566176;font-size:11px}
+.crm-kanban-column>header span{color:#929bad;background:#e9ecf3;border-radius:20px;padding:2px 7px}
+.crm-kanban-card{background:#fff;border:1px solid #e9edf3;border-radius:8px;margin-bottom:8px;padding:10px;box-shadow:0 1px 2px #1b29400a}
+.crm-kanban-card>button{display:grid;gap:6px;width:100%;border:0;background:none;text-align:left;padding:0;cursor:pointer;color:#3d485b}
+.crm-kanban-card>button strong{font-size:12px;line-height:1.4}
+.crm-kanban-card>button span{font-size:11px;color:#647087}
+.crm-kanban-card>button small{font-size:10px;color:#9aa3b1}
+.crm-kanban-card .crm-assign-control{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:10px;color:#8b95a5}
+.crm-kanban-card .crm-assign-control select{min-width:0;max-width:100%;font-size:10px}
+.crm-kanban-empty{margin:0;padding:16px 4px;color:#a0a8b5;font-size:10px;text-align:center}
+.crm-calendar{display:grid;gap:10px}
+.crm-calendar-day{border:1px solid #edf0f5;border-radius:9px;padding:12px}
+.crm-calendar-day h3{margin:0 0 10px;color:#536075;font-size:12px;text-transform:capitalize}
+.crm-calendar-event{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid #f0f2f6;font-size:11px;color:#566176}
+.crm-calendar-event small{color:#9aa3b1}
+.crm-calendar-time{font-variant-numeric:tabular-nums;color:#818da0}
+@media(max-width:760px){.crm-view-toolbar{align-items:stretch}.crm-view-toolbar .crm-search{flex-basis:100%}.crm-view-toolbar select{flex:1 1 140px;max-width:none}.crm-view-switch{flex:1}.crm-view-switch button{flex:1}.crm-calendar-event{grid-template-columns:1fr;gap:4px}}
