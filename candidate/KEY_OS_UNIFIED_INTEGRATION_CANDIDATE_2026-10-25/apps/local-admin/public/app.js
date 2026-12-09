@@ -940,6 +940,7 @@ document.addEventListener('click', event => {
 });
 document.addEventListener('change', async event => {
   if(event.target.matches('[data-catalog-status]')){crmState.catalog.status=event.target.value;loadRealEstateCatalog();return;}
+  if(event.target.matches('[data-catalog-search]')){crmState.catalog.query=event.target.value;loadRealEstateCatalog();return;}
   const select = event.target.closest('[data-crm-assign]');
   if (!select || !select.value) return;
   const leadId = select.dataset.crmAssign, targetAgentId = select.value;
