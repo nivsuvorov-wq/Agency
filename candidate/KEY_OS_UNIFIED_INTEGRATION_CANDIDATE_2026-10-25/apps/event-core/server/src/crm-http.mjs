@@ -570,6 +570,74 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const item = await financeRepository.reconcileMovement({ actorId: principal.userId, ...body });
         return json(item.duplicate ? 200 : 200, { item });
       }
+      if (path === '/api/crm/finance/expenses') {
+        if (!financeRepository || !financeReadModel) return fail(404, 'not_found');
+        if (method === 'GET') {
+          if (principal.role !== 'manager') return fail(403, 'forbidden');
+          const keys = [...url.searchParams.keys()];
+          if (keys.some(key => !['status','limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+          const limit = url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : 100;
+          const offset = url.searchParams.has('offset') ? Number(url.searchParams.get('offset')) : 0;
+          if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200 ||
+              !Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return fail(400, 'invalid_pagination');
+          const result = await financeReadModel.listExpenses({ actorId: principal.userId, status: url.searchParams.get('status'), limit, offset });
+          return json(200, result);
+        }
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.expense.record') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowed = ['status','amount','currency','category','costType','costClass','dealId','plannedDate','incurredDate','dueDate','counterpartyRef','description','evidenceRef','idempotencyKey'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            (body.status != null && !['planned','accrued'].includes(body.status)) ||
+            (typeof body.amount !== 'string' && typeof body.amount !== 'number') ||
+            typeof body.currency !== 'string' || typeof body.category !== 'string' ||
+            !['fixed','variable'].includes(body.costType) ||
+            !['direct_deal_cost','company_overhead'].includes(body.costClass) ||
+            typeof body.idempotencyKey !== 'string' ||
+            ['dealId','plannedDate','incurredDate','dueDate','counterpartyRef','description','evidenceRef'].some(key => body[key] != null && typeof body[key] !== 'string')) return fail(400, 'invalid_expense_payload');
+        const item = await financeRepository.recordExpense({ actorId: principal.userId, ...body });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
+      const expensePaymentMatch = path.match(/^\/api\/crm\/finance\/expenses\/([^/]+)\/payments$/);
+      if (expensePaymentMatch) {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!UUID.test(expensePaymentMatch[1])) return fail(400, 'invalid_resource_id');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.recordMovement !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.movement.record') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowed = ['movementDate','amount','currency','counterpartyRef','purpose','accountRef','idempotencyKey'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.movementDate !== 'string' ||
+            (typeof body.amount !== 'string' && typeof body.amount !== 'number') ||
+            typeof body.currency !== 'string' || typeof body.idempotencyKey !== 'string' ||
+            ['counterpartyRef','purpose','accountRef'].some(key => body[key] != null && typeof body[key] !== 'string')) return fail(400, 'invalid_expense_payment_payload');
+        const item = await financeRepository.recordMovement({
+          actorId: principal.userId, ...body,
+          expenseId: expensePaymentMatch[1],
+          movementType: 'expense_payment', direction: 'outflow'
+        });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
       if (path === '/api/crm/finance/deals') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
