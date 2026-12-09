@@ -150,6 +150,32 @@ test('manager assignment routes delegate preview and atomic assignment to the as
   });
 });
 
+test('manager assignment maps repository validation and stale-state errors to distinct HTTP statuses', async () => {
+  const validBody = {
+    targetAgentId: otherId,
+    expectedCurrentAssigneeId: null,
+    expectedLeadVersion: 1,
+    requestId: 'assignment-command-3'
+  };
+  const invalid = harness({
+    assignmentRuntime: {
+      async assignLead() { throw Object.assign(new Error('invalid_reason'), { code: 'KEY_ASSIGNMENT_VALIDATION_ERROR', status: 400 }); }
+    }
+  });
+  assert.equal((await invalid.handler({
+    method: 'POST', url: `/api/crm/leads/${leadId}/assignment`, body: validBody
+  })).status, 400);
+
+  const stale = harness({
+    assignmentRuntime: {
+      async assignLead() { throw Object.assign(new Error('stale_lead'), { code: 'KEY_ASSIGNMENT_STALE_LEAD', status: 409 }); }
+    }
+  });
+  assert.equal((await stale.handler({
+    method: 'POST', url: `/api/crm/leads/${leadId}/assignment`, body: validBody
+  })).status, 409);
+});
+
 test('manager assignment mutation fails closed on CSRF rejection and unknown identity fields', async () => {
   let writes = 0;
   const assignmentRuntime = {
