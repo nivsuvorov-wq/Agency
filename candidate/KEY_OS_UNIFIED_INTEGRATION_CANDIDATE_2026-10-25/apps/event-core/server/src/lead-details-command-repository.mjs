@@ -85,7 +85,7 @@ export function createLeadDetailsCommandRepository(pool) {
             principal.userId,
             leadId,
             JSON.stringify({ changedFields: keys.map(key => DB_FIELDS[key]), version: expectedVersion }),
-            JSON.stringify({ changedFields: keys.map(key => DB_FIELDS[key]), version: Number(updated.rows[0].assignment_version), payloadHash }),
+            JSON.stringify({ changedFields: keys.map(key => DB_FIELDS[key]), changedFieldsLabel: keys.map(key => ({ source: 'источник', channel: 'канал', property: 'объект', interestType: 'тип интереса', interest: 'потребность клиента', nextAction: 'следующее действие' })[key]).join(', '), version: Number(updated.rows[0].assignment_version), payloadHash }),
             requestId
           ]
         );
