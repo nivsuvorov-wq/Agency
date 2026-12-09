@@ -7,10 +7,12 @@ const otherId = 'c8b0d1e2-1234-4234-9234-123456789abc';
 const leadId = 'b8b0d1e2-1234-4234-9234-123456789abc';
 const taskId = 'd8b0d1e2-1234-4234-9234-123456789abc';
 const unassignedLeadId = 'e8b0d1e2-1234-4234-9234-123456789abc';
+const contactId = 'f8b0d1e2-1234-4234-9234-123456789abc';
 const principal = { userId: agentId, role: 'agent', active: true };
 
 function harness(overrides = {}) {
   const calls = [];
+  const crmCalls = [];
   const leadRepository = {
     async listAssignedLeads(p, opts) { calls.push(['lead-list', p.userId, opts]); return [{ lead_id: leadId }]; },
     async getAssignedLead(p, id) { calls.push(['lead-get', p.userId, id]); return id === leadId ? { lead_id: id } : null; },
@@ -28,7 +30,11 @@ function harness(overrides = {}) {
     async updateAssignedTaskStatus(p, id, status, options) { calls.push(['task-status', p.userId, id, status, options]); return id === taskId ? { id, status } : null; },
     ...overrides.taskRepository
   };
-  return { calls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  const crmRepository = {
+    async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
+    ...overrides.crmRepository
+  };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
 test('lead and task list/detail routes pass trusted principal to scoped repositories', async () => {
@@ -93,6 +99,102 @@ test('status update requires a named action permission and delegates scoped upda
   assert.deepEqual(calls.at(-1), ['task-status', agentId, taskId, 'completed', { requestId: 'req-http-1' }]);
   assert.equal((await handler({ method: 'PATCH', url: `/api/crm/tasks/${taskId}/status`, body: { status: 'deleted' } })).status, 400);
   assert.equal(calls.length, 1);
+});
+
+test('interaction route scopes the lead and derives contact and actor from trusted server state', async () => {
+  const { handler, calls, crmCalls } = harness({
+    leadRepository: {
+      async getAssignedLead(p, id) {
+        calls.push(['lead-get-for-interaction', p.userId, id]);
+        return { lead_id: id, contact_id: contactId };
+      }
+    },
+    authorizeAction: async (p, action, resource) => {
+      assert.equal(p.userId, agentId);
+      assert.equal(action, 'interaction.record_and_followup');
+      assert.deepEqual(resource, { resourceType: 'lead', resourceId: leadId });
+      return true;
+    }
+  });
+  const response = await handler({
+    method: 'POST',
+    url: `/api/crm/leads/${leadId}/interactions`,
+    requestId: 'transport-request-1',
+    body: {
+      idempotencyKey: 'interaction-command-1',
+      channel: 'phone',
+      direction: 'outbound',
+      occurredAt: '2026-12-09T12:00:00.000Z',
+      outcome: 'connected',
+      notes: 'Discussed requirements',
+      nextTask: { title: 'Send shortlist', dueAt: '2026-12-10T12:00:00.000Z', priority: 'normal' }
+    }
+  });
+  assert.equal(response.status, 201);
+  assert.deepEqual(calls.at(-1), ['lead-get-for-interaction', agentId, leadId]);
+  assert.equal(crmCalls.length, 1);
+  assert.equal(crmCalls[0].actorId, agentId);
+  assert.equal(crmCalls[0].contactId, contactId);
+  assert.equal(crmCalls[0].leadId, leadId);
+  assert.equal(crmCalls[0].idempotencyKey, 'interaction-command-1');
+  assert.equal(crmCalls[0].nextTask.assignedTo, agentId);
+});
+
+test('interaction route fails closed before scoped reads and writes when CSRF or action permission is denied', async () => {
+  let actionChecks = 0;
+  const deniedIntegrity = harness({
+    verifyMutationRequest: async () => false,
+    authorizeAction: async () => { actionChecks++; return true; },
+    leadRepository: { async getAssignedLead() { throw new Error('must_not_read'); } },
+    crmRepository: { async recordInteractionAndCreateTask() { throw new Error('must_not_write'); } }
+  });
+  const request = {
+    method: 'POST',
+    url: `/api/crm/leads/${leadId}/interactions`,
+    body: {
+      idempotencyKey: 'interaction-command-2', channel: 'phone', direction: 'outbound',
+      occurredAt: '2026-12-09T12:00:00.000Z',
+      nextTask: { title: 'Send shortlist', dueAt: '2026-12-10T12:00:00.000Z' }
+    }
+  };
+  assert.equal((await deniedIntegrity.handler(request)).status, 403);
+  assert.equal(actionChecks, 0);
+
+  const deniedAction = harness({
+    authorizeAction: async () => false,
+    leadRepository: { async getAssignedLead() { throw new Error('must_not_read'); } },
+    crmRepository: { async recordInteractionAndCreateTask() { throw new Error('must_not_write'); } }
+  });
+  assert.equal((await deniedAction.handler(request)).status, 403);
+});
+
+test('interaction route rejects unknown fields and hides unassigned lead existence', async () => {
+  const unknown = harness({ authorizeAction: async () => true });
+  const invalid = await unknown.handler({
+    method: 'POST', url: `/api/crm/leads/${leadId}/interactions`,
+    body: {
+      idempotencyKey: 'interaction-command-3', actorId: otherId,
+      channel: 'phone', direction: 'outbound', occurredAt: '2026-12-09T12:00:00.000Z',
+      nextTask: { title: 'Follow up', dueAt: '2026-12-10T12:00:00.000Z' }
+    }
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal(unknown.crmCalls.length, 0);
+
+  const hidden = harness({
+    authorizeAction: async () => true,
+    leadRepository: { async getAssignedLead() { return null; } }
+  });
+  const missing = await hidden.handler({
+    method: 'POST', url: `/api/crm/leads/${leadId}/interactions`,
+    body: {
+      idempotencyKey: 'interaction-command-4', channel: 'phone', direction: 'outbound',
+      occurredAt: '2026-12-09T12:00:00.000Z',
+      nextTask: { title: 'Follow up', dueAt: '2026-12-10T12:00:00.000Z' }
+    }
+  });
+  assert.equal(missing.status, 404);
+  assert.equal(hidden.crmCalls.length, 0);
 });
 
 test('unauthenticated and unapproved roles fail closed before repository access', async () => {
