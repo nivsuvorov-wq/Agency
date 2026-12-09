@@ -123,6 +123,21 @@ test('manager and admin passwords issue only a short-lived MFA pre-auth challeng
   }
 });
 
+test('manager with enabled MFA receives a login challenge, not an enrollment challenge', async () => {
+  const { service, calls } = harness({
+    credentialReader: {
+      async findByUsername() {
+        return { ...activeCredential, role: 'manager', mfaState: 'enabled' };
+      }
+    }
+  });
+  const result = await service.authenticate(command);
+  assert.equal(result.status, 202);
+  assert.equal(result.body.challengeType, 'mfa_login');
+  assert.equal(calls.sessions.length, 0);
+  assert.equal(calls.challenges[0].purpose, 'mfa_login');
+});
+
 test('wrong password does not create a session and response does not reveal account state', async () => {
   const { service, calls } = harness({
     verifyPassword: async () => false
