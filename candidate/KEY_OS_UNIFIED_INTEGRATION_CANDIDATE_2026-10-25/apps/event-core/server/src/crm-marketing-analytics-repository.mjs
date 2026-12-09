@@ -78,7 +78,13 @@ summary AS (
 )
 SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
  COALESCE((SELECT json_agg(source_rows ORDER BY leads DESC,source,channel) FROM source_rows),'[]'::json) AS sources,
- COALESCE((SELECT json_agg(campaign_rows ORDER BY leads DESC,utm_campaign NULLS LAST) FROM campaign_rows),'[]'::json) AS campaigns
+ COALESCE((SELECT json_agg(campaign_rows ORDER BY leads DESC,utm_campaign NULLS LAST) FROM campaign_rows),'[]'::json) AS campaigns,
+ COALESCE((SELECT json_agg(spend_rows ORDER BY total_spend DESC,source,channel,currency) FROM (
+   SELECT source,channel,currency,sum(amount)::numeric(18,2)::text AS total_spend,count(*)::int AS entries
+   FROM key_marketing_spend_entries CROSS JOIN bounds
+   WHERE spend_date >= bounds.from_at::date AND spend_date < bounds.until_at::date
+   GROUP BY source,channel,currency
+ ) spend_rows),'[]'::json) AS spend_rows
 `;
 export function createCrmMarketingAnalyticsRepository(pool){
  if(!pool||typeof pool.query!=='function')throw new TypeError('query_capable_pool_required');
@@ -95,7 +101,8 @@ export function createCrmMarketingAnalyticsRepository(pool){
     from:fromDate,to:toDate,
     summary:row.summary||{leads:0,utm_attributed_leads:0,leads_with_booking:0,bookings:0,completed_deals:0,cancelled_bookings:0},
     sources:Array.isArray(row.sources)?row.sources:[],
-    campaigns:Array.isArray(row.campaigns)?row.campaigns:[]
+    campaigns:Array.isArray(row.campaigns)?row.campaigns:[],
+    spendRows:Array.isArray(row.spend_rows)?row.spend_rows:[]
    });
   }
  });
