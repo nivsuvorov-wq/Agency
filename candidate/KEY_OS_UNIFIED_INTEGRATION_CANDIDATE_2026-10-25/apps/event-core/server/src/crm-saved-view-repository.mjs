@@ -23,12 +23,12 @@ function normalizeDefinition(input) {
   if (!Array.isArray(filters) || filters.length > 8 || filters.some(item =>
     !item || typeof item !== 'object' || Array.isArray(item) ||
     Object.keys(item).some(key => !['field','op','value'].includes(key)) ||
-    !FILTER_FIELDS.has(item.field) || !FILTER_OPS.has(item.op) ||
+    !(FILTER_FIELDS.has(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !FILTER_OPS.has(item.op) ||
     (item.op !== 'empty' && item.op !== 'not_empty' && (typeof item.value !== 'string' || item.value.length > 120)) ||
     (item.op === 'eq' && !item.value.trim())
   )) throw invalid('invalid_saved_view_filters');
   if (!Array.isArray(columns) || columns.length < 1 || columns.length > COLUMNS.size ||
-      columns.some(column => !COLUMNS.has(column)) || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
+      columns.some(column => !(COLUMNS.has(column) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(column || ''))) || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
   if (!GROUPS.has(groupBy)) throw invalid('invalid_saved_view_grouping');
   return { view, status, sort, filters, columns, groupBy };
 }
