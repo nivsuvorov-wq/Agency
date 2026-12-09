@@ -481,3 +481,65 @@ test('request-integrity dependency outage returns 503 and never reaches action p
   assert.equal(actionChecks, 0);
   assert.equal(writes, 0);
 });
+
+
+test('manager can create a lead with a new contact only after CSRF and named permission checks', async () => {
+  const managerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const received = [];
+  let integrityChecks = 0;
+  let permissionChecks = 0;
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true, authMethod: 'server-session', sessionIdHash: 'a'.repeat(64) }),
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; }, async listAllLeadsForManager() { return []; }, async getLeadForManager() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    manualLeadRepository: { async createLead(command) { received.push(command); return { duplicate: false, leadId, contactId }; } },
+    employeeDirectoryRepository: { async listAssignableAgents() { return [{ id: otherId, display_name: 'Agent' }]; } },
+    verifyMutationRequest: async () => { integrityChecks++; return true; },
+    authorizeAction: async (_principal, action) => { permissionChecks++; return action === 'lead.create' || action === 'lead.assign'; }
+  });
+  const response = await handler({
+    method: 'POST', url: '/api/crm/leads',
+    body: { requestId: 'manual-req-1', contact: { name: 'Client', phone: '+7 900 000-00-00', email: 'client@example.test' }, source: 'Avito', interest: 'Квартира' }
+  });
+  assert.equal(response.status, 201);
+  assert.deepEqual(received[0], {
+    actorId: managerId, requestId: 'manual-req-1',
+    contact: { name: 'Client', phone: '+7 900 000-00-00', email: 'client@example.test' },
+    source: 'Avito', channel: undefined, property: undefined, interestType: undefined, interest: 'Квартира', status: undefined
+  });
+  assert.equal(integrityChecks, 1);
+  assert.equal(permissionChecks, 1);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/agents' })).status, 200);
+});
+
+test('lead creation rejects browser-supplied actor identity and agents cannot create leads or enumerate staff', async () => {
+  let writes = 0;
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => principal,
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    manualLeadRepository: { async createLead() { writes++; return {}; } },
+    employeeDirectoryRepository: { async listAssignableAgents() { return []; } },
+    verifyMutationRequest: async () => true,
+    authorizeAction: async () => true
+  });
+  const payload = { requestId: 'manual-req-2', actorId: agentId, contact: { name: 'Client', phone: '123' } };
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/leads', body: payload })).status, 400);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/agents' })).status, 403);
+  assert.equal(writes, 0);
+});
+
+test('manual lead identity collisions are surfaced as a conflict, not silently merged', async () => {
+  const managerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => ({ userId: managerId, role: 'manager', active: true }),
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    manualLeadRepository: { async createLead() { throw Object.assign(new Error('contact_identity_conflict'), { code: 'KEY_CONTACT_IDENTITY_CONFLICT', status: 409 }); } },
+    verifyMutationRequest: async () => true,
+    authorizeAction: async () => true
+  });
+  const response = await handler({ method: 'POST', url: '/api/crm/leads', body: { requestId: 'manual-req-3', contact: { name: 'Client', phone: '123' } } });
+  assert.equal(response.status, 409);
+  assert.deepEqual(response.body, { error: 'contact_identity_conflict' });
+});
