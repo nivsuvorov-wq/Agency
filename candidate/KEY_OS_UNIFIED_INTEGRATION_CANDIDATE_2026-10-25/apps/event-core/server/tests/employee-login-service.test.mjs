@@ -56,7 +56,8 @@ test('login requires all security dependencies and a valid dummy Argon2id PHC ha
   assert.throws(() => createEmployeeLoginService({
     credentialReader: { findByUsername() {} },
     verifyPassword() {}, dummyPasswordHash: dummyHash,
-    sessionStore: { issueSession() {} },\n    challengeRepository: { issue() {} }, challengeTtlSeconds: 300
+    sessionStore: { issueSession() {} },
+    challengeRepository: { issue() {} }, challengeTtlSeconds: 300
   }), /shared_login_rate_limiter_required/);
 });
 
