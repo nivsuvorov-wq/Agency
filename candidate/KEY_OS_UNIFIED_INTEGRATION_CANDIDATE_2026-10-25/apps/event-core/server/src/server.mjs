@@ -4,6 +4,9 @@ import { createVoiceTranscriptionHandler, getVoicePrincipal, VOICE_TRANSCRIPTION
 import { createKeyHttpServer } from './http-server.mjs';
 import { createLeadRepository } from './repository.mjs';
 import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
+import { createEmployeeLoginRuntime } from './employee-login-runtime.mjs';
+import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
+import { readFirstSliceRuntimeConfig, resolveSocketClientKey } from './first-slice-runtime-config.mjs';
 
 const required = ['DATABASE_URL', 'FORM_WEBHOOK_SECRET', 'INTERNAL_API_TOKEN'];
 const missing = required.filter((k) => !process.env[k]);
@@ -14,6 +17,13 @@ if (missing.length) {
 const host = process.env.HOST || '127.0.0.1';
 assertSafeVoiceProxyBinding(host, process.env.VOICE_TRUST_PROXY_AUTH === 'true');
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true } });
+const runtimeConfig = readFirstSliceRuntimeConfig(process.env);
+const authRuntime = await createEmployeeLoginRuntime({
+  pool,
+  ...runtimeConfig,
+  resolveTrustedClientKey: resolveSocketClientKey
+});
+const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime });
 const repository = createLeadRepository(pool);
 const ingress = createIngressHandler({ repository, providerSecrets: { [process.env.FORM_PROVIDER_ID || 'external-form']: process.env.FORM_WEBHOOK_SECRET } });
 const voiceTranscription = createVoiceTranscriptionHandler();
@@ -22,9 +32,12 @@ const server = createKeyHttpServer({
   voiceTranscription,
   getVoicePrincipal,
   maxAudioBytes: VOICE_TRANSCRIPTION_MAX_BYTES,
-  internalApiToken: process.env.INTERNAL_API_TOKEN
+  internalApiToken: process.env.INTERNAL_API_TOKEN,
+  employeeLoginHandler: authRuntime.handleLoginRequest,
+  loginMaxBodyBytes: runtimeConfig.maxLoginBodyBytes,
+  crmHandler: crmRuntime.handleCrmRequest
 });
 const port = Number(process.env.PORT || 8787);
-server.listen(port, host, () => console.log(`KEY ingress candidate listening on ${host}:${port}`));
+server.listen(port, host, () => console.log(`KEY Event Core candidate listening on ${host}:${port} (employee login + CRM API mounted)`));
 const shutdown = async () => { server.close(); await pool.end(); process.exit(0); };
 process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
