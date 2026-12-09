@@ -30,10 +30,10 @@ function parseCursor(value, kind) {
 }
 
 /**
- * Framework-neutral CRM HTTP handler. It is intentionally not wired into server.mjs:
- * the host must supply a real trusted session resolver and authoritative user lookup.
- * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
- * Task and contact reads remain restricted to the agent-scoped repositories.
+ * Framework-neutral CRM HTTP handler. The active server composes this handler
+ * through the authenticated first-slice runtime; the host supplies the trusted
+ * principal resolver and authoritative user lookup. Resource visibility is
+ * enforced by scoped repositories, not by client-side filtering.
  */
 export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
