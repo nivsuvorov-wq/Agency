@@ -179,12 +179,12 @@ export function createEmployeeAuthChallengeRepository({
         if (user.rowCount !== 1) return null;
         const mfa = await client.query(
           `UPDATE key_user_mfa
-           SET last_accepted_counter=$2, updated_by=$3,
-               version=version+1, last_request_id=$4
-           WHERE user_id=$3 AND state='enabled'
-             AND last_accepted_counter<$2
+           SET last_accepted_counter=$1, updated_by=$2,
+               version=version+1, last_request_id=$3
+           WHERE user_id=$2 AND state='enabled'
+             AND last_accepted_counter<$1
            RETURNING user_id`,
-          [matchedCounter, userId, userId, request]
+          [matchedCounter, userId, request]
         );
         if (mfa.rowCount !== 1) return null;
         const consumed = await client.query(
