@@ -136,7 +136,7 @@ export function createFinanceReadModel(pool, {
           purpose: 'finance_deal_picker'
         });
         const result = await client.query(
-          `SELECT d.id AS deal_id, d.lead_id, d.booked_at,
+          `SELECT d.id AS deal_id, d.lead_id, d.booked_at, d.booking_agent_id,
                   c.name AS contact_name, u.display_name AS booking_agent_name,
                   (b.id IS NOT NULL) AS has_commission_basis,
                   b.currency AS commission_currency,
@@ -201,6 +201,51 @@ export function createFinanceReadModel(pool, {
           expenses: expenses.rows,
           movements: movements.rows
         });
+      });
+    },
+
+    async listAgentCompensation(query = {}) {
+      const actorId = uuid(query.actorId, 'actor_id');
+      const limit = page(query.limit, 100, 200);
+      const offset = page(query.offset, 0, 100000);
+      return withReadSnapshot(pool, async client => {
+        const actor = await activeActor(client, actorId);
+        await authorize(authorizeReadFinance, {
+          actor: { id: actor.id, role: actor.role },
+          purpose: 'agent_compensation_register'
+        });
+        const result = await client.query(
+          `SELECT d.id AS deal_id, d.booked_at, d.booking_agent_id AS agent_id,
+                  u.display_name AS agent_name, c.name AS contact_name,
+                  b.deal_type, b.currency AS commission_currency,
+                  b.expected_commission, b.expected_commission_confirmed,
+                  a.id AS allocation_id, a.rate_percent::text AS rate_percent,
+                  COALESCE(m.net_received, 0)::text AS net_received,
+                  CASE WHEN a.id IS NULL THEN '0'
+                    ELSE (COALESCE(m.net_received, 0) * a.rate_percent / 100)::text END AS earned,
+                  COALESCE(m.paid_total, 0)::text AS paid_total,
+                  CASE WHEN a.id IS NULL THEN '0'
+                    ELSE GREATEST(COALESCE(m.net_received, 0) * a.rate_percent / 100 - COALESCE(m.paid_total, 0), 0)::text END AS available
+           FROM key_deals d
+           JOIN key_users u ON u.id=d.booking_agent_id
+           JOIN key_contacts c ON c.id=d.contact_id
+           LEFT JOIN key_finance_commission_bases b ON b.deal_id=d.id
+           LEFT JOIN key_finance_agent_commission_allocations a ON a.deal_id=d.id
+           LEFT JOIN LATERAL (
+             SELECT
+               GREATEST(COALESCE(sum(CASE
+                 WHEN movement_type='commission_receipt' THEN amount
+                 WHEN movement_type='commission_refund' THEN -amount
+                 ELSE 0 END) FILTER (WHERE reconciliation_status='reconciled'), 0), 0) AS net_received,
+               COALESCE(sum(amount) FILTER (WHERE movement_type='agent_payout'), 0) AS paid_total
+             FROM key_finance_movements
+             WHERE deal_id=d.id AND currency=COALESCE(a.currency,b.currency)
+           ) m ON true
+           ORDER BY d.booked_at DESC, d.id DESC
+           LIMIT $1 OFFSET $2`,
+          [limit, offset]
+        );
+        return Object.freeze({ items: result.rows, limit, offset });
       });
     },
 
