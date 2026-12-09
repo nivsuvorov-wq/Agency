@@ -55,7 +55,8 @@ const options = pool => ({
     windowSeconds: 60, maxAttempts: 3, blockSeconds: 120,
     retentionSeconds: 3600, pruneBatchSize: 100
   },
-  sessionPolicy: { idleTimeoutSeconds: 60, absoluteLifetimeSeconds: 3600 },\n  authChallengeTtlSeconds: 300,
+  sessionPolicy: { idleTimeoutSeconds: 60, absoluteLifetimeSeconds: 3600 },
+  authChallengeTtlSeconds: 300,
   allowedOrigins: [origin],
   maxLoginBodyBytes: 4096,
   resolveTrustedClientKey: async () => 'trusted-socket-key'
