@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
 
 const CRM_CATALOG_LABELS = Object.freeze({developers:'Застройщики',projects:'Жилые комплексы',properties:'Квартиры и объекты'});
 async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
@@ -722,6 +722,35 @@ async function loadObjectMetadata() {
     renderCrmWorkspace();
   }
 }
+
+async function loadCrmSalesAnalytics(rangeDays=crmState.salesAnalytics.rangeDays) {
+  const state=crmState.salesAnalytics;
+  state.rangeDays=rangeDays; state.loading=true; state.error='';
+  const end=new Date(); const start=new Date(end);
+  start.setUTCDate(start.getUTCDate()-rangeDays+1);
+  state.from=start.toISOString().slice(0,10); state.to=end.toISOString().slice(0,10);
+  renderCrmWorkspace();
+  try {
+    const params=new URLSearchParams({from:state.from,to:state.to});
+    const response=await crmRequest('/api/crm/analytics/sales?'+params.toString());
+    state.report=response.report||null;
+  } catch(error) { state.error=error.message; }
+  finally { state.loading=false; renderCrmWorkspace(); }
+}
+function renderCrmSalesAnalyticsPanel() {
+  const state=crmState.salesAnalytics,report=state.report,summary=report?.summary||{};
+  const number=value=>Number(value||0).toLocaleString('ru-RU');
+  const percent=(part,total)=>total?((Number(part||0)/Number(total))*100).toFixed(1).replace('.',',')+'%':'—';
+  const labels={booking_confirmed:'Бронь подтверждена',documents_preparation:'Подготовка документов',mortgage_approval:'Одобрение ипотеки',contract_preparation:'Подготовка договора',contract_signed:'Договор подписан',registration:'Регистрация'};
+  const agentRows=(report?.agents||[]).map(item=>'<tr><td>'+esc(item.agent_name||'Агент')+'</td><td>'+number(item.bookings)+'</td><td>'+number(item.completed)+'</td><td>'+number(item.cancelled)+'</td><td>'+number(item.active)+'</td></tr>').join('');
+  const durationRows=(report?.stageDurations||[]).map(item=>'<tr><td>'+esc(labels[item.stage]||item.stage)+'</td><td>'+number(item.samples)+'</td><td>'+number(item.average_hours)+' ч</td><td>'+number(item.median_hours)+' ч</td></tr>').join('');
+  return '<section class="crm-panel crm-sales-analytics"><div class="crm-panel-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ / АНАЛИТИКА</p><h2>Продажи и воронка</h2><p class="crm-muted">'+esc(state.from||'')+' — '+esc(state.to||'')+'</p></div><div class="crm-view-toolbar"><button type="button" class="outline-button" data-sales-range="30" '+(state.rangeDays===30?'aria-pressed="true"':'')+'>30 дней</button><button type="button" class="outline-button" data-sales-range="90" '+(state.rangeDays===90?'aria-pressed="true"':'')+'>90 дней</button><button type="button" class="outline-button" data-sales-refresh '+(state.loading?'disabled':'')+'>Обновить</button></div></div>'+
+  (state.error?'<div class="crm-error" role="alert">'+esc(state.error)+'</div>':'')+
+  (state.loading&&!report?'<p class="crm-empty">Загружаем аналитику…</p>':!report?'<p class="crm-empty">Нет данных для отчёта.</p>':
+  '<div class="crm-metrics"><article><span>Новые лиды</span><strong>'+number(summary.leads_received)+'</strong></article><article><span>Лиды с бронью</span><strong>'+number(summary.leads_with_booking)+'</strong></article><article><span>Конверсия в бронь</span><strong>'+percent(summary.leads_with_booking,summary.leads_received)+'</strong></article><article><span>Завершённые сделки</span><strong>'+number(summary.completed_deals)+'</strong></article><article><span>Отменённые брони</span><strong>'+number(summary.cancelled_bookings)+'</strong></article><article><span>Активные сделки</span><strong>'+number(summary.active_bookings)+'</strong></article></div>'+
+  '<div class="crm-layout"><section class="crm-panel"><div class="crm-panel-heading"><h3>Результаты агентов</h3></div><div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Агент</th><th>Брони</th><th>Завершено</th><th>Отменено</th><th>В работе</th></tr></thead><tbody>'+(agentRows||'<tr><td colspan="5">Нет броней за выбранный период</td></tr>')+'</tbody></table></div></section><section class="crm-panel"><div class="crm-panel-heading"><h3>Время на этапах</h3></div><div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Этап</th><th>Выборка</th><th>Среднее</th><th>Медиана</th></tr></thead><tbody>'+(durationRows||'<tr><td colspan="4">Недостаточно завершённых переходов</td></tr>')+'</tbody></table></div></section></div>'+
+  '<p class="crm-hint">Конверсия считается по когорте лидов, полученных в выбранном периоде: учитываются брони и их текущий этап на конец периода. Выручка и фактически полученная комиссия здесь не показываются: они относятся к отдельному финансовому контуру и не должны подменяться прогнозной комиссией.</p>')+'</section>';
+}
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
   const root = document.querySelector('.page-wrap');
@@ -869,7 +898,7 @@ function renderCrmWorkspace() {
       '<p class="crm-empty">Назначенных задач пока нет.</p>') + '</section>' : '';
   root.innerHTML = '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Рабочее пространство</h1><p class="crm-muted">' +
     (manager ? 'Менеджер · все лиды агентства' : agent ? 'Агент · только назначенные вам лиды' : 'Эта роль пока не поддерживается') +
-    '</p></div>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button><button class="outline-button" type="button" data-crm-metadata-toggle>' + (crmState.workspaceTab === 'metadata' ? 'К лидам' : 'Объекты и поля') + '</button>' : '') + '<button class="outline-button" type="button" data-crm-objects-toggle>' + (crmState.workspaceTab === 'objects' ? 'К лидам' : 'Другие объекты CRM') + '</button><button class="outline-button" type="button" data-crm-catalog-toggle>' + (crmState.workspaceTab === 'catalog' ? 'К лидам' : 'Каталог недвижимости') + '</button>' + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button></header>' +
+    '</p></div>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button><button class="outline-button" type="button" data-crm-metadata-toggle>' + (crmState.workspaceTab === 'metadata' ? 'К лидам' : 'Объекты и поля') + '</button>' : '') + '<button class="outline-button" type="button" data-crm-objects-toggle>' + (crmState.workspaceTab === 'objects' ? 'К лидам' : 'Другие объекты CRM') + '</button><button class="outline-button" type="button" data-crm-catalog-toggle>' + (crmState.workspaceTab === 'catalog' ? 'К лидам' : 'Каталог недвижимости') + '</button>' + (manager ? '<button class="outline-button" type="button" data-crm-analytics-toggle>' + (crmState.workspaceTab === 'analytics' ? 'К лидам' : 'Аналитика продаж') + '</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button></header>' +
     (crmState.error ? '<div class="crm-error" role="alert">' + esc(crmState.error) + '</div>' : '') +
     ((!agent && !manager) ? '<section class="crm-panel"><h2>Нет доступа</h2><p>Рабочее пространство первого MVP пока не предусмотрено для этой роли.</p></section>' :
     '<div class="crm-metrics"><article><span>Доступные лиды</span><strong>' + crmState.leads.length + '</strong></article>' +
@@ -893,6 +922,7 @@ function renderCrmWorkspace() {
     (manager && crmState.workspaceTab === 'metadata' ? renderObjectMetadataPanel() : '') +
     (crmState.workspaceTab === 'objects' ? renderCrmObjectRecordsPanel() : '') +
     (crmState.workspaceTab === 'catalog' ? renderRealEstateCatalogPanel() : '') +
+    (manager && crmState.workspaceTab === 'analytics' ? renderCrmSalesAnalyticsPanel() : '') +
     '<footer class="crm-footer">Локальный MVP · Event Core — единственный источник данных · VPS не подключён</footer></div>';
   const due = root.querySelector('input[name="dueAt"]');
   if (due) due.value = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
@@ -932,6 +962,9 @@ async function loadCrmWorkspace() {
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', async event => {
+  if(event.target.closest('[data-crm-analytics-toggle]')){crmState.workspaceTab=crmState.workspaceTab==='analytics'?'records':'analytics';renderCrmWorkspace();if(crmState.workspaceTab==='analytics'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();return;}
+  const salesRange=event.target.closest('[data-sales-range]');if(salesRange){loadCrmSalesAnalytics(Number(salesRange.dataset.salesRange));return;}
+  if(event.target.closest('[data-sales-refresh]')){loadCrmSalesAnalytics();return;}
   if(event.target.closest('[data-crm-catalog-toggle]')){crmState.workspaceTab=crmState.workspaceTab==='catalog'?'records':'catalog';renderCrmWorkspace();if(crmState.workspaceTab==='catalog'&&!crmState.catalog[crmState.catalog.kind].length)loadRealEstateCatalog();return;}
   const catalogTab=event.target.closest('[data-catalog-kind]');if(catalogTab){loadRealEstateCatalog(catalogTab.dataset.catalogKind);return;}
   const catalogRecord=event.target.closest('[data-catalog-record]');if(catalogRecord){crmState.catalog.selectedId=catalogRecord.dataset.catalogRecord;renderCrmWorkspace();return;}
@@ -996,7 +1029,7 @@ document.addEventListener('click', async event => {
   }
   const open = event.target.closest('[data-crm-open]');
   if (open) { crmState.selectedLeadId = open.dataset.crmOpen; crmState.recordTab = 'details'; crmState.editingLeadDetails = false; crmState.timeline = { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }; crmState.relations = { leadId: null, item: null, loading: false, error: '' }; if (crmState.metadata.loaded) crmState.metadata.values = crmState.metadata.recordValues.filter(item => item.recordId === crmState.selectedLeadId); renderCrmWorkspace(); }
-  if (event.target.closest('[data-crm-refresh]')) loadCrmWorkspace();
+  if (event.target.closest('[data-crm-refresh]')) { if(crmState.workspaceTab==='analytics') loadCrmSalesAnalytics(); else loadCrmWorkspace(); }
   if (event.target.closest('[data-crm-create-toggle]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) { form.hidden = false; form.querySelector('input[name="name"]')?.focus(); } }
   if (event.target.closest('[data-crm-create-close]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) form.hidden = true; }
 });
