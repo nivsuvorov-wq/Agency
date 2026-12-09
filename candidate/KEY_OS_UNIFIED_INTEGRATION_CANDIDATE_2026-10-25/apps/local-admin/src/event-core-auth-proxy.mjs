@@ -6,6 +6,7 @@ const AUTH_ROUTES = new Map([
 ]);
 const CRM_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const CRM_ROUTES = [
+  { pattern: /^\\/api\\/crm\\/me$/, methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads$'), methods: new Set(['GET']), query: new Set(['limit', 'before']) },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/assignment$'), methods: new Set(['GET', 'POST']), query: new Set() },
