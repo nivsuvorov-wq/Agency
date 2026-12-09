@@ -48,7 +48,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     const path = url.pathname;
     const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') || path === '/api/crm/records' || path.startsWith('/api/crm/records/') ||
-      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/deals/') || path.startsWith('/api/crm/catalog/') || path === '/api/crm/saved-views' || path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/') || path.endsWith('/timeline');
+      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/deals/') || path === '/api/crm/analytics/sales' || path.startsWith('/api/crm/catalog/') || path === '/api/crm/saved-views' || path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/') || path.endsWith('/timeline');
     if (!isCrmPath) return fail(404, 'not_found');
 
     let principal;
@@ -733,6 +733,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.status === 401) return fail(401, 'unauthorized');
       if (error?.status === 403) return fail(403, 'forbidden');
       if (error?.status === 404) return fail(404, 'not_found');
+      if (error?.status === 400) return fail(400, error.message || 'invalid_request');
       if (error?.status === 400 && error?.message === 'invalid_object_key') return fail(400, 'invalid_object_key');
       if (error?.status === 422) return fail(422, error.message || 'invalid_custom_field');
       if (error?.code === '23505') return fail(409, 'custom_field_key_conflict');
@@ -751,9 +752,9 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, salesAnalyticsRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, timelineRepository, dealScopeRepository, leadRelationsRepository, assignmentRuntime, manualLeadRepository, leadDetailsCommandRepository, employeeDirectoryRepository, objectFieldMetadataRepository, crmSavedViewRepository, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, timelineRepository, dealScopeRepository, leadRelationsRepository, assignmentRuntime, manualLeadRepository, leadDetailsCommandRepository, employeeDirectoryRepository, objectFieldMetadataRepository, crmSavedViewRepository, salesAnalyticsRepository, authorizeAction, verifyMutationRequest });
 }
 ,'i'));
       if (recordCommandMatch) {
