@@ -220,3 +220,21 @@
 .crm-custom-values form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
 .crm-custom-value-field { display: grid; gap: 5px; font-size: 13px; }
 .crm-custom-values form button { align-self: end; justify-self: start; }
+
+
+/* Configurable CRM saved views */
+.crm-filter-builder, .crm-active-filters, .crm-view-config-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.crm-filter-builder { width: 100%; padding: 10px 0; border-top: 1px solid var(--border, #e5e7eb); }
+.crm-filter-builder select, .crm-filter-builder input, #crmLeadGroup {
+  min-width: 120px; max-width: 220px; border: 1px solid var(--border, #d1d5db);
+  border-radius: 8px; padding: 8px 10px; background: var(--surface, #fff); color: inherit; font: inherit;
+}
+.crm-filter-builder input { flex: 1; }
+.crm-active-filters { width: 100%; padding-bottom: 8px; }
+.crm-active-filters > span { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border, #e5e7eb); border-radius: 999px; padding: 4px 9px; font-size: 12px; }
+.crm-active-filters button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 16px; }
+.crm-view-config { position: relative; }
+.crm-view-config summary { cursor: pointer; border: 1px solid var(--border, #d1d5db); border-radius: 8px; padding: 8px 10px; }
+.crm-view-config-options { position: absolute; z-index: 4; top: 100%; right: 0; min-width: 190px; padding: 12px; border: 1px solid var(--border, #d1d5db); border-radius: 10px; background: var(--surface, #fff); box-shadow: 0 8px 24px #00000018; }
+.crm-view-config-options label { display: flex; gap: 7px; align-items: center; white-space: nowrap; font-size: 12px; }
+.crm-table-group th { text-align: left; background: var(--surface-muted, #f3f4f6); padding: 10px 12px; }
