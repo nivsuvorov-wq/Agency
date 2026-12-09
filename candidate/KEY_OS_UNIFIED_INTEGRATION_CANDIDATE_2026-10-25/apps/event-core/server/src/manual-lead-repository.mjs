@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 const badInput = field => Object.assign(new Error('invalid_' + field), { code: 'KEY_MANUAL_LEAD_VALIDATION_ERROR' });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const denied = () => Object.assign(new Error('forbidden'), { code: 'forbidden', status: 403 });
 const identityConflict = () => Object.assign(new Error('contact_identity_conflict'), { code: 'KEY_CONTACT_IDENTITY_CONFLICT', status: 409 });
 const idempotencyConflict = () => Object.assign(new Error('manual_lead_idempotency_conflict'), { code: 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT', status: 409 });
 
@@ -19,7 +20,10 @@ export function createManualLeadRepository(pool) {
   if (!pool || typeof pool.connect !== 'function') throw new TypeError('transaction_capable_pool_required');
   return Object.freeze({
     async createLead(command) {
-      if (!UUID.test(command?.actorId || '')) throw badInput('actor_id');
+      const principal = command?.principal;
+      if (!principal || principal.active !== true || principal.role !== 'manager' || principal.authMethod !== 'server-session' ||
+          !UUID.test(principal.userId || '') || !/^[a-f0-9]{64}$/.test(principal.sessionIdHash || '')) throw denied();
+      const actorId = principal.userId;
       const requestId = text(command?.requestId, 'request_id', 200, { required: true });
       const contact = {
         name: text(command?.contact?.name, 'contact_name', 120, { required: true }),
@@ -84,7 +88,7 @@ export function createManualLeadRepository(pool) {
         const leadId = insertedLead.rows[0].lead_id;
         await client.query(
           'INSERT INTO key_audit_events (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at) VALUES ($1::uuid, $2, $3, $4::uuid, \'{}\'::jsonb, $5::jsonb, $6, now())',
-          [command.actorId, 'lead.created.manual', 'lead', leadId, JSON.stringify({ contactId, source, status }), requestId]
+          [actorId, 'lead.created.manual', 'lead', leadId, JSON.stringify({ contactId, source, status }), requestId]
         );
         await client.query('COMMIT');
         return { duplicate: false, leadId, contactId };
