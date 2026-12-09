@@ -22,7 +22,8 @@ const REQUIRED = [
   'KEY_OS_TOTP_DIGITS',
   'KEY_OS_TOTP_PERIOD_SECONDS',
   'KEY_OS_TOTP_WINDOW',
-  'KEY_OS_MFA_ENROLLMENT_TTL_SECONDS'
+  'KEY_OS_MFA_ENROLLMENT_TTL_SECONDS',
+  'KEY_OS_MFA_CHALLENGE_MAX_ATTEMPTS'
 ];
 
 function requiredString(env, key) {
@@ -128,7 +129,8 @@ export function readFirstSliceRuntimeConfig(env = process.env) {
       periodSeconds: positiveInteger(env, 'KEY_OS_TOTP_PERIOD_SECONDS', { min: 15, max: 120 }),
       window: totpWindow
     }),
-    mfaEnrollmentTtlSeconds: positiveInteger(env, 'KEY_OS_MFA_ENROLLMENT_TTL_SECONDS', { min: 120, max: 900 })
+    mfaEnrollmentTtlSeconds: positiveInteger(env, 'KEY_OS_MFA_ENROLLMENT_TTL_SECONDS', { min: 120, max: 900 }),
+    mfaChallengeMaxAttempts: positiveInteger(env, 'KEY_OS_MFA_CHALLENGE_MAX_ATTEMPTS', { min: 1, max: 10 })
   });
 }
 
