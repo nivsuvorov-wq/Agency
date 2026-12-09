@@ -62,6 +62,7 @@ const options = pool => ({
   mfaIssuer: 'KEY Agency',
   totpOptions: { algorithm: 'sha1', digits: 6, periodSeconds: 30, window: 1 },
   mfaEnrollmentTtlSeconds: 300,
+  mfaChallengeMaxAttempts: 5,
   allowedOrigins: [origin],
   maxLoginBodyBytes: 4096,
   resolveTrustedClientKey: async () => 'trusted-socket-key'
