@@ -137,7 +137,7 @@ The selected direction is internal email+password accounts with server-side sess
 The Local Admin can run in one of two mutually exclusive modes:
 
 - **Demo mode** (default): the existing synthetic JSON sandbox. It is not authenticated and must never contain real client data.
-- **Event Core auth mode**: enabled only when both `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` are set. In this mode the JSON repository is not initialized, demo API routes return `404 demo_api_disabled`, and only the four password/MFA routes are proxied to Event Core.
+- **Event Core auth mode**: enabled only when both `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` are set. In this mode the JSON repository is not initialized, demo API routes return `404 demo_api_disabled`, and only the explicit password/MFA and CRM allowlists are proxied to Event Core.
 
 Example local environment:
 
@@ -155,6 +155,7 @@ The bridge forwards a strict allowlist:
 - `POST /api/auth/mfa/enrollment/start`
 - `POST /api/auth/mfa/enrollment/confirm`
 - `POST /api/auth/mfa/verify`
+- `GET /api/crm/me` (authenticated user ID and role only)
 - `GET /api/crm/leads` and `GET /api/crm/leads/:id`
 - `GET /api/crm/leads/:id/assignment` and `POST /api/crm/leads/:id/assignment`
 - `POST /api/crm/leads/:id/interactions`
@@ -164,6 +165,6 @@ CRM reads require the opaque session cookie. CRM mutations additionally require 
 
 The opaque Event Core session cookie is passed through to the browser and back to Event Core. The browser does not store passwords, challenge tokens, TOTP secrets, or session tokens in localStorage/sessionStorage. The challenge token, enrollment secret and CSRF token are held only in page memory and are cleared when their flow completes. The TOTP secret is shown for manual entry; no QR-code dependency is added.
 
-**Current scope boundary:** this PR completes the local password/MFA UI and the isolated authentication bridge only. It does not expose CRM lead/task routes or mark the user as having access to the working CRM. After successful authentication, the UI confirms that the Event Core session was issued and explicitly notes that CRM workspace wiring is a separate next step. Refreshing the page restarts the sign-in flow; no browser-side session restoration endpoint is introduced here.
+**Event Core workspace boundary:** after authentication, Local Admin loads the trusted current-user identity, leads and (for agents only) assigned tasks. Managers see the agency lead list; agents see only records returned by Event Core's assigned-lead scope. Agents can record an interaction and create its next task through the atomic Event Core command. Managers have read-only lead access in this first slice. Lead creation, contact directory/search, session restoration after refresh, logout/revocation UX, and task status controls are not exposed by this UI yet. The CSRF token is available to the CRM client only through an in-memory getter; it is never written to browser storage.
 
 This remains `INTERNAL_ONLY`. Use only a disposable local database and synthetic test identities. Do not expose Local Admin or Event Core to a network, do not use production credentials, and do not deploy this candidate.
