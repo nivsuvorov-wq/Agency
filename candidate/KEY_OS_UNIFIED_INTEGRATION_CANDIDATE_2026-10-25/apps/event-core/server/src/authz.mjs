@@ -146,6 +146,7 @@ export const KEY_OS_FIRST_SLICE_ACTION_POLICY = Object.freeze({
   'task.status.cancel': Object.freeze(['agent']),
   'finance.read': Object.freeze(['manager']),
   'finance.commission_basis.record': Object.freeze(['manager']),
+  'finance.expense.record': Object.freeze(['manager']),
   'finance.movement.record': Object.freeze(['manager']),
   'finance.movement.reconcile': Object.freeze(['manager'])
 });
