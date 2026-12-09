@@ -54,4 +54,43 @@ CREATE TRIGGER key_user_auth_challenge_before_write_trigger
   BEFORE UPDATE OR DELETE ON key_user_auth_challenges
   FOR EACH ROW EXECUTE FUNCTION key_user_auth_challenge_before_write();
 
+CREATE OR REPLACE FUNCTION key_user_auth_challenge_audit()
+RETURNS trigger LANGUAGE plpgsql AS $
+DECLARE
+  event_name text;
+BEGIN
+  IF TG_OP = 'INSERT' THEN
+    event_name := 'auth.challenge.issued';
+    INSERT INTO key_audit_events
+      (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
+    VALUES (
+      NEW.user_id, event_name, 'auth_challenge', NEW.id,
+      '{}'::jsonb,
+      jsonb_build_object('purpose', NEW.purpose, 'expiresAt', NEW.expires_at, 'failedAttempts', NEW.failed_attempts),
+      NEW.last_request_id, NEW.created_at
+    );
+  ELSE
+    event_name := CASE
+      WHEN OLD.consumed_at IS NULL AND NEW.consumed_at IS NOT NULL
+        THEN 'auth.challenge.consumed'
+      ELSE 'auth.challenge.failed'
+    END;
+    INSERT INTO key_audit_events
+      (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
+    VALUES (
+      NEW.user_id, event_name, 'auth_challenge', NEW.id,
+      jsonb_build_object('purpose', OLD.purpose, 'failedAttempts', OLD.failed_attempts),
+      jsonb_build_object('purpose', NEW.purpose, 'failedAttempts', NEW.failed_attempts, 'consumed', NEW.consumed_at IS NOT NULL),
+      NEW.last_request_id, now()
+    );
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS key_user_auth_challenge_audit_trigger ON key_user_auth_challenges;
+CREATE TRIGGER key_user_auth_challenge_audit_trigger
+  AFTER INSERT OR UPDATE ON key_user_auth_challenges
+  FOR EACH ROW EXECUTE FUNCTION key_user_auth_challenge_audit();
+
 COMMIT;
