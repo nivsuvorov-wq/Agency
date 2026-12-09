@@ -174,3 +174,13 @@
 .crm-relation-card strong{font-size:11px;color:#3b4558;overflow-wrap:anywhere}
 .crm-relation-card span,.crm-relation-card small,.crm-relation-card p{font-size:10px;color:#7f899a;overflow-wrap:anywhere}
 .crm-relation-card p{margin:2px 0 0;white-space:pre-wrap;line-height:1.5}
+
+
+.crm-contact-picker { display: grid; gap: 8px; margin: 14px 0; }
+.crm-contact-picker > label { display: grid; gap: 6px; color: var(--muted, #777); font-size: 13px; }
+.crm-contact-picker input { width: 100%; }
+.crm-contact-results { display: grid; gap: 6px; max-height: 220px; overflow: auto; }
+.crm-contact-option { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 10px 12px; border: 1px solid var(--border, #ddd); border-radius: 8px; background: var(--surface, transparent); color: inherit; text-align: left; cursor: pointer; }
+.crm-contact-option span { color: var(--muted, #777); font-size: 12px; }
+.crm-selected-contact { display: flex; align-items: center; gap: 8px; color: var(--success, #247a4b); font-size: 13px; }
+.crm-create-form input[readonly] { opacity: .75; cursor: not-allowed; }
