@@ -535,6 +535,10 @@ function renderCrmWorkspace() {
     crmState.leads.length + ' загружено</span></div>' + createForm + '<div class="crm-view-toolbar"><label class="crm-search"><span>Поиск по доступным лидам</span><input id="crmLeadSearch" type="search" value="' + esc(crmState.leadQuery) + '" placeholder="Имя, телефон, ЖК, источник…"></label>' +
     '<select id="crmLeadStatusFilter" aria-label="Фильтр по статусу">' + statuses.map(status => '<option value="' + esc(status) + '" ' + (crmState.leadStatus === status ? 'selected' : '') + '>' + esc(status === 'all' ? 'Все статусы' : crmStatusLabel(status)) + '</option>').join('') + '</select>' +
     '<select id="crmLeadSort" aria-label="Сортировка"><option value="received_desc" ' + (crmState.leadSort === 'received_desc' ? 'selected' : '') + '>Сначала новые</option><option value="received_asc" ' + (crmState.leadSort === 'received_asc' ? 'selected' : '') + '>Сначала старые</option><option value="name_asc" ' + (crmState.leadSort === 'name_asc' ? 'selected' : '') + '>Имя А–Я</option><option value="name_desc" ' + (crmState.leadSort === 'name_desc' ? 'selected' : '') + '>Имя Я–А</option></select>' +
+    '<select id="crmLeadGroup" aria-label="Группировка"><option value="none" ' + (crmState.leadGroupBy === 'none' ? 'selected' : '') + '>Без группировки</option><option value="status" ' + (crmState.leadGroupBy === 'status' ? 'selected' : '') + '>Группировать: статус</option><option value="source" ' + (crmState.leadGroupBy === 'source' ? 'selected' : '') + '>Группировать: источник</option><option value="owner" ' + (crmState.leadGroupBy === 'owner' ? 'selected' : '') + '>Группировать: ответственный</option></select>' +
+    '<details class="crm-view-config"><summary>Колонки</summary><div class="crm-view-config-options">' + Object.entries({contact:'Клиент',phone:'Телефон',email:'Email',source:'Источник',owner:'Ответственный',status:'Статус',received:'Дата получения',property:'Объект',interest:'Интерес'}).map(([key,label]) => '<label><input type="checkbox" data-crm-column="' + key + '" ' + (crmState.leadColumns.includes(key) ? 'checked' : '') + '> ' + label + '</label>').join('') + '</div></details>' +
+    '<div class="crm-filter-builder"><select id="crmFilterField" aria-label="Поле фильтра"><option value="status">Статус</option><option value="source">Источник</option><option value="property">Объект</option><option value="interest">Интерес</option><option value="contact_name">Имя контакта</option><option value="responsible_user_id">Ответственный ID</option></select><select id="crmFilterOp" aria-label="Условие"><option value="contains">Содержит</option><option value="eq">Равно</option><option value="empty">Пусто</option><option value="not_empty">Не пусто</option></select><input id="crmFilterValue" maxlength="120" placeholder="Значение фильтра"><button type="button" class="outline-button" data-crm-filter-add ' + (crmState.leadFilters.length >= 8 ? 'disabled' : '') + '>Добавить фильтр</button></div>' +
+    (crmState.leadFilters.length ? '<div class="crm-active-filters">' + crmState.leadFilters.map((filter,index) => '<span>' + esc(filter.field) + ' · ' + esc(filter.op) + (filter.value ? ' · ' + esc(filter.value) : '') + ' <button type="button" data-crm-filter-remove="' + index + '" aria-label="Удалить фильтр">×</button></span>').join('') + '</div>' : '') +
     '<div class="crm-view-switch"><button type="button" data-crm-view="table" class="' + (crmState.leadView === 'table' ? 'active' : '') + '">Таблица</button><button type="button" data-crm-view="kanban" class="' + (crmState.leadView === 'kanban' ? 'active' : '') + '">Канбан</button>' + (agent ? '<button type="button" data-crm-view="calendar" class="' + (crmState.leadView === 'calendar' ? 'active' : '') + '">Календарь</button>' : '') + '</div>' +
     '<select id="crmSavedLeadViews" aria-label="Сохранённые представления"><option value="">Сохранённые представления</option>' + crmState.savedLeadViews.map(view => '<option value="' + esc(view.id) + '">' + (view.visibility === 'shared' ? 'Команда · ' : 'Личное · ') + esc(view.name) + '</option>').join('') + '</select>' +
     (manager ? '<select id="crmViewVisibility" aria-label="Видимость нового представления"><option value="personal">Личное</option><option value="shared">Общее для команды</option></select>' : '') +
@@ -630,9 +634,29 @@ document.addEventListener('input', event => {
   document.querySelectorAll('.crm-lead-entry, .crm-kanban-card, .crm-data-table tbody tr').forEach(row => { row.hidden = !row.textContent.toLocaleLowerCase('ru').includes(query); });
 });
 document.addEventListener('change', event => {
+  if (event.target.id === 'crmLeadGroup') { crmState.leadGroupBy = event.target.value; renderCrmWorkspace(); }
+  if (event.target.matches('[data-crm-column]')) {
+    const key = event.target.dataset.crmColumn;
+    const next = event.target.checked ? [...crmState.leadColumns, key] : crmState.leadColumns.filter(item => item !== key);
+    if (!next.length) { event.target.checked = true; toast('Нужна хотя бы одна колонка.', 'error'); return; }
+    crmState.leadColumns = next; renderCrmWorkspace();
+  }
   if (event.target.id === 'crmLeadStatusFilter') { crmState.leadStatus = event.target.value; renderCrmWorkspace(); }
   if (event.target.id === 'crmLeadSort') { crmState.leadSort = event.target.value; renderCrmWorkspace(); }
   if (event.target.id === 'crmSavedLeadViews') applySavedLeadView(event.target.value);
+});
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-crm-filter-add]')) {
+    if (crmState.leadFilters.length >= 8) return;
+    const field = document.getElementById('crmFilterField')?.value;
+    const op = document.getElementById('crmFilterOp')?.value;
+    const value = document.getElementById('crmFilterValue')?.value || '';
+    if (!['empty','not_empty'].includes(op) && !value.trim()) { toast('Укажи значение фильтра.', 'error'); return; }
+    crmState.leadFilters.push({ field, op, value: ['empty','not_empty'].includes(op) ? '' : value.trim() });
+    renderCrmWorkspace(); return;
+  }
+  const removeFilter = event.target.closest('[data-crm-filter-remove]');
+  if (removeFilter) { crmState.leadFilters.splice(Number(removeFilter.dataset.crmFilterRemove),1); renderCrmWorkspace(); return; }
 });
 document.addEventListener('change', async event => {
   const select = event.target.closest('[data-crm-assign]');
