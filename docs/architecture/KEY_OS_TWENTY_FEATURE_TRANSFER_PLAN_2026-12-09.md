@@ -54,6 +54,8 @@ The authenticated Event Core workspace now has an initial lead-view layer, expli
 - Manager assignment controls remain available for unassigned leads.
 - Manager can search existing agency contacts and select one when creating a new lead; the command locks/revalidates the selected contact, keeps request idempotency, and writes the lead audit event in the same transaction. New-contact creation still rejects identity collisions instead of silently merging.
 - Contact search is manager-only, requires the named `lead.create_from_existing_contact` action, returns a bounded/minimized result set, and only searches contacts already referenced by agency leads.
+- Manager can edit lead source, channel, property, interest type/text and next action through a named Event Core command. The command uses the shared `assignment_version`, row locking, request idempotency and append-only audit; stale writes fail with a conflict. Contact PII remains a separate contact-domain workflow.
+- Lead status/stage editing remains unavailable: canonical lifecycle vocabulary and transition rules are unresolved, and current Event Core and legacy UI/contract drafts disagree. No generic status PATCH is introduced.
 - No client-side data access bypass was introduced. The Event Core API remains the authority for record scope and mutations.
 
 The current implementation is intentionally a first slice, not feature parity with Twenty. Search/filter/sort only operate on records already returned to the current session; they are not yet server-side query operations. Browser-local saved views are preferences, not shared CRM data.
