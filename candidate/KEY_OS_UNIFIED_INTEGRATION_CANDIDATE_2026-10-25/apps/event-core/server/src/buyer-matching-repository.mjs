@@ -94,9 +94,11 @@ export function createBuyerMatchingRepository(pool){
   async get(principal,leadId){
    validate(principal);if(!UUID.test(leadId||''))throw invalid('invalid_lead_id');
    const client=await pool.connect();try{
-    if(!await lockLead(client,principal,leadId))return null;
-    return await read(client,leadId);
-   }finally{client.release();}
+    await client.query('BEGIN');
+    if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
+    const result=await read(client,leadId);
+    await client.query('COMMIT');return result;
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
   async save(principal,leadId,input){
    validate(principal);if(!UUID.test(leadId||''))throw invalid('invalid_lead_id');
