@@ -37,6 +37,7 @@ const legacySchema = `${root}_legacy`;
 const duplicateSchema = `${root}_dupes`;
 const phoneCollisionSchema = `${root}_phone_collisions`;
 const relationalMismatchSchema = `${root}_relational_mismatch`;
+const bootstrapSchema = `${root}_bootstrap`;
 const createdSchemas = [];
 const concurrentPool = new Pool({
   connectionString,
@@ -1526,9 +1527,16 @@ try {
   await assertEmployeeCredentialLifecycle(client, scopedPool(freshSchema));
   await assertPostgresLoginRateLimiter(client, scopedPool(freshSchema));
   await assertEmployeeMfaState(client, scopedPool(freshSchema));
-  await assertFirstManagerBootstrap(client, scopedPool(freshSchema));
   await assertLeadAssignmentAtomicity();
   console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle and shared login rate limiting');
+
+  await createSchema(bootstrapSchema);
+  await client.query(await sql('../sql/001_init.sql'));
+  await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
+  await client.query(await sql('../sql/005_crm_audit_events.sql'));
+  await client.query(await sql('../sql/006_audit_append_only.sql'));
+  await client.query(await sql('../sql/014_employee_credentials.sql'));
+  await assertFirstManagerBootstrap(client, scopedPool(bootstrapSchema));
 
   await createSchema(legacySchema);
   await assertForwardMigration();
