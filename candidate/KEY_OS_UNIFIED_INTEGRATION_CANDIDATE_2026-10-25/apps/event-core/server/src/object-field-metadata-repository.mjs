@@ -150,7 +150,7 @@ export function createObjectFieldMetadataRepository(pool) {
           AND v.record_id=r."${primaryKey}"
         WHERE r."${primaryKey}"=ANY($2::uuid[]) ${visibility}
         ORDER BY r."${primaryKey}",f.position,f.field_key`,
-        objectKey === 'leads' ? [object.rows[0].id,recordIds,principal.role,principal.userId,principal.role] : [object.rows[0].id,recordIds,principal.role,principal.role]);
+        objectKey === 'leads' ? [object.rows[0].id,recordIds,principal.role,principal.userId,principal.role] : [object.rows[0].id,recordIds,principal.role,null,principal.role]);
       return result.rows.map(row => ({ recordId: row.record_id,key:row.field_key,label:row.label,
         type:row.field_type,options:row.options,value:row.value }));
     },
