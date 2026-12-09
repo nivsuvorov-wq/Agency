@@ -139,7 +139,7 @@ export function createEmployeeMfaLoginService({
       } catch {
         return response(503, { error: 'authentication_temporarily_unavailable' });
       }
-      if (!completed || completed.userId !== challenge.userId) {
+      if (!completed || completed.userId !== challenge.userId || !['manager', 'admin'].includes(completed.role)) {
         return response(401, { error: 'invalid_challenge' });
       }
 
@@ -147,6 +147,7 @@ export function createEmployeeMfaLoginService({
       try {
         session = await sessionStore.issueSession({
           userId: challenge.userId,
+          expectedRole: completed.role,
           requestId
         });
       } catch {
