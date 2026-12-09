@@ -27,7 +27,9 @@ export function createEmployeeLoginService({
   verifyPassword,
   dummyPasswordHash,
   rateLimiter,
-  sessionStore
+  sessionStore,
+  challengeRepository,
+  challengeTtlSeconds
 } = {}) {
   if (!credentialReader || typeof credentialReader.findByUsername !== 'function') {
     throw new TypeError('employee_login_credential_reader_required');
@@ -41,6 +43,12 @@ export function createEmployeeLoginService({
   }
   if (!sessionStore || typeof sessionStore.issueSession !== 'function') {
     throw new TypeError('event_core_session_store_required');
+  }
+  if (!challengeRepository || typeof challengeRepository.issue !== 'function') {
+    throw new TypeError('employee_auth_challenge_repository_required');
+  }
+  if (!Number.isSafeInteger(challengeTtlSeconds) || challengeTtlSeconds < 120 || challengeTtlSeconds > 600) {
+    throw new TypeError('explicit_auth_challenge_ttl_required');
   }
 
   return Object.freeze({
