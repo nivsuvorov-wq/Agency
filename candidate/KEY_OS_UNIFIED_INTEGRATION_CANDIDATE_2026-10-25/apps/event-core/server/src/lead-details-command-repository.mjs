@@ -39,11 +39,11 @@ export function createLeadDetailsCommandRepository(pool) {
         await client.query('BEGIN');
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['lead-details:' + principal.userId + ':' + requestId]);
 
-        const actor = await client.query('SELECT id FROM key_users WHERE id=$1::uuid AND role=\\'manager\\' AND active=true', [principal.userId]);
+        const actor = await client.query('SELECT id FROM key_users WHERE id=$1::uuid AND role=\'manager\' AND active=true', [principal.userId]);
         if (!actor.rowCount) throw denied();
 
         const prior = await client.query(
-          'SELECT after_state FROM key_audit_events WHERE actor_id=$1::uuid AND entity_type=\'lead\' AND entity_id=$2::uuid AND event_type=\'lead.details_updated\' AND request_id=$3 ORDER BY occurred_at DESC LIMIT 1',
+          'SELECT entity_id, after_state FROM key_audit_events WHERE actor_id=$1::uuid AND entity_type=\'lead\' AND event_type=\'lead.details_updated\' AND request_id=$2 ORDER BY occurred_at DESC LIMIT 1',
           [principal.userId, requestId]
         );
         if (prior.rowCount) {
