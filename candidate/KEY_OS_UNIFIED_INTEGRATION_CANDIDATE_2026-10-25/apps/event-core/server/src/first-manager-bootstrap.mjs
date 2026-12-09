@@ -59,7 +59,7 @@ export async function bootstrapFirstManager({ pool, hashPassword, input } = {}) 
     const requestId = randomUUID();
     const idempotencyKey = 'owner-bootstrap:' + randomUUID();
     const inserted = await client.query(
-      'INSERT INTO key_users (email, display_name, role, active) VALUES ($1,$2,\\'manager\\',true) RETURNING id',
+      "INSERT INTO key_users (email, display_name, role, active) VALUES ($1,$2,'manager',true) RETURNING id",
       [input.email || null, input.displayName.trim()]
     );
     const userId = inserted.rows[0]?.id;
