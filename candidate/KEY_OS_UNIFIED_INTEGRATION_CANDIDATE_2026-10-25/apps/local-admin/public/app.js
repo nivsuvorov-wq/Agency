@@ -458,7 +458,19 @@ function renderCrmWorkspace() {
   const canManageSelectedView = !!selectedSavedView && (selectedSavedView.visibility === 'shared' ? manager : selectedSavedView.ownerUserId === crmState.user?.id);
   const selected = crmState.leads.find(item => item.lead_id === crmState.selectedLeadId) || null;
   const selectedCustomFields = crmState.metadata.objects.find(item => item.key === 'leads')?.fields.filter(field => !field.system) || [];
-  const selectedCustomMarkup = selected && selectedCustomFields.length ? '<section class="crm-custom-record-fields"><h3>Дополнительные поля</h3>' + (crmState.metadata.valuesLoading ? '<p class="crm-hint">Загружаем значения…</p>' : '<dl class="crm-facts">' + selectedCustomFields.map(field => { const item = crmState.metadata.values.find(value => value.key === field.key); const value = item?.value; const display = value == null || value === '' ? '—' : Array.isArray(value) ? value.join(', ') : typeof value === 'object' ? JSON.stringify(value) : String(value); return '<div><dt>' + esc(field.label) + '</dt><dd>' + esc(display) + '</dd></div>'; }).join('') + '</dl>') + '</section>' : '';
+  const selectedCustomMarkup = selected && selectedCustomFields.length ? '<section class="crm-custom-record-fields"><h3>Дополнительные поля</h3>' +
+    (crmState.metadata.valuesLoading ? '<p class="crm-hint">Загружаем значения…</p>' : '<form data-custom-values-save="' + esc(selected.lead_id) + '">' + selectedCustomFields.map(field => {
+      const item = crmState.metadata.values.find(value => value.key === field.key), value = item?.value;
+      const raw = value == null ? '' : (typeof value === 'object' ? JSON.stringify(value) : String(value));
+      let input = '<input name="' + esc(field.key) + '" value="' + esc(raw) + '">';
+      if (field.type === 'long_text') input = '<textarea name="' + esc(field.key) + '" rows="2">' + esc(raw) + '</textarea>';
+      if (field.type === 'number' || field.type === 'currency') input = '<input type="number" step="any" name="' + esc(field.key) + '" value="' + esc(raw) + '">';
+      if (field.type === 'date') input = '<input type="date" name="' + esc(field.key) + '" value="' + esc(raw) + '">';
+      if (field.type === 'datetime') input = '<input type="datetime-local" name="' + esc(field.key) + '" value="' + esc(raw) + '">';
+      if (field.type === 'boolean') input = '<select name="' + esc(field.key) + '"><option value="">—</option><option value="true" ' + (value === true ? 'selected' : '') + '>Да</option><option value="false" ' + (value === false ? 'selected' : '') + '>Нет</option></select>';
+      if (field.type === 'select') input = '<select name="' + esc(field.key) + '"><option value="">—</option>' + (field.options || []).map(option => '<option value="' + esc(option.value) + '" ' + (value === option.value ? 'selected' : '') + '>' + esc(option.label) + '</option>').join('') + '</select>';
+      return '<label class="crm-custom-value-field"><span>' + esc(field.label) + '</span>' + input + '</label>';
+    }).join('') + '<button class="outline-button" type="submit">Сохранить дополнительные поля</button></form>') + '</section>' : '';
   const visibleLeads = visibleCrmLeads();
   const leadRows = visibleLeads.map(lead => {
     const agent = crmState.agents.find(item => item.id === lead.responsible_user_id);
