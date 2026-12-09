@@ -22,7 +22,7 @@ const command = {
 };
 
 function harness(overrides = {}) {
-  const calls = { rate: [], lookup: [], verify: [], sessions: [] };
+  const calls = { rate: [], lookup: [], verify: [], sessions: [], challenges: [] };
   const dependencies = {
     credentialReader: {
       async findByUsername(username) {
@@ -56,7 +56,7 @@ test('login requires all security dependencies and a valid dummy Argon2id PHC ha
   assert.throws(() => createEmployeeLoginService({
     credentialReader: { findByUsername() {} },
     verifyPassword() {}, dummyPasswordHash: dummyHash,
-    sessionStore: { issueSession() {} }
+    sessionStore: { issueSession() {} },\n    challengeRepository: { issue() {} }, challengeTtlSeconds: 300
   }), /shared_login_rate_limiter_required/);
 });
 
@@ -101,7 +101,7 @@ test('inactive and unactivated credentials use dummy hash and cannot create a se
   }
 });
 
-test('manager and admin passwords cannot issue a full session before MFA is configured', async () => {
+test('manager and admin passwords issue only a short-lived MFA pre-auth challenge', async () => {
   for (const role of ['manager', 'admin']) {
     const { service, calls } = harness({
       credentialReader: { async findByUsername() { return { ...activeCredential, role }; } }
