@@ -231,7 +231,7 @@ async function openCrmRelatedLead(leadId) {
 async function openCrmRelatedObject(objectKey, recordId) {
   if (!CRM_OBJECT_LABELS[objectKey] || !recordId) return;
   crmState.workspaceTab = 'objects';
-  renderCrmWorkspace();
+  await loadCrmObjectRecords(objectKey);
   await loadCrmObjectRecord(objectKey,recordId);
 }
 function renderCrmObjectRecordsPanel() {
