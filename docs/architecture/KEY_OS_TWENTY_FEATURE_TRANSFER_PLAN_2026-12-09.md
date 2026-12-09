@@ -23,7 +23,7 @@
 | Sorting | Multi-column sorting, stable ordering | Single-field sort selector added for leads; multi-sort planned |
 | Grouping | Group records by status, assignee, source, date | Kanban status grouping added; configurable table grouping planned |
 | Views | Named/saved views with mode, filters and sorting | Browser-local saved lead views added; server-synced personal/team views planned |
-| Kanban | Configurable columns, cards, counts, drag/drop, quick actions | Read-only status board added; lifecycle-safe drag/drop and column configuration planned |
+| Kanban | Configurable columns, cards, counts, drag/drop, quick actions | Read-only board retained; canonical status/stage model drafted in `KEY_OS_LEAD_LIFECYCLE_PROPOSAL_2026-12-09.md` and D-INT-06 marked PROPOSED; drag/drop remains blocked pending owner approval and legacy-value inventory |
 | Calendar | Month/week/day calendar, task/event cards, due-date navigation | Agent task agenda view added; full month/week calendar and manager scope planned |
 | Record pages | Record header, details, tabs, related panels, contextual actions | Lead record panel has Details / Actions / History / Relations tabs; generic record renderer planned |
 | Relations | Contact ↔ leads, lead ↔ tasks/activities/deals, property/developer relations, relation picker | Read-only lead relations projection returns contact, tasks, interactions and bookings under SQL scope. Manager lead creation now supports searching and explicitly selecting an existing agency contact through a dedicated Event Core command; general-purpose reassignment picker and property/developer relations remain planned |
@@ -55,7 +55,7 @@ The authenticated Event Core workspace now has an initial lead-view layer, expli
 - Manager can search existing agency contacts and select one when creating a new lead; the command locks/revalidates the selected contact, keeps request idempotency, and writes the lead audit event in the same transaction. New-contact creation still rejects identity collisions instead of silently merging.
 - Contact search is manager-only, requires the named `lead.create_from_existing_contact` action, returns a bounded/minimized result set, and only searches contacts already referenced by agency leads.
 - Manager can edit lead source, channel, property, interest type/text and next action through a named Event Core command. The command uses the shared `assignment_version`, row locking, request idempotency and append-only audit; stale writes fail with a conflict. The agent timeline records the changed field names only, never the entered values. Contact PII remains a separate contact-domain workflow.
-- Lead status/stage editing remains unavailable: canonical lifecycle vocabulary and transition rules are unresolved, and current Event Core and legacy UI/contract drafts disagree. No generic status PATCH is introduced.
+- Lead status/stage editing remains unavailable: D-INT-06 now has a concrete PROPOSED lifecycle model (work status, sales stage, qualification and assignment separated), but owner approval and legacy-value inventory are still required. No generic status PATCH or data migration is introduced.
 - No client-side data access bypass was introduced. The Event Core API remains the authority for record scope and mutations.
 
 The current implementation is intentionally a first slice, not feature parity with Twenty. Search/filter/sort only operate on records already returned to the current session; they are not yet server-side query operations. Browser-local saved views are preferences, not shared CRM data.
@@ -100,7 +100,7 @@ The current implementation is intentionally a first slice, not feature parity wi
 1. Complete reusable list-view model and server-side query contract.
 2. Build record pages with tabs and related panels.
 3. Finish trusted-session wiring for the CRM HTTP handler, then activate the activity timeline read model and task calendar.
-4. Verify lead/contact selection and lead-details editing end-to-end when runtime verification is authorized; resolve the canonical lead lifecycle/status/stage and permission contract before adding status transitions.
+4. Obtain owner approval for D-INT-06 lifecycle proposal; inventory all existing status values and approve explicit legacy mappings before migration. Then implement named Event Core lifecycle commands and transition-aware Kanban. Verify lead/contact selection and lead-details editing end-to-end when runtime verification is authorized.
 5. Add configurable Kanban lifecycle actions with domain-safe transitions.
 6. Add user/team saved views backed by PostgreSQL.
 7. Add workflow definitions and outbox-driven execution history.
