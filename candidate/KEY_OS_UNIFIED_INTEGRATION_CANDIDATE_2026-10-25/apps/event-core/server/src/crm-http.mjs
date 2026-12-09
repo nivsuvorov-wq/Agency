@@ -60,7 +60,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     }
 
     try {
-      const catalogItemMatch = path.match(/^\\/api\\/crm\\/catalog\\/(developers|projects|properties)\\/([0-9a-f-]{36})$/i);
+      const catalogItemMatch = path.match(/^\/api\/crm\/catalog\/(developers|projects|properties)\/([0-9a-f-]{36})$/i);
       if (catalogItemMatch) {
         if (!realEstateCatalogRepository) return fail(404, 'not_found');
         if (method !== 'PATCH') return fail(405, 'method_not_allowed');
