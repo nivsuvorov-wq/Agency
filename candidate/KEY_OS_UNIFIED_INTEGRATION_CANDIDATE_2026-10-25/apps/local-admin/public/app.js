@@ -163,6 +163,15 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
 const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
+function groupCustomFields(fields) {
+  const groups = new Map();
+  [...fields].sort((a,b) => Number(a.position || 0) - Number(b.position || 0)).forEach(field => {
+    const section = String(field.settings?.section || '').trim() || 'Основное';
+    if (!groups.has(section)) groups.set(section, []);
+    groups.get(section).push(field);
+  });
+  return [...groups.entries()].map(([section,items]) => ({section,fields:items}));
+}
 function customValueForLead(lead, fieldKey) {
   const item = crmState.metadata.recordValues.find(value => value.recordId === lead.lead_id && value.key === fieldKey);
   return item?.value == null ? '' : (typeof item.value === 'object' ? JSON.stringify(item.value) : String(item.value));
@@ -487,7 +496,7 @@ function renderCrmWorkspace() {
   const selected = crmState.leads.find(item => item.lead_id === crmState.selectedLeadId) || null;
   const selectedCustomFields = crmState.metadata.objects.find(item => item.key === 'leads')?.fields.filter(field => !field.system) || [];
   const selectedCustomMarkup = selected && selectedCustomFields.length ? '<section class="crm-custom-record-fields"><h3>Дополнительные поля</h3>' +
-    (crmState.metadata.valuesLoading ? '<p class="crm-hint">Загружаем значения…</p>' : '<form data-custom-values-save="' + esc(selected.lead_id) + '">' + selectedCustomFields.map(field => {
+    (crmState.metadata.valuesLoading ? '<p class="crm-hint">Загружаем значения…</p>' : '<form data-custom-values-save="' + esc(selected.lead_id) + '">' + groupCustomFields(selectedCustomFields).map(group => '<fieldset class="crm-custom-field-section"><legend>' + esc(group.section) + '</legend>' + group.fields.map(field => {
       const item = crmState.metadata.values.find(value => value.key === field.key), value = item?.value;
       const raw = value == null ? '' : (typeof value === 'object' ? JSON.stringify(value) : String(value));
       let input = '<input name="' + esc(field.key) + '" value="' + esc(raw) + '">';
