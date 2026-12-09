@@ -700,13 +700,13 @@ function renderCrmWorkspace() {
       '<p class="crm-empty">Назначенных задач пока нет.</p>') + '</section>' : '';
   root.innerHTML = '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Рабочее пространство</h1><p class="crm-muted">' +
     (manager ? 'Менеджер · все лиды агентства' : agent ? 'Агент · только назначенные вам лиды' : 'Эта роль пока не поддерживается') +
-    '</p></div>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button><button class="outline-button" type="button" data-crm-metadata-toggle>' + (crmState.workspaceTab === 'metadata' ? 'К лидам' : 'Объекты и поля') + '</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button></header>' +
+    '</p></div>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button><button class="outline-button" type="button" data-crm-metadata-toggle>' + (crmState.workspaceTab === 'metadata' ? 'К лидам' : 'Объекты и поля') + '</button>' : '') + '<button class="outline-button" type="button" data-crm-objects-toggle>' + (crmState.workspaceTab === 'objects' ? 'К лидам' : 'Контакты · задачи · сделки') + '</button>' + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button></header>' +
     (crmState.error ? '<div class="crm-error" role="alert">' + esc(crmState.error) + '</div>' : '') +
     ((!agent && !manager) ? '<section class="crm-panel"><h2>Нет доступа</h2><p>Рабочее пространство первого MVP пока не предусмотрено для этой роли.</p></section>' :
     '<div class="crm-metrics"><article><span>Доступные лиды</span><strong>' + crmState.leads.length + '</strong></article>' +
     (agent ? '<article><span>Мои задачи</span><strong>' + crmState.tasks.length + '</strong></article>' : '') +
     '<article><span>Роль</span><strong>' + (manager ? 'Менеджер' : 'Агент') + '</strong></article></div>' +
-    '<div class="crm-layout" ' + (manager && crmState.workspaceTab === 'metadata' ? 'hidden' : '') + '><section class="crm-panel crm-leads"><div class="crm-panel-heading"><div><p class="eyebrow">ВОРОНКА</p><h2>Лиды</h2></div><span class="crm-muted">' +
+    '<div class="crm-layout" ' + (crmState.workspaceTab !== 'records' ? 'hidden' : '') + '><section class="crm-panel crm-leads"><div class="crm-panel-heading"><div><p class="eyebrow">ВОРОНКА</p><h2>Лиды</h2></div><span class="crm-muted">' +
     crmState.leads.length + ' загружено</span></div>' + createForm + '<div class="crm-view-toolbar"><label class="crm-search"><span>Поиск по доступным лидам</span><input id="crmLeadSearch" type="search" value="' + esc(crmState.leadQuery) + '" placeholder="Имя, телефон, ЖК, источник…"></label>' +
     '<select id="crmLeadStatusFilter" aria-label="Фильтр по статусу">' + statuses.map(status => '<option value="' + esc(status) + '" ' + (crmState.leadStatus === status ? 'selected' : '') + '>' + esc(status === 'all' ? 'Все статусы' : crmStatusLabel(status)) + '</option>').join('') + '</select>' +
     '<select id="crmLeadSort" aria-label="Сортировка"><option value="received_desc" ' + (crmState.leadSort === 'received_desc' ? 'selected' : '') + '>Сначала новые</option><option value="received_asc" ' + (crmState.leadSort === 'received_asc' ? 'selected' : '') + '>Сначала старые</option><option value="name_asc" ' + (crmState.leadSort === 'name_asc' ? 'selected' : '') + '>Имя А–Я</option><option value="name_desc" ' + (crmState.leadSort === 'name_desc' ? 'selected' : '') + '>Имя Я–А</option></select>' +
@@ -722,6 +722,7 @@ function renderCrmWorkspace() {
     '<p class="crm-hint">Фильтрация и сортировка применяются к загруженной области данных. Политика доступа к записям остаётся на стороне Event Core / PostgreSQL.</p></section>' +
     '<div class="crm-side">' + detail + tasks + '</div></div>') +
     (manager && crmState.workspaceTab === 'metadata' ? renderObjectMetadataPanel() : '') +
+    (crmState.workspaceTab === 'objects' ? renderCrmObjectRecordsPanel() : '') +
     '<footer class="crm-footer">Локальный MVP · Event Core — единственный источник данных · VPS не подключён</footer></div>';
   const due = root.querySelector('input[name="dueAt"]');
   if (due) due.value = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
