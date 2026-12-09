@@ -527,6 +527,7 @@ async function loadCrmWorkspace() {
   try {
     const identity = await crmRequest('/api/crm/me');
     crmState.user = identity.user;
+    await loadSavedLeadViews();
     if (!['agent', 'manager'].includes(crmState.user?.role)) {
       crmState.leads = []; crmState.tasks = [];
     } else {
