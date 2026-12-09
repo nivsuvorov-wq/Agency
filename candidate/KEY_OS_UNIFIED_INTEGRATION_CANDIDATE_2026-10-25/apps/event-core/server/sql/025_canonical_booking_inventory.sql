@@ -16,8 +16,6 @@ ALTER TABLE key_deals
     FOREIGN KEY (property_id, project_id)
     REFERENCES key_properties(id, project_id) ON DELETE RESTRICT;
 
-CREATE UNIQUE INDEX IF NOT EXISTS key_deals_property_once_uq
-  ON key_deals(property_id) WHERE property_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS key_deals_project_booked_at_idx
   ON key_deals(project_id, booked_at DESC, id DESC) WHERE project_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS key_deals_property_booked_at_idx
