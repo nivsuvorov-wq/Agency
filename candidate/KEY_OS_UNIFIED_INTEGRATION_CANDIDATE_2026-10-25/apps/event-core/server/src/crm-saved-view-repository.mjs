@@ -2,6 +2,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const VIEW_TYPES = new Set(['table','kanban','calendar']);
 const STATUSES = new Set(['all','new','in_progress','qualified','closed','unassigned','active','paused','inactive_exchange','completed']);
 const SORTS = new Set(['received_desc','received_asc','name_asc','name_desc']);
+const FILTER_FIELDS = new Set(['status','source','property','interest','contact_name','responsible_user_id']);
+const FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
+const COLUMNS = new Set(['contact','phone','email','source','owner','status','received','property','interest']);
+const GROUPS = new Set(['none','status','source','owner']);
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
 const invalid = code => Object.assign(new Error(code || 'invalid_saved_view'), { status: 422 });
 
@@ -13,7 +17,20 @@ function normalizeDefinition(input) {
       Object.keys(input).some(key => !['view','status','sort'].includes(key))) throw invalid();
   const view = input.view || 'table', status = input.status || 'all', sort = input.sort || 'received_desc';
   if (!VIEW_TYPES.has(view) || !STATUSES.has(status) || !SORTS.has(sort)) throw invalid();
-  return { view, status, sort };
+  const filters = input.filters == null ? [] : input.filters;
+  const columns = input.columns == null ? ['contact','phone','source','owner','status','received'] : input.columns;
+  const groupBy = input.groupBy == null ? 'none' : input.groupBy;
+  if (!Array.isArray(filters) || filters.length > 8 || filters.some(item =>
+    !item || typeof item !== 'object' || Array.isArray(item) ||
+    Object.keys(item).some(key => !['field','op','value'].includes(key)) ||
+    !FILTER_FIELDS.has(item.field) || !FILTER_OPS.has(item.op) ||
+    (item.op !== 'empty' && item.op !== 'not_empty' && (typeof item.value !== 'string' || item.value.length > 120)) ||
+    (item.op === 'eq' && !item.value.trim())
+  )) throw invalid('invalid_saved_view_filters');
+  if (!Array.isArray(columns) || columns.length < 1 || columns.length > COLUMNS.size ||
+      columns.some(column => !COLUMNS.has(column)) || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
+  if (!GROUPS.has(groupBy)) throw invalid('invalid_saved_view_grouping');
+  return { view, status, sort, filters, columns, groupBy };
 }
 function mapView(row) {
   return { id: row.id, name: row.name, visibility: row.visibility, objectKey: row.object_key,
