@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', metadata: { objects: [], loading: false, loaded: false, error: '', values: [], valuesLoading: false, valuesError: '' } };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', metadata: { objects: [], loading: false, loaded: false, error: '', values: [], valuesLoading: false, valuesError: '' } };
 function visibleCrmLeads() {
   const query = crmState.leadQuery.trim().toLocaleLowerCase('ru');
   const items = crmState.leads.filter(lead => {
@@ -231,10 +231,52 @@ async function saveCurrentLeadView() {
     renderCrmWorkspace();
   } catch(error) { toast(error.message, 'error'); }
 }
+async function editSavedLeadView() {
+  const id = crmState.selectedSavedViewId;
+  const view = crmState.savedLeadViews.find(item => item.id === id);
+  if (!view) { toast('Сначала выберите представление.', 'error'); return; }
+  const canEdit = view.visibility === 'shared' ? crmState.user?.role === 'manager' : view.ownerUserId === crmState.user?.id;
+  if (!canEdit) { toast('Это общее представление может изменять только руководитель.', 'error'); return; }
+  const name = window.prompt('Название представления', view.name);
+  if (name == null || !name.trim()) return;
+  let visibility = view.visibility;
+  if (crmState.user?.role === 'manager') {
+    const makeShared = window.confirm(visibility === 'shared'
+      ? 'Оставить представление общим? Нажми «Отмена», чтобы сделать его личным.'
+      : 'Сделать представление общим для команды?');
+    visibility = makeShared ? 'shared' : 'personal';
+  }
+  try {
+    const response = await crmRequest('/api/crm/saved-views?id=' + encodeURIComponent(id), {
+      method: 'PATCH', body: { name: name.trim().slice(0,60), visibility,
+        definition: { view: crmState.leadView, status: crmState.leadStatus, sort: crmState.leadSort,
+          filters: crmState.leadFilters, columns: crmState.leadColumns, groupBy: crmState.leadGroupBy } }
+    });
+    crmState.savedLeadViews = crmState.savedLeadViews.map(item => item.id === id ? response.item : item);
+    toast('Представление обновлено.'); renderCrmWorkspace();
+  } catch(error) { toast(error.message, 'error'); }
+}
+async function duplicateSavedLeadView() {
+  const id = crmState.selectedSavedViewId;
+  const view = crmState.savedLeadViews.find(item => item.id === id);
+  if (!view) { toast('Сначала выберите представление.', 'error'); return; }
+  const name = window.prompt('Название копии', view.name + ' — копия');
+  if (name == null || !name.trim()) return;
+  try {
+    const response = await crmRequest('/api/crm/saved-views', { method: 'POST', body: {
+      id: crypto.randomUUID(), name: name.trim().slice(0,60), visibility: 'personal', objectKey: 'leads',
+      definition: view.definition
+    }});
+    crmState.savedLeadViews = [...crmState.savedLeadViews, response.item];
+    crmState.selectedSavedViewId = response.item.id;
+    applySavedLeadView(response.item.id);
+    toast('Личная копия создана.');
+  } catch(error) { toast(error.message, 'error'); }
+}
 async function removeSavedLeadView(id) {
   try {
     await crmRequest('/api/crm/saved-views?id=' + encodeURIComponent(id), { method: 'DELETE' });
-    crmState.savedLeadViews = crmState.savedLeadViews.filter(item => item.id !== id);
+    crmState.savedLeadViews = crmState.savedLeadViews.filter(item => item.id !== id);\n    if (crmState.selectedSavedViewId === id) crmState.selectedSavedViewId = '';
     toast('Представление удалено.'); renderCrmWorkspace();
   } catch(error) { toast(error.message, 'error'); }
 }
@@ -540,9 +582,9 @@ function renderCrmWorkspace() {
     '<div class="crm-filter-builder"><select id="crmFilterField" aria-label="Поле фильтра"><option value="status">Статус</option><option value="source">Источник</option><option value="property">Объект</option><option value="interest">Интерес</option><option value="contact_name">Имя контакта</option><option value="responsible_user_id">Ответственный ID</option></select><select id="crmFilterOp" aria-label="Условие"><option value="contains">Содержит</option><option value="eq">Равно</option><option value="empty">Пусто</option><option value="not_empty">Не пусто</option></select><input id="crmFilterValue" maxlength="120" placeholder="Значение фильтра"><button type="button" class="outline-button" data-crm-filter-add ' + (crmState.leadFilters.length >= 8 ? 'disabled' : '') + '>Добавить фильтр</button></div>' +
     (crmState.leadFilters.length ? '<div class="crm-active-filters">' + crmState.leadFilters.map((filter,index) => '<span>' + esc(filter.field) + ' · ' + esc(filter.op) + (filter.value ? ' · ' + esc(filter.value) : '') + ' <button type="button" data-crm-filter-remove="' + index + '" aria-label="Удалить фильтр">×</button></span>').join('') + '</div>' : '') +
     '<div class="crm-view-switch"><button type="button" data-crm-view="table" class="' + (crmState.leadView === 'table' ? 'active' : '') + '">Таблица</button><button type="button" data-crm-view="kanban" class="' + (crmState.leadView === 'kanban' ? 'active' : '') + '">Канбан</button>' + (agent ? '<button type="button" data-crm-view="calendar" class="' + (crmState.leadView === 'calendar' ? 'active' : '') + '">Календарь</button>' : '') + '</div>' +
-    '<select id="crmSavedLeadViews" aria-label="Сохранённые представления"><option value="">Сохранённые представления</option>' + crmState.savedLeadViews.map(view => '<option value="' + esc(view.id) + '">' + (view.visibility === 'shared' ? 'Команда · ' : 'Личное · ') + esc(view.name) + '</option>').join('') + '</select>' +
+    '<select id="crmSavedLeadViews" aria-label="Сохранённые представления"><option value="">Сохранённые представления</option>' + crmState.savedLeadViews.map(view => '<option value="' + esc(view.id) + '" ' + (crmState.selectedSavedViewId === view.id ? 'selected' : '') + '>' + (view.visibility === 'shared' ? 'Команда · ' : 'Личное · ') + esc(view.name) + '</option>').join('') + '</select>' +
     (manager ? '<select id="crmViewVisibility" aria-label="Видимость нового представления"><option value="personal">Личное</option><option value="shared">Общее для команды</option></select>' : '') +
-    '<button type="button" class="outline-button" data-crm-save-view>Сохранить вид</button><button type="button" class="text-button" data-crm-delete-view ' + (crmState.savedLeadViews.length ? '' : 'disabled') + '>Удалить выбранное</button></div>' +
+    '<button type="button" class="outline-button" data-crm-save-view>Сохранить как новое</button><button type="button" class="text-button" data-crm-edit-view ' + (crmState.selectedSavedViewId ? '' : 'disabled') + '>Изменить</button><button type="button" class="text-button" data-crm-duplicate-view ' + (crmState.selectedSavedViewId ? '' : 'disabled') + '>Дублировать</button><button type="button" class="text-button" data-crm-delete-view ' + (crmState.selectedSavedViewId ? '' : 'disabled') + '>Удалить</button></div>' +
     '<div class="crm-view-count">Показано ' + visibleLeads.length + ' из ' + crmState.leads.length + ' загруженных записей</div>' + leadViewContent +
     '<p class="crm-hint">Фильтрация и сортировка применяются к загруженной области данных. Политика доступа к записям остаётся на стороне Event Core / PostgreSQL.</p></section>' +
     '<div class="crm-side">' + detail + tasks + '</div></div>') +
@@ -643,9 +685,11 @@ document.addEventListener('change', event => {
   }
   if (event.target.id === 'crmLeadStatusFilter') { crmState.leadStatus = event.target.value; renderCrmWorkspace(); }
   if (event.target.id === 'crmLeadSort') { crmState.leadSort = event.target.value; renderCrmWorkspace(); }
-  if (event.target.id === 'crmSavedLeadViews') applySavedLeadView(event.target.value);
+  if (event.target.id === 'crmSavedLeadViews') { crmState.selectedSavedViewId = event.target.value; applySavedLeadView(event.target.value); }
 });
 document.addEventListener('click', event => {
+  if (event.target.closest('[data-crm-edit-view]')) { editSavedLeadView(); return; }
+  if (event.target.closest('[data-crm-duplicate-view]')) { duplicateSavedLeadView(); return; }
   if (event.target.closest('[data-crm-filter-add]')) {
     if (crmState.leadFilters.length >= 8) return;
     const field = document.getElementById('crmFilterField')?.value;
