@@ -105,7 +105,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const metadataValuesMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/records\/([0-9a-f-]{36})\/values$/i);
       const metadataFieldsMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/fields$/);
       if (path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/')) {
-        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (method !== 'GET' && principal.role !== 'manager') return fail(403, 'forbidden');
         if (!objectFieldMetadataRepository) return fail(404, 'not_found');
         if (path === '/api/crm/metadata/objects') {
           if (method !== 'GET' || url.search) return fail(method === 'GET' ? 400 : 405, method === 'GET' ? 'invalid_query' : 'method_not_allowed');
