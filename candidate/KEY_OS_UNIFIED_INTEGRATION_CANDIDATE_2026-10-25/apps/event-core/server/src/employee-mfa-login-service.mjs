@@ -79,7 +79,7 @@ export function createEmployeeMfaLoginService({
       let permitted;
       try {
         permitted = await rateLimiter.consume({
-          username: 'mfa:' + challenge.userId,
+          username: challenge.username,
           clientKey
         });
       } catch {
