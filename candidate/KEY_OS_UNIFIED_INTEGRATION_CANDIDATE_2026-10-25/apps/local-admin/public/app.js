@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', savedLeadViews: [], recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', savedLeadViews: [], recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', metadata: { objects: [], loading: false, loaded: false, error: '' } };
 function readSavedLeadViews() {
   try { const value = JSON.parse(localStorage.getItem('keyos.crm.leadViews') || '[]'); return Array.isArray(value) ? value.filter(item => item && typeof item.name === 'string' && ['table', 'kanban', 'calendar'].includes(item.view)).slice(0, 20) : []; }
   catch { return []; }
@@ -326,6 +326,33 @@ async function loadCrmRelations() {
     if (crmState.selectedLeadId === leadId) { crmState.relations.loading = false; renderCrmWorkspace(); }
   }
 }
+function renderObjectMetadataPanel() {
+  const metadata = crmState.metadata;
+  if (metadata.loading) return '<section class="crm-panel crm-metadata-panel"><p>Загружаем структуру объектов…</p></section>';
+  if (metadata.error) return '<section class="crm-panel crm-metadata-panel"><h2>Объекты и поля</h2><p class="crm-error">' + esc(metadata.error) + '</p><button class="outline-button" type="button" data-crm-metadata-reload>Повторить</button></section>';
+  return '<section class="crm-panel crm-metadata-panel"><div class="crm-panel-heading"><div><p class="eyebrow">МОДЕЛЬ ДАННЫХ</p><h2>Объекты и поля</h2></div><span class="crm-muted">' + metadata.objects.length + ' объектов</span></div>' +
+    '<p class="crm-hint">Единый реестр структуры CRM. Сейчас подключены системные объекты; управление пользовательскими полями и физическое хранение их значений добавим следующим этапом.</p>' +
+    '<div class="crm-metadata-grid">' + metadata.objects.map(object => '<article class="crm-metadata-card"><div class="crm-metadata-card-title"><span class="crm-metadata-icon">' + esc(object.icon || '◈') + '</span><div><strong>' + esc(object.labelPlural) + '</strong><small>' + esc(object.key) + '</small></div></div>' +
+      '<p>' + esc(object.description || '') + '</p><div class="crm-metadata-card-meta"><span>' + (object.system ? 'Системный объект' : 'Пользовательский объект') + '</span><span>' + (object.searchable ? 'Участвует в поиске' : 'Без поиска') + '</span></div>' +
+      '<div class="crm-metadata-fields"><strong>Поля</strong><span>' + object.fields.length + '</span></div>' +
+      (object.fields.length ? '<ul>' + object.fields.map(field => '<li><span>' + esc(field.label) + '</span><small>' + esc(field.key) + ' · ' + esc(field.type) + '</small></li>').join('') + '</ul>' : '<p class="crm-hint">Описание полей будет добавлено в следующем проходе.</p>') +
+      '</article>').join('') + '</div></section>';
+}
+async function loadObjectMetadata() {
+  crmState.metadata.loading = true;
+  crmState.metadata.error = '';
+  renderCrmWorkspace();
+  try {
+    const response = await crmRequest('/api/crm/metadata/objects');
+    crmState.metadata.objects = Array.isArray(response.items) ? response.items : [];
+    crmState.metadata.loaded = true;
+  } catch (error) {
+    crmState.metadata.error = error.message;
+  } finally {
+    crmState.metadata.loading = false;
+    renderCrmWorkspace();
+  }
+}
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
   const root = document.querySelector('.page-wrap');
@@ -435,13 +462,13 @@ function renderCrmWorkspace() {
       '<p class="crm-empty">Назначенных задач пока нет.</p>') + '</section>' : '';
   root.innerHTML = '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Рабочее пространство</h1><p class="crm-muted">' +
     (manager ? 'Менеджер · все лиды агентства' : agent ? 'Агент · только назначенные вам лиды' : 'Эта роль пока не поддерживается') +
-    '</p></div>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button></header>' +
+    '</p></div>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button><button class="outline-button" type="button" data-crm-metadata-toggle>' + (crmState.workspaceTab === 'metadata' ? 'К лидам' : 'Объекты и поля') + '</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button></header>' +
     (crmState.error ? '<div class="crm-error" role="alert">' + esc(crmState.error) + '</div>' : '') +
     ((!agent && !manager) ? '<section class="crm-panel"><h2>Нет доступа</h2><p>Рабочее пространство первого MVP пока не предусмотрено для этой роли.</p></section>' :
     '<div class="crm-metrics"><article><span>Доступные лиды</span><strong>' + crmState.leads.length + '</strong></article>' +
     (agent ? '<article><span>Мои задачи</span><strong>' + crmState.tasks.length + '</strong></article>' : '') +
     '<article><span>Роль</span><strong>' + (manager ? 'Менеджер' : 'Агент') + '</strong></article></div>' +
-    '<div class="crm-layout"><section class="crm-panel crm-leads"><div class="crm-panel-heading"><div><p class="eyebrow">ВОРОНКА</p><h2>Лиды</h2></div><span class="crm-muted">' +
+    '<div class="crm-layout" ' + (manager && crmState.workspaceTab === 'metadata' ? 'hidden' : '') + '><section class="crm-panel crm-leads"><div class="crm-panel-heading"><div><p class="eyebrow">ВОРОНКА</p><h2>Лиды</h2></div><span class="crm-muted">' +
     crmState.leads.length + ' загружено</span></div>' + createForm + '<div class="crm-view-toolbar"><label class="crm-search"><span>Поиск по доступным лидам</span><input id="crmLeadSearch" type="search" value="' + esc(crmState.leadQuery) + '" placeholder="Имя, телефон, ЖК, источник…"></label>' +
     '<select id="crmLeadStatusFilter" aria-label="Фильтр по статусу">' + statuses.map(status => '<option value="' + esc(status) + '" ' + (crmState.leadStatus === status ? 'selected' : '') + '>' + esc(status === 'all' ? 'Все статусы' : crmStatusLabel(status)) + '</option>').join('') + '</select>' +
     '<select id="crmLeadSort" aria-label="Сортировка"><option value="received_desc" ' + (crmState.leadSort === 'received_desc' ? 'selected' : '') + '>Сначала новые</option><option value="received_asc" ' + (crmState.leadSort === 'received_asc' ? 'selected' : '') + '>Сначала старые</option><option value="name_asc" ' + (crmState.leadSort === 'name_asc' ? 'selected' : '') + '>Имя А–Я</option><option value="name_desc" ' + (crmState.leadSort === 'name_desc' ? 'selected' : '') + '>Имя Я–А</option></select>' +
@@ -450,6 +477,7 @@ function renderCrmWorkspace() {
     '<div class="crm-view-count">Показано ' + visibleLeads.length + ' из ' + crmState.leads.length + ' загруженных записей</div>' + leadViewContent +
     '<p class="crm-hint">Фильтрация и сортировка применяются к загруженной области данных. Политика доступа к записям остаётся на стороне Event Core / PostgreSQL.</p></section>' +
     '<div class="crm-side">' + detail + tasks + '</div></div>') +
+    (manager && crmState.workspaceTab === 'metadata' ? renderObjectMetadataPanel() : '') +
     '<footer class="crm-footer">Локальный MVP · Event Core — единственный источник данных · VPS не подключён</footer></div>';
   const due = root.querySelector('input[name="dueAt"]');
   if (due) due.value = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
@@ -486,6 +514,13 @@ async function loadCrmWorkspace() {
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', async event => {
+  if (event.target.closest('[data-crm-metadata-toggle]')) {
+    crmState.workspaceTab = crmState.workspaceTab === 'metadata' ? 'records' : 'metadata';
+    renderCrmWorkspace();
+    if (crmState.workspaceTab === 'metadata' && !crmState.metadata.loaded) loadObjectMetadata();
+    return;
+  }
+  if (event.target.closest('[data-crm-metadata-reload]')) { loadObjectMetadata(); return; }
   const recordTab = event.target.closest('[data-crm-record-tab]');
   if (recordTab) { crmState.recordTab = ['actions', 'timeline', 'relations'].includes(recordTab.dataset.crmRecordTab) ? recordTab.dataset.crmRecordTab : 'details'; renderCrmWorkspace(); if (crmState.recordTab === 'timeline' && crmState.timeline.leadId !== crmState.selectedLeadId) loadCrmTimeline(); if (crmState.recordTab === 'relations' && crmState.relations.leadId !== crmState.selectedLeadId) loadCrmRelations(); return; }
   if (event.target.closest('[data-crm-edit-details]')) {
