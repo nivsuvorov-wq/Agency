@@ -17,7 +17,7 @@ const validEnv = () => ({
   KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE: '500',
   KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS: '1800',
   KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS: '28800',
-  KEY_OS_LOGIN_MAX_BODY_BYTES: '4096'
+  KEY_OS_LOGIN_MAX_BODY_BYTES: '4096',\n  KEY_OS_AUTH_CHALLENGE_TTL_SECONDS: '300'
 });
 
 test('first-slice runtime config requires explicit security policy and applies no defaults', () => {
