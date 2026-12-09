@@ -297,7 +297,7 @@ function renderCrmObjectRecordsPanel() {
   const state = crmState.recordBrowser, key = state.objectKey, manager = crmState.user?.role === 'manager';
   const items = state.items || [], selected = state.detail;
   const title = item => item.name || item.title || item.project_ref || item.outcome || item.id;
-  const subtitle = item => key === 'contacts' ? (item.phone || item.email || '') : key === 'tasks' ? (item.status || '') : key === 'deals' ? (item.property_ref || item.project_ref || '') : (item.channel || '');
+  const subtitle = item => key === 'contacts' ? (item.phone || item.email || '') : key === 'tasks' ? (item.status || '') : key === 'deals' ? ([item.project_name,item.property_unit_number || item.property_ref || item.project_ref].filter(Boolean).join(' · ')) : (item.channel || '');
   const rows = items.map(item => '<button type="button" class="crm-object-row ' + (state.selectedId === item.id ? 'selected' : '') + '" data-crm-object-record="' + esc(item.id) + '"><strong>' + esc(title(item)) + '</strong><small>' + esc(subtitle(item) || item.id) + '</small></button>').join('');
   const baseFields = selected ? Object.entries(selected).filter(([name,value]) => !['id','created_at','updated_at','created_by','actor_id'].includes(name) && value != null).map(([name,value]) => '<div class="crm-object-detail-field"><span>' + esc(name.replace(/_/g,' ')) + '</span><strong>' + esc(typeof value === 'object' ? JSON.stringify(value) : String(value)) + '</strong></div>').join('') : '';
   const standardEditForm = manager && selected && ['contacts','tasks'].includes(key) ? '<form class="crm-object-custom-form" data-record-standard-save="' + esc(key) + '" data-record-id="' + esc(selected.id) + '">' +
