@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
 
 const CRM_CATALOG_LABELS = Object.freeze({developers:'Застройщики',projects:'Жилые комплексы',properties:'Квартиры и объекты'});
 async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
@@ -225,6 +225,8 @@ async function loadCrmObjectRecords(objectKey) {
   crmState.recordBrowser.values = [];
   crmState.recordBrowser.contactLeads = [];
   crmState.recordBrowser.bookingProperties = [];
+  crmState.recordBrowser.lifecycleEvents = [];
+  crmState.recordBrowser.lifecycleLoading = false;
   renderCrmWorkspace();
   try {
     if (objectKey === 'deals') {
@@ -250,10 +252,19 @@ async function loadCrmObjectRecord(objectKey, recordId) {
   crmState.recordBrowser.detail = null;
   crmState.recordBrowser.values = [];
   crmState.recordBrowser.contactLeads = [];
+  crmState.recordBrowser.lifecycleEvents = [];
+  crmState.recordBrowser.lifecycleLoading = objectKey === 'deals';
   crmState.recordBrowser.error = '';
   try {
     const response = await crmRequest('/api/crm/records/' + encodeURIComponent(objectKey) + '/' + encodeURIComponent(recordId));
     crmState.recordBrowser.detail = response.item || null;
+    if (objectKey === 'deals') {
+      try {
+        const lifecycle = await crmRequest('/api/crm/deals/' + encodeURIComponent(recordId) + '/lifecycle');
+        crmState.recordBrowser.lifecycleEvents = Array.isArray(lifecycle.items) ? lifecycle.items : [];
+      } catch(error) { crmState.recordBrowser.error = 'История сделки недоступна: ' + error.message; }
+      finally { crmState.recordBrowser.lifecycleLoading = false; }
+    }
     if (crmState.user?.role === 'manager') {
       try {
         const custom = await crmRequest('/api/crm/metadata/objects/' + encodeURIComponent(objectKey) + '/records/' + encodeURIComponent(recordId) + '/values');
@@ -322,9 +333,14 @@ function renderCrmObjectRecordsPanel() {
     return '<label class="crm-custom-value-field"><span>' + esc(field.label) + '</span>' + input + '</label>';
   }).join('') + '</fieldset>').join('') + '<button class="primary-button" type="submit">Сохранить поля</button></form>' : '';
   const contactLeadLinks = key === 'contacts' && selected ? '<section class="crm-related-links"><h3>Лиды контакта · ' + state.contactLeads.length + '</h3>' + (state.contactLeads.length ? state.contactLeads.map(lead => '<button type="button" class="crm-related-link" data-crm-related-lead="' + esc(lead.lead_id) + '"><strong>' + esc(lead.interest || lead.property || 'Запрос клиента') + '</strong><span>' + esc(crmStatusLabel(lead.status)) + ' · ' + esc(fmtDate(lead.received_at)) + '</span></button>').join('') : '<p class="crm-hint">У контакта пока нет доступных лидов.</p>') + '</section>' : '';
+  const lifecycleLabels = {booking_confirmed:'Бронь подтверждена',documents_preparation:'Подготовка документов',mortgage_approval:'Одобрение ипотеки',contract_preparation:'Подготовка договора',contract_signed:'Договор подписан',registration:'Регистрация',completed:'Сделка завершена',cancelled:'Бронь отменена'};
+  const lifecycleNext = {booking_confirmed:['documents_preparation'],documents_preparation:['mortgage_approval','contract_preparation'],mortgage_approval:['contract_preparation'],contract_preparation:['contract_signed'],contract_signed:['registration'],registration:['completed'],completed:[],cancelled:[]};
+  const lifecycleCurrent = state.lifecycleEvents[state.lifecycleEvents.length-1]?.to_status || 'booking_confirmed';
+  const lifecycleChoices = [...(lifecycleNext[lifecycleCurrent] || []), ...(!['completed','cancelled'].includes(lifecycleCurrent)?['cancelled']:[])];
+  const lifecyclePanel = key === 'deals' && selected ? '<section class="crm-related-links"><h3>Этап сделки · ' + esc(lifecycleLabels[lifecycleCurrent] || lifecycleCurrent) + '</h3>' + (state.lifecycleLoading ? '<p class="crm-hint">Загружаем историю…</p>' : state.lifecycleEvents.map(item => '<div class="crm-object-detail-field"><span>' + esc(lifecycleLabels[item.to_status] || item.to_status) + ' · ' + esc(fmtDate(item.created_at)) + '</span><strong>' + esc(item.actor_name || 'Сотрудник') + (item.note ? ' — ' + esc(item.note) : '') + '</strong></div>').join('')) + (lifecycleChoices.length ? '<form class="crm-object-custom-form" data-deal-lifecycle-form data-deal-id="' + esc(selected.id) + '"><label class="crm-custom-value-field"><span>Следующий этап</span><select name="toStatus">' + lifecycleChoices.map(value => '<option value="' + value + '">' + esc(lifecycleLabels[value]) + '</option>').join('') + '</select></label><label class="crm-custom-value-field"><span>Комментарий (необязательно)</span><textarea name="note" maxlength="2000"></textarea></label><button class="primary-button" type="submit">Сохранить этап</button></form>' : '<p class="crm-hint">Жизненный цикл завершён.</p>') + '</section>' : '';
   const linkedLead = selected?.lead_id ? '<section class="crm-related-links"><h3>Связанный лид</h3><button type="button" class="crm-related-link" data-crm-related-lead="' + esc(selected.lead_id) + '"><strong>Открыть карточку лида</strong><span>' + esc(selected.lead_id) + '</span></button></section>' : '';
   const linkedContact = selected?.contact_id && key !== 'contacts' ? '<button type="button" class="crm-related-inline" data-crm-related-object="contacts" data-crm-related-id="' + esc(selected.contact_id) + '">Открыть контакт</button>' : '';
-  return '<section class="crm-object-browser"><aside class="crm-panel crm-object-list"><div class="crm-panel-heading"><h2>' + esc(CRM_OBJECT_LABELS[key]) + '</h2><span>' + items.length + '</span></div><nav class="crm-object-switch">' + Object.entries(CRM_OBJECT_LABELS).map(([objectKey,label]) => '<button type="button" data-crm-object-tab="' + objectKey + '" class="' + (key === objectKey ? 'active' : '') + '">' + label + '</button>').join('') + '</nav>' + (state.loading ? '<p>Загрузка…</p>' : state.error ? '<p class="crm-error">' + esc(state.error) + '</p>' : rows || '<p class="crm-hint">Записей в доступной области нет.</p>') + '</aside><section class="crm-panel crm-object-detail">' + (selected ? '<p class="eyebrow">КАРТОЧКА · ' + esc(CRM_OBJECT_LABELS[key]) + '</p><h2>' + esc(title(selected)) + '</h2><div class="crm-object-detail-grid">' + baseFields + '</div>' + (state.values.length ? '<h3>Пользовательские поля</h3>' + state.values.map(value => '<div class="crm-object-detail-field"><span>' + esc(value.label) + '</span><strong>' + esc(value.value == null ? '—' : typeof value.value === 'object' ? JSON.stringify(value.value) : String(value.value)) + '</strong></div>').join('') : '') + standardEditForm + customForm + linkedContact + contactLeadLinks + linkedLead : '<p class="crm-hint">Выберите запись слева, чтобы открыть карточку.</p>') + createInteractionForm + createDealForm + '</section></section>';
+  return '<section class="crm-object-browser"><aside class="crm-panel crm-object-list"><div class="crm-panel-heading"><h2>' + esc(CRM_OBJECT_LABELS[key]) + '</h2><span>' + items.length + '</span></div><nav class="crm-object-switch">' + Object.entries(CRM_OBJECT_LABELS).map(([objectKey,label]) => '<button type="button" data-crm-object-tab="' + objectKey + '" class="' + (key === objectKey ? 'active' : '') + '">' + label + '</button>').join('') + '</nav>' + (state.loading ? '<p>Загрузка…</p>' : state.error ? '<p class="crm-error">' + esc(state.error) + '</p>' : rows || '<p class="crm-hint">Записей в доступной области нет.</p>') + '</aside><section class="crm-panel crm-object-detail">' + (selected ? '<p class="eyebrow">КАРТОЧКА · ' + esc(CRM_OBJECT_LABELS[key]) + '</p><h2>' + esc(title(selected)) + '</h2><div class="crm-object-detail-grid">' + baseFields + '</div>' + (state.values.length ? '<h3>Пользовательские поля</h3>' + state.values.map(value => '<div class="crm-object-detail-field"><span>' + esc(value.label) + '</span><strong>' + esc(value.value == null ? '—' : typeof value.value === 'object' ? JSON.stringify(value.value) : String(value.value)) + '</strong></div>').join('') : '') + standardEditForm + customForm + lifecyclePanel + linkedContact + contactLeadLinks + linkedLead : '<p class="crm-hint">Выберите запись слева, чтобы открыть карточку.</p>') + createInteractionForm + createDealForm + '</section></section>';
 }
 function groupCustomFields(fields) {
   const groups = new Map();
@@ -1179,6 +1195,24 @@ document.addEventListener('submit', async event => {
       delete interactionForm.dataset.idempotencyKey;
       await loadCrmObjectRecords('interactions');
     } catch(error) { toast(error.message,'error'); }
+    return;
+  }
+  const lifecycleForm = event.target.closest('[data-deal-lifecycle-form]');
+  if (lifecycleForm) {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(lifecycleForm).entries());
+    const body = {
+      idempotencyKey: lifecycleForm.dataset.idempotencyKey || (lifecycleForm.dataset.idempotencyKey = crypto.randomUUID()),
+      toStatus: data.toStatus,
+      note: data.note
+    };
+    const button = lifecycleForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      await crmRequest('/api/crm/deals/' + encodeURIComponent(lifecycleForm.dataset.dealId) + '/lifecycle',{method:'POST',body});
+      toast('Этап сделки обновлён.');
+      await loadCrmObjectRecord('deals',lifecycleForm.dataset.dealId);
+    } catch(error) { toast(error.message,'error'); button.disabled=false; }
     return;
   }
   const dealForm = event.target.closest('[data-record-create-deal]');
