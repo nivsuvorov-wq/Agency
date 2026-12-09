@@ -35,7 +35,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -47,7 +47,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     catch { return fail(400, 'invalid_request'); }
     const path = url.pathname;
     const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
-      path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') ||
+      path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') || path === '/api/crm/records' || path.startsWith('/api/crm/records/') ||
       path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path === '/api/crm/saved-views' || path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/') || path.endsWith('/timeline');
     if (!isCrmPath) return fail(404, 'not_found');
 
@@ -60,6 +60,27 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     }
 
     try {
+      const recordListMatch = path.match(/^\\/api\\/crm\\/records\\/([a-z][a-z0-9_]{1,62})$/);
+      const recordDetailMatch = path.match(/^\\/api\\/crm\\/records\\/([a-z][a-z0-9_]{1,62})\\/([0-9a-f-]{36})$/i);
+      if (recordListMatch || recordDetailMatch) {
+        if (method !== 'GET') return fail(405,'method_not_allowed');
+        if (!crmRecordScopeRepository) return fail(404,'not_found');
+        const match = recordDetailMatch || recordListMatch;
+        const objectKey = match[1];
+        if (recordDetailMatch) {
+          if (url.search) return fail(400,'invalid_query');
+          const item = await crmRecordScopeRepository.get(principal,objectKey,recordDetailMatch[2]);
+          return item ? json(200,{item}) : fail(404,'not_found');
+        }
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400,'invalid_query');
+        const limit = parseLimit(url.searchParams.get('limit'));
+        const offsetRaw = url.searchParams.get('offset');
+        const offset = offsetRaw === null ? 0 : (/^\\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 10000) return fail(400,'invalid_query');
+        const items = await crmRecordScopeRepository.list(principal,objectKey,{limit,offset});
+        return json(200,{items,limit,offset});
+      }
       if (path === '/api/crm/me') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
