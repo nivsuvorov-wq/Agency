@@ -1395,6 +1395,8 @@ export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, le
       if (error?.code === 'KEY_MANUAL_LEAD_VALIDATION_ERROR') return fail(400, 'invalid_lead_payload');
       if (error?.code === 'KEY_LEAD_DETAILS_VALIDATION_ERROR') return fail(422, error.message || 'invalid_lead_details');
       if (error?.code === 'KEY_CRM_VALIDATION_ERROR') return fail(400, 'invalid_interaction_payload');
+      if (error?.code === 'KEY_FINANCE_VALIDATION_ERROR') return fail(400, error.message || 'invalid_finance_payload');
+      if (error?.code === 'KEY_FINANCE_IDEMPOTENCY_CONFLICT') return fail(409, 'finance_idempotency_conflict');
       if (error?.code === 'KEY_CONTACT_IDENTITY_CONFLICT') return fail(409, 'contact_identity_conflict');
       if (error?.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT') return fail(409, 'idempotency_conflict');
       if (error?.code === 'KEY_ASSIGNMENT_VALIDATION_ERROR') return fail(400, 'invalid_assignment_payload');
