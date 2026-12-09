@@ -873,7 +873,8 @@ function renderCrmWorkspace() {
       '<label>Канал<select name="channel"><option value="">Не указан</option><option value="phone">Телефон</option><option value="messenger">Мессенджер</option><option value="email">Email</option><option value="website">Сайт</option><option value="other">Другое</option></select></label>' +
       '<label>Объект<input name="property" maxlength="120" placeholder="ЖК / объект"></label>' +
       '<label>Тип интереса<input name="interestType" maxlength="80" placeholder="Покупка / продажа / аренда"></label>' +
-      '<label class="crm-wide">Потребность клиента<input name="interest" maxlength="500" placeholder="Что ищет клиент"></label></div>' +
+      '<label class="crm-wide">Потребность клиента<input name="interest" maxlength="500" placeholder="Что ищет клиент"></label>' +
+      '<label>UTM Source<input name="utm_source" maxlength="200" placeholder="yandex"></label><label>UTM Medium<input name="utm_medium" maxlength="200" placeholder="cpc"></label><label>UTM Campaign<input name="utm_campaign" maxlength="200" placeholder="campaign-name"></label><label>UTM Content<input name="utm_content" maxlength="200"></label><label>UTM Term<input name="utm_term" maxlength="200"></label><label>Посадочная страница<input name="landing_page" maxlength="1000"></label><label class="crm-wide">Referrer<input name="referrer" maxlength="1000"></label></div>' +
       '<p class="crm-form-error" id="crmCreateLeadError" role="alert"></p>' +
       '<div class="crm-create-actions"><button class="primary-button" type="submit">Создать лид</button><p class="crm-hint">Контакт и лид создаются одной транзакцией. Совпадение телефона или email останавливает создание — автоматического объединения нет.</p></div></form>'
     : '';
@@ -1486,7 +1487,8 @@ document.addEventListener('submit', async event => {
         ? { contactId: data.get('contactId') }
         : { contact: { name: data.get('name'), phone: data.get('phone'), email: data.get('email') } }),
       source: data.get('source'), channel: data.get('channel'), property: data.get('property'),
-      interestType: data.get('interestType'), interest: data.get('interest'), status: 'new'
+      interestType: data.get('interestType'), interest: data.get('interest'), status: 'new',
+      attribution: Object.fromEntries(['utm_source','utm_medium','utm_campaign','utm_content','utm_term','landing_page','referrer'].map(key=>[key,data.get(key)]).filter(([,value])=>String(value||'').trim()))
     }});
     createForm.reset();
     createForm.querySelector('[name="contactId"]').value = '';
