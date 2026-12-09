@@ -259,3 +259,10 @@ Until explicit owner approval:
 - no client PII, free text, documents or interaction/task history is returned before claim.
 
 Manager agency-wide lead reads remain a separate capability and do not imply contact-detail or general task access. After a successful claim, existing lead/contact/task scope predicates apply; a UI flag or opaque reference never substitutes for server-side authorization.
+
+
+### 13.1. Частичное решение владельца по budget/location bands (2026-12-09)
+
+Утверждены только ограничения для потенциальной карточки биржи до claim: бюджет — широкими диапазонами; расположение — укрупнённой территорией. Точные значения/адреса/координаты/ЖК запрещены. Если сочетание полей может идентифицировать клиента, поля скрываются по принципу fail-closed.
+
+AUTH-14 и остальная политика preview остаются OPEN. Это решение не предоставляет агентам доступ к preview и не разрешает runtime endpoint, claim или обход существующих scope-проверок.
