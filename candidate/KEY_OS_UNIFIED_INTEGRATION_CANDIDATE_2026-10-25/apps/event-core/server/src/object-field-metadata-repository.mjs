@@ -86,11 +86,15 @@ export function createObjectFieldMetadataRepository(pool) {
     async getRecordValues(principal, objectKey, recordId) {
       validateActive(principal);
       if (!KEY.test(objectKey || '') || !UUID.test(recordId || '')) throw invalid('invalid_record_reference');
-      if (principal.role === 'agent') {
-        if (objectKey !== 'leads') throw denied();
-        const access = await pool.query('SELECT 1 FROM key_leads WHERE lead_id=$1::uuid AND responsible_user_id=$2::uuid LIMIT 1',[recordId,principal.userId]);
-        if (!access.rows[0]) return null;
-      }
+      if (principal.role === 'agent' && objectKey !== 'leads') throw denied();
+      const primaryKey = PRIMARY_KEYS[objectKey];
+      if (!primaryKey) throw invalid('invalid_object_key');
+      const object = await pool.query('SELECT id,table_name FROM key_object_metadata WHERE object_key=$1 AND is_active=true',[objectKey]);
+      if (!object.rows[0] || object.rows[0].table_name !== 'key_' + objectKey) return null;
+      const access = principal.role === 'agent'
+        ? await pool.query(`SELECT 1 FROM key_leads WHERE lead_id=$1::uuid AND responsible_user_id=$2::uuid LIMIT 1`,[recordId,principal.userId])
+        : await pool.query(`SELECT 1 FROM "${object.rows[0].table_name}" WHERE "${primaryKey}"=$1::uuid LIMIT 1`,[recordId]);
+      if (!access.rows[0]) return null;
       const result = await pool.query(`SELECT f.field_key, f.label, f.field_type, f.options, v.value
         FROM key_object_metadata o
         JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false
