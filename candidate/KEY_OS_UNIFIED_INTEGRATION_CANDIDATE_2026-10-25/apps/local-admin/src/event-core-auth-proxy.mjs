@@ -84,12 +84,23 @@ export function createEventCoreAuthProxy({
         redirect: 'manual',
         signal: AbortSignal.timeout(timeoutMs)
       });
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      if (bytes.byteLength > maxResponseBytes) {
-        return { status: 502, body: { error: 'upstream_response_too_large' }, headers: {} };
+      const reader = response.body?.getReader();
+      if (!reader) return { status: 502, body: { error: 'invalid_upstream_response' }, headers: {} };
+      const chunks = [];
+      let totalBytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > maxResponseBytes) {
+          await reader.cancel().catch(() => {});
+          return { status: 502, body: { error: 'upstream_response_too_large' }, headers: {} };
+        }
+        chunks.push(Buffer.from(value));
       }
+      const bytes = Buffer.concat(chunks, totalBytes);
       let parsed;
-      try { parsed = JSON.parse(new TextDecoder().decode(bytes)); }
+      try { parsed = JSON.parse(bytes.toString('utf8')); }
       catch { return { status: 502, body: { error: 'invalid_upstream_response' }, headers: {} }; }
       const resultHeaders = {};
       const cookies = typeof response.headers.getSetCookie === 'function'
