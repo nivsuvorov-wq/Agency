@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
 
 const CRM_CATALOG_LABELS = Object.freeze({developers:'Застройщики',projects:'Жилые комплексы',properties:'Квартиры и объекты'});
 async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
@@ -563,6 +563,45 @@ async function loadCrmRelations() {
     if (crmState.selectedLeadId === leadId) { crmState.relations.loading = false; renderCrmWorkspace(); }
   }
 }
+
+function renderBuyerMatching(){
+ const state=crmState.buyerMatching,leadId=crmState.selectedLeadId,req=state.item?.requirement,items=state.item?.items||[];
+ if(state.loading&&!state.item)return '<p class="crm-empty">Загружаем потребность и подборку…</p>';
+ if(state.error&&!state.item)return '<p class="crm-form-error">'+esc(state.error)+'</p>';
+ const csv=value=>Array.isArray(value)?value.join(', '):'';
+ const field=(label,name,value,type='text',extra='')=>'<label>'+label+'<input name="'+name+'" type="'+type+'" value="'+esc(value??'')+'" '+extra+'></label>';
+ const requirementForm='<form class="crm-edit-details" data-buyer-requirement-save data-lead-id="'+esc(leadId)+'"><div class="crm-form-grid">'+
+  '<label>Тип недвижимости<select name="propertyType">'+[['apartment','Квартира'],['house','Дом'],['townhouse','Таунхаус'],['land','Участок'],['commercial','Коммерция'],['other','Другое']].map(([v,l])=>'<option value="'+v+'" '+((req?.property_type||'apartment')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
+  field('Город','city',req?.city)+field('Районы (через запятую)','districts',csv(req?.districts))+
+  field('Бюджет от, ₽','budgetMin',req?.budget_min,'number','min="0" step="1"')+field('Бюджет до, ₽','budgetMax',req?.budget_max,'number','min="0" step="1"')+
+  field('Комнат от','roomsMin',req?.rooms_min,'number','min="0" step="0.5"')+field('Комнат до','roomsMax',req?.rooms_max,'number','min="0" step="0.5"')+
+  field('Площадь от, м²','areaMinSqm',req?.area_min_sqm,'number','min="0.01" step="0.01"')+field('Площадь до, м²','areaMaxSqm',req?.area_max_sqm,'number','min="0.01" step="0.01"')+
+  field('Способы оплаты (через запятую)','paymentMethods',csv(req?.payment_methods))+
+  '<label>Ипотека<select name="mortgagePreferred"><option value="" '+(req?.mortgage_preferred==null?'selected':'')+'>Не определено</option><option value="true" '+(req?.mortgage_preferred===true?'selected':'')+'>Предпочтительно</option><option value="false" '+(req?.mortgage_preferred===false?'selected':'')+'>Не нужна</option></select></label>'+
+  field('Желаемый срок переезда','desiredMoveIn',req?.desired_move_in||'','date')+
+  '<label>Статус потребности<select name="status">'+['active','paused','closed'].map(v=>'<option value="'+v+'" '+((req?.status||'active')===v?'selected':'')+'>'+({active:'Активна',paused:'Приостановлена',closed:'Закрыта'}[v])+'</option>').join('')+'</select></label>'+
+  '<label class="crm-wide">Комментарий<textarea name="notes" rows="3" maxlength="3000">'+esc(req?.notes||'')+'</textarea></label></div>'+
+  '<button class="primary-button" type="submit">Сохранить потребность</button></form>';
+ const shortlist=items.length?items.map(item=>'<article class="crm-relation-card"><div><strong>'+esc([item.project_name,item.unit_number].filter(Boolean).join(' · ')||'Объект')+'</strong><span>'+esc([item.city,item.rooms==null?'':item.rooms+' комн.',item.area_sqm==null?'':item.area_sqm+' м²',item.price==null?'':Number(item.price).toLocaleString('ru-RU')+' '+(item.currency||'RUB')].filter(Boolean).join(' · '))+'</span></div><small>'+esc(item.developer_name||'')+' · '+esc(item.property_status||'')+'</small><form data-shortlist-update data-lead-id="'+esc(leadId)+'" data-item-id="'+esc(item.id)+'"><select name="status">'+[['proposed','Предложен'],['presented','Показан'],['interested','Заинтересовал'],['rejected','Отказ'],['removed','Убрать из подборки']].map(([v,l])=>'<option value="'+v+'" '+(item.status===v?'selected':'')+'>'+l+'</option>').join('')+'</select><input name="note" value="'+esc(item.note||'')+'" maxlength="1000" placeholder="Комментарий по объекту"><button class="outline-button" type="submit">Сохранить</button></form></article>').join(''):'<p class="crm-empty">В подборке пока нет объектов.</p>';
+ const propertyOptions=state.properties.filter(p=>p.status==='available').map(p=>'<option value="'+esc(p.id)+'">'+esc([p.unit_number,p.building,p.rooms==null?'':p.rooms+' комн.',p.area_sqm==null?'':p.area_sqm+' м²',p.price==null?'':Number(p.price).toLocaleString('ru-RU')+' ₽'].filter(Boolean).join(' · '))+'</option>').join('');
+ const addForm=req?.status==='active'?'<form data-shortlist-add data-lead-id="'+esc(leadId)+'"><label>Добавить объект в подборку<select name="propertyId" required><option value="">Выбрать доступный объект…</option>'+propertyOptions+'</select></label><button class="primary-button" type="submit" '+(propertyOptions?'':'disabled')+'>Добавить</button></form>':'<p class="crm-hint">Чтобы добавлять объекты, активируйте потребность покупателя.</p>';
+ return '<div class="crm-relations"><section class="crm-relation-section"><header><strong>Параметры поиска</strong></header>'+requirementForm+'</section>'+
+  '<section class="crm-relation-section"><header><strong>Подборка объектов</strong><span>'+items.filter(x=>x.status!=='removed').length+'</span></header>'+addForm+shortlist+'</section>'+
+  (state.error?'<p class="crm-form-error">'+esc(state.error)+'</p>':'')+'</div>';
+}
+async function loadBuyerMatching(){
+ const leadId=crmState.selectedLeadId;if(!leadId)return;
+ const state=crmState.buyerMatching;state.leadId=leadId;state.loading=true;state.error='';renderCrmWorkspace();
+ try{
+  const [matching,properties]=await Promise.all([
+   crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/buyer-matching'),
+   crmRequest('/api/crm/catalog/properties?limit=100&status=available')
+  ]);
+  if(crmState.selectedLeadId!==leadId)return;
+  state.item=matching.item||null;state.properties=Array.isArray(properties.items)?properties.items:[];
+ }catch(error){if(crmState.selectedLeadId===leadId)state.error=error.message;}
+ finally{if(crmState.selectedLeadId===leadId){state.loading=false;renderCrmWorkspace();}}
+}
 async function loadCustomObjectRecord(objectKey, recordId) {
   crmState.metadata.selectedObjectKey = objectKey;
   crmState.metadata.selectedObjectRecordId = recordId;
@@ -759,6 +798,7 @@ function renderCrmWorkspace() {
       '<button type="button" data-crm-record-tab="details" class="' + (crmState.recordTab === 'details' ? 'active' : '') + '">Данные</button>' +
       '<button type="button" data-crm-record-tab="actions" class="' + (crmState.recordTab === 'actions' ? 'active' : '') + '">Действия</button>' +
       (agent ? '<button type="button" data-crm-record-tab="timeline" class="' + (crmState.recordTab === 'timeline' ? 'active' : '') + '">История</button>' : '') +
+      '<button type="button" data-crm-record-tab="matching" class="' + (crmState.recordTab === 'matching' ? 'active' : '') + '">Подбор</button>' +
       '<button type="button" data-crm-record-tab="relations" class="' + (crmState.recordTab === 'relations' ? 'active' : '') + '">Связи</button></nav>' +
       '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'details' ? '' : 'hidden') + '>' +
       (manager ? '<div class="crm-detail-toolbar"><button type="button" class="outline-button" data-crm-edit-details>' + (crmState.editingLeadDetails ? 'Закрыть редактирование' : 'Редактировать данные') + '</button></div>' : '') +
@@ -782,7 +822,8 @@ function renderCrmWorkspace() {
           '</dd></div><div><dt>Статус</dt><dd>' + esc(crmStatusLabel(selected.status)) + '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>') + selectedCustomMarkup + '</div>' +
       '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'actions' ? '' : 'hidden') + '>' + interaction + '</div>' +
       (agent ? '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'timeline' ? '' : 'hidden') + '>' + renderCrmTimeline() + '</div>' : '') +
-      '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'relations' ? '' : 'hidden') + '>' + renderCrmRelations() + '</div></section>';
+      '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'relations' ? '' : 'hidden') + '>' + renderCrmRelations() + '</div>' +
+      '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'matching' ? '' : 'hidden') + '>' + renderBuyerMatching() + '</div></section>';
   }
   const tasks = agent ? '<section class="crm-panel crm-tasks"><div class="crm-panel-heading"><div><p class="eyebrow">МОИ ДЕЙСТВИЯ</p><h2>Задачи</h2></div><span class="crm-muted">' +
     crmState.tasks.length + ' записей</span></div>' + (crmState.tasks.length ? crmState.tasks.map(task => {
@@ -885,7 +926,14 @@ document.addEventListener('click', async event => {
   }
   if (event.target.closest('[data-crm-metadata-reload]')) { loadObjectMetadata(); return; }
   const recordTab = event.target.closest('[data-crm-record-tab]');
-  if (recordTab) { crmState.recordTab = ['actions', 'timeline', 'relations'].includes(recordTab.dataset.crmRecordTab) ? recordTab.dataset.crmRecordTab : 'details'; renderCrmWorkspace(); if (crmState.recordTab === 'timeline' && crmState.timeline.leadId !== crmState.selectedLeadId) loadCrmTimeline(); if (crmState.recordTab === 'relations' && crmState.relations.leadId !== crmState.selectedLeadId) loadCrmRelations(); return; }
+  if (recordTab) {
+    crmState.recordTab = ['actions','timeline','relations','matching'].includes(recordTab.dataset.crmRecordTab) ? recordTab.dataset.crmRecordTab : 'details';
+    renderCrmWorkspace();
+    if (crmState.recordTab === 'timeline' && crmState.timeline.leadId !== crmState.selectedLeadId) loadCrmTimeline();
+    if (crmState.recordTab === 'relations' && crmState.relations.leadId !== crmState.selectedLeadId) loadCrmRelations();
+    if (crmState.recordTab === 'matching' && crmState.buyerMatching.leadId !== crmState.selectedLeadId) loadBuyerMatching();
+    return;
+  }
   if (event.target.closest('[data-crm-edit-details]')) {
     crmState.editingLeadDetails = !crmState.editingLeadDetails;
     renderCrmWorkspace();
@@ -1028,6 +1076,29 @@ document.addEventListener('click', event => {
   }
 });
 document.addEventListener('submit', async event => {
+  const requirementForm=event.target.closest('[data-buyer-requirement-save]');
+  if(requirementForm){
+    event.preventDefault();const leadId=requirementForm.dataset.leadId,data=Object.fromEntries(new FormData(requirementForm).entries());
+    for(const key of ['budgetMin','budgetMax','roomsMin','roomsMax','areaMinSqm','areaMaxSqm'])data[key]=data[key]===''?null:Number(data[key]);
+    data.districts=data.districts?data.districts.split(',').map(x=>x.trim()).filter(Boolean):[];
+    data.paymentMethods=data.paymentMethods?data.paymentMethods.split(',').map(x=>x.trim()).filter(Boolean):[];
+    data.mortgagePreferred=data.mortgagePreferred===''?null:data.mortgagePreferred==='true';
+    const button=requirementForm.querySelector('button[type="submit"]');button.disabled=true;
+    try{await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/buyer-matching',{method:'PUT',body:{...data,requestId:crypto.randomUUID()}});toast('Потребность покупателя сохранена.');crmState.buyerMatching.leadId=null;await loadBuyerMatching();}
+    catch(error){toast(error.message,'error');button.disabled=false;}return;
+  }
+  const addShortlistForm=event.target.closest('[data-shortlist-add]');
+  if(addShortlistForm){
+    event.preventDefault();const leadId=addShortlistForm.dataset.leadId,data=Object.fromEntries(new FormData(addShortlistForm).entries());
+    try{await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/shortlist',{method:'POST',body:{...data,requestId:crypto.randomUUID()}});toast('Объект добавлен в подборку.');crmState.buyerMatching.leadId=null;await loadBuyerMatching();}
+    catch(error){toast(error.message,'error');}return;
+  }
+  const updateShortlistForm=event.target.closest('[data-shortlist-update]');
+  if(updateShortlistForm){
+    event.preventDefault();const leadId=updateShortlistForm.dataset.leadId,itemId=updateShortlistForm.dataset.itemId,data=Object.fromEntries(new FormData(updateShortlistForm).entries());
+    try{await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/shortlist/'+encodeURIComponent(itemId),{method:'PATCH',body:{...data,requestId:crypto.randomUUID()}});toast('Подборка обновлена.');crmState.buyerMatching.leadId=null;await loadBuyerMatching();}
+    catch(error){toast(error.message,'error');}return;
+  }
   const catalogUpdateForm=event.target.closest('[data-catalog-update]');
   if(catalogUpdateForm){
     event.preventDefault();
