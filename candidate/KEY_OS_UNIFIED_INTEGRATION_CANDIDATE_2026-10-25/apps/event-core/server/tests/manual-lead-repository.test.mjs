@@ -36,7 +36,7 @@ function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = 
   return pool;
 }
 const command = {
-  actorId, requestId: 'manual-create-001',
+  principal: { userId: actorId, role: 'manager', active: true, authMethod: 'server-session', sessionIdHash: 'a'.repeat(64) }, requestId: 'manual-create-001',
   contact: { name: 'Тестовый контакт', phone: '+7 (900) 111-22-33', email: 'demo@example.test' },
   source: 'Avito', channel: 'phone', property: 'Квартира', interestType: 'buy', interest: 'Двухкомнатная квартира', status: 'new'
 };
@@ -56,7 +56,7 @@ test('creates contact, lead and audit atomically using trusted actor', async () 
   assert.equal(leadInsert.values[1], 'manual');
   assert.equal(leadInsert.values[2], command.requestId);
   const audit = pool.calls.find(x => x.sql.includes('INSERT INTO key_audit_events'));
-  assert.equal(audit.values[0], actorId);
+  assert.equal(audit.values[0], command.principal.userId);
 });
 
 test('same request ID returns existing result without creating duplicate records', async () => {
