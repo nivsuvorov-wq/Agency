@@ -591,7 +591,7 @@ function renderBuyerMatching(){
 }
 async function loadBuyerMatching(){
  const leadId=crmState.selectedLeadId;if(!leadId)return;
- const state=crmState.buyerMatching;state.leadId=leadId;state.loading=true;state.error='';renderCrmWorkspace();
+ const state=crmState.buyerMatching;if(state.leadId!==leadId){state.item=null;state.properties=[];}state.leadId=leadId;state.loading=true;state.error='';renderCrmWorkspace();
  try{
   const [matching,properties]=await Promise.all([
    crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/buyer-matching'),
