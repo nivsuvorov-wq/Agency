@@ -116,6 +116,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/')) {
       if (eventCoreAuthProxy && ['/api/auth/login', '/api/auth/mfa/enrollment/start', '/api/auth/mfa/enrollment/confirm', '/api/auth/mfa/verify'].includes(url.pathname)) {
         if (req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' }, { allow: 'POST' });
+        if (typeof req.headers.origin !== 'string') return send(res, 403, { error: 'origin_required' });
         const body = await readJson(req, 4096);
         const result = await eventCoreAuthProxy({ method: req.method, url: url.pathname, headers: req.headers, body });
         return send(res, result.status, result.body, result.headers);
