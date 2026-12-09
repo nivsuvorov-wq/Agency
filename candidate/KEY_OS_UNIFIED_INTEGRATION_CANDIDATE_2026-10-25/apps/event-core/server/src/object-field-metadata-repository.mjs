@@ -116,7 +116,8 @@ export function createObjectFieldMetadataRepository(pool) {
         type:row.field_type,options:row.options,value:row.value }));
     },
     async updateRecordValues(principal, objectKey, recordId, values) {
-      validateManager(principal);
+      validateActive(principal);
+      if (principal.role === 'agent' && objectKey !== 'leads') throw denied();
       if (!KEY.test(objectKey || '') || !UUID.test(recordId || '') || !values || typeof values !== 'object' || Array.isArray(values) ||
           Object.keys(values).length > 50) throw invalid('invalid_custom_field_values');
       const object = await pool.query('SELECT id,table_name FROM key_object_metadata WHERE object_key=$1 AND is_active=true', [objectKey]);
@@ -124,7 +125,9 @@ export function createObjectFieldMetadataRepository(pool) {
       const tableName = object.rows[0].table_name;
       const primaryKey = PRIMARY_KEYS[objectKey];
       if (!primaryKey || tableName !== 'key_' + objectKey) throw new Error('invalid_metadata_record_mapping');
-      const record = await pool.query(`SELECT 1 FROM "${tableName}" WHERE "${primaryKey}"=$1::uuid LIMIT 1`, [recordId]);
+      const record = principal.role === 'agent'
+        ? await pool.query(`SELECT 1 FROM "${tableName}" WHERE "${primaryKey}"=$1::uuid AND responsible_user_id=$2::uuid LIMIT 1`, [recordId,principal.userId])
+        : await pool.query(`SELECT 1 FROM "${tableName}" WHERE "${primaryKey}"=$1::uuid LIMIT 1`, [recordId]);
       if (!record.rows[0]) return null;
       const keys = Object.keys(values);
       const fields = keys.length ? await pool.query(`SELECT * FROM key_field_metadata
