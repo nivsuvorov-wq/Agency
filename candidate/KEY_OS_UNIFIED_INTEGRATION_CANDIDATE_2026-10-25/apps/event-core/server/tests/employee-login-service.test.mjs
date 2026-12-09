@@ -77,7 +77,7 @@ test('successful login verifies stored hash and returns only CSRF token plus sec
   assert.match(result.headers['set-cookie'], /; Secure; HttpOnly; SameSite=Lax$/);
   assert.doesNotMatch(JSON.stringify(result.body), new RegExp(session.sessionToken));
   assert.match(result.headers['set-cookie'], new RegExp(session.sessionToken));
-  assert.deepEqual(calls.sessions, [{ userId, requestId: command.requestId }]);
+  assert.deepEqual(calls.sessions, [{ userId, expectedRole: 'agent', requestId: command.requestId }]);
   assert.equal(calls.verify.length, 1);
   assert.equal(calls.verify[0].hash, realHash);
   assert.deepEqual(calls.rate, [{ username: 'agent.one', clientKey: command.clientKey }]);
