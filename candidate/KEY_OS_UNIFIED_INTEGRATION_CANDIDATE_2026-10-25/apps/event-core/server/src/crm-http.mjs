@@ -35,7 +35,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -395,12 +395,39 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const item = await leadRelationsRepository.getLeadRelations(principal, relationsMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
-      const dealsMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/deals$/);
-      if (dealsMatch) {
-        if (method !== 'GET') return fail(405, 'method_not_allowed');
+      const dealsMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/deals$/);
+      if (dealsMatch && method === 'POST') {
         if (!UUID.test(dealsMatch[1])) return fail(400, 'invalid_resource_id');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!dealCommandRepository || typeof dealCommandRepository.createDeal !== 'function') return fail(404, 'not_found');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body;
+        const allowed = ['idempotencyKey','bookingAgentId','bookedAt','projectRef','propertyRef'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.idempotencyKey !== 'string' || typeof body.bookingAgentId !== 'string' ||
+            typeof body.bookedAt !== 'string' ||
+            (body.projectRef != null && typeof body.projectRef !== 'string') ||
+            (body.propertyRef != null && typeof body.propertyRef !== 'string')) return fail(400, 'invalid_deal_payload');
+        const result = await dealCommandRepository.createDeal({
+          actorId: principal.userId, leadId: dealsMatch[1],
+          bookingAgentId: body.bookingAgentId, bookedAt: body.bookedAt,
+          projectRef: body.projectRef, propertyRef: body.propertyRef,
+          idempotencyKey: body.idempotencyKey
+        });
+        return json(result.duplicate ? 200 : 201, { item: result });
+      }
+      const dealsMatchGet = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/deals$/);
+      if (dealsMatchGet) {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (!UUID.test(dealsMatchGet[1])) return fail(400, 'invalid_resource_id');
         if (!dealScopeRepository || typeof dealScopeRepository.listDealsForLead !== 'function') return fail(404, 'not_found');
-        const items = await dealScopeRepository.listDealsForLead(principal, dealsMatch[1]);
+        const items = await dealScopeRepository.listDealsForLead(principal, dealsMatchGet[1]);
         return json(200, { items });
       }
       const interactionMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/interactions$/);
