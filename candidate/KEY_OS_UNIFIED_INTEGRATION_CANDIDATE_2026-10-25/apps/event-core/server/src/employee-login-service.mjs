@@ -132,6 +132,7 @@ export function createEmployeeLoginService({
       try {
         session = await sessionStore.issueSession({
           userId: credential.userId,
+          expectedRole: credential.role,
           requestId
         });
       } catch {
