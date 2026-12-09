@@ -11,7 +11,7 @@ The Event Core `server.mjs` composes one PostgreSQL pool with:
 - agent interaction + follow-up transaction;
 - manager lead assignment and task handoff transaction.
 
-The HTTP server mounts `POST /api/auth/login` and `/api/crm/*` only when this explicit runtime composition succeeds. No browser identity headers are trusted. Login rate-limit client identity comes only from the TCP socket peer; `X-Forwarded-For` and similar headers are ignored.
+The HTTP server mounts `POST /api/auth/login`, the MFA pre-authentication endpoints under `/api/auth/mfa/*`, and `/api/crm/*` only when this explicit runtime composition succeeds. No browser identity headers are trusted. Login rate-limit client identity comes only from the TCP socket peer; `X-Forwarded-For` and similar headers are ignored.
 
 ## Required environment configuration
 
@@ -32,16 +32,31 @@ The runtime intentionally has no security-policy defaults. Set all of the follow
 - `KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS`
 - `KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS`
 - `KEY_OS_LOGIN_MAX_BODY_BYTES`
+- `KEY_OS_AUTH_CHALLENGE_TTL_SECONDS`: short-lived pre-authentication challenge lifetime, 120–600 seconds.
+- `KEY_OS_MFA_ENCRYPTION_KEY_ID`: identifier stored in the encrypted TOTP envelope.
+- `KEY_OS_MFA_ENCRYPTION_KEY_BASE64`: exactly 32 random bytes encoded as Base64; do not commit it or put it in source control.
+- `KEY_OS_MFA_ISSUER`: authenticator-app issuer label.
+- `KEY_OS_TOTP_ALGORITHM`: `sha1`, `sha256` or `sha512`.
+- `KEY_OS_TOTP_DIGITS`: `6` or `8`.
+- `KEY_OS_TOTP_PERIOD_SECONDS`: 15–120 seconds.
+- `KEY_OS_TOTP_WINDOW`: accepted clock window, 0–2 steps.
+- `KEY_OS_MFA_ENROLLMENT_TTL_SECONDS`: pending enrollment lifetime, 120–900 seconds.
 
 Choose Argon2id costs only after benchmarking the actual target machine. Choose rate-limit and session values as explicit product/security policy. The config parser validates shape and bounds; it does not decide the policy values.
 
 The existing required Event Core variables remain required: `DATABASE_URL`, `FORM_WEBHOOK_SECRET`, and `INTERNAL_API_TOKEN`. Database TLS verification remains enabled unless the existing local-only `PGSSL=disable` switch is explicitly used.
 
-## Important authentication limitation
+## Manager/admin authentication and MFA
 
-The current login service deliberately refuses to issue a full session to `manager` and `admin` accounts until the MFA challenge/verification flow is implemented. This is fail-closed behavior, not a bypass. Agent login can be used for the current slice; manager assignment routes are implemented and tested with trusted manager principals, but a manager cannot yet obtain a browser session through the login endpoint.
+Manager/admin password login never issues a full session directly. It creates a short-lived, single-use pre-authentication token stored only as a SHA-256 hash in Event Core. If MFA is not enabled, the token is limited to enrollment; after MFA is enabled, subsequent password logins receive a TOTP login challenge.
 
-Do not work around this by creating a session manually or disabling the role check. The next authentication task is to implement the MFA challenge and recovery lifecycle before enabling manager/admin login.
+- `POST /api/auth/mfa/enrollment/start`: returns an `otpauth://` URI for the authenticator app.
+- `POST /api/auth/mfa/enrollment/confirm`: enables MFA only after a valid TOTP code is verified.
+- `POST /api/auth/mfa/verify`: completes a login challenge; only then does Event Core issue the normal session cookie.
+
+The enrollment secret is encrypted at rest with AES-256-GCM. The accepted TOTP counter and challenge consumption are updated together in a PostgreSQL transaction, preventing replay and concurrent reuse. Invalid codes increment the challenge failure count; the shared login rate limiter also applies.
+
+The local environment key is an explicit 32-byte Base64 key. It is a local-MVP key-provider implementation, not a key-management/rotation service. Do not reuse the development key in production, do not commit it, and do not deploy this candidate. Production key custody, rotation, recovery codes, lost-device recovery, and audited MFA reset are still separate work. There is deliberately no MFA bypass or manual session-creation workaround.
 
 ## Proxy and local testing
 
@@ -70,4 +85,4 @@ The CLI accepts username, display name and optional email interactively; the pas
 
 The transaction takes an advisory lock and table locks, refuses to run if any manager/admin account already exists (active or inactive), creates the manager and activates the Argon2id credential in one transaction. The existing credential triggers append the provisioning and activation audit events. The CLI uses the canonical `key_users` and `key_user_credentials` tables; it does not create a parallel identity store.
 
-This command is a local owner bootstrap, not a production provisioning workflow. Manager login remains denied until the MFA enrollment and login challenge lifecycle is implemented. Do not run it against production or real customer data.
+This command is a local owner bootstrap, not a production provisioning workflow. Manager login proceeds only through the pre-authentication MFA enrollment/login flow. Do not run it against production or real customer data.
