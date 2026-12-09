@@ -81,6 +81,9 @@ export function createEventCoreAuthProxy({
     const method = String(request.method || 'GET').toUpperCase();
     const authMethods = AUTH_ROUTES.get(target.pathname);
     const crmMatch = resolveCrmRoute(target.pathname, method);
+    if (authMethods && target.search) {
+      return { status: 400, body: { error: 'invalid_query' }, headers: {} };
+    }
     let allowedMethods;
     let isCrm = false;
     if (authMethods) allowedMethods = authMethods;
@@ -88,8 +91,12 @@ export function createEventCoreAuthProxy({
     else if (crmMatch?.route) {
       isCrm = true;
       allowedMethods = crmMatch.route.methods;
+      const seenQueryKeys = new Set();
       for (const key of target.searchParams.keys()) {
-        if (!crmMatch.route.query.has(key)) return { status: 400, body: { error: 'invalid_query' }, headers: {} };
+        if (!crmMatch.route.query.has(key) || seenQueryKeys.has(key)) {
+          return { status: 400, body: { error: 'invalid_query' }, headers: {} };
+        }
+        seenQueryKeys.add(key);
       }
     } else {
       return { status: 404, body: { error: 'not_found' }, headers: {} };
