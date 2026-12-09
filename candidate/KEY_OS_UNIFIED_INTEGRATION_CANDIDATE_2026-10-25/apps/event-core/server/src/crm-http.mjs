@@ -454,6 +454,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.status === 404) return fail(404, 'not_found');
       if (error?.status === 400 && error?.message === 'invalid_object_key') return fail(400, 'invalid_object_key');
       if (error?.status === 422) return fail(422, error.message || 'invalid_custom_field');
+      if (error?.code === '23505') return fail(409, 'custom_field_key_conflict');
       if (error?.code === 'KEY_MANUAL_LEAD_VALIDATION_ERROR') return fail(400, 'invalid_lead_payload');
       if (error?.code === 'KEY_LEAD_DETAILS_VALIDATION_ERROR') return fail(422, error.message || 'invalid_lead_details');
       if (error?.code === 'KEY_CRM_VALIDATION_ERROR') return fail(400, 'invalid_interaction_payload');
