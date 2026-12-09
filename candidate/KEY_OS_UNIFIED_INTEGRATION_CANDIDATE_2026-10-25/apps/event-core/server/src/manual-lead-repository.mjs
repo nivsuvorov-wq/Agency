@@ -84,7 +84,7 @@ export function createManualLeadRepository(pool) {
         );
         const contactId = insertedContact.rows[0].id;
         const insertedLead = await client.query(
-          "INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at, source, channel, property, interest_type, interest, status, raw_metadata, created_at, updated_at) VALUES (gen_random_uuid(), $1::uuid, $2, $3, now(), $4, $5, $6, $7, $8, $9, jsonb_build_object('requestHash', $10), now(), now()) RETURNING lead_id",
+          "INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at, source, channel, property, interest_type, interest, status, raw_metadata, created_at, updated_at) VALUES (gen_random_uuid(), $1::uuid, $2, $3, now(), $4, $5, $6, $7, $8, $9, jsonb_build_object('requestHash', $10::text), now(), now()) RETURNING lead_id",
           [contactId, 'manual', requestId, source, channel, property, interestType, interest, status, payloadHash]
         );
         const leadId = insertedLead.rows[0].lead_id;
