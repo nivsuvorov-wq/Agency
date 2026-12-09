@@ -192,6 +192,8 @@ async function loadCrmObjectRecord(objectKey, recordId) {
   crmState.recordBrowser.selectedId = recordId;
   crmState.recordBrowser.detail = null;
   crmState.recordBrowser.values = [];
+  crmState.recordBrowser.contactLeads = [];
+  crmState.recordBrowser.error = '';
   try {
     const response = await crmRequest('/api/crm/records/' + encodeURIComponent(objectKey) + '/' + encodeURIComponent(recordId));
     crmState.recordBrowser.detail = response.item || null;
