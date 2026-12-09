@@ -531,6 +531,33 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const items = await dealScopeRepository.listDealsForLead(principal, dealsMatchGet[1]);
         return json(200, { items });
       }
+      const dealLifecycleMatch = path.match(/^\/api\/crm\/deals\/([^/]+)\/lifecycle$/);
+      if (dealLifecycleMatch) {
+        if (!UUID.test(dealLifecycleMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!dealLifecycleRepository) return fail(404, 'not_found');
+        if (method === 'GET') {
+          if (url.search) return fail(400, 'invalid_query');
+          const items = await dealLifecycleRepository.list(principal, dealLifecycleMatch[1]);
+          return json(200, { items });
+        }
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body;
+        const allowed = ['idempotencyKey','toStatus','note'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.idempotencyKey !== 'string' || typeof body.toStatus !== 'string' ||
+            (body.note != null && typeof body.note !== 'string')) return fail(400, 'invalid_lifecycle_payload');
+        const result = await dealLifecycleRepository.transition(principal, dealLifecycleMatch[1], {
+          idempotencyKey: body.idempotencyKey, toStatus: body.toStatus, note: body.note
+        });
+        return json(result.duplicate ? 200 : 201, { item: result.event, duplicate: result.duplicate });
+      }
       const interactionMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/interactions$/);
       if (interactionMatch) {
         if (method !== 'POST') return fail(405, 'method_not_allowed');
