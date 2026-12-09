@@ -30,6 +30,7 @@
 
 1. [Технический статус и инвентаризация](architecture/REPOSITORY_STATUS.md).
 2. [Реестр архитектурных решений](decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md).
+3. [Сравнительный аудит KEY OS vs Twenty](architecture/KEY_OS_VS_TWENTY_COMPARATIVE_ARCHITECTURE_AUDIT_2026-12-09.md) — первичное сравнение двух архитектур и план одинакового PoC; решение о платформе не принято.
 3. [MVP readiness и code-health аудит](audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md).
 4. [Архитектура](architecture/).
 5. [Операционные контракты и gap reports](operations/).
