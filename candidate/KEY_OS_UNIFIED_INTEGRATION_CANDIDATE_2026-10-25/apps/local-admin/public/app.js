@@ -243,6 +243,12 @@ function renderCrmObjectRecordsPanel() {
   const subtitle = item => key === 'contacts' ? (item.phone || item.email || '') : key === 'tasks' ? (item.status || '') : key === 'deals' ? (item.property_ref || item.project_ref || '') : (item.channel || '');
   const rows = items.map(item => '<button type="button" class="crm-object-row ' + (state.selectedId === item.id ? 'selected' : '') + '" data-crm-object-record="' + esc(item.id) + '"><strong>' + esc(title(item)) + '</strong><small>' + esc(subtitle(item) || item.id) + '</small></button>').join('');
   const baseFields = selected ? Object.entries(selected).filter(([name,value]) => !['id','created_at','updated_at','created_by','actor_id'].includes(name) && value != null).map(([name,value]) => '<div class="crm-object-detail-field"><span>' + esc(name.replace(/_/g,' ')) + '</span><strong>' + esc(typeof value === 'object' ? JSON.stringify(value) : String(value)) + '</strong></div>').join('') : '';
+  const standardEditForm = manager && selected && ['contacts','tasks'].includes(key) ? '<form class="crm-object-custom-form" data-record-standard-save="' + esc(key) + '" data-record-id="' + esc(selected.id) + '">' +
+    (key === 'contacts'
+      ? '<label class="crm-custom-value-field"><span>Имя</span><input name="name" required maxlength="120" value="' + esc(selected.name || '') + '"></label><label class="crm-custom-value-field"><span>Телефон</span><input name="phone" maxlength="40" value="' + esc(selected.phone || '') + '"></label><label class="crm-custom-value-field"><span>Email</span><input name="email" type="email" maxlength="160" value="' + esc(selected.email || '') + '"></label>'
+      : '<label class="crm-custom-value-field"><span>Название задачи</span><input name="title" required maxlength="200" value="' + esc(selected.title || '') + '"></label><label class="crm-custom-value-field"><span>Описание</span><textarea name="description" maxlength="2000">' + esc(selected.description || '') + '</textarea></label><label class="crm-custom-value-field"><span>Срок</span><input name="dueAt" type="datetime-local" value="' + esc(selected.due_at ? new Date(selected.due_at).toISOString().slice(0,16) : '') + '"></label><label class="crm-custom-value-field"><span>Приоритет</span><select name="priority">' + ['low','normal','high','urgent'].map(value => '<option value="' + value + '" ' + ((selected.priority || 'normal') === value ? 'selected' : '') + '>' + value + '</option>').join('') + '</select></label>') +
+    '<button class="primary-button" type="submit">Сохранить стандартные поля</button></form>' : '';
+  const createTaskForm = manager && key === 'tasks' ? '<form class="crm-object-custom-form" data-record-create-task><h3>Новая задача</h3><label class="crm-custom-value-field"><span>Лид</span><select name="leadId" required>' + crmState.leads.map(lead => '<option value="' + esc(lead.lead_id) + '">' + esc(lead.contact_name || lead.interest || lead.lead_id) + '</option>').join('') + '</select></label><label class="crm-custom-value-field"><span>Название</span><input name="title" required maxlength="200"></label><label class="crm-custom-value-field"><span>Описание</span><textarea name="description" maxlength="2000"></textarea></label><label class="crm-custom-value-field"><span>Срок</span><input name="dueAt" type="datetime-local"></label><label class="crm-custom-value-field"><span>Приоритет</span><select name="priority"><option value="normal">Обычный</option><option value="low">Низкий</option><option value="high">Высокий</option><option value="urgent">Срочный</option></select></label><button class="primary-button" type="submit">Создать задачу</button></form>' : '';
   const metadataFields = crmState.metadata.objects.find(object => object.key === key)?.fields.filter(field => !field.system && field.settings?.managerVisible !== false) || [];
   const customForm = manager && selected && metadataFields.length ? '<form class="crm-object-custom-form" data-record-custom-save="' + esc(key) + '" data-record-id="' + esc(selected.id) + '">' + groupCustomFields(metadataFields).map(group => '<fieldset class="crm-custom-field-section"><legend>' + esc(group.section) + '</legend>' + group.fields.map(field => {
     const value = state.values.find(item => item.key === field.key)?.value, raw = value == null ? '' : (typeof value === 'object' ? JSON.stringify(value) : String(value));
@@ -259,7 +265,7 @@ function renderCrmObjectRecordsPanel() {
   const contactLeadLinks = key === 'contacts' && selected ? '<section class="crm-related-links"><h3>Лиды контакта · ' + state.contactLeads.length + '</h3>' + (state.contactLeads.length ? state.contactLeads.map(lead => '<button type="button" class="crm-related-link" data-crm-related-lead="' + esc(lead.lead_id) + '"><strong>' + esc(lead.interest || lead.property || 'Запрос клиента') + '</strong><span>' + esc(crmStatusLabel(lead.status)) + ' · ' + esc(fmtDate(lead.received_at)) + '</span></button>').join('') : '<p class="crm-hint">У контакта пока нет доступных лидов.</p>') + '</section>' : '';
   const linkedLead = selected?.lead_id ? '<section class="crm-related-links"><h3>Связанный лид</h3><button type="button" class="crm-related-link" data-crm-related-lead="' + esc(selected.lead_id) + '"><strong>Открыть карточку лида</strong><span>' + esc(selected.lead_id) + '</span></button></section>' : '';
   const linkedContact = selected?.contact_id && key !== 'contacts' ? '<button type="button" class="crm-related-inline" data-crm-related-object="contacts" data-crm-related-id="' + esc(selected.contact_id) + '">Открыть контакт</button>' : '';
-  return '<section class="crm-object-browser"><aside class="crm-panel crm-object-list"><div class="crm-panel-heading"><h2>' + esc(CRM_OBJECT_LABELS[key]) + '</h2><span>' + items.length + '</span></div><nav class="crm-object-switch">' + Object.entries(CRM_OBJECT_LABELS).map(([objectKey,label]) => '<button type="button" data-crm-object-tab="' + objectKey + '" class="' + (key === objectKey ? 'active' : '') + '">' + label + '</button>').join('') + '</nav>' + (state.loading ? '<p>Загрузка…</p>' : state.error ? '<p class="crm-error">' + esc(state.error) + '</p>' : rows || '<p class="crm-hint">Записей в доступной области нет.</p>') + '</aside><section class="crm-panel crm-object-detail">' + (selected ? '<p class="eyebrow">КАРТОЧКА · ' + esc(CRM_OBJECT_LABELS[key]) + '</p><h2>' + esc(title(selected)) + '</h2><div class="crm-object-detail-grid">' + baseFields + '</div>' + (state.values.length ? '<h3>Пользовательские поля</h3>' + state.values.map(value => '<div class="crm-object-detail-field"><span>' + esc(value.label) + '</span><strong>' + esc(value.value == null ? '—' : typeof value.value === 'object' ? JSON.stringify(value.value) : String(value.value)) + '</strong></div>').join('') : '') + customForm + linkedContact + contactLeadLinks + linkedLead : '<p class="crm-hint">Выберите запись слева, чтобы открыть карточку.</p>') + '</section></section>';
+  return '<section class="crm-object-browser"><aside class="crm-panel crm-object-list"><div class="crm-panel-heading"><h2>' + esc(CRM_OBJECT_LABELS[key]) + '</h2><span>' + items.length + '</span></div><nav class="crm-object-switch">' + Object.entries(CRM_OBJECT_LABELS).map(([objectKey,label]) => '<button type="button" data-crm-object-tab="' + objectKey + '" class="' + (key === objectKey ? 'active' : '') + '">' + label + '</button>').join('') + '</nav>' + (state.loading ? '<p>Загрузка…</p>' : state.error ? '<p class="crm-error">' + esc(state.error) + '</p>' : rows || '<p class="crm-hint">Записей в доступной области нет.</p>') + '</aside><section class="crm-panel crm-object-detail">' + (selected ? '<p class="eyebrow">КАРТОЧКА · ' + esc(CRM_OBJECT_LABELS[key]) + '</p><h2>' + esc(title(selected)) + '</h2><div class="crm-object-detail-grid">' + baseFields + '</div>' + (state.values.length ? '<h3>Пользовательские поля</h3>' + state.values.map(value => '<div class="crm-object-detail-field"><span>' + esc(value.label) + '</span><strong>' + esc(value.value == null ? '—' : typeof value.value === 'object' ? JSON.stringify(value.value) : String(value.value)) + '</strong></div>').join('') : '') + standardEditForm + customForm + createTaskForm + linkedContact + contactLeadLinks + linkedLead : '<p class="crm-hint">Выберите запись слева, чтобы открыть карточку.</p>') + '</section></section>';
 }
 function groupCustomFields(fields) {
   const groups = new Map();
@@ -964,6 +970,31 @@ document.addEventListener('click', event => {
   }
 });
 document.addEventListener('submit', async event => {
+  const standardForm = event.target.closest('[data-record-standard-save]');
+  if (standardForm) {
+    event.preventDefault();
+    const key = standardForm.dataset.recordStandardSave, id = standardForm.dataset.recordId;
+    const body = Object.fromEntries(new FormData(standardForm).entries());
+    if (key === 'tasks') { body.dueAt = body.dueAt ? new Date(body.dueAt).toISOString() : null; }
+    try {
+      await crmRequest('/api/crm/records/' + key + '/' + encodeURIComponent(id) + '/details',{method:'PATCH',body});
+      toast('Изменения сохранены.');
+      await loadCrmObjectRecord(key,id);
+    } catch(error) { toast(error.message,'error'); }
+    return;
+  }
+  const createTaskForm = event.target.closest('[data-record-create-task]');
+  if (createTaskForm) {
+    event.preventDefault();
+    const body = Object.fromEntries(new FormData(createTaskForm).entries());
+    body.dueAt = body.dueAt ? new Date(body.dueAt).toISOString() : null;
+    try {
+      await crmRequest('/api/crm/records/tasks',{method:'POST',body});
+      toast('Задача создана.');
+      await loadCrmObjectRecords('tasks');
+    } catch(error) { toast(error.message,'error'); }
+    return;
+  }
   const recordCustomForm = event.target.closest('[data-record-custom-save]');
   if (recordCustomForm) {
     event.preventDefault();
