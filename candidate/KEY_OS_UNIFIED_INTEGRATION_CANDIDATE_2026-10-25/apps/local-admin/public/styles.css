@@ -138,3 +138,19 @@
 .crm-record-tab-panel[hidden]{display:none}
 .crm-record-tab-panel>.crm-facts{margin-top:0}
 .crm-record-tab-panel>.crm-interaction-form{border-top:0}
+
+
+/* KEY OS lead activity timeline */
+.crm-timeline{display:grid;gap:0;padding:16px 20px 20px}
+.crm-timeline-item{display:grid;grid-template-columns:12px minmax(0,1fr);gap:12px;position:relative;padding:0 0 18px}
+.crm-timeline-item:not(:last-of-type):before{content:"";position:absolute;left:5px;top:11px;bottom:-2px;width:1px;background:#e7eaf1}
+.crm-timeline-dot{width:11px;height:11px;border:2px solid #777ed8;background:#fff;border-radius:50%;margin-top:3px;z-index:1}
+.crm-timeline-content{min-width:0;display:grid;gap:6px}
+.crm-timeline-content>header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.crm-timeline-content strong{font-size:11px;color:#3b4558}
+.crm-timeline-content time,.crm-timeline-content small{font-size:10px;color:#929aaa}
+.crm-timeline-content p{margin:0;color:#596579;font-size:11px;line-height:1.55;overflow-wrap:anywhere}
+.crm-timeline-content .crm-timeline-notes{padding:9px 10px;background:#f8f9fb;border:1px solid #edf0f5;border-radius:7px;white-space:pre-wrap}
+.crm-timeline>.outline-button{justify-self:start;margin-top:8px}
+.crm-record-tabs{flex-wrap:wrap}
+@media(max-width:600px){.crm-timeline-content>header{display:grid;gap:3px}}
