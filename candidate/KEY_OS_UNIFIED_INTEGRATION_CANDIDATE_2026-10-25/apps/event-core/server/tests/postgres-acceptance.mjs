@@ -27,6 +27,7 @@ const { createContactScopeRepository } = await import('../src/contact-scope-repo
 const { createLeadAssignmentRepository } = await import('../src/lead-assignment-repository.mjs');
 const { createLeadScopeRepository } = await import('../src/lead-scope-repository.mjs');
 const { createManualLeadRepository } = await import('../src/manual-lead-repository.mjs');
+const { createEmployeeDirectoryRepository } = await import('../src/employee-directory-repository.mjs');
 const client = new Client({
   connectionString,
   ssl: process.env.PGSSL === 'disable' ? false : undefined,
@@ -1183,7 +1184,18 @@ async function assertManualLeadCreation() {
     userId: managerId, role: 'manager', active: true,
     authMethod: 'server-session', sessionIdHash: 'a'.repeat(64)
   };
-  const repository = createManualLeadRepository(scopedPool(freshSchema));
+  const scoped = scopedPool(freshSchema);
+  const directory = createEmployeeDirectoryRepository(scoped);
+  const agentId = randomUUID();
+  const inactiveAgentId = randomUUID();
+  await client.query(
+    "INSERT INTO key_users (id, email, display_name, role, active) VALUES ($1,$2,'Active Directory Agent','agent',true), ($3,$4,'Inactive Directory Agent','agent',false)",
+    [agentId, 'active-directory-' + randomUUID() + '@example.test', inactiveAgentId, 'inactive-directory-' + randomUUID() + '@example.test']
+  );
+  const agents = await directory.listAssignableAgents(principal);
+  assert.equal(agents.length, 1);
+  assert.equal(agents[0].id, agentId, 'directory returns active agents only');
+  const repository = createManualLeadRepository(scoped);
   const requestId = 'manual-lead-' + randomUUID();
   const command = {
     principal, requestId,
