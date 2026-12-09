@@ -27,7 +27,7 @@
 | Calendar | Month/week/day calendar, task/event cards, due-date navigation | Agent task agenda view added; full month/week calendar and manager scope planned |
 | Record pages | Record header, details, tabs, related panels, contextual actions | Lead record panel has Details / Actions / History / Relations tabs; generic record renderer planned |
 | Relations | Contact ↔ leads, lead ↔ tasks/activities/deals, property/developer relations, relation picker | Read-only lead relations projection returns contact, tasks, interactions and bookings under SQL scope. Manager lead creation now supports searching and explicitly selecting an existing agency contact through a dedicated Event Core command; general-purpose reassignment picker and property/developer relations remain planned |
-| Forms | Reusable create/edit forms, validation, field layouts, relation fields | Current create-lead and interaction forms retained; form schema system planned |
+| Forms | Reusable create/edit forms, validation, field layouts, relation fields | Lead create form and manager-only lead details editor added with allowlisted fields, optimistic concurrency and audited Event Core command; reusable form schema system planned |
 | Activity timeline | Chronological calls, messages, meetings, notes, system events | Agent-scoped SQL read model, cursor-paginated HTTP route, authenticated runtime composition and lead-card timeline tab added; end-to-end runtime verification, manager scope and additional event types remain |
 | Global search | Search across contacts, leads, deals, tasks and property inventory | Current search limited to loaded leads; indexed server-side global search planned |
 | Workflow | Trigger/event/action definitions, conditions, delays, execution history | Event Core/outbox foundation exists; user-configurable workflow builder planned |
@@ -42,7 +42,7 @@
 
 ## Implemented in this change
 
-The authenticated Event Core workspace now has an initial lead-view layer and an explicit existing-contact selection flow:
+The authenticated Event Core workspace now has an initial lead-view layer, explicit existing-contact selection and a limited lead-details editing flow:
 
 - Table and Kanban modes.
 - Search across the loaded lead fields.
@@ -98,7 +98,7 @@ The current implementation is intentionally a first slice, not feature parity wi
 1. Complete reusable list-view model and server-side query contract.
 2. Build record pages with tabs and related panels.
 3. Finish trusted-session wiring for the CRM HTTP handler, then activate the activity timeline read model and task calendar.
-4. Verify the lead/contact selection flow end-to-end when runtime verification is authorized; then generalize the picker only after each entity has an explicit mutation contract.
+4. Verify lead/contact selection and lead-details editing end-to-end when runtime verification is authorized; resolve the canonical lead lifecycle/status/stage and permission contract before adding status transitions.
 5. Add configurable Kanban lifecycle actions with domain-safe transitions.
 6. Add user/team saved views backed by PostgreSQL.
 7. Add workflow definitions and outbox-driven execution history.
