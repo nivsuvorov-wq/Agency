@@ -572,7 +572,7 @@ document.addEventListener('click', async event => {
     return;
   }
   const open = event.target.closest('[data-crm-open]');
-  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; crmState.recordTab = 'details'; crmState.editingLeadDetails = false; crmState.timeline = { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }; crmState.relations = { leadId: null, item: null, loading: false, error: '' }; renderCrmWorkspace(); }
+  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; crmState.recordTab = 'details'; crmState.editingLeadDetails = false; crmState.timeline = { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }; crmState.relations = { leadId: null, item: null, loading: false, error: '' }; renderCrmWorkspace(); if (crmState.workspaceTab === 'metadata' && crmState.metadata.loaded) loadCustomLeadValues().then(renderCrmWorkspace); }
   if (event.target.closest('[data-crm-refresh]')) loadCrmWorkspace();
   if (event.target.closest('[data-crm-create-toggle]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) { form.hidden = false; form.querySelector('input[name="name"]')?.focus(); } }
   if (event.target.closest('[data-crm-create-close]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) form.hidden = true; }
@@ -664,8 +664,8 @@ document.addEventListener('submit', async event => {
   const fieldForm = event.target.closest('[data-custom-field-add]');
   if (fieldForm) {
     event.preventDefault();
-    const data = new FormData(fieldForm), button = fieldForm.querySelector('button[type="submit"]'), error = fieldForm.querySelector('[data-form-error]');
-    button.disabled = true; error.textContent = '';
+    const data = new FormData(fieldForm), button = fieldForm.querySelector('button[type="submit"]'), errorNode = fieldForm.querySelector('[data-form-error]');
+    button.disabled = true; errorNode.textContent = '';
     try {
       const type = String(data.get('type')), raw = String(data.get('options') || '').trim();
       const options = ['select','multi_select'].includes(type) ? JSON.parse(raw || '[]') : [];
@@ -674,7 +674,7 @@ document.addEventListener('submit', async event => {
       });
       toast('Пользовательское поле создано.');
       await loadObjectMetadata();
-    } catch(error) { error.textContent = error.message; }
+    } catch(error) { errorNode.textContent = error.message; }
     finally { if (button.isConnected) button.disabled = false; }
     return;
   }
