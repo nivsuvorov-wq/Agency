@@ -27,7 +27,7 @@ export function createCrmRecordCommandRepository(pool){
     async updateTaskDetails(principal,taskId,input){
       manager(principal);
       if(!UUID.test(taskId||'')||!input||typeof input!=='object'||Array.isArray(input))throw invalid('invalid_task_payload');
-      const allowed=['title','description','dueAt','priority','assignedTo'];
+      const allowed=['title','description','dueAt','priority'];
       const keys=Object.keys(input).filter(key=>key!=='requestId');
       if(!keys.length||keys.some(key=>!allowed.includes(key)))throw invalid('invalid_task_fields');
       const client=await pool.connect();
@@ -43,11 +43,6 @@ export function createCrmRecordCommandRepository(pool){
           if(key==='description')value=text(input[key],'description',2000);
           if(key==='dueAt')value=date(input[key]);
           if(key==='priority'){value=input[key];if(!priorities.has(value))throw invalid('invalid_priority');}
-          if(key==='assignedTo'){
-            value=input[key];if(!UUID.test(value||''))throw invalid('invalid_task_assignee');
-            const assignee=await client.query("SELECT id FROM key_users WHERE id=$1::uuid AND active=true AND role='agent'",[value]);
-            if(!assignee.rowCount)throw invalid('invalid_task_assignee');
-          }
           values.push(value);
           sets.push((key==='dueAt'?'due_at':key==='assignedTo'?'assigned_to':key)+'=$'+(values.length)+(key==='assignedTo'?'::uuid':key==='dueAt'?'::timestamptz':''));
         }
