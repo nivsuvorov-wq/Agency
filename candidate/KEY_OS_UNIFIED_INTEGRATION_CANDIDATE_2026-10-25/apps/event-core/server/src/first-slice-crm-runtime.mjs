@@ -5,6 +5,7 @@ import { createLeadScopeRepository } from './lead-scope-repository.mjs';
 import { createTaskScopeRepository } from './task-scope-repository.mjs';
 import { createContactScopeRepository } from './contact-scope-repository.mjs';
 import { createManualLeadRepository } from './manual-lead-repository.mjs';
+import { createLeadDetailsCommandRepository } from './lead-details-command-repository.mjs';
 import { createEmployeeDirectoryRepository } from './employee-directory-repository.mjs';
 import { createTimelineScopeRepository } from './timeline-scope-repository.mjs';
 import { createDealScopeRepository } from './deal-scope-repository.mjs';
@@ -46,6 +47,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   });
   const contactRepository = createContactScopeRepository(pool);
   const manualLeadRepository = createManualLeadRepository(pool);
+  const leadDetailsCommandRepository = createLeadDetailsCommandRepository(pool);
   const employeeDirectoryRepository = createEmployeeDirectoryRepository(pool);
   const timelineRepository = createTimelineScopeRepository(pool);
   const dealScopeRepository = createDealScopeRepository(pool);
@@ -61,6 +63,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     crmRepository,
     assignmentRuntime,
     manualLeadRepository,
+    leadDetailsCommandRepository,
     employeeDirectoryRepository,
     timelineRepository,
     dealScopeRepository,
