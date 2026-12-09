@@ -56,6 +56,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (path === '/api/crm/agents') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
         const limit = parseLimit(url.searchParams.get('limit'));
         if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
         if (!employeeDirectoryRepository || typeof employeeDirectoryRepository.listAssignableAgents !== 'function') return fail(404, 'not_found');
@@ -66,6 +67,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(200, { items });
       }
       if (path === '/api/crm/leads' && method === 'POST') {
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
         if (url.search) return fail(400, 'invalid_query');
         if (!manualLeadRepository || typeof manualLeadRepository.createLead !== 'function') return fail(404, 'not_found');
         if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
@@ -305,6 +307,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.code === 'KEY_MANUAL_LEAD_VALIDATION_ERROR') return fail(400, 'invalid_lead_payload');
       if (error?.code === 'KEY_CRM_VALIDATION_ERROR') return fail(400, 'invalid_interaction_payload');
       if (error?.code === 'KEY_CONTACT_IDENTITY_CONFLICT') return fail(409, 'contact_identity_conflict');
+      if (error?.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT') return fail(409, 'idempotency_conflict');
       if (error?.code === 'KEY_ASSIGNMENT_VALIDATION_ERROR') return fail(400, 'invalid_assignment_payload');
       if (error?.status === 409 || error?.code === 'KEY_CRM_IDEMPOTENCY_CONFLICT' ||
           error?.code?.startsWith?.('KEY_ASSIGNMENT_')) return fail(409, error.code || 'assignment_conflict');
