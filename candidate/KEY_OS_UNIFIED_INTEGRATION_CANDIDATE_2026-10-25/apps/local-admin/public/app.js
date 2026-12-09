@@ -170,6 +170,7 @@ async function loadCrmObjectRecords(objectKey) {
   crmState.recordBrowser.loading = true;
   crmState.recordBrowser.error = '';
   crmState.recordBrowser.items = [];
+  crmState.recordBrowser.selectedId = null;
   crmState.recordBrowser.detail = null;
   crmState.recordBrowser.values = [];
   renderCrmWorkspace();
@@ -190,13 +191,18 @@ async function loadCrmObjectRecord(objectKey, recordId) {
   crmState.recordBrowser.selectedId = recordId;
   crmState.recordBrowser.detail = null;
   crmState.recordBrowser.values = [];
-  const response = await crmRequest('/api/crm/records/' + encodeURIComponent(objectKey) + '/' + encodeURIComponent(recordId));
-  crmState.recordBrowser.detail = response.item || null;
-  if (crmState.user?.role === 'manager') {
-    try {
-      const custom = await crmRequest('/api/crm/metadata/objects/' + encodeURIComponent(objectKey) + '/records/' + encodeURIComponent(recordId) + '/values');
-      crmState.recordBrowser.values = Array.isArray(custom.items) ? custom.items : [];
-    } catch { crmState.recordBrowser.values = []; }
+  try {
+    const response = await crmRequest('/api/crm/records/' + encodeURIComponent(objectKey) + '/' + encodeURIComponent(recordId));
+    crmState.recordBrowser.detail = response.item || null;
+    if (crmState.user?.role === 'manager') {
+      try {
+        const custom = await crmRequest('/api/crm/metadata/objects/' + encodeURIComponent(objectKey) + '/records/' + encodeURIComponent(recordId) + '/values');
+        crmState.recordBrowser.values = Array.isArray(custom.items) ? custom.items : [];
+      } catch { crmState.recordBrowser.values = []; }
+    }
+  } catch(error) {
+    crmState.recordBrowser.error = error.message;
+    crmState.recordBrowser.detail = null;
   }
   renderCrmWorkspace();
 }
