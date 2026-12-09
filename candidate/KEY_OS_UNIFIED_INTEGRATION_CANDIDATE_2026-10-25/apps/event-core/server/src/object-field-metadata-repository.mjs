@@ -97,7 +97,7 @@ export function createObjectFieldMetadataRepository(pool) {
           (settings.required != null && typeof settings.required !== 'boolean') ||
           (settings.agentVisible != null && typeof settings.agentVisible !== 'boolean') ||
           (settings.managerVisible != null && typeof settings.managerVisible !== 'boolean')) throw invalid('invalid_field_settings');
-      const result = await pool.query(`UPDATE key_field_metadata f SET position=$3,settings=$4::jsonb,updated_at=now()
+      const result = await pool.query(`UPDATE key_field_metadata f SET position=$3,settings=$4::jsonb,is_nullable=NOT ($4::jsonb->>'required')::boolean,updated_at=now()
         FROM key_object_metadata o
         WHERE f.object_metadata_id=o.id AND o.object_key=$1 AND o.is_active=true
           AND f.field_key=$2 AND f.is_active=true AND f.is_system=false
@@ -126,7 +126,7 @@ export function createObjectFieldMetadataRepository(pool) {
         JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false
         LEFT JOIN key_custom_field_values v ON v.field_metadata_id=f.id AND v.record_id=$2::uuid
           AND v.object_metadata_id=o.id
-        WHERE o.object_key=$1 AND o.is_active=true ORDER BY f.position,f.field_key`, [objectKey,recordId]);
+        WHERE o.object_key=$1 AND o.is_active=true AND ($3::text <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') ORDER BY f.position,f.field_key`, [objectKey,recordId,principal.role]);
       return result.rows.map(row => ({ key: row.field_key,label:row.label,type:row.field_type,options:row.options,value:row.value }));
     },
     async getRecordsValues(principal, objectKey, recordIds) {
@@ -150,7 +150,7 @@ export function createObjectFieldMetadataRepository(pool) {
           AND v.record_id=r."${primaryKey}"
         WHERE r."${primaryKey}"=ANY($2::uuid[]) ${visibility}
         ORDER BY r."${primaryKey}",f.position,f.field_key`,
-        objectKey === 'leads' ? [object.rows[0].id,recordIds,principal.role,principal.userId] : [object.rows[0].id,recordIds]);
+        objectKey === 'leads' ? [object.rows[0].id,recordIds,principal.role,principal.userId,principal.role] : [object.rows[0].id,recordIds,principal.role,principal.role]);
       return result.rows.map(row => ({ recordId: row.record_id,key:row.field_key,label:row.label,
         type:row.field_type,options:row.options,value:row.value }));
     },
@@ -170,8 +170,8 @@ export function createObjectFieldMetadataRepository(pool) {
       if (!record.rows[0]) return null;
       const keys = Object.keys(values);
       const fields = keys.length ? await pool.query(`SELECT * FROM key_field_metadata
-        WHERE object_metadata_id=$1::uuid AND is_active=true AND is_system=false AND field_key=ANY($2::text[])`,
-        [object.rows[0].id,keys]) : { rows: [] };
+        WHERE object_metadata_id=$1::uuid AND is_active=true AND is_system=false AND field_key=ANY($2::text[])\n          AND ($3::text <> 'agent' OR settings->>'agentVisible' IS DISTINCT FROM 'false')`,
+        [object.rows[0].id,keys,principal.role]) : { rows: [] };
       if (fields.rows.length !== keys.length) throw invalid('unknown_custom_field');
       const fieldByKey = new Map(fields.rows.map(field => [field.field_key,field]));
       for (const key of keys) validateFieldValue(fieldByKey.get(key),values[key]);
