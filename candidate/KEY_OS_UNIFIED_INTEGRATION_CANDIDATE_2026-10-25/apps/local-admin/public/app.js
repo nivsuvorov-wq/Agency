@@ -162,12 +162,20 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', metadata: { objects: [], loading: false, loaded: false, error: '', values: [], valuesLoading: false, valuesError: '' } };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', metadata: { objects: [], loading: false, loaded: false, error: '', values: [], valuesLoading: false, valuesError: '' } };
 function visibleCrmLeads() {
   const query = crmState.leadQuery.trim().toLocaleLowerCase('ru');
   const items = crmState.leads.filter(lead => {
     const haystack = [lead.interest, lead.property, lead.contact_name, lead.contact_phone, lead.contact_email, lead.source, lead.status, lead.lead_id].join(' ').toLocaleLowerCase('ru');
-    return (crmState.leadStatus === 'all' || lead.status === crmState.leadStatus) && (!query || haystack.includes(query));
+    const fieldValue = field => String(lead[field] ?? '').toLocaleLowerCase('ru');
+    const filtersMatch = crmState.leadFilters.every(filter => {
+      const value = fieldValue(filter.field), expected = String(filter.value || '').toLocaleLowerCase('ru');
+      if (filter.op === 'empty') return !value.trim();
+      if (filter.op === 'not_empty') return !!value.trim();
+      if (filter.op === 'eq') return value === expected;
+      return value.includes(expected);
+    });
+    return (crmState.leadStatus === 'all' || lead.status === crmState.leadStatus) && (!query || haystack.includes(query)) && filtersMatch;
   });
   const sorters = {
     received_desc: (a, b) => new Date(b.received_at || 0) - new Date(a.received_at || 0),
@@ -216,7 +224,7 @@ async function saveCurrentLeadView() {
   try {
     const response = await crmRequest('/api/crm/saved-views', { method: 'POST', body: {
       id: crypto.randomUUID(), name: name.trim().slice(0, 60), visibility, objectKey: 'leads',
-      definition: { view: crmState.leadView, status: crmState.leadStatus, sort: crmState.leadSort }
+      definition: { view: crmState.leadView, status: crmState.leadStatus, sort: crmState.leadSort, filters: crmState.leadFilters, columns: crmState.leadColumns, groupBy: crmState.leadGroupBy }
     }});
     crmState.savedLeadViews = [...crmState.savedLeadViews.filter(item => item.id !== response.item.id), response.item];
     toast(visibility === 'shared' ? 'Общее представление сохранено для команды.' : 'Личное представление сохранено.');
@@ -234,7 +242,7 @@ function applySavedLeadView(id) {
   const view = crmState.savedLeadViews.find(item => item.id === id);
   if (!view) return;
   const definition = view.definition || view;
-  crmState.leadView = definition.view || 'table'; crmState.leadStatus = definition.status || 'all'; crmState.leadSort = definition.sort || 'received_desc'; crmState.leadQuery = '';
+  crmState.leadView = definition.view || 'table'; crmState.leadStatus = definition.status || 'all'; crmState.leadSort = definition.sort || 'received_desc'; crmState.leadFilters = Array.isArray(definition.filters) ? definition.filters : []; crmState.leadColumns = Array.isArray(definition.columns) ? definition.columns : ['contact','phone','source','owner','status','received']; crmState.leadGroupBy = definition.groupBy || 'none'; crmState.leadQuery = '';
   renderCrmWorkspace();
 }
 async function crmRequest(path, options = {}) {
