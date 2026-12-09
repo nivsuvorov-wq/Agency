@@ -27,7 +27,7 @@ export function createManualLeadRepository(pool) {
       if (!contact.phone && !contact.email) throw badInput('contact_phone_or_email');
       const phoneDigits = normalizePhone(contact.phone);
       if (contact.phone && (phoneDigits.length < 5 || phoneDigits.length > 20)) throw badInput('contact_phone');
-      if (contact.email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(contact.email)) throw badInput('contact_email');
+      if (contact.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact.email)) throw badInput('contact_email');
       const source = text(command?.source, 'source', 80) || 'Manual';
       const channel = text(command?.channel, 'channel', 40);
       const property = text(command?.property, 'property', 120);
