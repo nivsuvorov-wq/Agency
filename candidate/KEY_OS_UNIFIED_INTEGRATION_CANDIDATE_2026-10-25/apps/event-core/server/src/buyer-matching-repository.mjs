@@ -163,6 +163,39 @@ export function createBuyerMatchingRepository(pool){
     await client.query('COMMIT');return {item,duplicate:!created&&existing.rows[0]?.status!=='removed'};
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
+  async suggest(principal,leadId,{limit=20}={}){
+   validate(principal);if(!UUID.test(leadId||''))throw invalid('invalid_lead_id');
+   if(!Number.isInteger(limit)||limit<1||limit>50)throw invalid('invalid_suggestion_limit');
+   const client=await pool.connect();try{
+    await client.query('BEGIN');
+    if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
+    const requirement=await client.query('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE',[leadId]);
+    if(!requirement.rowCount||requirement.rows[0].status!=='active'){await client.query('COMMIT');return {requirement:requirement.rows[0]||null,items:[]};}
+    const r=requirement.rows[0];
+    const result=await client.query(
+     `WITH candidates AS (
+       SELECT p.id,p.project_id,p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.status,
+              pr.name AS project_name,pr.city,pr.address,d.name AS developer_name,
+              (CASE WHEN $2<>'' THEN (lower(trim(pr.city))=lower(trim($2)))::int ELSE 0 END +
+               CASE WHEN cardinality($3::text[])>0 THEN EXISTS(SELECT 1 FROM unnest($3::text[]) district WHERE lower(pr.address) LIKE '%'||lower(district)||'%')::int ELSE 0 END +
+               CASE WHEN $4::numeric IS NOT NULL OR $5::numeric IS NOT NULL THEN (p.price IS NOT NULL AND ($4::numeric IS NULL OR p.price >= $4::numeric) AND ($5::numeric IS NULL OR p.price <= $5::numeric))::int ELSE 0 END +
+               CASE WHEN $6::numeric IS NOT NULL OR $7::numeric IS NOT NULL THEN (p.rooms IS NOT NULL AND ($6::numeric IS NULL OR p.rooms >= $6::numeric) AND ($7::numeric IS NULL OR p.rooms <= $7::numeric))::int ELSE 0 END +
+               CASE WHEN $8::numeric IS NOT NULL OR $9::numeric IS NOT NULL THEN (p.area_sqm IS NOT NULL AND ($8::numeric IS NULL OR p.area_sqm >= $8::numeric) AND ($9::numeric IS NULL OR p.area_sqm <= $9::numeric))::int ELSE 0 END
+              ) AS matched_criteria,
+              ((CASE WHEN $2<>'' THEN 1 ELSE 0 END)+(CASE WHEN cardinality($3::text[])>0 THEN 1 ELSE 0 END)+
+               (CASE WHEN $4::numeric IS NOT NULL OR $5::numeric IS NOT NULL THEN 1 ELSE 0 END)+
+               (CASE WHEN $6::numeric IS NOT NULL OR $7::numeric IS NOT NULL THEN 1 ELSE 0 END)+
+               (CASE WHEN $8::numeric IS NOT NULL OR $9::numeric IS NOT NULL THEN 1 ELSE 0 END)) AS total_criteria
+       FROM key_properties p JOIN key_projects pr ON pr.id=p.project_id JOIN key_developers d ON d.id=pr.developer_id
+       WHERE p.status='available' AND pr.status IN ('active','completed') AND d.status='active'
+        AND NOT EXISTS(SELECT 1 FROM key_buyer_shortlist_items si WHERE si.requirement_id=$1::uuid AND si.property_id=p.id AND si.status<>'removed')
+      )
+      SELECT *,CASE WHEN total_criteria=0 THEN 0 ELSE round(100.0*matched_criteria/total_criteria)::int END AS match_score
+      FROM candidates ORDER BY match_score DESC,matched_criteria DESC,price ASC NULLS LAST,updated_at DESC,id LIMIT $10`,
+     [r.id,r.city,r.districts,r.budget_min,r.budget_max,r.rooms_min,r.rooms_max,r.area_min_sqm,r.area_max_sqm,limit]);
+    await client.query('COMMIT');return {requirement:r,items:result.rows};
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+  },
   async updateItem(principal,leadId,itemId,input){
    validate(principal);if(!UUID.test(leadId||'')||!UUID.test(itemId||''))throw invalid('invalid_resource_id');
    const data=normalizeShortlist(input);if(!Object.keys(data).length)throw invalid('empty_shortlist_update');
