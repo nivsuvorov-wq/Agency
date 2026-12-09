@@ -24,7 +24,7 @@ function parseCursor(value, kind) {
  * Lead reads are scoped by role: agents see assigned leads; managers see all agency leads.
  * Task and contact reads remain restricted to the agent-scoped repositories.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -66,6 +66,60 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           ? await leadRepository.listAllLeadsForManager(principal, { limit, before })
           : await leadRepository.listAssignedLeads(principal, { limit, before });
         return json(200, { items });
+      }
+      const assignmentMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/assignment$/);
+      if (assignmentMatch) {
+        if (!UUID.test(assignmentMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!assignmentRuntime) return fail(404, 'not_found');
+        if (method === 'GET') {
+          if (typeof assignmentRuntime.previewLeadReassignment !== 'function') return fail(404, 'not_found');
+          const item = await assignmentRuntime.previewLeadReassignment(request, assignmentMatch[1]);
+          return json(200, { item });
+        }
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (typeof assignmentRuntime.assignLead !== 'function') return fail(404, 'not_found');
+
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) {
+          if (error?.status === 503) throw error;
+          mutationAllowed = false;
+        }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+
+        const body = request?.body;
+        const allowedKeys = ['targetAgentId', 'expectedCurrentAssigneeId', 'expectedLeadVersion', 'requestId', 'reason', 'taskHandoffs'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowedKeys.includes(key)) ||
+            typeof body.targetAgentId !== 'string' ||
+            !Number.isSafeInteger(body.expectedLeadVersion) || body.expectedLeadVersion < 1 ||
+            typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200 ||
+            (body.expectedCurrentAssigneeId != null && typeof body.expectedCurrentAssigneeId !== 'string') ||
+            (body.reason != null && typeof body.reason !== 'string') ||
+            (body.taskHandoffs != null && !Array.isArray(body.taskHandoffs))) {
+          return fail(400, 'invalid_assignment_payload');
+        }
+        const taskHandoffs = body.taskHandoffs ?? [];
+        const allowedHandoffKeys = ['taskId', 'expectedAssigneeId', 'expectedVersion', 'newAssigneeId'];
+        if (taskHandoffs.some(item =>
+          !item || typeof item !== 'object' || Array.isArray(item) ||
+          Object.keys(item).some(key => !allowedHandoffKeys.includes(key)) ||
+          typeof item.taskId !== 'string' || typeof item.expectedAssigneeId !== 'string' ||
+          !Number.isSafeInteger(item.expectedVersion) || item.expectedVersion < 1 ||
+          typeof item.newAssigneeId !== 'string'
+        )) return fail(400, 'invalid_task_handoff_payload');
+
+        const result = await assignmentRuntime.assignLead(request, {
+          leadId: assignmentMatch[1],
+          targetAgentId: body.targetAgentId,
+          expectedCurrentAssigneeId: body.expectedCurrentAssigneeId ?? null,
+          expectedLeadVersion: body.expectedLeadVersion,
+          requestId: body.requestId,
+          reason: body.reason,
+          taskHandoffs
+        });
+        return json(result.duplicate || result.noOp ? 200 : 201, { item: result });
       }
       const interactionMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/interactions$/);
       if (interactionMatch) {
@@ -200,8 +254,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     } catch (error) {
       if (error?.status === 401) return fail(401, 'unauthorized');
       if (error?.status === 403) return fail(403, 'forbidden');
-      if (error?.status === 409 || error?.code === 'KEY_CRM_IDEMPOTENCY_CONFLICT') return fail(409, 'interaction_idempotency_conflict');
+      if (error?.status === 409 || error?.code === 'KEY_CRM_IDEMPOTENCY_CONFLICT' ||
+          error?.code?.startsWith?.('KEY_ASSIGNMENT_')) return fail(409, error.code || 'assignment_conflict');
       if (error?.code === 'KEY_CRM_VALIDATION_ERROR') return fail(400, 'invalid_interaction_payload');
+      if (error?.code === 'KEY_ASSIGNMENT_VALIDATION_ERROR') return fail(400, 'invalid_assignment_payload');
       // Do not leak SQL messages, connection details, or resource existence on failures.
       return fail(503, 'crm_temporarily_unavailable');
     }
@@ -209,7 +265,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, assignmentRuntime = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime, authorizeAction, verifyMutationRequest });
 }
