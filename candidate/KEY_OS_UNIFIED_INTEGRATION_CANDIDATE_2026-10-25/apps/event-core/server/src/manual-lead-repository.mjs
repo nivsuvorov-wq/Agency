@@ -1,0 +1,89 @@
+const badInput = field => Object.assign(new Error('invalid_' + field), { code: 'KEY_CRM_VALIDATION_ERROR' });
+const identityConflict = () => Object.assign(new Error('contact_identity_conflict'), { code: 'KEY_CONTACT_IDENTITY_CONFLICT', status: 409 });
+
+function text(value, field, max, { required = false } = {}) {
+  if (value == null && !required) return '';
+  if (typeof value !== 'string' || value.trim().length > max || (required && !value.trim())) throw badInput(field);
+  return value.trim();
+}
+function normalizePhone(value) {
+  const digits = value.replace(/[^0-9]/g, '');
+  return digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8')) ? digits.slice(1) : digits;
+}
+function normalizeEmail(value) { return value.trim().toLowerCase(); }
+
+export function createManualLeadRepository(pool) {
+  if (!pool || typeof pool.connect !== 'function') throw new TypeError('transaction_capable_pool_required');
+  return Object.freeze({
+    async createLead(command) {
+      const requestId = text(command?.requestId, 'request_id', 200, { required: true });
+      const contact = {
+        name: text(command?.contact?.name, 'contact_name', 120, { required: true }),
+        phone: text(command?.contact?.phone, 'contact_phone', 40),
+        email: text(command?.contact?.email, 'contact_email', 160)
+      };
+      if (!contact.phone && !contact.email) throw badInput('contact_phone_or_email');
+      const source = text(command?.source, 'source', 80) || 'Manual';
+      const channel = text(command?.channel, 'channel', 40);
+      const property = text(command?.property, 'property', 120);
+      const interestType = text(command?.interestType, 'interest_type', 80);
+      const interest = text(command?.interest, 'interest', 500);
+      const status = text(command?.status, 'status', 20) || 'new';
+      if (!['new', 'in_progress', 'qualified', 'closed'].includes(status)) throw badInput('status');
+
+      const phoneKey = normalizePhone(contact.phone);
+      const emailKey = normalizeEmail(contact.email);
+      const locks = [];
+      if (phoneKey) locks.push('contact:phone:' + phoneKey);
+      if (emailKey) locks.push('contact:email:' + emailKey);
+      locks.sort();
+
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['manual-lead:' + requestId]);
+        const prior = await client.query("SELECT lead_id, contact_id FROM key_leads WHERE provider='manual' AND submission_id=$1", [requestId]);
+        if (prior.rowCount) {
+          await client.query('COMMIT');
+          return { duplicate: true, leadId: prior.rows[0].lead_id, contactId: prior.rows[0].contact_id };
+        }
+        for (const key of locks) await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [key]);
+
+        let phoneMatch = null;
+        let emailMatch = null;
+        if (phoneKey) {
+          const result = await client.query('SELECT id FROM key_contacts WHERE phone_key=$1 LIMIT 1', [phoneKey]);
+          phoneMatch = result.rows[0] || null;
+        }
+        if (emailKey) {
+          const result = await client.query("SELECT id FROM key_contacts WHERE lower(email)=lower($1) AND email<>'' LIMIT 1", [emailKey]);
+          emailMatch = result.rows[0] || null;
+        }
+        // Never auto-merge or silently attach a new lead to an existing identity.
+        // The manager must resolve the match in a dedicated contact-review flow.
+        if (phoneMatch || emailMatch) throw identityConflict();
+
+        const insertedContact = await client.query(
+          'INSERT INTO key_contacts (name, phone, email, created_at, updated_at) VALUES ($1,$2,$3,now(),now()) RETURNING id',
+          [contact.name, contact.phone, contact.email]
+        );
+        const contactId = insertedContact.rows[0].id;
+        const insertedLead = await client.query(
+          'INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at, source, channel, property, interest_type, interest, status, raw_metadata, created_at, updated_at) VALUES (gen_random_uuid(), $1::uuid, \\'manual\\', $2, now(), $3, $4, $5, $6, $7, $8, \\'{}\\'::jsonb, now(), now()) RETURNING lead_id',
+          [contactId, requestId, source, channel, property, interestType, interest, status]
+        );
+        const leadId = insertedLead.rows[0].lead_id;
+        await client.query(
+          'INSERT INTO key_audit_events (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at) VALUES ($1::uuid, \\'lead.created.manual\\', \\'lead\\', $2::uuid, \\'{}\\'::jsonb, $3::jsonb, $4, now())',
+          [command.actorId, leadId, JSON.stringify({ contactId, source, status }), requestId]
+        );
+        await client.query('COMMIT');
+        return { duplicate: false, leadId, contactId };
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => {});
+        if (error?.code === '23505' && ['key_contacts_phone_key_uq', 'key_contacts_email_uq'].includes(error.constraint)) throw identityConflict();
+        throw error;
+      } finally { client.release(); }
+    }
+  });
+}
