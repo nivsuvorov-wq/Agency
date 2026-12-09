@@ -60,7 +60,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     }
 
     try {
-      const recordCommandMatch = path.match(/^\\/api\\/crm\\/records\\/(tasks|contacts)\\/([0-9a-f-]{36})\\/details$/i);
+      const recordCommandMatch = path.match(new RegExp('^/api/crm/records/(tasks|contacts)/([0-9a-f-]{36})/details$', 'i'));
       if (recordCommandMatch) {
         if (!crmRecordCommandRepository) return fail(404, 'not_found');
         if (method !== 'PATCH') return fail(405, 'method_not_allowed');
@@ -395,7 +395,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const item = await leadRelationsRepository.getLeadRelations(principal, relationsMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
-      const dealsMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/deals$/);
+      const dealsMatch = path.match(new RegExp('^/api/crm/leads/([^/]+)/deals$'));
       if (dealsMatch && method === 'POST') {
         if (!UUID.test(dealsMatch[1])) return fail(400, 'invalid_resource_id');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
@@ -422,7 +422,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         });
         return json(result.duplicate ? 200 : 201, { item: result });
       }
-      const dealsMatchGet = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/deals$/);
+      const dealsMatchGet = path.match(new RegExp('^/api/crm/leads/([^/]+)/deals$'));
       if (dealsMatchGet) {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (!UUID.test(dealsMatchGet[1])) return fail(400, 'invalid_resource_id');
