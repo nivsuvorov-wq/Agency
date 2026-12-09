@@ -94,9 +94,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
         });
         return send(result.status, result.body, result.headers);
       }
-      if (/^\/api\/crm(?:\/|$)/.test(url.pathname)) {
-        // CRM is mounted only by the explicit Event Core server composition.
-        if (url.pathname.startsWith('/api/auth/mfa/')) {
+      if (url.pathname.startsWith('/api/auth/mfa/')) {
         if (!employeeMfaHandler) return send(404, { error: 'not_found' });
         if (size > mfaMaxBodyBytes) return send(413, { error: 'request_too_large' });
         if (req.method !== 'POST') return send(405, { error: 'method_not_allowed' }, { allow: 'POST' });
@@ -115,7 +113,9 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
         });
         return send(result.status, result.body, result.headers);
       }
-      if (!crmHandler) return send(404, { error: 'not_found' });
+      if (/^\/api\/crm(?:\/|$)/.test(url.pathname)) {
+        // CRM is mounted only by the explicit Event Core server composition.
+        if (!crmHandler) return send(404, { error: 'not_found' });
         let body;
         if (rawBody.length > 0) {
           try { body = JSON.parse(rawBody); }
