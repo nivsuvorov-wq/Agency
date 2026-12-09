@@ -430,6 +430,47 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const nextCursor = result.nextCursor ? result.nextCursor.occurredAt + '|' + result.nextCursor.eventId : null;
         return json(200, { items: result.items, hasMore: result.hasMore, nextCursor });
       }
+      const buyerMatchingMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/buyer-matching$/);
+      if (buyerMatchingMatch) {
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
+        if (!UUID.test(buyerMatchingMatch[1])) return fail(400, 'invalid_resource_id');
+        if (url.search) return fail(400, 'invalid_query');
+        if (method === 'GET') {
+          const item = await buyerMatchingRepository.get(principal, buyerMatchingMatch[1]);
+          return json(200, { item });
+        }
+        if (method !== 'PUT') return fail(405, 'method_not_allowed');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const item = await buyerMatchingRepository.save(principal, buyerMatchingMatch[1], request?.body);
+        return item ? json(200, { item }) : fail(404, 'not_found');
+      }
+      const shortlistMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/shortlist(?:\\/([0-9a-f-]{36}))?$/i);
+      if (shortlistMatch) {
+        if (!buyerMatchingRepository) return fail(404, 'not_found');
+        if (!UUID.test(shortlistMatch[1])) return fail(400, 'invalid_resource_id');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const body = request?.body;
+        if (shortlistMatch[2]) {
+          if (method !== 'PATCH') return fail(405, 'method_not_allowed');
+          const allowed = ['status','position','note','requestId'];
+          if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => !allowed.includes(k))) return fail(400, 'invalid_shortlist_payload');
+          const item = await buyerMatchingRepository.updateItem(principal, shortlistMatch[1], shortlistMatch[2], body);
+          return item ? json(200, { item }) : fail(404, 'not_found');
+        }
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => !['propertyId','position','note','requestId'].includes(k)) || !UUID.test(body.propertyId || '')) return fail(400, 'invalid_shortlist_payload');
+        const result = await buyerMatchingRepository.addProperty(principal, shortlistMatch[1], body.propertyId, body);
+        return result ? json(result.duplicate ? 200 : 201, result) : fail(404, 'not_found');
+      }
       const relationsMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/relations$/);
       if (relationsMatch) {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
