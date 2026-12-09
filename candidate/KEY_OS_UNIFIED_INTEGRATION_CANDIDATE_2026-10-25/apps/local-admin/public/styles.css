@@ -184,3 +184,10 @@
 .crm-contact-option span { color: var(--muted, #777); font-size: 12px; }
 .crm-selected-contact { display: flex; align-items: center; gap: 8px; color: var(--success, #247a4b); font-size: 13px; }
 .crm-create-form input[readonly] { opacity: .75; cursor: not-allowed; }
+
+
+.crm-detail-toolbar { display: flex; justify-content: flex-end; margin: 0 0 12px; }
+.crm-edit-details { display: grid; gap: 14px; padding: 14px; border: 1px solid var(--border, #ddd); border-radius: 10px; }
+.crm-edit-details .crm-form-grid { margin: 0; }
+.crm-edit-details textarea { width: 100%; resize: vertical; }
+.crm-edit-details .crm-hint { margin: 0; }
