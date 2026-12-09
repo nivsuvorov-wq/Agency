@@ -201,6 +201,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const relationsMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/relations$/);
       if (relationsMatch) {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
         if (!UUID.test(relationsMatch[1])) return fail(400, 'invalid_resource_id');
         if (!leadRelationsRepository || typeof leadRelationsRepository.getLeadRelations !== 'function') return fail(404, 'not_found');
         const item = await leadRelationsRepository.getLeadRelations(principal, relationsMatch[1]);
