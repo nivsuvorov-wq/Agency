@@ -180,7 +180,7 @@ export function createBuyerMatchingRepository(pool){
               pr.name AS project_name,pr.city,pr.address,d.name AS developer_name,
               (CASE WHEN $2<>'' THEN (lower(trim(pr.city))=lower(trim($2)))::int ELSE 0 END +
                CASE WHEN cardinality($3::text[])>0 THEN EXISTS(SELECT 1 FROM unnest($3::text[]) district WHERE lower(pr.address) LIKE '%'||lower(district)||'%')::int ELSE 0 END +
-               CASE WHEN $4::numeric IS NOT NULL OR $5::numeric IS NOT NULL THEN (p.price IS NOT NULL AND ($4::numeric IS NULL OR p.price >= $4::numeric) AND ($5::numeric IS NULL OR p.price <= $5::numeric))::int ELSE 0 END +
+               CASE WHEN $4::numeric IS NOT NULL OR $5::numeric IS NOT NULL THEN (p.currency='RUB' AND p.price IS NOT NULL AND ($4::numeric IS NULL OR p.price >= $4::numeric) AND ($5::numeric IS NULL OR p.price <= $5::numeric))::int ELSE 0 END +
                CASE WHEN $6::numeric IS NOT NULL OR $7::numeric IS NOT NULL THEN (p.rooms IS NOT NULL AND ($6::numeric IS NULL OR p.rooms >= $6::numeric) AND ($7::numeric IS NULL OR p.rooms <= $7::numeric))::int ELSE 0 END +
                CASE WHEN $8::numeric IS NOT NULL OR $9::numeric IS NOT NULL THEN (p.area_sqm IS NOT NULL AND ($8::numeric IS NULL OR p.area_sqm >= $8::numeric) AND ($9::numeric IS NULL OR p.area_sqm <= $9::numeric))::int ELSE 0 END
               ) AS matched_criteria,
@@ -214,7 +214,7 @@ export function createBuyerMatchingRepository(pool){
     const after=updated.rows[0];
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
       VALUES($1::uuid,'buyer_shortlist_item.updated','buyer_shortlist_item',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
-     [principal.userId,after.id,JSON.stringify({status:before.status,position:before.position}),JSON.stringify({status:after.status,position:after.position}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+     [principal.userId,after.id,JSON.stringify({status:before.status,position:before.position,note_changed:false}),JSON.stringify({status:after.status,position:after.position,note_changed:before.note!==after.note}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
     await client.query('COMMIT');return after;
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   }
