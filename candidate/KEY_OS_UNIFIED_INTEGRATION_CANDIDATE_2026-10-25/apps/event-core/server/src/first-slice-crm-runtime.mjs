@@ -14,6 +14,7 @@ import { createObjectFieldMetadataRepository } from './object-field-metadata-rep
 import { createCrmSavedViewRepository } from './crm-saved-view-repository.mjs';
 import { createCrmRecordScopeRepository } from './crm-record-scope-repository.mjs';
 import { createCrmRecordCommandRepository } from './crm-record-command-repository.mjs';
+import { createDealRepository } from './deal-repository.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -60,6 +61,12 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   const crmSavedViewRepository = createCrmSavedViewRepository(pool);
   const crmRecordScopeRepository = createCrmRecordScopeRepository(pool);
   const crmRecordCommandRepository = createCrmRecordCommandRepository(pool);
+  const dealCommandRepository = createDealRepository(pool, {
+    // Booking is recorded by a manager on behalf of the agent currently responsible for the lead.
+    // The booking-agent identity remains immutable in the canonical deal record.
+    authorizeCreateDeal: ({ actor, lead, bookingAgent }) =>
+      actor.role === 'manager' && lead.responsibleUserId === bookingAgent.id
+  });
 
   const handler = createCrmHttpHandler({
     resolvePrincipal: authRuntime.resolvePrincipal,
@@ -79,7 +86,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     objectFieldMetadataRepository,
     crmSavedViewRepository,
     crmRecordScopeRepository,
-    crmRecordCommandRepository
+    crmRecordCommandRepository,
+    dealCommandRepository
   });
 
   return Object.freeze({ handleCrmRequest: handler });
