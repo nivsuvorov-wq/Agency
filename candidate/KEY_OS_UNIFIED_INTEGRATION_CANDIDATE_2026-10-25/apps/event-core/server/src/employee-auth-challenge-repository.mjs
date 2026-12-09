@@ -67,7 +67,13 @@ export function createEmployeeAuthChallengeRepository({
       const token = generateToken();
       const hash = tokenHash(token);
       const result = await pool.query(
-        `INSERT INTO key_user_auth_challenges
+        `WITH invalidated AS (
+           UPDATE key_user_auth_challenges
+           SET consumed_at=now(), last_request_id=$5
+           WHERE user_id=$1 AND purpose=$2 AND consumed_at IS NULL
+           RETURNING id
+         )
+         INSERT INTO key_user_auth_challenges
            (user_id, purpose, token_hash, expires_at, last_request_id)
          SELECT u.id, $2, $3, $4, $5
          FROM key_users u
