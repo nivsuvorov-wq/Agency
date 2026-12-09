@@ -116,12 +116,28 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       const metadataValuesMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/records\/([0-9a-f-]{36})\/values$/i);
       const metadataFieldsMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/fields$/);
+      const metadataFieldPresentationMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/fields\/([a-z][a-z0-9_]{1,62})$/);
       if (path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/')) {
         if (method !== 'GET' && !(method === 'PATCH' && metadataValuesMatch && principal.role === 'agent') && principal.role !== 'manager') return fail(403, 'forbidden');
         if (!objectFieldMetadataRepository) return fail(404, 'not_found');
         if (path === '/api/crm/metadata/objects') {
           if (method !== 'GET' || url.search) return fail(method === 'GET' ? 400 : 405, method === 'GET' ? 'invalid_query' : 'method_not_allowed');
           return json(200, { items: await objectFieldMetadataRepository.listObjects(principal) });
+        }
+        if (metadataFieldPresentationMatch) {
+          const [,objectKey,fieldKey] = metadataFieldPresentationMatch;
+          if (method !== 'PATCH' || url.search) return fail(method === 'PATCH' ? 400 : 405, method === 'PATCH' ? 'invalid_query' : 'method_not_allowed');
+          if (typeof verifyMutationRequest !== 'function') return fail(403,'mutation_protection_not_configured');
+          let mutationAllowed = false;
+          try { mutationAllowed = await verifyMutationRequest(request,principal) === true; }
+          catch(error) { if (error?.status === 503) throw error; }
+          if (!mutationAllowed) return fail(403,'mutation_request_rejected');
+          const body = request?.body;
+          if (!body || typeof body !== 'object' || Array.isArray(body) ||
+              Object.keys(body).some(key => !['position','settings'].includes(key)) ||
+              !Number.isInteger(body.position) || !body.settings || typeof body.settings !== 'object' || Array.isArray(body.settings)) return fail(400,'invalid_field_presentation');
+          const item = await objectFieldMetadataRepository.updateFieldPresentation(principal,objectKey,fieldKey,body);
+          return item ? json(200,{item}) : fail(404,'not_found');
         }
         if (metadataValuesMatch) {
           const [, objectKey, recordId] = metadataValuesMatch;
