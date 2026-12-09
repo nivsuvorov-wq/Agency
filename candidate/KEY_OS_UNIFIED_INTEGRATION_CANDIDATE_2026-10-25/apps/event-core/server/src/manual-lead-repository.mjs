@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 const badInput = field => Object.assign(new Error('invalid_' + field), { code: 'KEY_MANUAL_LEAD_VALIDATION_ERROR' });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const identityConflict = () => Object.assign(new Error('contact_identity_conflict'), { code: 'KEY_CONTACT_IDENTITY_CONFLICT', status: 409 });
+const idempotencyConflict = () => Object.assign(new Error('manual_lead_idempotency_conflict'), { code: 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT', status: 409 });
 
 function text(value, field, max, { required = false } = {}) {
   if (value == null && !required) return '';
@@ -35,6 +37,7 @@ export function createManualLeadRepository(pool) {
       const interest = text(command?.interest, 'interest', 500);
       const status = text(command?.status, 'status', 20) || 'new';
       if (!['new', 'in_progress', 'qualified', 'closed'].includes(status)) throw badInput('status');
+      const payloadHash = createHash('sha256').update(JSON.stringify({ contact, source, channel, property, interestType, interest, status })).digest('hex');
 
       const phoneKey = normalizePhone(contact.phone);
       const emailKey = normalizeEmail(contact.email);
@@ -47,8 +50,9 @@ export function createManualLeadRepository(pool) {
       try {
         await client.query('BEGIN');
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['manual-lead:' + requestId]);
-        const prior = await client.query("SELECT lead_id, contact_id FROM key_leads WHERE provider='manual' AND submission_id=$1", [requestId]);
+        const prior = await client.query("SELECT lead_id, contact_id, raw_metadata->>'requestHash' AS request_hash FROM key_leads WHERE provider='manual' AND submission_id=$1", [requestId]);
         if (prior.rowCount) {
+          if (prior.rows[0].request_hash !== payloadHash) throw idempotencyConflict();
           await client.query('COMMIT');
           return { duplicate: true, leadId: prior.rows[0].lead_id, contactId: prior.rows[0].contact_id };
         }
@@ -74,8 +78,8 @@ export function createManualLeadRepository(pool) {
         );
         const contactId = insertedContact.rows[0].id;
         const insertedLead = await client.query(
-          'INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at, source, channel, property, interest_type, interest, status, raw_metadata, created_at, updated_at) VALUES (gen_random_uuid(), $1::uuid, $2, $3, now(), $4, $5, $6, $7, $8, $9, \'{}\'::jsonb, now(), now()) RETURNING lead_id',
-          [contactId, 'manual', requestId, source, channel, property, interestType, interest, status]
+          'INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at, source, channel, property, interest_type, interest, status, raw_metadata, created_at, updated_at) VALUES (gen_random_uuid(), $1::uuid, $2, $3, now(), $4, $5, $6, $7, $8, $9, jsonb_build_object('requestHash', $10), now(), now()) RETURNING lead_id',
+          [contactId, 'manual', requestId, source, channel, property, interestType, interest, status, payloadHash]
         );
         const leadId = insertedLead.rows[0].lead_id;
         await client.query(
