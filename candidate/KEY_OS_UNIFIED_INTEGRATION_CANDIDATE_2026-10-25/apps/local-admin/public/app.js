@@ -158,4 +158,4 @@ document.addEventListener('click', async e => {
 });
 window.addEventListener('hashchange', () => { const view = location.hash.slice(1); if (['overview', 'leads', 'tasks', 'events', 'audit'].includes(view)) go(view); });
 const initial = location.hash.slice(1); go(['overview', 'leads', 'tasks', 'events', 'audit'].includes(initial) ? initial : 'overview');
-loadAll();
+fetch('/api/runtime', { cache: 'no-store' }).then(response => response.ok ? response.json() : null).then(runtime => { if (!runtime?.authProxyEnabled) loadAll(); }).catch(() => loadAll());
