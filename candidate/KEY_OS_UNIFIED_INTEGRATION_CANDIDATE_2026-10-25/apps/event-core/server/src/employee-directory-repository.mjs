@@ -10,8 +10,8 @@ export function createEmployeeDirectoryRepository(pool) {
           !/^[a-f0-9]{64}$/.test(principal.sessionIdHash || '')) throw denied();
       if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw denied();
       const result = await pool.query(
-        "SELECT id, display_name, email FROM key_users WHERE role='agent' AND active=true ORDER BY lower(display_name), lower(email), id LIMIT $1",
-        [limit]
+        "SELECT agent.id, agent.display_name, agent.email FROM key_users AS agent WHERE agent.role='agent' AND agent.active=true AND EXISTS (SELECT 1 FROM key_users AS manager WHERE manager.id=$1::uuid AND manager.role='manager' AND manager.active=true) ORDER BY lower(agent.display_name), lower(agent.email), agent.id LIMIT $2",
+        [principal.userId, limit]
       );
       return result.rows;
     }
