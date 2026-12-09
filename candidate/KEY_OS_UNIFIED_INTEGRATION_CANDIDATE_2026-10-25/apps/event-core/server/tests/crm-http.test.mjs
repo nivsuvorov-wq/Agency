@@ -503,7 +503,7 @@ test('manager can create a lead with a new contact only after CSRF and named per
   });
   assert.equal(response.status, 201);
   assert.deepEqual(received[0], {
-    actorId: managerId, requestId: 'manual-req-1',
+    principal: { userId: managerId, role: 'manager', active: true, authMethod: 'server-session', sessionIdHash: 'a'.repeat(64) }, requestId: 'manual-req-1',
     contact: { name: 'Client', phone: '+7 900 000-00-00', email: 'client@example.test' },
     source: 'Avito', channel: undefined, property: undefined, interestType: undefined, interest: 'Квартира', status: undefined
   });
