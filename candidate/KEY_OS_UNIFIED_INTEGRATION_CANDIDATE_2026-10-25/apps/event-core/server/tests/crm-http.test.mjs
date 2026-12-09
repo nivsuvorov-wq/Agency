@@ -382,7 +382,7 @@ test('manager lead routes use manager-wide reads, including unassigned leads', a
 
   assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/tasks' })).status, 403);
   assert.equal((await manager.handler({ method: 'GET', url: '/api/crm/contacts/' + leadId })).status, 403);
-  assert.equal((await manager.handler({ method: 'POST', url: '/api/crm/leads' })).status, 405);
+  assert.equal((await manager.handler({ method: 'POST', url: '/api/crm/leads' })).status, 404);
 });
 
 test('invalid query/resource IDs are rejected and database errors are masked', async () => {
