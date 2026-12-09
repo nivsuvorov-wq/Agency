@@ -40,7 +40,7 @@ export function createLeadDetailsCommandRepository(pool) {
         await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['lead-details:' + principal.userId + ':' + requestId]);
 
         const prior = await client.query(
-          'SELECT after_state FROM key_audit_events WHERE actor_id=$1::uuid AND entity_type=\\'lead\\' AND entity_id=$2::uuid AND event_type=\\'lead.details_updated\\' AND request_id=$3 ORDER BY occurred_at DESC LIMIT 1',
+          'SELECT after_state FROM key_audit_events WHERE actor_id=$1::uuid AND entity_type=\'lead\' AND entity_id=$2::uuid AND event_type=\'lead.details_updated\' AND request_id=$3 ORDER BY occurred_at DESC LIMIT 1',
           [principal.userId, leadId, requestId]
         );
         if (prior.rowCount) {
@@ -75,7 +75,7 @@ export function createLeadDetailsCommandRepository(pool) {
         if (!updated.rowCount) throw conflict('stale_lead_version');
 
         await client.query(
-          'INSERT INTO key_audit_events (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at) VALUES ($1::uuid, \\'lead.details_updated\\', \\'lead\\', $2::uuid, $3::jsonb, $4::jsonb, $5, now())',
+          'INSERT INTO key_audit_events (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at) VALUES ($1::uuid, \'lead.details_updated\', \'lead\', $2::uuid, $3::jsonb, $4::jsonb, $5, now())',
           [
             principal.userId,
             leadId,
