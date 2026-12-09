@@ -59,18 +59,23 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const limit = parseLimit(url.searchParams.get('limit'));
         if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
         if (!employeeDirectoryRepository || typeof employeeDirectoryRepository.listAssignableAgents !== 'function') return fail(404, 'not_found');
-        if (typeof authorizeAction !== 'function' || await authorizeAction(principal, 'lead.assign') !== true) return fail(403, 'forbidden');
+        let directoryAllowed = false;
+        try { directoryAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.assign') === true; } catch { directoryAllowed = false; }
+        if (!directoryAllowed) return fail(403, 'forbidden');
         const items = await employeeDirectoryRepository.listAssignableAgents(principal, { limit });
         return json(200, { items });
       }
       if (path === '/api/crm/leads' && method === 'POST') {
+        if (url.search) return fail(400, 'invalid_query');
         if (!manualLeadRepository || typeof manualLeadRepository.createLead !== 'function') return fail(404, 'not_found');
         if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
         let mutationAllowed = false;
         try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
         catch (error) { if (error?.status === 503) throw error; mutationAllowed = false; }
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
-        if (typeof authorizeAction !== 'function' || await authorizeAction(principal, 'lead.create') !== true) return fail(403, 'forbidden');
+        let createAllowed = false;
+        try { createAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.create') === true; } catch { createAllowed = false; }
+        if (!createAllowed) return fail(403, 'forbidden');
         const body = request?.body;
         const allowed = ['requestId', 'contact', 'source', 'channel', 'property', 'interestType', 'interest', 'status'];
         const contactKeys = ['name', 'phone', 'email'];
