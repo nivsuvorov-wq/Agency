@@ -119,7 +119,8 @@ export async function assertEmployeeMfaState(client, pool) {
   assert.equal(Object.hasOwn(state, 'secretEnvelope'), false);
   const challengeRepo = createEmployeeAuthChallengeRepository({
     pool,
-    generateToken: () => randomBytes(32).toString('base64url')
+    generateToken: () => randomBytes(32).toString('base64url'),
+    maxFailedAttempts: 5
   });
   const firstChallenge = await challengeRepo.issue({
     userId: managerId,
