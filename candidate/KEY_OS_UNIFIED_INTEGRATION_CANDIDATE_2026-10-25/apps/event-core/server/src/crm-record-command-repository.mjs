@@ -24,36 +24,6 @@ export function createCrmRecordCommandRepository(pool){
       [actorId,type,entityType,entityId,JSON.stringify(before),JSON.stringify(after),requestId]);
   }
   return Object.freeze({
-    async createTask(principal,input){
-      manager(principal);
-      if(!input||typeof input!=='object'||Array.isArray(input))throw invalid('invalid_task_payload');
-      const leadId=input.leadId, assignedTo=input.assignedTo||principal.userId;
-      if(!UUID.test(leadId||'')||!UUID.test(assignedTo||''))throw invalid('invalid_task_reference');
-      const title=text(input.title,'title',200,{required:true});
-      const description=text(input.description,'description',2000);
-      const dueAt=date(input.dueAt);
-      const priority=input.priority||'normal';
-      if(!priorities.has(priority))throw invalid('invalid_priority');
-      const client=await pool.connect();
-      try{
-        await client.query('BEGIN');
-        const lead=await client.query('SELECT lead_id,contact_id FROM key_leads WHERE lead_id=$1::uuid FOR SHARE',[leadId]);
-        if(!lead.rowCount)throw Object.assign(new Error('not_found'),{status:404});
-        const assignee=await client.query("SELECT id FROM key_users WHERE id=$1::uuid AND active=true AND role='agent'",[assignedTo]);
-        if(!assignee.rowCount)throw invalid('invalid_task_assignee');
-        const inserted=await client.query(`INSERT INTO key_tasks(contact_id,lead_id,title,description,assigned_to,created_by,due_at,priority)
-          VALUES($1::uuid,$2::uuid,$3,$4,$5::uuid,$6::uuid,$7::timestamptz,$8)
-          RETURNING id,contact_id,lead_id,title,description,assigned_to,created_by,due_at,priority,status,created_at,updated_at`,
-          [lead.rows[0].contact_id,leadId,title,description,assignedTo,principal.userId,dueAt,priority]);
-        const item=inserted.rows[0];
-        await audit(client,principal.userId,'task.created','task',item.id,{},{
-          leadId,contactId:item.contact_id,assignedTo,dueAt,priority,status:item.status
-        },input.requestId||'');
-        await client.query('COMMIT');
-        return item;
-      }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}
-      finally{client.release();}
-    },
     async updateTaskDetails(principal,taskId,input){
       manager(principal);
       if(!UUID.test(taskId||'')||!input||typeof input!=='object'||Array.isArray(input))throw invalid('invalid_task_payload');
