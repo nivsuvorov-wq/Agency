@@ -41,6 +41,13 @@ function harness(overrides = {}) {
     sessionStore: {
       async issueSession(input) { calls.sessions.push(input); return session; }
     },
+    challengeRepository: {
+      async issue(input) {
+        calls.challenges.push(input);
+        return { token: 'T'.repeat(43), purpose: input.purpose, expiresAt: input.expiresAt };
+      }
+    },
+    challengeTtlSeconds: 300,
     ...overrides
   };
   return { calls, service: createEmployeeLoginService(dependencies) };
@@ -105,12 +112,14 @@ test('inactive and unactivated credentials use dummy hash and cannot create a se
 test('manager and admin passwords issue only a short-lived MFA pre-auth challenge', async () => {
   for (const role of ['manager', 'admin']) {
     const { service, calls } = harness({
-      credentialReader: { async findByUsername() { return { ...activeCredential, role }; } }
+      credentialReader: { async findByUsername() { return { ...activeCredential, role, mfaState: null }; } }
     });
     const result = await service.authenticate(command);
-    assert.equal(result.status, 403);
-    assert.deepEqual(result.body, { error: 'additional_verification_required' });
+    assert.equal(result.status, 202);
+    assert.equal(result.body.challengeType, 'mfa_enrollment');
+    assert.equal(result.body.challengeToken, 'T'.repeat(43));
     assert.equal(calls.sessions.length, 0);
+    assert.equal(calls.challenges.length, 1);
   }
 });
 
