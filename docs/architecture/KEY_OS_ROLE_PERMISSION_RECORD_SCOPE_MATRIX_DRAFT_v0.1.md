@@ -247,3 +247,15 @@ Admin/operations CRM access, manager task status changes, generic task update/re
 
 ### Enforcement status
 These are approved policy decisions, not proof of complete runtime enforcement. D-03/D-04 session lifecycle and actual HTTP boundary, D-05 policy wiring, transaction-level scope, PostgreSQL acceptance and actual-server tests remain required. CRM routes stay unmounted and release remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.
+
+## 12. Exchange preview policy status (2026-12-09)
+
+AUTH-14 remains OPEN. The lifecycle architecture proposal section 13 defines a candidate pre-claim preview allowlist and a deny-by-default route boundary for owner review. This does not change the authorization decision register into an approved policy.
+
+Until explicit owner approval:
+- agent exchange preview is not exposed;
+- lead detail/contact/task/activity/timeline/deal/audit reads through an unclaimed exchange lead are denied;
+- direct-ID, list, search, count, cursor, nested-resource and alternate routes must not bypass the denial;
+- no client PII, free text, documents or interaction/task history is returned before claim.
+
+Manager agency-wide lead reads remain a separate capability and do not imply contact-detail or general task access. After a successful claim, existing lead/contact/task scope predicates apply; a UI flag or opaque reference never substitutes for server-side authorization.
