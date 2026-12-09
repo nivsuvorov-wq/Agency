@@ -153,7 +153,7 @@ fetch('/api/runtime', { cache: 'no-store' })
   .then(runtime => {
     if (runtime.authProxyEnabled) {
       auth$('#authScreen').hidden = false;
-      auth$('#appShell')?.setAttribute('hidden', '');
+      document.querySelector('.app-shell')?.setAttribute('hidden', '');
       showAuthStep('login', 'Вход в систему', 'Войдите под своей учётной записью.');
     } else {
       auth$('#authScreen').hidden = true;
