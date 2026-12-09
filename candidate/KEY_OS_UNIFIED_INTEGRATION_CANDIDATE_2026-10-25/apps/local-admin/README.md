@@ -156,7 +156,8 @@ The bridge forwards a strict allowlist:
 - `POST /api/auth/mfa/enrollment/confirm`
 - `POST /api/auth/mfa/verify`
 - `GET /api/crm/me` (authenticated user ID and role only)
-- `GET /api/crm/leads` and `GET /api/crm/leads/:id`
+- `GET /api/crm/agents` (manager-only active agent directory)
+- `GET /api/crm/leads`, `POST /api/crm/leads` and `GET /api/crm/leads/:id`
 - `GET /api/crm/leads/:id/assignment` and `POST /api/crm/leads/:id/assignment`
 - `POST /api/crm/leads/:id/interactions`
 - `GET /api/crm/tasks`, `GET /api/crm/tasks/:id`, and `PATCH /api/crm/tasks/:id/status`
@@ -165,6 +166,6 @@ CRM reads require the opaque session cookie. CRM mutations additionally require 
 
 The opaque Event Core session cookie is passed through to the browser and back to Event Core. The browser does not store passwords, challenge tokens, TOTP secrets, or session tokens in localStorage/sessionStorage. The challenge token, enrollment secret and CSRF token are held only in page memory and are cleared when their flow completes. The TOTP secret is shown for manual entry; no QR-code dependency is added.
 
-**Event Core workspace boundary:** after authentication, Local Admin loads the trusted current-user identity, leads and (for agents only) assigned tasks. Managers see the agency lead list; agents see only records returned by Event Core's assigned-lead scope. Agents can record an interaction and create its next task through the atomic Event Core command. Managers have read-only lead access in this first slice. Lead creation, contact directory/search, session restoration after refresh, logout/revocation UX, and task status controls are not exposed by this UI yet. The CSRF token is available to the CRM client only through an in-memory getter; it is never written to browser storage.
+**Event Core workspace boundary:** after authentication, Local Admin loads the trusted current-user identity, leads and (for agents only) assigned tasks. Managers see the agency lead list and a minimal directory of active agents. Managers can create a new contact and lead in one PostgreSQL transaction, then make an initial assignment to an active agent through the existing versioned assignment command. Agents see only records returned by Event Core's assigned-lead scope and can record an interaction plus its next task atomically. Existing phone/email identity matches stop manual creation with a conflict; the system never silently merges contacts. Contact search/review and reassignment with task handoff are not exposed in this UI yet. Session restoration after refresh, logout/revocation UX and task status controls remain follow-up work. The CSRF token is available to the CRM client only through an in-memory getter; it is never written to browser storage.
 
 This remains `INTERNAL_ONLY`. Use only a disposable local database and synthetic test identities. Do not expose Local Admin or Event Core to a network, do not use production credentials, and do not deploy this candidate.
