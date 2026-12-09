@@ -102,13 +102,17 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         }
         return fail(405, 'method_not_allowed');
       }
-      if (path === '/api/crm/metadata/objects/leads/records/values') {
-        if (method !== 'GET' || url.searchParams.size !== 1 || !url.searchParams.has('ids')) return fail(method === 'GET' ? 400 : 405, method === 'GET' ? 'invalid_query' : 'method_not_allowed');
-        if (!objectFieldMetadataRepository) return fail(404, 'not_found');
+      const metadataBulkValuesMatch = path.match(/^\\/api\\/crm\\/metadata\\/objects\\/([a-z][a-z0-9_]{1,62})\\/records\\/values$/);
+      if (metadataBulkValuesMatch) {
+        const [,objectKey] = metadataBulkValuesMatch;
+        if (method !== 'GET') return fail(405,'method_not_allowed');
+        if (url.searchParams.size !== 1 || !url.searchParams.has('ids')) return fail(400,'invalid_query');
+        if (principal.role === 'agent' && objectKey !== 'leads') return fail(403,'forbidden');
+        if (!objectFieldMetadataRepository) return fail(404,'not_found');
         const ids = (url.searchParams.get('ids') || '').split(',').filter(Boolean);
-        if (!ids.length || ids.length > 100 || ids.some(id => !UUID.test(id))) return fail(400, 'invalid_record_references');
-        const items = await objectFieldMetadataRepository.getRecordsValues(principal,'leads',ids);
-        return json(200,{items});
+        if (!ids.length || ids.length > 100 || ids.some(id => !UUID.test(id))) return fail(400,'invalid_record_references');
+        const items = await objectFieldMetadataRepository.getRecordsValues(principal,objectKey,ids);
+        return items === null ? fail(404,'not_found') : json(200,{items});
       }
       const metadataValuesMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/records\/([0-9a-f-]{36})\/values$/i);
       const metadataFieldsMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/fields$/);
