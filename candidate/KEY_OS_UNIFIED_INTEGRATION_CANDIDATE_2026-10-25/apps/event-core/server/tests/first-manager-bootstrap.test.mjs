@@ -86,7 +86,7 @@ test('bootstrap validates password policy, username and Argon2id output before c
 });
 
 test('bootstrap requires a transaction-capable pool and a real password hasher', async () => {
-  assert.throws(() => bootstrapFirstManager({ input }), /transaction_capable_postgres_pool_required/);
+  await assert.rejects(bootstrapFirstManager({ input }), /transaction_capable_postgres_pool_required/);
   await assert.rejects(bootstrapFirstManager({
     pool: fakePool(), input
   }), /argon2id_password_hasher_required/);
