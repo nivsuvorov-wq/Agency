@@ -14,7 +14,7 @@ function validatePrincipal(principal) {
 }
 function normalizeDefinition(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
-      Object.keys(input).some(key => !['view','status','sort'].includes(key))) throw invalid();
+      Object.keys(input).some(key => !['view','status','sort','filters','columns','groupBy'].includes(key))) throw invalid();
   const view = input.view || 'table', status = input.status || 'all', sort = input.sort || 'received_desc';
   if (!VIEW_TYPES.has(view) || !STATUSES.has(status) || !SORTS.has(sort)) throw invalid();
   const filters = input.filters == null ? [] : input.filters;
