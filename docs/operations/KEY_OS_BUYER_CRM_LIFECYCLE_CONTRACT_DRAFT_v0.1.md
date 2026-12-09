@@ -221,7 +221,7 @@ Use explicit business commands rather than generic unrestricted PATCH operations
 | `assignLead` | Manager | Lead unassigned; target is active agent user in same agency | Current owner + immutable assignment event + audit |
 | `reassignLead` | Manager | Lead active; expected version/current owner matches | New owner + history + audit |
 | `recordActivity` | Responsible agent / manager with scope | Actor can access lead; valid channel/outcome | Activity; optionally next task; no-answer evaluation; audit for sensitive transition |
-| `claimExchangeLead` | Eligible active agent | Lead still in exchange; caller is active agent user | Atomic ownership + status active + history + audit |
+| `assignExchangeLead` | Active manager | Lead still in exchange; target is an active agent; no current owner | Atomic manager-directed ownership + status active + history + audit |
 | `changeLeadStage` | Responsible agent / manager | Transition allowed; evidence/required data supplied | Stage + version + audit |
 | `pauseLead` | Responsible agent / manager | Active lead; pause reason | Paused status + next follow-up if agreed + audit |
 | `closeLead` | Permission to be finalized | Allowed current status; close reason mandatory | Closed status + reason + audit |
@@ -247,8 +247,8 @@ These names are proposed contract vocabulary, not a claim that routes or handler
 | View own assigned leads | Yes | Yes |
 | View another agent's active lead | Yes | No |
 | Reassign an owned lead | Yes | No |
-| View inactive exchange | Yes | Yes |
-| Claim an exchange lead | No, unless separately assigned as agent | Yes, self-claim |
+| View manager exchange queue | Yes | No |
+| Assign an exchange lead | Yes, to a selected active agent | No |
 | Record activity on own lead | Separate explicit permission; not implied by read | Yes, on assigned lead |
 | Change stage on own lead | Separate explicit permission; not implied by read | Yes, within transition rules |
 | Change another agent's lead | Reassign only under manager permission; other lifecycle mutations require separate permission | No |
@@ -364,3 +364,8 @@ Successful claim changes ownership only through the atomic Event Core command. T
 Утверждено: все заявки из биржи распределяет руководитель вручную. Агент не видит очередь для самостоятельного выбора и не может забрать заявку себе. Self-claim endpoint/permission/UI не создаются. Руководитель назначает заявку конкретному активному агенту; assignment, ownership update и audit должны фиксироваться атомарно с проверкой версии/idempotency и отсутствия другого ответственного.
 
 Автоматическое распределение и capacity/AI scoring не входят в первый контур. Ограничения на количество self-claims не требуются, поскольку self-claim отсутствует. Отдельно предстоит определить сортировку manager queue и рабочие критерии ручного распределения. Это решение не открывает агентский preview и не закрывает AUTH-14.
+
+
+### 14.3. Superseding assignment rule — manager-only (2026-12-09)
+
+This owner decision supersedes any earlier draft rows or prose that describe agent self-claim, agent access to the inactive-exchange queue, or first-agent-claim-wins behavior. The current rule is: manager-only queue access and manager-only manual assignment to a selected active agent. No agent claim permission, claim endpoint, or agent queue UI is permitted. Assignment must be atomic, versioned, idempotent and audited.
