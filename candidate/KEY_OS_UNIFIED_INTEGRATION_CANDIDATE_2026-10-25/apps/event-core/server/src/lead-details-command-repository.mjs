@@ -4,6 +4,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const denied = () => Object.assign(new Error('forbidden'), { code: 'forbidden', status: 403 });
 const invalid = field => Object.assign(new Error('invalid_' + field), { code: 'KEY_LEAD_DETAILS_VALIDATION_ERROR', status: 422 });
 const conflict = code => Object.assign(new Error(code), { code, status: 409 });
+const notFound = () => Object.assign(new Error('lead_not_found'), { code: 'KEY_LEAD_DETAILS_NOT_FOUND', status: 404 });
 
 const FIELD_LIMITS = Object.freeze({ source: 80, channel: 40, property: 120, interestType: 80, interest: 500, nextAction: 240 });
 const DB_FIELDS = Object.freeze({ source: 'source', channel: 'channel', property: 'property', interestType: 'interest_type', interest: 'interest', nextAction: 'next_action' });
@@ -52,7 +53,7 @@ export function createLeadDetailsCommandRepository(pool) {
             'SELECT l.lead_id, l.contact_id, l.source, l.channel, l.property, l.interest_type, l.interest, l.next_action, l.assignment_version, l.updated_at FROM key_leads AS l WHERE l.lead_id=$1::uuid',
             [leadId]
           );
-          if (!current.rowCount) throw invalid('lead_not_found');
+          if (!current.rowCount) throw notFound();
           await client.query('COMMIT');
           return { duplicate: true, item: current.rows[0] };
         }
@@ -62,7 +63,7 @@ export function createLeadDetailsCommandRepository(pool) {
           [leadId]
         );
         const current = currentResult.rows[0];
-        if (!current) throw invalid('lead_not_found');
+        if (!current) throw notFound();
         if (Number(current.assignment_version) !== expectedVersion) throw conflict('stale_lead_version');
 
         const values = [leadId, expectedVersion];
