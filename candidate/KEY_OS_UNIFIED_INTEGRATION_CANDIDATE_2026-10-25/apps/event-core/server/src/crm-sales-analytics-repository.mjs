@@ -5,7 +5,7 @@ function validate(principal){
  if(!principal||principal.active!==true||principal.role!=='manager'||!UUID.test(principal.userId||''))throw denied();
 }
 function date(value,name){
- if(typeof value!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))throw invalid('invalid_'+name);
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))throw invalid('invalid_'+name);
  const parsed=new Date(value+'T00:00:00.000Z');
  if(Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==value)throw invalid('invalid_'+name);
  return value;
