@@ -3,10 +3,12 @@ import { randomUUID } from 'node:crypto';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 
-export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrincipal, maxAudioBytes, internalApiToken, crmHandler = null, employeeLoginHandler = null, loginMaxBodyBytes = 4096 }) {
+export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrincipal, maxAudioBytes, internalApiToken, crmHandler = null, employeeLoginHandler = null, employeeMfaHandler = null, loginMaxBodyBytes = 4096, mfaMaxBodyBytes = 4096 }) {
   if (crmHandler !== null && typeof crmHandler !== 'function') throw new TypeError('crm_handler_must_be_function');
   if (employeeLoginHandler !== null && typeof employeeLoginHandler !== 'function') throw new TypeError('employee_login_handler_must_be_function');
+  if (employeeMfaHandler !== null && typeof employeeMfaHandler !== 'function') throw new TypeError('employee_mfa_handler_must_be_function');
   if (employeeLoginHandler !== null && (!Number.isSafeInteger(loginMaxBodyBytes) || loginMaxBodyBytes < 256 || loginMaxBodyBytes > 65536)) throw new TypeError('invalid_login_body_limit');
+  if (employeeMfaHandler !== null && (!Number.isSafeInteger(mfaMaxBodyBytes) || mfaMaxBodyBytes < 256 || mfaMaxBodyBytes > 65536)) throw new TypeError('invalid_mfa_body_limit');
   const server = http.createServer(async (req, res) => {
     const send = (status, body, headers = {}) => {
       if (res.headersSent || res.destroyed || req.socket.destroyed) return;
@@ -49,8 +51,10 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
         }
       }
 
+      const isMfaRoute = url.pathname.startsWith('/api/auth/mfa/');
       const requestBodyLimit = url.pathname === '/api/auth/login' && employeeLoginHandler
-        ? loginMaxBodyBytes : 256 * 1024;
+        ? loginMaxBodyBytes
+        : (isMfaRoute && employeeMfaHandler ? mfaMaxBodyBytes : 256 * 1024);
       const chunks = [];
       let size = 0;
       for await (const chunk of req) {
@@ -92,7 +96,26 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
       }
       if (/^\/api\/crm(?:\/|$)/.test(url.pathname)) {
         // CRM is mounted only by the explicit Event Core server composition.
-        if (!crmHandler) return send(404, { error: 'not_found' });
+        if (url.pathname.startsWith('/api/auth/mfa/')) {
+        if (!employeeMfaHandler) return send(404, { error: 'not_found' });
+        if (size > mfaMaxBodyBytes) return send(413, { error: 'request_too_large' });
+        if (req.method !== 'POST') return send(405, { error: 'method_not_allowed' }, { allow: 'POST' });
+        if (!rawBody) return send(400, { error: 'invalid_request' });
+        let body;
+        try { body = JSON.parse(rawBody); }
+        catch { return send(400, { error: 'invalid_json' }); }
+        const result = await employeeMfaHandler({
+          method: req.method,
+          url: url.pathname + url.search,
+          headers: req.headers,
+          body,
+          bodyBytes: size,
+          requestId: randomUUID(),
+          remoteAddress: req.socket.remoteAddress || null
+        });
+        return send(result.status, result.body, result.headers);
+      }
+      if (!crmHandler) return send(404, { error: 'not_found' });
         let body;
         if (rawBody.length > 0) {
           try { body = JSON.parse(rawBody); }
