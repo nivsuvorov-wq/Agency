@@ -1,7 +1,8 @@
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code),{status:400});
 function validate(principal){
- if(!principal||principal.active!==true||principal.role!=='manager')throw denied();
+ if(!principal||principal.active!==true||principal.role!=='manager'||!UUID.test(principal.userId||''))throw denied();
 }
 function date(value,name){
  if(typeof value!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))throw invalid('invalid_'+name);
