@@ -411,7 +411,7 @@ function renderCrmWorkspace() {
           '<label>Тип интереса<input name="interestType" maxlength="80" value="' + esc(selected.interest_type || '') + '"></label>' +
           '<label class="crm-wide">Потребность клиента<textarea name="interest" rows="3" maxlength="500">' + esc(selected.interest || '') + '</textarea></label>' +
           '<label class="crm-wide">Следующее действие<input name="nextAction" maxlength="240" value="' + esc(selected.next_action || '') + '"></label></div>' +
-          '<p class="crm-hint">Изменения сохраняются через Event Core. Контактные данные и статус здесь не редактируются.</p>' +
+          '<p class="crm-hint">Изменения сохраняются через Event Core. Контактные данные редактируются отдельно; статус пока заблокирован до утверждения жизненного цикла CRM.</p>' +
           '<p class="crm-form-error" id="crmLeadDetailsError" role="alert"></p>' +
           '<button class="primary-button" type="submit">Сохранить изменения</button></form>'
         : '<dl class="crm-facts"><div><dt>Источник</dt><dd>' + esc(selected.source || 'Не указан') +
