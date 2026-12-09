@@ -148,6 +148,8 @@ test('runtime action authorizer binds named D-05 capability to authoritative rol
   assert.equal(await authorize(agent, 'task.status.complete'), true);
   assert.equal(await authorize(agent, 'task.status.cancel'), true);
   assert.equal(await authorize(agent, 'interaction.record_and_followup'), true);
+  assert.equal(await authorize(agent, 'lead.create'), false);
+  assert.equal(await authorize(manager, 'lead.create'), true);
   assert.equal(await authorize(manager, 'lead.assign'), true);
   assert.equal(await authorize(manager, 'lead.reassign'), true);
   assert.equal(await authorize(manager, 'task.status.complete'), false);
