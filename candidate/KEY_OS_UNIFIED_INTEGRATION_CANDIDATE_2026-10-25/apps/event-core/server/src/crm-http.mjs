@@ -396,6 +396,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.status === 401) return fail(401, 'unauthorized');
       if (error?.status === 403) return fail(403, 'forbidden');
       if (error?.code === 'KEY_MANUAL_LEAD_VALIDATION_ERROR') return fail(400, 'invalid_lead_payload');
+      if (error?.code === 'KEY_LEAD_DETAILS_VALIDATION_ERROR') return fail(422, error.message || 'invalid_lead_details');
       if (error?.code === 'KEY_CRM_VALIDATION_ERROR') return fail(400, 'invalid_interaction_payload');
       if (error?.code === 'KEY_CONTACT_IDENTITY_CONFLICT') return fail(409, 'contact_identity_conflict');
       if (error?.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT') return fail(409, 'idempotency_conflict');
@@ -409,7 +410,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, employeeDirectoryRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, timelineRepository, dealScopeRepository, leadRelationsRepository, assignmentRuntime, manualLeadRepository, employeeDirectoryRepository, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, timelineRepository, dealScopeRepository, leadRelationsRepository, assignmentRuntime, manualLeadRepository, leadDetailsCommandRepository, employeeDirectoryRepository, authorizeAction, verifyMutationRequest });
 }
