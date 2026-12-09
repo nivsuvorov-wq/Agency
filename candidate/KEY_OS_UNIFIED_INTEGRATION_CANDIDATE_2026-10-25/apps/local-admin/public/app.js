@@ -365,6 +365,7 @@ function renderCrmWorkspace() {
   const createForm = manager
     ? '<form id="crmCreateLeadForm" class="crm-create-form" hidden>' +
       '<div class="crm-panel-heading"><div><p class="eyebrow">НОВАЯ ЗАПИСЬ</p><h3>Контакт и лид</h3></div><button type="button" class="text-button" data-crm-create-close>Закрыть</button></div>' +
+      '<div class="crm-contact-picker"><label>Найти существующий контакт<input id="crmContactSearch" type="search" autocomplete="off" placeholder="Имя, телефон или email (от 2 символов)"></label><input type="hidden" name="contactId"><div id="crmContactResults" class="crm-contact-results" role="listbox"></div><p id="crmSelectedContact" class="crm-selected-contact" hidden></p></div>' +
       '<div class="crm-form-grid">' +
       '<label>Имя контакта *<input name="name" required maxlength="120" placeholder="Имя клиента"></label>' +
       '<label>Телефон<input name="phone" maxlength="40" placeholder="+7 900 000-00-00"></label>' +
@@ -531,21 +532,74 @@ document.addEventListener('change', async event => {
     select.disabled = false;
   }
 });
+document.addEventListener('input', async event => {
+  if (event.target.id !== 'crmContactSearch') return;
+  const query = event.target.value.trim();
+  const results = document.getElementById('crmContactResults');
+  if (!results) return;
+  if (query.length < 2) { results.innerHTML = ''; return; }
+  results.textContent = 'Поиск…';
+  try {
+    const response = await crmRequest('/api/crm/contacts?q=' + encodeURIComponent(query) + '&limit=20');
+    if (!document.getElementById('crmContactResults')) return;
+    results.innerHTML = response.items.map(contact =>
+      '<button type="button" class="crm-contact-option" role="option" data-crm-contact-pick="' + esc(contact.id) +
+      '" data-name="' + esc(contact.name || '') + '" data-phone="' + esc(contact.phone || '') +
+      '" data-email="' + esc(contact.email || '') + '"><strong>' + esc(contact.name || 'Без имени') +
+      '</strong><span>' + esc([contact.phone, contact.email].filter(Boolean).join(' · ')) + '</span></button>'
+    ).join('') || '<p class="crm-hint">Совпадений не найдено.</p>';
+  } catch (error) {
+    results.textContent = error.message;
+  }
+});
+document.addEventListener('click', event => {
+  const option = event.target.closest('[data-crm-contact-pick]');
+  const clear = event.target.closest('[data-crm-contact-clear]');
+  const form = document.getElementById('crmCreateLeadForm');
+  if (!form) return;
+  if (option) {
+    form.querySelector('[name="contactId"]').value = option.dataset.crmContactPick;
+    for (const field of ['name', 'phone', 'email']) {
+      const input = form.querySelector('[name="' + field + '"]');
+      input.value = option.dataset[field] || '';
+      input.readOnly = true;
+    }
+    const selected = document.getElementById('crmSelectedContact');
+    selected.hidden = false;
+    selected.textContent = 'Выбран контакт: ' + (option.dataset.name || '') + ' · ';
+    selected.innerHTML = esc(selected.textContent) + '<button type="button" class="text-button" data-crm-contact-clear>Изменить</button>';
+    document.getElementById('crmContactResults').innerHTML = '';
+    document.getElementById('crmContactSearch').value = '';
+  }
+  if (clear) {
+    form.querySelector('[name="contactId"]').value = '';
+    for (const field of ['name', 'phone', 'email']) {
+      const input = form.querySelector('[name="' + field + '"]');
+      input.readOnly = false;
+      input.value = '';
+    }
+    document.getElementById('crmSelectedContact').hidden = true;
+    document.getElementById('crmContactSearch').focus();
+  }
+});
 document.addEventListener('submit', async event => {
   const createForm = event.target;
   if (createForm.id !== 'crmCreateLeadForm') return;
   event.preventDefault();
   const data = new FormData(createForm), button = createForm.querySelector('button[type="submit"]');
   const errorNode = document.getElementById('crmCreateLeadError');
-  if (!String(data.get('phone') || '').trim() && !String(data.get('email') || '').trim()) {
-    errorNode.textContent = 'Укажите телефон или email контакта.';
+  if (!String(data.get('contactId') || '').trim() &&
+      !String(data.get('phone') || '').trim() && !String(data.get('email') || '').trim()) {
+    errorNode.textContent = 'Выберите существующий контакт или укажите телефон/email нового контакта.';
     return;
   }
   button.disabled = true; errorNode.textContent = '';
   try {
     const result = await crmRequest('/api/crm/leads', { method: 'POST', body: {
       requestId: crypto.randomUUID(),
-      contact: { name: data.get('name'), phone: data.get('phone'), email: data.get('email') },
+      ...(String(data.get('contactId') || '').trim()
+        ? { contactId: data.get('contactId') }
+        : { contact: { name: data.get('name'), phone: data.get('phone'), email: data.get('email') } }),
       source: data.get('source'), channel: data.get('channel'), property: data.get('property'),
       interestType: data.get('interestType'), interest: data.get('interest'), status: 'new'
     }});
