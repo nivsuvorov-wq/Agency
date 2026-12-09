@@ -71,7 +71,7 @@ export function createManualLeadRepository(pool) {
           // Explicit selection is the only supported way to reuse an existing identity.
           // Lock and re-read it inside the same transaction before creating the lead.
           const selected = await client.query(
-            'SELECT id FROM key_contacts WHERE id=$1::uuid FOR SHARE',
+            'SELECT c.id FROM key_contacts AS c WHERE c.id=$1::uuid AND EXISTS (SELECT 1 FROM key_leads AS l WHERE l.contact_id=c.id) FOR SHARE OF c',
             [selectedContactId]
           );
           if (!selected.rowCount) throw badInput('contact_not_found');
