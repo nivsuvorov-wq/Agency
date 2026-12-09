@@ -213,7 +213,7 @@ export function createFinanceRepository(pool, {
           `SELECT d.id, d.booking_agent_id, b.currency
            FROM key_deals d
            JOIN key_finance_commission_bases b ON b.deal_id=d.id
-           WHERE d.id=$1 FOR UPDATE OF d`,
+           WHERE d.id=$1 AND b.expected_commission_confirmed=true FOR UPDATE OF d`,
           [dealId]
         );
         const deal = dealResult.rows[0];
