@@ -44,8 +44,10 @@ export function createLeadScopeRepository(pool) {
         `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.next_action, l.next_action_at,
-                l.responsible_user_id
+                l.responsible_user_id,
+                c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
          FROM key_leads AS l
+         JOIN key_contacts AS c ON c.id = l.contact_id
          WHERE l.responsible_user_id = $1::uuid ${cursorClause}
          ORDER BY l.received_at DESC, l.lead_id DESC
          LIMIT $2`,
@@ -61,8 +63,10 @@ export function createLeadScopeRepository(pool) {
         `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.next_action, l.next_action_at,
-                l.responsible_user_id
+                l.responsible_user_id,
+                c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
          FROM key_leads AS l
+         JOIN key_contacts AS c ON c.id = l.contact_id
          WHERE l.lead_id = $1::uuid AND l.responsible_user_id = $2::uuid
          LIMIT 1`,
         [leadId, principal.userId]
@@ -84,8 +88,10 @@ export function createLeadScopeRepository(pool) {
         `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.next_action, l.next_action_at,
-                l.responsible_user_id
+                l.responsible_user_id,
+                c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
          FROM key_leads AS l
+         JOIN key_contacts AS c ON c.id = l.contact_id
          ${cursorClause}
          ORDER BY l.received_at DESC, l.lead_id DESC
          LIMIT $1`,
@@ -101,8 +107,10 @@ export function createLeadScopeRepository(pool) {
         `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.next_action, l.next_action_at,
-                l.responsible_user_id
+                l.responsible_user_id,
+                c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
          FROM key_leads AS l
+         JOIN key_contacts AS c ON c.id = l.contact_id
          WHERE l.lead_id = $1::uuid
          LIMIT 1`,
         [leadId]
