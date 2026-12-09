@@ -174,7 +174,7 @@ export function createBuyerMatchingRepository(pool){
     const r=requirement.rows[0];
     const result=await client.query(
      `WITH candidates AS (
-       SELECT p.id,p.project_id,p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.status,
+       SELECT p.id,p.project_id,p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.status,p.updated_at,
               pr.name AS project_name,pr.city,pr.address,d.name AS developer_name,
               (CASE WHEN $2<>'' THEN (lower(trim(pr.city))=lower(trim($2)))::int ELSE 0 END +
                CASE WHEN cardinality($3::text[])>0 THEN EXISTS(SELECT 1 FROM unnest($3::text[]) district WHERE lower(pr.address) LIKE '%'||lower(district)||'%')::int ELSE 0 END +
