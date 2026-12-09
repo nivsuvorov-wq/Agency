@@ -276,7 +276,8 @@ async function duplicateSavedLeadView() {
 async function removeSavedLeadView(id) {
   try {
     await crmRequest('/api/crm/saved-views?id=' + encodeURIComponent(id), { method: 'DELETE' });
-    crmState.savedLeadViews = crmState.savedLeadViews.filter(item => item.id !== id);\n    if (crmState.selectedSavedViewId === id) crmState.selectedSavedViewId = '';
+    crmState.savedLeadViews = crmState.savedLeadViews.filter(item => item.id !== id);
+    if (crmState.selectedSavedViewId === id) crmState.selectedSavedViewId = '';
     toast('Представление удалено.'); renderCrmWorkspace();
   } catch(error) { toast(error.message, 'error'); }
 }
