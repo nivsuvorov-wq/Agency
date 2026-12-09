@@ -41,7 +41,9 @@ function validDate(value, name) {
 /**
  * Atomic command for the first CRM vertical slice.
  * actorId must come from a trusted authenticated server context; never from request JSON.
- * This module intentionally exposes no HTTP route until authentication/RBAC is implemented.
+ * The HTTP adapter must supply actorId from a trusted server principal, enforce
+ * named action permission and assigned-lead scope, and never accept actor/contact
+ * identity from request JSON. Ownership is rechecked under this command's row lock.
  */
 export function createCrmRepository(pool) {
   return {
