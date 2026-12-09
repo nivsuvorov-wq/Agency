@@ -5,8 +5,12 @@ const FIELD_TYPES = new Set(['text','long_text','email','phone','number','curren
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
 const invalid = (code = 'invalid_field') => Object.assign(new Error(code), { status: 422 });
 
+function validateActive(principal) {
+  if (!principal || principal.active !== true || !['agent','manager'].includes(principal.role) || !UUID.test(principal.userId || '')) throw denied();
+}
 function validateManager(principal) {
-  if (!principal || principal.active !== true || principal.role !== 'manager' || !UUID.test(principal.userId || '')) throw denied();
+  validateActive(principal);
+  if (principal.role !== 'manager') throw denied();
 }
 function mapField(row) {
   return { id: row.id, key: row.field_key, columnName: row.column_name, label: row.label,
@@ -38,7 +42,7 @@ export function createObjectFieldMetadataRepository(pool) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('query_capable_pool_required');
   return Object.freeze({
     async listObjects(principal) {
-      validateManager(principal);
+      validateActive(principal);
       const result = await pool.query(`SELECT o.id, o.object_key, o.table_name, o.label_singular, o.label_plural,
         o.description, o.icon, o.is_system, o.is_active, o.is_searchable,
         COALESCE(jsonb_agg(to_jsonb(f) ORDER BY f.position, f.field_key) FILTER (WHERE f.id IS NOT NULL),'[]'::jsonb) AS fields
@@ -80,8 +84,13 @@ export function createObjectFieldMetadataRepository(pool) {
       return mapField(result.rows[0]);
     },
     async getRecordValues(principal, objectKey, recordId) {
-      validateManager(principal);
+      validateActive(principal);
       if (!KEY.test(objectKey || '') || !UUID.test(recordId || '')) throw invalid('invalid_record_reference');
+      if (principal.role === 'agent') {
+        if (objectKey !== 'leads') throw denied();
+        const access = await pool.query('SELECT 1 FROM key_leads WHERE lead_id=$1::uuid AND responsible_user_id=$2::uuid LIMIT 1',[recordId,principal.userId]);
+        if (!access.rows[0]) return null;
+      }
       const result = await pool.query(`SELECT f.field_key, f.label, f.field_type, f.options, v.value
         FROM key_object_metadata o
         JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false
