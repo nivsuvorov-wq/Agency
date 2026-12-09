@@ -80,10 +80,10 @@ SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
  COALESCE((SELECT json_agg(source_rows ORDER BY leads DESC,source,channel) FROM source_rows),'[]'::json) AS sources,
  COALESCE((SELECT json_agg(campaign_rows ORDER BY leads DESC,utm_campaign NULLS LAST) FROM campaign_rows),'[]'::json) AS campaigns,
  COALESCE((SELECT json_agg(spend_rows ORDER BY total_spend DESC,source,channel,currency) FROM (
-   SELECT source,channel,currency,sum(amount)::numeric(18,2)::text AS total_spend,count(*)::int AS entries
+   SELECT source,channel,campaign,currency,sum(amount)::numeric(18,2)::text AS total_spend,count(*)::int AS entries
    FROM key_marketing_spend_entries CROSS JOIN bounds
    WHERE spend_date >= $1::date AND spend_date <= $2::date
-   GROUP BY source,channel,currency
+   GROUP BY source,channel,campaign,currency
  ) spend_rows),'[]'::json) AS spend_rows
 `;
 export function createCrmMarketingAnalyticsRepository(pool){
