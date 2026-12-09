@@ -23,14 +23,16 @@ AS $$
 DECLARE
   deal_agent uuid;
   deal_currency text;
+  commission_confirmed boolean;
 BEGIN
-  SELECT d.booking_agent_id, b.currency
-    INTO deal_agent, deal_currency
+  SELECT d.booking_agent_id, b.currency, b.expected_commission_confirmed
+    INTO deal_agent, deal_currency, commission_confirmed
   FROM key_deals d
   JOIN key_finance_commission_bases b ON b.deal_id=d.id
   WHERE d.id=NEW.deal_id
   FOR UPDATE OF d;
-  IF NOT FOUND OR deal_agent IS DISTINCT FROM NEW.agent_id OR deal_currency IS DISTINCT FROM NEW.currency THEN
+  IF NOT FOUND OR commission_confirmed IS DISTINCT FROM true OR
+     deal_agent IS DISTINCT FROM NEW.agent_id OR deal_currency IS DISTINCT FROM NEW.currency THEN
     RAISE EXCEPTION 'agent commission allocation must match deal booking agent and commission currency'
       USING ERRCODE = '23514';
   END IF;
