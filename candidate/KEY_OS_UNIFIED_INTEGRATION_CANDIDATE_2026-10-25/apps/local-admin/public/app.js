@@ -990,7 +990,7 @@ document.addEventListener('submit', async event => {
     const data = Object.fromEntries(new FormData(interactionForm).entries());
     const leadId = data.leadId;
     const body = {
-      idempotencyKey: crypto.randomUUID(),
+      idempotencyKey: interactionForm.dataset.idempotencyKey || (interactionForm.dataset.idempotencyKey = crypto.randomUUID()),
       channel: data.channel,
       direction: data.direction,
       occurredAt: new Date(data.occurredAt).toISOString(),
@@ -1006,6 +1006,7 @@ document.addEventListener('submit', async event => {
     try {
       await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/interactions',{method:'POST',body});
       toast('Взаимодействие и следующая задача сохранены.');
+      delete interactionForm.dataset.idempotencyKey;
       await loadCrmObjectRecords('interactions');
     } catch(error) { toast(error.message,'error'); }
     return;
@@ -1016,7 +1017,7 @@ document.addEventListener('submit', async event => {
     const data = Object.fromEntries(new FormData(dealForm).entries());
     const selectedLead = dealForm.querySelector('[name="leadId"] option:checked');
     const body = {
-      idempotencyKey: crypto.randomUUID(),
+      idempotencyKey: dealForm.dataset.idempotencyKey || (dealForm.dataset.idempotencyKey = crypto.randomUUID()),
       bookingAgentId: selectedLead?.dataset.bookingAgent,
       bookedAt: new Date(data.bookedAt).toISOString(),
       projectRef: data.projectRef,
@@ -1025,6 +1026,7 @@ document.addEventListener('submit', async event => {
     try {
       await crmRequest('/api/crm/leads/' + encodeURIComponent(data.leadId) + '/deals',{method:'POST',body});
       toast('Бронирование зафиксировано.');
+      delete dealForm.dataset.idempotencyKey;
       await loadCrmObjectRecords('deals');
     } catch(error) { toast(error.message,'error'); }
     return;
