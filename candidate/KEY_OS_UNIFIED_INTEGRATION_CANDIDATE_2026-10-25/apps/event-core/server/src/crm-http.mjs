@@ -638,6 +638,67 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         });
         return json(item.duplicate ? 200 : 201, { item });
       }
+      if (path === '/api/crm/finance/agent-compensation') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        const limit = url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : 100;
+        const offset = url.searchParams.has('offset') ? Number(url.searchParams.get('offset')) : 0;
+        if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200 ||
+            !Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return fail(400, 'invalid_pagination');
+        if (!financeReadModel || typeof financeReadModel.listAgentCompensation !== 'function') return fail(404, 'not_found');
+        const result = await financeReadModel.listAgentCompensation({ actorId: principal.userId, limit, offset });
+        return json(200, result);
+      }
+      if (path === '/api/crm/finance/agent-compensation/allocations') {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.recordAgentCommissionAllocation !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.agent_compensation.configure') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !['dealId','ratePercent','idempotencyKey'].includes(key)) ||
+            typeof body.dealId !== 'string' ||
+            (typeof body.ratePercent !== 'string' && typeof body.ratePercent !== 'number') ||
+            typeof body.idempotencyKey !== 'string') return fail(400, 'invalid_agent_allocation_payload');
+        const item = await financeRepository.recordAgentCommissionAllocation({ actorId: principal.userId, ...body });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
+      if (path === '/api/crm/finance/agent-compensation/payouts') {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.recordMovement !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.agent_compensation.pay') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowed = ['dealId','agentId','compensationMonth','movementDate','amount','currency','counterpartyRef','purpose','accountRef','idempotencyKey'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            ['dealId','agentId','compensationMonth','movementDate','currency','idempotencyKey'].some(key => typeof body[key] !== 'string') ||
+            (typeof body.amount !== 'string' && typeof body.amount !== 'number') ||
+            ['counterpartyRef','purpose','accountRef'].some(key => body[key] != null && typeof body[key] !== 'string')) return fail(400, 'invalid_agent_payout_payload');
+        const item = await financeRepository.recordMovement({
+          actorId: principal.userId, ...body,
+          movementType: 'agent_payout', direction: 'outflow'
+        });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
       if (path === '/api/crm/finance/deals') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
