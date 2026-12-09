@@ -102,7 +102,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         }
         return fail(405, 'method_not_allowed');
       }
-      const metadataBulkValuesMatch = path.match(/^\\/api\\/crm\\/metadata\\/objects\\/([a-z][a-z0-9_]{1,62})\\/records\\/values$/);
+      const metadataBulkValuesMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/records\/values$/);
       if (metadataBulkValuesMatch) {
         const [,objectKey] = metadataBulkValuesMatch;
         if (method !== 'GET') return fail(405,'method_not_allowed');
