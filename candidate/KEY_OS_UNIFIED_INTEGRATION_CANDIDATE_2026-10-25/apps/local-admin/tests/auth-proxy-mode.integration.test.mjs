@@ -76,6 +76,14 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
   try {
     const runtime = await waitForRuntime(base);
     assert.deepEqual(runtime, { authProxyEnabled: true, mode: 'EVENT_CORE_AUTH' });
+    const page = await fetch(base);
+    const html = await page.text();
+    assert.match(html, /auth-ui\.js/);
+    assert.match(html, /id="enrollmentPanel"/);
+    const browserScript = await fetch(base + '/auth-ui.js');
+    const browserCode = await browserScript.text();
+    assert.equal(browserScript.status, 200);
+    assert.doesNotMatch(browserCode, /localStorage|sessionStorage/);
 
     const demo = await fetch(base + '/api/leads');
     assert.equal(demo.status, 404);
