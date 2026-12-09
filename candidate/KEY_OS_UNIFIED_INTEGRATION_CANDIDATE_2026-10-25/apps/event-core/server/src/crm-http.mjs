@@ -430,7 +430,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const nextCursor = result.nextCursor ? result.nextCursor.occurredAt + '|' + result.nextCursor.eventId : null;
         return json(200, { items: result.items, hasMore: result.hasMore, nextCursor });
       }
-      const buyerMatchingMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/buyer-matching$/);
+      const buyerMatchingMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/buyer-matching$/);
       if (buyerMatchingMatch) {
         if (!buyerMatchingRepository) return fail(404, 'not_found');
         if (!UUID.test(buyerMatchingMatch[1])) return fail(400, 'invalid_resource_id');
@@ -448,7 +448,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const item = await buyerMatchingRepository.save(principal, buyerMatchingMatch[1], request?.body);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
-      const shortlistMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/shortlist(?:\\/([0-9a-f-]{36}))?$/i);
+      const shortlistMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/shortlist(?:\/([0-9a-f-]{36}))?$/i);
       if (shortlistMatch) {
         if (!buyerMatchingRepository) return fail(404, 'not_found');
         if (!UUID.test(shortlistMatch[1])) return fail(400, 'invalid_resource_id');
