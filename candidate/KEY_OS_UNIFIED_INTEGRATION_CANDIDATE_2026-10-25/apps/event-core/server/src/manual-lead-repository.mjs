@@ -42,8 +42,12 @@ export function createManualLeadRepository(pool) {
       const interestType = text(command?.interestType, 'interest_type', 80);
       const interest = text(command?.interest, 'interest', 500);
       const status = text(command?.status, 'status', 20) || 'new';
+      const attributionInput = command?.attribution && typeof command.attribution === 'object' && !Array.isArray(command.attribution) ? command.attribution : {};
+      const attributionKeys = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','landing_page','referrer'];
+      if (Object.keys(attributionInput).some(key => !attributionKeys.includes(key))) throw badInput('attribution');
+      const attribution = Object.fromEntries(attributionKeys.map(key => [key, text(attributionInput[key], 'attribution_'+key, key === 'landing_page' || key === 'referrer' ? 1000 : 200)]).filter(([,value]) => value));
       if (!['new', 'in_progress', 'qualified', 'closed'].includes(status)) throw badInput('status');
-      const payloadHash = createHash('sha256').update(JSON.stringify({ contactId: selectedContactId, contact, source, channel, property, interestType, interest, status })).digest('hex');
+      const payloadHash = createHash('sha256').update(JSON.stringify({ contactId: selectedContactId, contact, source, channel, property, interestType, interest, status, attribution })).digest('hex');
 
       const phoneKey = contact ? normalizePhone(contact.phone) : '';
       const emailKey = contact ? normalizeEmail(contact.email) : '';
@@ -96,8 +100,8 @@ export function createManualLeadRepository(pool) {
           contactId = insertedContact.rows[0].id;
         }
         const insertedLead = await client.query(
-          "INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at, source, channel, property, interest_type, interest, status, raw_metadata, created_at, updated_at) VALUES (gen_random_uuid(), $1::uuid, $2, $3, now(), $4, $5, $6, $7, $8, $9, jsonb_build_object('requestHash', $10::text), now(), now()) RETURNING lead_id",
-          [contactId, 'manual', requestId, source, channel, property, interestType, interest, status, payloadHash]
+          "INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at, source, channel, property, interest_type, interest, status, raw_metadata, created_at, updated_at) VALUES (gen_random_uuid(), $1::uuid, $2, $3, now(), $4, $5, $6, $7, $8, $9, jsonb_build_object('requestHash', $10::text) || $11::jsonb, now(), now()) RETURNING lead_id",
+          [contactId, 'manual', requestId, source, channel, property, interestType, interest, status, payloadHash, JSON.stringify(attribution)]
         );
         const leadId = insertedLead.rows[0].lead_id;
         await client.query(
