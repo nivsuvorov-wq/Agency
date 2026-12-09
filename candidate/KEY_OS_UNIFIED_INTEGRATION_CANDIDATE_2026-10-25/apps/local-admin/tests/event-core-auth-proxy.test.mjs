@@ -120,3 +120,24 @@ test('manager lead intake and active-agent directory use only the explicit authe
   assert.equal(calls[1].options.headers['x-csrf-token'], csrfToken);
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/agents', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 405);
 });
+
+
+test('assigned task status updates require CSRF and forward only the exact PATCH route', async () => {
+  const calls = [];
+  const taskId = '223e4567-e89b-42d3-a456-426614174000';
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ item: { id: taskId, status: 'completed' } }), { status: 200 });
+  }});
+  const url = '/api/crm/tasks/' + taskId + '/status';
+  assert.equal((await proxy({ method: 'PATCH', url, headers: { cookie: sessionCookie }, body: { status: 'completed' } })).status, 403);
+  const result = await proxy({ method: 'PATCH', url, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { status: 'completed' } });
+  assert.equal(result.status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + url);
+  assert.equal(calls[0].options.method, 'PATCH');
+  assert.deepEqual(JSON.parse(calls[0].options.body), { status: 'completed' });
+  assert.equal(calls[0].options.headers['x-csrf-token'], csrfToken);
+  assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/tasks/not-a-uuid/status', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { status: 'completed' } })).status, 404);
+  assert.equal(calls.length, 1);
+});
