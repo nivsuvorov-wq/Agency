@@ -8,10 +8,10 @@ const CRM_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 const CRM_ROUTES = [
   { pattern: /^\/api\/crm\/me$/, methods: new Set(['GET']), query: new Set() },
   { pattern: /^\/api\/crm\/agents$/, methods: new Set(['GET']), query: new Set(['limit']) },
-  { pattern: new RegExp('^/api/crm/leads$'), methods: new Set(['GET', 'POST']), query: new Set(['limit', 'before']) },
-  { pattern: new RegExp('^/api/crm/leads$'), methods: new Set(['GET', 'POST']), query: new Set(['limit', 'before']) },
-  { pattern: new RegExp('^/api/crm/leads$'), methods: new Set(['GET', 'POST']), query: new Set(['limit', 'before']) },
-  { pattern: new RegExp('^/api/crm/leads$'), methods: new Set(['GET', 'POST']), query: new Set(['limit', 'before']) },
+  { pattern: /^\/api\/crm\/leads$/, methods: new Set(['GET', 'POST']), query: new Set(['limit', 'before']) },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/assignment$'), methods: new Set(['GET', 'POST']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/interactions$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/tasks$'), methods: new Set(['GET']), query: new Set(['limit', 'before']) },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')/status$'), methods: new Set(['PATCH']), query: new Set() }
@@ -93,7 +93,6 @@ export function createEventCoreAuthProxy({
     else if (crmMatch?.route) {
       isCrm = true;
       if (method !== 'GET' && target.search) return { status: 400, body: { error: 'invalid_query' }, headers: {} };
-      isCrm = true;
       allowedMethods = crmMatch.route.methods;
       const seenQueryKeys = new Set();
       for (const key of target.searchParams.keys()) {
