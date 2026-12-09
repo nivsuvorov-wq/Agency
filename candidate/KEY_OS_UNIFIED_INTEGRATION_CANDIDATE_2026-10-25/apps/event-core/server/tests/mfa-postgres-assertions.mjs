@@ -170,5 +170,15 @@ export async function assertEmployeeMfaState(client, pool) {
     requestId: 'pg-mfa-enrollment-challenge-complete'
   }), true);
   assert.equal(await challengeRepo.inspect(enrollmentChallenge.token), null);
+  const challengeAudit = await client.query(
+    `SELECT event_type FROM key_audit_events
+     WHERE actor_id=$1 AND entity_type='auth_challenge'`,
+    [managerId]
+  );
+  const challengeEvents = challengeAudit.rows.map(row => row.event_type);
+  assert.ok(challengeEvents.includes('auth.challenge.issued'));
+  assert.ok(challengeEvents.includes('auth.challenge.failed'));
+  assert.ok(challengeEvents.includes('auth.challenge.consumed'));
+
   console.log('PASS: encrypted TOTP enrollment, atomic replay protection, one-time pre-auth challenges and audit');
 }
