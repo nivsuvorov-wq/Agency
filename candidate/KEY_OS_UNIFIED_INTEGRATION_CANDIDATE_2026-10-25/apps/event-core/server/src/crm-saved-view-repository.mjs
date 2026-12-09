@@ -13,7 +13,6 @@ function normalizeDefinition(input) {
       Object.keys(input).some(key => !['view','status','sort'].includes(key))) throw invalid();
   const view = input.view || 'table', status = input.status || 'all', sort = input.sort || 'received_desc';
   if (!VIEW_TYPES.has(view) || !STATUSES.has(status) || !SORTS.has(sort)) throw invalid();
-  if (view === 'calendar') throw invalid('calendar_view_not_available_for_saved_leads');
   return { view, status, sort };
 }
 function mapView(row) {
