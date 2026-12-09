@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', savedLeadViews: [], recordTab: 'details' };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', savedLeadViews: [], recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false } };
 function readSavedLeadViews() {
   try { const value = JSON.parse(localStorage.getItem('keyos.crm.leadViews') || '[]'); return Array.isArray(value) ? value.filter(item => item && typeof item.name === 'string' && ['table', 'kanban', 'calendar'].includes(item.view)).slice(0, 20) : []; }
   catch { return []; }
@@ -240,6 +240,43 @@ async function crmRequest(path, options = {}) {
   }
   return body;
 }
+function renderCrmTimeline() {
+  const timeline = crmState.timeline;
+  if (timeline.loading && !timeline.items.length) return '<p class="crm-empty">Загружаем историю…</p>';
+  if (timeline.error && !timeline.items.length) return '<p class="crm-error">' + esc(timeline.error) + '</p>';
+  const items = timeline.items.map(item => {
+    const details = [item.channel, item.direction === 'outbound' ? 'Исходящее' : item.direction === 'inbound' ? 'Входящее' : item.direction === 'internal' ? 'Внутреннее' : '', item.task_status].filter(Boolean).join(' · ');
+    return '<article class="crm-timeline-item"><span class="crm-timeline-dot"></span><div class="crm-timeline-content"><header><strong>' + esc(item.title || 'Событие') + '</strong><time>' + esc(fmtDate(item.occurred_at, true)) + '</time></header>' +
+      (details ? '<small>' + esc(details) + '</small>' : '') +
+      (item.outcome ? '<p>' + esc(item.outcome) + '</p>' : '') +
+      (item.notes ? '<p class="crm-timeline-notes">' + esc(item.notes) + '</p>' : '') +
+      (item.actor_name ? '<small>Ответственный: ' + esc(item.actor_name) + '</small>' : '') + '</div></article>';
+  }).join('');
+  return '<div class="crm-timeline">' + (items || '<p class="crm-empty">История пока пуста.</p>') +
+    (timeline.error ? '<p class="crm-form-error">' + esc(timeline.error) + '</p>' : '') +
+    (timeline.hasMore ? '<button type="button" class="outline-button" data-crm-timeline-more ' + (timeline.loading ? 'disabled' : '') + '>Загрузить ещё</button>' : '') + '</div>';
+}
+async function loadCrmTimeline({ append = false } = {}) {
+  const leadId = crmState.selectedLeadId;
+  if (!leadId || crmState.timeline.loading) return;
+  if (!append) crmState.timeline = { leadId, items: [], loading: true, error: '', nextCursor: null, hasMore: false };
+  else crmState.timeline.loading = true;
+  renderCrmWorkspace();
+  try {
+    const cursor = append ? crmState.timeline.nextCursor : null;
+    const query = new URLSearchParams({ limit: '50' });
+    if (cursor) query.set('before', cursor);
+    const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/timeline?' + query.toString());
+    if (crmState.selectedLeadId !== leadId) return;
+    crmState.timeline.items = append ? [...crmState.timeline.items, ...(result.items || [])] : (result.items || []);
+    crmState.timeline.nextCursor = result.nextCursor || null;
+    crmState.timeline.hasMore = result.hasMore === true;
+  } catch (error) {
+    if (crmState.selectedLeadId === leadId) crmState.timeline.error = error.message;
+  } finally {
+    if (crmState.selectedLeadId === leadId) { crmState.timeline.loading = false; renderCrmWorkspace(); }
+  }
+}
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
   const root = document.querySelector('.page-wrap');
@@ -309,13 +346,15 @@ function renderCrmWorkspace() {
       esc(selected.interest || selected.property || 'Запрос клиента') + '</h2></div><span class="crm-lead-status">' + esc(crmStatusLabel(selected.status)) +
       '</span></div><nav class="crm-record-tabs" aria-label="Разделы карточки">' +
       '<button type="button" data-crm-record-tab="details" class="' + (crmState.recordTab === 'details' ? 'active' : '') + '">Данные</button>' +
-      '<button type="button" data-crm-record-tab="actions" class="' + (crmState.recordTab === 'actions' ? 'active' : '') + '">Действия</button></nav>' +
+      '<button type="button" data-crm-record-tab="actions" class="' + (crmState.recordTab === 'actions' ? 'active' : '') + '">Действия</button>' +
+      (agent ? '<button type="button" data-crm-record-tab="timeline" class="' + (crmState.recordTab === 'timeline' ? 'active' : '') + '">История</button>' : '') + '</nav>' +
       '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'details' ? '' : 'hidden') + '><dl class="crm-facts"><div><dt>Источник</dt><dd>' + esc(selected.source || 'Не указан') +
       '</dd></div><div><dt>Клиент</dt><dd>' + esc(selected.contact_name || 'Не указан') + '</dd></div><div><dt>Телефон</dt><dd>' + esc(selected.contact_phone || 'Не указан') + '</dd></div><div><dt>Email</dt><dd>' + esc(selected.contact_email || 'Не указан') + '</dd></div><div><dt>Канал</dt><dd>' + esc(selected.channel || 'Не указан') + '</dd></div><div><dt>Объект / интерес</dt><dd>' +
       esc(selected.property || selected.interest || 'Не указан') + '</dd></div><div><dt>Следующее действие</dt><dd>' +
       esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
       '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl></div>' +
-      '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'actions' ? '' : 'hidden') + '>' + interaction + '</div></section>';
+      '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'actions' ? '' : 'hidden') + '>' + interaction + '</div>' +
+      (agent ? '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'timeline' ? '' : 'hidden') + '>' + renderCrmTimeline() + '</div>' : '') + '</section>';
   }
   const tasks = agent ? '<section class="crm-panel crm-tasks"><div class="crm-panel-heading"><div><p class="eyebrow">МОИ ДЕЙСТВИЯ</p><h2>Задачи</h2></div><span class="crm-muted">' +
     crmState.tasks.length + ' записей</span></div>' + (crmState.tasks.length ? crmState.tasks.map(task => {
@@ -381,10 +420,11 @@ async function loadCrmWorkspace() {
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', async event => {
   const recordTab = event.target.closest('[data-crm-record-tab]');
-  if (recordTab) { crmState.recordTab = recordTab.dataset.crmRecordTab === 'actions' ? 'actions' : 'details'; renderCrmWorkspace(); return; }
+  if (recordTab) { crmState.recordTab = ['actions', 'timeline'].includes(recordTab.dataset.crmRecordTab) ? recordTab.dataset.crmRecordTab : 'details'; renderCrmWorkspace(); if (crmState.recordTab === 'timeline' && crmState.timeline.leadId !== crmState.selectedLeadId) loadCrmTimeline(); return; }
   const viewButton = event.target.closest('[data-crm-view]');
   if (viewButton) { crmState.leadView = viewButton.dataset.crmView; renderCrmWorkspace(); return; }
   if (event.target.closest('[data-crm-save-view]')) { saveCurrentLeadView(); return; }
+  if (event.target.closest('[data-crm-timeline-more]')) { loadCrmTimeline({ append: true }); return; }
   const taskAction = event.target.closest('[data-crm-task-status]');
   if (taskAction) {
     const taskId = taskAction.dataset.taskId;
@@ -404,7 +444,7 @@ document.addEventListener('click', async event => {
     return;
   }
   const open = event.target.closest('[data-crm-open]');
-  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; crmState.recordTab = 'details'; renderCrmWorkspace(); }
+  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; crmState.recordTab = 'details'; crmState.timeline = { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }; renderCrmWorkspace(); }
   if (event.target.closest('[data-crm-refresh]')) loadCrmWorkspace();
   if (event.target.closest('[data-crm-create-toggle]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) { form.hidden = false; form.querySelector('input[name="name"]')?.focus(); } }
   if (event.target.closest('[data-crm-create-close]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) form.hidden = true; }
