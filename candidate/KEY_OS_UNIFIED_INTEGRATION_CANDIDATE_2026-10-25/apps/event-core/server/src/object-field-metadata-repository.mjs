@@ -101,17 +101,26 @@ export function createObjectFieldMetadataRepository(pool) {
     },
     async getRecordsValues(principal, objectKey, recordIds) {
       validateActive(principal);
-      if (objectKey !== 'leads' || !Array.isArray(recordIds) || recordIds.length > 100 ||
-          recordIds.some(id => !UUID.test(id || ''))) throw invalid('invalid_record_references');
-      const result = await pool.query(`SELECT l.lead_id AS record_id, f.field_key, f.label, f.field_type, f.options, v.value
-        FROM key_object_metadata o
+      if (!PRIMARY_KEYS[objectKey] || !Array.isArray(recordIds) || !recordIds.length ||
+          recordIds.length > 100 || recordIds.some(id => !UUID.test(id || ''))) throw invalid('invalid_record_references');
+      if (principal.role === 'agent' && objectKey !== 'leads') throw denied();
+      const object = await pool.query('SELECT id,table_name FROM key_object_metadata WHERE object_key=$1 AND is_active=true',[objectKey]);
+      if (!object.rows[0]) return null;
+      const tableName = object.rows[0].table_name;
+      const primaryKey = PRIMARY_KEYS[objectKey];
+      if (tableName !== 'key_' + objectKey) throw new Error('invalid_metadata_record_mapping');
+      const visibility = objectKey === 'leads'
+        ? "AND ($3::text='manager' OR r.responsible_user_id=$4::uuid)"
+        : '';
+      const result = await pool.query(`SELECT r."${primaryKey}" AS record_id, f.field_key, f.label, f.field_type, f.options, v.value
+        FROM "${tableName}" r
+        JOIN key_object_metadata o ON o.id=$1::uuid AND o.is_active=true
         JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false
-        JOIN key_leads l ON l.lead_id=ANY($2::uuid[])
-          AND ($3::text='manager' OR l.responsible_user_id=$4::uuid)
         LEFT JOIN key_custom_field_values v ON v.field_metadata_id=f.id AND v.object_metadata_id=o.id
-          AND v.record_id=l.lead_id
-        WHERE o.object_key=$1 AND o.is_active=true
-        ORDER BY l.lead_id,f.position,f.field_key`,[objectKey,recordIds,principal.role,principal.userId]);
+          AND v.record_id=r."${primaryKey}"
+        WHERE r."${primaryKey}"=ANY($2::uuid[]) ${visibility}
+        ORDER BY r."${primaryKey}",f.position,f.field_key`,
+        objectKey === 'leads' ? [object.rows[0].id,recordIds,principal.role,principal.userId] : [object.rows[0].id,recordIds]);
       return result.rows.map(row => ({ recordId: row.record_id,key:row.field_key,label:row.label,
         type:row.field_type,options:row.options,value:row.value }));
     },
