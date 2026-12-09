@@ -105,6 +105,6 @@ The current implementation is intentionally a first slice, not feature parity wi
 6. Add user/team saved views backed by PostgreSQL.
 7. Add workflow definitions and outbox-driven execution history.
 8. Add global search, import/export, files and integrations.
-9. Continue the real-estate catalogue: add catalogue UI, manager edit/archive commands, price/availability history, buyer requirements and property shortlists; then bind canonical property IDs into leads and bookings.
+9. Real-estate catalogue foundation is in place: developers, projects and properties have manager-only create/update commands, agent/manager read access, UI search/status filters and manager edit forms. Status changes provide soft archive paths (`inactive`, `archived`, `off_market`); property price and status changes append separate history events, and every update writes an audit event. Next: buyer requirements and property shortlists, then bind canonical property IDs into leads and bookings.
 
 Testing is deliberately deferred by the owner for this implementation phase. Do not describe this branch as tested or production-ready.
