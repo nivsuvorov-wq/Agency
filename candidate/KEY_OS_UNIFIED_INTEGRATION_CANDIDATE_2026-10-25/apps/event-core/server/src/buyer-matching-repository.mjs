@@ -130,7 +130,7 @@ export function createBuyerMatchingRepository(pool){
   async addProperty(principal,leadId,propertyId,input={}){
    validate(principal);if(!UUID.test(leadId||'')||!UUID.test(propertyId||''))throw invalid('invalid_resource_id');
    if(input&&Object.keys(input).some(k=>!['propertyId','position','note','requestId'].includes(k)))throw invalid('invalid_shortlist_fields');
-   const data=normalizeShortlist({...input,status:'proposed'});
+   const data=normalizeShortlist({position:input.position,note:input.note,requestId:input.requestId,status:'proposed'});
    const client=await pool.connect();try{
     await client.query('BEGIN');
     if(!await lockLead(client,principal,leadId)){await client.query('ROLLBACK');return null;}
