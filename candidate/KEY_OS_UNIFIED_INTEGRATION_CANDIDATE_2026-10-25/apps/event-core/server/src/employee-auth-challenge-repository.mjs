@@ -48,13 +48,13 @@ async function withTransaction(pool, work) {
 export function createEmployeeAuthChallengeRepository({
   pool,
   generateToken = () => randomBytes(32).toString('base64url'),
-  maxFailedAttempts = 5
+  maxFailedAttempts
 } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
     throw new TypeError('canonical_event_core_postgres_pool_required');
   }
   if (typeof generateToken !== 'function') throw new TypeError('auth_challenge_token_generator_required');
-  if (!Number.isSafeInteger(maxFailedAttempts) || maxFailedAttempts < 1 || maxFailedAttempts > 5) {
+  if (!Number.isSafeInteger(maxFailedAttempts) || maxFailedAttempts < 1 || maxFailedAttempts > 10) {
     throw new TypeError('auth_challenge_attempt_limit_required');
   }
 
