@@ -1,0 +1,101 @@
+const denied=()=>Object.assign(new Error('forbidden'),{status:403});
+const invalid=code=>Object.assign(new Error(code),{status:400});
+function validate(principal){
+ if(!principal||principal.active!==true||principal.role!=='manager')throw denied();
+}
+function date(value,name){
+ if(typeof value!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))throw invalid('invalid_'+name);
+ const parsed=new Date(value+'T00:00:00.000Z');
+ if(Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==value)throw invalid('invalid_'+name);
+ return value;
+}
+const REPORT_SQL=`
+WITH bounds AS (
+ SELECT ($1::date::timestamp AT TIME ZONE 'UTC') AS from_at,
+        (($2::date + 1)::timestamp AT TIME ZONE 'UTC') AS until_at
+),
+cohort AS (
+ SELECT l.lead_id,l.received_at,
+   COALESCE(NULLIF(btrim(l.source),''),'Не указан') AS source,
+   COALESCE(NULLIF(btrim(l.channel),''),'Не указан') AS channel,
+   COALESCE(NULLIF(btrim(l.raw_metadata->>'utm_source'),''),NULLIF(btrim(l.raw_metadata#>>'{utm,source}'),'')) AS utm_source,
+   COALESCE(NULLIF(btrim(l.raw_metadata->>'utm_medium'),''),NULLIF(btrim(l.raw_metadata#>>'{utm,medium}'),'')) AS utm_medium,
+   COALESCE(NULLIF(btrim(l.raw_metadata->>'utm_campaign'),''),NULLIF(btrim(l.raw_metadata#>>'{utm,campaign}'),'')) AS utm_campaign,
+   COALESCE(NULLIF(btrim(l.raw_metadata->>'utm_content'),''),NULLIF(btrim(l.raw_metadata#>>'{utm,content}'),'')) AS utm_content,
+   COALESCE(NULLIF(btrim(l.raw_metadata->>'utm_term'),''),NULLIF(btrim(l.raw_metadata#>>'{utm,term}'),'')) AS utm_term,
+   COALESCE(NULLIF(btrim(l.raw_metadata->>'landing_page'),''),NULLIF(btrim(l.raw_metadata->>'landingPage'),'')) AS landing_page,
+   COALESCE(NULLIF(btrim(l.raw_metadata->>'referrer'),''),NULLIF(btrim(l.raw_metadata->>'referer'),'')) AS referrer
+ FROM key_leads l CROSS JOIN bounds b
+ WHERE l.received_at>=b.from_at AND l.received_at<b.until_at
+),
+deal_state AS (
+ SELECT d.id,d.lead_id,COALESCE(e.to_status,'booking_confirmed') AS status
+ FROM key_deals d JOIN cohort c ON c.lead_id=d.lead_id
+ CROSS JOIN bounds b
+ LEFT JOIN LATERAL (
+   SELECT le.to_status FROM key_deal_lifecycle_events le
+   WHERE le.deal_id=d.id AND le.created_at<b.until_at
+   ORDER BY le.sequence_no DESC LIMIT 1
+ ) e ON TRUE
+ WHERE d.booked_at<b.until_at
+),
+outcomes AS (
+ SELECT c.lead_id,count(d.id)::int AS bookings,
+   count(d.id) FILTER(WHERE d.status='completed')::int AS completed_deals,
+   count(d.id) FILTER(WHERE d.status='cancelled')::int AS cancelled_bookings
+ FROM cohort c LEFT JOIN deal_state d ON d.lead_id=c.lead_id
+ GROUP BY c.lead_id
+),
+source_rows AS (
+ SELECT c.source,c.channel,count(*)::int AS leads,
+   count(*) FILTER(WHERE o.bookings>0)::int AS leads_with_booking,
+   COALESCE(sum(o.bookings),0)::int AS bookings,
+   COALESCE(sum(o.completed_deals),0)::int AS completed_deals,
+   COALESCE(sum(o.cancelled_bookings),0)::int AS cancelled_bookings
+ FROM cohort c JOIN outcomes o USING(lead_id)
+ GROUP BY c.source,c.channel
+),
+campaign_rows AS (
+ SELECT c.utm_source,c.utm_medium,c.utm_campaign,
+   count(*)::int AS leads,
+   count(*) FILTER(WHERE o.bookings>0)::int AS leads_with_booking,
+   COALESCE(sum(o.bookings),0)::int AS bookings,
+   COALESCE(sum(o.completed_deals),0)::int AS completed_deals,
+   COALESCE(sum(o.cancelled_bookings),0)::int AS cancelled_bookings
+ FROM cohort c JOIN outcomes o USING(lead_id)
+ WHERE c.utm_source IS NOT NULL OR c.utm_medium IS NOT NULL OR c.utm_campaign IS NOT NULL
+ GROUP BY c.utm_source,c.utm_medium,c.utm_campaign
+),
+summary AS (
+ SELECT count(*)::int AS leads,
+   count(*) FILTER(WHERE c.utm_source IS NOT NULL OR c.utm_medium IS NOT NULL OR c.utm_campaign IS NOT NULL)::int AS utm_attributed_leads,
+   count(*) FILTER(WHERE o.bookings>0)::int AS leads_with_booking,
+   COALESCE(sum(o.bookings),0)::int AS bookings,
+   COALESCE(sum(o.completed_deals),0)::int AS completed_deals,
+   COALESCE(sum(o.cancelled_bookings),0)::int AS cancelled_bookings
+ FROM cohort c JOIN outcomes o USING(lead_id)
+)
+SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
+ COALESCE((SELECT json_agg(source_rows ORDER BY leads DESC,source,channel) FROM source_rows),'[]'::json) AS sources,
+ COALESCE((SELECT json_agg(campaign_rows ORDER BY leads DESC,utm_campaign NULLS LAST) FROM campaign_rows),'[]'::json) AS campaigns
+`;
+export function createCrmMarketingAnalyticsRepository(pool){
+ if(!pool||typeof pool.query!=='function')throw new TypeError('query_capable_pool_required');
+ return Object.freeze({
+  async getMarketingAnalytics(principal,{from,to}={}){
+   validate(principal);
+   const fromDate=date(from,'from_date'),toDate=date(to,'to_date');
+   if(fromDate>toDate)throw invalid('invalid_date_range');
+   const span=(Date.parse(toDate+'T00:00:00Z')-Date.parse(fromDate+'T00:00:00Z'))/86400000;
+   if(span>365)throw invalid('date_range_too_large');
+   const result=await pool.query(REPORT_SQL,[fromDate,toDate]);
+   const row=result.rows[0]||{};
+   return Object.freeze({
+    from:fromDate,to:toDate,
+    summary:row.summary||{leads:0,utm_attributed_leads:0,leads_with_booking:0,bookings:0,completed_deals:0,cancelled_bookings:0},
+    sources:Array.isArray(row.sources)?row.sources:[],
+    campaigns:Array.isArray(row.campaigns)?row.campaigns:[]
+   });
+  }
+ });
+}
