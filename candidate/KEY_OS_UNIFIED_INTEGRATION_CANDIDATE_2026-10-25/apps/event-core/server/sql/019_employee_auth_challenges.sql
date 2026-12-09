@@ -58,7 +58,7 @@ CREATE TRIGGER key_user_auth_challenge_before_write_trigger
   FOR EACH ROW EXECUTE FUNCTION key_user_auth_challenge_before_write();
 
 CREATE OR REPLACE FUNCTION key_user_auth_challenge_audit()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $function$
 DECLARE
   event_name text;
 BEGIN
@@ -89,7 +89,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 DROP TRIGGER IF EXISTS key_user_auth_challenge_audit_trigger ON key_user_auth_challenges;
 CREATE TRIGGER key_user_auth_challenge_audit_trigger
