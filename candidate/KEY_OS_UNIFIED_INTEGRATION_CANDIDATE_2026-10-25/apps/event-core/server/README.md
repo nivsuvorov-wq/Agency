@@ -191,3 +191,9 @@ Manager-only GET `/api/crm/finance/unreconciled-movements?limit=50&offset=0` lis
 ### Finance expense register and payments
 
 Manager-only GET `/api/crm/finance/expenses?status=planned&limit=100&offset=0` lists expenses with cumulative paid and outstanding amounts. POST `/api/crm/finance/expenses` records a planned or accrued expense; `costClass=company_overhead` requires no deal, while `costClass=direct_deal_cost` requires a canonical deal ID. Planned records require `plannedDate`; accrued records require `incurredDate`. POST `/api/crm/finance/expenses/:id/payments` records a partial or full payment as an immutable `expense_payment` outflow. Payments require an accrued expense, matching currency, and cannot cumulatively exceed the expense amount. Each payment starts unreconciled and uses the existing Finance reconciliation workflow. Both write routes require mutation protection and explicit Finance capabilities. Migration 012 must be applied before runtime use.
+
+### Finance expense register and payments
+
+Manager-only GET `/api/crm/finance/expenses?status=planned|accrued|cancelled&limit=100&offset=0` returns the expense register with paid totals and outstanding balances. Manager-only POST `/api/crm/finance/expenses` records planned or accrued expenses using the existing Finance expense ledger and requires `finance.expense.record`. Direct deal costs must reference a deal; planned records require `plannedDate`, accrued records require `incurredDate`.
+
+Manager-only POST `/api/crm/finance/expenses/:id/payments` records a partial or full `expense_payment` outflow using the existing movement ledger and requires `finance.movement.record`. Only accrued expenses can be paid; currency must match and payments cannot exceed the remaining amount. Each payment is a separate immutable movement and remains unreconciled until checked through the reconciliation workflow. Migration 012 must be applied before runtime use.
