@@ -44,7 +44,7 @@ export function createLeadScopeRepository(pool) {
         `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.next_action, l.next_action_at,
-                l.responsible_user_id,
+                l.responsible_user_id, l.assignment_version,
                 c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
          FROM key_leads AS l
          JOIN key_contacts AS c ON c.id = l.contact_id
@@ -63,7 +63,7 @@ export function createLeadScopeRepository(pool) {
         `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.next_action, l.next_action_at,
-                l.responsible_user_id,
+                l.responsible_user_id, l.assignment_version,
                 c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
          FROM key_leads AS l
          JOIN key_contacts AS c ON c.id = l.contact_id
@@ -88,7 +88,7 @@ export function createLeadScopeRepository(pool) {
         `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.next_action, l.next_action_at,
-                l.responsible_user_id,
+                l.responsible_user_id, l.assignment_version,
                 c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
          FROM key_leads AS l
          JOIN key_contacts AS c ON c.id = l.contact_id
@@ -107,7 +107,7 @@ export function createLeadScopeRepository(pool) {
         `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
                 l.property, l.interest_type, l.interest, l.status,
                 l.qualification_status, l.next_action, l.next_action_at,
-                l.responsible_user_id,
+                l.responsible_user_id, l.assignment_version,
                 c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
          FROM key_leads AS l
          JOIN key_contacts AS c ON c.id = l.contact_id
