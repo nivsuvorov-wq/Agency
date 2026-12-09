@@ -8,7 +8,7 @@ function text(value, field, max, { required = false } = {}) {
 }
 function normalizePhone(value) {
   const digits = value.replace(/[^0-9]/g, '');
-  return digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8')) ? digits.slice(1) : digits;
+  return digits;
 }
 function normalizeEmail(value) { return value.trim().toLowerCase(); }
 
