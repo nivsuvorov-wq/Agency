@@ -29,6 +29,22 @@ function fakePool() {
           calls.push({ kind: 'client', sql, values });
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
           if (sql.includes('pg_advisory_xact_lock')) return { rowCount: 1, rows: [] };
+          if (sql.includes('SELECT id, role, active') && sql.includes('FROM key_users')) {
+            return { rowCount: 2, rows: [
+              { id: agentId, role: 'manager', active: true },
+              { id: 'd8b0d1e2-1234-4234-9234-123456789abc', role: 'agent', active: true }
+            ] };
+          }
+          if (sql.includes('SELECT payload_hash, result') && sql.includes('key_lead_assignment_commands')) {
+            return { rowCount: 0, rows: [] };
+          }
+          if (sql.includes('SELECT lead_id, responsible_user_id, assignment_version') && sql.includes('FROM key_leads')) {
+            return { rowCount: 1, rows: [{ lead_id: leadId, responsible_user_id: null, assignment_version: 1 }] };
+          }
+          if (sql.includes('UPDATE key_leads') && sql.includes('SET responsible_user_id')) {
+            return { rowCount: 1, rows: [{ assignment_version: 2 }] };
+          }
+          if (sql.includes('pg_advisory_xact_lock')) return { rowCount: 1, rows: [] };
           if (sql.includes('SELECT t.id, t.contact_id, t.lead_id')) {
             return { rowCount: 1, rows: [{
               id: taskId, contact_id: leadId, lead_id: leadId, title: 'Follow up',
@@ -109,6 +125,35 @@ test('composed CRM handler reads through scoped repositories and denies manager 
   const managerRuntime = createFirstSliceCrmRuntime({ pool: fakePool(), authRuntime: authRuntime('manager') });
   assert.equal((await managerRuntime.handleCrmRequest({ method: 'GET', url: '/api/crm/tasks' })).status, 403);
   assert.equal((await managerRuntime.handleCrmRequest({ method: 'GET', url: '/api/crm/contacts/' + leadId })).status, 403);
+});
+
+test('actual Node HTTP boundary assigns an unassigned lead through the manager runtime', async () => {
+  const pool = fakePool();
+  const crm = createFirstSliceCrmRuntime({ pool, authRuntime: authRuntime('manager') });
+  const targetAgentId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+  await withServer({ crmHandler: crm.handleCrmRequest }, async baseUrl => {
+    const response = await fetch(baseUrl + '/api/crm/leads/' + leadId + '/assignment', {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json', 'x-csrf-token': 'csrf-test' },
+      body: JSON.stringify({
+        targetAgentId,
+        expectedCurrentAssigneeId: null,
+        expectedLeadVersion: 1,
+        requestId: 'http-lead-assignment-1'
+      })
+    });
+    assert.equal(response.status, 201);
+    const payload = await response.json();
+    assert.equal(payload.item.assigneeId, targetAgentId);
+    assert.equal(payload.item.leadVersion, 2);
+    const sql = pool.calls.filter(x => x.kind === 'client').map(x => x.sql);
+    assert.ok(sql.includes('BEGIN'));
+    assert.ok(sql.some(x => x.includes('UPDATE key_leads') && x.includes('responsible_user_id')));
+    assert.ok(sql.some(x => x.includes('INSERT INTO key_lead_assignments')));
+    assert.ok(sql.some(x => x.includes('INSERT INTO key_lead_assignment_commands')));
+    assert.ok(sql.some(x => x.includes('INSERT INTO key_audit_events')));
+    assert.ok(sql.includes('COMMIT'));
+  });
 });
 
 test('actual Node HTTP boundary authorizes task completion and writes audit transactionally', async () => {
