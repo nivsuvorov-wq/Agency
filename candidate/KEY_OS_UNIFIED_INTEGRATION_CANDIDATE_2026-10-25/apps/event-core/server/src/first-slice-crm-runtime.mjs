@@ -9,10 +9,9 @@ import { createContactScopeRepository } from './contact-scope-repository.mjs';
  * Compose approved first-slice read scopes and task-status action over the
  * canonical Event Core pool and employee-auth runtime.
  *
- * Returns an injectable handler only. It does not mount CRM routes in the
- * active server entrypoint. The agent interaction + follow-up command is exposed
- * through the protected handler and rechecks ownership transactionally. Manager
- * assignment/handoff remain absent until their contracts are separately accepted.
+ * Composes the first CRM vertical slice over the canonical Event Core pool.
+ * The active server entrypoint mounts this handler only after the explicit employee
+ * auth runtime has been configured. All record scopes and writes remain in repositories.
  */
 export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
