@@ -467,19 +467,19 @@ function renderCrmRelations() {
   const section = (title, count, body) =>
     '<section class="crm-relation-section"><header><strong>' + title + '</strong><span>' + count + '</span></header>' + body + '</section>';
   const contactBody = contact
-    ? '<article class="crm-relation-card"><strong>' + esc(contact.name || 'Контакт без имени') + '</strong><span>' + esc(contact.phone || 'Телефон не указан') + '</span><span>' + esc(contact.email || 'Email не указан') + '</span></article>'
+    ? '<article class="crm-relation-card"><button type="button" class="crm-related-inline" data-crm-related-object="contacts" data-crm-related-id="' + esc(contact.id) + '">' + esc(contact.name || 'Контакт без имени') + '</button><span>' + esc(contact.phone || 'Телефон не указан') + '</span><span>' + esc(contact.email || 'Email не указан') + '</span></article>'
     : '<p class="crm-empty">Контакт не найден.</p>';
   const taskBody = tasks.length ? tasks.map(task =>
-    '<article class="crm-relation-card"><div><strong>' + esc(task.title) + '</strong><span>' + esc(task.status) + ' · ' + esc(task.priority) + '</span></div><small>Срок: ' + esc(fmtDate(task.due_at, true)) + '</small><small>Ответственный: ' + esc(task.assignee_name || 'Не указан') + '</small></article>'
+    '<article class="crm-relation-card"><div><button type="button" class="crm-related-inline" data-crm-related-object="tasks" data-crm-related-id="' + esc(task.id) + '">' + esc(task.title) + '</button><span>' + esc(task.status) + ' · ' + esc(task.priority) + '</span></div><small>Срок: ' + esc(fmtDate(task.due_at, true)) + '</small><small>Ответственный: ' + esc(task.assignee_name || 'Не указан') + '</small></article>'
   ).join('') : '<p class="crm-empty">Связанных задач нет.</p>';
   const interactionBody = interactions.length ? interactions.map(entry =>
-    '<article class="crm-relation-card"><div><strong>' + esc(({phone:'Звонок',messenger:'Мессенджер',email:'Email',meeting:'Встреча',other:'Другое'})[entry.channel] || entry.channel) + '</strong><span>' + esc(entry.direction) + ' · ' + esc(fmtDate(entry.occurred_at, true)) + '</span></div>' +
+    '<article class="crm-relation-card"><div><button type="button" class="crm-related-inline" data-crm-related-object="interactions" data-crm-related-id="' + esc(entry.id) + '">' + esc(({phone:'Звонок',messenger:'Мессенджер',email:'Email',meeting:'Встреча',other:'Другое'})[entry.channel] || entry.channel) + '</button><span>' + esc(entry.direction) + ' · ' + esc(fmtDate(entry.occurred_at, true)) + '</span></div>' +
     (entry.outcome ? '<span>' + esc(entry.outcome) + '</span>' : '') +
     (entry.notes ? '<p>' + esc(entry.notes) + '</p>' : '') +
     '<small>' + esc(entry.actor_name || 'Сотрудник') + '</small></article>'
   ).join('') : '<p class="crm-empty">Взаимодействий пока нет.</p>';
   const dealBody = deals.length ? deals.map(deal =>
-    '<article class="crm-relation-card"><div><strong>Бронирование</strong><span>' + esc(fmtDate(deal.booked_at, true)) + '</span></div><span>' + esc(deal.project_ref || 'ЖК не указан') + ' · ' + esc(deal.property_ref || 'Объект не указан') + '</span><small>Оформил: ' + esc(deal.booking_agent_name || 'Сотрудник') + '</small></article>'
+    '<article class="crm-relation-card"><div><button type="button" class="crm-related-inline" data-crm-related-object="deals" data-crm-related-id="' + esc(deal.id) + '">Бронирование</button><span>' + esc(fmtDate(deal.booked_at, true)) + '</span></div><span>' + esc(deal.project_ref || 'ЖК не указан') + ' · ' + esc(deal.property_ref || 'Объект не указан') + '</span><small>Оформил: ' + esc(deal.booking_agent_name || 'Сотрудник') + '</small></article>'
   ).join('') : '<p class="crm-empty">Бронирований пока нет.</p>';
   return '<div class="crm-relations">' +
     section('Контакт', contact ? 1 : 0, contactBody) +
@@ -805,6 +805,10 @@ document.addEventListener('click', async event => {
     if (crmState.workspaceTab === 'objects' && !crmState.recordBrowser.items.length) loadCrmObjectRecords(crmState.recordBrowser.objectKey);
     return;
   }
+  const relatedLead = event.target.closest('[data-crm-related-lead]');
+  if (relatedLead) { openCrmRelatedLead(relatedLead.dataset.crmRelatedLead); return; }
+  const relatedObject = event.target.closest('[data-crm-related-object]');
+  if (relatedObject) { openCrmRelatedObject(relatedObject.dataset.crmRelatedObject,relatedObject.dataset.crmRelatedId); return; }
   const objectTab = event.target.closest('[data-crm-object-tab]');
   if (objectTab) { loadCrmObjectRecords(objectTab.dataset.crmObjectTab); return; }
   const objectRecord = event.target.closest('[data-crm-object-record]');
