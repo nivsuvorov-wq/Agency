@@ -173,7 +173,8 @@ export function createObjectFieldMetadataRepository(pool) {
       const keys = Object.keys(values);
       const fields = keys.length ? await pool.query(`SELECT * FROM key_field_metadata
         WHERE object_metadata_id=$1::uuid AND is_active=true AND is_system=false AND field_key=ANY($2::text[])
-          AND ($3::text <> 'agent' OR settings->>'agentVisible' IS DISTINCT FROM 'false')`,
+          AND ($3::text <> 'agent' OR settings->>'agentVisible' IS DISTINCT FROM 'false')
+          AND ($3::text <> 'manager' OR settings->>'managerVisible' IS DISTINCT FROM 'false')`,
         [object.rows[0].id,keys,principal.role]) : { rows: [] };
       if (fields.rows.length !== keys.length) throw invalid('unknown_custom_field');
       const fieldByKey = new Map(fields.rows.map(field => [field.field_key,field]));
