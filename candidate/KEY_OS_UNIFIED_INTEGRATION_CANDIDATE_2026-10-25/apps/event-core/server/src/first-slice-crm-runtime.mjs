@@ -20,6 +20,7 @@ import { createCrmSalesAnalyticsRepository } from './crm-sales-analytics-reposit
 import { createCrmMarketingAnalyticsRepository } from './crm-marketing-analytics-repository.mjs';
 import { createCrmMarketingSpendRepository } from './crm-marketing-spend-repository.mjs';
 import { createFinanceReadModel } from './finance-read-model.mjs';
+import { createFinanceRepository } from './finance-repository.mjs';
 import { createRealEstateCatalogRepository } from './real-estate-catalog-repository.mjs';
 import { createBuyerMatchingRepository } from './buyer-matching-repository.mjs';
 
@@ -90,6 +91,28 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
       ) === true;
     }
   });
+  const financeRepository = createFinanceRepository(pool, {
+    authorizeRecordCommissionBasis: async ({ actor }) =>
+      actor.role === 'manager' && await authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.commission_basis.record'
+      ) === true,
+    authorizeRecordExpense: async ({ actor }) =>
+      actor.role === 'manager' && await authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.expense.record'
+      ) === true,
+    authorizeRecordMovement: async ({ actor }) =>
+      actor.role === 'manager' && await authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.movement.record'
+      ) === true,
+    authorizeReconcileMovement: async ({ actor }) =>
+      actor.role === 'manager' && await authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.movement.reconcile'
+      ) === true
+  });
   const dealCommandRepository = createDealRepository(pool, {
     // Booking is recorded by a manager on behalf of the agent currently responsible for the lead.
     // The booking-agent identity remains immutable in the canonical deal record.
@@ -122,6 +145,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     marketingAnalyticsRepository,
     marketingSpendRepository,
     financeReadModel,
+    financeRepository,
     realEstateCatalogRepository,
     buyerMatchingRepository
   });
