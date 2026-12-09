@@ -1197,9 +1197,10 @@ async function assertManualLeadCreation() {
   assert.equal(agents.some(agent => agent.id === inactiveAgentId), false, 'directory excludes inactive agents');
   const repository = createManualLeadRepository(scoped);
   const requestId = 'manual-lead-' + randomUUID();
+  const phoneDigits = '9' + randomUUID().replaceAll('-', '').slice(0, 9);
   const command = {
     principal, requestId,
-    contact: { name: 'Manual Intake Contact', phone: '+7 (900) 123-45-67', email: 'manual-intake-' + randomUUID() + '@example.test' },
+    contact: { name: 'Manual Intake Contact', phone: '+7 ' + phoneDigits, email: 'manual-intake-' + randomUUID() + '@example.test' },
     source: 'Avito', channel: 'phone', property: 'Apartment', interestType: 'buy',
     interest: 'Two bedroom apartment', status: 'new'
   };
@@ -1213,7 +1214,7 @@ async function assertManualLeadCreation() {
 
   await assert.rejects(repository.createLead({
     ...command, requestId: 'manual-collision-' + randomUUID(),
-    contact: { name: 'Duplicate Identity', phone: '8 900 123-45-67', email: 'different-' + randomUUID() + '@example.test' }
+    contact: { name: 'Duplicate Identity', phone: '8 ' + phoneDigits, email: 'different-' + randomUUID() + '@example.test' }
   }), error => error.code === 'KEY_CONTACT_IDENTITY_CONFLICT');
 
   const audit = await client.query(
@@ -1226,9 +1227,10 @@ async function assertManualLeadCreation() {
   await client.query('CREATE TRIGGER key_test_fail_manual_lead_audit BEFORE INSERT ON key_audit_events FOR EACH ROW EXECUTE FUNCTION key_test_fail_manual_lead_audit()');
   const rollbackRequest = 'manual-rollback-' + randomUUID();
   const rollbackEmail = 'manual-rollback-' + randomUUID() + '@example.test';
+  const rollbackPhone = '+7 ' + ('9' + randomUUID().replaceAll('-', '').slice(0, 9));
   await assert.rejects(repository.createLead({
     principal, requestId: rollbackRequest,
-    contact: { name: 'Rollback Contact', phone: '+7 900 555-44-33', email: rollbackEmail },
+    contact: { name: 'Rollback Contact', phone: rollbackPhone, email: rollbackEmail },
     source: 'Manual', status: 'new'
   }), /synthetic_manual_lead_audit_failure/);
   await client.query('DROP TRIGGER key_test_fail_manual_lead_audit ON key_audit_events');
