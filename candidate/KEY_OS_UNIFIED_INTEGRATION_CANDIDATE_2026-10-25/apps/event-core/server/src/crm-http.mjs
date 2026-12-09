@@ -535,6 +535,41 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const items = await dealScopeRepository.listDealsForLead(principal, dealsMatchGet[1]);
         return json(200, { items });
       }
+      if (path === '/api/crm/finance/unreconciled-movements') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        if (!financeReadModel || typeof financeReadModel.listUnreconciledMovements !== 'function') return fail(404, 'not_found');
+        const limit = url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : 50;
+        const offset = url.searchParams.has('offset') ? Number(url.searchParams.get('offset')) : 0;
+        if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 ||
+            !Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return fail(400, 'invalid_pagination');
+        const result = await financeReadModel.listUnreconciledMovements({ actorId: principal.userId, limit, offset });
+        return json(200, result);
+      }
+      if (path === '/api/crm/finance/movements/reconcile') {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.reconcileMovement !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.movement.reconcile') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !['movementId','evidenceRef','requestId'].includes(key)) ||
+            typeof body.movementId !== 'string' || typeof body.evidenceRef !== 'string' ||
+            typeof body.requestId !== 'string' || !body.evidenceRef.trim() || body.evidenceRef.length > 300 ||
+            !body.requestId.trim() || body.requestId.length > 200) return fail(400, 'invalid_reconciliation_payload');
+        const item = await financeRepository.reconcileMovement({ actorId: principal.userId, ...body });
+        return json(item.duplicate ? 200 : 200, { item });
+      }
       if (path === '/api/crm/finance/deals') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
