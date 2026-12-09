@@ -109,7 +109,7 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
             sameDate(prior.booked_at, bookedAt) &&
             (prior.project_ref ?? null) === projectRef &&
             (prior.property_ref ?? null) === propertyRef &&
-            (prior.project_id ?? null) === requestedProjectId &&
+            (!requestedProjectId || (prior.project_id ?? null) === requestedProjectId) &&
             (prior.property_id ?? null) === propertyId;
           if (!samePayload) throw conflict();
           if (prior.audit_count !== 1) throw new Error('deal_idempotent_command_audit_incomplete');
@@ -120,7 +120,9 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
             leadId: prior.lead_id,
             contactId: prior.contact_id,
             bookingAgentId: prior.booking_agent_id,
-            bookedAt: new Date(prior.booked_at).toISOString()
+            bookedAt: new Date(prior.booked_at).toISOString(),
+            projectId: prior.project_id ?? null,
+            propertyId: prior.property_id ?? null
           });
         }
 
