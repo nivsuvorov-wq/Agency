@@ -207,3 +207,16 @@
 .crm-metadata-card ul { list-style: none; padding: 0; margin: 8px 0 0; }
 .crm-metadata-card li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--border, #e5e7eb); }
 .crm-metadata-card li small { white-space: nowrap; }
+
+/* Custom fields and values */
+.crm-custom-field-form { display: grid; gap: 8px; border-top: 1px solid var(--border, #e5e7eb); margin-top: 14px; padding-top: 14px; }
+.crm-custom-field-form input, .crm-custom-field-form select, .crm-custom-value-field input, .crm-custom-value-field select {
+  width: 100%; min-width: 0; border: 1px solid var(--border, #d1d5db); border-radius: 8px;
+  padding: 9px 10px; background: var(--surface, #fff); color: inherit; font: inherit;
+}
+.crm-custom-field-form label { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.crm-custom-field-form label input { width: auto; }
+.crm-custom-values { margin-top: 16px; }
+.crm-custom-values form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.crm-custom-value-field { display: grid; gap: 5px; font-size: 13px; }
+.crm-custom-values form button { align-self: end; justify-self: start; }
