@@ -262,8 +262,19 @@ function renderCrmWorkspace() {
       esc(lead.contact_name || 'Контакт') + ' · ' + esc(lead.contact_phone || lead.contact_email || 'Контакты не указаны') + '<br>' + esc(lead.source || 'Источник не указан') + ' · ' + esc(lead.lead_id) + '</small></span><span class="crm-lead-status">' +
       esc(lead.status || '—') + '</span><span class="crm-lead-date">' + esc(fmtDate(lead.received_at, true)) + '</span></button>' + assignment + '</div>';
   }).join('');
+  const leadTable = visibleLeads.map(lead => {
+    const owner = crmState.agents.find(item => item.id === lead.responsible_user_id);
+    const ownerCell = manager
+      ? (lead.responsible_user_id ? '<span>' + esc(owner?.display_name || owner?.email || 'Назначен') + '</span>' :
+        '<select data-crm-assign="' + esc(lead.lead_id) + '" aria-label="Назначить ответственного"><option value="">Не назначен</option>' +
+        crmState.agents.map(item => '<option value="' + esc(item.id) + '">' + esc(item.display_name || item.email) + '</option>').join('') + '</select>')
+      : '<span>Мой лид</span>';
+    return '<tr><td><button type="button" class="crm-table-record" data-crm-open="' + esc(lead.lead_id) + '"><strong>' + esc(lead.contact_name || 'Контакт') + '</strong><small>' + esc(lead.interest || lead.property || lead.lead_id) + '</small></button></td>' +
+      '<td><span>' + esc(lead.contact_phone || '—') + '</span><small>' + esc(lead.contact_email || '') + '</small></td>' +
+      '<td>' + esc(lead.source || '—') + '</td><td>' + ownerCell + '</td><td><span class="crm-status-tag">' + esc(crmStatusLabel(lead.status)) + '</span></td><td>' + esc(fmtDate(lead.received_at, true)) + '</td></tr>';
+  }).join('');
   const leadKanban = renderCrmKanban(visibleLeads, manager);
-  const leadViewContent = crmState.leadView === 'kanban' ? leadKanban : crmState.leadView === 'calendar' ? (agent ? renderCrmCalendar() : '<p class="crm-hint">Календарь задач доступен в персональном рабочем пространстве агента. Менеджерский календарь потребует отдельной области доступа к задачам.</p>') : '<div class="crm-lead-list">' + (leadRows || '<p class="crm-empty">В доступной области пока нет лидов.</p>') + '</div>';
+  const leadViewContent = crmState.leadView === 'kanban' ? leadKanban : crmState.leadView === 'calendar' ? (agent ? renderCrmCalendar() : '<p class="crm-hint">Календарь задач доступен в персональном рабочем пространстве агента. Менеджерский календарь потребует отдельной области доступа к задачам.</p>') : '<div class="crm-table-wrap"><table class="crm-data-table"><thead><tr><th>КЛИЕНТ / ЗАПРОС</th><th>КОНТАКТЫ</th><th>ИСТОЧНИК</th><th>ОТВЕТСТВЕННЫЙ</th><th>СТАТУС</th><th>ПОЛУЧЕН</th></tr></thead><tbody>' + (leadTable || '<tr><td colspan="6" class="crm-empty">В доступной области пока нет лидов.</td></tr>') + '</tbody></table></div>';
   const statuses = [...new Set(['all', ...crmState.leads.map(item => item.status).filter(Boolean)])];
   const createForm = manager
     ? '<form id="crmCreateLeadForm" class="crm-create-form" hidden>' +
