@@ -26,7 +26,7 @@
 | Kanban | Configurable columns, cards, counts, drag/drop, quick actions | Read-only board retained; canonical status/stage model drafted in `KEY_OS_LEAD_LIFECYCLE_PROPOSAL_2026-12-09.md` and D-INT-06 marked PROPOSED; drag/drop remains blocked pending owner approval and legacy-value inventory |
 | Calendar | Month/week/day calendar, task/event cards, due-date navigation | Agent task agenda view added; full month/week calendar and manager scope planned |
 | Record pages | Record header, details, tabs, related panels, contextual actions | Lead record panel has Details / Actions / History / Relations tabs; generic record renderer planned |
-| Relations | Contact ↔ leads, lead ↔ tasks/activities/deals, property/developer relations, relation picker | Read-only lead relations projection returns contact, tasks, interactions and bookings under SQL scope. Manager lead creation now supports searching and explicitly selecting an existing agency contact through a dedicated Event Core command; general-purpose reassignment picker and property/developer relations remain planned |
+| Relations | Contact ↔ leads, lead ↔ tasks/activities/deals, property/developer relations, relation picker | Read-only lead relations projection returns contact, tasks, interactions and bookings under SQL scope. Manager lead creation supports explicit existing-contact selection. Real-estate catalogue schema and scoped read/create API now establish developer → project → property references; lead/property selection and booking FK integration remain planned |
 | Forms | Reusable create/edit forms, validation, field layouts, relation fields | Lead create form and manager-only lead details editor added with allowlisted fields, optimistic concurrency and audited Event Core command; reusable form schema system planned |
 | Activity timeline | Chronological calls, messages, meetings, notes, system events | Agent-scoped SQL read model, cursor-paginated HTTP route, authenticated runtime composition and lead-card timeline tab added; lead detail edits now appear as allowlisted field-name audit events; end-to-end runtime verification, manager scope and additional event types remain |
 | Global search | Search across contacts, leads, deals, tasks and property inventory | Current search limited to loaded leads; indexed server-side global search planned |
@@ -105,6 +105,6 @@ The current implementation is intentionally a first slice, not feature parity wi
 6. Add user/team saved views backed by PostgreSQL.
 7. Add workflow definitions and outbox-driven execution history.
 8. Add global search, import/export, files and integrations.
-9. Add real-estate inventory and buyer journey modules on the same CRM foundation.
+9. Continue the real-estate catalogue: add catalogue UI, manager edit/archive commands, price/availability history, buyer requirements and property shortlists; then bind canonical property IDs into leads and bookings.
 
 Testing is deliberately deferred by the owner for this implementation phase. Do not describe this branch as tested or production-ready.
