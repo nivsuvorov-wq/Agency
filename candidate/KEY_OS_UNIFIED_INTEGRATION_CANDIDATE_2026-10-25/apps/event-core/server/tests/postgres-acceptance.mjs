@@ -1508,6 +1508,8 @@ try {
   await client.query(await sql('../sql/017_lead_assignment.sql'));
   await client.query(await sql('../sql/018_employee_mfa_state.sql'));
   await client.query(await sql('../sql/018_employee_mfa_state.sql'));
+  await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
+  await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertLeadIdempotency();
