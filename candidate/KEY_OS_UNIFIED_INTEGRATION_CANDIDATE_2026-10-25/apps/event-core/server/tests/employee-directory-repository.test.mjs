@@ -12,8 +12,9 @@ test('returns only active agents and minimal directory fields', async () => {
   } });
   const rows = await repository.listAssignableAgents(manager);
   assert.equal(rows.length, 1);
-  assert.match(query.sql, /role='agent' AND active=true/);
-  assert.deepEqual(query.values, [100]);
+  assert.match(query.sql, /agent\.role='agent' AND agent\.active=true/);
+  assert.match(query.sql, /manager\.role='manager' AND manager\.active=true/);
+  assert.deepEqual(query.values, [manager.userId, 100]);
 });
 
 test('denies agents, malformed principals and non-server sessions before database access', async () => {
