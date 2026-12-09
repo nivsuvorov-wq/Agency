@@ -563,6 +563,7 @@ document.addEventListener('click', event => {
       const input = form.querySelector('[name="' + field + '"]');
       input.value = option.dataset[field] || '';
       input.readOnly = true;
+      if (field === 'name') input.required = false;
     }
     const selected = document.getElementById('crmSelectedContact');
     selected.hidden = false;
@@ -576,6 +577,7 @@ document.addEventListener('click', event => {
     for (const field of ['name', 'phone', 'email']) {
       const input = form.querySelector('[name="' + field + '"]');
       input.readOnly = false;
+      input.required = field === 'name';
       input.value = '';
     }
     document.getElementById('crmSelectedContact').hidden = true;
@@ -605,11 +607,15 @@ document.addEventListener('submit', async event => {
     }});
     createForm.reset();
     createForm.querySelector('[name="contactId"]').value = '';
-    for (const field of ['name', 'phone', 'email']) createForm.querySelector('[name="' + field + '"]').readOnly = false;
+    for (const field of ['name', 'phone', 'email']) {
+      const input = createForm.querySelector('[name="' + field + '"]');
+      input.readOnly = false;
+      input.required = field === 'name';
+    }
     document.getElementById('crmSelectedContact').hidden = true;
     document.getElementById('crmContactResults').innerHTML = '';
     createForm.hidden = true;
-    toast(result.item?.duplicate ? 'Запрос уже был обработан.' : 'Лид создан с выбранным контактом.');
+    toast(result.item?.duplicate ? 'Запрос уже был обработан.' : 'Лид создан.');
     await loadCrmWorkspace();
   } catch (error) {
     errorNode.textContent = error.message === 'Ошибка CRM: contact_identity_conflict'
