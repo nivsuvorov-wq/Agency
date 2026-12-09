@@ -332,3 +332,14 @@ The following rules were explicitly approved by the owner and supersede any earl
 8. **Duplicate phone/email:** matching normalized phone or email produces a warning/review candidate, never an automatic merge or destructive deduplication. Merge is a separate explicit manual operation with audit and relationship checks.
 
 Implementation remains blocked by canonical backend/identity decisions and by the exact manager task permissions, task-recipient constraints, merge workflow and exchange-preview field policy. These decisions do not authorize runtime changes or production data operations.
+
+
+## 13. Exchange preview privacy addendum (2026-12-09)
+
+The exact pre-claim preview remains OPEN and is not authorized for runtime exposure. The lifecycle architecture proposal now contains a concrete candidate allowlist and route-level privacy boundary in section 13 of KEY_OS_LEAD_LIFECYCLE_PROPOSAL_2026-12-09.md.
+
+Interim rule remains deny-by-default for agent preview until owner approval. Candidate fields are limited to normalized categorical property/transaction type, coarse location and budget bands, broad purchase horizon, safe journey stage, relative lead age and qualifying unanswered-day count. Every field is optional and must be omitted when unstructured, invalid or potentially identifying in combination.
+
+Never expose client identity/contact channels, exact location or budget, free-text request/notes, attachments, provider payloads, activity/task/timeline/deal/audit history or prior assignment history before claim. Do not rely on frontend field hiding. Direct-ID, list, search, count, cursor, nested-resource and alternate endpoints must enforce the same pre-claim denial.
+
+Successful claim changes ownership only through the atomic Event Core command. Thereafter normal scoped repositories apply; contact visibility still follows the separate approved shared-contact rule. This addendum does not approve AUTH-14, the field allowlist, eligibility, rate limits or task handoff behavior.
