@@ -79,6 +79,20 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const items = await employeeDirectoryRepository.listAssignableAgents(principal, { limit });
         return json(200, { items });
       }
+      if (path === '/api/crm/contacts' && method === 'GET') {
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['q', 'limit'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        const query = url.searchParams.get('q');
+        const limit = parseLimit(url.searchParams.get('limit'));
+        if (typeof query !== 'string' || query.trim().length < 2 || !Number.isInteger(limit) || limit < 1 || limit > 50) return fail(400, 'invalid_query');
+        if (!contactRepository || typeof contactRepository.searchContactsForLeadCreation !== 'function') return fail(404, 'not_found');
+        let searchAllowed = false;
+        try { searchAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.create_from_existing_contact') === true; } catch { searchAllowed = false; }
+        if (!searchAllowed) return fail(403, 'forbidden');
+        const items = await contactRepository.searchContactsForLeadCreation(principal, { query, limit });
+        return json(200, { items });
+      }
       if (path === '/api/crm/leads' && method === 'POST') {
         if (principal.role !== 'manager') return fail(403, 'forbidden');
         if (url.search) return fail(400, 'invalid_query');
@@ -92,21 +106,28 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         try { createAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'lead.create') === true; } catch { createAllowed = false; }
         if (!createAllowed) return fail(403, 'forbidden');
         const body = request?.body;
-        const allowed = ['requestId', 'contact', 'source', 'channel', 'property', 'interestType', 'interest', 'status'];
+        const allowed = ['requestId', 'contact', 'contactId', 'source', 'channel', 'property', 'interestType', 'interest', 'status'];
         const contactKeys = ['name', 'phone', 'email'];
+        const hasSelectedContact = typeof body?.contactId === 'string';
+        const hasNewContact = body?.contact && typeof body.contact === 'object' && !Array.isArray(body.contact);
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !allowed.includes(key)) ||
             typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200 ||
-            !body.contact || typeof body.contact !== 'object' || Array.isArray(body.contact) ||
-            Object.keys(body.contact).some(key => !contactKeys.includes(key)) ||
-            typeof body.contact.name !== 'string' ||
-            (body.contact.phone != null && typeof body.contact.phone !== 'string') ||
-            (body.contact.email != null && typeof body.contact.email !== 'string') ||
+            hasSelectedContact === Boolean(hasNewContact) ||
+            (hasSelectedContact && !UUID.test(body.contactId)) ||
+            (hasNewContact && (Object.keys(body.contact).some(key => !contactKeys.includes(key)) ||
+              typeof body.contact.name !== 'string' ||
+              (body.contact.phone != null && typeof body.contact.phone !== 'string') ||
+              (body.contact.email != null && typeof body.contact.email !== 'string'))) ||
             ['source', 'channel', 'property', 'interestType', 'interest', 'status'].some(key => body[key] != null && typeof body[key] !== 'string')) {
           return fail(400, 'invalid_lead_payload');
         }
+        const action = hasSelectedContact ? 'lead.create_from_existing_contact' : 'lead.create';
+        let createAllowed = false;
+        try { createAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, action) === true; } catch { createAllowed = false; }
+        if (!createAllowed) return fail(403, 'forbidden');
         const result = await manualLeadRepository.createLead({
-          principal, requestId: body.requestId, contact: body.contact,
+          principal, requestId: body.requestId, contactId: body.contactId ?? null, contact: body.contact,
           source: body.source, channel: body.channel, property: body.property,
           interestType: body.interestType, interest: body.interest, status: body.status
         });
