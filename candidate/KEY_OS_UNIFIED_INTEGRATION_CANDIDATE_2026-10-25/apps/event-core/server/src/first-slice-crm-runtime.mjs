@@ -9,9 +9,9 @@ import { createContactScopeRepository } from './contact-scope-repository.mjs';
  * canonical Event Core pool and employee-auth runtime.
  *
  * Returns an injectable handler only. It does not mount CRM routes in the
- * active server entrypoint. Interaction creation and manager assignment/handoff
- * are intentionally absent until their repository transaction contracts are
- * implemented and separately accepted.
+ * active server entrypoint. The agent interaction + follow-up command is exposed
+ * through the protected handler and rechecks ownership transactionally. Manager
+ * assignment/handoff remain absent until their contracts are separately accepted.
  */
 export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
