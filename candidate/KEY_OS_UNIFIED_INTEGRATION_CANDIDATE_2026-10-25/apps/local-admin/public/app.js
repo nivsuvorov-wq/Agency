@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
 const CRM_OBJECT_LABELS = Object.freeze({contacts:'Контакты',tasks:'Задачи',deals:'Сделки',interactions:'Взаимодействия'});
 async function loadCrmObjectRecords(objectKey) {
   if (!CRM_OBJECT_LABELS[objectKey]) return;
@@ -173,6 +173,7 @@ async function loadCrmObjectRecords(objectKey) {
   crmState.recordBrowser.selectedId = null;
   crmState.recordBrowser.detail = null;
   crmState.recordBrowser.values = [];
+  crmState.recordBrowser.contactLeads = [];
   renderCrmWorkspace();
   try {
     const response = await crmRequest('/api/crm/records/' + encodeURIComponent(objectKey) + '?limit=50');
@@ -200,11 +201,38 @@ async function loadCrmObjectRecord(objectKey, recordId) {
         crmState.recordBrowser.values = Array.isArray(custom.items) ? custom.items : [];
       } catch { crmState.recordBrowser.values = []; }
     }
+    if (objectKey === 'contacts') {
+      try {
+        const related = await crmRequest('/api/crm/contacts/' + encodeURIComponent(recordId) + '/leads');
+        crmState.recordBrowser.contactLeads = Array.isArray(related.items) ? related.items : [];
+      } catch(error) { crmState.recordBrowser.error = error.message; }
+    }
   } catch(error) {
     crmState.recordBrowser.error = error.message;
     crmState.recordBrowser.detail = null;
   }
   renderCrmWorkspace();
+}
+async function openCrmRelatedLead(leadId) {
+  try {
+    const response = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId));
+    const lead = response.item;
+    if (!lead) throw new Error('Лид не найден или недоступен.');
+    if (!crmState.leads.some(item => item.lead_id === leadId)) crmState.leads.unshift(lead);
+    crmState.workspaceTab = 'records';
+    crmState.selectedLeadId = leadId;
+    crmState.recordTab = 'relations';
+    crmState.editingLeadDetails = false;
+    crmState.relations = { leadId: null, item: null, loading: false, error: '' };
+    renderCrmWorkspace();
+    loadCrmRelations();
+  } catch(error) { toast(error.message,'error'); }
+}
+async function openCrmRelatedObject(objectKey, recordId) {
+  if (!CRM_OBJECT_LABELS[objectKey] || !recordId) return;
+  crmState.workspaceTab = 'objects';
+  renderCrmWorkspace();
+  await loadCrmObjectRecord(objectKey,recordId);
 }
 function renderCrmObjectRecordsPanel() {
   const state = crmState.recordBrowser, key = state.objectKey, manager = crmState.user?.role === 'manager';
@@ -226,7 +254,10 @@ function renderCrmObjectRecordsPanel() {
     if (field.nullable === false || field.settings?.required === true) input = input.replace('<input ','<input required ').replace('<textarea ','<textarea required ').replace('<select ','<select required ');
     return '<label class="crm-custom-value-field"><span>' + esc(field.label) + '</span>' + input + '</label>';
   }).join('') + '</fieldset>').join('') + '<button class="primary-button" type="submit">Сохранить поля</button></form>' : '';
-  return '<section class="crm-object-browser"><aside class="crm-panel crm-object-list"><div class="crm-panel-heading"><h2>' + esc(CRM_OBJECT_LABELS[key]) + '</h2><span>' + items.length + '</span></div><nav class="crm-object-switch">' + Object.entries(CRM_OBJECT_LABELS).map(([objectKey,label]) => '<button type="button" data-crm-object-tab="' + objectKey + '" class="' + (key === objectKey ? 'active' : '') + '">' + label + '</button>').join('') + '</nav>' + (state.loading ? '<p>Загрузка…</p>' : state.error ? '<p class="crm-error">' + esc(state.error) + '</p>' : rows || '<p class="crm-hint">Записей в доступной области нет.</p>') + '</aside><section class="crm-panel crm-object-detail">' + (selected ? '<p class="eyebrow">КАРТОЧКА · ' + esc(CRM_OBJECT_LABELS[key]) + '</p><h2>' + esc(title(selected)) + '</h2><div class="crm-object-detail-grid">' + baseFields + '</div>' + (state.values.length ? '<h3>Пользовательские поля</h3>' + state.values.map(value => '<div class="crm-object-detail-field"><span>' + esc(value.label) + '</span><strong>' + esc(value.value == null ? '—' : typeof value.value === 'object' ? JSON.stringify(value.value) : String(value.value)) + '</strong></div>').join('') : '') + customForm : '<p class="crm-hint">Выберите запись слева, чтобы открыть карточку.</p>') + '</section></section>';
+  const contactLeadLinks = key === 'contacts' && selected ? '<section class="crm-related-links"><h3>Лиды контакта · ' + state.contactLeads.length + '</h3>' + (state.contactLeads.length ? state.contactLeads.map(lead => '<button type="button" class="crm-related-link" data-crm-related-lead="' + esc(lead.lead_id) + '"><strong>' + esc(lead.interest || lead.property || 'Запрос клиента') + '</strong><span>' + esc(crmStatusLabel(lead.status)) + ' · ' + esc(fmtDate(lead.received_at)) + '</span></button>').join('') : '<p class="crm-hint">У контакта пока нет доступных лидов.</p>') + '</section>' : '';
+  const linkedLead = selected?.lead_id ? '<section class="crm-related-links"><h3>Связанный лид</h3><button type="button" class="crm-related-link" data-crm-related-lead="' + esc(selected.lead_id) + '"><strong>Открыть карточку лида</strong><span>' + esc(selected.lead_id) + '</span></button></section>' : '';
+  const linkedContact = selected?.contact_id && key !== 'contacts' ? '<button type="button" class="crm-related-inline" data-crm-related-object="contacts" data-crm-related-id="' + esc(selected.contact_id) + '">Открыть контакт</button>' : '';
+  return '<section class="crm-object-browser"><aside class="crm-panel crm-object-list"><div class="crm-panel-heading"><h2>' + esc(CRM_OBJECT_LABELS[key]) + '</h2><span>' + items.length + '</span></div><nav class="crm-object-switch">' + Object.entries(CRM_OBJECT_LABELS).map(([objectKey,label]) => '<button type="button" data-crm-object-tab="' + objectKey + '" class="' + (key === objectKey ? 'active' : '') + '">' + label + '</button>').join('') + '</nav>' + (state.loading ? '<p>Загрузка…</p>' : state.error ? '<p class="crm-error">' + esc(state.error) + '</p>' : rows || '<p class="crm-hint">Записей в доступной области нет.</p>') + '</aside><section class="crm-panel crm-object-detail">' + (selected ? '<p class="eyebrow">КАРТОЧКА · ' + esc(CRM_OBJECT_LABELS[key]) + '</p><h2>' + esc(title(selected)) + '</h2><div class="crm-object-detail-grid">' + baseFields + '</div>' + (state.values.length ? '<h3>Пользовательские поля</h3>' + state.values.map(value => '<div class="crm-object-detail-field"><span>' + esc(value.label) + '</span><strong>' + esc(value.value == null ? '—' : typeof value.value === 'object' ? JSON.stringify(value.value) : String(value.value)) + '</strong></div>').join('') : '') + customForm + linkedContact + contactLeadLinks + linkedLead : '<p class="crm-hint">Выберите запись слева, чтобы открыть карточку.</p>') + '</section></section>';
 }
 function groupCustomFields(fields) {
   const groups = new Map();
