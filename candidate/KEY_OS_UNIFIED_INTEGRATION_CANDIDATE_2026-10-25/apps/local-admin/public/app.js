@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', metadata: { objects: [], loading: false, loaded: false, error: '', values: [], valuesLoading: false, valuesError: '' } };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '' } };
 function visibleCrmLeads() {
   const query = crmState.leadQuery.trim().toLocaleLowerCase('ru');
   const items = crmState.leads.filter(lead => {
@@ -418,12 +418,13 @@ function renderObjectMetadataPanel() {
   return '<section class="crm-panel crm-metadata-panel"><div class="crm-panel-heading"><div><p class="eyebrow">МОДЕЛЬ ДАННЫХ</p><h2>Объекты и поля</h2></div><span class="crm-muted">' + metadata.objects.length + ' объектов</span></div><p class="crm-hint">Добавляйте собственные поля. Их значения хранятся отдельно в PostgreSQL, без изменения основных таблиц CRM.</p><div class="crm-metadata-grid">' + cards + '</div>' + valuesForm + '</section>';
 }
 async function loadCustomLeadValues() {
-  const lead = crmState.leads.find(item => item.lead_id === crmState.selectedLeadId);
-  if (!lead || !crmState.metadata.loaded) { crmState.metadata.values = []; return; }
+  if (!crmState.metadata.loaded || !crmState.leads.length) { crmState.metadata.values = []; crmState.metadata.recordValues = []; return; }
   crmState.metadata.valuesLoading = true; crmState.metadata.valuesError = '';
   try {
-    const response = await crmRequest('/api/crm/metadata/objects/leads/records/' + encodeURIComponent(lead.lead_id) + '/values');
-    crmState.metadata.values = Array.isArray(response.items) ? response.items : [];
+    const ids = crmState.leads.map(item => item.lead_id);
+    const response = await crmRequest('/api/crm/metadata/objects/leads/records/values?ids=' + ids.map(encodeURIComponent).join(','));
+    crmState.metadata.recordValues = Array.isArray(response.items) ? response.items : [];
+    crmState.metadata.values = crmState.metadata.recordValues.filter(item => item.recordId === crmState.selectedLeadId);
   } catch(error) { crmState.metadata.valuesError = error.message; }
   finally { crmState.metadata.valuesLoading = false; }
 }
@@ -619,6 +620,8 @@ async function loadCrmWorkspace() {
       } else crmState.tasks = [];
       if (!crmState.leads.some(item => item.lead_id === crmState.selectedLeadId)) crmState.selectedLeadId = crmState.leads[0]?.lead_id || null;
     }
+      if (crmState.metadata.loaded) await loadCustomLeadValues();
+      else await loadObjectMetadata();
   } catch (error) {
     crmState.error = error.message;
     if (/Сессия истекла|Войдите повторно/.test(error.message)) {
@@ -668,7 +671,7 @@ document.addEventListener('click', async event => {
     return;
   }
   const open = event.target.closest('[data-crm-open]');
-  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; crmState.recordTab = 'details'; crmState.editingLeadDetails = false; crmState.timeline = { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }; crmState.relations = { leadId: null, item: null, loading: false, error: '' }; renderCrmWorkspace(); if (crmState.workspaceTab === 'metadata' && crmState.metadata.loaded) loadCustomLeadValues().then(renderCrmWorkspace); }
+  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; crmState.recordTab = 'details'; crmState.editingLeadDetails = false; crmState.timeline = { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }; crmState.relations = { leadId: null, item: null, loading: false, error: '' }; if (crmState.metadata.loaded) crmState.metadata.values = crmState.metadata.recordValues.filter(item => item.recordId === crmState.selectedLeadId); renderCrmWorkspace(); }
   if (event.target.closest('[data-crm-refresh]')) loadCrmWorkspace();
   if (event.target.closest('[data-crm-create-toggle]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) { form.hidden = false; form.querySelector('input[name="name"]')?.focus(); } }
   if (event.target.closest('[data-crm-create-close]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) form.hidden = true; }
