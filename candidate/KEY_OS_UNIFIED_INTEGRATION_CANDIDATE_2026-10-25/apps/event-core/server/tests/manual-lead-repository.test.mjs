@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { createManualLeadRepository } from '../src/manual-lead-repository.mjs';
 
 const actorId = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const contactId = 'b8b0d1e2-1234-4234-9234-123456789abc';
 const leadId = 'c8b0d1e2-1234-4234-9234-123456789abc';
 
-function poolHarness({ duplicate = false, identityMatch = false } = {}) {
+function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = false } = {}) {
   const calls = [];
   const pool = {
     calls,
@@ -17,7 +18,7 @@ function poolHarness({ duplicate = false, identityMatch = false } = {}) {
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
           if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
           if (sql.includes("provider='manual'")) return duplicate
-            ? { rows: [{ lead_id: leadId, contact_id: contactId }], rowCount: 1 }
+            ? { rows: [{ lead_id: leadId, contact_id: contactId, request_hash: duplicateHash }], rowCount: 1 }
             : { rows: [], rowCount: 0 };
           if (sql.includes('FROM key_contacts WHERE phone_key')) return identityMatch
             ? { rows: [{ id: contactId }], rowCount: 1 }
@@ -39,6 +40,7 @@ const command = {
   contact: { name: 'Тестовый контакт', phone: '+7 (900) 111-22-33', email: 'demo@example.test' },
   source: 'Avito', channel: 'phone', property: 'Квартира', interestType: 'buy', interest: 'Двухкомнатная квартира', status: 'new'
 };
+const expectedHash = createHash('sha256').update(JSON.stringify({ contact: command.contact, source: command.source, channel: command.channel, property: command.property, interestType: command.interestType, interest: command.interest, status: command.status })).digest('hex');
 
 test('creates contact, lead and audit atomically using trusted actor', async () => {
   const pool = poolHarness();
@@ -58,11 +60,18 @@ test('creates contact, lead and audit atomically using trusted actor', async () 
 });
 
 test('same request ID returns existing result without creating duplicate records', async () => {
-  const pool = poolHarness({ duplicate: true });
+  const pool = poolHarness({ duplicate: true, duplicateHash: expectedHash });
   const result = await createManualLeadRepository(pool).createLead(command);
   assert.deepEqual(result, { duplicate: true, leadId, contactId });
   assert.equal(pool.calls.some(x => x.sql.includes('INSERT INTO key_contacts')), false);
   assert.equal(pool.calls.some(x => x.sql.includes('INSERT INTO key_leads')), false);
+});
+
+
+test('reusing an idempotency key with a different payload is a conflict', async () => {
+  const pool = poolHarness({ duplicate: true, duplicateHash: '0'.repeat(64) });
+  await assert.rejects(createManualLeadRepository(pool).createLead(command), error => error.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT');
+  assert.equal(pool.calls.at(-1).sql, 'ROLLBACK');
 });
 
 test('existing phone/email identity is never auto-merged or duplicated', async () => {
