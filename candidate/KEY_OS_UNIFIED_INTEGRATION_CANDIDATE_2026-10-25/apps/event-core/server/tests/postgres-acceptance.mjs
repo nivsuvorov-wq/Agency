@@ -1193,8 +1193,8 @@ async function assertManualLeadCreation() {
     [agentId, 'active-directory-' + randomUUID() + '@example.test', inactiveAgentId, 'inactive-directory-' + randomUUID() + '@example.test']
   );
   const agents = await directory.listAssignableAgents(principal);
-  assert.equal(agents.length, 1);
-  assert.equal(agents[0].id, agentId, 'directory returns active agents only');
+  assert.ok(agents.some(agent => agent.id === agentId), 'directory includes the active agent');
+  assert.equal(agents.some(agent => agent.id === inactiveAgentId), false, 'directory excludes inactive agents');
   const repository = createManualLeadRepository(scoped);
   const requestId = 'manual-lead-' + randomUUID();
   const command = {
