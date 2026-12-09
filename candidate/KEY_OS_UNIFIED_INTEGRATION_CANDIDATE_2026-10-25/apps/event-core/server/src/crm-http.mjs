@@ -184,7 +184,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         });
         return json(result.duplicate || result.noOp ? 200 : 201, { item: result });
       }
-      const timelineMatch = path.match(/^\\/api\\/crm\\/leads\\/([^/]+)\\/timeline$/);
+      const timelineMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/timeline$/);
       if (timelineMatch) {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (!UUID.test(timelineMatch[1])) return fail(400, 'invalid_resource_id');
