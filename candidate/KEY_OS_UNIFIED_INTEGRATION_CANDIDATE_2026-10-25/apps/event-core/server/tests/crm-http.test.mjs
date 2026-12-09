@@ -510,6 +510,7 @@ test('manager can create a lead with a new contact only after CSRF and named per
   assert.equal(integrityChecks, 1);
   assert.equal(permissionChecks, 1);
   assert.equal((await handler({ method: 'GET', url: '/api/crm/agents' })).status, 200);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/agents?role=manager' })).status, 400);
 });
 
 test('lead creation rejects browser-supplied actor identity and agents cannot create leads or enumerate staff', async () => {
