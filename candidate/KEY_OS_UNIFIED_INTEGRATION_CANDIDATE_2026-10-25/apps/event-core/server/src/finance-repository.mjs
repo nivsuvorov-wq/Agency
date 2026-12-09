@@ -111,6 +111,7 @@ function payloadEqual(actual, expected) {
  */
 export function createFinanceRepository(pool, {
   authorizeRecordCommissionBasis,
+  authorizeRecordAgentAllocation,
   authorizeRecordExpense,
   authorizeRecordMovement,
   authorizeReconcileMovement
@@ -119,7 +120,7 @@ export function createFinanceRepository(pool, {
     throw new TypeError('transaction_capable_pool_required');
   }
   for (const policy of [
-    authorizeRecordCommissionBasis, authorizeRecordExpense,
+    authorizeRecordCommissionBasis, authorizeRecordAgentAllocation, authorizeRecordExpense,
     authorizeRecordMovement, authorizeReconcileMovement
   ]) {
     if (typeof policy !== 'function') throw new TypeError('explicit_finance_policy_required');
@@ -196,6 +197,54 @@ export function createFinanceRepository(pool, {
             partnerRef, termsRef, dduDate, actDate, actorId, idempotencyKey]
         );
         return { duplicate: false, commissionBasisId: inserted.rows[0].id, dealId: inserted.rows[0].deal_id };
+      });
+    },
+
+    async recordAgentCommissionAllocation(command = {}) {
+      const actorId = uuid(command.actorId, 'actor_id');
+      const dealId = uuid(command.dealId, 'deal_id');
+      const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 200);
+      const ratePercent = money(command.ratePercent, 'rate_percent');
+      if (Number(ratePercent) > 100) throw invalid('rate_percent');
+      return withTransaction(pool, async client => {
+        await lockCommand(client, actorId, idempotencyKey, 'finance-agent-commission-allocation');
+        const actor = await lockActor(client, actorId);
+        const dealResult = await client.query(
+          `SELECT d.id, d.booking_agent_id, b.currency
+           FROM key_deals d
+           JOIN key_finance_commission_bases b ON b.deal_id=d.id
+           WHERE d.id=$1 FOR UPDATE OF d`,
+          [dealId]
+        );
+        const deal = dealResult.rows[0];
+        if (!deal) throw invalid('deal_or_commission_basis');
+        const agentResult = await client.query(
+          'SELECT id, role, active FROM key_users WHERE id=$1 FOR SHARE',
+          [deal.booking_agent_id]
+        );
+        const agent = agentResult.rows[0];
+        if (!agent || agent.role !== 'agent' || agent.active !== true) throw invalid('booking_agent');
+        await authorize(authorizeRecordAgentAllocation, {
+          actor: { id: actor.id, role: actor.role },
+          deal: { id: deal.id, bookingAgentId: deal.booking_agent_id }
+        });
+        const prior = await client.query(
+          'SELECT * FROM key_finance_agent_commission_allocations WHERE created_by=$1 AND idempotency_key=$2',
+          [actorId, idempotencyKey]
+        );
+        if (prior.rowCount) {
+          const row = prior.rows[0];
+          if (row.deal_id !== dealId || row.agent_id !== deal.booking_agent_id ||
+              row.currency !== deal.currency || String(row.rate_percent) !== ratePercent) throw conflict();
+          return { duplicate: true, allocationId: row.id };
+        }
+        const inserted = await client.query(
+          `INSERT INTO key_finance_agent_commission_allocations
+             (deal_id, agent_id, currency, rate_percent, created_by, idempotency_key)
+           VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+          [dealId, deal.booking_agent_id, deal.currency, ratePercent, actorId, idempotencyKey]
+        );
+        return { duplicate: false, allocationId: inserted.rows[0].id };
       });
     },
 
@@ -280,7 +329,7 @@ export function createFinanceRepository(pool, {
       const agentId = command.agentId == null ? null : uuid(command.agentId, 'agent_id');
       const compensationMonth = command.compensationMonth == null ? null : date(command.compensationMonth, 'compensation_month');
       if (movementType === 'agent_payout') {
-        if (!agentId || !compensationMonth || !compensationMonth.endsWith('-01')) throw invalid('agent_payout_fields');
+        if (!agentId || !dealId || !compensationMonth || !compensationMonth.endsWith('-01')) throw invalid('agent_payout_fields');
       } else if (compensationMonth) throw invalid('compensation_month');
       const transferGroupId = command.transferGroupId == null ? null : uuid(command.transferGroupId, 'transfer_group_id');
       if ((movementType === 'internal_transfer') !== Boolean(transferGroupId)) throw invalid('transfer_group_id');
@@ -296,7 +345,7 @@ export function createFinanceRepository(pool, {
         const actor = await lockActor(client, actorId);
         let deal = null, expense = null, agent = null;
         if (dealId) {
-          const result = await client.query('SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR SHARE', [dealId]);
+          const result = await client.query('SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR ' + (movementType === 'agent_payout' ? 'UPDATE' : 'SHARE'), [dealId]);
           deal = result.rows[0];
           if (!deal) throw invalid('deal_id');
         }
@@ -312,6 +361,16 @@ export function createFinanceRepository(pool, {
           const result = await client.query('SELECT id, role, active FROM key_users WHERE id=$1 FOR SHARE', [agentId]);
           agent = result.rows[0];
           if (!agent || agent.active !== true || agent.role !== 'agent') throw invalid('agent_id');
+        }
+        let agentAllocation = null;
+        if (movementType === 'agent_payout') {
+          const allocationResult = await client.query(
+            'SELECT agent_id, currency, rate_percent FROM key_finance_agent_commission_allocations WHERE deal_id=$1 FOR UPDATE',
+            [dealId]
+          );
+          agentAllocation = allocationResult.rows[0];
+          if (!agentAllocation || agentAllocation.agent_id !== agentId) throw invalid('agent_commission_allocation');
+          if (agentAllocation.currency !== moneyCurrency) throw invalid('agent_payout_currency');
         }
         if (reversalOfId) {
           const result = await client.query('SELECT id, movement_type, direction, amount, currency, deal_id, expense_id FROM key_finance_movements WHERE id=$1', [reversalOfId]);
@@ -362,6 +421,22 @@ export function createFinanceRepository(pool, {
           const row = capacity.rows[0];
           if (!row || row.within_limit !== true) throw invalid('expense_payment_exceeds_outstanding');
         }
+        if (movementType === 'agent_payout') {
+          const capacity = await client.query(
+            `SELECT
+               GREATEST(COALESCE(sum(CASE
+                 WHEN movement_type='commission_receipt' THEN amount
+                 WHEN movement_type='commission_refund' THEN -amount
+                 ELSE 0 END) FILTER (WHERE reconciliation_status='reconciled'), 0), 0)
+                 * $2::numeric / 100 AS earned,
+               COALESCE(sum(amount) FILTER (WHERE movement_type='agent_payout'), 0) AS paid
+             FROM key_finance_movements
+             WHERE deal_id=$1 AND currency=$3`,
+            [dealId, agentAllocation.rate_percent, moneyCurrency]
+          );
+          const row = capacity.rows[0];
+          if (!row || row.earned - row.paid < amount) throw invalid('agent_payout_exceeds_available');
+        }
         const inserted = await client.query(
           `INSERT INTO key_finance_movements
              (movement_date, movement_type, direction, amount, currency, deal_id, expense_id,
@@ -392,6 +467,12 @@ export function createFinanceRepository(pool, {
         );
         const movement = result.rows[0];
         if (!movement) throw invalid('movement_id');
+        if (['commission_receipt', 'commission_refund'].includes(movement.movement_type) && movement.deal_id) {
+          await client.query(
+            'SELECT deal_id FROM key_finance_agent_commission_allocations WHERE deal_id=$1 FOR UPDATE',
+            [movement.deal_id]
+          );
+        }
         await authorize(authorizeReconcileMovement, {
           actor: { id: actor.id, role: actor.role },
           movement: { id: movement.id, movementType: movement.movement_type, direction: movement.direction, amount: String(movement.amount), currency: movement.currency, dealId: movement.deal_id, expenseId: movement.expense_id, agentId: movement.agent_id, reconciliationStatus: movement.reconciliation_status }
