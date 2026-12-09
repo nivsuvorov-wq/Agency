@@ -22,12 +22,12 @@ export function createContactScopeRepository(pool) {
           !/^[a-f0-9]{64}$/.test(principal.sessionIdHash || '')) throw denied();
       if (typeof query !== 'string' || query.trim().length < 2 || query.trim().length > 120 ||
           !Number.isInteger(limit) || limit < 1 || limit > 50) throw denied();
-      const term = '%' + query.trim().replace(/[\\\\%_]/g, '\\\\$&') + '%';
+      const term = '%' + query.trim() + '%';
       const result = await pool.query(
         `SELECT c.id, c.name, c.phone, c.email
          FROM key_contacts AS c
          WHERE EXISTS (SELECT 1 FROM key_leads AS l WHERE l.contact_id = c.id)
-           AND (c.name ILIKE $2 ESCAPE '\\\\' OR c.phone ILIKE $2 ESCAPE '\\\\' OR c.email ILIKE $2 ESCAPE '\\\\')
+           AND (c.name ILIKE $2 OR c.phone ILIKE $2 OR c.email ILIKE $2)
            AND EXISTS (
              SELECT 1 FROM key_users AS manager
              WHERE manager.id = $1::uuid AND manager.role = 'manager' AND manager.active = true
