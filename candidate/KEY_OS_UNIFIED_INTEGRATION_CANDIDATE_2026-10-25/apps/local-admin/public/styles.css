@@ -81,3 +81,11 @@
 .crm-create-actions{display:grid;justify-items:start;gap:4px;padding:0 20px}
 .crm-create-actions .crm-hint{padding:0;margin:0}
 @media(max-width:600px){.crm-assign-control{align-items:flex-start;flex-direction:column;gap:5px}.crm-assign-control select{width:100%}}
+
+
+/* Authenticated CRM task actions */
+.crm-task { align-items: flex-start; }
+.crm-task > div:first-child { min-width: 0; flex: 1; }
+.crm-task-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.crm-task-actions button { min-height: 34px; padding: 6px 10px; font-size: 12px; }
+.crm-task-actions button:disabled { opacity: .55; cursor: wait; }
