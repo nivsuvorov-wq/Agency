@@ -149,12 +149,18 @@ npm start
 
 Open the Local Admin using `http://localhost:4173`. The Event Core process must already be running on the loopback address. Its `KEY_OS_ALLOWED_ORIGINS` must include the exact value configured in `KEY_EVENT_CORE_ORIGIN`. The Local Admin bridge replaces the browser's loopback Origin with this explicitly configured Event Core origin; it does not trust or forward arbitrary browser Origin values. The upstream URL is restricted to loopback HTTP(S), and redirects are not followed.
 
-The bridge forwards only:
+The bridge forwards a strict allowlist:
 
 - `POST /api/auth/login`
 - `POST /api/auth/mfa/enrollment/start`
 - `POST /api/auth/mfa/enrollment/confirm`
 - `POST /api/auth/mfa/verify`
+- `GET /api/crm/leads` and `GET /api/crm/leads/:id`
+- `GET /api/crm/leads/:id/assignment` and `POST /api/crm/leads/:id/assignment`
+- `POST /api/crm/leads/:id/interactions`
+- `GET /api/crm/tasks`, `GET /api/crm/tasks/:id`, and `PATCH /api/crm/tasks/:id/status`
+
+CRM reads require the opaque session cookie. CRM mutations additionally require the 43-character CSRF token held in page memory; the bridge forwards it as `X-CSRF-Token` and never stores it. CRM query parameters are allowlisted per route. Unknown paths, methods, query keys, missing session cookies, and malformed CSRF tokens are rejected before reaching Event Core. Event Core remains responsible for the authoritative role, record-level authorization, Origin/CSRF verification, and transactional writes. The bridge does not add client-side authorization.
 
 The opaque Event Core session cookie is passed through to the browser and back to Event Core. The browser does not store passwords, challenge tokens, TOTP secrets, or session tokens in localStorage/sessionStorage. The challenge token, enrollment secret and CSRF token are held only in page memory and are cleared when their flow completes. The TOTP secret is shown for manual entry; no QR-code dependency is added.
 
