@@ -80,4 +80,54 @@ ON CONFLICT (object_key) DO UPDATE SET
   is_searchable = EXCLUDED.is_searchable,
   updated_at = now();
 
+INSERT INTO key_field_metadata
+  (object_metadata_id, field_key, column_name, label, field_type, is_nullable,
+   options, is_system, is_active, is_ui_editable, position)
+SELECT o.id, v.field_key, v.column_name, v.label, v.field_type, v.is_nullable,
+       v.options, true, true, v.is_ui_editable, v.position
+FROM (VALUES
+  ('contacts','name','name','Имя','text',false,'[]'::jsonb,false,10),
+  ('contacts','phone','phone','Телефон','phone',true,'[]'::jsonb,false,20),
+  ('contacts','email','email','Email','email',true,'[]'::jsonb,false,30),
+
+  ('leads','received_at','received_at','Получена','datetime',false,'[]'::jsonb,false,10),
+  ('leads','source','source','Источник','text',false,'[]'::jsonb,true,20),
+  ('leads','channel','channel','Канал','text',false,'[]'::jsonb,true,30),
+  ('leads','property','property','Объект интереса','text',false,'[]'::jsonb,true,40),
+  ('leads','interest_type','interest_type','Тип интереса','text',false,'[]'::jsonb,true,50),
+  ('leads','interest','interest','Описание интереса','long_text',false,'[]'::jsonb,true,60),
+  ('leads','status','status','Статус','select',false,'[{"value":"new","label":"Новый"},{"value":"in_progress","label":"В работе"},{"value":"qualified","label":"Квалифицирован"},{"value":"closed","label":"Закрыт"}]'::jsonb,false,70),
+  ('leads','qualification_status','qualification_status','Квалификация','select',false,'[{"value":"pending","label":"Ожидает"},{"value":"qualified","label":"Квалифицирован"},{"value":"disqualified","label":"Дисквалифицирован"}]'::jsonb,false,80),
+  ('leads','next_action','next_action','Следующее действие','text',false,'[]'::jsonb,true,90),
+  ('leads','next_action_at','next_action_at','Срок следующего действия','datetime',true,'[]'::jsonb,false,100),
+
+  ('tasks','title','title','Название','text',false,'[]'::jsonb,false,10),
+  ('tasks','description','description','Описание','long_text',false,'[]'::jsonb,false,20),
+  ('tasks','due_at','due_at','Срок','datetime',false,'[]'::jsonb,false,30),
+  ('tasks','priority','priority','Приоритет','select',false,'[{"value":"low","label":"Низкий"},{"value":"normal","label":"Обычный"},{"value":"high","label":"Высокий"},{"value":"urgent","label":"Срочный"}]'::jsonb,false,40),
+  ('tasks','status','status','Статус','select',false,'[{"value":"open","label":"Открыта"},{"value":"completed","label":"Выполнена"},{"value":"cancelled","label":"Отменена"}]'::jsonb,false,50),
+
+  ('interactions','channel','channel','Канал','select',false,'[{"value":"phone","label":"Телефон"},{"value":"messenger","label":"Мессенджер"},{"value":"email","label":"Email"},{"value":"meeting","label":"Встреча"},{"value":"other","label":"Другое"}]'::jsonb,false,10),
+  ('interactions','direction','direction','Направление','select',false,'[{"value":"inbound","label":"Входящее"},{"value":"outbound","label":"Исходящее"},{"value":"internal","label":"Внутреннее"}]'::jsonb,false,20),
+  ('interactions','outcome','outcome','Результат','text',false,'[]'::jsonb,false,30),
+  ('interactions','notes','notes','Заметки','long_text',false,'[]'::jsonb,false,40),
+  ('interactions','occurred_at','occurred_at','Время взаимодействия','datetime',false,'[]'::jsonb,false,50),
+
+  ('deals','booked_at','booked_at','Дата бронирования','datetime',false,'[]'::jsonb,false,10),
+  ('deals','project_ref','project_ref','Проект','text',true,'[]'::jsonb,false,20),
+  ('deals','property_ref','property_ref','Объект недвижимости','text',true,'[]'::jsonb,false,30)
+) AS v(object_key, field_key, column_name, label, field_type, is_nullable, options, is_ui_editable, position)
+JOIN key_object_metadata AS o ON o.object_key = v.object_key
+ON CONFLICT (object_metadata_id, field_key) DO UPDATE SET
+  column_name = EXCLUDED.column_name,
+  label = EXCLUDED.label,
+  field_type = EXCLUDED.field_type,
+  is_nullable = EXCLUDED.is_nullable,
+  options = EXCLUDED.options,
+  is_system = EXCLUDED.is_system,
+  is_active = EXCLUDED.is_active,
+  is_ui_editable = EXCLUDED.is_ui_editable,
+  position = EXCLUDED.position,
+  updated_at = now();
+
 COMMIT;
