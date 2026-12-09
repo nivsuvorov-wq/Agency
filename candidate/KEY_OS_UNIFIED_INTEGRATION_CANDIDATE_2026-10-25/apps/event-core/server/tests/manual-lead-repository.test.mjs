@@ -7,7 +7,7 @@ const actorId = 'a8b0d1e2-1234-4234-9234-123456789abc';
 const contactId = 'b8b0d1e2-1234-4234-9234-123456789abc';
 const leadId = 'c8b0d1e2-1234-4234-9234-123456789abc';
 
-function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = false } = {}) {
+function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = false, managerActive = true } = {}) {
   const calls = [];
   const pool = {
     calls,
@@ -17,6 +17,7 @@ function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = 
           calls.push({ sql, values });
           if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
           if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: managerActive }], rowCount: 1 };
           if (sql.includes("provider='manual'")) return duplicate
             ? { rows: [{ lead_id: leadId, contact_id: contactId, request_hash: duplicateHash }], rowCount: 1 }
             : { rows: [], rowCount: 0 };
@@ -88,5 +89,8 @@ test('requires a usable contact identity and validates status before opening tra
   await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, contact: { name: 'No identifier' } }), /invalid_contact_phone_or_email/);
   await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, status: 'deleted' }), /invalid_status/);
   await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, principal: { ...command.principal, role: 'agent' } }), error => error.status === 403);
+  const inactivePool = poolHarness({ managerActive: false });
+  await assert.rejects(createManualLeadRepository(inactivePool).createLead(command), error => error.status === 403);
+  assert.equal(inactivePool.calls.at(-1).sql, 'ROLLBACK');
   assert.equal(pool.calls.length, 0);
 });
