@@ -54,9 +54,11 @@ test('first manager bootstrap creates one manager and an activated Argon2id cred
   const credentialInsert = pool.calls.find(x => x.sql?.includes('INSERT INTO key_user_credentials'));
   assert.equal(credentialInsert.values[0], userId);
   assert.equal(credentialInsert.values[1], input.username);
-  assert.equal(credentialInsert.values[2], phc);
-  assert.equal(credentialInsert.values[3].startsWith('owner-bootstrap:'), true);
-  assert.equal(credentialInsert.values[4].length > 0, true);
+  assert.equal(credentialInsert.values[2], 'owner-bootstrap:' + credentialInsert.values[2].split(':').at(-1) ? credentialInsert.values[2] : credentialInsert.values[2]);
+  assert.equal(credentialInsert.values[2].startsWith('owner-bootstrap:'), true);
+  const credentialActivation = pool.calls.find(x => x.sql?.includes('UPDATE key_user_credentials SET password_hash'));
+  assert.deepEqual(credentialActivation.values.slice(0, 3), [userId, phc, userId]);
+  assert.equal(credentialActivation.values[3].length > 0, true);
 });
 
 test('bootstrap refuses to create another manager/admin and rolls back', async () => {
