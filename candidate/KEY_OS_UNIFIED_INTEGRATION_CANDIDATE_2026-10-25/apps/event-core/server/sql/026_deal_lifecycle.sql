@@ -5,6 +5,7 @@ BEGIN;
 CREATE TABLE IF NOT EXISTS key_deal_lifecycle_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   deal_id uuid NOT NULL REFERENCES key_deals(id) ON DELETE RESTRICT,
+  sequence_no bigint NOT NULL CHECK (sequence_no > 0),
   actor_id uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
   from_status text,
   to_status text NOT NULL CHECK (to_status IN (
@@ -21,6 +22,7 @@ CREATE TABLE IF NOT EXISTS key_deal_lifecycle_events (
   idempotency_key text NOT NULL CHECK (length(trim(idempotency_key)) BETWEEN 1 AND 200),
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT key_deal_lifecycle_actor_key_uq UNIQUE(actor_id,idempotency_key),
+  CONSTRAINT key_deal_lifecycle_sequence_uq UNIQUE(deal_id,sequence_no),
   CONSTRAINT key_deal_lifecycle_initial_status_ck CHECK (
     (from_status IS NULL AND to_status='booking_confirmed') OR
     (from_status IS NOT NULL AND from_status IN (
@@ -31,7 +33,7 @@ CREATE TABLE IF NOT EXISTS key_deal_lifecycle_events (
 );
 
 CREATE INDEX IF NOT EXISTS key_deal_lifecycle_deal_created_idx
-  ON key_deal_lifecycle_events(deal_id,created_at,id);
+  ON key_deal_lifecycle_events(deal_id,sequence_no);
 
 CREATE OR REPLACE FUNCTION key_deal_lifecycle_reject_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $$
@@ -54,9 +56,9 @@ CREATE OR REPLACE FUNCTION key_deals_seed_lifecycle()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   INSERT INTO key_deal_lifecycle_events
-    (deal_id,actor_id,from_status,to_status,note,idempotency_key,created_at)
+    (deal_id,sequence_no,actor_id,from_status,to_status,note,idempotency_key,created_at)
   VALUES
-    (NEW.id,NEW.created_by,NULL,'booking_confirmed',NULL,'booking:'||NEW.id::text,NEW.created_at);
+    (NEW.id,1,NEW.created_by,NULL,'booking_confirmed',NULL,'booking:'||NEW.id::text,NEW.created_at);
   RETURN NEW;
 END;
 $$;
