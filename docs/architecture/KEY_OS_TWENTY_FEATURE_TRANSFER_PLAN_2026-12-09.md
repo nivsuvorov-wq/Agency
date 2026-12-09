@@ -1,0 +1,106 @@
+# KEY OS — Twenty feature transfer plan
+
+**Date:** 2026-12-09  
+**Status:** implementation plan / internal  
+**Product boundary:** KEY OS is an independent, closed CRM for one real-estate agency. Twenty is a reference implementation and source of product/UX patterns, not a runtime dependency.
+
+## Non-negotiable decisions
+
+- Do not deploy or embed Twenty as the CRM.
+- Do not make KEY OS depend on Twenty packages, services, database schema, API, or upgrade path.
+- Do not copy AGPL-licensed Twenty source into the closed KEY OS codebase. Reimplement approved behavior independently; use only code with a separately verified compatible license if a specific component is ever proposed.
+- Do not use Twenty Enterprise-only features, paid licenses, or Enterprise applications.
+- Keep one canonical Event Core API and one PostgreSQL database. Local Admin is a UI / loopback BFF, not a second writable CRM.
+- No multi-tenant SaaS model, organizations, organization memberships, or tenant billing in the current product.
+- User instruction for this phase: defer adding/running tests. This does not change the existing test files or imply that new behavior has been validated.
+
+## Transfer inventory
+
+| Area | Target KEY OS capability | Implementation status |
+|---|---|---|
+| Data tables | Reusable record tables, column definitions, row actions, responsive horizontal scrolling | First lead table view added in this branch; generic reusable component still planned |
+| Filters | Search, field filters, status filters, compound conditions | Lead search and status filter added; advanced filter builder planned |
+| Sorting | Multi-column sorting, stable ordering | Single-field sort selector added for leads; multi-sort planned |
+| Grouping | Group records by status, assignee, source, date | Kanban status grouping added; configurable table grouping planned |
+| Views | Named/saved views with mode, filters and sorting | Browser-local saved lead views added; server-synced personal/team views planned |
+| Kanban | Configurable columns, cards, counts, drag/drop, quick actions | Read-only status board added; lifecycle-safe drag/drop and column configuration planned |
+| Calendar | Month/week/day calendar, task/event cards, due-date navigation | Agent task agenda view added; full month/week calendar and manager scope planned |
+| Record pages | Record header, details, tabs, related panels, contextual actions | Existing lead detail panel retained; tabbed record page planned |
+| Relations | Contact ↔ leads, lead ↔ tasks/activities/deals, property/developer relations, relation picker | Current lead/contact references retained; generic relation picker planned |
+| Forms | Reusable create/edit forms, validation, field layouts, relation fields | Current create-lead and interaction forms retained; form schema system planned |
+| Activity timeline | Chronological calls, messages, meetings, notes, system events | Interaction write path exists; timeline read API/UI planned |
+| Global search | Search across contacts, leads, deals, tasks and property inventory | Current search limited to loaded leads; indexed server-side global search planned |
+| Workflow | Trigger/event/action definitions, conditions, delays, execution history | Event Core/outbox foundation exists; user-configurable workflow builder planned |
+| API | Consistent resource endpoints, cursor pagination, filters, sorts, relation expansion | Existing CRM endpoints retained; unified query contract planned |
+| Events/queues | Domain events, outbox, background jobs, retries, dead-letter handling | Existing ingress/event foundations retained; general-purpose job runner planned |
+| Permissions | Role capabilities + record-level SQL scope + field/action policy | Existing trusted principal and scoped repositories retained; expanded permission matrix planned |
+| Navigation | Workspace navigation, module switcher, breadcrumbs, quick create, command palette | Current workspace shell retained; modular navigation and command palette planned |
+| Import/export | CSV import, mapping, preview, deduplication, export permissions/audit | Not started |
+| Files | Secure file attachments, metadata, access control, retention | Not started |
+| Communication | Email/calendar integrations and communication logging | OSS integration patterns only; provider adapters planned separately |
+| Analytics | Saved operational dashboards, funnel, SLA, manager workload | Existing operational/finance read models retained; CRM dashboards planned |
+
+## Implemented in this change
+
+The authenticated Event Core workspace now has an initial lead-view layer:
+
+- Table and Kanban modes.
+- Search across the loaded lead fields.
+- Lifecycle-status filter.
+- Sorting by received date or contact name.
+- Browser-local saved views containing the current mode, filter, sort and search.
+- Agent-only task agenda grouped by due date.
+- Record selection continues to open the existing lead detail panel.
+- Manager assignment controls remain available for unassigned leads.
+- No client-side data access bypass was introduced. The Event Core API remains the authority for record scope and mutations.
+
+The current implementation is intentionally a first slice, not feature parity with Twenty. Search/filter/sort only operate on records already returned to the current session; they are not yet server-side query operations. Browser-local saved views are preferences, not shared CRM data.
+
+## Target implementation architecture
+
+### Frontend
+- Vanilla JS modules for the current MVP; avoid adding a framework migration as a prerequisite.
+- Shared view model: `entity`, `viewType`, `columns`, `filters`, `sorts`, `groupBy`, `visibleFields`, `density`.
+- Renderers: table, Kanban, calendar, record page, timeline.
+- UI state is separate from domain records.
+- Saved view definitions move from browser-local preferences to server-owned user/team preferences when the preferences API is implemented.
+
+### Backend
+- Event Core remains the only writer and policy enforcement point.
+- Introduce a consistent list-query contract with allowlisted filter/sort fields, cursor pagination and explicit maximum limits.
+- Apply record scope inside repository SQL before filtering, sorting, pagination, counts, search or export.
+- Store shared view definitions in PostgreSQL only after user ownership, permissions and schema migration are specified.
+- Workflow execution uses transactional outbox events; never execute arbitrary client-supplied code.
+- Relation endpoints must enforce access to both the source record and related record.
+
+### Real-estate domain modules
+- Developers, residential complexes, buildings, apartments/units, listings.
+- Buyer needs and preferences.
+- Selections and shortlist items.
+- Showings, reservations and booking lifecycle.
+- Deals, documents and commission records.
+- Marketing sources, campaigns and attribution.
+- CFO Cockpit remains a separate operational/finance area and is not pulled wholesale into the CRM MVP.
+
+## Explicitly out of scope
+
+- Twenty as a hosted or self-hosted application inside KEY OS.
+- Copying AGPL source into the closed product.
+- Twenty Enterprise features, Applications and Enterprise-only row-level security.
+- Generic metadata-driven CRM schema as a prerequisite for the MVP.
+- Multi-tenant/SaaS architecture.
+- AI lead scoring, automatic lead distribution, complex BI, voice AI, billing, and microservices before the core workflows are stable.
+
+## Next implementation order
+
+1. Complete reusable list-view model and server-side query contract.
+2. Build record pages with tabs and related panels.
+3. Add activity timeline read model and task calendar.
+4. Add reusable relation picker and CRUD form primitives.
+5. Add configurable Kanban lifecycle actions with domain-safe transitions.
+6. Add user/team saved views backed by PostgreSQL.
+7. Add workflow definitions and outbox-driven execution history.
+8. Add global search, import/export, files and integrations.
+9. Add real-estate inventory and buyer journey modules on the same CRM foundation.
+
+Testing is deliberately deferred by the owner for this implementation phase. Do not describe this branch as tested or production-ready.
