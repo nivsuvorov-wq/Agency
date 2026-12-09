@@ -421,7 +421,11 @@ function renderObjectMetadataPanel() {
   if (metadata.loading) return '<section class="crm-panel crm-metadata-panel"><p>Загружаем структуру объектов…</p></section>';
   if (metadata.error) return '<section class="crm-panel crm-metadata-panel"><h2>Объекты и поля</h2><p class="crm-error">' + esc(metadata.error) + '</p><button class="outline-button" type="button" data-crm-metadata-reload>Повторить</button></section>';
   const cards = metadata.objects.map(object => '<article class="crm-metadata-card"><div class="crm-metadata-card-title"><span class="crm-metadata-icon">' + esc(object.icon || '◈') + '</span><div><strong>' + esc(object.labelPlural) + '</strong><small>' + esc(object.key) + '</small></div></div><p>' + esc(object.description || '') + '</p><div class="crm-metadata-fields"><strong>Поля</strong><span>' + object.fields.length + '</span></div>' +
-    '<ul>' + object.fields.map(field => '<li><span>' + esc(field.label) + '</span><small>' + esc(field.key) + ' · ' + esc(field.type) + (field.system ? ' · системное' : ' · пользовательское') + '</small></li>').join('') + '</ul>' +
+    '<ul class="crm-metadata-field-list">' + object.fields.map(field => {
+      const settings = field.settings || {};
+      return '<li><div class="crm-metadata-field-heading"><span>' + esc(field.label) + '</span><small>' + esc(field.key) + ' · ' + esc(field.type) + (field.system ? ' · системное' : ' · пользовательское') + '</small></div>' +
+        (!field.system ? '<form class="crm-field-presentation-form" data-field-presentation="' + esc(object.key) + '" data-field-key="' + esc(field.key) + '"><label>Позиция<input type="number" name="position" min="0" max="100000" value="' + Number(field.position || 0) + '"></label><label>Секция<input name="section" maxlength="80" placeholder="Основное" value="' + esc(settings.section || '') + '"></label><label class="crm-field-check"><input type="checkbox" name="required" ' + (settings.required === true || field.nullable === false ? 'checked' : '') + '> Обязательное</label><label class="crm-field-check"><input type="checkbox" name="agentVisible" ' + (settings.agentVisible !== false ? 'checked' : '') + '> Видно агенту</label><button class="text-button" type="submit">Сохранить</button></form>' : '') + '</li>';
+    }).join('') + '</ul>' +
     '<form class="crm-custom-field-form" data-custom-field-add="' + esc(object.key) + '"><strong>Добавить поле</strong><input name="key" required pattern="[a-z][a-z0-9_]{1,62}" placeholder="field_key"><input name="label" required maxlength="120" placeholder="Название поля"><select name="type"><option value="text">Текст</option><option value="long_text">Длинный текст</option><option value="number">Число</option><option value="currency">Деньги</option><option value="boolean">Да / нет</option><option value="date">Дата</option><option value="datetime">Дата и время</option><option value="select">Список</option><option value="multi_select">Множественный список</option><option value="email">Email</option><option value="phone">Телефон</option><option value="url">Ссылка</option><option value="json">JSON</option></select><input name="options" placeholder=\'Опции JSON для списков: [{"value":"a","label":"А"}]\'><label><input type="checkbox" name="nullable" checked> Может быть пустым</label><button class="outline-button" type="submit">Создать поле</button><small class="crm-hint" data-form-error></small></form></article>').join('');
   const lead = crmState.leads.find(item => item.lead_id === crmState.selectedLeadId);
   const fields = metadata.objects.find(item => item.key === 'leads')?.fields.filter(field => !field.system) || [];
@@ -826,6 +830,27 @@ document.addEventListener('click', event => {
   }
 });
 document.addEventListener('submit', async event => {
+  const presentationForm = event.target.closest('[data-field-presentation]');
+  if (presentationForm) {
+    event.preventDefault();
+    const data = new FormData(presentationForm), button = presentationForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      await crmRequest('/api/crm/metadata/objects/' + encodeURIComponent(presentationForm.dataset.fieldPresentation) + '/fields/' + encodeURIComponent(presentationForm.dataset.fieldKey), {
+        method: 'PATCH',
+        body: { position: Number(data.get('position')), settings: {
+          section: String(data.get('section') || ''),
+          required: data.get('required') === 'on',
+          agentVisible: data.get('agentVisible') === 'on',
+          managerVisible: true
+        } }
+      });
+      toast('Настройки поля сохранены.');
+      await loadObjectMetadata();
+    } catch(error) { toast(error.message,'error'); }
+    finally { if (button.isConnected) button.disabled = false; }
+    return;
+  }
   const fieldForm = event.target.closest('[data-custom-field-add]');
   if (fieldForm) {
     event.preventDefault();
