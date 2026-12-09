@@ -209,7 +209,7 @@ function renderCrmCalendar() {
 function saveCurrentLeadView() {
   const name = window.prompt('Название представления');
   if (!name || !name.trim()) return;
-  const view = { id: crypto.randomUUID(), name: name.trim().slice(0, 60), view: crmState.leadView, status: crmState.leadStatus, sort: crmState.leadSort, query: crmState.leadQuery };
+  const view = { id: crypto.randomUUID(), name: name.trim().slice(0, 60), view: crmState.leadView, status: crmState.leadStatus, sort: crmState.leadSort };
   crmState.savedLeadViews = [...crmState.savedLeadViews.filter(item => item.name !== view.name), view].slice(-20);
   try { localStorage.setItem('keyos.crm.leadViews', JSON.stringify(crmState.savedLeadViews)); toast('Представление сохранено в настройках этого браузера.'); }
   catch { toast('Браузер не разрешил сохранить представление.', 'error'); }
@@ -217,7 +217,7 @@ function saveCurrentLeadView() {
 function applySavedLeadView(id) {
   const view = crmState.savedLeadViews.find(item => item.id === id);
   if (!view) return;
-  crmState.leadView = view.view; crmState.leadStatus = view.status || 'all'; crmState.leadSort = view.sort || 'received_desc'; crmState.leadQuery = view.query || '';
+  crmState.leadView = view.view; crmState.leadStatus = view.status || 'all'; crmState.leadSort = view.sort || 'received_desc'; crmState.leadQuery = '';
   renderCrmWorkspace();
 }
 async function crmRequest(path, options = {}) {
