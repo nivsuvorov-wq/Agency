@@ -82,7 +82,7 @@ SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
  COALESCE((SELECT json_agg(spend_rows ORDER BY total_spend DESC,source,channel,currency) FROM (
    SELECT source,channel,currency,sum(amount)::numeric(18,2)::text AS total_spend,count(*)::int AS entries
    FROM key_marketing_spend_entries CROSS JOIN bounds
-   WHERE spend_date >= bounds.from_at::date AND spend_date < bounds.until_at::date
+   WHERE spend_date >= $1::date AND spend_date <= $2::date
    GROUP BY source,channel,currency
  ) spend_rows),'[]'::json) AS spend_rows
 `;
