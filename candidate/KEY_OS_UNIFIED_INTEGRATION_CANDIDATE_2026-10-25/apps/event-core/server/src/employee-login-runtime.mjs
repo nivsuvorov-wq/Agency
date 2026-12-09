@@ -33,6 +33,7 @@ export async function createEmployeeLoginRuntime({
   mfaIssuer,
   totpOptions,
   mfaEnrollmentTtlSeconds,
+  mfaChallengeMaxAttempts,
   resolveTrustedClientKey
 } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
@@ -63,7 +64,7 @@ export async function createEmployeeLoginRuntime({
   const credentialReader = createEmployeeLoginCredentialReader({ pool });
   const rateLimiter = createPostgresLoginRateLimiter({ ...rateLimitPolicy, pool });
   const sessionStore = createPostgresAuthSessionStore({ ...sessionPolicy, pool });
-  const challengeRepository = createEmployeeAuthChallengeRepository({ pool });
+  const challengeRepository = createEmployeeAuthChallengeRepository({ pool, maxFailedAttempts: mfaChallengeMaxAttempts });
   const keyProvider = async requestedKeyId => requestedKeyId === mfaEncryptionKeyId
     ? Buffer.from(mfaEncryptionKey) : null;
   const managerMfaPolicy = async ({ actor, target }) =>
