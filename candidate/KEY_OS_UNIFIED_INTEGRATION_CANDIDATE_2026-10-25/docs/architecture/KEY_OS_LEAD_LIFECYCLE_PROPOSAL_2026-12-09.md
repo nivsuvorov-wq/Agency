@@ -118,6 +118,24 @@
 
 Не менять текущие записи и не добавлять CHECK constraint до этой инвентаризации.
 
+### 8.1. Статическая инвентаризация исходного кода (2026-12-09)
+
+Проверены файлы текущей ветки PR #145. Это инвентаризация контрактов и интерфейса, а не результат запроса к рабочей базе данных.
+
+| Источник | Наблюдение | Вывод |
+|---|---|---|
+| `apps/event-core/server/sql/001_init.sql` | `key_leads.status` — `text NOT NULL DEFAULT 'new'`; CHECK constraint на набор статусов в этой миграции отсутствует | Схема допускает произвольные строки; default не доказывает фактическое распределение данных |
+| `apps/event-core/server/src/manual-lead-repository.mjs` | Создание ручного лида принимает только `new / in_progress / qualified / closed`, default — `new` | Backend manual-create сохраняет legacy словарь, несовместимый с предлагаемым `open / paused / won / lost` |
+| `apps/local-admin/public/app.js` (legacy Admin) | Словарь отображения `new / in_progress / qualified / closed`; UI отправляет выбранный статус через PATCH `/api/leads/:id` | Legacy Admin использует статус одновременно как поле редактирования и фильтр |
+| `apps/local-admin/public/app.js` (CRM workspace) | Отображает `unassigned / active / paused / inactive_exchange / closed / completed / new`; Kanban группирует загруженные лиды по фактическому `lead.status` | Эти значения — UI vocabulary/колонки, но их наличие в списке не доказывает, что каждое значение хранится в БД |
+| `apps/event-core/server/src/lead-scope-repository.mjs` | Lead read model возвращает `l.status` напрямую; преобразования legacy-значений в канонический enum нет | Сейчас нет единого backend-маппинга статусов для CRM workspace |
+
+**Что установлено:** в коде одновременно существуют как минимум два несовместимых контракта статуса. В текущем Event Core нет отдельного поля `stage` в lead read model, а `qualification_status` уже читается отдельно.
+
+**Что не установлено:** фактические DISTINCT значения и их количества в целевой БД; происхождение строк `active`, `inactive_exchange`, `completed`, `unassigned`; реальное бизнес-значение «биржи»; критерий `won`.
+
+Следующий безопасный шаг для данных — вручную выполнить read-only `preflight_lead_lifecycle_inventory.sql` только после появления согласованного доступа к целевой базе и просмотра результата владельцем данных. Скрипт выполняет только SELECT в read-only транзакции; он не мигрирует и не меняет записи.
+
 ## 9. Открытые вопросы для утверждения
 
 1. Согласны ли мы с четырьмя рабочими статусами `open / paused / won / lost`?
