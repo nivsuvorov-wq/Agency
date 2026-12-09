@@ -26,7 +26,8 @@ const validEnv = () => ({
   KEY_OS_TOTP_DIGITS: '6',
   KEY_OS_TOTP_PERIOD_SECONDS: '30',
   KEY_OS_TOTP_WINDOW: '1',
-  KEY_OS_MFA_ENROLLMENT_TTL_SECONDS: '300'
+  KEY_OS_MFA_ENROLLMENT_TTL_SECONDS: '300',
+  KEY_OS_MFA_CHALLENGE_MAX_ATTEMPTS: '5'
 });
 
 test('first-slice runtime config requires explicit security policy and applies no defaults', () => {
