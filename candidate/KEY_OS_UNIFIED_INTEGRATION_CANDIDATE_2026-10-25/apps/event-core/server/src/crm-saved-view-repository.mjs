@@ -78,7 +78,7 @@ export function createCrmSavedViewRepository(pool) {
       if (!row) return null;
       const isOwner = row.owner_user_id === principal.userId;
       const isManager = principal.role === 'manager';
-      if ((!isOwner && !isManager) || (row.visibility === 'shared' && !isManager)) throw denied();
+      if ((row.visibility === 'personal' && !isOwner) || (row.visibility === 'shared' && !isManager)) throw denied();
       const visibility = input.visibility || row.visibility;
       if (visibility === 'shared' && !isManager) throw denied();
       if (row.visibility === 'shared' && visibility === 'personal' && !isManager) throw denied();
