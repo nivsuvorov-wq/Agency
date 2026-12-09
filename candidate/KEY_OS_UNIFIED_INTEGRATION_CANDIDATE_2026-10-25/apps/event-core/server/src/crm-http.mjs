@@ -57,6 +57,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (path === '/api/crm/agents') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
+        const agentQueryKeys = [...url.searchParams.keys()];
+        if (agentQueryKeys.some(key => key !== 'limit') || new Set(agentQueryKeys).size !== agentQueryKeys.length) return fail(400, 'invalid_query');
         const limit = parseLimit(url.searchParams.get('limit'));
         if (!Number.isInteger(limit) || limit < 1 || limit > 100) return fail(400, 'invalid_query');
         if (!employeeDirectoryRepository || typeof employeeDirectoryRepository.listAssignableAgents !== 'function') return fail(404, 'not_found');
