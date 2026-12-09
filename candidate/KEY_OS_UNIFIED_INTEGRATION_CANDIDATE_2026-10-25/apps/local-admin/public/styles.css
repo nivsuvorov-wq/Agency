@@ -260,3 +260,7 @@
 .crm-field-presentation-form .crm-field-check { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; white-space: nowrap; }
 .crm-field-presentation-form button { margin-left: auto; }
 .crm-custom-field-form textarea, .crm-custom-value-field textarea { width: 100%; min-width: 0; border: 1px solid var(--border, #d1d5db); border-radius: 8px; padding: 9px 10px; background: var(--surface, #fff); color: inherit; font: inherit; }
+
+
+.crm-custom-field-section { min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--border, #e5e7eb); border-radius: 9px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.crm-custom-field-section legend { padding: 0 6px; font-size: 12px; font-weight: 600; color: var(--text-muted, #737373); }
