@@ -13,7 +13,7 @@ const REQUIRED = [
   'KEY_OS_LOGIN_RATE_PRUNE_BATCH_SIZE',
   'KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS',
   'KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS',
-  'KEY_OS_LOGIN_MAX_BODY_BYTES'
+  'KEY_OS_LOGIN_MAX_BODY_BYTES',\n  'KEY_OS_AUTH_CHALLENGE_TTL_SECONDS'
 ];
 
 function requiredString(env, key) {
@@ -85,7 +85,7 @@ export function readFirstSliceRuntimeConfig(env = process.env) {
       idleTimeoutSeconds: positiveInteger(env, 'KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS', { max: 31536000 }),
       absoluteLifetimeSeconds: positiveInteger(env, 'KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS', { max: 31536000 })
     }),
-    maxLoginBodyBytes: positiveInteger(env, 'KEY_OS_LOGIN_MAX_BODY_BYTES', { min: 256, max: 65536 })
+    maxLoginBodyBytes: positiveInteger(env, 'KEY_OS_LOGIN_MAX_BODY_BYTES', { min: 256, max: 65536 }),\n    authChallengeTtlSeconds: positiveInteger(env, 'KEY_OS_AUTH_CHALLENGE_TTL_SECONDS', { min: 120, max: 600 })
   });
 }
 
