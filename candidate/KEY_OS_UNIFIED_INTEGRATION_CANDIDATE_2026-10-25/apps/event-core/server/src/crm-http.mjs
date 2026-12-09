@@ -73,7 +73,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const [, kind, recordId] = recordCommandMatch;
         const body = request?.body;
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
-            Object.keys(body).some(key => !['requestId','title','description','dueAt','priority','assignedTo','name','phone','email'].includes(key))) return fail(400, 'invalid_record_payload');
+            Object.keys(body).some(key => !['requestId','title','description','dueAt','priority','name','phone','email'].includes(key))) return fail(400, 'invalid_record_payload');
         if (kind === 'tasks') {
           const item = await crmRecordCommandRepository.updateTaskDetails(principal, recordId, body);
           return item ? json(200, { item }) : fail(404, 'not_found');
@@ -599,7 +599,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.code === '23505') return fail(409, 'custom_field_key_conflict');
       if (error?.code === 'KEY_MANUAL_LEAD_VALIDATION_ERROR') return fail(400, 'invalid_lead_payload');
       if (error?.code === 'KEY_LEAD_DETAILS_VALIDATION_ERROR') return fail(422, error.message || 'invalid_lead_details');
-      if (error?.code === 'KEY_CRM_VALIDATION_ERROR') return fail(400, 'invalid_interaction_payload');
+      if (error?.code === 'KEY_CRM_VALIDATION_ERROR') return fail(400, 'invalid_crm_command');
       if (error?.code === 'KEY_CONTACT_IDENTITY_CONFLICT') return fail(409, 'contact_identity_conflict');
       if (error?.code === 'KEY_MANUAL_LEAD_IDEMPOTENCY_CONFLICT') return fail(409, 'idempotency_conflict');
       if (error?.code === 'KEY_ASSIGNMENT_VALIDATION_ERROR') return fail(400, 'invalid_assignment_payload');
