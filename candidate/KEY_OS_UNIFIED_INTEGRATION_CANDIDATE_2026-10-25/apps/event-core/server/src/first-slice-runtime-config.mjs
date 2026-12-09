@@ -14,7 +14,15 @@ const REQUIRED = [
   'KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS',
   'KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS',
   'KEY_OS_LOGIN_MAX_BODY_BYTES',
-  'KEY_OS_AUTH_CHALLENGE_TTL_SECONDS',\n  'KEY_OS_MFA_ENCRYPTION_KEY_ID',\n  'KEY_OS_MFA_ENCRYPTION_KEY_BASE64',\n  'KEY_OS_MFA_ISSUER',\n  'KEY_OS_TOTP_ALGORITHM',\n  'KEY_OS_TOTP_DIGITS',\n  'KEY_OS_TOTP_PERIOD_SECONDS',\n  'KEY_OS_TOTP_WINDOW',\n  'KEY_OS_MFA_ENROLLMENT_TTL_SECONDS'
+  'KEY_OS_AUTH_CHALLENGE_TTL_SECONDS',
+  'KEY_OS_MFA_ENCRYPTION_KEY_ID',
+  'KEY_OS_MFA_ENCRYPTION_KEY_BASE64',
+  'KEY_OS_MFA_ISSUER',
+  'KEY_OS_TOTP_ALGORITHM',
+  'KEY_OS_TOTP_DIGITS',
+  'KEY_OS_TOTP_PERIOD_SECONDS',
+  'KEY_OS_TOTP_WINDOW',
+  'KEY_OS_MFA_ENROLLMENT_TTL_SECONDS'
 ];
 
 function requiredString(env, key) {
@@ -110,7 +118,17 @@ export function readFirstSliceRuntimeConfig(env = process.env) {
       absoluteLifetimeSeconds: positiveInteger(env, 'KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS', { max: 31536000 })
     }),
     maxLoginBodyBytes: positiveInteger(env, 'KEY_OS_LOGIN_MAX_BODY_BYTES', { min: 256, max: 65536 }),
-    authChallengeTtlSeconds: positiveInteger(env, 'KEY_OS_AUTH_CHALLENGE_TTL_SECONDS', { min: 120, max: 600 }),\n    mfaEncryptionKeyId: mfaKeyId,\n    mfaEncryptionKey,\n    mfaIssuer,\n    totpOptions: Object.freeze({\n      algorithm: totpAlgorithm,\n      digits: totpDigits,\n      periodSeconds: positiveInteger(env, 'KEY_OS_TOTP_PERIOD_SECONDS', { min: 15, max: 120 }),\n      window: totpWindow\n    }),\n    mfaEnrollmentTtlSeconds: positiveInteger(env, 'KEY_OS_MFA_ENROLLMENT_TTL_SECONDS', { min: 120, max: 900 })
+    authChallengeTtlSeconds: positiveInteger(env, 'KEY_OS_AUTH_CHALLENGE_TTL_SECONDS', { min: 120, max: 600 }),
+    mfaEncryptionKeyId: mfaKeyId,
+    mfaEncryptionKey,
+    mfaIssuer,
+    totpOptions: Object.freeze({
+      algorithm: totpAlgorithm,
+      digits: totpDigits,
+      periodSeconds: positiveInteger(env, 'KEY_OS_TOTP_PERIOD_SECONDS', { min: 15, max: 120 }),
+      window: totpWindow
+    }),
+    mfaEnrollmentTtlSeconds: positiveInteger(env, 'KEY_OS_MFA_ENROLLMENT_TTL_SECONDS', { min: 120, max: 900 })
   });
 }
 
