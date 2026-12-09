@@ -60,32 +60,26 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     }
 
     try {
-      const recordCommandMatch = path.match(new RegExp('^/api/crm/records/(tasks|contacts)(?:/([0-9a-f-]{36})/details)?
+      const recordCommandMatch = path.match(/^\\/api\\/crm\\/records\\/(tasks|contacts)\\/([0-9a-f-]{36})\\/details$/i);
       if (recordCommandMatch) {
-        if (!crmRecordCommandRepository) return fail(404,'not_found');
-        if (url.search) return fail(400,'invalid_query');
-        if (typeof verifyMutationRequest !== 'function') return fail(403,'mutation_protection_not_configured');
+        if (!crmRecordCommandRepository) return fail(404, 'not_found');
+        if (method !== 'PATCH') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
         let mutationAllowed = false;
-        try { mutationAllowed = await verifyMutationRequest(request,principal) === true; }
-        catch(error) { if (error?.status === 503) throw error; }
-        if (!mutationAllowed) return fail(403,'mutation_request_rejected');
-        const [,kind,recordId] = recordCommandMatch;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        const [, kind, recordId] = recordCommandMatch;
         const body = request?.body;
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
-            Object.keys(body).some(key => !['requestId','title','description','dueAt','priority','assignedTo','name','phone','email','leadId'].includes(key))) return fail(400,'invalid_record_payload');
-        if (kind === 'tasks' && method === 'POST' && !recordId) {
-          const item = await crmRecordCommandRepository.createTask(principal,body);
-          return json(201,{item});
+            Object.keys(body).some(key => !['requestId','title','description','dueAt','priority','assignedTo','name','phone','email'].includes(key))) return fail(400, 'invalid_record_payload');
+        if (kind === 'tasks') {
+          const item = await crmRecordCommandRepository.updateTaskDetails(principal, recordId, body);
+          return item ? json(200, { item }) : fail(404, 'not_found');
         }
-        if (kind === 'tasks' && method === 'PATCH' && recordId) {
-          const item = await crmRecordCommandRepository.updateTaskDetails(principal,recordId,body);
-          return item ? json(200,{item}) : fail(404,'not_found');
-        }
-        if (kind === 'contacts' && method === 'PATCH' && recordId) {
-          const item = await crmRecordCommandRepository.updateContactDetails(principal,recordId,body);
-          return item ? json(200,{item}) : fail(404,'not_found');
-        }
-        return fail(405,'method_not_allowed');
+        const item = await crmRecordCommandRepository.updateContactDetails(principal, recordId, body);
+        return item ? json(200, { item }) : fail(404, 'not_found');
       }
       const contactLeadsMatch = path.match(/^\/api\/crm\/contacts\/([0-9a-f-]{36})\/leads$/i);
       if (contactLeadsMatch) {
