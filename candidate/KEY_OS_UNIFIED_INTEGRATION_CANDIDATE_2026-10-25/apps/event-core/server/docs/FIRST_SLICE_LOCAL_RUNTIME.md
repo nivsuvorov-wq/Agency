@@ -41,6 +41,7 @@ The runtime intentionally has no security-policy defaults. Set all of the follow
 - `KEY_OS_TOTP_PERIOD_SECONDS`: 15–120 seconds.
 - `KEY_OS_TOTP_WINDOW`: accepted clock window, 0–2 steps.
 - `KEY_OS_MFA_ENROLLMENT_TTL_SECONDS`: pending enrollment lifetime, 120–900 seconds.
+- `KEY_OS_MFA_CHALLENGE_MAX_ATTEMPTS`: maximum failed TOTP attempts per pre-auth challenge, 1–10.
 
 Choose Argon2id costs only after benchmarking the actual target machine. Choose rate-limit and session values as explicit product/security policy. The config parser validates shape and bounds; it does not decide the policy values.
 
