@@ -350,3 +350,10 @@ Successful claim changes ownership only through the atomic Event Core command. T
 Утверждено только следующее ограничение pre-claim preview: бюджет — исключительно широкими диапазонами; расположение — исключительно укрупнённой территорией. Точные суммы, адреса, координаты и конкретные ЖК/объекты не показываются. Если сочетание диапазонов с другими атрибутами может идентифицировать клиента, соответствующие поля скрываются (fail-closed).
 
 Это не является утверждением полного preview allowlist или AUTH-14. Остальные поля, категории территории, критерий подавления редких комбинаций, source/channel, rate limits, claim caps и task handoff остаются открытыми; runtime preview/claim не разрешены.
+
+
+### 14.1. Предлагаемый минимальный состав карточки MVP (2026-12-09)
+
+На рассмотрение владельца вынесен сокращённый allowlist: opaque exchange_ref; нормализованные property_category и transaction_type; coarse location_area; широкий budget_band; rooms_band; purchase_horizon; грубая корзина received_age; unanswered_days_count. Все информационные поля необязательны и выводятся только из структурированных нормализованных данных. Journey stage, source/channel, PII, свободный текст, заметки, файлы и история взаимодействий/задач/сделок исключены.
+
+Это предложение не утверждает allowlist и не открывает preview. Необходимы отдельное подтверждение состава и решения по порогу подавления редких комбинаций, rate limits, claim caps и task handoff.
