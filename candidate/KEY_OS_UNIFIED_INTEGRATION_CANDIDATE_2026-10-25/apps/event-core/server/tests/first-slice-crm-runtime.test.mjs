@@ -15,6 +15,9 @@ function fakePool() {
     calls,
     async query(sql, values = []) {
       calls.push({ kind: 'pool', sql, values });
+      if (sql.includes('FROM key_leads AS l') && sql.includes('WHERE l.lead_id = $1::uuid AND l.responsible_user_id')) {
+        return { rows: [{ lead_id: leadId, contact_id: agentId, responsible_user_id: agentId }] };
+      }
       if (sql.includes('FROM key_leads AS l') && sql.includes('WHERE l.responsible_user_id')) return { rows: [] };
       if (sql.includes('FROM key_contacts AS c')) return { rows: [] };
       if (sql.includes('FROM key_tasks AS t') && sql.includes('JOIN key_leads')) return { rows: [] };
@@ -37,6 +40,14 @@ function fakePool() {
               status: values[2], assignment_version: 5, updated_at: '2026-11-01T00:01:00.000Z'
             }] };
           }
+          if (sql.includes('FROM key_leads') && sql.includes('FOR UPDATE')) {
+            return { rowCount: 1, rows: [{ lead_id: leadId, responsible_user_id: agentId }] };
+          }
+          if (sql.includes('FROM key_interactions i')) return { rowCount: 0, rows: [] };
+          if (sql.includes('FROM key_contacts WHERE id=$1 FOR UPDATE')) return { rowCount: 1, rows: [{ id: values[0] }] };
+          if (sql.includes('FROM key_users WHERE id=$1 AND active=true')) return { rowCount: 1, rows: [{ id: values[0] }] };
+          if (sql.includes('INSERT INTO key_interactions')) return { rowCount: 1, rows: [{ id: 'd8b0d1e2-1234-4234-9234-123456789abc' }] };
+          if (sql.includes('INSERT INTO key_tasks')) return { rowCount: 1, rows: [{ id: 'e8b0d1e2-1234-4234-9234-123456789abc' }] };
           if (sql.includes('INSERT INTO key_audit_events')) return { rowCount: 1, rows: [] };
           throw new Error('unexpected_transaction_query');
         },
@@ -114,6 +125,36 @@ test('actual Node HTTP boundary authorizes task completion and writes audit tran
     assert.ok(sql.some(x => x.includes('FOR UPDATE OF t')));
     assert.ok(sql.some(x => x.includes('UPDATE key_tasks AS t')));
     assert.ok(sql.some(x => x.includes('INSERT INTO key_audit_events')));
+    assert.ok(sql.indexOf('INSERT INTO key_audit_events') < sql.indexOf('COMMIT'));
+  });
+});
+
+test('actual Node HTTP boundary records an assigned-agent interaction and next task atomically', async () => {
+  const pool = fakePool();
+  const crm = createFirstSliceCrmRuntime({ pool, authRuntime: authRuntime('agent') });
+  await withServer({ crmHandler: crm.handleCrmRequest }, async baseUrl => {
+    const response = await fetch(baseUrl + '/api/crm/leads/' + leadId + '/interactions', {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json', 'x-csrf-token': 'csrf-test' },
+      body: JSON.stringify({
+        idempotencyKey: 'http-interaction-command-1',
+        channel: 'phone',
+        direction: 'outbound',
+        occurredAt: '2026-12-09T12:00:00.000Z',
+        outcome: 'connected',
+        notes: 'Discussed buyer requirements',
+        nextTask: { title: 'Send shortlist', dueAt: '2026-12-10T12:00:00.000Z', priority: 'normal' }
+      })
+    });
+    assert.equal(response.status, 201);
+    const payload = await response.json();
+    assert.equal(payload.item.duplicate, false);
+    const sql = pool.calls.filter(x => x.kind === 'client').map(x => x.sql);
+    assert.ok(sql.includes('BEGIN'));
+    assert.ok(sql.some(x => x.includes('FROM key_leads') && x.includes('FOR UPDATE')));
+    assert.ok(sql.some(x => x.includes('INSERT INTO key_interactions')));
+    assert.ok(sql.some(x => x.includes('INSERT INTO key_tasks')));
+    assert.equal(sql.filter(x => x.includes('INSERT INTO key_audit_events')).length, 2);
     assert.ok(sql.indexOf('INSERT INTO key_audit_events') < sql.indexOf('COMMIT'));
   });
 });
