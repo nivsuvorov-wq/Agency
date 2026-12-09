@@ -22,6 +22,7 @@ export async function createEmployeeLoginRuntime({
   sessionPolicy,
   allowedOrigins,
   maxLoginBodyBytes,
+  authChallengeTtlSeconds,
   resolveTrustedClientKey
 } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
@@ -55,7 +56,9 @@ export async function createEmployeeLoginRuntime({
     verifyPassword: password.verifyPassword,
     dummyPasswordHash,
     rateLimiter,
-    sessionStore
+    sessionStore,
+    challengeRepository,
+    challengeTtlSeconds: authChallengeTtlSeconds
   });
   const handleLoginRequest = createEmployeeLoginHttpHandler({
     loginService,
