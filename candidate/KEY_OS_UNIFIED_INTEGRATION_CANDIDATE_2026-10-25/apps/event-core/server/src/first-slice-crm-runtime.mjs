@@ -19,6 +19,7 @@ import { createDealLifecycleRepository } from './deal-lifecycle-repository.mjs';
 import { createCrmSalesAnalyticsRepository } from './crm-sales-analytics-repository.mjs';
 import { createCrmMarketingAnalyticsRepository } from './crm-marketing-analytics-repository.mjs';
 import { createCrmMarketingSpendRepository } from './crm-marketing-spend-repository.mjs';
+import { createFinanceReadModel } from './finance-read-model.mjs';
 import { createRealEstateCatalogRepository } from './real-estate-catalog-repository.mjs';
 import { createBuyerMatchingRepository } from './buyer-matching-repository.mjs';
 
@@ -73,6 +74,22 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   const salesAnalyticsRepository = createCrmSalesAnalyticsRepository(pool);
   const marketingAnalyticsRepository = createCrmMarketingAnalyticsRepository(pool);
   const marketingSpendRepository = createCrmMarketingSpendRepository(pool);
+  const financeReadModel = createFinanceReadModel(pool, {
+    authorizeReadFinance: async ({ actor }) => {
+      if (actor.role !== 'manager') return false;
+      return await authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.read'
+      ) === true;
+    },
+    authorizeReadDealFinance: async ({ actor }) => {
+      if (actor.role !== 'manager') return false;
+      return await authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.read'
+      ) === true;
+    }
+  });
   const dealCommandRepository = createDealRepository(pool, {
     // Booking is recorded by a manager on behalf of the agent currently responsible for the lead.
     // The booking-agent identity remains immutable in the canonical deal record.
@@ -104,6 +121,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     salesAnalyticsRepository,
     marketingAnalyticsRepository,
     marketingSpendRepository,
+    financeReadModel,
     realEstateCatalogRepository,
     buyerMatchingRepository
   });
