@@ -191,3 +191,19 @@
 .crm-edit-details .crm-form-grid { margin: 0; }
 .crm-edit-details textarea { width: 100%; resize: vertical; }
 .crm-edit-details .crm-hint { margin: 0; }
+
+/* Object and field metadata workspace */
+.crm-layout[hidden] { display: none !important; }
+.crm-metadata-panel { margin-top: 20px; }
+.crm-metadata-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.crm-metadata-card { border: 1px solid var(--border, #e5e7eb); border-radius: 12px; padding: 16px; background: var(--surface, #fff); min-width: 0; }
+.crm-metadata-card-title { display: flex; align-items: center; gap: 10px; }
+.crm-metadata-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: var(--surface-muted, #f3f4f6); }
+.crm-metadata-card-title strong, .crm-metadata-card-title small { display: block; }
+.crm-metadata-card-title small, .crm-metadata-card-meta, .crm-metadata-card p, .crm-metadata-fields, .crm-metadata-fields li small { color: var(--text-muted, #737373); font-size: 12px; }
+.crm-metadata-card > p { min-height: 34px; }
+.crm-metadata-card-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.crm-metadata-fields { display: flex; justify-content: space-between; border-top: 1px solid var(--border, #e5e7eb); margin-top: 12px; padding-top: 12px; }
+.crm-metadata-card ul { list-style: none; padding: 0; margin: 8px 0 0; }
+.crm-metadata-card li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--border, #e5e7eb); }
+.crm-metadata-card li small { white-space: nowrap; }
