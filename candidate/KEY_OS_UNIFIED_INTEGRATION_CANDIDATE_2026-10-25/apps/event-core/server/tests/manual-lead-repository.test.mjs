@@ -85,5 +85,6 @@ test('requires a usable contact identity and validates status before opening tra
   const pool = poolHarness();
   await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, contact: { name: 'No identifier' } }), /invalid_contact_phone_or_email/);
   await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, status: 'deleted' }), /invalid_status/);
+  await assert.rejects(createManualLeadRepository(pool).createLead({ ...command, principal: { ...command.principal, role: 'agent' } }), error => error.status === 403);
   assert.equal(pool.calls.length, 0);
 });
