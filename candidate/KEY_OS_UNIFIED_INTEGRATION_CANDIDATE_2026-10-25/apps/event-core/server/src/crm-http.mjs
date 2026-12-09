@@ -35,7 +35,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -534,6 +534,69 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!dealScopeRepository || typeof dealScopeRepository.listDealsForLead !== 'function') return fail(404, 'not_found');
         const items = await dealScopeRepository.listDealsForLead(principal, dealsMatchGet[1]);
         return json(200, { items });
+      }
+      if (path === '/api/crm/finance/deals') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeReadModel || typeof financeReadModel.listDeals !== 'function') return fail(404, 'not_found');
+        const result = await financeReadModel.listDeals({ actorId: principal.userId, limit: 200 });
+        return json(200, result);
+      }
+      if (path === '/api/crm/finance/commission-bases') {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.recordCommissionBasis !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.commission_basis.record') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowed = ['dealId','dealType','currency','expectedCommission','expectedCommissionConfirmed','evidenceRefs','partnerRef','partnerTermsVersionRef','dduDate','actDate','idempotencyKey'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.dealId !== 'string' || typeof body.dealType !== 'string' ||
+            typeof body.currency !== 'string' || typeof body.idempotencyKey !== 'string' ||
+            (body.expectedCommission != null && typeof body.expectedCommission !== 'string' && typeof body.expectedCommission !== 'number') ||
+            (body.expectedCommissionConfirmed != null && typeof body.expectedCommissionConfirmed !== 'boolean') ||
+            (body.evidenceRefs != null && (!Array.isArray(body.evidenceRefs) || body.evidenceRefs.some(x => typeof x !== 'string'))) ||
+            ['partnerRef','partnerTermsVersionRef','dduDate','actDate'].some(key => body[key] != null && typeof body[key] !== 'string')) return fail(400, 'invalid_commission_basis_payload');
+        const item = await financeRepository.recordCommissionBasis({
+          actorId: principal.userId, ...body
+        });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
+      if (path === '/api/crm/finance/movements') {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.recordMovement !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.movement.record') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowed = ['dealId','movementDate','amount','currency','counterpartyRef','purpose','accountRef','idempotencyKey'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.dealId !== 'string' || typeof body.movementDate !== 'string' ||
+            (typeof body.amount !== 'string' && typeof body.amount !== 'number') ||
+            typeof body.currency !== 'string' || typeof body.idempotencyKey !== 'string' ||
+            ['counterpartyRef','purpose','accountRef'].some(key => body[key] != null && typeof body[key] !== 'string')) return fail(400, 'invalid_commission_receipt_payload');
+        const item = await financeRepository.recordMovement({
+          actorId: principal.userId, ...body,
+          movementType: 'commission_receipt', direction: 'inflow'
+        });
+        return json(item.duplicate ? 200 : 201, { item });
       }
       if (path === '/api/crm/finance/overview') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
