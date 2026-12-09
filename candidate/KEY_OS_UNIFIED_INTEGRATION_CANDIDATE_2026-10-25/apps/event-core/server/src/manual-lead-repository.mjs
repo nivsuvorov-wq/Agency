@@ -69,13 +69,13 @@ export function createManualLeadRepository(pool) {
         );
         const contactId = insertedContact.rows[0].id;
         const insertedLead = await client.query(
-          'INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at, source, channel, property, interest_type, interest, status, raw_metadata, created_at, updated_at) VALUES (gen_random_uuid(), $1::uuid, \\'manual\\', $2, now(), $3, $4, $5, $6, $7, $8, \\'{}\\'::jsonb, now(), now()) RETURNING lead_id',
-          [contactId, requestId, source, channel, property, interestType, interest, status]
+          'INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at, source, channel, property, interest_type, interest, status, raw_metadata, created_at, updated_at) VALUES (gen_random_uuid(), $1::uuid, $2, $3, now(), $4, $5, $6, $7, $8, $9, \'{}\'::jsonb, now(), now()) RETURNING lead_id',
+          [contactId, 'manual', requestId, source, channel, property, interestType, interest, status]
         );
         const leadId = insertedLead.rows[0].lead_id;
         await client.query(
-          'INSERT INTO key_audit_events (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at) VALUES ($1::uuid, \\'lead.created.manual\\', \\'lead\\', $2::uuid, \\'{}\\'::jsonb, $3::jsonb, $4, now())',
-          [command.actorId, leadId, JSON.stringify({ contactId, source, status }), requestId]
+          'INSERT INTO key_audit_events (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at) VALUES ($1::uuid, $2, $3, $4::uuid, \'{}\'::jsonb, $5::jsonb, $6, now())',
+          [command.actorId, 'lead.created.manual', 'lead', leadId, JSON.stringify({ contactId, source, status }), requestId]
         );
         await client.query('COMMIT');
         return { duplicate: false, leadId, contactId };
