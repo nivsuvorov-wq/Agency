@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', savedLeadViews: [], recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' } };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', savedLeadViews: [], recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, editingLeadDetails: false };
 function readSavedLeadViews() {
   try { const value = JSON.parse(localStorage.getItem('keyos.crm.leadViews') || '[]'); return Array.isArray(value) ? value.filter(item => item && typeof item.name === 'string' && ['table', 'kanban', 'calendar'].includes(item.view)).slice(0, 20) : []; }
   catch { return []; }
@@ -399,11 +399,26 @@ function renderCrmWorkspace() {
       '<button type="button" data-crm-record-tab="actions" class="' + (crmState.recordTab === 'actions' ? 'active' : '') + '">Действия</button>' +
       (agent ? '<button type="button" data-crm-record-tab="timeline" class="' + (crmState.recordTab === 'timeline' ? 'active' : '') + '">История</button>' : '') +
       '<button type="button" data-crm-record-tab="relations" class="' + (crmState.recordTab === 'relations' ? 'active' : '') + '">Связи</button></nav>' +
-      '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'details' ? '' : 'hidden') + '><dl class="crm-facts"><div><dt>Источник</dt><dd>' + esc(selected.source || 'Не указан') +
-      '</dd></div><div><dt>Клиент</dt><dd>' + esc(selected.contact_name || 'Не указан') + '</dd></div><div><dt>Телефон</dt><dd>' + esc(selected.contact_phone || 'Не указан') + '</dd></div><div><dt>Email</dt><dd>' + esc(selected.contact_email || 'Не указан') + '</dd></div><div><dt>Канал</dt><dd>' + esc(selected.channel || 'Не указан') + '</dd></div><div><dt>Объект / интерес</dt><dd>' +
-      esc(selected.property || selected.interest || 'Не указан') + '</dd></div><div><dt>Следующее действие</dt><dd>' +
-      esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
-      '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl></div>' +
+      '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'details' ? '' : 'hidden') + '>' +
+      (manager ? '<div class="crm-detail-toolbar"><button type="button" class="outline-button" data-crm-edit-details>' + (crmState.editingLeadDetails ? 'Закрыть редактирование' : 'Редактировать данные') + '</button></div>' : '') +
+      (manager && crmState.editingLeadDetails
+        ? '<form id="crmLeadDetailsForm" class="crm-edit-details" data-lead-id="' + esc(selected.lead_id) + '">' +
+          '<input type="hidden" name="expectedVersion" value="' + esc(selected.assignment_version || 1) + '">' +
+          '<div class="crm-form-grid">' +
+          '<label>Источник<input name="source" maxlength="80" value="' + esc(selected.source || '') + '"></label>' +
+          '<label>Канал<input name="channel" maxlength="40" value="' + esc(selected.channel || '') + '"></label>' +
+          '<label>Объект<input name="property" maxlength="120" value="' + esc(selected.property || '') + '"></label>' +
+          '<label>Тип интереса<input name="interestType" maxlength="80" value="' + esc(selected.interest_type || '') + '"></label>' +
+          '<label class="crm-wide">Потребность клиента<textarea name="interest" rows="3" maxlength="500">' + esc(selected.interest || '') + '</textarea></label>' +
+          '<label class="crm-wide">Следующее действие<input name="nextAction" maxlength="240" value="' + esc(selected.next_action || '') + '"></label></div>' +
+          '<p class="crm-hint">Изменения сохраняются через Event Core. Контактные данные и статус здесь не редактируются.</p>' +
+          '<p class="crm-form-error" id="crmLeadDetailsError" role="alert"></p>' +
+          '<button class="primary-button" type="submit">Сохранить изменения</button></form>'
+        : '<dl class="crm-facts"><div><dt>Источник</dt><dd>' + esc(selected.source || 'Не указан') +
+          '</dd></div><div><dt>Клиент</dt><dd>' + esc(selected.contact_name || 'Не указан') + '</dd></div><div><dt>Телефон</dt><dd>' + esc(selected.contact_phone || 'Не указан') + '</dd></div><div><dt>Email</dt><dd>' + esc(selected.contact_email || 'Не указан') + '</dd></div><div><dt>Канал</dt><dd>' + esc(selected.channel || 'Не указан') + '</dd></div><div><dt>Объект / интерес</dt><dd>' +
+          esc(selected.property || selected.interest || 'Не указан') + '</dd></div><div><dt>Следующее действие</dt><dd>' +
+          esc(selected.next_action || 'Не запланировано') + '</dd></div><div><dt>Срок</dt><dd>' + esc(fmtDate(selected.next_action_at, true)) +
+          '</dd></div><div><dt>Статус</dt><dd>' + esc(crmStatusLabel(selected.status)) + '</dd></div><div><dt>ID</dt><dd class="crm-id">' + esc(selected.lead_id) + '</dd></div></dl>') + '</div>' +
       '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'actions' ? '' : 'hidden') + '>' + interaction + '</div>' +
       (agent ? '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'timeline' ? '' : 'hidden') + '>' + renderCrmTimeline() + '</div>' : '') +
       '<div class="crm-record-tab-panel" ' + (crmState.recordTab === 'relations' ? '' : 'hidden') + '>' + renderCrmRelations() + '</div></section>';
@@ -473,6 +488,11 @@ window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', async event => {
   const recordTab = event.target.closest('[data-crm-record-tab]');
   if (recordTab) { crmState.recordTab = ['actions', 'timeline', 'relations'].includes(recordTab.dataset.crmRecordTab) ? recordTab.dataset.crmRecordTab : 'details'; renderCrmWorkspace(); if (crmState.recordTab === 'timeline' && crmState.timeline.leadId !== crmState.selectedLeadId) loadCrmTimeline(); if (crmState.recordTab === 'relations' && crmState.relations.leadId !== crmState.selectedLeadId) loadCrmRelations(); return; }
+  if (event.target.closest('[data-crm-edit-details]')) {
+    crmState.editingLeadDetails = !crmState.editingLeadDetails;
+    renderCrmWorkspace();
+    return;
+  }
   const viewButton = event.target.closest('[data-crm-view]');
   if (viewButton) { crmState.leadView = viewButton.dataset.crmView; renderCrmWorkspace(); return; }
   if (event.target.closest('[data-crm-save-view]')) { saveCurrentLeadView(); return; }
@@ -496,7 +516,7 @@ document.addEventListener('click', async event => {
     return;
   }
   const open = event.target.closest('[data-crm-open]');
-  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; crmState.recordTab = 'details'; crmState.timeline = { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }; crmState.relations = { leadId: null, item: null, loading: false, error: '' }; renderCrmWorkspace(); }
+  if (open) { crmState.selectedLeadId = open.dataset.crmOpen; crmState.recordTab = 'details'; crmState.editingLeadDetails = false; crmState.timeline = { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }; crmState.relations = { leadId: null, item: null, loading: false, error: '' }; renderCrmWorkspace(); }
   if (event.target.closest('[data-crm-refresh]')) loadCrmWorkspace();
   if (event.target.closest('[data-crm-create-toggle]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) { form.hidden = false; form.querySelector('input[name="name"]')?.focus(); } }
   if (event.target.closest('[data-crm-create-close]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) form.hidden = true; }
@@ -583,6 +603,40 @@ document.addEventListener('click', event => {
     document.getElementById('crmSelectedContact').hidden = true;
     document.getElementById('crmContactSearch').focus();
   }
+});
+document.addEventListener('submit', async event => {
+  const detailsForm = event.target;
+  if (detailsForm.id !== 'crmLeadDetailsForm') return;
+  event.preventDefault();
+  const data = new FormData(detailsForm);
+  const button = detailsForm.querySelector('button[type="submit"]');
+  const errorNode = document.getElementById('crmLeadDetailsError');
+  button.disabled = true;
+  errorNode.textContent = '';
+  try {
+    await crmRequest('/api/crm/leads/' + encodeURIComponent(detailsForm.dataset.leadId) + '/details', {
+      method: 'PATCH',
+      body: {
+        requestId: crypto.randomUUID(),
+        expectedVersion: Number(data.get('expectedVersion')),
+        changes: {
+          source: data.get('source'),
+          channel: data.get('channel'),
+          property: data.get('property'),
+          interestType: data.get('interestType'),
+          interest: data.get('interest'),
+          nextAction: data.get('nextAction')
+        }
+      }
+    });
+    crmState.editingLeadDetails = false;
+    toast('Данные лида обновлены.');
+    await loadCrmWorkspace();
+  } catch (error) {
+    errorNode.textContent = error.message.includes('stale_lead_version')
+      ? 'Карточка уже изменилась. Обновите данные и повторите.'
+      : error.message;
+  } finally { if (button.isConnected) button.disabled = false; }
 });
 document.addEventListener('submit', async event => {
   const createForm = event.target;
