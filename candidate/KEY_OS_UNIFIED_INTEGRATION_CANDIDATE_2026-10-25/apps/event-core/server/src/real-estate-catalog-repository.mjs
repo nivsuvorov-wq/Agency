@@ -17,6 +17,7 @@ const SPECS=Object.freeze({
   projects:{table:'key_projects',fields:['developerId','name','city','address','description','website','status'],select:'id,developer_id,name,city,address,description,website,status,created_at,updated_at',order:'name'},
   properties:{table:'key_properties',fields:['projectId','building','section','unitNumber','rooms','areaSqm','floor','floorsTotal','price','currency','finishing','layoutUrl','status','description'],select:'id,project_id,building,section,unit_number,rooms,area_sqm,floor,floors_total,price,currency,finishing,layout_url,status,description,created_at,updated_at',order:'updated_at'}
 });
+const SINGULAR=Object.freeze({developers:'developer',projects:'project',properties:'property'});
 const COLUMNS=Object.freeze({legalName:'legal_name',developerId:'developer_id',unitNumber:'unit_number',areaSqm:'area_sqm',floorsTotal:'floors_total',layoutUrl:'layout_url',projectId:'project_id'});
 function validate(principal){if(!principal||principal.active!==true||!['agent','manager'].includes(principal.role)||!UUID.test(principal.userId||''))throw denied();}
 function normalize(kind,input){
@@ -80,7 +81,7 @@ export function createRealEstateCatalogRepository(pool){
      await client.query("INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,'created','{}'::jsonb,$3::jsonb)",[p.id,principal.userId,JSON.stringify({status:p.status,price:p.price,projectId:p.project_id})]);
     }
     await client.query("INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at) VALUES($1::uuid,$2,$3,$4::uuid,'{}'::jsonb,$5::jsonb,$6,now())",
-      [principal.userId,kind.slice(0,-1)+'.created',kind.slice(0,-1),inserted.rows[0].id,JSON.stringify({fields:cols.filter(c=>c!=='created_by')}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+      [principal.userId,SINGULAR[kind]+'.created',SINGULAR[kind],inserted.rows[0].id,JSON.stringify({fields:cols.filter(c=>c!=='created_by')}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
     await client.query('COMMIT');return inserted.rows[0];
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
@@ -117,7 +118,7 @@ export function createRealEstateCatalogRepository(pool){
       [id,principal.userId,eventType,JSON.stringify(before),JSON.stringify(after)]);
     }
     await client.query("INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at) VALUES($1::uuid,$2,$3,$4::uuid,$5::jsonb,$6::jsonb,$7,now())",
-     [principal.userId,kind.slice(0,-1)+'.updated',kind.slice(0,-1),id,JSON.stringify(before),JSON.stringify(after),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+     [principal.userId,SINGULAR[kind]+'.updated',SINGULAR[kind],id,JSON.stringify(before),JSON.stringify(after),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
     await client.query('COMMIT');return after;
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   }
