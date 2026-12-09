@@ -12,6 +12,7 @@ import { createDealScopeRepository } from './deal-scope-repository.mjs';
 import { createLeadRelationsScopeRepository } from './lead-relations-scope-repository.mjs';
 import { createObjectFieldMetadataRepository } from './object-field-metadata-repository.mjs';
 import { createCrmSavedViewRepository } from './crm-saved-view-repository.mjs';
+import { createCrmRecordScopeRepository } from './crm-record-scope-repository.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -56,6 +57,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   const leadRelationsRepository = createLeadRelationsScopeRepository(pool);
   const objectFieldMetadataRepository = createObjectFieldMetadataRepository(pool);
   const crmSavedViewRepository = createCrmSavedViewRepository(pool);
+  const crmRecordScopeRepository = createCrmRecordScopeRepository(pool);
 
   const handler = createCrmHttpHandler({
     resolvePrincipal: authRuntime.resolvePrincipal,
@@ -73,7 +75,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     dealScopeRepository,
     leadRelationsRepository,
     objectFieldMetadataRepository,
-    crmSavedViewRepository
+    crmSavedViewRepository,
+    crmRecordScopeRepository
   });
 
   return Object.freeze({ handleCrmRequest: handler });
