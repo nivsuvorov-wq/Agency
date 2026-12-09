@@ -151,7 +151,7 @@ export async function assertEmployeeMfaState(client, pool) {
     matchedCounter: 702,
     requestId: 'pg-mfa-login-challenge-complete'
   });
-  assert.deepEqual(completedChallenge, { userId: managerId, purpose: 'mfa_login' });
+  assert.deepEqual(completedChallenge, { userId: managerId, purpose: 'mfa_login', role: 'manager' });
   assert.equal(await challengeRepo.inspect(replacementChallenge.token), null,
     'completed challenge cannot be inspected or reused');
   assert.equal(await challengeRepo.completeTotp({
