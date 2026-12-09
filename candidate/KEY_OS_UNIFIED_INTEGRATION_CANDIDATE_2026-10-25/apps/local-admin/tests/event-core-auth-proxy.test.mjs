@@ -66,4 +66,10 @@ test('maps upstream failures and refuses redirects or malformed JSON', async () 
     fetchImpl: async () => { throw new Error('network'); }
   });
   assert.equal((await unavailable({ method: 'POST', url: '/api/auth/login', body: { username: 'owner', password: 'x' } })).status, 503);
+  const oversized = createEventCoreAuthProxy({
+    ...config,
+    maxResponseBytes: 1024,
+    fetchImpl: async () => new Response('x'.repeat(2048))
+  });
+  assert.equal((await oversized({ method: 'POST', url: '/api/auth/login', body: { username: 'owner', password: 'x' } })).status, 502);
 });
