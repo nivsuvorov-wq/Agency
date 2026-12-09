@@ -18,7 +18,15 @@ const validEnv = () => ({
   KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS: '1800',
   KEY_OS_SESSION_ABSOLUTE_LIFETIME_SECONDS: '28800',
   KEY_OS_LOGIN_MAX_BODY_BYTES: '4096',
-  KEY_OS_AUTH_CHALLENGE_TTL_SECONDS: '300'
+  KEY_OS_AUTH_CHALLENGE_TTL_SECONDS: '300',
+  KEY_OS_MFA_ENCRYPTION_KEY_ID: 'test-key-v1',
+  KEY_OS_MFA_ENCRYPTION_KEY_BASE64: 'A'.repeat(43) + '=',
+  KEY_OS_MFA_ISSUER: 'KEY Agency',
+  KEY_OS_TOTP_ALGORITHM: 'sha1',
+  KEY_OS_TOTP_DIGITS: '6',
+  KEY_OS_TOTP_PERIOD_SECONDS: '30',
+  KEY_OS_TOTP_WINDOW: '1',
+  KEY_OS_MFA_ENROLLMENT_TTL_SECONDS: '300'
 });
 
 test('first-slice runtime config requires explicit security policy and applies no defaults', () => {
@@ -31,6 +39,9 @@ test('first-slice runtime config requires explicit security policy and applies n
     idleTimeoutSeconds: 1800, absoluteLifetimeSeconds: 28800
   });
   assert.equal(config.maxLoginBodyBytes, 4096);
+  assert.equal(config.mfaEncryptionKey.length, 32);
+  assert.equal(config.mfaEncryptionKeyId, 'test-key-v1');
+  assert.deepEqual(config.totpOptions, { algorithm: 'sha1', digits: 6, periodSeconds: 30, window: 1 });
   assert.deepEqual(config.allowedOrigins, ['https://crm.example.test']);
 });
 
