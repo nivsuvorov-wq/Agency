@@ -173,7 +173,9 @@ export function createEmployeeAuthChallengeRepository({
         if (challenge.rowCount !== 1) return null;
         const userId = challenge.rows[0].user_id;
         const user = await client.query(
-          'SELECT id FROM key_users WHERE id=$1 AND active=true FOR UPDATE',
+          `SELECT id, role FROM key_users
+           WHERE id=$1 AND active=true AND role IN ('manager','admin')
+           FOR UPDATE`,
           [userId]
         );
         if (user.rowCount !== 1) return null;
@@ -195,7 +197,7 @@ export function createEmployeeAuthChallengeRepository({
           [challenge.rows[0].id, request]
         );
         if (consumed.rowCount !== 1) return null;
-        return Object.freeze({ userId, purpose: consumed.rows[0].purpose });
+        return Object.freeze({ userId, purpose: consumed.rows[0].purpose, role: user.rows[0].role });
       });
     }
   });
