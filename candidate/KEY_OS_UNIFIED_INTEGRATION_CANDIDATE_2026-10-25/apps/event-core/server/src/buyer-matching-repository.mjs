@@ -120,9 +120,10 @@ export function createBuyerMatchingRepository(pool){
      result=await client.query(query,values);
     }
     const after=result.rows[0];
+    const auditView=value=>{if(!value)return {};const {notes,...safe}=value;return safe;};
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
       VALUES($1::uuid,$2,'buyer_requirement',$3::uuid,$4::jsonb,$5::jsonb,$6,now())`,
-     [principal.userId,before?'buyer_requirement.updated':'buyer_requirement.created',after.id,JSON.stringify(before||{}),JSON.stringify(after),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+     [principal.userId,before?'buyer_requirement.updated':'buyer_requirement.created',after.id,JSON.stringify(auditView(before)),JSON.stringify(auditView(after)),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
     const resultView=await read(client,leadId);
     await client.query('COMMIT');return resultView;
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
@@ -175,7 +176,7 @@ export function createBuyerMatchingRepository(pool){
     const after=updated.rows[0];
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
       VALUES($1::uuid,'buyer_shortlist_item.updated','buyer_shortlist_item',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
-     [principal.userId,after.id,JSON.stringify(before),JSON.stringify(after),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+     [principal.userId,after.id,JSON.stringify({status:before.status,position:before.position}),JSON.stringify({status:after.status,position:after.position}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
     await client.query('COMMIT');return after;
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   }
