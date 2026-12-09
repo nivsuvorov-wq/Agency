@@ -322,6 +322,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (leadDetailsMatch) {
         if (method !== 'PATCH') return fail(405, 'method_not_allowed');
         if (!UUID.test(leadDetailsMatch[1])) return fail(400, 'invalid_resource_id');
+        if (url.search) return fail(400, 'invalid_query');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
         if (!leadDetailsCommandRepository || typeof leadDetailsCommandRepository.updateLeadDetails !== 'function') return fail(404, 'not_found');
         if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
