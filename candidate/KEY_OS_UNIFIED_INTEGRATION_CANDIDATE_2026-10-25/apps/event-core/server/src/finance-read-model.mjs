@@ -126,6 +126,35 @@ export function createFinanceReadModel(pool, {
       });
     },
 
+    async listDeals(query = {}) {
+      const actorId = uuid(query.actorId, 'actor_id');
+      const limit = page(query.limit, 100, 200);
+      return withReadSnapshot(pool, async client => {
+        const actor = await activeActor(client, actorId);
+        await authorize(authorizeReadFinance, {
+          actor: { id: actor.id, role: actor.role },
+          purpose: 'finance_deal_picker'
+        });
+        const result = await client.query(
+          `SELECT d.id AS deal_id, d.lead_id, d.booked_at,
+                  c.name AS contact_name, u.display_name AS booking_agent_name,
+                  (b.id IS NOT NULL) AS has_commission_basis,
+                  b.currency AS commission_currency,
+                  b.expected_commission AS expected_commission,
+                  b.expected_commission_confirmed AS commission_confirmed
+           FROM key_deals d
+           JOIN key_leads l ON l.lead_id=d.lead_id
+           JOIN key_contacts c ON c.id=d.contact_id
+           JOIN key_users u ON u.id=d.booking_agent_id
+           LEFT JOIN key_finance_commission_bases b ON b.deal_id=d.id
+           ORDER BY d.booked_at DESC, d.id DESC
+           LIMIT $1`,
+          [limit]
+        );
+        return Object.freeze({ items: result.rows, limit });
+      });
+    },
+
     async getDealFinance(query = {}) {
       const actorId = uuid(query.actorId, 'actor_id');
       const dealId = uuid(query.dealId, 'deal_id');
