@@ -129,3 +129,12 @@
 .crm-calendar-event small{color:#9aa3b1}
 .crm-calendar-time{font-variant-numeric:tabular-nums;color:#818da0}
 @media(max-width:760px){.crm-view-toolbar{align-items:stretch}.crm-view-toolbar .crm-search{flex-basis:100%}.crm-view-toolbar select{flex:1 1 140px;max-width:none}.crm-view-switch{flex:1}.crm-view-switch button{flex:1}.crm-calendar-event{grid-template-columns:1fr;gap:4px}}
+
+
+/* KEY OS record workspace tabs */
+.crm-record-tabs{display:flex;gap:5px;padding:0 20px 12px;border-bottom:1px solid #eef0f5}
+.crm-record-tabs button{border:0;border-radius:7px;background:transparent;color:#7c8799;padding:8px 12px;font-size:11px;cursor:pointer}
+.crm-record-tabs button.active{background:#eef0ff;color:#555fc7;font-weight:700}
+.crm-record-tab-panel[hidden]{display:none}
+.crm-record-tab-panel>.crm-facts{margin-top:0}
+.crm-record-tab-panel>.crm-interaction-form{border-top:0}
