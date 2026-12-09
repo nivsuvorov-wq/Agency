@@ -12,12 +12,13 @@ function date(value,name){
 }
 const REPORT_SQL=`
 WITH bounds AS (
- SELECT $1::date AS from_date, ($2::date + INTERVAL '1 day') AS until_at
+ SELECT ($1::date::timestamp AT TIME ZONE 'UTC') AS from_at,
+        (($2::date + 1)::timestamp AT TIME ZONE 'UTC') AS until_at
 ),
 cohort_leads AS (
  SELECT l.lead_id
  FROM key_leads l CROSS JOIN bounds b
- WHERE l.received_at >= b.from_date AND l.received_at < b.until_at
+ WHERE l.received_at >= b.from_at AND l.received_at < b.until_at
 ),
 cohort_deals AS (
  SELECT d.id,d.lead_id,d.booking_agent_id,d.booked_at,
@@ -69,7 +70,7 @@ durations AS (
  SELECT stage,count(*)::int AS samples,round(avg(duration_hours)::numeric,1) AS average_hours,
         round(percentile_cont(0.5) WITHIN GROUP (ORDER BY duration_hours)::numeric,1) AS median_hours
  FROM stage_spans s CROSS JOIN bounds b
- WHERE s.duration_hours IS NOT NULL AND s.created_at >= b.from_date
+ WHERE s.duration_hours IS NOT NULL AND s.created_at >= b.from_at
    AND s.stage NOT IN ('completed','cancelled')
  GROUP BY stage
 )
