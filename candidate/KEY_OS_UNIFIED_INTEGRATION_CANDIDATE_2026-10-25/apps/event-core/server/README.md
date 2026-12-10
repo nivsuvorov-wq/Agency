@@ -352,7 +352,7 @@ The supported record adapters are explicitly limited to canonical contacts, lead
 
 ## Record workspace related-record sections
 
-The authenticated record workspace exposes `GET /api/crm/records/:objectKey/:recordId/relations`. It verifies visibility of the anchor record, resolves active relation metadata in both directions, and returns bounded related-record sections with direction-aware labels and explicit field projections. Related records are independently scoped before they are returned. The current adapters cover contacts, leads, tasks, interactions and deals only. This endpoint is a backend workspace contract; it does not yet include a frontend relation widget or relation-aware filters/sorts. Acceptance tests remain pending.
+The authenticated record workspace exposes `GET /api/crm/records/:objectKey/:recordId/relations`. It verifies visibility of the anchor record, resolves active relation metadata in both directions, and returns bounded related-record sections with direction-aware labels and explicit field projections. Related records are independently scoped before they are returned. The current adapters cover contacts, leads, tasks, interactions and deals only. The Local Admin record page now consumes this endpoint and renders direction-aware related-record sections with links that open the related record in its own workspace. The page keeps the existing object-specific detail fields and lifecycle panels; this is the first relation-widget increment, not yet a configurable drag-and-drop Page Layout. The UI test covers loading/rendering contracts; PostgreSQL acceptance remains pending.
 
 
 ## Relation-aware record filters
