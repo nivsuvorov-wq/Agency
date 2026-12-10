@@ -7,7 +7,7 @@ const period={from:'2026-01-01',to:'2026-01-31'};
 function sources(){
  const calls=[];
  return {calls,
-  salesAnalyticsRepository:{async getSalesAnalytics(principal,range){calls.push(['sales',principal,range]);return {from:range.from,to:range.to,summary:{leads_received:100,leads_with_booking:20,bookings:24,leads_completed:12,completed_deals:15,cancelled_bookings:3,active_bookings:6},agents:[{agent_id:'agent-1',agent_name:'Agent A',bookings:4}],agentActivity:[{agent_id:'agent-1',outbound_interactions:30}],stageDurations:[{stage:'booking_confirmed',average_hours:48} ]};}},
+  salesAnalyticsRepository:{async getSalesAnalytics(principal,range){calls.push(['sales',principal,range]);return {from:range.from,to:range.to,summary:{leads_received:100,leads_with_booking:20,bookings:24,leads_completed:12,completed_deals:15,cancelled_bookings:3,active_bookings:6},responseSummary:{leads_with_first_response:50,average_first_response_hours:2.5,median_first_response_hours:1.2},agents:[{agent_id:'agent-1',agent_name:'Agent A',bookings:4}],agentActivity:[{agent_id:'agent-1',outbound_interactions:30}],stageDurations:[{stage:'booking_confirmed',average_hours:48} ]};}},
   marketingAnalyticsRepository:{async getMarketingAnalytics(principal,range){calls.push(['marketing',principal,range]);return {summary:{utm_attributed_leads:70},sources:[{source:'Avito',channel:'web',leads:50,leads_with_booking:10,bookings:12,completed_deals:6}],campaigns:[],spendRows:[]};}}
  };
 }
@@ -17,6 +17,10 @@ test('widget aggregation combines canonical sales and marketing reports into met
  assert.deepEqual(deps.calls.map(x=>x[0]),['sales','marketing']);
  assert.equal(result.metrics.find(x=>x.key==='booking_conversion').value,20);
  assert.equal(result.metrics.find(x=>x.key==='completion_conversion').value,62.5);
+ assert.equal(result.metrics.find(x=>x.key==='leads_with_first_response').value,50);
+ assert.equal(result.metrics.find(x=>x.key==='first_response_rate').value,50);
+ assert.equal(result.metrics.find(x=>x.key==='average_first_response_hours').value,2.5);
+ assert.equal(result.metrics.find(x=>x.key==='median_first_response_hours').value,1.2);
  assert.deepEqual(result.funnel.map(x=>x.value),[100,20,12]);
  assert.equal(result.sources[0].booking_conversion_percent,20);
  assert.equal(result.sources[0].completion_percent,50);
@@ -53,7 +57,7 @@ test('widget aggregation compares equal-length previous periods and reports safe
  deps.salesAnalyticsRepository.getSalesAnalytics=async(principal,range)=>{
   const current=range.from==='2026-01-01';
   if(current)return originalSales(principal,range);
-  return {from:range.from,to:range.to,summary:{leads_received:80,leads_with_booking:10,bookings:12,leads_completed:5,completed_deals:6,cancelled_bookings:2,active_bookings:4},agents:[],agentActivity:[],stageDurations:[]};
+  return {from:range.from,to:range.to,summary:{leads_received:80,leads_with_booking:10,bookings:12,leads_completed:5,completed_deals:6,cancelled_bookings:2,active_bookings:4},responseSummary:{leads_with_first_response:32,average_first_response_hours:4,median_first_response_hours:3},agents:[],agentActivity:[],stageDurations:[]};
  };
  deps.marketingAnalyticsRepository.getMarketingAnalytics=async(principal,range)=>{
   if(range.from==='2026-01-01')return originalMarketing(principal,range);
@@ -66,6 +70,8 @@ test('widget aggregation compares equal-length previous periods and reports safe
  assert.deepEqual(result.comparison.period,{from:'2025-12-02',to:'2025-12-31'});
  assert.deepEqual(result.comparison.metrics.leads_received,{current:100,previous:80,delta:20,deltaPercent:25});
  assert.deepEqual(result.comparison.metrics.booking_conversion,{current:20,previous:12.5,delta:7.5,deltaPercent:60});
+ assert.deepEqual(result.comparison.metrics.first_response_rate,{current:50,previous:40,delta:10,deltaPercent:25});
+ assert.deepEqual(result.comparison.metrics.average_first_response_hours,{current:2.5,previous:4,delta:-1.5,deltaPercent:-37.5});
 });
 test('widget aggregation keeps comparison optional and avoids percentage division by zero',async()=>{
  const deps=sources();
