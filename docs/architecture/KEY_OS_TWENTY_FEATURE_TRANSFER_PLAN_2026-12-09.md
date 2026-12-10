@@ -316,3 +316,12 @@ The first server-query slice was extended after the initial UI note: saved lead 
 - Added mutation-protected POST `/api/crm/calendar/events/:id/response` and an exact loopback proxy allowlist entry.
 - Local Admin displays the current user's response and offers «Участвую» / «Не смогу» controls on scheduled meetings.
 - No reminder scheduler, email/push delivery, tests, migration application, or deployment. Static source inspection only; runtime behavior remains unverified.
+
+
+## Calendar invitations and upcoming-meeting notifications (2026-12-10)
+- Extended the existing derived CRM notification inbox; no second notification store or new migration.
+- Added attendee-scoped invitation status notifications for scheduled calendar meetings. The inbox distinguishes pending invitations, accepted responses and declined responses using the existing attendee response and added_at fields.
+- Added a stable, start-time-versioned reminder notification for non-declined attendees when a scheduled meeting is within the next 24 hours. Rescheduling creates a distinct reminder key; read receipts continue to use the existing actor-scoped receipt table.
+- Notification queries only return meetings for which the authenticated user is an attendee. Managers do not gain visibility into meetings merely by role.
+- Local Admin inbox copy now explains meeting invitations and the 24-hour reminder window.
+- Reminder generation is derived on inbox load/refresh. No background scheduler, push/email delivery, tests, migration application, or deployment is included; runtime behavior remains unverified.
