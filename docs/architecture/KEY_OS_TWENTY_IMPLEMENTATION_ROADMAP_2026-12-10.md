@@ -383,6 +383,6 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - `buildWorkflowExecutionKey()` derives a deterministic logical key from workflow ID + immutable workflow version ID + trigger occurrence ID. Queue job IDs, worker attempts and timestamps are intentionally excluded.
 - `buildWorkflowStepIdempotencyKey()` derives a stable step-effect key from execution key + step ID + operation version.
 - Execution and step transition validators define allowed transitions, idempotent same-state replay, terminal-state immutability, optional optimistic revision checks and lease requirement for transitions out of running.
-- Added 12 node:test scenarios for normalization, plan integrity, deterministic identities, idempotency, invalid input, state transitions, stale revisions, lease checks and terminal states.
+- Added 14 node:test scenarios for normalization, plan integrity, trigger/version pin checks, deterministic identities, idempotency, invalid input, state transitions, stale revisions, lease checks and terminal states.
 - Tests are added but have not been executed. No persistence, migrations, runtime integration or production behavior is claimed.
 - Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`. Open contracts: occurrence identity/generation policy, transition policy approval, lease token/fencing semantics, and action-specific idempotency inputs.
