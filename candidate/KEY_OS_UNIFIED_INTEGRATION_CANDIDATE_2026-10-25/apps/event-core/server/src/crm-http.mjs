@@ -437,9 +437,9 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         catch(error) { if(error?.status===503)throw error; }
         if(!mutationAllowed)return fail(403,'mutation_request_rejected');
         const body=request?.body;
-        if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>k!=='config')||!body.config||typeof body.config!=='object'||Array.isArray(body.config))return fail(400,'invalid_widget_config');
-        const item=await recordPageWidgetConfigRepository.upsert(principal,objectKey,widgetKey,body.config,instanceId);
-        return item?json(200,{item}):fail(404,'not_found');
+        if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['config','expectedVersion'].includes(k))||!body.config||typeof body.config!=='object'||Array.isArray(body.config)||!Number.isSafeInteger(body.expectedVersion)||body.expectedVersion<0)return fail(400,'invalid_widget_config');
+        const item=await recordPageWidgetConfigRepository.upsert(principal,objectKey,widgetKey,body.config,instanceId,body.expectedVersion);
+        return item?json(200,{item}):fail(409,'widget_config_version_conflict');
       }
       const metadataPageLayoutMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/page-layout$/);
       const metadataFieldsMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/fields$/);
