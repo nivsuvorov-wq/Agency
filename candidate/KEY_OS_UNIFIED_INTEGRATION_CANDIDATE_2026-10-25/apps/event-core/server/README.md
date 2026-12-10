@@ -279,3 +279,23 @@ All policies are seeded by first manager configuration and are absent/disabled u
 - Local Admin adds manager controls for the three thresholds and a read-only breach preview; the loopback Event Core proxy allowlists only the two policy/preview routes and their documented methods/query keys. This is intentional: a task requires a real linked interaction in the current canonical schema, so the system must not invent a customer contact to satisfy task creation. Lead assignment remains manager-controlled.
 
 No scheduler/worker exists in this slice. Preview runs only when requested; no background execution or automatic escalation is claimed. Migration 031 is unapplied; no tests, deployment, or end-to-end verification were performed.
+
+## Workflow Engine v1 (migration 032; explicit execution)
+
+Migration `032_crm_workflow_engine.sql` adds:
+- manager-configured workflow definitions with a version counter;
+- idempotent run records unique by workflow and source audit event;
+- internal workflow notifications addressed to manager(s) or the current responsible agent.
+
+Supported triggers are the existing audit events `lead.created.manual`, `lead.assigned`, `lead.reassigned`, `interaction.recorded`, and `task.created`. Supported actions are internal notifications to active managers or to the current responsible agent. The engine does not create tasks, invent interactions, contact clients, or assign leads.
+
+Event Core endpoints:
+- `GET /api/crm/automation/workflows`
+- `POST /api/crm/automation/workflows`
+- `PUT /api/crm/automation/workflows/:id`
+- `POST /api/crm/automation/run` with a bounded batch limit (1–200)
+- `GET /api/crm/automation/notifications`
+
+The run endpoint is manager-only, mutation-protected, explicitly invoked, and idempotent per workflow/source event. It reads events created after each workflow definition and persists run/notification records in one transaction. Notifications are surfaced in the existing per-user inbox and can be marked read there. No background scheduler/worker or outbound delivery provider is included.
+
+Local Admin includes a manager-only workflow builder, enable/disable controls, and a manual run button. Migration 032 is unapplied; tests were not run; no deployment or E2E verification was performed.
