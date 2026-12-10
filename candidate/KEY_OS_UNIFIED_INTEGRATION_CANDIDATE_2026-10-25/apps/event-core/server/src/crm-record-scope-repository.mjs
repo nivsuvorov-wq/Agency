@@ -1,3 +1,4 @@
+import { compileFilterGroup } from './crm-filter-group-sql.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
 const SORT_DIRECTIONS = new Set(['asc','desc']);
@@ -49,15 +50,22 @@ function validate(principal) {
 export function createCrmRecordScopeRepository(pool) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('query_capable_pool_required');
   return Object.freeze({
-    async list(principal, objectKey, { limit=50, offset=0, filters=[], filterLogic='and', sorts=null, customColumns=[], groupBy='none' }={}) {
+    async list(principal, objectKey, { limit=50, offset=0, filters=[], filterLogic='and', filterGroups=null, sorts=null, customColumns=[], groupBy='none' }={}) {
       validate(principal);
       const spec=OBJECTS[objectKey], fields=FIELD_COLUMNS[objectKey];
-      if (!spec || !fields || !Number.isInteger(limit) || limit<1 || limit>100 || !Number.isInteger(offset) || offset<0 || offset>10000 || !Array.isArray(filters) || filters.length>8 || !['and','or'].includes(filterLogic) || !Array.isArray(customColumns) || customColumns.length>30 || customColumns.some(key=>!CUSTOM_FIELD_KEY.test(key)) || new Set(customColumns).size!==customColumns.length || !(groupBy==='none' || Object.hasOwn(fields,groupBy) || CUSTOM_FIELD_KEY.test(groupBy||''))) throw Object.assign(new Error('invalid_record_query'),{status:400});
+      if (!spec || !fields || !Number.isInteger(limit) || limit<1 || limit>100 || !Number.isInteger(offset) || offset<0 || offset>10000 || !Array.isArray(filters) || filters.length>8 || !['and','or'].includes(filterLogic) || (filterGroups != null && (!filterGroups || typeof filterGroups !== 'object' || Array.isArray(filterGroups) || filters.length>0)) || !Array.isArray(customColumns) || customColumns.length>30 || customColumns.some(key=>!CUSTOM_FIELD_KEY.test(key)) || new Set(customColumns).size!==customColumns.length || !(groupBy==='none' || Object.hasOwn(fields,groupBy) || CUSTOM_FIELD_KEY.test(groupBy||''))) throw Object.assign(new Error('invalid_record_query'),{status:400});
       const sortList=sorts == null ? [{field:spec.order,direction:'desc'}] : sorts;
       if (!Array.isArray(sortList) || !sortList.length || sortList.length>3 || sortList.some(item=>!item || !(Object.hasOwn(fields,item.field) || CUSTOM_FIELD_KEY.test(item.field||'')) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sortList.map(item=>item.field)).size!==sortList.length) throw Object.assign(new Error('invalid_record_sorts'),{status:400});
       const dollar=String.fromCharCode(36);
       const values=[principal.userId], clauses=[principal.role==='manager'?spec.managerScope:spec.scope];
-      for(const filter of filters){
+      if (filterGroups != null) {
+        const compiled = compileFilterGroup(filterGroups, {
+          fields, objectKey, recordIdExpression: 'r.' + spec.id, role: principal.role, values
+        });
+        values.splice(0, values.length, ...compiled.values);
+        clauses.push(compiled.sql);
+      }
+      for(const filter of (filterGroups == null ? filters : [])){
         if(!filter || !(Object.hasOwn(fields,filter.field) || CUSTOM_FIELD_KEY.test(filter.field||'')) || !FILTER_OPS.has(filter.op) || (filter.op!=='empty'&&filter.op!=='not_empty'&&(typeof filter.value!=='string'||filter.value.length>120))) throw Object.assign(new Error('invalid_record_filters'),{status:400});
         if(CUSTOM_FIELD_KEY.test(filter.field)){
           const fieldKey=filter.field.slice(7);values.push(fieldKey);const fieldParam=dollar+values.length;
