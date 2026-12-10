@@ -67,7 +67,7 @@ export function createJobSchedulerRepository(pool) {
       const runAt = isoDate(nextRunAt, 'invalid_next_run_at');
       const result = await pool.query(
         \`UPDATE key_job_schedules SET enabled=true,next_run_at=$2
-         WHERE id=$1 AND enabled=false RETURNING id\`,
+         WHERE id=$1 AND enabled=false AND cancelled_at IS NULL RETURNING id\`,
         [scheduleId,runAt]
       );
       return result.rowCount === 1;
