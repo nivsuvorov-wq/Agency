@@ -1,17 +1,24 @@
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EVENTS=new Set(['lead.created.manual','lead.assigned','lead.reassigned','interaction.recorded','task.created']);
 const ACTIONS=new Set(['notify_manager','notify_assignee']);
-const LEAD_STATUSES=new Set(['new','in_progress','qualified','closed']);
 function normalizeConditions(value){
  if(value==null)return {};
- if(typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!['source','status'].includes(k)))throw invalid('invalid_workflow_conditions');
+ if(typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!['source','channel','status','minEventAgeMinutes'].includes(k)))throw invalid('invalid_workflow_conditions');
  const result={};
- if(value.source!==undefined){if(typeof value.source!=='string'||!value.source.trim()||value.source.trim().length>80)throw invalid('invalid_workflow_condition_source');result.source=value.source.trim();}
- if(value.status!==undefined){if(typeof value.status!=='string'||!LEAD_STATUSES.has(value.status))throw invalid('invalid_workflow_condition_status');result.status=value.status;}
+ for(const key of ['source','channel','status']){
+  if(value[key]!==undefined){
+   if(typeof value[key]!=='string'||!value[key].trim()||value[key].trim().length>80)throw invalid('invalid_workflow_condition_'+key);
+   result[key]=value[key].trim();
+  }
+ }
+ if(value.minEventAgeMinutes!==undefined){
+  if(!Number.isInteger(value.minEventAgeMinutes)||value.minEventAgeMinutes<1||value.minEventAgeMinutes>10080)throw invalid('invalid_workflow_condition_age');
+  result.minEventAgeMinutes=value.minEventAgeMinutes;
+ }
  return result;
 }
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
-function sameConditions(a,b){const x=normalizeConditions(a),y=normalizeConditions(b);return x.source===y.source&&x.status===y.status;}
+function sameConditions(a,b){const x=normalizeConditions(a),y=normalizeConditions(b);return ['source','channel','status','minEventAgeMinutes'].every(k=>x[k]===y[k]);}
 const invalid=code=>Object.assign(new Error(code),{status:400});
 function manager(p){if(!p||p.active!==true||p.role!=='manager'||!UUID.test(p.userId||''))throw denied();}
 function validateDefinition(x){
@@ -99,9 +106,12 @@ export function createCrmWorkflowEngineRepository(pool){
          WHEN $1='interaction' THEN (SELECT i.lead_id FROM key_interactions i WHERE i.id=$2::uuid)
          ELSE NULL::uuid END`,[event.entity_type,event.entity_id]);
        const lead=leadResult.rows[0];
+       const eventAgeMinutes=Math.max(0,Math.floor((Date.now()-Date.parse(event.occurred_at))/60000));
        const matches=!!lead&&
         (conditions.source===undefined||lead.source===conditions.source)&&
-        (conditions.status===undefined||lead.status===conditions.status);
+        (conditions.channel===undefined||lead.channel===conditions.channel)&&
+        (conditions.status===undefined||lead.status===conditions.status)&&
+        (conditions.minEventAgeMinutes===undefined||eventAgeMinutes>=conditions.minEventAgeMinutes);
        if(!matches){
         const run=await client.query(`INSERT INTO key_crm_workflow_runs(workflow_id,workflow_version,source_event_id,status,notification_count)
          VALUES($1::uuid,$2,$3,'skipped',0) ON CONFLICT(workflow_id,source_event_id) DO NOTHING RETURNING id`,
