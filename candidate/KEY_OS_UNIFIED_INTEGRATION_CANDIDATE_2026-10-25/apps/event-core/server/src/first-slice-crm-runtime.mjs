@@ -177,7 +177,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
     financeReadModel,
     financeRepository,
     realEstateCatalogRepository,
-    buyerMatchingRepository
+    buyerMatchingRepository,
+    attachmentRepository
   });
 
   return Object.freeze({ handleCrmRequest: handler });
