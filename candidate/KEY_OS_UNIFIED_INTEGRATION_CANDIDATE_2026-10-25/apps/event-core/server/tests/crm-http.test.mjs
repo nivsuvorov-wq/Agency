@@ -676,3 +676,27 @@ test('record workspace restores relation display columns from a saved view', asy
  assert.equal(response.status,200);
  assert.deepEqual(calls,[['tasks',['relation:main_contact.name']]]);
 });
+
+
+test('record workspace exposes the available native, custom and relation columns', async()=>{
+ const calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  crmRecordScopeRepository:{async listAvailableColumns(p,objectKey){calls.push([p.userId,p.role,objectKey]);return {
+   objectKey,columns:[
+    {key:'title',label:'Название задачи',kind:'native'},
+    {key:'custom:budget',label:'Бюджет',kind:'custom'},
+    {key:'relation:main_contact.name',label:'Основной контакт · Имя контакта',kind:'relation'}
+   ]
+  };}}
+ });
+ const response=await handler({method:'GET',url:'/api/crm/records/tasks/columns'});
+ assert.equal(response.status,200);
+ assert.deepEqual(calls,[[agentId,'agent','tasks']]);
+ assert.equal(response.body.columns.length,3);
+ assert.equal(response.body.columns[2].key,'relation:main_contact.name');
+ assert.equal((await handler({method:'GET',url:'/api/crm/records/tasks/columns?extra=1'})).status,400);
+ assert.equal((await handler({method:'POST',url:'/api/crm/records/tasks/columns'})).status,405);
+});
