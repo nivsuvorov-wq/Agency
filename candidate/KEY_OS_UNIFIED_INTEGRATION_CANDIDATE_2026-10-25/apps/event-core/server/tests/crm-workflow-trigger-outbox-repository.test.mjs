@@ -94,7 +94,7 @@ test('enqueues pending outbox events through existing queue repository and same 
     calls.push({ sql, params });
     if (sql.includes('FROM key_workflow_trigger_outbox') && sql.includes('FOR UPDATE SKIP LOCKED')) {
       return { rowCount: 1, rows: [{
-        id: '22222222-2222-4222-8222-222222222222', source_event_id: '42',
+        id: '22222222-2222-4222-8222-222222222222', source_event_id: '42', event_schema_version: 1,
         event_type: 'lead.created.manual', entity_type: 'lead', entity_id: auditRow.entity_id,
         occurred_at: new Date('2026-12-10T10:00:00.000Z'), payload: auditRow.after_state,
         event_fingerprint: event.eventFingerprint
@@ -127,7 +127,7 @@ test('rolls back by propagating queue failure before delivery marker update', as
   const tx = { release() {}, async query(sql) {
     calls.push(sql);
     if (sql.includes('FOR UPDATE SKIP LOCKED')) return { rowCount: 1, rows: [{
-      id: '22222222-2222-4222-8222-222222222222', source_event_id: '42',
+      id: '22222222-2222-4222-8222-222222222222', source_event_id: '42', event_schema_version: 1,
       event_type: 'lead.created.manual', entity_type: 'lead', entity_id: auditRow.entity_id,
       occurred_at: new Date('2026-12-10T10:00:00.000Z'), payload: auditRow.after_state,
       event_fingerprint: event.eventFingerprint
@@ -142,7 +142,7 @@ test('rolls back by propagating queue failure before delivery marker update', as
 test('rejects a tampered pending event before queue insertion', async () => {
   const tx = { release() {}, async query(sql) {
     if (sql.includes('FOR UPDATE SKIP LOCKED')) return { rowCount: 1, rows: [{
-      id: '22222222-2222-4222-8222-222222222222', source_event_id: '42',
+      id: '22222222-2222-4222-8222-222222222222', source_event_id: '42', event_schema_version: 1,
       event_type: 'lead.created.manual', entity_type: 'lead', entity_id: auditRow.entity_id,
       occurred_at: new Date('2026-12-10T10:00:00.000Z'), payload: { status: 'tampered' },
       event_fingerprint: 'a'.repeat(64)
