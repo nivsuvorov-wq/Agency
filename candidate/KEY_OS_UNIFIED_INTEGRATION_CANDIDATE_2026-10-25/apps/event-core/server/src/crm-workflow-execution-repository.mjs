@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { normalizeWorkflowTriggerOccurrence, buildWorkflowTriggerDispatchCommand } from './crm-workflow-trigger-dispatch-contract.mjs';
 import { createBackgroundJobRepository } from './background-job-repository.mjs';
 import { WORKFLOW_EXECUTION_JOB_TYPE } from './crm-workflow-execution-repository-contract.mjs';
@@ -95,6 +95,10 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         throw invalid('workflow_not_active');
       }
       const activation = active.rows[0];
+      const activationRevision = activationRevision;
+      if (!Number.isSafeInteger(activationRevision) || activationRevision < 1) {
+        throw invalid('workflow_activation_revision_unreadable');
+      }
       const version = await workflowVersionRepository.getVersionById({
         workflowVersionId: activation.active_workflow_version_id,
         queryable: db
