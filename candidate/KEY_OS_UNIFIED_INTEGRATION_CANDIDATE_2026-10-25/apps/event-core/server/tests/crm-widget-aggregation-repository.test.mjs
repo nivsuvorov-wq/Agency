@@ -8,7 +8,7 @@ function sources(){
  const calls=[];
  return {calls,
   salesAnalyticsRepository:{async getSalesAnalytics(principal,range){calls.push(['sales',principal,range]);return {from:range.from,to:range.to,summary:{leads_received:100,leads_with_booking:20,bookings:24,leads_completed:12,completed_deals:15,cancelled_bookings:3,active_bookings:6},responseSummary:{leads_with_first_response:50,average_first_response_hours:2.5,median_first_response_hours:1.2},agents:[{agent_id:'agent-1',agent_name:'Agent A',bookings:4}],agentActivity:[{agent_id:'agent-1',outbound_interactions:30}],stageDurations:[{stage:'booking_confirmed',average_hours:48}],stageBottlenecks:[{stage:'registration',active_deals:4,average_age_hours:80,median_age_hours:48,max_age_hours:170,deals_older_than_24h:3,deals_older_than_72h:2,deals_older_than_7d:1}]};}},
-  marketingAnalyticsRepository:{async getMarketingAnalytics(principal,range){calls.push(['marketing',principal,range]);return {summary:{utm_attributed_leads:70},sources:[{source:'Avito',channel:'web',leads:50,leads_with_booking:10,leads_with_completed_deal:5,bookings:12,completed_deals:6}],campaigns:[],spendRows:[]};}}
+  marketingAnalyticsRepository:{async getMarketingAnalytics(principal,range){calls.push(['marketing',principal,range]);return {summary:{utm_attributed_leads:70},sources:[{source:'Avito',channel:'web',leads:50,leads_with_booking:10,leads_with_completed_deal:5,leads_with_cancelled_booking:3,bookings:12,completed_deals:6,cancelled_bookings:3,average_lead_to_booking_hours:24,median_lead_to_booking_hours:12,average_booking_to_completion_hours:120,median_booking_to_completion_hours:96}],campaigns:[],spendRows:[]};}}
  };
 }
 test('widget aggregation combines canonical sales and marketing reports into metric cards and funnel',async()=>{
@@ -25,6 +25,11 @@ test('widget aggregation combines canonical sales and marketing reports into met
  assert.equal(result.sources[0].booking_conversion_percent,20);
  assert.equal(result.sources[0].completed_lead_conversion_percent,10);
  assert.equal(result.sources[0].completion_percent,50);
+ assert.equal(result.sources[0].booking_cancellation_rate_percent,25);
+ assert.equal(result.sources[0].booking_completion_rate_percent,50);
+ assert.equal(result.sources[0].average_lead_to_booking_hours,24);
+ assert.equal(result.sources[0].median_lead_to_booking_hours,12);
+ assert.equal(result.campaigns.length,0);
  assert.equal(result.agents[0].outbound_interactions,30);
  assert.deepEqual(result.stageDurations,[{stage:'booking_confirmed',average_hours:48}]);
  assert.deepEqual(result.stageBottlenecks,[{stage:'registration',active_deals:4,average_age_hours:80,median_age_hours:48,max_age_hours:170,deals_older_than_24h:3,deals_older_than_72h:2,deals_older_than_7d:1}]);
@@ -161,8 +166,8 @@ test('widget aggregation compares source response and conversion by source and c
  deps.marketingAnalyticsRepository.getMarketingAnalytics=async(_principal,range)=>({
   summary:{utm_attributed_leads:20},
   sources:range.from==='2026-01-01'
-   ?[{source:'Avito',channel:'web',leads:50,leads_with_first_response:25,average_first_response_hours:2,median_first_response_hours:1,leads_with_booking:10,leads_with_completed_deal:5}]
-   :[{source:'Avito',channel:'web',leads:40,leads_with_first_response:10,average_first_response_hours:4,median_first_response_hours:3,leads_with_booking:4,leads_with_completed_deal:2}],
+   ?[{source:'Avito',channel:'web',leads:50,leads_with_first_response:25,average_first_response_hours:2,median_first_response_hours:1,leads_with_booking:10,leads_with_completed_deal:5,bookings:12,completed_deals:6,cancelled_bookings:3,average_lead_to_booking_hours:24,median_lead_to_booking_hours:12,average_booking_to_completion_hours:120,median_booking_to_completion_hours:96}]
+   :[{source:'Avito',channel:'web',leads:40,leads_with_first_response:10,average_first_response_hours:4,median_first_response_hours:3,leads_with_booking:4,leads_with_completed_deal:2,bookings:8,completed_deals:2,cancelled_bookings:4,average_lead_to_booking_hours:36,median_lead_to_booking_hours:30,average_booking_to_completion_hours:180,median_booking_to_completion_hours:168}],
   campaigns:[],spendRows:[]
  });
  const result=await createCrmWidgetAggregationRepository(deps).getDashboard(manager,{...period,compare:'previous'});
@@ -179,6 +184,14 @@ test('widget aggregation compares source response and conversion by source and c
  assert.equal(row.booking_conversion.previous,10);
  assert.equal(row.completed_lead_conversion.current,10);
  assert.equal(row.completed_lead_conversion.previous,5);
+ assert.equal(row.booking_cancellation_rate.current,25);
+ assert.equal(row.booking_cancellation_rate.previous,50);
+ assert.equal(row.booking_completion_rate.current,50);
+ assert.equal(row.booking_completion_rate.previous,25);
+ assert.equal(row.average_lead_to_booking_hours.current,24);
+ assert.equal(row.average_lead_to_booking_hours.previous,36);
+ assert.equal(row.median_booking_to_completion_hours.current,96);
+ assert.equal(row.median_booking_to_completion_hours.previous,168);
 });
 
 test('source comparison preserves period-only sources and null rates for empty cohorts',async()=>{
