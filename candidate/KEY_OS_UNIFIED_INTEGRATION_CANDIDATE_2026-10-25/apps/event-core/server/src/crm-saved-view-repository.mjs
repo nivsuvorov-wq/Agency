@@ -172,8 +172,10 @@ export function createCrmSavedViewRepository(pool) {
       validatePrincipal(principal);
       if (!SAVED_OBJECTS.has(objectKey)) throw invalid('invalid_saved_view_object');
       const [personal, team] = await Promise.all([
-        pool.query(`SELECT saved_view_id FROM key_crm_user_view_defaults
-          WHERE user_id=$1::uuid AND object_key=$2 LIMIT 1`, [principal.userId,objectKey]),
+        pool.query(`SELECT d.saved_view_id FROM key_crm_user_view_defaults d
+          JOIN key_crm_saved_views v ON v.id=d.saved_view_id
+          WHERE d.user_id=$1::uuid AND d.object_key=$2 AND v.object_key=$2
+            AND (v.owner_user_id=$1::uuid OR v.visibility='shared') LIMIT 1`, [principal.userId,objectKey]),
         pool.query(`SELECT d.saved_view_id
           FROM key_crm_team_view_defaults d
           JOIN key_crm_saved_views v ON v.id=d.saved_view_id
@@ -190,7 +192,6 @@ export function createCrmSavedViewRepository(pool) {
       if (!SAVED_OBJECTS.has(objectKey) || !['personal','team'].includes(scope)) throw invalid('invalid_saved_view_default');
       if (scope === 'team' && principal.role !== 'manager') throw denied();
       if (viewId !== null && !UUID.test(viewId || '')) throw invalid('invalid_saved_view_id');
-      const table = scope === 'personal' ? 'key_crm_user_view_defaults' : 'key_crm_team_view_defaults';
       if (viewId === null) {
         if (scope === 'personal') {
           await pool.query(`DELETE FROM key_crm_user_view_defaults WHERE user_id=$1::uuid AND object_key=$2`, [principal.userId,objectKey]);
