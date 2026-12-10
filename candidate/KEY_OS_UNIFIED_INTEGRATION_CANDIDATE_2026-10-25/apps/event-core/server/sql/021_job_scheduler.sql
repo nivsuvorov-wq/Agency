@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS key_job_schedules (
   interval_seconds integer CHECK (interval_seconds IS NULL OR interval_seconds BETWEEN 60 AND 31536000),
   next_run_at timestamptz NOT NULL,
   enabled boolean NOT NULL DEFAULT true,
+  cancelled_at timestamptz,
   idempotency_key text NOT NULL UNIQUE CHECK (length(idempotency_key) BETWEEN 1 AND 160),
   created_by uuid,
   created_at timestamptz NOT NULL DEFAULT now(),
