@@ -799,3 +799,13 @@ KEY OS uses two specialized agents operating under one product authority. They a
 
 - The pure condition evaluator now returns `not_ready` when `minEventAgeMinutes` has not elapsed. It returns `matched` only after the threshold. Invalid/missing timestamps remain `unknown`.
 - This distinction is essential: treating a not-yet-old-enough event as `not_matched` could incorrectly skip the action instead of waiting. No scheduler/wakeup mechanism is implemented; the future handler must persist a waiting state and arrange a durable wake-up using the existing queue before this condition can be operational.
+
+
+## Workflow runtime — durable wake-up implementation gate (2026-12-12)
+
+- Re-audited the actual worker, queue repository, execution repository, compiler and condition evaluator at the current PR head.
+- Confirmed `not_ready` cannot be handled by returning from the worker or by throwing a generic retry: either path loses the scheduled wake-up semantics or splits execution and queue state across transactions.
+- Recorded the required atomic successor-delivery contract in `docs/architecture/KEY_OS_WORKFLOW_RUNTIME_INTEGRATION_DESIGN_2026-12-12.md`: durable wake generation, PostgreSQL-derived `run_at`, current lease/attempt finalization, successor enqueue, and waiting-step reactivation under a fresh lease.
+- Also specified trigger-step validation, `not_matched` skip semantics, `unknown` fail-closed behavior and the action-adapter gate.
+- **Decision:** do not register the workflow handler until the atomic wait/resume operation exists. This is safer than a partially functional handler that can strand executions or falsely report queue completion.
+- No production code, migration, tests, Actions or deployment were changed/run in this increment.
