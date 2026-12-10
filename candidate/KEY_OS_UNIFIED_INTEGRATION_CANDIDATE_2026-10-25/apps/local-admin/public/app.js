@@ -2141,7 +2141,9 @@ async function loadCrmWorkspace() {
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 window.addEventListener('popstate', () => {
   if (!['agent','manager'].includes(crmState.user?.role)) return;
-  const historyUiState=window.history.state?.crmUiState||null;
+  const rawHistoryUiState=window.history.state?.crmUiState||null;
+  const historyUiState=rawHistoryUiState&&rawHistoryUiState.ownerUserId&&String(rawHistoryUiState.ownerUserId)===String(crmState.user?.id)?rawHistoryUiState:null;
+  if(rawHistoryUiState&&!historyUiState)discardCrmHistoryUiStateForOtherUser();
   if(historyUiState){restoreCrmHistoryUiState(historyUiState);if(historyUiState.lead)crmState.leadWorkspaceCache=historyUiState.lead;}
   else if(!crmState.serverViewActive&&!crmState.defaultLeadViewActive)crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
   const route=readCrmUrlState();
