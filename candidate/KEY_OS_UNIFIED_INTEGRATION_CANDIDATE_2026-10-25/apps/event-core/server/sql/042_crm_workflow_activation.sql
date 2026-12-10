@@ -59,22 +59,22 @@ CREATE INDEX IF NOT EXISTS key_crm_workflow_activation_state_active_version_idx
 CREATE OR REPLACE FUNCTION key_crm_workflow_activation_events_reject_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $$
 BEGIN
   RAISE EXCEPTION 'workflow activation history is immutable'
     USING ERRCODE = '55000';
 END;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION key_crm_workflow_activation_state_reject_delete()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $$
 BEGIN
   RAISE EXCEPTION 'workflow activation state cannot be deleted or truncated'
     USING ERRCODE = '55000';
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS key_crm_workflow_activation_state_no_delete
   ON key_crm_workflow_activation_state;
