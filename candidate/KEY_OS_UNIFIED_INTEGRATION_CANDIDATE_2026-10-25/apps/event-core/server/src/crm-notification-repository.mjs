@@ -118,21 +118,10 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
      ORDER BY x.added_at DESC LIMIT $2
     `,[actor,limit]),
     pool.query(`
-     SELECT 'meeting-reminder:'||e.id::text||':'||extract(epoch FROM e.starts_at)::bigint::text AS notification_key,
-       'meeting_soon' AS kind,
-       e.starts_at-interval '24 hours' AS created_at,
-       'Скоро встреча' AS title,
-       concat_ws(' · ',NULLIF(c.name,''),e.title) AS subject,
-       'Встреча начнётся в ближайшие 24 часа'||
-         CASE WHEN e.location<>'' THEN '. Место: '||e.location ELSE '' END AS message,
-       e.id AS entity_id,'calendar_event' AS entity_type
-     FROM key_calendar_event_attendees x
-     JOIN key_calendar_events e ON e.id=x.event_id
-     LEFT JOIN key_contacts c ON c.id=e.contact_id
-     WHERE x.user_id=$1::uuid AND x.response<>'declined'
-       AND e.status='scheduled' AND e.starts_at>now()
-       AND e.starts_at<=now()+interval '24 hours'
-     ORDER BY e.starts_at ASC LIMIT $2
+     SELECT notification_key,kind,created_at,title,subject,message,entity_id,entity_type
+     FROM key_calendar_reminder_notifications
+     WHERE actor_id=$1::uuid
+     ORDER BY created_at DESC LIMIT $2
     `,[actor,limit]),
     pool.query('SELECT notification_key FROM key_notification_receipts WHERE actor_id=$1::uuid',[actor])
    ]);
