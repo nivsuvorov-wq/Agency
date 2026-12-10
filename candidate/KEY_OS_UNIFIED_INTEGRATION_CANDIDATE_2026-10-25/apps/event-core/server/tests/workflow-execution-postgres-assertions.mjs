@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, generateKeyPairSync, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { compileWorkflowGraph } from '../src/crm-workflow-graph-compiler.mjs';
 import { createWorkflowVersionRepository } from '../src/crm-workflow-version-repository.mjs';
@@ -112,11 +112,12 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     backgroundJobRepository,
     providerRegistry
   });
-  const acceptanceSigningKey = Buffer.from('key-os-acceptance-signing-key-material-32-bytes-minimum');
-  const acceptanceSigningKeyRecord = { material: acceptanceSigningKey, status: 'active' };
+  const acceptanceSigningKeys = generateKeyPairSync('ed25519');
   const actionEffectRepository = createWorkflowActionEffectRepository(pool, {
-    // Test-only key. Production keys must come from a secret manager, never source control.
-    reconciliationEvidenceSigningKeys: { 'acceptance-key-v1': acceptanceSigningKeyRecord }
+    // Test-only public-key resolver. The private key remains on the simulated signer side.
+    reconciliationVerificationKeyResolver: async ({ keyId }) => keyId === 'acceptance-key-v1'
+      ? { publicKey: acceptanceSigningKeys.publicKey, keyVersion: 'acceptance-kms-v1', status: 'active' }
+      : null
   });
   const transactionClient = { query: client.query.bind(client) };
 
@@ -356,7 +357,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
       outcome: 'not_executed',
       evidenceDigest: 'c'.repeat(64),
       observedAt: '2026-12-11T00:00:00.000Z'
-    }, { keyId: 'acceptance-key-v1', keyRecord: acceptanceSigningKeyRecord }),
+    }, { keyId: 'acceptance-key-v1', privateKey: acceptanceSigningKeys.privateKey }),
     actorId, transactionClient
   });
   assert.equal(reconciled.status, 'prepared');
