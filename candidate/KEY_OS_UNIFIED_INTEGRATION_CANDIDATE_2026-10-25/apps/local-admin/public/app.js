@@ -2026,9 +2026,17 @@ document.addEventListener('click', async event => {
   const catalogRecord=event.target.closest('[data-catalog-record]');if(catalogRecord){crmState.catalog.selectedId=catalogRecord.dataset.catalogRecord;renderCrmWorkspace();return;}
   if(event.target.closest('[data-catalog-refresh]')){loadRealEstateCatalog();return;}
   if (event.target.closest('[data-crm-objects-toggle]')) {
-    crmState.workspaceTab = crmState.workspaceTab === 'objects' ? 'records' : 'objects';
-    renderCrmWorkspace();
-    if (crmState.workspaceTab === 'objects' && !crmState.recordBrowser.items.length) loadCrmObjectRecords(crmState.recordBrowser.objectKey);
+    if(crmState.workspaceTab==='objects'){
+      crmState.workspaceTab='records';
+      writeCrmWorkspaceUrlState();
+      renderCrmWorkspace();
+    }else{
+      crmState.workspaceTab='objects';
+      renderCrmWorkspace();
+      if(!crmState.recordBrowser.items.length){
+        loadCrmObjectRecords(crmState.recordBrowser.objectKey).then(()=>writeCrmObjectUrlState()).catch(error=>{crmState.recordBrowser.error=error.message;renderCrmWorkspace();});
+      }else writeCrmObjectUrlState();
+    }
     return;
   }
   const relatedLead = event.target.closest('[data-crm-related-lead]');
