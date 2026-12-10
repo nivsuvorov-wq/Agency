@@ -269,3 +269,12 @@ test('Local Admin renders aggregated metric cards and a cohort funnel from the w
   assert.match(app, /Когорта лидов, полученных за выбранный период/);
   assert.match(styles, /\.crm-funnel-track span/);
 });
+
+
+test('Local Admin renders the end-of-period pipeline stage distribution', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /stageCounts=report\?\.stageCounts\|\|\[\]/);
+  assert.match(app, /Текущий портфель по этапам/);
+  assert.match(app, /stageTotal\?\(/);
+  assert.match(app, /stageRows\|\|/);
+});
