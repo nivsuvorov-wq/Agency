@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { Pool } from 'pg';
 import { createBackgroundJobRepository } from './background-job-repository.mjs';
+import { createMeetingReminderHandler } from './meeting-reminder-handler.mjs';
 
 const workerId = process.env.KEY_JOB_WORKER_ID || `key-worker:${randomUUID()}`;
 const pollMs = boundedInt(process.env.KEY_JOB_POLL_MS, 1000, 100, 30000);
@@ -28,15 +29,6 @@ function permanentFailure(code) {
   return error;
 }
 
-// Explicit allowlist. Business handlers are added here only after their payload
-// schema, authorization boundary, and idempotency strategy have been reviewed.
-const handlers = new Map([
-  ['system.noop.v1', {
-    async handle() { return; },
-    retryable: false
-  }]
-]);
-
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.PGSSL === 'disable' ? false : { rejectUnauthorized: true },
@@ -44,6 +36,10 @@ const pool = new Pool({
   application_name: 'key-os-background-worker'
 });
 const repository = createBackgroundJobRepository(pool);
+const handlers = new Map([
+  ['system.noop.v1', { async handle() { return; } }],
+  ['calendar.meeting_reminder.v1', { handle: createMeetingReminderHandler(pool) }]
+]);
 let stopping = false;
 const active = new Set();
 
