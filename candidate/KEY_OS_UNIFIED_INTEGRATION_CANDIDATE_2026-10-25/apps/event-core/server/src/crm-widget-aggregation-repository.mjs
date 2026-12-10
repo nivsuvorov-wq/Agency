@@ -42,6 +42,23 @@ function compareAgentRows(currentRows=[],previousRows=[],fields=[],kind='count')
   return row;
  }).sort((a,b)=>String(a.agent_name).localeCompare(String(b.agent_name)));
 }
+function compareSourceRows(currentRows=[],previousRows=[]){
+ const key=row=>JSON.stringify([row?.source||'',row?.channel||'']);
+ const current=new Map(currentRows.map(row=>[key(row),row]));
+ const previous=new Map(previousRows.map(row=>[key(row),row]));
+ const keys=new Set([...current.keys(),...previous.keys()]);
+ return [...keys].map(id=>{
+  const now=current.get(id)||{},before=previous.get(id)||{};
+  return {
+   source:now.source??before.source??'',channel:now.channel??before.channel??'',
+   leads:compareCount(now.leads,before.leads),
+   first_response_rate:compareMetric(ratio(numeric(now.leads_with_first_response),numeric(now.leads)),ratio(numeric(before.leads_with_first_response),numeric(before.leads))),
+   average_first_response_hours:compareHours(now.average_first_response_hours,before.average_first_response_hours),
+   booking_conversion:compareMetric(ratio(numeric(now.leads_with_booking),numeric(now.leads)),ratio(numeric(before.leads_with_booking),numeric(before.leads))),
+   completed_lead_conversion:compareMetric(ratio(numeric(now.leads_with_completed_deal),numeric(now.leads)),ratio(numeric(before.leads_with_completed_deal),numeric(before.leads)))
+  };
+ }).sort((a,b)=>String(a.source).localeCompare(String(b.source))||String(a.channel).localeCompare(String(b.channel)));
+}
 export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,marketingAnalyticsRepository}={}){
  if(!salesAnalyticsRepository||typeof salesAnalyticsRepository.getSalesAnalytics!=='function'||!marketingAnalyticsRepository||typeof marketingAnalyticsRepository.getMarketingAnalytics!=='function')throw new TypeError('widget_aggregation_sources_required');
  return Object.freeze({
@@ -110,7 +127,7 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
      {key:'booked_leads',label:'Лиды с бронированием',value:leadsWithBooking,conversion_percent:ratio(leadsWithBooking,leads)},
      {key:'completed_leads',label:'Лиды с завершённой сделкой',value:numeric(summary.leads_completed),conversion_percent:ratio(numeric(summary.leads_completed),leads)}
     ],
-    sources,agents,stageCounts:sales.stageCounts||[],stageBottlenecks:sales.stageBottlenecks||[],stageDurations:sales.stageDurations||[],
+    sources,sourceComparison:previous?compareSourceRows(marketing.sources||[],previousMarketing.sources||[]):[],agents,stageCounts:sales.stageCounts||[],stageBottlenecks:sales.stageBottlenecks||[],stageDurations:sales.stageDurations||[],
     agentOutcomeComparison:previous?compareAgentRows(sales.agents||[],previousSales.agents||[],['bookings','completed','cancelled','active']):[],
     agentActivityComparison:previous?compareAgentRows(sales.agentActivity||[],previousSales.agentActivity||[],['first_responses','outbound_interactions','meetings_logged','completed_tasks']):[],
     agentResponseTimeComparison:previous?compareAgentRows(sales.agentActivity||[],previousSales.agentActivity||[],['average_first_response_hours','median_first_response_hours'],'hours'):[],
