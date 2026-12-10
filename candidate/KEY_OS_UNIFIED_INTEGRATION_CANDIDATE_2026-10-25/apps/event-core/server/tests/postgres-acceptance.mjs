@@ -1281,6 +1281,42 @@ async function assertManualLeadCreation() {
     [rollbackRequest]
   );
   assert.equal(rollbackOutbox.rows[0].n, 0, 'failed audit producer must not leave an outbox row');
+
+  // An Outbox insert failure must roll back the already-written audit and domain rows.
+  await client.query(`CREATE FUNCTION key_test_fail_workflow_outbox() RETURNS trigger
+    LANGUAGE plpgsql AS $ BEGIN
+      IF NEW.event_type = 'lead.created.manual' THEN
+        RAISE EXCEPTION 'synthetic_workflow_outbox_failure';
+      END IF;
+      RETURN NEW;
+    END; $`);
+  await client.query(`CREATE TRIGGER key_test_fail_workflow_outbox
+    BEFORE INSERT ON key_workflow_trigger_outbox
+    FOR EACH ROW EXECUTE FUNCTION key_test_fail_workflow_outbox()`);
+  const outboxFailureRequest = 'manual-outbox-rollback-' + randomUUID();
+  const outboxFailureEmail = 'manual-outbox-rollback-' + randomUUID() + '@example.test';
+  const outboxFailurePhone = '+7 ' + ('9' + String(Math.floor(100000000 + Math.random() * 900000000)));
+  try {
+    await assert.rejects(repository.createLead({
+      principal, requestId: outboxFailureRequest,
+      contact: { name: 'Outbox Rollback Contact', phone: outboxFailurePhone, email: outboxFailureEmail },
+      source: 'Manual', status: 'new'
+    }), /synthetic_workflow_outbox_failure/);
+  } finally {
+    await client.query('DROP TRIGGER key_test_fail_workflow_outbox ON key_workflow_trigger_outbox');
+    await client.query('DROP FUNCTION key_test_fail_workflow_outbox()');
+  }
+  const outboxFailureState = await client.query(
+    `SELECT
+       (SELECT count(*)::int FROM key_contacts WHERE email=$1) AS contacts,
+       (SELECT count(*)::int FROM key_leads WHERE provider='manual' AND submission_id=$2) AS leads,
+       (SELECT count(*)::int FROM key_audit_events WHERE request_id=$2) AS audits,
+       (SELECT count(*)::int FROM key_workflow_trigger_outbox o
+        JOIN key_audit_events a ON a.id=o.source_event_id WHERE a.request_id=$2) AS outbox`,
+    [outboxFailureEmail, outboxFailureRequest]
+  );
+  assert.deepEqual(outboxFailureState.rows[0], { contacts: 0, leads: 0, audits: 0, outbox: 0 },
+    'Outbox failure must roll back contact, lead and audit as one producer transaction');
 }
 
 async function assertLeadAssignmentAtomicity() {
