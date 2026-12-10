@@ -102,6 +102,8 @@ test('create command requires optimistic revision and idempotency identity', () 
   assert.equal(command.expectedRevision, 4);
   assert.equal(command.artifact.workflowId, 'workflow-1');
   assert.ok(command.transaction.operations.includes('allocate_version_number'));
+  assert.ok(command.transaction.operations.indexOf('resolve_idempotency_key') <
+    command.transaction.operations.indexOf('compare_expected_revision'));
   assert.ok(Object.isFrozen(command));
 });
 
