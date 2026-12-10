@@ -278,3 +278,14 @@ The disposable-schema acceptance helper covers migration idempotency, ordered tr
 
 Status: STEP_PERSISTENCE_AND_LEASE_FENCED_TRANSITIONS_SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_PENDING / NO_WORKER / INTERNAL_ONLY.
 
+
+
+## Workflow Action Effect Ledger — durable intent and outcome (2026-12-11)
+
+- Added migration 047 `key_crm_workflow_action_effects`, linked to the pinned execution step and its deterministic effect key. Provider, operation, provider-idempotency capability, immutable request payload and SHA-256 request fingerprint are persisted before any provider call.
+- Added a lease-fenced Event Core repository. All writes require the caller-owned PostgreSQL transaction client, current background-job lease generation, running execution revision and a running action step. State changes bump execution revision and append canonical audit events atomically.
+- State machine: `prepared -> dispatching -> succeeded | failed | unknown`. Only an explicit evidence-bearing reconciliation may move `unknown -> succeeded | failed | prepared`. A `not_executed` reconciliation returns the effect to prepared; the same stable provider idempotency key is reused. Terminal effects cannot be dispatched again.
+- Unknown outcome is a first-class durable state. A timeout, process crash or lost response must not trigger blind provider retry. The ledger does not call providers, register a worker, or claim exactly-once delivery. Provider idempotency is exposed only when the configured provider capability says it is supported.
+- Added guarded PostgreSQL acceptance assertions for migration idempotency, prepare replay, dispatch, unknown outcome, evidence-backed not-executed reconciliation, same-key retry, success, terminal redispatch rejection and immutable request enforcement. Assertions are wired into the existing workflow execution acceptance function; not run.
+- No provider adapters, external calls, worker registration, automatic unknown-outcome reconciler, production migration or deployment are enabled.
+- Status: `SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_ADDED / ACCEPTANCE_PENDING / NO_PROVIDER_CALLS / NO_WORKER / INTERNAL_ONLY`.
