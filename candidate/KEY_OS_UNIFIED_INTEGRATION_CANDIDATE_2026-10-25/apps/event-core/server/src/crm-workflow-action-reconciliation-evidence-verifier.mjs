@@ -105,7 +105,8 @@ export function createWorkflowActionReconciliationEvidenceVerifier({
       ? effect.providerIdempotencyKey : effect.providerReference;
     const expectedLookupFingerprint = typeof lookupValue === 'string'
       ? createHash('sha256').update(lookupValue).digest('hex') : null;
-    if (!expectedLookupType || provenance.lookupMode !== operation.reconciliationMode ||
+    if (provenance.executionId !== execution.id ||
+        !expectedLookupType || provenance.lookupMode !== operation.reconciliationMode ||
         provenance.lookupKeyType !== expectedLookupType ||
         !expectedLookupFingerprint || provenance.lookupKeyFingerprint !== expectedLookupFingerprint ||
         provenance.providerKey !== effect.providerKey || provenance.operationKey !== effect.operationKey ||
@@ -126,7 +127,7 @@ export function createWorkflowActionReconciliationEvidenceVerifier({
     }
     return Object.freeze({
       verified: true, outcome: requestedResolution,
-      effectKey: effect.effectKey, providerKey: effect.providerKey, operationKey: effect.operationKey,
+      executionId: execution.id, effectKey: effect.effectKey, providerKey: effect.providerKey, operationKey: effect.operationKey,
       lookupMode: provenance.lookupMode, lookupKeyType: provenance.lookupKeyType,
       registryRevision: execution.registryRevision, registryFingerprint: execution.registryFingerprint,
       adapterKey: pin.adapterKey, adapterVersion: pin.adapterVersion,
