@@ -159,3 +159,22 @@ test('rejects invalid dispatch batch bounds', async () => {
   await assert.rejects(repo.enqueuePending({ transactionClient: fakeClient(), queueRepository: { enqueue() {} }, limit: 51 }),
     e => e.code === 'invalid_workflow_outbox_batch_limit');
 });
+
+test('appends exact RETURNING audit occurrence with one INSERT SELECT and source-row match', async () => {
+  const client = fakeClient({ insertRow: {
+    id: '22222222-2222-4222-8222-222222222222', source_event_id: auditRow.id,
+    delivery_status: 'pending', queue_job_id: null, event_fingerprint: 'a'.repeat(64)
+  }});
+  const result = await createWorkflowTriggerOutboxRepository().appendAuditOccurrence({
+    auditEvent: {
+      id: auditRow.id, event_type: auditRow.event_type, entity_type: auditRow.entity_type,
+      entity_id: auditRow.entity_id, occurred_at: auditRow.occurred_at, after_state: auditRow.after_state
+    },
+    transactionClient: client
+  });
+  assert.equal(result.created, true);
+  const insert = client.calls.find(call => call.sql.includes('INSERT INTO key_workflow_trigger_outbox'));
+  assert.ok(insert.sql.includes('SELECT a.id, a.event_type, a.entity_type, a.entity_id, a.occurred_at, a.after_state'));
+  assert.ok(insert.sql.includes('AND a.after_state = $5::jsonb'));
+  assert.equal(insert.params.length, 6);
+});
