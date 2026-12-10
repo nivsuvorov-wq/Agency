@@ -785,3 +785,11 @@ KEY OS uses two specialized agents operating under one product authority. They a
 - Explicitly separates lead/contact/call/service request; owned inventory/publication projection/partner inventory/comparable feeds; pipeline stage/deal status/archive state/assignment/workflow execution/external sync state.
 - Existing lead, assignment, catalogue, buyer requirement, shortlist, booking, deal lifecycle and activity foundations are reused. Publication/syndication, service requests and provider call sync remain unknown/partial pending scope and bounded evidence review.
 - No schema or runtime changes are authorized by this map. Product decisions are recorded as open questions; workflow reliability remains the first engineering priority.
+
+
+### Terminal workflow / queue completion semantics (2026-12-12)
+
+- Corrected `transitionExecution`: every terminal execution status (`completed`, `skipped`, `failed`, `cancelled`) now atomically finalizes the corresponding background job and current attempt in the same caller-owned transaction.
+- Queue attempt outcome is `succeeded` to mean the orchestration message was consumed; the workflow execution retains its distinct business/runtime terminal status. This avoids lease recovery/retry of an already terminal workflow and prevents generic worker double completion when the handler returns `{ queueJobCompleted: true }` after commit.
+- Nonterminal outcomes must not use the handler-owned completion marker. Transaction rollback keeps normal worker failure/retry handling intact.
+- Static source change only; no tests, Actions or database migration run.
