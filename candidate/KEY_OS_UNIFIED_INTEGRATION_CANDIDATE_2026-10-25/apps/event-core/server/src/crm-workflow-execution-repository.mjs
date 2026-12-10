@@ -341,8 +341,8 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         await assertLeaseStillLive(db, lease);
         const started = await db.query(
           'UPDATE key_crm_workflow_executions ' +
-          'SET status=\\'running\\',revision=revision+1,started_at=COALESCE(started_at,now()) ' +
-          'WHERE id=$1::uuid AND status=\\'queued\\' AND revision=$2 RETURNING revision',
+          'SET status=\'running\',revision=revision+1,started_at=COALESCE(started_at,now()) ' +
+          'WHERE id=$1::uuid AND status=\'queued\' AND revision=$2 RETURNING revision',
           [execution.id, lease.expectedRevision]
         );
         if (!started.rowCount) throw invalid('workflow_execution_stale_revision');
@@ -358,18 +358,18 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         'SELECT s.id,s.step_id,s.step_order,s.operation,s.config,s.next_step_id,s.effect_key,' +
         's.status,s.revision,s.result,s.error_code,s.created_at,s.started_at,s.finished_at ' +
         'FROM key_crm_workflow_execution_steps s ' +
-        'WHERE s.execution_id=$1::uuid AND s.status=\\'pending\\' ' +
+        'WHERE s.execution_id=$1::uuid AND s.status=\'pending\' ' +
         'AND NOT EXISTS (' +
         ' SELECT 1 FROM key_crm_workflow_execution_steps prior ' +
         ' WHERE prior.execution_id=s.execution_id AND prior.step_order<s.step_order ' +
-        ' AND prior.status NOT IN (\\'completed\\',\\'skipped\\')' +
+        ' AND prior.status NOT IN (\'completed\',\'skipped\')' +
         ') ORDER BY s.step_order ASC LIMIT 1 FOR UPDATE',
         [execution.id]
       );
       if (!next.rowCount) {
         const remaining = await db.query(
           'SELECT count(*)::int AS n FROM key_crm_workflow_execution_steps ' +
-          'WHERE execution_id=$1::uuid AND status NOT IN (\\'completed\\',\\'skipped\\')',
+          'WHERE execution_id=$1::uuid AND status NOT IN (\'completed\',\'skipped\')',
           [execution.id]
         );
         return Object.freeze({
@@ -384,9 +384,9 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       await assertLeaseStillLive(db, lease);
       const claimed = await db.query(
         'UPDATE key_crm_workflow_execution_steps ' +
-        'SET status=\\'running\\',revision=revision+1,started_at=COALESCE(started_at,now()),' +
+        'SET status=\'running\',revision=revision+1,started_at=COALESCE(started_at,now()),' +
         'finished_at=NULL,error_code=NULL ' +
-        'WHERE id=$1::uuid AND status=\\'pending\\' AND revision=$2 ' +
+        'WHERE id=$1::uuid AND status=\'pending\' AND revision=$2 ' +
         'RETURNING id,step_id,step_order,operation,config,next_step_id,effect_key,status,revision,' +
         'result,error_code,created_at,started_at,finished_at',
         [step.id, step.revision]
@@ -455,8 +455,8 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       const updated = await db.query(
         'UPDATE key_crm_workflow_execution_steps SET status=$3,revision=revision+1,' +
         'result=COALESCE($4::jsonb,result),error_code=$5,' +
-        'started_at=CASE WHEN $3=\\'running\\' THEN COALESCE(started_at,now()) ELSE started_at END,' +
-        'finished_at=CASE WHEN $3 IN (\\'completed\\',\\'skipped\\',\\'failed\\',\\'cancelled\\') THEN now() ELSE NULL END ' +
+        'started_at=CASE WHEN $3=\'running\' THEN COALESCE(started_at,now()) ELSE started_at END,' +
+        'finished_at=CASE WHEN $3 IN (\'completed\',\'skipped\',\'failed\',\'cancelled\') THEN now() ELSE NULL END ' +
         'WHERE id=$1::uuid AND revision=$2 RETURNING id,step_id,step_order,operation,config,next_step_id,' +
         'effect_key,status,revision,result,error_code,created_at,started_at,finished_at',
         [step.id, input.expectedStepRevision, input.toStatus, resultJson, errorCode]
@@ -507,7 +507,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       if (input.toStatus === 'completed') {
         const unfinished = await db.query(
           'SELECT count(*)::int AS n FROM key_crm_workflow_execution_steps ' +
-          'WHERE execution_id=$1::uuid AND status NOT IN (\\'completed\\',\\'skipped\\')',
+          'WHERE execution_id=$1::uuid AND status NOT IN (\'completed\',\'skipped\')',
           [execution.id]
         );
         if (unfinished.rows[0].n !== 0) throw invalid('workflow_execution_steps_incomplete');
@@ -516,8 +516,8 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       if (Number(execution.revision) >= Number.MAX_SAFE_INTEGER) throw invalid('workflow_revision_overflow');
       const updated = await db.query(
         'UPDATE key_crm_workflow_executions SET status=$2,revision=revision+1,' +
-        'started_at=CASE WHEN $2=\\'running\\' THEN COALESCE(started_at,now()) ELSE started_at END,' +
-        'finished_at=CASE WHEN $2 IN (\\'completed\\',\\'skipped\\',\\'failed\\',\\'cancelled\\') THEN now() ELSE NULL END,' +
+        'started_at=CASE WHEN $2=\'running\' THEN COALESCE(started_at,now()) ELSE started_at END,' +
+        'finished_at=CASE WHEN $2 IN (\'completed\',\'skipped\',\'failed\',\'cancelled\') THEN now() ELSE NULL END,' +
         'failure_code=$3 WHERE id=$1::uuid AND revision=$4 ' +
         'RETURNING id,status,revision,started_at,finished_at,failure_code',
         [execution.id, input.toStatus, failureCode, lease.expectedRevision]
