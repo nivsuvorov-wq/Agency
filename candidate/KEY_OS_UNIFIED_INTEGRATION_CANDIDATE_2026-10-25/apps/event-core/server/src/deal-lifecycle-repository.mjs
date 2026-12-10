@@ -38,12 +38,13 @@ export function createDealLifecycleRepository(pool){
   return deal;
  }
  return Object.freeze({
-  async list(principal,dealId){
-   validate(principal);if(!UUID.test(dealId||''))throw invalid('invalid_deal_id');
+  async list(principal,dealId,{sinceDays=null,limit=500}={}){
+   validate(principal);if(!UUID.test(dealId||'')||!Number.isInteger(limit)||limit<1||limit>500||(sinceDays!==null&&(!Number.isInteger(sinceDays)||sinceDays<1||sinceDays>3650)))throw invalid('invalid_deal_id');
    const client=await pool.connect();
    try{
     await assertDealScope(client,principal,dealId);
-    const result=await client.query(SELECT+` WHERE e.deal_id=$1::uuid ORDER BY e.sequence_no`,[dealId]);
+    const result=await client.query(SELECT+` WHERE e.deal_id=$1::uuid AND ($2::int IS NULL OR e.created_at>=now()-($2::int*interval '1 day')) ORDER BY e.sequence_no DESC LIMIT $3`,[dealId,sinceDays,limit]);
+    result.rows.reverse();
     return result.rows;
    }finally{client.release();}
   },
