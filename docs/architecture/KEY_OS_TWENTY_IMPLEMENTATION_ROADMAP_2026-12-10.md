@@ -469,3 +469,12 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Подтверждено: `key_audit_events` append-only; existing queue repository `enqueue()` accepts transaction-scoped queryable and validates idempotent payload equality. Outbox queue job + delivery marker must commit in same transaction.
 - No producer instrumentation, SQL migration, DB repository, dispatcher worker, activation resolution, execution creation or deployment. Producer inventory, payload privacy/size, retention, ordering and DB enforcement remain gates.
 - Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+
+
+### Workflow Trigger Producer Coverage Matrix (2026-12-10)
+- Source audit подтвердил все пять registered trigger producers: manual lead creation, lead assignment/reassignment, interaction recording and follow-up task creation.
+- Все соответствующие audit inserts выполняются в той же Event Core transaction, что canonical domain mutation. Idempotent replay/no-op paths не создают повторный audit occurrence.
+- Interaction command создаёт два самостоятельных occurrence (`interaction.recorded` и `task.created`) в одной transaction; lead assignment command выбирает initial/reassignment event, возможны дополнительные task.reassigned events вне текущего trigger registry.
+- Ограничения: manual lead path не покрывает import/provider sources; самостоятельный task-create path не подтверждён; actor FK требует user identity; audit sequence IDs не дают безопасный commit-order cursor.
+- Создан producer coverage matrix; no outbox instrumentation, SQL migration, repository, dispatcher, worker, activation resolver or execution wiring.
+- Status: `SOURCE_AUDITED / COVERAGE_DOCUMENTED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
