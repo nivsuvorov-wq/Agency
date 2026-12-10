@@ -776,3 +776,12 @@ KEY OS uses two specialized agents operating under one product authority. They a
 - Extended execution read projection with source event ID, immutable audit after-state snapshot and source event timestamp. This avoids trusting mutable queue payload data for condition evaluation.
 - Runtime handler remains unregistered. Its next contract must persist predicate result and step transition atomically under a refreshed lease/revision; no implicit wait/scheduler behavior is inferred for minimum-age predicates.
 - No tests or Actions were run.
+
+
+## Topnlab domain workstream — Agency Workflow Map (2026-12-12)
+
+- Added `docs/research/KEY_OS_AGENCY_WORKFLOW_MAP_2026-12-12.md` covering four bounded process areas: inbound buyer inquiry through transaction; owned property catalogue through publication/export; conditional post-sale service requests; provider calls and communication history.
+- Each process identifies actors, aggregates/projections, business transitions, audit evidence, automation triggers and reporting needs.
+- Explicitly separates lead/contact/call/service request; owned inventory/publication projection/partner inventory/comparable feeds; pipeline stage/deal status/archive state/assignment/workflow execution/external sync state.
+- Existing lead, assignment, catalogue, buyer requirement, shortlist, booking, deal lifecycle and activity foundations are reused. Publication/syndication, service requests and provider call sync remain unknown/partial pending scope and bounded evidence review.
+- No schema or runtime changes are authorized by this map. Product decisions are recorded as open questions; workflow reliability remains the first engineering priority.
