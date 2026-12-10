@@ -593,3 +593,35 @@ test('object relation metadata endpoints are manager-only and mutation-protected
   const unprotected = createCrmHttpHandler(base);
   assert.equal((await unprotected({method:'POST',url:'/api/crm/metadata/objects/properties/relations',body:{}})).status,403);
 });
+
+
+test('record relation endpoints validate mutations and delegate scoped access', async()=>{
+ const calls=[];
+ const recordRelationRepository={
+  async list(principal,relationId,sourceRecordId){calls.push(['list',principal.role,relationId,sourceRecordId]);return [{id:'rr1'}];},
+  async add(principal,relationId,sourceRecordId,targetRecordId){calls.push(['add',principal.role,relationId,sourceRecordId,targetRecordId]);return {id:'rr2'};},
+  async remove(principal,relationId,sourceRecordId,targetRecordId){calls.push(['remove',principal.role,relationId,sourceRecordId,targetRecordId]);return true;}
+ };
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  recordRelationRepository,
+  verifyMutationRequest:async()=>true
+ });
+ const relationId='11111111-1111-4111-8111-111111111111';
+ const sourceId='22222222-2222-4222-8222-222222222222';
+ const targetId='33333333-3333-4333-8333-333333333333';
+ assert.equal((await handler({method:'GET',url:`/api/crm/metadata/relations/${relationId}/records?sourceRecordId=${sourceId}`})).status,200);
+ assert.equal((await handler({method:'POST',url:`/api/crm/metadata/relations/${relationId}/records`,body:{sourceRecordId:sourceId,targetRecordId:targetId}})).status,201);
+ assert.equal((await handler({method:'DELETE',url:`/api/crm/metadata/relations/${relationId}/records/${sourceId}/${targetId}`})).status,200);
+ assert.deepEqual(calls.map(x=>x[0]),['list','add','remove']);
+ const noMutationGuard=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  recordRelationRepository
+ });
+ assert.equal((await noMutationGuard({method:'POST',url:`/api/crm/metadata/relations/${relationId}/records`,body:{sourceRecordId:sourceId,targetRecordId:targetId}})).status,403);
+ assert.equal((await handler({method:'POST',url:`/api/crm/metadata/relations/${relationId}/records`,body:{sourceRecordId:sourceId,targetRecordId:targetId,actorId:'spoof'}})).status,400);
+});
