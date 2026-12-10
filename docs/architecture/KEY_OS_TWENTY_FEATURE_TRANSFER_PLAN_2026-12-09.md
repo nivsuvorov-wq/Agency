@@ -236,3 +236,13 @@ The first server-query slice was extended after the initial UI note: saved lead 
 - Event Core accepts object-specific saved-view lookup and executes a selected view only when its `objectKey` matches the requested record collection. Local Admin now renders table-based object lists and view controls for contacts, tasks, and deals; the existing detail panels and record workflows remain in place.
 - No database migration was needed: migration 022 already stores `object_key` as a constrained-format text value and has no leads-only check constraint. Tests were not run; no migrations or deployment were performed.
 - Remaining Twenty parity gaps for these object lists: drag-and-drop column reordering, sticky pinned-column rendering, custom-field columns/filtering/grouping, collapsible groups, and richer relation-aware filters. The current generic list-view implementation is intentionally limited to the supported standard fields.
+
+
+### Follow-up — custom fields in contact, task, and deal views (2026-12-10)
+
+- The existing object-list query now accepts `custom:<field_key>` in columns, filters, and sort definitions for contacts, tasks, and deals. No parallel metadata system was introduced: it reuses `key_object_metadata`, `key_field_metadata`, and `key_custom_field_values`.
+- Custom values are returned as a `custom_fields` map for explicitly selected columns. Custom filtering supports `contains`, `eq`, `empty`, and `not_empty`; custom sorting supports ascending/descending and remains bounded to three keys.
+- SQL field identifiers are never taken from request values. Object keys are selected from the fixed CRM object registry; field keys and role values are bound parameters; custom values use correlated metadata/value lookups. Agent/manager visibility settings are enforced in the SQL predicates for selection, filtering, and sorting.
+- Local Admin loads active custom-field definitions from the existing metadata endpoint, applies the field's role visibility setting, and exposes available custom fields in column, filter, and sort controls. Values are rendered from the server-projected custom-field map.
+- Saved views for contacts/tasks/deals now accept custom field keys in columns, filters, and sorts, preserving those choices when saved and reapplied. This remains standard-field plus custom-field functionality; custom-field grouping and drag/pin behavior are still follow-up work.
+- No migration was required. Tests were not run; no migrations or deployment were performed.
