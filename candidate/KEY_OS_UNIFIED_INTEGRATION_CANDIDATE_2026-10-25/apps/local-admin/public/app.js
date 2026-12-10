@@ -402,7 +402,9 @@ async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[]}=
     }));
     state.widgetConfigs=Object.fromEntries(configEntries);
     const sources=['relations','lifecycle','custom_fields','contact_leads'];
-    const results=await Promise.all(sources.map(async source=>[source,await keyOsWidgetDataSources.load(source,context,{force:forceWidgetSources.includes(source)})]));
+    const queryPlan=keyOsWidgetQueryEngine.plan({sections:activeLayout},state.widgetConfigs);
+    state.widgetQueryPlan=queryPlan;
+    const results=await Promise.all(sources.map(async source=>[source,await keyOsWidgetDataSources.load(source,context,{force:forceWidgetSources.includes(source),query:queryPlan[source]})]));
     for(const [source,result] of results){
       const definition=KEY_OS_WIDGET_DATA_SOURCES[source],data=result.data||[];
       state[definition.stateKey]=data;
@@ -756,21 +758,45 @@ async function crmRequest(path, options = {}) {
 }
 
 const KEY_OS_WIDGET_DATA_SOURCES = Object.freeze({
-  relations:{stateKey:'relationSections',enabled:()=>true,path:({objectKey,recordId})=>'/api/crm/records/'+encodeURIComponent(objectKey)+'/'+encodeURIComponent(recordId)+'/relations',normalize:body=>Array.isArray(body.items)?body.items:[]},
-  lifecycle:{stateKey:'lifecycleEvents',enabled:({objectKey})=>objectKey==='deals',path:({recordId})=>'/api/crm/deals/'+encodeURIComponent(recordId)+'/lifecycle',normalize:body=>Array.isArray(body.items)?body.items:[]},
+  relations:{stateKey:'relationSections',enabled:()=>true,path:({objectKey,recordId},query)=>'/api/crm/records/'+encodeURIComponent(objectKey)+'/'+encodeURIComponent(recordId)+'/relations?'+new URLSearchParams({limit:String(query.limit||100)}).toString(),normalize:body=>Array.isArray(body.items)?body.items:[]},
+  lifecycle:{stateKey:'lifecycleEvents',enabled:({objectKey})=>objectKey==='deals',path:({recordId},query)=>'/api/crm/deals/'+encodeURIComponent(recordId)+'/lifecycle?'+new URLSearchParams({sinceDays:String(query.sinceDays||365),limit:String(query.limit||500)}).toString(),normalize:body=>Array.isArray(body.items)?body.items:[]},
   custom_fields:{stateKey:'values',enabled:({role})=>role==='manager',path:({objectKey,recordId})=>'/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/records/'+encodeURIComponent(recordId)+'/values',normalize:body=>Array.isArray(body.items)?body.items:[]},
   contact_leads:{stateKey:'contactLeads',enabled:({objectKey})=>objectKey==='contacts',path:({recordId})=>'/api/crm/contacts/'+encodeURIComponent(recordId)+'/leads',normalize:body=>Array.isArray(body.items)?body.items:[]}
 });
-function createKeyOsWidgetDataSourceRuntime({request,cacheTtlMs=10000,now=()=>Date.now()}={}){
+function createKeyOsWidgetQueryEngine(){
+  const allowed={relations:['limit'],lifecycle:['sinceDays','limit'],custom_fields:[],contact_leads:[]};
+  function compile(source,raw={}){
+    const query={};
+    for(const key of allowed[source]||[]){
+      const value=Number(raw[key]);
+      if(Number.isInteger(value)&&value>0)query[key]=source==='relations'?Math.min(value,100):source==='lifecycle'&&key==='sinceDays'?Math.min(value,3650):source==='lifecycle'?Math.min(value,500):value;
+    }
+    return Object.freeze(query);
+  }
+  function plan(layout,configs){
+    const widgets=(layout?.sections||[]).flatMap(section=>section.widgets||[]);
+    const configFor=key=>widgets.filter(item=>item.key===key).map(item=>configs[item.instanceId||item.key]||{});
+    const max=(values,key,fallback)=>values.reduce((result,item)=>Math.max(result,Number(item[key])||0),fallback);
+    return Object.freeze({
+      relations:compile('relations',{limit:max(configFor('relations'),'limit',20)}),
+      lifecycle:compile('lifecycle',{sinceDays:max(configFor('lifecycle'),'periodDays',30),limit:500}),
+      custom_fields:compile('custom_fields'),
+      contact_leads:compile('contact_leads',{limit:max(configFor('contact_leads'),'limit',10)})
+    });
+  }
+  function cacheKey(source,context,query){return [source,context.objectKey,context.recordId,context.role,Object.keys(query).sort().map(key=>key+'='+query[key]).join('&')].join(':');}
+  return Object.freeze({compile,plan,cacheKey});
+}
+const keyOsWidgetQueryEngine=createKeyOsWidgetQueryEngine();
+function createKeyOsWidgetDataSourceRuntime({request,cacheTtlMs=10000,now=()=>Date.now(),queryEngine=keyOsWidgetQueryEngine}={}){
   const cache=new Map(),inflight=new Map();
-  const keyFor=(source,context)=>[source,context.objectKey,context.recordId,context.role].join(':');
-  async function load(source,context,{force=false}={}){
+  async function load(source,context,{force=false,query={}}={}){
     const definition=KEY_OS_WIDGET_DATA_SOURCES[source];
     if(!definition||!definition.enabled(context))return {status:'empty',data:[]};
-    const key=keyFor(source,context),cached=cache.get(key);
-    if(!force&&cached&&cached.expiresAt>now())return {status:cached.data.length?'ready':'empty',data:cached.data,cached:true};
+    const normalized=queryEngine.compile(source,query),key=queryEngine.cacheKey(source,context,normalized),cached=cache.get(key);
+    if(!force&&cached&&cached.expiresAt>now())return {status:cached.data.length?'ready':'empty',data:cached.data,cached:true,query:normalized};
     if(!force&&inflight.has(key))return inflight.get(key);
-    const task=(async()=>{try{const body=await request(definition.path(context));const data=definition.normalize(body);cache.set(key,{data,expiresAt:now()+cacheTtlMs});return {status:data.length?'ready':'empty',data,cached:false};}catch(error){return {status:'error',data:[],message:error.message};}finally{inflight.delete(key);}})();
+    const task=(async()=>{try{const body=await request(definition.path(context,normalized));const data=definition.normalize(body);cache.set(key,{data,expiresAt:now()+cacheTtlMs});return {status:data.length?'ready':'empty',data,cached:false,query:normalized};}catch(error){return {status:'error',data:[],message:error.message,query:normalized};}finally{inflight.delete(key);}})();
     inflight.set(key,task);return task;
   }
   return Object.freeze({load,clear(context=null){if(!context){cache.clear();return;}for(const key of cache.keys())if(key.includes(':'+context.objectKey+':'+context.recordId+':'))cache.delete(key);}});
