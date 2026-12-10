@@ -250,6 +250,76 @@ export function createFinanceReadModel(pool, {
       });
     },
 
+    async listAgentCompensationSummary(query = {}) {
+      const actorId = uuid(query.actorId, 'actor_id');
+      const fromDate = isoDate(query.fromDate, 'from_date');
+      const toDate = isoDate(query.toDate, 'to_date');
+      if (!fromDate || !toDate || fromDate > toDate ||
+          new Date(toDate + 'T00:00:00Z') - new Date(fromDate + 'T00:00:00Z') > 366 * 86400000) {
+        throw invalid('date_range');
+      }
+      return withReadSnapshot(pool, async client => {
+        const actor = await activeActor(client, actorId);
+        await authorize(authorizeReadFinance, {
+          actor: { id: actor.id, role: actor.role },
+          purpose: 'agent_compensation_monthly_summary',
+          fromDate, toDate
+        });
+        const result = await client.query(
+          `WITH earned AS (
+             SELECT d.booking_agent_id AS agent_id, u.display_name AS agent_name,
+                    a.currency, date_trunc('month', m.movement_date)::date AS month,
+                    sum(CASE WHEN m.movement_type='commission_receipt' THEN m.amount
+                             WHEN m.movement_type='commission_refund' THEN -m.amount ELSE 0 END)
+                      * a.rate_percent / 100 AS earned
+             FROM key_finance_movements m
+             JOIN key_finance_agent_commission_allocations a ON a.deal_id=m.deal_id
+             JOIN key_deals d ON d.id=m.deal_id
+             JOIN key_users u ON u.id=d.booking_agent_id
+             WHERE m.movement_type IN ('commission_receipt','commission_refund')
+               AND m.reconciliation_status='reconciled'
+               AND m.currency=a.currency
+               AND m.movement_date >= $2::date
+               AND m.movement_date < ($3::date + interval '1 day')
+             GROUP BY d.booking_agent_id,u.display_name,a.currency,date_trunc('month',m.movement_date),a.rate_percent
+           ), paid AS (
+             SELECT m.agent_id, u.display_name AS agent_name, m.currency,
+                    date_trunc('month',m.compensation_month)::date AS month,
+                    sum(m.amount) AS paid_total,
+                    sum(m.amount) FILTER (WHERE m.reconciliation_status='reconciled') AS reconciled_paid,
+                    sum(m.amount) FILTER (WHERE m.reconciliation_status='unreconciled') AS pending_paid
+             FROM key_finance_movements m
+             JOIN key_users u ON u.id=m.agent_id
+             WHERE m.movement_type='agent_payout'
+               AND m.compensation_month >= date_trunc('month',$2::date)
+               AND m.compensation_month < date_trunc('month',$3::date) + interval '1 month'
+             GROUP BY m.agent_id,u.display_name,m.currency,date_trunc('month',m.compensation_month)
+           ), combined AS (
+             SELECT COALESCE(e.agent_id,p.agent_id) AS agent_id,
+                    COALESCE(e.agent_name,p.agent_name) AS agent_name,
+                    COALESCE(e.currency,p.currency) AS currency,
+                    COALESCE(e.month,p.month) AS month,
+                    COALESCE(e.earned,0)::numeric AS earned,
+                    COALESCE(p.paid_total,0)::numeric AS paid_total,
+                    COALESCE(p.reconciled_paid,0)::numeric AS reconciled_paid,
+                    COALESCE(p.pending_paid,0)::numeric AS pending_paid
+             FROM earned e FULL OUTER JOIN paid p
+               ON p.agent_id=e.agent_id AND p.currency=e.currency AND p.month=e.month
+           )
+           SELECT agent_id,agent_name,currency,month,
+                  earned::text AS earned,paid_total::text AS paid_total,
+                  reconciled_paid::text AS reconciled_paid,pending_paid::text AS pending_paid,
+                  (earned-paid_total)::text AS net_due
+           FROM combined
+           WHERE month >= date_trunc('month',$2::date)
+             AND month < date_trunc('month',$3::date) + interval '1 month'
+           ORDER BY month DESC,agent_name,currency`,
+          [actorId, fromDate, toDate]
+        );
+        return Object.freeze({ items: result.rows, from: fromDate, to: toDate });
+      });
+    },
+
     async listExpenses(query = {}) {
       const actorId = uuid(query.actorId, 'actor_id');
       const limit = page(query.limit, 100, 200);
