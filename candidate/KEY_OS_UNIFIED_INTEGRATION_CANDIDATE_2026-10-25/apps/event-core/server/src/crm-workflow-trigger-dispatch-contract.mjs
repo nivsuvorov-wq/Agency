@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { WORKFLOW_TRIGGER_REGISTRY } from './crm-workflow-definition-contract.mjs';
+import { normalizeWorkflowVersionArtifact } from './crm-workflow-version-contract.mjs';
+import { buildWorkflowExecutionCreateCommand } from './crm-workflow-execution-repository-contract.mjs';
 
 const EVENT_ID = /^[1-9][0-9]{0,18}$/;
 const MAX_BIGINT = '9223372036854775807';
@@ -77,4 +79,101 @@ export function matchWorkflowTriggerOccurrence(input) {
   const occurrence = normalizeWorkflowTriggerOccurrence(input);
   const trigger = triggerById.get(occurrence.eventType);
   return deepFreeze({ matched: true, triggerType: trigger.id, entityType: occurrence.entityType, sourceKind: trigger.source });
+}
+
+
+const DISPATCH_NON_SELECTIONS = new Set([
+  'no_active_workflow_version',
+  'activation_scope_ambiguous',
+  'activation_policy_denied',
+  'workflow_trigger_not_supported',
+  'workflow_plan_incompatible'
+]);
+
+/**
+ * Pure dispatch planner. It accepts only a server-resolved activation result;
+ * it never queries activation state, chooses "latest", or performs I/O.
+ *
+ * The repository must resolve activation and pin its revision in the same
+ * transaction as execution + queue creation. This contract deliberately
+ * supports exactly one selected immutable version until an owner-approved
+ * multi-target routing policy exists.
+ */
+export function buildWorkflowTriggerDispatchCommand(input) {
+  if (!isRecord(input)) throw invalid('invalid_workflow_trigger_dispatch_command');
+  const allowed = new Set(['occurrence', 'activationResolution', 'workflowVersion', 'executionId']);
+  const unsupported = Object.keys(input).filter(key => !allowed.has(key));
+  if (unsupported.length) throw invalid('unsupported_workflow_trigger_dispatch_field',
+    unsupported.map(field => ({ code: 'unsupported_field', path: field })));
+
+  const occurrence = normalizeWorkflowTriggerOccurrence(input.occurrence);
+  const resolution = input.activationResolution;
+  if (!isRecord(resolution) || typeof resolution.status !== 'string') {
+    throw invalid('invalid_workflow_activation_resolution');
+  }
+  if (DISPATCH_NON_SELECTIONS.has(resolution.status)) {
+    return deepFreeze({
+      dispatchable: false,
+      outcome: resolution.status,
+      occurrenceId: occurrence.occurrenceId,
+      triggerEventType: occurrence.eventType
+    });
+  }
+  if (resolution.status !== 'selected') {
+    throw invalid('unsupported_workflow_activation_resolution');
+  }
+  const resolutionKeys = new Set(['status', 'workflowId', 'workflowVersionId', 'artifact']);
+  if (Object.keys(resolution).some(key => !resolutionKeys.has(key))) {
+    throw invalid('unsupported_workflow_activation_resolution_field');
+  }
+  if (typeof input.workflowVersion !== 'number' || !Number.isSafeInteger(input.workflowVersion) ||
+      input.workflowVersion < 1) {
+    throw invalid('invalid_workflow_version_number');
+  }
+  if (typeof input.executionId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(input.executionId)) {
+    throw invalid('invalid_workflow_execution_id');
+  }
+
+  const artifact = normalizeWorkflowVersionArtifact(resolution.artifact);
+  if (artifact.workflowId !== resolution.workflowId ||
+      artifact.workflowVersionId !== resolution.workflowVersionId) {
+    throw invalid('workflow_activation_version_reference_mismatch');
+  }
+  const triggerStep = artifact.plan.steps[0];
+  if (!triggerStep || triggerStep.operation !== 'trigger' ||
+      triggerStep.config.triggerEventType !== occurrence.eventType) {
+    throw invalid('workflow_plan_trigger_mismatch');
+  }
+  const execution = {
+    executionId: input.executionId,
+    workflowId: artifact.workflowId,
+    workflowVersionId: artifact.workflowVersionId,
+    workflowVersion: input.workflowVersion,
+    triggerOccurrenceId: occurrence.occurrenceId,
+    triggerEventType: occurrence.eventType,
+    plan: artifact.plan
+  };
+  const command = buildWorkflowExecutionCreateCommand({ execution });
+  return deepFreeze({
+    dispatchable: true,
+    outcome: 'selected',
+    occurrenceId: occurrence.occurrenceId,
+    triggerEventType: occurrence.eventType,
+    workflowId: artifact.workflowId,
+    workflowVersionId: artifact.workflowVersionId,
+    planFingerprint: artifact.planFingerprint,
+    execution: command.execution,
+    queue: command.queue,
+    transaction: {
+      required: true,
+      operations: Object.freeze([
+        'resolve_activation_under_canonical_scope_lock',
+        'verify_immutable_version_and_historical_compiler_compatibility',
+        'insert_execution_if_absent',
+        'enqueue_execution_job_with_same_transaction_client',
+        'append_dispatch_audit',
+        'commit'
+      ])
+    }
+  });
 }
