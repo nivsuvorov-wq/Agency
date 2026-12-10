@@ -26,19 +26,21 @@ function normalizeDefinition(input, objectKey = 'leads') {
   if (objectKey !== 'leads') {
     const config = OBJECT_VIEW_CONFIG[objectKey];
     if (!config || !input || typeof input !== 'object' || Array.isArray(input) ||
-        Object.keys(input).some(key => !['view','filters','filterLogic','columns','pinnedColumns','sorts'].includes(key))) throw invalid();
+        Object.keys(input).some(key => !['view','filters','filterLogic','columns','pinnedColumns','sorts','groupBy'].includes(key))) throw invalid();
     const columns = input.columns == null ? config.columns : input.columns;
     const filters = input.filters == null ? [] : input.filters;
     const sorts = input.sorts == null ? [{field:config.sorts[0],direction:'desc'}] : input.sorts;
     const filterLogic = input.filterLogic == null ? 'and' : input.filterLogic;
     const pinnedColumns = input.pinnedColumns == null ? [] : input.pinnedColumns;
+    const groupBy = input.groupBy == null ? 'none' : input.groupBy;
     if ((input.view || 'table') !== 'table') throw invalid('invalid_saved_view_type');
     if (!Array.isArray(columns) || !columns.length || columns.length > config.columns.length + 50 || columns.some(key => !(config.columns.includes(key) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(key || ''))) || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
     if (!Array.isArray(filters) || filters.length > 8 || filters.some(item => !item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['field','op','value'].includes(key)) || !(config.filters.includes(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !FILTER_OPS.has(item.op) || (item.op !== 'empty' && item.op !== 'not_empty' && (typeof item.value !== 'string' || item.value.length > 120)) || (item.op === 'eq' && !item.value.trim()))) throw invalid('invalid_saved_view_filters');
     if (!FILTER_LOGICS.has(filterLogic)) throw invalid('invalid_saved_view_filter_logic');
     if (!Array.isArray(sorts) || !sorts.length || sorts.length > 3 || sorts.some(item => !item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['field','direction'].includes(key)) || !(config.sorts.includes(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sorts.map(item => item.field)).size !== sorts.length) throw invalid('invalid_saved_view_sorts');
     if (!Array.isArray(pinnedColumns) || pinnedColumns.length > 3 || pinnedColumns.some(key => !columns.includes(key)) || new Set(pinnedColumns).size !== pinnedColumns.length) throw invalid('invalid_saved_view_pinned_columns');
-    return { view:'table', filters, filterLogic, columns, pinnedColumns, sorts, groupBy:'none' };
+    if (!(groupBy === 'none' || config.columns.includes(groupBy) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(groupBy || ''))) throw invalid('invalid_saved_view_grouping');
+    return { view:'table', filters, filterLogic, columns, pinnedColumns, sorts, groupBy };
   }
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
       Object.keys(input).some(key => !['view','status','sort','sorts','filters','filterLogic','columns','pinnedColumns','groupBy'].includes(key))) throw invalid();
