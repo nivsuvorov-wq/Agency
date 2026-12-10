@@ -130,7 +130,6 @@ export function createWorkflowActionEffectRepository(pool) {
       if (!row || row.execution_id !== context.execution.id || row.step_id !== step.step_id ||
           row.provider_key !== request.providerKey || row.operation_key !== request.operationKey ||
           row.provider_supports_idempotency !== request.providerSupportsIdempotency ||
-          row.request_fingerprint !== request.requestFingerprint ||
           row.request_fingerprint !== request.requestFingerprint) {
         throw invalid('workflow_action_effect_idempotency_conflict');
       }
