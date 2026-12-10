@@ -103,7 +103,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
       providerKey: 'internal.notifications', enabled: true, idempotency: 'native',
       operations: [{ operationKey: 'notify_manager', reconciliationMode: 'lookup_by_idempotency_key', notFoundIsAuthoritative: true,
         reconciliationAdapter: { adapterKey: 'acceptance.provider-lookup', adapterVersion: '1.0.0',
-          contractFingerprint: 'a'.repeat(64), signingKeyId: 'acceptance-key-v1' } }]
+          contractFingerprint: 'a'.repeat(64), signingKeyId: 'acceptance-key-v1', signingKeyVersion: 'acceptance-kms-v1' } }]
     }],
     actionBindings: [{ actionType: 'notify_manager', providerKey: 'internal.notifications', operationKey: 'notify_manager' }]
   });
@@ -357,7 +357,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
       outcome: 'not_executed',
       evidenceDigest: 'c'.repeat(64),
       observedAt: '2026-12-11T00:00:00.000Z'
-    }, { keyId: 'acceptance-key-v1', sign: async ({ message }) => cryptoSign(null, message, acceptanceSigningKeys.privateKey) }),
+    }, { keyId: 'acceptance-key-v1', keyVersion: 'acceptance-kms-v1', sign: async ({ message }) => cryptoSign(null, message, acceptanceSigningKeys.privateKey) }),
     actorId, transactionClient
   });
   assert.equal(reconciled.status, 'prepared');
