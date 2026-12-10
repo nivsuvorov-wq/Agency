@@ -40,6 +40,35 @@ CREATE TRIGGER key_crm_workflow_reconciliation_evidence_receipts_no_truncate_trg
 BEFORE TRUNCATE ON key_crm_workflow_reconciliation_evidence_receipts
 FOR EACH STATEMENT EXECUTE FUNCTION key_crm_workflow_reconciliation_evidence_receipts_reject_mutation();
 
+CREATE OR REPLACE FUNCTION key_crm_workflow_action_effects_require_evidence_receipt()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  IF NEW.resolution_provenance IS NOT NULL
+     AND (
+       NEW.resolution_provenance->>'evidenceId' IS NULL
+       OR NOT EXISTS (
+         SELECT 1
+         FROM key_crm_workflow_reconciliation_evidence_receipts receipt
+         WHERE receipt.evidence_id::text=NEW.resolution_provenance->>'evidenceId'
+           AND receipt.effect_id=NEW.id
+           AND receipt.effect_key=NEW.effect_key
+           AND receipt.signing_key_id=NEW.resolution_provenance->>'signingKeyId'
+           AND receipt.signature_digest=NEW.resolution_provenance->>'signatureDigest'
+       )
+     ) THEN
+    RAISE EXCEPTION 'workflow action effect reconciliation evidence receipt is missing or mismatched'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS key_crm_workflow_action_effects_require_evidence_receipt_trg
+  ON key_crm_workflow_action_effects;
+CREATE TRIGGER key_crm_workflow_action_effects_require_evidence_receipt_trg
+BEFORE UPDATE OF resolution_provenance ON key_crm_workflow_action_effects
+FOR EACH ROW EXECUTE FUNCTION key_crm_workflow_action_effects_require_evidence_receipt();
+
 COMMENT ON TABLE key_crm_workflow_reconciliation_evidence_receipts IS
   'Append-only one-time receipt ledger for signed workflow action reconciliation evidence; retention requires a separate owner-approved policy.';
 
