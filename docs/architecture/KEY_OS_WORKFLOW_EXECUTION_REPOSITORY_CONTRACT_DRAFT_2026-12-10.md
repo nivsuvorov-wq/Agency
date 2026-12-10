@@ -297,4 +297,4 @@ Status: STEP_PERSISTENCE_AND_LEASE_FENCED_TRANSITIONS_SOURCE_IMPLEMENTED / POSTG
 - Action Effect Repository resolves trusted capabilities from this registry; the incoming action request cannot claim provider idempotency support.
 - Added a read-only reconciliation adapter contract and normalized observations. Adapter identity/mode must match registry. A not-found observation without a declared authoritative absence guarantee remains `unknown`.
 - Retry permission is separated from observation and requires authoritative `not_executed` evidence, matching provider/operation and an effect still in `unknown`. No retry is performed by this contract.
-- No concrete adapters, external calls, automatic reconciler, worker, retry scheduler, database persistence of registry versions or production deployment.
+- Added migration 048 to pin provider registry revision/fingerprint on every newly prepared action effect. The provider registry catalogue itself remains configuration supplied, not database persisted. No concrete adapters, external calls, automatic reconciler, worker, retry scheduler or production deployment.
