@@ -638,3 +638,10 @@ Next: define a separate durable action-effect request/outcome ledger with provid
 - Migration 050 now constrains `signatureAlgorithm=ed25519`. Migration 051 stores algorithm and KMS key version in each immutable receipt. The key catalogue, private-key custody, rotation/revocation API and audit of administrative KMS operations remain external service responsibilities; this increment defines the boundary, not a vendor integration.
 - Unit and PostgreSQL acceptance sources were updated for asymmetric signing/public-only verification, verify-only history and revoked-key rejection. Tests and Actions were not run.
 - Status: `ED25519_SIGNING_SOURCE_IMPLEMENTED / PUBLIC_ONLY_VERIFIER_BOUNDARY / KMS_PROVIDER_ABSTRACTED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+
+
+### KMS key-version pinning correction
+
+- The adapter descriptor now pins both `signingKeyId` and immutable `signingKeyVersion`; both are part of the provider registry fingerprint and execution snapshot. A mutable alias resolving to a different version is rejected.
+- The remote signer callback receives key ID, key version and purpose. The verifier resolver receives the same tuple and must return the exact pinned version. The signature itself includes `signingKeyVersion`; migration 050 validates it and migration 051 stores and checks it against the receipt.
+- The signer callback is intentionally asynchronous and private key material is not accepted by Event Core. The test-only fixture uses an ephemeral key pair to simulate the remote signer, while the repository receives only the public key.
