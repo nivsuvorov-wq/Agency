@@ -33,7 +33,6 @@ test('record scope applies nested filters while keeping ownership scope as manda
   assert.equal(result.total, 2);
   assert.equal(calls.length, 2);
   assert.match(calls[0].sql, /r\.assigned_to=\$1::uuid OR l\.responsible_user_id=\$1::uuid/);
-  assert.match(calls[0].sql, /r\.assigned_to=\$1::uuid OR l\.responsible_user_id=\$1::uuid/);
   assert.deepEqual(calls[0].values, [userId, 'qualified', 'покупка']);
   assert.match(calls[1].sql, /r\.assigned_to=\$1::uuid OR l\.responsible_user_id=\$1::uuid/);
 });
@@ -113,7 +112,7 @@ test('manager scope remains mandatory AND when nested filters use OR', async () 
   const repository = createCrmRecordScopeRepository({
     async query(sql, values) {
       calls.push({ sql, values });
-      return /COUNT\\(DISTINCT/.test(sql)
+      return /COUNT\(DISTINCT/.test(sql)
         ? { rows: [{ total_count: 1 }] }
         : { rows: [{ id: 'c1' }] };
     }
