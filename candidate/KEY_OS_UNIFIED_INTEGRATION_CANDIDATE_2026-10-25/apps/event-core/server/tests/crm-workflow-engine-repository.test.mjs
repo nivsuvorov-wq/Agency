@@ -39,7 +39,7 @@ function createPool({ duplicate = false, existing = null, beforeVersion = 3 } = 
   let version = beforeVersion;
   const client = {
     async query(sql, values = []) {
-      const normalized = sql.replace(/\\s+/g, ' ').trim();
+      const normalized = sql.replace(/\s+/g, ' ').trim();
       calls.push({ sql: normalized, values });
       if (normalized === 'BEGIN' || normalized === 'COMMIT' || normalized === 'ROLLBACK') {
         return { rowCount: 0, rows: [] };
