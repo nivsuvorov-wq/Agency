@@ -123,3 +123,35 @@ test('widget aggregation includes active agents who have not booked a deal yet',
  assert.equal(activeOnly.outbound_interactions,17);
  assert.equal(activeOnly.first_responses,6);
 });
+
+test('widget aggregation compares agent outcomes and event activity separately by stable agent id',async()=>{
+ const deps=sources();
+ deps.salesAnalyticsRepository.getSalesAnalytics=async(_principal,range)=>{
+  if(range.from==='2026-01-01')return {
+   from:range.from,to:range.to,
+   summary:{leads_received:100,leads_with_booking:20,bookings:24,leads_completed:12,completed_deals:15,cancelled_bookings:3,active_bookings:6},
+   agents:[{agent_id:'agent-1',agent_name:'Agent A',bookings:4,completed:2,cancelled:1,active:1}],
+   agentActivity:[{agent_id:'agent-1',agent_name:'Agent A',first_responses:5,average_first_response_hours:2,median_first_response_hours:1,outbound_interactions:30,meetings_logged:3,completed_tasks:4}]
+  };
+  return {
+   from:range.from,to:range.to,
+   summary:{leads_received:80,leads_with_booking:10,bookings:12,leads_completed:5,completed_deals:6,cancelled_bookings:2,active_bookings:4},
+   agents:[{agent_id:'agent-1',agent_name:'Agent A',bookings:2,completed:1,cancelled:0,active:1},{agent_id:'agent-2',agent_name:'Agent B',bookings:3,completed:1,cancelled:1,active:1}],
+   agentActivity:[{agent_id:'agent-1',agent_name:'Agent A',first_responses:3,average_first_response_hours:4,median_first_response_hours:3,outbound_interactions:12,meetings_logged:1,completed_tasks:2}]
+  };
+ };
+ const result=await createCrmWidgetAggregationRepository(deps).getDashboard(manager,{...period,compare:'previous'});
+ const outcome=result.agentOutcomeComparison.find(row=>row.agent_id==='agent-1');
+ assert.equal(outcome.bookings.current,4);
+ assert.equal(outcome.bookings.previous,2);
+ assert.equal(outcome.bookings.delta,2);
+ const previousOnly=result.agentOutcomeComparison.find(row=>row.agent_id==='agent-2');
+ assert.equal(previousOnly.bookings.current,0);
+ assert.equal(previousOnly.bookings.previous,3);
+ const activity=result.agentActivityComparison.find(row=>row.agent_id==='agent-1');
+ assert.equal(activity.outbound_interactions.current,30);
+ assert.equal(activity.outbound_interactions.previous,12);
+ const timing=result.agentResponseTimeComparison.find(row=>row.agent_id==='agent-1');
+ assert.equal(timing.average_first_response_hours.delta,-2);
+ assert.equal(result.agentActivityComparison.some(row=>row.agent_id==='agent-2'),false);
+});
