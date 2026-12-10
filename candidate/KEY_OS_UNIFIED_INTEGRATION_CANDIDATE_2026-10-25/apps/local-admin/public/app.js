@@ -1067,11 +1067,11 @@ async function loadCrmWorkspace() {
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', async event => {
-  if(event.target.closest('[data-crm-analytics-toggle]')){crmState.workspaceTab=crmState.workspaceTab==='analytics'?'records':'analytics';renderCrmWorkspace();if(crmState.workspaceTab==='analytics'){if(crmState.analyticsTab==='marketing'&&!crmState.marketingAnalytics.report)loadCrmMarketingAnalytics();else if(crmState.analyticsTab==='sales'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();}return;}
+  if(event.target.closest('[data-crm-analytics-toggle]')){crmState.workspaceTab=crmState.workspaceTab==='analytics'?'records':'analytics';renderCrmWorkspace();if(crmState.workspaceTab==='analytics'){if(crmState.analyticsTab==='marketing'&&!crmState.marketingAnalytics.report)loadCrmMarketingAnalytics();else if(crmState.analyticsTab==='sales'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();loadCrmKpi();}return;}
   const financeToggle=event.target.closest('[data-crm-finance-toggle]');if(financeToggle){crmState.workspaceTab=crmState.workspaceTab==='finance'?'records':'finance';renderCrmWorkspace();if(crmState.workspaceTab==='finance'&&!crmState.finance.report)loadCrmFinanceOverview();return;}
   const financeRange=event.target.closest('[data-finance-range]');if(financeRange){loadCrmFinanceOverview(Number(financeRange.dataset.financeRange));return;}
   if(event.target.closest('[data-finance-refresh]')){loadCrmFinanceOverview();return;}
-  const analyticsKind=event.target.closest('[data-analytics-kind]');if(analyticsKind){crmState.analyticsTab=analyticsKind.dataset.analyticsKind;renderCrmWorkspace();if(crmState.analyticsTab==='marketing'&&!crmState.marketingAnalytics.report)loadCrmMarketingAnalytics();if(crmState.analyticsTab==='sales'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();return;}
+  const analyticsKind=event.target.closest('[data-analytics-kind]');if(analyticsKind){crmState.analyticsTab=analyticsKind.dataset.analyticsKind;renderCrmWorkspace();if(crmState.analyticsTab==='sales')loadCrmKpi();if(crmState.analyticsTab==='marketing'&&!crmState.marketingAnalytics.report)loadCrmMarketingAnalytics();if(crmState.analyticsTab==='sales'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();return;}
   const marketingRange=event.target.closest('[data-marketing-range]');if(marketingRange){loadCrmMarketingAnalytics(Number(marketingRange.dataset.marketingRange));return;}
   if(event.target.closest('[data-marketing-refresh]')){loadCrmMarketingAnalytics();return;}
   const kpiMonth=event.target.closest('[data-kpi-month]');if(kpiMonth){crmState.kpi.periodMonth=kpiMonth.value+'-01';loadCrmKpi();return;}
