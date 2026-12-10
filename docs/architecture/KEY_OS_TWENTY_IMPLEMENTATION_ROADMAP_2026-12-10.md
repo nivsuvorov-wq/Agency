@@ -406,3 +406,14 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Important correction: queue `attempts` is only a fencing generation when re-read from the locked canonical queue row; lease expiry must be checked at mutation time using database wall-clock semantics. Queue repository should expose the fence primitive rather than duplicating its SQL.
 - No migration, SQL DDL, backfill, runtime, route, worker handler or production behavior added. This remains a logical design draft for owner review.
 - Status: `LOGICAL_PERSISTENCE_DESIGN_COMPLETE / OWNER_DECISIONS_REQUIRED / NO_DDL / INTERNAL_ONLY`.
+
+## Workflow Version Repository — immutable snapshot contract (2026-12-10)
+
+- Added `KEY_OS_WORKFLOW_VERSION_REPOSITORY_CONTRACT_DRAFT_2026-12-10.md`.
+- Separates mutable workflow editing state, immutable version snapshots, activation references and executions pinned to a specific immutable version ID.
+- Defines snapshot creation from the shared Graph Normalizer + Compiler, graph/plan fingerprint linkage, compiler and registry compatibility metadata, idempotency, optimistic revision checks, transactional audit and race-safe version numbering.
+- Defines immutability invariants: graph and compiled plan are never rewritten in place; fixes create a new version; historical executions remain pinned to their original version.
+- Keeps activation policy deliberately unresolved: no lifecycle statuses, single/multiple active version rule, publication permissions, approval, scheduling or rollback semantics were selected.
+- Records legacy coexistence requirements; legacy integer workflow version is not treated as an immutable graph version, and no synthetic graph/plan backfill is permitted.
+- No SQL, migration, repository I/O, route, UI, activation implementation, worker or runtime behavior added. Owner decisions and PostgreSQL acceptance remain required.
+- Status: `CONTRACT_DRAFT / OWNER_DECISIONS_REQUIRED / NO_PERSISTENCE / INTERNAL_ONLY`.
