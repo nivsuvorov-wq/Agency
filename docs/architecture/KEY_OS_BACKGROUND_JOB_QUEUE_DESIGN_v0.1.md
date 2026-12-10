@@ -225,3 +225,30 @@ The existing disposable PostgreSQL 16 acceptance runner now invokes a dedicated 
 The acceptance runner remains fail-closed: it requires explicit destructive-test opt-in, a loopback PostgreSQL database named `keyos_test`, user `keyos_test`, PostgreSQL 16, and an empty public schema.
 
 **Execution status:** tests were added and wired into the runner, but no PostgreSQL server or test execution was available during this code-edit session. Do not treat the suite as passing until the safe runner reports PASS on the disposable PostgreSQL 16 target.
+
+
+## 17. Durable scheduler — implementation checkpoint (2026-12-10)
+
+A first scheduler layer has been added on top of the PostgreSQL background queue.
+
+### Scope
+
+- `key_job_schedules` stores one-shot or fixed-interval schedules.
+- `key_job_schedule_occurrences` records each materialized occurrence and links it to the resulting background job.
+- `createJobSchedulerRepository` supports create, pause, resume, cancel, and due materialization.
+- Materialization locks due schedule rows with `FOR UPDATE SKIP LOCKED`, inserts the background job through the same PostgreSQL transaction, records the occurrence, and advances/disables the schedule atomically.
+- Concurrent scheduler processes cannot materialize the same locked schedule row.
+- Recurring schedules use a fixed elapsed-time interval (60 seconds to one year). After downtime, missed ticks are coalesced: one occurrence is enqueued and the next tick advances to the first future interval. This deliberately avoids a catch-up storm.
+- `src/job-scheduler.mjs` is a separate polling process; start with `npm run start:scheduler`. Configure `DATABASE_URL`, optional `PGSSL=disable` for local development, `KEY_SCHEDULER_POLL_MS`, and `KEY_SCHEDULER_BATCH_SIZE`.
+
+### Deliberate limitations
+
+- No cron expressions, local-wall-clock schedules, timezone/DST recurrence, calendar rules, or per-user quiet hours yet.
+- No UI/API endpoints for schedule administration yet.
+- The scheduler only materializes jobs. The background worker still has an explicit handler allowlist containing only `system.noop.v1`; business jobs will fail closed until their handler and payload contract are registered.
+- A recurring interval is elapsed-time based, not “every day at 09:00 local time”.
+- No migration was applied to a live database and no process was deployed.
+
+### Acceptance coverage
+
+The PostgreSQL acceptance runner now includes isolated-schema assertions for one-shot materialization, competing scheduler instances, occurrence uniqueness, recurring interval coalescing, pause/resume, cancellation, and input validation. The test module is committed but **has not been executed**; PostgreSQL 16 acceptance remains pending.
