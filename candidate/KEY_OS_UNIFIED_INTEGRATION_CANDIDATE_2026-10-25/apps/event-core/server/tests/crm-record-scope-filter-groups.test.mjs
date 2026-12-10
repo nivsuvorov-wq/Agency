@@ -285,3 +285,35 @@ test('saved views reject ambiguous or unsupported relation display columns', asy
     definition:{columns:['title','relation:main_contact.password_hash']}
   }),/invalid_saved_view_columns/);
 });
+
+
+test('record workspace discovers native, visible custom and related columns', async()=>{
+ const calls=[];
+ const repository=createCrmRecordScopeRepository({async query(sql,values){
+  calls.push({sql,values});
+  if(sql.includes('FROM key_object_metadata o')) return {rows:[
+   {field_key:'budget',label:'Бюджет',field_type:'currency'},
+   {field_key:'private_note',label:'Служебная заметка',field_type:'long_text'}
+  ]};
+  if(sql.includes('FROM key_relation_metadata rm')) return {rows:[{
+   relation_key:'main_contact',label:'Основной контакт',inverse_label:'Задачи',
+   source_object_key:'tasks',target_object_key:'contacts',
+   source_field_active:true,inverse_field_active:true
+  }]};
+  throw new Error('unexpected_query');
+ }});
+ const result=await repository.listAvailableColumns(principal,'tasks');
+ assert.deepEqual(calls.map(call=>call.values),[[ 'tasks','agent' ],['tasks']]);
+ assert.match(calls[0].sql,/agentVisible/);
+ assert.equal(result.objectKey,'tasks');
+ assert.ok(result.columns.some(column=>column.key==='title'&&column.kind==='native'));
+ assert.ok(result.columns.some(column=>column.key==='custom:budget'&&column.kind==='custom'));
+ assert.ok(result.columns.some(column=>column.key==='relation:main_contact.name'&&column.kind==='relation'));
+ assert.ok(!result.columns.some(column=>column.key==='relation:main_contact.created_at'),
+  'ambiguous related fields are not exposed');
+});
+
+test('record workspace column discovery rejects unsupported objects before querying', async()=>{
+ const repository=createCrmRecordScopeRepository({async query(){throw new Error('must_not_query');}});
+ await assert.rejects(repository.listAvailableColumns(principal,'properties'),{status:400});
+});
