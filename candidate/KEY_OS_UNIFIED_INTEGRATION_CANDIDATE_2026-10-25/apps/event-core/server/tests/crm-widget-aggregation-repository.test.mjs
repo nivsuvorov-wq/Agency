@@ -173,7 +173,7 @@ test('widget aggregation compares agent outcomes and event activity separately b
 test('widget aggregation compares source response and conversion by source and channel',async()=>{
  const deps=sources();
  deps.marketingAnalyticsRepository.getMarketingAnalytics=async(_principal,range)=>({
-  summary:{utm_attributed_leads:20},
+  summary:range.from==='2026-01-01'?{utm_attributed_leads:20,booking_cancellation_rate_percent:25,booking_completion_rate_percent:50}:{utm_attributed_leads:18,booking_cancellation_rate_percent:50,booking_completion_rate_percent:25},
   sources:range.from==='2026-01-01'
    ?[{source:'Avito',channel:'web',leads:50,leads_with_first_response:25,average_first_response_hours:2,median_first_response_hours:1,leads_with_booking:10,leads_with_completed_deal:5,bookings:12,completed_deals:6,cancelled_bookings:3,average_lead_to_booking_hours:24,median_lead_to_booking_hours:12,average_booking_to_completion_hours:120,median_booking_to_completion_hours:96}]
    :[{source:'Avito',channel:'web',leads:40,leads_with_first_response:10,average_first_response_hours:4,median_first_response_hours:3,leads_with_booking:4,leads_with_completed_deal:2,bookings:8,completed_deals:2,cancelled_bookings:4,average_lead_to_booking_hours:36,median_lead_to_booking_hours:30,average_booking_to_completion_hours:180,median_booking_to_completion_hours:168}],
@@ -201,6 +201,10 @@ test('widget aggregation compares source response and conversion by source and c
  assert.equal(row.average_lead_to_booking_hours.previous,36);
  assert.equal(row.median_booking_to_completion_hours.current,96);
  assert.equal(row.median_booking_to_completion_hours.previous,168);
+ assert.equal(result.comparison.metrics.booking_cancellation_rate.current,25);
+ assert.equal(result.comparison.metrics.booking_cancellation_rate.previous,50);
+ assert.equal(result.comparison.metrics.booking_completion_rate.current,50);
+ assert.equal(result.comparison.metrics.booking_completion_rate.previous,25);
  assert.equal(row.booking_cancellation_rate.current,25);
  assert.equal(row.booking_cancellation_rate.previous,50);
  assert.equal(row.booking_completion_rate.current,50);
