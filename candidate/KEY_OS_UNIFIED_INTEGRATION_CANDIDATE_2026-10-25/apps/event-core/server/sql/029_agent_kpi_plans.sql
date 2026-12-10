@@ -5,7 +5,6 @@ CREATE TABLE IF NOT EXISTS key_agent_kpi_plans (
   agent_id uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
   period_month date NOT NULL CHECK (EXTRACT(DAY FROM period_month)=1),
   version integer NOT NULL CHECK (version > 0),
-  status text NOT NULL DEFAULT 'active' CHECK (status IN ('active','superseded')),
   created_by uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
   idempotency_key text NOT NULL CHECK (length(trim(idempotency_key)) BETWEEN 1 AND 200),
   created_at timestamptz NOT NULL DEFAULT now(),
