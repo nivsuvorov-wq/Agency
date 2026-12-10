@@ -8,7 +8,7 @@ const MAX_BIGINT = '9223372036854775807';
 
 function invalid(code) { const error = new TypeError(code); error.code = code; return error; }
 function assertTransactionClient(value) {
-  if (!value || typeof value.query !== 'function' || typeof value.release !== 'function') {
+  if (!value || typeof value.query !== 'function') {
     throw invalid('workflow_outbox_transaction_client_required');
   }
   return value;
