@@ -151,5 +151,10 @@ test('Local Admin workspace exposes nested filter groups and relation existence 
   assert.match(app, /has_related/);
   assert.match(app, /not_related/);
   assert.match(app, /nestedFilterGroup/);
+  assert.match(app, /crmObjectNestedFilterField/);
+  assert.match(app, /crmObjectNestedFilterLogic/);
+  assert.match(app, /relationExistenceChoices/);
+  assert.match(app, /updateFilterOperators/);
   assert.match(app, /filterGroups/);
+  assert.match(app, /hasNestedGroup\?\[state\.nestedFilterGroup\]:\[\]/);
 });
