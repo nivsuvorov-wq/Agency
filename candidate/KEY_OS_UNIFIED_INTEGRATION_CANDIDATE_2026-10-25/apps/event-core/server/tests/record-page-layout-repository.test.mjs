@@ -70,3 +70,10 @@ test('record page layout permits repeated widget types with unique instance IDs'
   {key:'lifecycle',instanceId:'duplicate_1',roles:['agent']}
  ]}]}),{status:422});
 });
+
+
+test('legacy layout entries receive stable widget-key instance IDs',async()=>{
+ const repository=createRecordPageLayoutRepository({async query(){return {rows:[{layout:{sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',roles:['manager','agent']}]}]},version:1,updated_at:null}]};}});
+ const result=await repository.get(agent,'contacts');
+ assert.equal(result.layout.sections[0].widgets[0].instanceId,'summary');
+});
