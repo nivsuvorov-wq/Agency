@@ -316,7 +316,36 @@ export function createFinanceReadModel(pool, {
            ORDER BY month DESC,agent_name,currency`,
           [actorId, fromDate, toDate]
         );
-        return Object.freeze({ items: result.rows, from: fromDate, to: toDate });
+        const totals = await client.query(
+          `WITH per_deal AS (
+             SELECT a.agent_id, a.currency, a.rate_percent,
+                    GREATEST(COALESCE(sum(CASE
+                      WHEN m.movement_type='commission_receipt' THEN m.amount
+                      WHEN m.movement_type='commission_refund' THEN -m.amount ELSE 0 END)
+                      FILTER (WHERE m.reconciliation_status='reconciled'),0),0) AS net_received,
+                    COALESCE(sum(m.amount) FILTER (WHERE m.movement_type='agent_payout'),0) AS paid_total,
+                    COALESCE(sum(m.amount) FILTER (WHERE m.movement_type='agent_payout'
+                      AND m.reconciliation_status='reconciled'),0) AS reconciled_paid,
+                    COALESCE(sum(m.amount) FILTER (WHERE m.movement_type='agent_payout'
+                      AND m.reconciliation_status='unreconciled'),0) AS pending_paid
+             FROM key_finance_agent_commission_allocations a
+             JOIN key_users u ON u.id=a.agent_id
+             LEFT JOIN key_finance_movements m
+               ON m.deal_id=a.deal_id AND m.currency=a.currency
+               AND m.movement_type IN ('commission_receipt','commission_refund','agent_payout')
+             GROUP BY a.agent_id,a.currency,a.rate_percent,a.deal_id
+           )
+           SELECT p.agent_id,u.display_name AS agent_name,p.currency,
+                  sum(p.net_received*p.rate_percent/100)::text AS earned,
+                  sum(p.paid_total)::text AS paid_total,
+                  sum(p.reconciled_paid)::text AS reconciled_paid,
+                  sum(p.pending_paid)::text AS pending_paid,
+                  sum(p.net_received*p.rate_percent/100-p.paid_total)::text AS outstanding
+           FROM per_deal p JOIN key_users u ON u.id=p.agent_id
+           GROUP BY p.agent_id,u.display_name,p.currency
+           ORDER BY u.display_name,p.currency`
+        );
+        return Object.freeze({ items: result.rows, totals: totals.rows, from: fromDate, to: toDate });
       });
     },
 
