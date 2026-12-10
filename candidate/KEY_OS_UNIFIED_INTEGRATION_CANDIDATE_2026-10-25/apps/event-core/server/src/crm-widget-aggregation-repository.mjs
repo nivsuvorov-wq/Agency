@@ -54,6 +54,7 @@ function compareSourceRows(currentRows=[],previousRows=[]){
    leads:compareCount(now.leads,before.leads),
    first_response_rate:compareMetric(ratio(numeric(now.leads_with_first_response),numeric(now.leads)),ratio(numeric(before.leads_with_first_response),numeric(before.leads))),
    average_first_response_hours:compareHours(now.average_first_response_hours,before.average_first_response_hours),
+   median_first_response_hours:compareHours(now.median_first_response_hours,before.median_first_response_hours),
    booking_conversion:compareMetric(ratio(numeric(now.leads_with_booking),numeric(now.leads)),ratio(numeric(before.leads_with_booking),numeric(before.leads))),
    completed_lead_conversion:compareMetric(ratio(numeric(now.leads_with_completed_deal),numeric(now.leads)),ratio(numeric(before.leads_with_completed_deal),numeric(before.leads)))
   };
