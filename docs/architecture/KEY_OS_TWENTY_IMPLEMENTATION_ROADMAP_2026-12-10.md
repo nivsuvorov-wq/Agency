@@ -478,3 +478,14 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Ограничения: manual lead path не покрывает import/provider sources; самостоятельный task-create path не подтверждён; actor FK требует user identity; audit sequence IDs не дают безопасный commit-order cursor.
 - Создан producer coverage matrix; no outbox instrumentation, SQL migration, repository, dispatcher, worker, activation resolver or execution wiring.
 - Status: `SOURCE_AUDITED / COVERAGE_DOCUMENTED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+
+
+### Workflow Trigger Outbox — PostgreSQL persistence and producer wiring (2026-12-10)
+- Добавлена additive migration `040_workflow_trigger_outbox.sql`: source audit FK/unique, immutable event envelope/fingerprint, separate pending/enqueued delivery metadata, bounded pending index, DB enforcement for immutable payload, terminal enqueued state and no delete/truncate.
+- Добавлен `crm-workflow-trigger-outbox-repository.mjs`: exact audit-row append via `INSERT ... SELECT`, fingerprint/idempotency checks, bounded `FOR UPDATE SKIP LOCKED` handoff to existing queue repository using the same transaction client.
+- Wired all five current registered triggers across three Event Core producer modules: manual lead; initial/reassignment; interaction + follow-up task. Unregistered `task.reassigned` intentionally not dispatched.
+- Unit/mock tests updated for producer outbox writes; repository tests expanded; guarded PostgreSQL assertion added and wired into existing PostgreSQL acceptance suite. PostgreSQL acceptance verifies schema idempotency, append/replay, queue handoff atomicity, immutable payload, terminal state and delete protection. Tests not run.
+- Critical precision detail: outbox occurred_at is selected directly from canonical audit row; app code does not round-trip microsecond timestamp through JS Date as a SQL equality predicate.
+- Migration applied only by guarded disposable-DB test suite when run; not applied now. No production DB touched. No background dispatcher schedule, queue worker handler, activation resolution or workflow execution runtime.
+- Remaining gates: run Node unit tests and PostgreSQL 16 acceptance; add producer-specific PostgreSQL assertions for all five paths; decide retention/cleanup, per-entity ordering and service worker identity; verify migration rollback/forward policy before deployment.
+- Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
