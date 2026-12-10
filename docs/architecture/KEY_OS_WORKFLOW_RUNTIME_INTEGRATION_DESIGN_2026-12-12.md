@@ -102,3 +102,9 @@ Static inspection found that `transitionExecution` atomically finalized the back
 The repository now finalizes the claimed `key_background_jobs` row and matching `key_background_job_attempts` row in the same caller-owned transaction for every terminal execution status. The queue attempt outcome is `succeeded` because the orchestration message was consumed and its terminal business/runtime outcome is recorded on the workflow execution itself; this does not mean the workflow business outcome succeeded. A nonterminal execution must not return the handler-owned completion marker.
 
 The worker's existing `{ queueJobCompleted: true }` handshake remains the only way for a specialized handler to suppress generic completion after this atomic transaction commits. If the transaction rolls back, the marker is never returned and ordinary worker error/retry handling remains in control.
+
+
+### Minimum-event-age is a wait gate, not a false predicate (2026-12-12)
+
+- The pure condition evaluator now returns `not_ready` when `minEventAgeMinutes` has not elapsed. It returns `matched` only after the threshold. Invalid/missing timestamps remain `unknown`.
+- This distinction is essential: treating a not-yet-old-enough event as `not_matched` could incorrectly skip the action instead of waiting. No scheduler/wakeup mechanism is implemented; the future handler must persist a waiting state and arrange a durable wake-up using the existing queue before this condition can be operational.
