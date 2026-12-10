@@ -300,7 +300,7 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false}={}) {
     }
     if(CRM_OBJECT_VIEW_FIELDS[objectKey]){
       const catalog=await crmRequest('/api/crm/records/'+encodeURIComponent(objectKey)+'/columns');state.columnCatalog=Array.isArray(catalog.columns)?catalog.columns:[];
-      try{const metadata=await crmRequest('/api/crm/metadata/objects');const object=metadata.items?.find(item=>item.key===objectKey||item.objectKey===objectKey||item.object_key===objectKey);state.customFields=(object?.fields||[]).filter(field=>field.active!==false&&!field.system&&field.settings?.[crmState.user?.role==='manager'?'managerVisible':'agentVisible']!==false&&field.settings?.[crmState.user?.role==='manager'?'managerVisible':'agentVisible']!=='false');}catch{state.customFields=[];}
+      try{const metadata=await crmRequest('/api/crm/metadata/objects');const object=metadata.items?.find(item=>item.key===objectKey||item.objectKey===objectKey||item.object_key===objectKey);state.customFields=(object?.fields||[]).filter(field=>field.active!==false&&!field.system&&field.type!=='relation'&&field.settings?.[crmState.user?.role==='manager'?'managerVisible':'agentVisible']!==false&&field.settings?.[crmState.user?.role==='manager'?'managerVisible':'agentVisible']!=='false');}catch{state.customFields=[];}
       const saved=await crmRequest('/api/crm/saved-views?objectKey='+encodeURIComponent(objectKey));
       state.views=Array.isArray(saved.items)?saved.items:[];
     }
