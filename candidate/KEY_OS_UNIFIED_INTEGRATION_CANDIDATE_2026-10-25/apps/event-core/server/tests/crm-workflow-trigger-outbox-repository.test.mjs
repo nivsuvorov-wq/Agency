@@ -140,7 +140,7 @@ test('rolls back by propagating queue failure before delivery marker update', as
   assert.equal(calls.some(sql => sql.includes('UPDATE key_workflow_trigger_outbox')), false);
 });
 test('rejects a tampered pending event before queue insertion', async () => {
-  const tx = { async query(sql) {
+  const tx = { release() {}, async query(sql) {
     if (sql.includes('FOR UPDATE SKIP LOCKED')) return { rowCount: 1, rows: [{
       id: '22222222-2222-4222-8222-222222222222', source_event_id: '42',
       event_type: 'lead.created.manual', entity_type: 'lead', entity_id: auditRow.entity_id,
