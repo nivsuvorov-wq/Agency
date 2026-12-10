@@ -53,8 +53,9 @@ export function createObjectRelationMetadataRepository(pool) {
           (input.inverseLabel != null && (typeof input.inverseLabel !== 'string' || input.inverseLabel.trim().length > 120)) ||
           (input.type === 'many_to_many' && (!input.inverseKey || !input.inverseLabel?.trim()))) throw invalid('invalid_relation_definition');
 
-      const client = typeof pool.connect === 'function' ? await pool.connect() : null;
-      const db = client || pool;
+      if (typeof pool.connect !== 'function') throw new TypeError('transaction_capable_pool_required');
+      const client = await pool.connect();
+      const db = client;
       try {
         if (client) await client.query('BEGIN');
         const objects = await db.query(`SELECT id,object_key FROM key_object_metadata
@@ -110,9 +111,21 @@ export function createObjectRelationMetadataRepository(pool) {
     async deactivate(principal, relationId) {
       validateManager(principal);
       if (!UUID.test(relationId || '')) throw invalid('invalid_relation_id');
-      const result = await pool.query(`UPDATE key_relation_metadata SET is_active=false,updated_at=now()
-        WHERE id=$1::uuid AND is_active=true RETURNING id`,[relationId]);
-      return result.rowCount > 0;
+      if (typeof pool.connect !== 'function') throw new TypeError('transaction_capable_pool_required');
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        const result = await client.query(`UPDATE key_relation_metadata SET is_active=false,updated_at=now()
+          WHERE id=$1::uuid AND is_active=true RETURNING source_field_metadata_id,inverse_field_metadata_id`,[relationId]);
+        if (!result.rowCount) { await client.query('COMMIT'); return false; }
+        const fieldIds = [result.rows[0].source_field_metadata_id,result.rows[0].inverse_field_metadata_id].filter(Boolean);
+        await client.query('UPDATE key_field_metadata SET is_active=false,updated_at=now() WHERE id=ANY($1::uuid[])',[fieldIds]);
+        await client.query('COMMIT');
+        return true;
+      } catch(error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally { client.release(); }
     }
   });
 }
