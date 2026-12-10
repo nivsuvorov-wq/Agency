@@ -7,7 +7,7 @@ const period={from:'2026-01-01',to:'2026-01-31'};
 function sources(){
  const calls=[];
  return {calls,
-  salesAnalyticsRepository:{async getSalesAnalytics(principal,range){calls.push(['sales',principal,range]);return {from:range.from,to:range.to,summary:{leads_received:100,leads_with_booking:20,bookings:24,leads_completed:12,completed_deals:15,cancelled_bookings:3,active_bookings:6},responseSummary:{leads_with_first_response:50,average_first_response_hours:2.5,median_first_response_hours:1.2},agents:[{agent_id:'agent-1',agent_name:'Agent A',bookings:4}],agentActivity:[{agent_id:'agent-1',outbound_interactions:30}],stageDurations:[{stage:'booking_confirmed',average_hours:48} ]};}},
+  salesAnalyticsRepository:{async getSalesAnalytics(principal,range){calls.push(['sales',principal,range]);return {from:range.from,to:range.to,summary:{leads_received:100,leads_with_booking:20,bookings:24,leads_completed:12,completed_deals:15,cancelled_bookings:3,active_bookings:6},responseSummary:{leads_with_first_response:50,average_first_response_hours:2.5,median_first_response_hours:1.2},agents:[{agent_id:'agent-1',agent_name:'Agent A',bookings:4}],agentActivity:[{agent_id:'agent-1',outbound_interactions:30}],stageDurations:[{stage:'booking_confirmed',average_hours:48}],stageBottlenecks:[{stage:'registration',active_deals:4,average_age_hours:80,median_age_hours:48,max_age_hours:170,deals_older_than_24h:3,deals_older_than_72h:2,deals_older_than_7d:1}]};}},
   marketingAnalyticsRepository:{async getMarketingAnalytics(principal,range){calls.push(['marketing',principal,range]);return {summary:{utm_attributed_leads:70},sources:[{source:'Avito',channel:'web',leads:50,leads_with_booking:10,leads_with_completed_deal:5,bookings:12,completed_deals:6}],campaigns:[],spendRows:[]};}}
  };
 }
@@ -27,6 +27,7 @@ test('widget aggregation combines canonical sales and marketing reports into met
  assert.equal(result.sources[0].completion_percent,50);
  assert.equal(result.agents[0].outbound_interactions,30);
  assert.deepEqual(result.stageDurations,[{stage:'booking_confirmed',average_hours:48}]);
+ assert.deepEqual(result.stageBottlenecks,[{stage:'registration',active_deals:4,average_age_hours:80,median_age_hours:48,max_age_hours:170,deals_older_than_24h:3,deals_older_than_72h:2,deals_older_than_7d:1}]);
  assert.deepEqual(result.period,period);
 });
 test('widget aggregation returns null percentages for zero denominators',async()=>{
@@ -109,7 +110,7 @@ test('widget aggregation includes active agents who have not booked a deal yet',
    {agent_id:'agent-booked',agent_name:'Booked Agent',outbound_interactions:4},
    {agent_id:'agent-active-only',agent_name:'Active Agent',outbound_interactions:17,first_responses:6}
   ],
-  stageCounts:[],stageDurations:[]
+  stageCounts:[],stageBottlenecks:[],stageDurations:[]
  });
  const result=await createCrmWidgetAggregationRepository(deps).getDashboard(manager,period);
  assert.equal(result.agents.length,2);
