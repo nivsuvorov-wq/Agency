@@ -651,6 +651,20 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const result = await financeReadModel.listAgentCompensation({ actorId: principal.userId, limit, offset });
         return json(200, result);
       }
+      if (path === '/api/crm/finance/agent-compensation/summary') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['from','to'].includes(key)) || new Set(keys).size !== keys.length ||
+            !url.searchParams.has('from') || !url.searchParams.has('to')) return fail(400, 'invalid_query');
+        if (!financeReadModel || typeof financeReadModel.listAgentCompensationSummary !== 'function') return fail(404, 'not_found');
+        const result = await financeReadModel.listAgentCompensationSummary({
+          actorId: principal.userId,
+          fromDate: url.searchParams.get('from'),
+          toDate: url.searchParams.get('to')
+        });
+        return json(200, result);
+      }
       if (path === '/api/crm/finance/agent-compensation/allocations') {
         if (method !== 'POST') return fail(405, 'method_not_allowed');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
