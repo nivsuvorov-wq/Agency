@@ -10,6 +10,7 @@ const leadId = 'c8b0d1e2-1234-4234-9234-123456789abc';
 function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = false, managerActive = true } = {}) {
   const calls = [];
   let auditCount = 0;
+  let lastAudit = null;
   const pool = {
     calls,
     async connect() {
@@ -30,11 +31,15 @@ function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = 
           if (sql.includes('INSERT INTO key_leads')) return { rows: [{ lead_id: leadId }], rowCount: 1 };
           if (sql.includes('INSERT INTO key_audit_events')) {
             auditCount += 1;
-            return { rows: [{
+            lastAudit = {
               id: String(auditCount), event_type: 'lead.created.manual', entity_type: 'lead',
               entity_id: leadId, occurred_at: new Date('2026-12-10T10:00:00.000Z'),
               after_state: JSON.parse(values[2])
-            }], rowCount: 1 };
+            };
+            return { rows: [lastAudit], rowCount: 1 };
+          }
+          if (/SELECT id::text AS id, event_type/.test(sql) && sql.includes('FROM key_audit_events')) {
+            return { rows: lastAudit ? [lastAudit] : [], rowCount: lastAudit ? 1 : 0 };
           }
           if (sql.includes('INSERT INTO key_workflow_trigger_outbox')) return { rows: [{ id: '22222222-2222-4222-8222-222222222222' }], rowCount: 1 };
           throw new Error('unexpected_sql:' + sql);
