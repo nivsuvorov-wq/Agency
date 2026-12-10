@@ -170,9 +170,9 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     assert.equal(concurrentA.executionId, concurrentB.executionId);
     assert.equal([concurrentA.created, concurrentB.created].filter(Boolean).length, 1);
     const concurrentCounts = await client.query(
-      \`SELECT
+      `SELECT
          (SELECT count(*)::int FROM key_crm_workflow_executions WHERE execution_key=$1) AS executions,
-         (SELECT count(*)::int FROM key_background_jobs WHERE job_type='crm.workflow.execute.v1' AND idempotency_key=$1) AS jobs\`,
+         (SELECT count(*)::int FROM key_background_jobs WHERE job_type='crm.workflow.execute.v1' AND idempotency_key=$1) AS jobs`,
       [concurrentA.executionKey]
     );
     assert.equal(concurrentCounts.rows[0].executions, 1);
