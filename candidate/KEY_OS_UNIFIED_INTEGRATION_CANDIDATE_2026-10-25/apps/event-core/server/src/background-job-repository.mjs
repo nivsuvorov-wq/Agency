@@ -51,12 +51,13 @@ export function createBackgroundJobRepository(pool) {
       );
       if (result.rowCount) return { created: true, job: result.rows[0] };
       const prior = await pool.query(
-        `SELECT id,job_type,payload,payload_version,status,priority,run_at,attempts,max_attempts,idempotency_key
+        `SELECT id,job_type,payload,payload_version,status,priority,run_at,attempts,max_attempts,idempotency_key,
+                (payload = $3::jsonb) AS same_payload
          FROM key_background_jobs WHERE job_type=$1 AND idempotency_key=$2`,
-        [jobType, idempotencyKey]
+        [jobType, idempotencyKey, body]
       );
       const row = prior.rows[0];
-      if (!row || row.payload_version !== payloadVersion || JSON.stringify(row.payload) !== JSON.stringify(JSON.parse(body))) {
+      if (!row || row.payload_version !== payloadVersion || row.same_payload !== true) {
         throw invalid('job_idempotency_conflict');
       }
       return { created: false, job: row };
