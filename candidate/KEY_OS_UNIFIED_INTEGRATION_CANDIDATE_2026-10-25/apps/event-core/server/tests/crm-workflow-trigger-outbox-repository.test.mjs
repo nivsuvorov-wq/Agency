@@ -174,6 +174,9 @@ test('appends exact RETURNING audit occurrence with one INSERT SELECT and source
     transactionClient: client
   });
   assert.equal(result.created, true);
+  const auditRead = client.calls.find(call => call.sql.includes('FROM key_audit_events'));
+  assert.ok(auditRead.sql.includes("to_char(occurred_at AT TIME ZONE 'UTC'"),
+    'fingerprint timestamp must originate from a canonical UTC database representation');
   const insert = client.calls.find(call => call.sql.includes('INSERT INTO key_workflow_trigger_outbox'));
   assert.ok(insert.sql.includes('SELECT a.id, a.event_type, a.entity_type, a.entity_id, a.occurred_at, a.after_state'));
   assert.ok(insert.sql.includes('AND a.after_state = $5::jsonb'));
