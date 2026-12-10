@@ -555,3 +555,16 @@ Next: define a separate durable action-effect request/outcome ledger with provid
 - Acceptance assertions now cover prepare replay, dispatch, unknown outcome, explicit not-executed reconciliation, retry with stable key, success, terminal redispatch rejection and immutable request identity. Assertions are wired but not run.
 - The ledger is persistence only: no provider adapter/call, worker, automatic reconciler, retry scheduler, production migration or deployment exists. Exactly-once external effects are not claimed.
 - Next: define provider capability registry and reconciliation adapters, then a disabled-by-default action executor only after provider-specific idempotency guarantees and PostgreSQL acceptance.
+
+
+### Workflow Action Provider Capability Registry and Reconciliation Contracts (2026-12-11)
+
+**Статус:** PURE_REGISTRY_IMPLEMENTED / PURE_RECONCILIATION_CONTRACT_IMPLEMENTED / TESTS_ADDED / NO_PROVIDER_ADAPTER_CALLS / NO_AUTOMATIC_RETRY / INTERNAL_ONLY.
+
+- Added immutable, revisioned `crm-workflow-action-provider-registry.mjs`. Each provider declares enabled state, idempotency mode (`native` or `none`) and operation-level reconciliation mode (`lookup_by_idempotency_key`, `lookup_by_provider_reference`, `manual_only`), plus whether a not-found response is authoritative. Registry fingerprint is deterministic.
+- Action Effect Repository now resolves provider/operation from this trusted registry; callers cannot self-assert idempotency. Unknown, disabled or unregistered provider operations fail closed.
+- Added read-only reconciliation adapter contract. Adapter identity and mode must match the registry. Provider lookup observations are normalized; a non-authoritative not-found remains `unknown`, never `not_executed`.
+- Retry permission is a separate explicit decision and requires an authoritative not-executed observation, matching provider/operation and an effect still in `unknown`. This contract does not execute retries.
+- Added pure tests for registry immutability/fingerprint, invalid capability declarations, disabled/unknown providers, adapter mismatch, non-authoritative absence and safe-retry gating.
+- No concrete provider adapter, network request, automatic reconciler, retry scheduler, worker, production migration or deployment added. Provider capabilities are code/configuration inputs and are not yet persisted as a versioned database artifact; execution snapshots still need to pin the registry fingerprint before runtime.
+- Next: bind the provider registry fingerprint/revision into immutable execution/action-effect provenance and define adapter-specific evidence provenance before any executor is enabled.
