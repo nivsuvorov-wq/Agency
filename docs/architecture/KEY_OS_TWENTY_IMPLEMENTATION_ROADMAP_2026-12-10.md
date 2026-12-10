@@ -645,3 +645,15 @@ Next: define a separate durable action-effect request/outcome ledger with provid
 - The adapter descriptor now pins both `signingKeyId` and immutable `signingKeyVersion`; both are part of the provider registry fingerprint and execution snapshot. A mutable alias resolving to a different version is rejected.
 - The remote signer callback receives key ID, key version and purpose. The verifier resolver receives the same tuple and must return the exact pinned version. The signature itself includes `signingKeyVersion`; migration 050 validates it and migration 051 stores and checks it against the receipt.
 - The signer callback is intentionally asynchronous and private key material is not accepted by Event Core. The test-only fixture uses an ephemeral key pair to simulate the remote signer, while the repository receives only the public key.
+
+## Signing Key Management Control Plane (2026-12-11)
+
+**Статус:** LIFECYCLE_COMMAND_CONTRACT_SOURCE_IMPLEMENTED / EXECUTION_BOUND_EVIDENCE_SOURCE_IMPLEMENTED / KMS_ADAPTER_NOT_CONNECTED / ACCEPTANCE_PENDING / INTERNAL_ONLY.
+
+- Added a pure administrative command contract for signing-key lifecycle changes. Allowed transitions are pending -> active/revoked, active -> verify_only/revoked and verify_only -> revoked; revoked is terminal.
+- Every lifecycle command requires a unique change ID, reason and two distinct actor identifiers. Revocation additionally requires an incident ID. The expected prior status is included for KMS compare-and-set; stale transitions must be rejected by the adapter.
+- KMS result validation requires exact key ID, immutable key version, requested target status, public-key fingerprint and change timestamp. Private/secret material is rejected at this boundary.
+- Added a control-plane document describing rotation, retirement, revocation, compromise recovery and audit responsibilities. Revocation is an explicit trust break: historical evidence signed by a revoked key fails closed. Recovery uses a new key/version and a new Provider Registry revision; it never reactivates a compromised version.
+- Tightened signed reconciliation evidence: the signed envelope must now carry the exact `executionId` and verifier compares it with the durable execution identity. Cross-execution evidence replay is rejected before resolution. Unit-test source includes this case.
+- This remains a contract, not a connected KMS control plane. It does not authenticate identities, execute KMS mutations, persist admin audit events, rotate keys automatically or implement backup/restore. Those require a concrete KMS adapter, trusted identity provider and durable audit sink.
+- No tests or Actions were run. No provider adapters, external calls, executor, worker, automatic reconciler, retry scheduler, production migration or deployment were enabled.
