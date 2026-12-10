@@ -243,3 +243,7 @@ A Local Admin contract test was added for the diagnostic disclosure and normaliz
 
 ### Diagnostic review detail
 The Local Admin review table now shows how many aggregated report rows contain each raw spelling variant. These are counts of report rows, not underlying lead counts or evidence of business equivalence. Variants remain grouped only by the explicitly labelled field; manual owner review is still required.
+
+
+### Candidate classification increment
+Local Admin now classifies marketing-directory review candidates into: (1) technical spelling variants detected by case/whitespace normalization, (2) spend entries with no exact source/channel or UTM match, and (3) partial spend matches. Exact matches remain visible as matched evidence. The UI explicitly states that semantic equivalence is not inferred. No canonical identity, alias, or mapping is created, and no source or historical analytics is rewritten. Owner review remains required before any persistent directory model is introduced.
