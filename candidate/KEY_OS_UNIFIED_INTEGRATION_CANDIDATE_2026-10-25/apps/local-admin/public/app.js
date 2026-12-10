@@ -251,8 +251,8 @@ function applySavedCrmObjectView(viewId, reload = true) {
   state.columns=Array.isArray(definition.columns)?definition.columns.slice():CRM_OBJECT_VIEW_FIELDS[state.objectKey].columns.slice();
   state.pinnedColumns=Array.isArray(definition.pinnedColumns)?definition.pinnedColumns.filter(key=>state.columns.includes(key)).slice(0,3):[];
   state.columns=[...state.pinnedColumns,...state.columns.filter(key=>!state.pinnedColumns.includes(key))];
-  state.filters=Array.isArray(definition.filters)?definition.filters.slice(0,8):[];
-  state.filterLogic=definition.filterLogic==='or'?'or':'and';
+  state.filters=Array.isArray(definition.filters)?definition.filters.slice(0,8):(Array.isArray(definition.filterGroups?.filters)?definition.filterGroups.filters.slice(0,8):[]);
+  state.filterLogic=(definition.filterGroups?.operator||definition.filterLogic)==='or'?'or':'and';
   state.sorts=Array.isArray(definition.sorts)&&definition.sorts.length?definition.sorts.slice(0,3):[{field:CRM_OBJECT_VIEW_FIELDS[state.objectKey].sorts[0],direction:'desc'}];
   const availableGroups=new Set(state.columnCatalog.filter(column=>column.groupable).map(column=>column.key));
   state.groupBy=availableGroups.has(definition.groupBy)?definition.groupBy:(/^custom:[a-z][a-z0-9_]{1,62}$/.test(definition.groupBy||'')&&state.customFields.some(field=>'custom:'+field.key===definition.groupBy)?definition.groupBy:'none');
@@ -271,7 +271,8 @@ async function saveCrmObjectView(update = false) {
     const shared=window.confirm(visibility==='shared'?'Оставить представление общим? Нажми «Отмена», чтобы сделать личным.':'Сделать представление общим для команды?');
     visibility=shared?'shared':'personal';
   }
-  const definition={view:state.viewMode||'table',columns:state.columns,pinnedColumns:state.pinnedColumns,filters:state.filters,filterLogic:state.filterLogic,sorts:state.sorts,groupBy:state.groupBy};
+  const hasRelatedFilters=state.filters.some(filter=>String(filter.field||'').startsWith('relation:'));
+  const definition={view:state.viewMode||'table',columns:state.columns,pinnedColumns:state.pinnedColumns,filters:hasRelatedFilters?[]:state.filters,filterGroups:hasRelatedFilters?{operator:state.filterLogic,filters:state.filters,groups:[]}:null,filterLogic:state.filterLogic,sorts:state.sorts,groupBy:state.groupBy};
   try{
     const response=await crmRequest(update?'/api/crm/saved-views?id='+encodeURIComponent(current.id):'/api/crm/saved-views',{
       method:update?'PATCH':'POST',
