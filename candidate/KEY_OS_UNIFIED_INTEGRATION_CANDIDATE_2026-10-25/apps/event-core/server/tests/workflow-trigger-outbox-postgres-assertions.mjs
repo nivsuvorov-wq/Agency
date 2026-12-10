@@ -105,6 +105,13 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
       error => error?.code === '55000'
     );
     await client.query('ROLLBACK TO SAVEPOINT outbox_no_delete');
+
+    await client.query('SAVEPOINT outbox_no_truncate');
+    await assert.rejects(
+      client.query('TRUNCATE key_workflow_trigger_outbox'),
+      error => error?.code === '55000'
+    );
+    await client.query('ROLLBACK TO SAVEPOINT outbox_no_truncate');
   } finally {
     await client.query('ROLLBACK').catch(() => {});
   }
