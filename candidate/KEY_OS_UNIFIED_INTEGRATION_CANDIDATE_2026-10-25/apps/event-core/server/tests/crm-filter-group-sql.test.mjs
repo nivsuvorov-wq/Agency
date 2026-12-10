@@ -74,3 +74,30 @@ test('supports empty and not_empty predicates', () => {
   assert.match(result.sql, /EXISTS/);
   assert.deepEqual(result.values, ['agent-id','budget','agent']);
 });
+
+test('compiles forward and inverse relation existence checks with bound relation keys and row scopes', () => {
+  const result=compileFilterGroup({
+    operator:'or',
+    filters:[
+      {field:'relation:main_contact',op:'has_related'},
+      {field:'relation:lead_history',op:'not_related'}
+    ],
+    groups:[]
+  },context);
+  assert.match(result.sql,/key_record_relations/);
+  assert.match(result.sql,/key_relation_metadata/);
+  assert.match(result.sql,/key_contacts x/);
+  assert.match(result.sql,/key_leads x/);
+  assert.match(result.sql,/rr\.source_record_id=r\.id/);
+  assert.match(result.sql,/rr\.target_record_id=r\.id/);
+  assert.match(result.sql,/sl\.responsible_user_id=\$1::uuid/);
+  assert.match(result.sql,/NOT \(/);
+  assert.deepEqual(result.values,['agent-id','main_contact','tasks','lead_history','tasks']);
+  assert.doesNotMatch(result.sql,/main_contact|lead_history/);
+});
+
+test('relation filter compiler uses only static canonical object adapters', () => {
+  assert.throws(()=>compileFilterGroup({
+    operator:'and',filters:[{field:'relation:x); DROP TABLE key_users;--',op:'has_related'}],groups:[]
+  },context),/invalid_filter_field/);
+});
