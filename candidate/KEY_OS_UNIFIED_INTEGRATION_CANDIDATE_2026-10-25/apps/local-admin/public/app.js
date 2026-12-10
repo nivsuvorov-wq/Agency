@@ -184,7 +184,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], globalSearch: { query: '', items: [], loading: false, error: '', open: false }, calendar: { month: new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-01', from: '', to: '', items: [], loading: false, error: '', assigneeId: '', truncated: false }, agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadSorts: [{ field: 'received', direction: 'desc' }], leadFilters: [], leadFilterLogic: 'and', serverViewActive: false, leadOffset: 0, leadTotal: 0, leadColumns: ['contact','phone','source','owner','status','received'], leadPinnedColumns: [], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', analyticsTab: 'sales', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, kpi: { periodMonth: new Date().toISOString().slice(0,7)+'-01', agents: [], plans: [], performance: [], loading: false, error: '', saving: false, idempotencyKey: null }, operations: { overview: null, loading: false, error: '' }, workflowAutomation: { policies: [], preview: null, workflows: [], loading: false, saving: false, running: false, error: '', lastRun: null }, notifications: { items: [], loading: false, error: '', open: false }, marketingAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, finance: { from: '', to: '', rangeDays: 30, report: null, deals: [], unreconciled: [], expenses: [], compensation: [], compensationPayouts: [], compensationSummary: [], compensationTotals: [], loading: false, error: '', saving: false }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], total: 0, groups: [], groupBy: 'none', viewMode: 'table', calendarMonth: new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0'), collapsedGroups: {}, selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '', views: [], selectedViewId: '', customFields: [], columns: ['name','phone','email','created_at'], pinnedColumns: [], filters: [], filterLogic: 'and', sorts: [{field:'created_at',direction:'desc'}] }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
+const crmState = { user: null, leads: [], tasks: [], globalSearch: { query: '', items: [], loading: false, error: '', open: false }, calendar: { month: new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-01', view: 'month', selectedDate: crmCalendarDateKey(new Date()), from: '', to: '', items: [], loading: false, error: '', assigneeId: '', truncated: false }, agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadSorts: [{ field: 'received', direction: 'desc' }], leadFilters: [], leadFilterLogic: 'and', serverViewActive: false, leadOffset: 0, leadTotal: 0, leadColumns: ['contact','phone','source','owner','status','received'], leadPinnedColumns: [], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', analyticsTab: 'sales', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, kpi: { periodMonth: new Date().toISOString().slice(0,7)+'-01', agents: [], plans: [], performance: [], loading: false, error: '', saving: false, idempotencyKey: null }, operations: { overview: null, loading: false, error: '' }, workflowAutomation: { policies: [], preview: null, workflows: [], loading: false, saving: false, running: false, error: '', lastRun: null }, notifications: { items: [], loading: false, error: '', open: false }, marketingAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, finance: { from: '', to: '', rangeDays: 30, report: null, deals: [], unreconciled: [], expenses: [], compensation: [], compensationPayouts: [], compensationSummary: [], compensationTotals: [], loading: false, error: '', saving: false }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], total: 0, groups: [], groupBy: 'none', viewMode: 'table', calendarMonth: new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0'), collapsedGroups: {}, selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '', views: [], selectedViewId: '', customFields: [], columns: ['name','phone','email','created_at'], pinnedColumns: [], filters: [], filterLogic: 'and', sorts: [{field:'created_at',direction:'desc'}] }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
 
 const CRM_CATALOG_LABELS = Object.freeze({developers:'Застройщики',projects:'Жилые комплексы',properties:'Квартиры и объекты'});
 async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
@@ -493,16 +493,23 @@ function renderCrmKanban(leads, manager) {
 function crmCalendarDateKey(date) {
   return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
 }
-function crmCalendarRange(monthValue) {
+function crmCalendarRange(monthValue, view = 'month', selectedDate = null) {
   const [year, month] = monthValue.split('-').map(Number);
   const first = new Date(year, month - 1, 1);
-  const start = new Date(year, month - 1, 1 - ((first.getDay() + 6) % 7));
-  const end = new Date(start); end.setDate(start.getDate() + 41);
-  return { from: crmCalendarDateKey(start), to: crmCalendarDateKey(end), start };
+  let start, days;
+  if (view === 'month') { start = new Date(year, month - 1, 1 - ((first.getDay() + 6) % 7)); days = 42; }
+  else {
+    const [dateYear,dateMonth,dateDay] = (selectedDate || crmCalendarDateKey(new Date())).split('-').map(Number);
+    start = new Date(dateYear,dateMonth-1,dateDay);
+    if (view === 'week') start.setDate(start.getDate()-((start.getDay()+6)%7));
+    days = view === 'week' ? 7 : 1;
+  }
+  const end = new Date(start); end.setDate(start.getDate() + days - 1);
+  return { from: crmCalendarDateKey(start), to: crmCalendarDateKey(end), start, days };
 }
 async function loadCrmCalendar() {
   const state = crmState.calendar;
-  const range = crmCalendarRange(state.month);
+  const range = crmCalendarRange(state.month, state.view, state.selectedDate);
   state.from = range.from; state.to = range.to; state.loading = true; state.error = '';
   renderCrmWorkspace();
   try {
@@ -519,18 +526,18 @@ function renderCrmCalendar() {
   const [year, month] = state.month.split('-').map(Number);
   const first = new Date(year, month - 1, 1);
   const range = crmCalendarRange(state.month);
-  const monthLabel = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' }).format(first);
+  const monthLabel = state.view === 'month' ? new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' }).format(first) : state.view === 'week' ? new Intl.DateTimeFormat('ru-RU', { day:'numeric', month:'short' }).format(new Date(range.start)) + ' — ' + new Intl.DateTimeFormat('ru-RU', { day:'numeric', month:'long', year:'numeric' }).format(new Date(range.to+'T12:00:00')) : new Intl.DateTimeFormat('ru-RU', { day:'numeric', month:'long', year:'numeric' }).format(new Date(range.start));
   const byDay = new Map();
   for (const task of state.items) {
-    if (!task.due_at) continue;
+    if (!(task.starts_at || task.due_at)) continue;
     const key = crmCalendarDateKey(new Date(task.starts_at || task.due_at));
     if (!byDay.has(key)) byDay.set(key, []);
     byDay.get(key).push(task);
   }
-  const days = Array.from({ length: 42 }, (_, index) => {
+  const days = Array.from({ length: range.days }, (_, index) => {
     const date = new Date(range.start); date.setDate(range.start.getDate() + index);
     const key = crmCalendarDateKey(date), tasks = byDay.get(key) || [];
-    const outside = date.getMonth() !== month - 1;
+    const outside = state.view === 'month' && date.getMonth() !== month - 1;
     const events = tasks.slice(0, 3).map(task => {
       const startsAt = task.starts_at || task.due_at;
       const time = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(new Date(startsAt));
@@ -541,9 +548,10 @@ function renderCrmCalendar() {
     }).join('');
     return '<section class="crm-calendar-cell ' + (outside ? 'is-outside' : '') + (key === crmCalendarDateKey(new Date()) ? ' is-today' : '') + '"><header><span>' + date.getDate() + '</span><small>' + tasks.length + '</small></header><div class="crm-calendar-cell-events">' + events + (tasks.length > 3 ? '<small class="crm-calendar-more">+' + (tasks.length - 3) + ' ещё</small>' : '') + '</div></section>';
   }).join('');
-  const weekdays = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(day => '<div class="crm-calendar-weekday">' + day + '</div>').join('');
+  const weekdays = state.view === 'day' ? '' : ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(day => '<div class="crm-calendar-weekday">' + day + '</div>').join('');
   const assigneeFilter = manager ? '<label class="crm-calendar-assignee">Ответственный<select id="crmCalendarAssignee"><option value="">Все сотрудники</option>' + crmState.agents.map(agent => '<option value="' + esc(agent.id) + '" ' + (state.assigneeId === agent.id ? 'selected' : '') + '>' + esc(agent.display_name || agent.email) + '</option>').join('') + '</select></label>' : '';
-  return '<section class="crm-calendar-panel"><header class="crm-calendar-toolbar"><div><h3>' + esc(monthLabel) + '</h3><p>' + state.items.length + ' событий в выбранном периоде' + (state.truncated ? ' · показаны первые 500' : '') + '</p></div><div class="crm-calendar-navigation"><button type="button" class="outline-button" data-crm-calendar-nav="prev" aria-label="Предыдущий месяц">‹</button><button type="button" class="outline-button" data-crm-calendar-nav="today">Сегодня</button><button type="button" class="outline-button" data-crm-calendar-nav="next" aria-label="Следующий месяц">›</button></div>' + assigneeFilter + '</header>' + (state.error ? '<p class="crm-error">' + esc(state.error) + '</p>' : '') + (state.loading ? '<p class="crm-hint">Обновляем календарь…</p>' : '') + '<div class="crm-calendar-grid"><div class="crm-calendar-days">' + weekdays + days + '</div></div></section>';
+  const viewSelector = '<label class="crm-calendar-view">Вид<select id="crmCalendarViewMode"><option value="month" '+(state.view==='month'?'selected':'')+'>Месяц</option><option value="week" '+(state.view==='week'?'selected':'')+'>Неделя</option><option value="day" '+(state.view==='day'?'selected':'')+'>День</option></select></label>';
+  return '<section class="crm-calendar-panel"><header class="crm-calendar-toolbar"><div><h3>' + esc(monthLabel) + '</h3><p>' + state.items.length + ' событий в выбранном периоде' + (state.truncated ? ' · показаны первые 500' : '') + '</p></div><div class="crm-calendar-navigation"><button type="button" class="outline-button" data-crm-calendar-nav="prev" aria-label="Предыдущий месяц">‹</button><button type="button" class="outline-button" data-crm-calendar-nav="today">Сегодня</button><button type="button" class="outline-button" data-crm-calendar-nav="next" aria-label="Следующий месяц">›</button></div>' + viewSelector + assigneeFilter + '</header>' + (state.error ? '<p class="crm-error">' + esc(state.error) + '</p>' : '') + (state.loading ? '<p class="crm-hint">Обновляем календарь…</p>' : '') + '<div class="crm-calendar-grid"><div class="crm-calendar-days '+(state.view==='day'?'crm-calendar-days-day':'')+'">' + weekdays + days + '</div></div></section>';
 }
 async function loadSavedLeadViews() {
   crmState.savedViewsLoading = true; crmState.savedViewsError = '';
@@ -1467,12 +1475,17 @@ document.addEventListener('click', async event => {
   }
   const calendarNav = event.target.closest('[data-crm-calendar-nav]');
   if (calendarNav) {
-    const current = crmState.calendar.month.split('-').map(Number);
-    if (calendarNav.dataset.crmCalendarNav === 'today') {
-      const now = new Date(); crmState.calendar.month = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-01';
-    } else {
+    const state = crmState.calendar;
+    if (calendarNav.dataset.crmCalendarNav === 'today') state.selectedDate = crmCalendarDateKey(new Date());
+    else if (state.view === 'month') {
+      const current = state.month.split('-').map(Number);
       const next = new Date(current[0], current[1] - 1 + (calendarNav.dataset.crmCalendarNav === 'next' ? 1 : -1), 1);
-      crmState.calendar.month = next.getFullYear() + '-' + String(next.getMonth() + 1).padStart(2, '0') + '-01';
+      state.month = next.getFullYear() + '-' + String(next.getMonth() + 1).padStart(2, '0') + '-01';
+      state.selectedDate = state.month.slice(0,7) + '-01';
+    } else {
+      const [y,m,d] = state.selectedDate.split('-').map(Number), next = new Date(y,m-1,d + (calendarNav.dataset.crmCalendarNav === 'next' ? (state.view === 'week' ? 7 : 1) : (state.view === 'week' ? -7 : -1)));
+      state.selectedDate = crmCalendarDateKey(next);
+      state.month = state.selectedDate.slice(0,7) + '-01';
     }
     loadCrmCalendar(); return;
   }
@@ -1538,6 +1551,7 @@ document.addEventListener('change', event => {
   if (event.target.id === 'crmLeadStatusFilter') { crmState.leadStatus = event.target.value; resetSavedLeadViewContext(); renderCrmWorkspace(); }
   if (event.target.id === 'crmLeadSort') { crmState.leadSort = event.target.value; crmState.leadSorts = [{ field: event.target.value.startsWith('name_') ? 'contact_name' : 'received', direction: event.target.value.endsWith('_asc') ? 'asc' : 'desc' }]; resetSavedLeadViewContext(); renderCrmWorkspace(); }
   if (event.target.id === 'crmCalendarAssignee') { crmState.calendar.assigneeId = event.target.value; loadCrmCalendar(); }
+  if (event.target.id === 'crmCalendarViewMode') { const state=crmState.calendar; state.view=['month','week','day'].includes(event.target.value)?event.target.value:'month'; if(state.view==='month')state.month=state.selectedDate.slice(0,7)+'-01'; loadCrmCalendar(); }
   if (event.target.id === 'crmSavedLeadViews') { crmState.selectedSavedViewId = event.target.value; applySavedLeadView(event.target.value); }
 });
 document.addEventListener('click', event => {
