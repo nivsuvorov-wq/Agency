@@ -39,6 +39,7 @@ export function validateWorkflowWakeReceiptMatch({ receipt, job, execution }) {
     && job.job_type === 'crm.workflow.execute.v1'
     && job.payload?.executionId === String(execution.id)
     && job.payload?.executionKey === execution.execution_key
+    && job.payload?.workflowVersionId === String(execution.workflow_version_id)
     && job.payload?.planFingerprint === execution.plan_fingerprint;
   return Object.freeze({ valid, reason: valid ? null : 'wake_receipt_binding_mismatch' });
 }
