@@ -52,12 +52,34 @@ CREATE TABLE IF NOT EXISTS key_crm_workflow_activation_state (
 CREATE OR REPLACE FUNCTION key_crm_workflow_activation_events_reject_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $$
+AS $
 BEGIN
   RAISE EXCEPTION 'workflow activation history is immutable'
     USING ERRCODE = '55000';
 END;
-$$;
+$;
+
+CREATE OR REPLACE FUNCTION key_crm_workflow_activation_state_reject_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+  RAISE EXCEPTION 'workflow activation state cannot be deleted or truncated'
+    USING ERRCODE = '55000';
+END;
+$;
+
+DROP TRIGGER IF EXISTS key_crm_workflow_activation_state_no_delete
+  ON key_crm_workflow_activation_state;
+CREATE TRIGGER key_crm_workflow_activation_state_no_delete
+BEFORE DELETE ON key_crm_workflow_activation_state
+FOR EACH ROW EXECUTE FUNCTION key_crm_workflow_activation_state_reject_delete();
+
+DROP TRIGGER IF EXISTS key_crm_workflow_activation_state_no_truncate
+  ON key_crm_workflow_activation_state;
+CREATE TRIGGER key_crm_workflow_activation_state_no_truncate
+BEFORE TRUNCATE ON key_crm_workflow_activation_state
+FOR EACH STATEMENT EXECUTE FUNCTION key_crm_workflow_activation_state_reject_delete();
 
 DROP TRIGGER IF EXISTS key_crm_workflow_activation_events_no_row_mutation
   ON key_crm_workflow_activation_events;
