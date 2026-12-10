@@ -90,14 +90,14 @@ function buildLeadListQuery(principal, role, options = {}) {
     if (isCustom) {
       const fieldKey = filter.field.slice('custom:'.length);
       values.push(fieldKey);
-      const fieldParam = `${values.length}`;
-      const customVisibility = `(${values.length + 1}::text <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND (${values.length + 1}::text <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false')`;
+      const fieldParam = `$${values.length}`;
+      const customVisibility = `($${values.length + 1}::text <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND ($${values.length + 1}::text <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false')`;
       const customExists = `EXISTS (SELECT 1 FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=l.lead_id WHERE o.object_key='leads' AND o.is_active=true AND f.field_key=${fieldParam} AND ${customVisibility}`;
       values.push(role);
       if (filter.op === 'empty') return `NOT ${customExists})`;
       if (filter.op === 'not_empty') return `${customExists})`;
       values.push(filter.op === 'contains' ? `%${filter.value}%` : filter.value);
-      const valueParam = `${values.length}`;
+      const valueParam = `$${values.length}`;
       const comparison = filter.op === 'contains'
         ? `v.value #>> '{}' ILIKE ${valueParam}`
         : `v.value #>> '{}' = ${valueParam}`;
