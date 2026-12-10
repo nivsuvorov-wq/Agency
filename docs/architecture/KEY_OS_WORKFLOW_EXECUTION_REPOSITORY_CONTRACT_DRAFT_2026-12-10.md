@@ -307,3 +307,14 @@ Status: STEP_PERSISTENCE_AND_LEASE_FENCED_TRANSITIONS_SOURCE_IMPLEMENTED / POSTG
 - Migration 049 adds the snapshot columns and extends the database identity guard. Legacy rows may remain unpinned; newly created executions must carry a complete snapshot. Acceptance assertions cover migration idempotency and direct-SQL mutation rejection.
 - Action Effect Repository resolves capability from the execution's pinned snapshot and requires the request provider/operation to match the exact action-step binding. Current process configuration cannot silently reroute an existing execution.
 - No external calls, adapters, worker or executor are enabled.
+
+
+## Reconciliation evidence provenance (2026-12-11)
+
+The durable action-effect repository no longer accepts a free-form caller evidence string for `unknown` resolution. `resolveUnknown` requires a structured provenance envelope and a server-injected trusted `reconciliationEvidenceVerifier`. The verifier receives the locked effect, execution's immutable provider registry snapshot and operation policy, and the requested resolution. Its approved result must bind the exact effect key, provider/operation and registry revision/fingerprint, and carry adapter identity/version/contract fingerprint, lookup-key fingerprint, evidence digest and observed timestamp. The repository fails closed if no verifier is configured or any binding is inconsistent.
+
+A `not_executed` resolution additionally requires the pinned operation's `notFoundIsAuthoritative` policy. A non-authoritative or inconclusive lookup must remain `unknown`; no blind retry is introduced and the existing provider idempotency key is retained. Migration 050 persists the verifier-approved provenance as immutable JSONB. Legacy evidence-only rows remain readable but are not proof for new resolutions.
+
+The verifier is a trusted server dependency, not request data. Production must implement it with server-held cryptographic verification and bind adapter identity, lookup semantics and evidence digest. The current increment does not implement that key management, concrete adapters or provider lookups.
+
+**Status:** `PROVENANCE_PERSISTENCE_SOURCE_IMPLEMENTED / TRUSTED_VERIFIER_INJECTION_REQUIRED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
