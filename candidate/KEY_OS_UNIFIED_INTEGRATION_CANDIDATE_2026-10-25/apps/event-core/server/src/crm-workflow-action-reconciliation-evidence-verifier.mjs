@@ -79,6 +79,9 @@ export function createWorkflowActionReconciliationEvidenceVerifier({
       throw invalid('workflow_action_reconciliation_signing_key_outside_validity');
     }
     if (!keyRecord.publicKey) throw invalid('workflow_action_reconciliation_verification_key_material_missing');
+    if (typeof keyRecord.keyVersion !== 'string' || !/^[A-Za-z0-9_.:+-]{1,128}$/.test(keyRecord.keyVersion)) {
+      throw invalid('workflow_action_reconciliation_key_version_missing');
+    }
 
     const signature = Buffer.from(provenance.signature.value, 'hex');
     const validSignature = cryptoVerify(null, Buffer.from(canonical(unsignedEnvelope(provenance))), keyRecord.publicKey, signature);
@@ -130,7 +133,7 @@ export function createWorkflowActionReconciliationEvidenceVerifier({
       evidenceId: provenance.evidenceId, issuedAt: provenance.issuedAt, expiresAt: provenance.expiresAt,
       signatureDigest: createHash('sha256').update(signature).digest('hex'),
       signingKeyId: pin.signingKeyId, signatureAlgorithm: 'ed25519',
-      signingKeyVersion: keyRecord.keyVersion ?? null
+      signingKeyVersion: keyRecord.keyVersion
     });
   };
 }
