@@ -1482,7 +1482,7 @@ document.addEventListener('click', async event => {
     else if(action==='up-section')swap(state.pageLayoutDraft.sections,sectionIndex,sectionIndex-1);
     else if(action==='down-section')swap(state.pageLayoutDraft.sections,sectionIndex,sectionIndex+1);
     else if(action==='add-widget'){
-      const section=state.pageLayoutDraft.sections[sectionIndex];if(section){const used=section.widgets.map(item=>item.key);const next=KEY_OS_PAGE_LAYOUT_WIDGETS.find(key=>!used.includes(key));if(next)section.widgets.push({key:next,roles:['manager','agent']});else toast('Все доступные виджеты уже добавлены в эту секцию.');}
+      const section=state.pageLayoutDraft.sections[sectionIndex];if(section){const used=state.pageLayoutDraft.sections.flatMap(item=>item.widgets.map(widget=>widget.key));const next=KEY_OS_PAGE_LAYOUT_WIDGETS.find(key=>!used.includes(key));if(next)section.widgets.push({key:next,roles:['manager','agent']});else toast('Все доступные виджеты уже добавлены в эту секцию.');}
     }else if(action==='remove-widget'){state.pageLayoutDraft.sections[sectionIndex]?.widgets.splice(widgetIndex,1);}
     else if(action==='up-widget'){const section=state.pageLayoutDraft.sections[sectionIndex];if(section)swap(section.widgets,widgetIndex,widgetIndex-1);}
     else if(action==='down-widget'){const section=state.pageLayoutDraft.sections[sectionIndex];if(section)swap(section.widgets,widgetIndex,widgetIndex+1);}
