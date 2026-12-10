@@ -375,3 +375,14 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Explicitly records current gaps: legacy runs only support completed/skipped, no step ledger, no immutable graph snapshot/activation contract, no workflow worker handler found, and current event processing is explicitly invoked.
 - Specification only: no schema/migration/API/handler/permission/UI/runtime changes. Owner decisions remain required.
 - Status: `SPECIFICATION_ONLY / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY`.
+
+
+### Workflow Execution Contract Core — pure identity/state foundation (2026-12-10)
+- Added `crm-workflow-execution-contract.mjs` as a pure module; it has no database, queue, scheduler, HTTP, worker or external side effects.
+- `normalizeWorkflowExecution()` validates the execution identity envelope, requires explicit workflow/version/trigger occurrence IDs and a positive workflow version, validates the compiled plan schema/fingerprints/step chain, verifies the plan fingerprint against its contents, then deep-freezes a pinned plan snapshot.
+- `buildWorkflowExecutionKey()` derives a deterministic logical key from workflow ID + immutable workflow version ID + trigger occurrence ID. Queue job IDs, worker attempts and timestamps are intentionally excluded.
+- `buildWorkflowStepIdempotencyKey()` derives a stable step-effect key from execution key + step ID + operation version.
+- Execution and step transition validators define allowed transitions, idempotent same-state replay, terminal-state immutability, optional optimistic revision checks and lease requirement for transitions out of running.
+- Added 12 node:test scenarios for normalization, plan integrity, deterministic identities, idempotency, invalid input, state transitions, stale revisions, lease checks and terminal states.
+- Tests are added but have not been executed. No persistence, migrations, runtime integration or production behavior is claimed.
+- Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`. Open contracts: occurrence identity/generation policy, transition policy approval, lease token/fencing semantics, and action-specific idempotency inputs.
