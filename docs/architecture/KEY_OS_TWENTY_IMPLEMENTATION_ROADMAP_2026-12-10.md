@@ -229,3 +229,13 @@ Local Admin displays this reconciliation separately from unit-cost calculations.
 The existing source/channel values, raw UTM fields and append-only spend ledger remain unchanged. A canonical source/channel taxonomy and alias-management workflow are still an owner decision: labels, canonical identities, uniqueness scope, conflict resolution and historical remapping must be agreed before creating persistent mapping records. No schema migration was added.
 
 Repository and Local Admin contract tests cover the query contract, match statuses and UI disclosure. Tests are added but remain unexecuted; runtime and CI acceptance remain pending.
+
+## Canonical Marketing Directory — diagnostic review increment
+
+**Статус:** `SOURCE_IMPLEMENTED / ACCEPTANCE_PENDING`.
+
+Local Admin now derives a read-only review list from the current marketing report. It detects only distinct raw labels that collapse to the same value after trimming, collapsing whitespace and case-folding. Detection is performed independently for each semantic field/source family (lead source, UTM source, lead channel, UTM medium, spend source, spend channel and spend campaign). It does not compare unlike fields or infer semantic equivalence.
+
+Candidates are labelled for manual review only. The report does not create aliases, canonical IDs, mappings or persistent records; it does not rewrite source data or recalculate historical attribution. This is intentionally a diagnostic precursor while taxonomy, uniqueness scope, approval workflow, conflict handling and historical-effective-date rules remain owner decisions.
+
+A Local Admin contract test was added for the diagnostic disclosure and normalization boundary. It has not been executed. No database migration, API write endpoint, permissions expansion or production route was added.
