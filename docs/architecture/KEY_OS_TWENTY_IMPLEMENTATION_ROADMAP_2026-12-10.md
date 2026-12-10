@@ -679,3 +679,15 @@ Next: define a separate durable action-effect request/outcome ledger with provid
 - Captures practical reliability lessons: webhook deduplication, asynchronous intake, bounded batch sizes/rate limits, malformed-response handling, import/archive safety, and the risk of treating transport ambiguity as definitive failure.
 - Maps findings to KEY OS domains and identifies gaps for deliberate product discovery. This is a research artifact, not a claim that KEY OS already implements these business capabilities.
 - No Topnlab proprietary source code was found or copied; no credentials or private data were accessed. External API contracts are third-party integration evidence and must be revalidated against current vendor documentation before implementation.
+## Product Focus and Reference Governance (2026-12-11)
+
+**Decision:** KEY OS is the only product being built. Twenty and Topnlab are references, not parallel implementation tracks.
+
+- **Twenty = engineering reference:** inspect selectively for proven CRM platform patterns (entity model, relations, API, permissions, UI architecture, extensibility). Do not port modules wholesale or adopt its roadmap.
+- **Topnlab = real-estate domain reference:** inspect selectively for agency workflows, property/order/service distinctions, MLS/publication, telephony, assignment, reports and integration edge cases. Its public integrations are not Topnlab's proprietary application source.
+- **KEY OS = product authority:** product requirements, domain model, architecture decisions, implementation priorities and roadmap live here. Every borrowed idea must be translated into a KEY OS capability and justified by a concrete user/business workflow.
+- No parallel Twenty implementation and no Topnlab clone. No feature is added solely because a reference product has it.
+- Research is time-boxed and decision-oriented: each investigation must produce (a) an evidenced capability, (b) a gap/decision in KEY OS, or (c) an explicit no-action outcome. Otherwise stop researching that topic.
+- Before adding domain tables/modules, inspect existing KEY OS schemas and APIs; reuse existing aggregates, Event Core, queue and durable execution infrastructure. Do not create duplicate queues/event buses.
+- Product priority order: agency-critical workflow completeness and data integrity first; integration reliability second; UI/analytics breadth after end-to-end workflows are proven.
+- Current Topnlab research is a reference artifact only. The next step is a bounded capability audit against existing KEY OS code, not immediate feature implementation.
