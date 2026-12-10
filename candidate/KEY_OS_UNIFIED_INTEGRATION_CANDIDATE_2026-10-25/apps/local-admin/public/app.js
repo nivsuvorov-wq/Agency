@@ -309,6 +309,7 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false}={}) {
       if(state.sorts.length)params.set('sorts',JSON.stringify(state.sorts));
       if(state.groupBy&&state.groupBy!=='none')params.set('groupBy',state.groupBy);
       const customColumns=state.columns.filter(column=>column.startsWith('custom:'));
+      if(state.groupBy.startsWith('custom:')&&!customColumns.includes(state.groupBy))customColumns.push(state.groupBy);
       if(customColumns.length)params.set('customColumns',JSON.stringify(customColumns));
     }
     const response=await crmRequest('/api/crm/records/'+encodeURIComponent(objectKey)+'?'+params.toString());
