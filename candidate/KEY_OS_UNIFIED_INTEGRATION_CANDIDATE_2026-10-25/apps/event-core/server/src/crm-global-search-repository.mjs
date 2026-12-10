@@ -78,7 +78,7 @@ export function createCrmGlobalSearchRepository(pool) {
           WHERE position(lower($1) in lower(concat_ws(' ',p.name,p.city,p.address,p.description,d.name))) > 0
           UNION ALL
           SELECT 'property', p.id, NULL::uuid,
-                 concat_ws(' ', '№', p.unit_number, NULLIF(p.building,''), NULLIF(p.section,'')),
+                 p.unit_number,
                  concat_ws(' · ', 'Объект', NULLIF(pr.name,''), NULLIF(p.rooms::text,''), NULLIF(p.area_sqm::text,''), NULLIF(p.price::text,''), p.currency, p.status),
                  p.updated_at
           FROM key_properties p
