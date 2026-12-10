@@ -1463,12 +1463,12 @@ async function assertLeadAssignmentAtomicity() {
   // Outbox insertion failure must roll back lead assignment, history and audit.
   const failedOutboxLeadId = await makeLead('assignment-outbox-failure');
   await client.query(`CREATE FUNCTION test_reject_lead_assigned_outbox() RETURNS trigger
-    LANGUAGE plpgsql AS $ BEGIN
+    LANGUAGE plpgsql AS $$ BEGIN
       IF NEW.event_type = 'lead.assigned' THEN
         RAISE EXCEPTION 'synthetic_lead_assignment_outbox_failure';
       END IF;
       RETURN NEW;
-    END; $`);
+    END; $$`);
   await client.query(`CREATE TRIGGER test_reject_lead_assigned_outbox
     BEFORE INSERT ON key_workflow_trigger_outbox
     FOR EACH ROW EXECUTE FUNCTION test_reject_lead_assigned_outbox()`);
@@ -1680,12 +1680,12 @@ async function assertLeadAssignmentAtomicity() {
 
   // Outbox failure after the reassignment audit must roll back lead, task, histories and both audit rows.
   await client.query(`CREATE FUNCTION key_test_fail_lead_reassignment_outbox() RETURNS trigger
-    LANGUAGE plpgsql AS $ BEGIN
+    LANGUAGE plpgsql AS $$ BEGIN
       IF NEW.event_type = 'lead.reassigned' THEN
         RAISE EXCEPTION 'synthetic_lead_reassignment_outbox_failure';
       END IF;
       RETURN NEW;
-    END; $`);
+    END; $$`);
   await client.query(`CREATE TRIGGER key_test_fail_lead_reassignment_outbox
     BEFORE INSERT ON key_workflow_trigger_outbox
     FOR EACH ROW EXECUTE FUNCTION key_test_fail_lead_reassignment_outbox()`);
