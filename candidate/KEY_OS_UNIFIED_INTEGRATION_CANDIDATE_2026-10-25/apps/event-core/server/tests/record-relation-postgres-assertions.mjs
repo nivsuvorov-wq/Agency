@@ -16,7 +16,7 @@ export async function assertRecordRelations(client,pool){
  await client.query(await (await import('node:fs/promises')).readFile(new URL('../sql/023_record_relations.sql',import.meta.url),'utf8'));
  const metadataRepository=createObjectRelationMetadataRepository(pool);
  const relationMetadata=await metadataRepository.create(manager,'leads',{
-  key:'main_contact',label:'Main contact',targetObjectKey:'contacts',type:'many_to_one',inverseKey:'related_leads',inverseLabel:'Related leads'
+  key:'main_contact',label:'Main contact',targetObjectKey:'contacts',type:'many_to_one',inverseKey:'main_contact_leads',inverseLabel:'Related leads'
  });
  const relationId=relationMetadata.id;
  const sourceId=randomUUID(),targetId=randomUUID(),secondTargetId=randomUUID();
