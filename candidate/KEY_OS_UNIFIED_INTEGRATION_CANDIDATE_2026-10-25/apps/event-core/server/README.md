@@ -353,3 +353,8 @@ The supported record adapters are explicitly limited to canonical contacts, lead
 ## Record workspace related-record sections
 
 The authenticated record workspace exposes `GET /api/crm/records/:objectKey/:recordId/relations`. It verifies visibility of the anchor record, resolves active relation metadata in both directions, and returns bounded related-record sections with direction-aware labels and explicit field projections. Related records are independently scoped before they are returned. The current adapters cover contacts, leads, tasks, interactions and deals only. This endpoint is a backend workspace contract; it does not yet include a frontend relation widget or relation-aware filters/sorts. Acceptance tests remain pending.
+
+
+## Relation-aware record filters
+
+Recursive record filters accept relation predicates in the form `{ field: "relation:main_contact", op: "has_related" }` or `op: "not_related"`. They compile to parameterized `EXISTS` / `NOT EXISTS` predicates over active relation metadata and persisted record links. Related records are resolved only through canonical server-owned adapters and checked against the caller's role scope; the record-list repository keeps its own row scope outside the user filter expression. The first increment supports relationship existence, not predicates over related fields, relation sorting or relation grouping. Runtime and PostgreSQL acceptance remain pending.
