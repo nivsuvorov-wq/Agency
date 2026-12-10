@@ -76,6 +76,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   const actionEffectRegistryMigration = await readFile(new URL('../sql/048_crm_workflow_action_effect_registry_pin.sql', import.meta.url), 'utf8');
   const executionProviderRegistryMigration = await readFile(new URL('../sql/049_crm_workflow_execution_provider_registry_snapshot.sql', import.meta.url), 'utf8');
   const reconciliationProvenanceMigration = await readFile(new URL('../sql/050_crm_workflow_action_effect_reconciliation_provenance.sql', import.meta.url), 'utf8');
+  const reconciliationReceiptsMigration = await readFile(new URL('../sql/051_crm_workflow_reconciliation_evidence_receipts.sql', import.meta.url), 'utf8');
   await client.query(migration);
   await client.query(migration);
   await client.query(stepsMigration);
@@ -90,6 +91,8 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query(executionProviderRegistryMigration);
   await client.query(reconciliationProvenanceMigration);
   await client.query(reconciliationProvenanceMigration);
+  await client.query(reconciliationReceiptsMigration);
+  await client.query(reconciliationReceiptsMigration);
 
   const versionRepository = createWorkflowVersionRepository(pool);
   const activationRepository = createWorkflowActivationRepository(pool, versionRepository);
@@ -112,7 +115,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   const acceptanceSigningKey = Buffer.from('key-os-acceptance-signing-key-material-32-bytes-minimum');
   const actionEffectRepository = createWorkflowActionEffectRepository(pool, {
     // Test-only key. Production keys must come from a secret manager, never source control.
-    reconciliationEvidenceSigningKeys: { 'acceptance-key-v1': acceptanceSigningKey }
+    reconciliationEvidenceSigningKeys: { 'acceptance-key-v1': { material: acceptanceSigningKey, status: 'active' } }
   });
   const transactionClient = { query: client.query.bind(client) };
 
@@ -334,6 +337,9 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   const reconciled = await actionEffectRepository.resolveUnknown({
     lease, effectKey: preparedEffect.effectKey, resolution: 'not_executed',
     evidenceProvenance: signWorkflowActionReconciliationEvidence({
+      evidenceId: randomUUID(),
+      issuedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
       effectKey: preparedEffect.effectKey,
       providerKey: preparedEffect.providerKey,
       operationKey: preparedEffect.operationKey,
@@ -356,6 +362,18 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   assert.ok(reconciled.resolvedBy);
   assert.equal(reconciled.resolutionProvenance.verified, true);
   assert.equal(reconciled.resolutionProvenance.effectKey, preparedEffect.effectKey);
+  assert.ok(reconciled.resolutionProvenance.evidenceId);
+  const receiptRows = await client.query(
+    'SELECT evidence_id,effect_id,signing_key_id,signature_digest FROM key_crm_workflow_reconciliation_evidence_receipts WHERE effect_id=$1::uuid',
+    [preparedEffect.id]
+  );
+  assert.equal(receiptRows.rowCount, 1);
+  assert.equal(receiptRows.rows[0].signing_key_id, 'acceptance-key-v1');
+  await assert.rejects(
+    client.query('UPDATE key_crm_workflow_reconciliation_evidence_receipts SET signing_key_id=$2 WHERE evidence_id=$1::uuid',
+      [receiptRows.rows[0].evidence_id, 'tampered-key']),
+    error => error?.code === '55000'
+  );
   await client.query('COMMIT');
   lease = { ...lease, expectedRevision: reconciled.executionRevision };
 
