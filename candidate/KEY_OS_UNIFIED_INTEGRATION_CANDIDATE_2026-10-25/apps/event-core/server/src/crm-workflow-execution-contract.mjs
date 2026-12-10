@@ -232,7 +232,15 @@ export function validateWorkflowStepTransition(input) {
 export const WORKFLOW_EXECUTION_STATES = EXECUTION_STATES;
 export const WORKFLOW_STEP_STATES = STEP_STATES;
 
-function clonePlain(value) {\n  if (Array.isArray(value)) return value.map(clonePlain);\n  if (value && typeof value === 'object') {\n    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, clonePlain(child)]));\n  }\n  return value;\n}\n\nfunction deepFreeze(value) {
+function clonePlain(value) {
+  if (Array.isArray(value)) return value.map(clonePlain);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, clonePlain(child)]));
+  }
+  return value;
+}
+
+function deepFreeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
     Object.freeze(value);
     for (const child of Object.values(value)) deepFreeze(child);
