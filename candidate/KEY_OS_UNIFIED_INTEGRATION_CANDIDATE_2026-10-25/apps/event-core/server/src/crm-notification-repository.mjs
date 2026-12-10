@@ -18,7 +18,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
   async list(principal,{limit=50}={}){
    validate(principal);if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid();
    const actor=principal.userId,manager=principal.role==='manager';
-   const [assignments,taskChanges,tasks,due,receipts]=await Promise.all([
+   const [assignments,taskChanges,taskReassignments,tasks,due,receipts]=await Promise.all([
     pool.query(`
      SELECT 'lead-assigned:'||a.id::text AS notification_key,
        CASE WHEN a.event_type='lead.reassigned' THEN 'lead_reassigned' ELSE 'lead_assigned' END AS kind,
@@ -47,6 +47,19 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
      ORDER BY a.occurred_at DESC LIMIT $1
     `,[limit]):Promise.resolve({rows:[]}),
     pool.query(`
+     SELECT 'task-reassigned:'||a.id::text AS notification_key,'task_reassigned' AS kind,
+       a.occurred_at AS created_at,
+       CASE WHEN a.after_state->>'assignedTo'=$1 THEN 'Задача назначена вам' ELSE 'Задача передана другому агенту' END AS title,
+       t.title AS subject,
+       CASE WHEN a.after_state->>'assignedTo'=$1 THEN 'Руководитель назначил вам эту задачу' ELSE 'Руководитель переназначил задачу' END AS message,
+       t.id AS entity_id,'task' AS entity_type
+     FROM key_audit_events a JOIN key_tasks t ON t.id=a.entity_id
+     WHERE a.entity_type='task' AND a.event_type='task.reassigned'
+       AND (a.after_state->>'assignedTo'=$1 OR a.before_state->>'assignedTo'=$1)
+       AND a.occurred_at>=now()-interval '30 days'
+     ORDER BY a.occurred_at DESC LIMIT $2
+    `,[actor,limit]),
+    pool.query(`
      SELECT 'task-created:'||t.id::text AS notification_key,'task_assigned' AS kind,
        t.created_at,'Новая задача' AS title,t.title AS subject,
        'Вам назначена задача' AS message,t.id AS entity_id,'task' AS entity_type
@@ -70,7 +83,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
     `,[actor,manager,limit]),
     pool.query('SELECT notification_key FROM key_notification_receipts WHERE actor_id=$1::uuid',[actor])
    ]);
-   const items=[...assignments.rows,...taskChanges.rows,...tasks.rows,...due.rows];
+   const items=[...assignments.rows,...taskChanges.rows,...taskReassignments.rows,...tasks.rows,...due.rows];
    if(manager&&operationsRepository){
     const overview=await operationsRepository.getManagerOverview(principal);
     const s=overview.signals||{};
