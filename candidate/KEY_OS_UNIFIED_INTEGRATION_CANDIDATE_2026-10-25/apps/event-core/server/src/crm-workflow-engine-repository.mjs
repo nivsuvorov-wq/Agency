@@ -32,7 +32,13 @@ export function createCrmWorkflowEngineRepository(pool){
     if(!r.rowCount){
      const prior=await client.query(`SELECT id,name,trigger_event_type,action_type,notification_title,notification_message,enabled,version,created_at,updated_at
        FROM key_crm_workflows WHERE created_by=$1::uuid AND idempotency_key=$2`,[principal.userId,input.requestId]);
-     await client.query('COMMIT');return {...prior.rows[0],duplicate:true};
+     const existing=prior.rows[0];
+     if(existing.name!==input.name.trim()||existing.trigger_event_type!==input.triggerEventType||
+        existing.action_type!==input.actionType||existing.notification_title!==input.notificationTitle.trim()||
+        existing.notification_message!==input.notificationMessage.trim()||existing.enabled!==input.enabled){
+      throw Object.assign(new Error('workflow_idempotency_conflict'),{status:409});
+     }
+     await client.query('COMMIT');return {...existing,duplicate:true};
     }
     const item=r.rows[0];
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,after_state,request_id)
