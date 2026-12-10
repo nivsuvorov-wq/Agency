@@ -14,7 +14,7 @@ BEGIN
     ALTER TABLE key_crm_workflow_action_effects
       ADD CONSTRAINT key_crm_workflow_action_effects_resolution_provenance_ck
       CHECK (
-        (resolution_provenance IS NULL AND reconciled_at IS NULL)
+        (resolution_provenance IS NULL)
         OR
         (resolution_provenance IS NOT NULL AND jsonb_typeof(resolution_provenance)='object'
           AND reconciled_at IS NOT NULL
