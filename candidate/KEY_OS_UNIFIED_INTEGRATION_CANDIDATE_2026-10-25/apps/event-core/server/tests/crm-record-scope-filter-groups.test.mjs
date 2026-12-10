@@ -128,3 +128,81 @@ test('manager scope remains mandatory AND when nested filters use OR', async () 
   assert.match(calls[0].sql, /u\.id=\$1::uuid AND u\.role='manager' AND u\.active=true\) AND \(\(/);
   assert.deepEqual(calls[0].values, [userId, 'Иван', '@example']);
 });
+
+
+test('record scope sorts by a related contact field using a correlated stable expression', async () => {
+  const calls=[];
+  const repository=createCrmRecordScopeRepository({async query(sql,values){
+    calls.push({sql,values});
+    return /COUNT\\(DISTINCT/.test(sql)?{rows:[{total_count:1}]}:{rows:[{id:'task-1'}]};
+  }});
+  await repository.list(principal,'tasks',{
+    sorts:[{field:'relation:main_contact.name',direction:'asc'}],
+    customColumns:[]
+  });
+  assert.equal(calls.length,2);
+  assert.match(calls[1].sql,/key_record_relations rr/);
+  assert.match(calls[1].sql,/key_relation_metadata rm/);
+  assert.match(calls[1].sql,/key_contacts x/);
+  assert.match(calls[1].sql,/MIN\\(related_value\\)/);
+  assert.match(calls[1].sql,/ORDER BY \\(SELECT MIN/);
+  assert.deepEqual(calls[1].values,[userId,'main_contact','tasks',50,0]);
+});
+
+test('record scope groups by a related lead field with its own parameter list', async () => {
+  const calls=[];
+  const repository=createCrmRecordScopeRepository({async query(sql,values){
+    calls.push({sql,values});
+    if(/COUNT\\(DISTINCT/.test(sql))return {rows:[{total_count:2}]};
+    if(/GROUP BY 1/.test(sql))return {rows:[{group_key:'qualified',group_count:2}]};
+    return {rows:[{id:'task-1'}]};
+  }});
+  const result=await repository.list(principal,'tasks',{
+    groupBy:'relation:lead_history.status',
+    customColumns:[]
+  });
+  assert.equal(result.groups[0].key,'qualified');
+  assert.match(calls[2].sql,/key_leads x/);
+  assert.match(calls[2].sql,/GROUP BY 1/);
+  assert.deepEqual(calls[2].values,[userId,'lead_history','tasks']);
+});
+
+test('record scope rejects unsupported related sort fields before querying', async () => {
+  const repository=createCrmRecordScopeRepository({async query(){throw new Error('must_not_query');}});
+  await assert.rejects(repository.list(principal,'tasks',{
+    sorts:[{field:'relation:main_contact.password_hash',direction:'asc'}],
+    customColumns:[]
+  }),{status:400});
+});
+
+test('saved views accept relation-aware sorts and grouping for canonical related fields', async () => {
+  let definition;
+  const repository=createCrmSavedViewRepository({async query(sql,values){
+    definition=JSON.parse(values[5]);
+    return {rows:[{id:'b8b0d1e2-1234-4234-9234-123456789abc',name:'Related view',
+      visibility:'personal',object_key:'tasks',definition,owner_user_id:userId,
+      created_at:new Date(0),updated_at:new Date(0)}]};
+  }});
+  const view=await repository.create(principal,{
+    name:'Related view',objectKey:'tasks',
+    definition:{
+      columns:['title','status'],
+      sorts:[{field:'relation:main_contact.name',direction:'asc'}],
+      groupBy:'relation:lead_history.status'
+    }
+  });
+  assert.equal(view.definition.sorts[0].field,'relation:main_contact.name');
+  assert.equal(view.definition.groupBy,'relation:lead_history.status');
+});
+
+test('saved views reject unknown related fields in sort and grouping', async () => {
+  const repository=createCrmSavedViewRepository({async query(){throw new Error('must_not_query');}});
+  await assert.rejects(repository.create(principal,{
+    name:'Invalid related sort',objectKey:'tasks',
+    definition:{sorts:[{field:'relation:main_contact.password_hash',direction:'asc'}]}
+  }),/invalid_saved_view_sorts/);
+  await assert.rejects(repository.create(principal,{
+    name:'Invalid related group',objectKey:'tasks',
+    definition:{groupBy:'relation:main_contact.password_hash'}
+  }),/invalid_saved_view_grouping/);
+});
