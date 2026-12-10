@@ -396,3 +396,13 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Repaired malformed escaped newline characters in `crm-workflow-execution-contract.mjs` and tightened compiled-plan step field/topology validation; added two regression tests.
 - Added 10 repository-contract node:test scenarios. Tests are added but have not been executed. No SQL, migrations, repository I/O, queue handler, routes or runtime integration added.
 - Status: `PURE_CONTRACT_IMPLEMENTED / REPOSITORY_DESIGN_DRAFT / NO_PERSISTENCE / INTERNAL_ONLY`. Open decisions include immutable version activation, trigger occurrence/replay semantics, worker capabilities, queue fencing sufficiency, audit/retention and legacy coexistence.
+
+
+### Workflow Execution Persistence Design — logical storage model (2026-12-10)
+- Added `KEY_OS_WORKFLOW_EXECUTION_PERSISTENCE_DESIGN_DRAFT_2026-12-10.md` after inspecting legacy workflow migrations 032/033, audit migrations 005/006, queue migration 020, scheduler migration 021, and current workflow/queue repositories.
+- Separates immutable workflow version snapshots, logical executions, per-step executions and append-only execution event history. Documents proposed identity/uniqueness, FK/delete policy, indexes, query paths, transaction boundaries, lock order, concurrency and PostgreSQL acceptance tests.
+- Preserves legacy `key_crm_workflows`, `key_crm_workflow_runs` and notifications during staged coexistence; no fabricated historical graph/step snapshots.
+- Identifies concrete gaps before DDL: UUID vs opaque-string ID contract, BIGINT source-event representation, replay generation, activation state machine, worker/service audit identity, queue-owned transaction-aware lease fencing, retention and backfill policy.
+- Important correction: queue `attempts` is only a fencing generation when re-read from the locked canonical queue row; lease expiry must be checked at mutation time using database wall-clock semantics. Queue repository should expose the fence primitive rather than duplicating its SQL.
+- No migration, SQL DDL, backfill, runtime, route, worker handler or production behavior added. This remains a logical design draft for owner review.
+- Status: `LOGICAL_PERSISTENCE_DESIGN_COMPLETE / OWNER_DECISIONS_REQUIRED / NO_DDL / INTERNAL_ONLY`.
