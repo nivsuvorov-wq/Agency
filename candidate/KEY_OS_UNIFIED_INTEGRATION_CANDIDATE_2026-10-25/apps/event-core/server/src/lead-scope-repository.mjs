@@ -47,12 +47,12 @@ const VALID_FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
 const VALID_FILTER_LOGICS = new Set(['and','or']);
 const LEAD_STATUSES = new Set(['all','new','in_progress','qualified','closed','unassigned','active','paused','inactive_exchange','completed']);
 function validateListOptions(options = {}) {
-  const { limit = 50, offset = 0, before = null, filters = [], filterLogic = 'and', sorts = [{field:'received',direction:'desc'}], status = 'all' } = options;
+  const { limit = 50, offset = 0, before = null, filters = [], filterLogic = 'and', sorts = [{field:'received',direction:'desc'}], customColumns = [], status = 'all' } = options;
   if (!Number.isInteger(limit) || limit < 1 || limit > 100 ||
       !Number.isInteger(offset) || offset < 0 || offset > 10000 ||
       !Array.isArray(filters) || filters.length > 8 ||
       !VALID_FILTER_LOGICS.has(filterLogic) ||
-      !Array.isArray(sorts) || sorts.length < 1 || sorts.length > 3 || !LEAD_STATUSES.has(status)) throw denied();
+      !Array.isArray(sorts) || sorts.length < 1 || sorts.length > 3 || !Array.isArray(customColumns) || customColumns.length > 30 || customColumns.some(key => typeof key !== 'string' || !/^custom:[a-z][a-z0-9_]{1,62}$/.test(key)) || new Set(customColumns).size !== customColumns.length || !LEAD_STATUSES.has(status)) throw denied();
   if (before !== null && (!validCursor(before, 'leadId') || offset !== 0 || sorts.length !== 1 || sorts[0]?.field !== 'received' || sorts[0]?.direction !== 'desc')) throw denied();
   for (const filter of filters) {
     if (!filter || typeof filter !== 'object' || Array.isArray(filter) ||
@@ -65,7 +65,7 @@ function validateListOptions(options = {}) {
   for (const sort of sorts) {
     if (!sort || typeof sort !== 'object' || Array.isArray(sort) ||
         Object.keys(sort).some(key => !['field','direction'].includes(key)) ||
-        !Object.hasOwn(SORT_COLUMN, sort.field) || !['asc','desc'].includes(sort.direction)) throw denied();
+        !(Object.hasOwn(SORT_COLUMN, sort.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(sort.field || '')) || !['asc','desc'].includes(sort.direction)) throw denied();
   }
   if (new Set(sorts.map(item => item.field)).size !== sorts.length) throw denied();
   return { limit, offset, filters, filterLogic, sorts, status };
@@ -91,7 +91,8 @@ function buildLeadListQuery(principal, role, options = {}) {
       const fieldKey = filter.field.slice('custom:'.length);
       values.push(fieldKey);
       const fieldParam = `$${values.length}`;
-      const customVisibility = `($${values.length + 1}::text <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND ($${values.length + 1}::text <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false')`;
+      const roleParam = `$${values.length + 1}`;
+      const customVisibility = `(${roleParam} <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND (${roleParam} <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false')`;
       const customExists = `EXISTS (SELECT 1 FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=l.lead_id WHERE o.object_key='leads' AND o.is_active=true AND f.field_key=${fieldParam} AND ${customVisibility}`;
       values.push(role);
       if (filter.op === 'empty') return `NOT ${customExists})`;
@@ -108,8 +109,8 @@ function buildLeadListQuery(principal, role, options = {}) {
     if (filter.op === 'not_empty') return `(${column} IS NOT NULL AND BTRIM(${column}::text) <> '')`;
     values.push(filter.op === 'contains' ? `%${filter.value}%` : filter.value);
     return filter.op === 'contains'
-      ? `${column}::text ILIKE ${values.length}`
-      : `${column}::text = ${values.length}`;
+      ? `${column}::text ILIKE $${values.length}`
+      : `${column}::text = $${values.length}`;
   });
   if (filterClauses.length) clauses.push(`(${filterClauses.join(filterLogic === 'or' ? ' OR ' : ' AND ')})`);
   if (before) {
@@ -117,9 +118,22 @@ function buildLeadListQuery(principal, role, options = {}) {
     clauses.push(`(l.received_at, l.lead_id) < ($${values.length - 1}::timestamptz, $${values.length}::uuid)`);
   }
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-  const order = sorts.map(item => `${SORT_COLUMN[item.field]} ${item.direction.toUpperCase()} NULLS LAST`);
-  order.push('l.received_at DESC','l.lead_id DESC');
   const countValues = [...values];
+  const order = sorts.map(item => {
+    if (!item.field.startsWith('custom:')) return `${SORT_COLUMN[item.field]} ${item.direction.toUpperCase()} NULLS LAST`;
+    values.push(item.field.slice('custom:'.length), role);
+    const fieldParam = `$${values.length - 1}`;
+    const roleParam = `$${values.length}`;
+    return `(SELECT v.value #>> '{}' FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=l.lead_id WHERE o.object_key='leads' AND o.is_active=true AND f.field_key=${fieldParam} AND (${roleParam} <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND (${roleParam} <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false') LIMIT 1) ${item.direction.toUpperCase()} NULLS LAST`;
+  });
+  order.push('l.received_at DESC','l.lead_id DESC');
+  const customColumnKeys = customColumns.map(key => key.slice('custom:'.length));
+  let customFieldsSql = "'{}'::jsonb AS custom_fields";
+  if (customColumnKeys.length) {
+    values.push(customColumnKeys, role);
+    const keysParam = `$${values.length - 1}::text[]`, roleParam = `$${values.length}::text`;
+    customFieldsSql = `COALESCE((SELECT jsonb_object_agg(f.field_key,v.value) FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=l.lead_id WHERE o.object_key='leads' AND o.is_active=true AND f.field_key=ANY(${keysParam}) AND (${roleParam}<>'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND (${roleParam}<>'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false')), '{}'::jsonb) AS custom_fields`;
+  }
   const countSql = `WITH filtered AS (
     SELECT l.lead_id
     FROM key_leads AS l
@@ -134,7 +148,8 @@ function buildLeadListQuery(principal, role, options = {}) {
                    l.property, l.interest_type, l.interest, l.status,
                    l.qualification_status, l.next_action, l.next_action_at,
                    l.responsible_user_id, l.assignment_version,
-                   c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
+                   c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email,
+                   ${customFieldsSql}
             FROM key_leads AS l
             JOIN key_contacts AS c ON c.id = l.contact_id
             ${where}
