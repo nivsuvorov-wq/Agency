@@ -141,4 +141,46 @@ export async function assertWorkflowVersionRepository(client, pool, actorId) {
   const absent = await repository.getVersionById({ workflowVersionId: rollbackVersionId, queryable: transactionClient });
   assert.equal(absent, null, 'rolled-back immutable version must not remain visible');
   await client.query('ROLLBACK');
+
+  // Two writers with the same expected revision must serialize on the
+  // workflow row: one commits version 3, the other observes a stale revision.
+  const firstWriter = await pool.connect();
+  const secondWriter = await pool.connect();
+  let competingWrite;
+  try {
+    await firstWriter.query('BEGIN');
+    const concurrentVersionId = randomUUID();
+    const winner = await repository.createVersion({
+      ...firstInput,
+      workflowVersionId: concurrentVersionId,
+      graph: graph('Concurrent winner'),
+      expectedRevision: 2,
+      idempotencyKey: `concurrent-winner-${randomUUID()}`,
+      transactionClient: firstWriter
+    });
+    assert.equal(winner.versionNumber, 3);
+
+    await secondWriter.query('BEGIN');
+    competingWrite = repository.createVersion({
+      ...firstInput,
+      workflowVersionId: randomUUID(),
+      graph: graph('Concurrent stale writer'),
+      expectedRevision: 2,
+      idempotencyKey: `concurrent-loser-${randomUUID()}`,
+      transactionClient: secondWriter
+    });
+    await firstWriter.query('COMMIT');
+    await assert.rejects(
+      competingWrite,
+      error => error?.code === 'workflow_version_revision_conflict'
+    );
+    await secondWriter.query('ROLLBACK');
+  } catch (error) {
+    await firstWriter.query('ROLLBACK').catch(() => {});
+    await secondWriter.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    firstWriter.release();
+    secondWriter.release();
+  }
 }
