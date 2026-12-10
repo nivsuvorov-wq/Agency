@@ -335,3 +335,16 @@ Migrations `020_object_field_metadata.sql` and `021_custom_field_values.sql` pro
 - `DELETE /api/crm/metadata/relations/:relationId`
 
 This is metadata registration only. It does not yet persist relation values between records, perform relation-aware joins, add relation filters, or render relation widgets. The handler requires explicit repository injection and is not by itself proof that the active server runtime mounts these routes. The disposable PostgreSQL acceptance runner now includes relation metadata assertions; it has not been executed as part of this change. Apply no migration to production.
+
+
+## Record relation engine (candidate, not deployed)
+
+Migration `023_record_relations.sql` adds persisted links between canonical records using relation metadata from migration `022_object_relation_metadata.sql`. The repository supports idempotent link creation, unlinking, forward and inverse traversal, and database-enforced cardinality for `many_to_one`, `one_to_many`, and `many_to_many`. Object table names are selected only from a server-side allowlist; record visibility is checked for both ends of a link. Relation metadata administration remains manager-only.
+
+HTTP routes:
+- `GET /api/crm/metadata/relations/:relationId/records?sourceRecordId=:uuid` — forward links.
+- `GET /api/crm/metadata/relations/:relationId/records?targetRecordId=:uuid` — inverse links.
+- `POST /api/crm/metadata/relations/:relationId/records` — body contains `sourceRecordId` and `targetRecordId`; requires the existing mutation verification.
+- `DELETE /api/crm/metadata/relations/:relationId/records/:sourceRecordId/:targetRecordId` — remove a link; requires the existing mutation verification.
+
+The supported record adapters are explicitly limited to canonical contacts, leads, tasks, interactions and deals. This does not yet provide generic relation storage for arbitrary custom objects, relation-aware filter operators, or a record-page relation widget. PostgreSQL assertions are wired into the disposable-database acceptance runner but have not been executed. Do not apply migrations to production or treat this candidate as deployed.
