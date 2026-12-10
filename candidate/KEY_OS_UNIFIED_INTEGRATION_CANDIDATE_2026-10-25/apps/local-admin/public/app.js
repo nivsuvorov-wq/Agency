@@ -253,7 +253,7 @@ function applySavedCrmObjectView(viewId, reload = true) {
   state.filters=Array.isArray(definition.filters)?definition.filters.slice(0,8):[];
   state.filterLogic=definition.filterLogic==='or'?'or':'and';
   state.sorts=Array.isArray(definition.sorts)&&definition.sorts.length?definition.sorts.slice(0,3):[{field:CRM_OBJECT_VIEW_FIELDS[state.objectKey].sorts[0],direction:'desc'}];
-  if(reload) loadCrmObjectRecords(state.objectKey);
+  if(reload) loadCrmObjectRecords(state.objectKey,{preserveView:true});
   else renderCrmWorkspace();
 }
 async function saveCrmObjectView(update = false) {
@@ -280,11 +280,11 @@ async function saveCrmObjectView(update = false) {
     renderCrmWorkspace();
   }catch(error){toast(error.message,'error');}
 }
-async function loadCrmObjectRecords(objectKey) {
+async function loadCrmObjectRecords(objectKey,{preserveView=false}={}) {
   if (!CRM_OBJECT_LABELS[objectKey]) return;
   const state=crmState.recordBrowser;
   state.objectKey=objectKey;state.loading=true;state.error='';state.items=[];state.total=0;state.selectedId=null;state.detail=null;
-  if(CRM_OBJECT_VIEW_FIELDS[objectKey]){
+  if(CRM_OBJECT_VIEW_FIELDS[objectKey]&&!preserveView){
     state.columns=CRM_OBJECT_VIEW_FIELDS[objectKey].columns.slice();state.pinnedColumns=[];state.filters=[];state.filterLogic='and';state.sorts=[{field:CRM_OBJECT_VIEW_FIELDS[objectKey].sorts[0],direction:'desc'}];
     state.selectedViewId='';
   }
