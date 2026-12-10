@@ -225,3 +225,18 @@ The manager-only `GET /api/crm/analytics/sales?from=YYYY-MM-DD&to=YYYY-MM-DD` re
 First-response attribution belongs to the actor who recorded the first outbound interaction for the lead. Completed-task counts use the task assignee and completion update timestamp. The report retains historical agent identities for the selected period, including currently inactive agents.
 
 These are operational measures, not a composite performance score. They depend on accurate interaction/task recording; meeting count is not proof of meeting quality or attendance. The overdue backlog is intentionally current as of report execution and is not constrained to tasks created in the selected period. No plan attainment, quality score, or unrecorded phone/messenger activity is inferred.
+
+## Agent monthly KPI plans
+
+Migration `029_agent_kpi_plans.sql` adds append-only monthly agent plan headers and metric targets. Manager-only authenticated endpoints:
+
+- `GET /api/crm/kpi/agents` — agent directory for plan assignment.
+- `GET /api/crm/kpi/plans?periodMonth=YYYY-MM-01` — latest plan version per agent for a month.
+- `POST /api/crm/kpi/plans` — create a new plan version; body allowlist: `agentId`, `periodMonth`, `targets`, `idempotencyKey`. Mutation protection is required.
+- `GET /api/crm/kpi/performance?periodMonth=YYYY-MM-01` — plan-vs-actual metrics.
+
+Supported metrics: leads received, first outbound responses, average first-response hours, meeting-channel interactions, bookings, completed deals, and completed tasks. Lower response time is better; all other metrics use a higher-is-better threshold. A zero target is treated as achieved when the actual is present. Missing actuals remain null rather than being represented as zero.
+
+Plans are immutable. Changing a target creates a new version; the read model selects the latest version for that agent/month. Idempotency is scoped to the manager and request key. No plan is auto-generated and no employee pay is tied to KPI results.
+
+Attribution caveats: lead intake is attributed to the lead's current responsible agent; first response to the actor recording the first outbound interaction; meetings to the actor logging an outbound meeting interaction; bookings to the immutable booking agent; completed deals to the booking agent; completed tasks to the task assignee. Reassignments may therefore affect historical lead intake attribution. These metrics measure recorded CRM activity, not unrecorded work or interaction quality. Migration 029 must be applied before using these endpoints.
