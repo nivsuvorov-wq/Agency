@@ -546,3 +546,4 @@ Next: add durable action-effect intent/outcome ledger and provider idempotency/r
 - Audit events for execution/step transitions are appended in the same caller-owned transaction.
 - PostgreSQL acceptance helper applies migration 044 twice and asserts ordered lifecycle, expired lease rejection, stale revision, incomplete-execution guard, stale-worker rejection after takeover and immutable step rows. Static JS syntax and SQL delimiter checks pass; real Node/PostgreSQL acceptance is still pending.
 - No worker, action adapter, retry scheduler, step recovery or production migration is enabled. A running step after worker loss is blocked for explicit reconciliation; effect_key is only a future idempotency identity, not an exactly-once guarantee.
+- Execution terminal transition and queue job acknowledgement are currently separate transactions. A future worker must reconcile the crash window rather than assuming both commits are atomic.
