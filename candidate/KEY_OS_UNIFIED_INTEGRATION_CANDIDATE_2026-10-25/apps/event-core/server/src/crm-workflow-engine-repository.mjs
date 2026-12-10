@@ -54,22 +54,24 @@ export function createCrmWorkflowEngineRepository(pool){
   },
   async process(principal,{limit=100}={}){
    manager(principal);if(!Number.isInteger(limit)||limit<1||limit>200)throw invalid('invalid_workflow_batch');
-   const client=await pool.connect();let processed=0,notifications=0,skipped=0;
+   const client=await pool.connect();let processed=0,notifications=0,skipped=0,remaining=limit;
    try{
     await client.query('BEGIN');
     const workflows=await client.query('SELECT * FROM key_crm_workflows WHERE enabled=true ORDER BY created_at,id FOR UPDATE');
     for(const workflow of workflows.rows){
+     if(remaining<=0)break;
      const events=await client.query(`SELECT a.id,a.entity_type,a.entity_id,a.event_type,a.after_state,a.occurred_at
        FROM key_audit_events a
        WHERE a.event_type=$1 AND a.occurred_at >= $2
          AND NOT EXISTS(SELECT 1 FROM key_crm_workflow_runs r WHERE r.workflow_id=$3::uuid AND r.source_event_id=a.id)
-       ORDER BY a.id ASC LIMIT $4`,[workflow.trigger_event_type,workflow.created_at,workflow.id,limit]);
+       ORDER BY a.id ASC LIMIT $4`,[workflow.trigger_event_type,workflow.created_at,workflow.id,remaining]);
      for(const event of events.rows){
       const recipients=workflow.action_type==='notify_manager'
        ? await client.query(`SELECT id FROM key_users WHERE active=true AND role='manager' ORDER BY id`)
        : await client.query(`SELECT u.id FROM key_users u WHERE u.active=true AND u.role='agent' AND u.id=COALESCE(
           CASE WHEN $1='lead' THEN (SELECT responsible_user_id FROM key_leads WHERE lead_id=$2::uuid)
-               WHEN $1='task' THEN (SELECT assigned_to FROM key_tasks WHERE id=$2::uuid) END,
+               WHEN $1='task' THEN (SELECT assigned_to FROM key_tasks WHERE id=$2::uuid)
+               WHEN $1='interaction' THEN (SELECT l.responsible_user_id FROM key_interactions i JOIN key_leads l ON l.lead_id=i.lead_id WHERE i.id=$2::uuid) END,
           NULL::uuid)`,[event.entity_type,event.entity_id]);
       const run=await client.query(`INSERT INTO key_crm_workflow_runs(workflow_id,workflow_version,source_event_id,status,notification_count)
        VALUES($1::uuid,$2,$3,'skipped',0) ON CONFLICT(workflow_id,source_event_id) DO NOTHING RETURNING id`,
@@ -83,7 +85,7 @@ export function createCrmWorkflowEngineRepository(pool){
        sent+=inserted.rowCount;
       }
       await client.query('UPDATE key_crm_workflow_runs SET status=$2,notification_count=$3 WHERE id=$1::uuid',[run.rows[0].id,sent?'completed':'skipped',sent]);
-      processed++;notifications+=sent;if(!sent)skipped++;
+      processed++;remaining--;notifications+=sent;if(!sent)skipped++;
      }
     }
     await client.query('COMMIT');
