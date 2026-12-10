@@ -1122,10 +1122,13 @@ function renderCrmSalesAnalyticsPanel() {
   const metricCards=(Array.isArray(report?.metrics)?report.metrics:[]).map(item=>'<article><span>'+esc(item.label||item.key)+'</span><strong>'+(item.value==null?'—':number(item.value)+(item.unit==='percent'?'%':''))+'</strong></article>').join('');
   const comparisonLabels={leads_received:'Получено лидов',bookings:'Бронирования',booking_conversion:'Конверсия в бронирование',completed_deals:'Завершённые сделки',completion_conversion:'Доля завершённых броней',cancelled_bookings:'Отменённые брони',active_bookings:'Активные брони',utm_attributed_leads:'Лиды с UTM'};
   const comparisonRows=Object.entries(report?.comparison?.metrics||{}).map(([key,item])=>{
-    const unit=['booking_conversion','completion_conversion'].includes(key)?' п.п.':'';
+    const isRate=['booking_conversion','completion_conversion'].includes(key);
+    const unit=isRate?' п.п.':'';
     const delta=item.delta==null?'—':(item.delta>0?'+':'')+number(item.delta)+unit;
+    const previous=item.previous==null?'—':number(item.previous)+(isRate?'%':'');
+    const current=item.current==null?'—':number(item.current)+(isRate?'%':'');
     const percentDelta=item.deltaPercent==null?'':' ('+(item.deltaPercent>0?'+':'')+number(item.deltaPercent)+'%)';
-    return '<tr><td>'+esc(comparisonLabels[key]||key)+'</td><td>'+(item.previous==null?'—':number(item.previous))+'</td><td>'+(item.current==null?'—':number(item.current))+'</td><td>'+delta+percentDelta+'</td></tr>';
+    return '<tr><td>'+esc(comparisonLabels[key]||key)+'</td><td>'+previous+'</td><td>'+current+'</td><td>'+delta+percentDelta+'</td></tr>';
   }).join('');
   const funnel=Array.isArray(report?.funnel)?report.funnel:[];
   const funnelMax=Math.max(0,...funnel.map(item=>Number(item.value)||0));
