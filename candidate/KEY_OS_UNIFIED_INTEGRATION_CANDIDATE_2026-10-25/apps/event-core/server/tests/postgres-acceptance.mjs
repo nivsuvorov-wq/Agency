@@ -9,6 +9,7 @@ import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-as
 import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
 import { assertBackgroundJobQueue } from './background-job-postgres-assertions.mjs';
+import { assertWorkflowTriggerOutbox } from './workflow-trigger-outbox-postgres-assertions.mjs';
 import { assertJobScheduler } from './job-scheduler-postgres-assertions.mjs';
 import { assertMeetingReminderEngine } from './meeting-reminder-postgres-assertions.mjs';
 import { assertObjectRelationMetadata } from './object-relation-metadata-postgres-assertions.mjs';
@@ -47,6 +48,7 @@ const phoneCollisionSchema = `${root}_phone_collisions`;
 const relationalMismatchSchema = `${root}_relational_mismatch`;
 const bootstrapSchema = `${root}_bootstrap`;
 const queueSchema = `${root}_queue`;
+const outboxSchema = `${root}_outbox`;
 const schedulerSchema = `${root}_scheduler`;
 const createdSchemas = [];
 const concurrentPool = new Pool({
@@ -1643,10 +1645,24 @@ try {
   await createSchema(queueSchema);
   await assertBackgroundJobQueue(client, scopedPool(queueSchema));
 
+  await createSchema(outboxSchema);
+  await client.query(await sql('../sql/001_init.sql'));
+  await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
+  await client.query(await sql('../sql/005_crm_audit_events.sql'));
+  await client.query(await sql('../sql/006_audit_append_only.sql'));
+  await client.query(await sql('../sql/020_background_job_queue.sql'));
+  const outboxActor = randomUUID();
+  await client.query(
+    `INSERT INTO key_users (id, email, display_name, role)
+     VALUES ($1, $2, 'Outbox Integration Actor', 'manager')`,
+    [outboxActor, `outbox-actor-${randomUUID()}@example.test`]
+  );
+  await assertWorkflowTriggerOutbox(client, scopedPool(outboxSchema), outboxActor);
+
   await createSchema(schedulerSchema);
   await assertJobScheduler(client, scopedPool(schedulerSchema));
 
-  console.log('PostgreSQL acceptance: PASS');
+  console.log('PostgreSQL acceptance: PASS (including workflow trigger outbox)');
 } catch (error) {
   console.error('PostgreSQL acceptance: FAIL');
   console.error(error?.stack || error);
