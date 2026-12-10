@@ -241,37 +241,78 @@ const CRM_OBJECT_VIEW_FIELDS = Object.freeze({
   tasks:{columns:['title','status','priority','due_at','created_at'],filters:['title','status','priority'],sorts:['title','status','priority','due_at','created_at'],labels:{title:'Задача',status:'Статус',priority:'Приоритет',due_at:'Срок',created_at:'Создан'}},
   deals:{columns:['booked_at','project_ref','property_ref','booking_agent_id','created_at'],filters:['project_ref','property_ref','booking_agent_id'],sorts:['booked_at','project_ref','property_ref','booking_agent_id','created_at'],labels:{booked_at:'Дата брони',project_ref:'ЖК',property_ref:'Объект',booking_agent_id:'Агент',created_at:'Создан'}}
 });
+function applySavedCrmObjectView(viewId, reload = true) {
+  const state=crmState.recordBrowser;
+  const view=state.views.find(item=>item.id===viewId);
+  if(!view || view.objectKey!==state.objectKey) return;
+  const definition=view.definition||{};
+  state.selectedViewId=view.id;
+  state.columns=Array.isArray(definition.columns)?definition.columns.slice():CRM_OBJECT_VIEW_FIELDS[state.objectKey].columns.slice();
+  state.pinnedColumns=Array.isArray(definition.pinnedColumns)?definition.pinnedColumns.filter(key=>state.columns.includes(key)).slice(0,3):[];
+  state.columns=[...state.pinnedColumns,...state.columns.filter(key=>!state.pinnedColumns.includes(key))];
+  state.filters=Array.isArray(definition.filters)?definition.filters.slice(0,8):[];
+  state.filterLogic=definition.filterLogic==='or'?'or':'and';
+  state.sorts=Array.isArray(definition.sorts)&&definition.sorts.length?definition.sorts.slice(0,3):[{field:CRM_OBJECT_VIEW_FIELDS[state.objectKey].sorts[0],direction:'desc'}];
+  if(reload) loadCrmObjectRecords(state.objectKey);
+  else renderCrmWorkspace();
+}
+async function saveCrmObjectView(update = false) {
+  const state=crmState.recordBrowser, key=state.objectKey;
+  if(!CRM_OBJECT_VIEW_FIELDS[key]) return;
+  const current=state.views.find(item=>item.id===state.selectedViewId);
+  if(update&&!current){toast('Сначала выберите представление.','error');return;}
+  const name=window.prompt(update?'Название представления':'Название нового представления',update?current.name:'');
+  if(name==null||!name.trim())return;
+  let visibility=update?current.visibility:'personal';
+  if(crmState.user?.role==='manager'){
+    const shared=window.confirm(visibility==='shared'?'Оставить представление общим? Нажми «Отмена», чтобы сделать личным.':'Сделать представление общим для команды?');
+    visibility=shared?'shared':'personal';
+  }
+  const definition={view:'table',columns:state.columns,pinnedColumns:state.pinnedColumns,filters:state.filters,filterLogic:state.filterLogic,sorts:state.sorts,groupBy:'none'};
+  try{
+    const response=await crmRequest(update?'/api/crm/saved-views?id='+encodeURIComponent(current.id):'/api/crm/saved-views',{
+      method:update?'PATCH':'POST',
+      body:update?{name:name.trim().slice(0,60),visibility,definition}:{id:crypto.randomUUID(),name:name.trim().slice(0,60),visibility,objectKey:key,definition}
+    });
+    state.views=update?state.views.map(item=>item.id===response.item.id?response.item:item):[...state.views,response.item];
+    state.selectedViewId=response.item.id;
+    toast(update?'Представление обновлено.':'Представление сохранено.');
+    renderCrmWorkspace();
+  }catch(error){toast(error.message,'error');}
+}
 async function loadCrmObjectRecords(objectKey) {
   if (!CRM_OBJECT_LABELS[objectKey]) return;
-  crmState.recordBrowser.objectKey = objectKey;
-  crmState.recordBrowser.loading = true;
-  crmState.recordBrowser.error = '';
-  crmState.recordBrowser.items = [];
-  crmState.recordBrowser.selectedId = null;
-  crmState.recordBrowser.detail = null;
-  crmState.recordBrowser.values = [];
-  crmState.recordBrowser.contactLeads = [];
-  crmState.recordBrowser.bookingProperties = [];
-  crmState.recordBrowser.lifecycleEvents = [];
-  crmState.recordBrowser.lifecycleLoading = false;
+  const state=crmState.recordBrowser;
+  state.objectKey=objectKey;state.loading=true;state.error='';state.items=[];state.total=0;state.selectedId=null;state.detail=null;
+  if(CRM_OBJECT_VIEW_FIELDS[objectKey]){
+    state.columns=CRM_OBJECT_VIEW_FIELDS[objectKey].columns.slice();state.pinnedColumns=[];state.filters=[];state.filterLogic='and';state.sorts=[{field:CRM_OBJECT_VIEW_FIELDS[objectKey].sorts[0],direction:'desc'}];
+    state.selectedViewId='';
+  }
+  state.values=[];state.contactLeads=[];state.bookingProperties=[];state.lifecycleEvents=[];state.lifecycleLoading=false;
   renderCrmWorkspace();
   try {
-    if (objectKey === 'deals') {
-      try {
-        const inventory = await crmRequest('/api/crm/catalog/properties?limit=100&status=available');
-        crmState.recordBrowser.bookingProperties = Array.isArray(inventory.items) ? inventory.items : [];
-      } catch(error) { crmState.recordBrowser.error = 'Каталог объектов недоступен: ' + error.message; }
+    if(objectKey==='deals'){
+      try{const inventory=await crmRequest('/api/crm/catalog/properties?limit=100&status=available');state.bookingProperties=Array.isArray(inventory.items)?inventory.items:[];}
+      catch(error){state.error='Каталог объектов недоступен: '+error.message;}
     }
-    const response = await crmRequest('/api/crm/records/' + encodeURIComponent(objectKey) + '?limit=50');
-    crmState.recordBrowser.items = Array.isArray(response.items) ? response.items : [];
-    const first = crmState.recordBrowser.items[0];
-    if (first) await loadCrmObjectRecord(objectKey,first.id);
-  } catch(error) {
-    crmState.recordBrowser.error = error.message;
-  } finally {
-    crmState.recordBrowser.loading = false;
-    renderCrmWorkspace();
-  }
+    if(CRM_OBJECT_VIEW_FIELDS[objectKey]){
+      const saved=await crmRequest('/api/crm/saved-views?objectKey='+encodeURIComponent(objectKey));
+      state.views=Array.isArray(saved.items)?saved.items:[];
+    }
+    const params=new URLSearchParams({limit:'50'});
+    if(state.selectedViewId)params.set('viewId',state.selectedViewId);
+    else{
+      if(state.filters.length)params.set('filters',JSON.stringify(state.filters));
+      params.set('filterLogic',state.filterLogic);
+      if(state.sorts.length)params.set('sorts',JSON.stringify(state.sorts));
+    }
+    const response=await crmRequest('/api/crm/records/'+encodeURIComponent(objectKey)+'?'+params.toString());
+    state.items=Array.isArray(response.items)?response.items:[];
+    state.total=Number(response.total||state.items.length);
+    const first=state.items[0];
+    if(first)await loadCrmObjectRecord(objectKey,first.id);
+  }catch(error){state.error=error.message;}
+  finally{state.loading=false;renderCrmWorkspace();}
 }
 async function loadCrmObjectRecord(objectKey, recordId) {
   crmState.recordBrowser.objectKey = objectKey;
