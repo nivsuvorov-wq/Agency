@@ -1,13 +1,13 @@
 import { normalizeFilterGroup } from './crm-filter-group.mjs';
 
 const CUSTOM_FIELD_KEY = /^custom:[a-z][a-z0-9_]{1,62}$/;
-const RELATION_FIELD = /^relation:([a-z][a-z0-9_]{1,62})$/;
+const RELATION_FIELD = /^relation:([a-z][a-z0-9_]{1,62})(?:\\.([a-z][a-z0-9_]{1,62}))?$/;
 const RELATED_OBJECTS = Object.freeze({
-  contacts:{table:'key_contacts',id:'id',scope:"EXISTS(SELECT 1 FROM key_leads sl WHERE sl.contact_id=x.id AND sl.responsible_user_id=$USER)"},
-  tasks:{table:'key_tasks',id:'id',scope:"(x.assigned_to=$USER OR EXISTS(SELECT 1 FROM key_leads sl WHERE sl.lead_id=x.lead_id AND sl.responsible_user_id=$USER))"},
-  deals:{table:'key_deals',id:'id',scope:"EXISTS(SELECT 1 FROM key_leads sl WHERE sl.lead_id=x.lead_id AND sl.responsible_user_id=$USER)"},
-  interactions:{table:'key_interactions',id:'id',scope:"EXISTS(SELECT 1 FROM key_leads sl WHERE sl.lead_id=x.lead_id AND sl.responsible_user_id=$USER)"},
-  leads:{table:'key_leads',id:'lead_id',scope:'x.responsible_user_id=$USER'}
+  contacts:{table:'key_contacts',id:'id',fields:{name:'name',phone:'phone',email:'email',created_at:'created_at'},scope:"EXISTS(SELECT 1 FROM key_leads sl WHERE sl.contact_id=x.id AND sl.responsible_user_id=$1::uuid)"},
+  tasks:{table:'key_tasks',id:'id',fields:{title:'title',description:'description',status:'status',priority:'priority',due_at:'due_at',created_at:'created_at'},scope:"(x.assigned_to=$1::uuid OR EXISTS(SELECT 1 FROM key_leads sl WHERE sl.lead_id=x.lead_id AND sl.responsible_user_id=$1::uuid))"},
+  deals:{table:'key_deals',id:'id',fields:{booked_at:'booked_at',project_ref:'project_ref',property_ref:'property_ref',booking_agent_id:'booking_agent_id',created_at:'created_at'},scope:"EXISTS(SELECT 1 FROM key_leads sl WHERE sl.lead_id=x.lead_id AND sl.responsible_user_id=$1::uuid)"},
+  interactions:{table:'key_interactions',id:'id',fields:{occurred_at:'occurred_at',channel:'channel',direction:'direction',outcome:'outcome'},scope:"EXISTS(SELECT 1 FROM key_leads sl WHERE sl.lead_id=x.lead_id AND sl.responsible_user_id=$1::uuid)"},
+  leads:{table:'key_leads',id:'lead_id',fields:{source:'source',property:'property',interest:'interest',status:'status',received_at:'received_at',responsible_user_id:'responsible_user_id'},scope:"x.responsible_user_id=$1::uuid"}
 });
 
 /**
@@ -52,27 +52,40 @@ export function compileFilterGroup(input, {
       : "v.value #>> '{}' = " + valueParam) + ')';
   }
 
-  function relationPredicate(field,op) {
-    const relationKey=field.match(RELATION_FIELD)[1];
+  function relationPredicate(field,op,value) {
+    const match=field.match(RELATION_FIELD);
+    const relationKey=match[1], relatedField=match[2]||null;
     const relationParam=bind(relationKey), objectParam=bind(objectKey);
-    const branches=Object.entries(RELATED_OBJECTS).map(([relatedKey,related])=>{
-      const userScope=role==='manager'
-        ? "EXISTS(SELECT 1 FROM key_users u WHERE u.id=$1::uuid AND u.role='manager' AND u.active=true)"
-        : related.scope.replaceAll('$USER','$1::uuid');
-      return "EXISTS (SELECT 1 FROM key_record_relations rr "+
-        "JOIN key_relation_metadata rm ON rm.id=rr.relation_metadata_id AND rm.is_active=true "+
-        "JOIN key_object_metadata so ON so.id=rm.source_object_metadata_id AND so.is_active=true "+
-        "JOIN key_object_metadata to2 ON to2.id=rm.target_object_metadata_id AND to2.is_active=true "+
-        "JOIN "+related.table+" x ON ((so.object_key="+objectParam+" AND x."+related.id+"=rr.target_record_id AND to2.object_key='"+relatedKey+"') OR (to2.object_key="+objectParam+" AND x."+related.id+"=rr.source_record_id AND so.object_key='"+relatedKey+"')) "+
-        "WHERE rm.relation_key="+relationParam+" AND ((so.object_key="+objectParam+" AND rr.source_record_id="+recordIdExpression+" AND to2.object_key='"+relatedKey+"') OR "+
-        "(to2.object_key="+objectParam+" AND rr.target_record_id="+recordIdExpression+" AND so.object_key='"+relatedKey+"')) AND "+userScope+")";
-    });
+    const branches=Object.entries(RELATED_OBJECTS)
+      .filter(([,related])=>!relatedField||Object.hasOwn(related.fields,relatedField))
+      .map(([relatedKey,related])=>{
+        const visibility=role==='manager'
+          ? "EXISTS(SELECT 1 FROM key_users u WHERE u.id=$1::uuid AND u.role='manager' AND u.active=true)"
+          : related.scope;
+        const relatedColumn=relatedField ? "x."+related.fields[relatedField] : null;
+        let predicate='';
+        if(relatedField){
+          if(op==='empty'||op==='not_empty') predicate=" AND NULLIF(BTRIM("+relatedColumn+"::text),'') IS "+(op==='empty'?'':'NOT ')+"NULL";
+          else {
+            const valueParam=bind(value);
+            predicate=" AND "+(op==='eq'?relatedColumn+"::text="+valueParam:"COALESCE("+relatedColumn+"::text,'') ILIKE '%' || "+valueParam+" || '%'");
+          }
+        }
+        return "EXISTS (SELECT 1 FROM key_record_relations rr "+
+          "JOIN key_relation_metadata rm ON rm.id=rr.relation_metadata_id AND rm.is_active=true "+
+          "JOIN key_object_metadata so ON so.id=rm.source_object_metadata_id AND so.is_active=true "+
+          "JOIN key_object_metadata to2 ON to2.id=rm.target_object_metadata_id AND to2.is_active=true "+
+          "JOIN "+related.table+" x ON ((so.object_key="+objectParam+" AND rr.source_record_id="+recordIdExpression+" AND to2.object_key='"+relatedKey+"' AND x."+related.id+"=rr.target_record_id) OR "+
+          "(to2.object_key="+objectParam+" AND rr.target_record_id="+recordIdExpression+" AND so.object_key='"+relatedKey+"' AND x."+related.id+"=rr.source_record_id)) "+
+          "WHERE rm.relation_key="+relationParam+" AND "+visibility+predicate+")";
+      });
+    if(!branches.length) return op==='not_related'?'TRUE':'FALSE';
     const expression='('+branches.join(' OR ')+')';
     return op==='not_related'?'NOT '+expression:expression;
   }
 
   function compileLeaf(filter) {
-    if (RELATION_FIELD.test(filter.field)) return relationPredicate(filter.field,filter.op);
+    if (RELATION_FIELD.test(filter.field)) return relationPredicate(filter.field,filter.op,filter.value);
     if (CUSTOM_FIELD_KEY.test(filter.field)) {
       return customPredicate(filter.field, filter.op, filter.value);
     }
