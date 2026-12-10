@@ -70,6 +70,13 @@ export function createWorkflowActionProviderRegistry(input) {
       if (operation.notFoundIsAuthoritative && operation.reconciliationMode === 'manual_only') {
         throw invalid('manual_reconciliation_cannot_claim_authoritative_absence');
       }
+      const executionAdapter = operation.executionAdapter;
+      if (executionAdapter !== undefined && (!executionAdapter || typeof executionAdapter !== 'object' || Array.isArray(executionAdapter) ||
+          typeof executionAdapter.adapterKey !== 'string' || !/^[a-z][a-z0-9_.-]{1,119}$/.test(executionAdapter.adapterKey) ||
+          typeof executionAdapter.adapterVersion !== 'string' || !/^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/.test(executionAdapter.adapterVersion) ||
+          typeof executionAdapter.contractFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(executionAdapter.contractFingerprint))) {
+        throw invalid('invalid_workflow_action_execution_adapter_pin');
+      }
       const adapter = operation.reconciliationAdapter;
       if (adapter !== undefined && (!adapter || typeof adapter !== 'object' || Array.isArray(adapter) ||
           typeof adapter.adapterKey !== 'string' || !/^[a-z][a-z0-9_.-]{1,119}$/.test(adapter.adapterKey) ||
@@ -83,6 +90,7 @@ export function createWorkflowActionProviderRegistry(input) {
         operationKey: operation.operationKey,
         reconciliationMode: operation.reconciliationMode,
         notFoundIsAuthoritative: operation.notFoundIsAuthoritative,
+        executionAdapter: executionAdapter ? { adapterKey: executionAdapter.adapterKey, adapterVersion: executionAdapter.adapterVersion, contractFingerprint: executionAdapter.contractFingerprint } : null,
         reconciliationAdapter: adapter ? {
           adapterKey: adapter.adapterKey,
           adapterVersion: adapter.adapterVersion,
