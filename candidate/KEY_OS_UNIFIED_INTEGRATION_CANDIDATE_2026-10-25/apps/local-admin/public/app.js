@@ -405,6 +405,7 @@ async function saveCrmObjectView(update = false) {
     });
     state.views=update?state.views.map(item=>item.id===response.item.id?response.item:item):[...state.views,response.item];
     state.selectedViewId=response.item.id;
+    writeCrmObjectUrlState({replace:update});
     toast(update?'Представление обновлено.':'Представление сохранено.');
     renderCrmWorkspace();
   }catch(error){toast(error.message,'error');}
