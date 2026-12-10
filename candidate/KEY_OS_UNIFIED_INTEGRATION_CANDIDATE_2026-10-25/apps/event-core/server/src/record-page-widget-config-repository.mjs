@@ -4,6 +4,7 @@ const OBJECTS=new Set(['contacts','leads','tasks','interactions','deals']);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=(code='invalid_widget_config')=>Object.assign(new Error(code),{status:422});
+const validInstanceId=value=>typeof value==='string'&&(/^[a-z][a-z0-9_]{1,62}$/.test(value)||/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value));
 function validate(principal,manager=false){
  if(!principal||principal.active!==true||!['manager','agent'].includes(principal.role)||!UUID.test(principal.userId||''))throw denied();
  if(manager&&principal.role!=='manager')throw denied();
@@ -14,6 +15,7 @@ export function createRecordPageWidgetConfigRepository(pool){
   async get(principal,objectKey,widgetKey,instanceId=widgetKey){
    validate(principal);
    if(!OBJECTS.has(objectKey))throw invalid('invalid_object_key');
+   if(!validInstanceId(instanceId))throw invalid('invalid_widget_instance_id');
    const definition=getRecordPageWidgetConfigDefinition(widgetKey,objectKey);
    if(!definition)throw invalid('unsupported_widget');
    const result=await pool.query(`SELECT c.config,c.version,c.updated_at
@@ -26,6 +28,7 @@ export function createRecordPageWidgetConfigRepository(pool){
   async upsert(principal,objectKey,widgetKey,config,instanceId=widgetKey){
    validate(principal,true);
    if(!OBJECTS.has(objectKey))throw invalid('invalid_object_key');
+   if(!validInstanceId(instanceId))throw invalid('invalid_widget_instance_id');
    const normalized=normalizeRecordPageWidgetConfig(widgetKey,objectKey,config);
    const result=await pool.query(`INSERT INTO key_object_page_widget_configs(object_metadata_id,widget_key,instance_id,config,updated_by)
     SELECT id,$2,$3,$4::jsonb,$5::uuid FROM key_object_metadata
