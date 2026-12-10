@@ -593,3 +593,15 @@ Next: define a separate durable action-effect request/outcome ledger with provid
 - PostgreSQL acceptance assertions now apply migration 050 twice and exercise the trusted-verifier boundary with a test-only verifier. Tests and Actions were not run.
 - No production verifier/key management, concrete provider adapter, network lookup, automatic reconciler, retry scheduler, worker, production migration or deployment is enabled. Production wiring must supply a server-held cryptographic verifier; a caller-provided callback is not an acceptable trust boundary.
 - Status: `PROVENANCE_PERSISTENCE_SOURCE_IMPLEMENTED / TRUSTED_VERIFIER_INJECTION_REQUIRED / ACCEPTANCE_PENDING / NO_PROVIDER_CALLS / INTERNAL_ONLY`.
+
+
+## Cryptographically signed reconciliation evidence (2026-12-11)
+
+- Replaced arbitrary verifier callback injection with a repository-owned HMAC-SHA256 verifier constructed only from server-supplied signing keys. Missing keys/verifier fail closed; request data cannot supply a verifier or key.
+- The immutable provider registry operation can pin an exact reconciliation adapter identity: adapter key, version, SHA-256 contract fingerprint and signing-key ID. These values participate in the registry fingerprint and are copied into each execution snapshot.
+- Signed evidence binds the exact effect key, provider/operation, execution registry revision/fingerprint, adapter identity/version/contract, lookup mode/type, lookup-key fingerprint, lookup result, normalized outcome, evidence digest and observation timestamp. Signature comparison uses constant-time equality.
+- The verifier recomputes the lookup-key fingerprint from the effect's actual stable idempotency key (or stored provider reference), preventing a signed lookup for a different key from resolving this effect.
+- not_executed requires both the pinned authoritative-absence policy and a signed not_found lookup result. Non-authoritative, inconclusive, mismatched or unsigned evidence is rejected. No blind retry; stable idempotency key remains unchanged.
+- Migration 050 constrains persisted provenance to include HMAC algorithm, signing-key ID, adapter contract fingerprint, lookup-key fingerprint and evidence digest. Added dedicated verifier unit-test source and updated PostgreSQL acceptance fixture to use signed evidence.
+- Production secret-manager integration, key rotation/revocation lifecycle, concrete provider adapters/lookups, worker, executor, automatic reconciler, retry scheduler and deployment remain out of scope. HMAC key material is a shared secret and must be provisioned outside source control; the acceptance key is test-only.
+- Tests and Actions were not run. Status: HMAC_VERIFIER_SOURCE_IMPLEMENTED / EXECUTION_PINNED_ADAPTER_IDENTITY / ACCEPTANCE_PENDING / NO_PROVIDER_CALLS / INTERNAL_ONLY.
