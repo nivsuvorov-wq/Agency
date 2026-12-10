@@ -216,3 +216,25 @@ test('widget aggregation exposes lifecycle transition conversion separately from
  assert.deepEqual(result.stageCounts,[{stage:'documents_preparation',deals:4}]);
  assert.deepEqual(result.stageTransitions,[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:0,transition_rate_percent:60},{stage:'documents_preparation',to_stage:null,entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:4,transition_rate_percent:null}]);
 });
+
+test('widget aggregation compares stage entry and transition conversion by stage destination',async()=>{
+ const deps=sources();
+ deps.salesAnalyticsRepository.getSalesAnalytics=async(_principal,range)=>({
+  from:range.from,to:range.to,summary:{},agents:[],agentActivity:[],
+  stageTransitions:range.from==='2026-01-01'
+   ?[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:0,transition_rate_percent:60},{stage:'documents_preparation',to_stage:null,entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:4,transition_rate_percent:null}]
+   :[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:8,transitioned_deals:2,not_advanced_by_period_end:0,transition_rate_percent:25},{stage:'documents_preparation',to_stage:null,entered_deals:8,transitioned_deals:2,not_advanced_by_period_end:6,transition_rate_percent:null}]
+ });
+ const result=await createCrmWidgetAggregationRepository(deps).getDashboard(manager,{...period,compare:'previous'});
+ const branch=result.stageTransitionComparison.find(row=>row.to_stage==='mortgage_approval');
+ assert.equal(branch.entered_deals.current,10);
+ assert.equal(branch.entered_deals.previous,8);
+ assert.equal(branch.transitioned_deals.delta,4);
+ assert.equal(branch.transition_rate_percent.current,60);
+ assert.equal(branch.transition_rate_percent.previous,25);
+ assert.equal(branch.transition_rate_percent.delta,35);
+ const summary=result.stageTransitionComparison.find(row=>row.to_stage===null);
+ assert.equal(summary.not_advanced_by_period_end.current,4);
+ assert.equal(summary.not_advanced_by_period_end.previous,6);
+ assert.equal(summary.transition_rate_percent.current,null);
+});
