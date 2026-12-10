@@ -327,7 +327,9 @@
 /* KEY OS global search */
 .crm-header{position:relative;flex-wrap:wrap}
 .crm-global-search{position:relative;display:grid;gap:5px;flex:1 1 260px;max-width:420px;min-width:190px;z-index:30}
-.crm-global-search>label{font-size:10px;font-weight:700;color:#7b8597}
+.crm-global-search>label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px;font-weight:700;color:#7b8597}
+.crm-global-search-shortcut{display:inline-flex;align-items:center;gap:3px;color:#8b94a5;font-size:9px;font-weight:500}
+.crm-global-search-shortcut kbd{padding:2px 5px;border:1px solid #e1e5ed;border-radius:4px;background:#f8f9fb;color:#687387;font:inherit;line-height:1.2}
 .crm-global-search>input{width:100%;min-height:38px;border:1px solid #e3e7ee;border-radius:8px;background:#fff;padding:8px 12px;color:#39445a;font:inherit;font-size:12px;outline:none}
 .crm-global-search>input:focus{border-color:#9ca6db;box-shadow:0 0 0 3px rgba(112,124,190,.1)}
 .crm-global-search-results{position:absolute;top:100%;left:0;right:0;margin-top:6px;max-height:min(65vh,460px);overflow:auto;border:1px solid #e5e8ef;border-radius:10px;background:#fff;box-shadow:0 12px 32px rgba(25,35,60,.14)}
@@ -335,7 +337,8 @@
 .crm-global-search-state{padding:14px;color:#8a93a3;font-size:12px}
 .crm-global-search-list{display:grid;padding:5px}
 .crm-global-search-result{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px;border:0;border-radius:7px;background:transparent;text-align:left;cursor:pointer;font:inherit}
-.crm-global-search-result:hover,.crm-global-search-result:focus{background:#f5f6fb;outline:none}
+.crm-global-search-result:hover,.crm-global-search-result:focus,.crm-global-search-result.is-active{background:#f0f2fb;outline:none}
+.crm-global-search-result.is-active{box-shadow:inset 2px 0 0 #7b86c8}
 .crm-global-search-result-main{display:grid;gap:3px;min-width:0}
 .crm-global-search-result-main strong{font-size:12px;color:#3e485d;overflow-wrap:anywhere}
 .crm-global-search-result-main small{font-size:10px;color:#8b94a5;overflow-wrap:anywhere}
