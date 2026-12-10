@@ -1226,6 +1226,13 @@ function renderCrmWorkspace() {
   if (due) due.value = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
   updateCrmGlobalSearchPanel();
 }
+function resetSavedLeadViewContext() {
+  const wasServerViewActive = crmState.serverViewActive;
+  crmState.serverViewActive = false;
+  crmState.selectedSavedViewId = '';
+  crmState.leadOffset = 0;
+  if (wasServerViewActive) loadCrmLeads().catch(error => { crmState.error = error.message; renderCrmWorkspace(); toast(error.message, 'error'); });
+}
 async function loadCrmLeads(viewId = '', { append = false } = {}) {
   const offset = append ? crmState.leadOffset + 50 : 0;
   const params = new URLSearchParams({ limit: '50' });
@@ -1413,17 +1420,17 @@ document.addEventListener('change', event => {
     if (!next.length) { event.target.checked = true; toast('Нужна хотя бы одна колонка.', 'error'); return; }
     crmState.leadColumns = next; renderCrmWorkspace();
   }
-  if (event.target.id === 'crmFilterLogic') { crmState.leadFilterLogic = event.target.value; crmState.serverViewActive = false; crmState.selectedSavedViewId = ''; renderCrmWorkspace(); }
-  if (event.target.id === 'crmLeadStatusFilter') { crmState.leadStatus = event.target.value; crmState.serverViewActive = false; crmState.selectedSavedViewId = ''; renderCrmWorkspace(); }
-  if (event.target.id === 'crmLeadSort') { crmState.leadSort = event.target.value; crmState.leadSorts = [{ field: event.target.value.startsWith('name_') ? 'contact_name' : 'received', direction: event.target.value.endsWith('_asc') ? 'asc' : 'desc' }]; crmState.serverViewActive = false; crmState.selectedSavedViewId = ''; renderCrmWorkspace(); }
+  if (event.target.id === 'crmFilterLogic') { crmState.leadFilterLogic = event.target.value; resetSavedLeadViewContext(); renderCrmWorkspace(); }
+  if (event.target.id === 'crmLeadStatusFilter') { crmState.leadStatus = event.target.value; resetSavedLeadViewContext(); renderCrmWorkspace(); }
+  if (event.target.id === 'crmLeadSort') { crmState.leadSort = event.target.value; crmState.leadSorts = [{ field: event.target.value.startsWith('name_') ? 'contact_name' : 'received', direction: event.target.value.endsWith('_asc') ? 'asc' : 'desc' }]; resetSavedLeadViewContext(); renderCrmWorkspace(); }
   if (event.target.id === 'crmCalendarAssignee') { crmState.calendar.assigneeId = event.target.value; loadCrmCalendar(); }
   if (event.target.id === 'crmSavedLeadViews') { crmState.selectedSavedViewId = event.target.value; applySavedLeadView(event.target.value); }
 });
 document.addEventListener('click', event => {
   if (event.target.closest('[data-crm-edit-view]')) { editSavedLeadView(); return; }
   if (event.target.closest('[data-crm-duplicate-view]')) { duplicateSavedLeadView(); return; }
-  if (event.target.closest('[data-crm-sort-add]')) { if (crmState.leadSorts.length >= 3) return; const field = document.getElementById('crmSortField')?.value; const direction = document.getElementById('crmSortDirection')?.value; if (!field || crmState.leadSorts.some(item => item.field === field)) { toast('Выбери ещё не использованное поле.', 'error'); return; } crmState.leadSorts.push({ field, direction: direction === 'asc' ? 'asc' : 'desc' }); crmState.serverViewActive = false; crmState.selectedSavedViewId = ''; renderCrmWorkspace(); return; }
-  const removeSort = event.target.closest('[data-crm-sort-remove]'); if (removeSort) { crmState.leadSorts.splice(Number(removeSort.dataset.crmSortRemove), 1); crmState.serverViewActive = false; crmState.selectedSavedViewId = ''; renderCrmWorkspace(); return; }
+  if (event.target.closest('[data-crm-sort-add]')) { if (crmState.leadSorts.length >= 3) return; const field = document.getElementById('crmSortField')?.value; const direction = document.getElementById('crmSortDirection')?.value; if (!field || crmState.leadSorts.some(item => item.field === field)) { toast('Выбери ещё не использованное поле.', 'error'); return; } crmState.leadSorts.push({ field, direction: direction === 'asc' ? 'asc' : 'desc' }); resetSavedLeadViewContext(); renderCrmWorkspace(); return; }
+  const removeSort = event.target.closest('[data-crm-sort-remove]'); if (removeSort) { crmState.leadSorts.splice(Number(removeSort.dataset.crmSortRemove), 1); resetSavedLeadViewContext(); renderCrmWorkspace(); return; }
   if (event.target.closest('[data-crm-filter-add]')) {
     if (crmState.leadFilters.length >= 8) return;
     const field = document.getElementById('crmFilterField')?.value;
@@ -1431,11 +1438,11 @@ document.addEventListener('click', event => {
     const value = document.getElementById('crmFilterValue')?.value || '';
     if (!['empty','not_empty'].includes(op) && !value.trim()) { toast('Укажи значение фильтра.', 'error'); return; }
     crmState.leadFilters.push({ field, op, value: ['empty','not_empty'].includes(op) ? '' : value.trim() });
-    crmState.serverViewActive = false; crmState.selectedSavedViewId = '';
+    resetSavedLeadViewContext();
     renderCrmWorkspace(); return;
   }
   const removeFilter = event.target.closest('[data-crm-filter-remove]');
-  if (removeFilter) { crmState.leadFilters.splice(Number(removeFilter.dataset.crmFilterRemove),1); crmState.serverViewActive = false; crmState.selectedSavedViewId = ''; renderCrmWorkspace(); return; }
+  if (removeFilter) { crmState.leadFilters.splice(Number(removeFilter.dataset.crmFilterRemove),1); resetSavedLeadViewContext(); renderCrmWorkspace(); return; }
 });
 document.addEventListener('change', async event => {
   if(event.target.matches('[data-catalog-status]')){crmState.catalog.status=event.target.value;loadRealEstateCatalog();return;}
