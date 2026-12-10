@@ -84,12 +84,14 @@ BEGIN
         USING ERRCODE = '23514';
     END IF;
     IF OLD.status <> 'unknown' AND
-       (NEW.resolution_evidence IS NOT NULL OR NEW.resolved_by IS NOT NULL OR NEW.reconciled_at IS NOT NULL) THEN
+       (NEW.resolution_evidence IS DISTINCT FROM OLD.resolution_evidence OR
+        NEW.resolved_by IS DISTINCT FROM OLD.resolved_by OR
+        NEW.reconciled_at IS DISTINCT FROM OLD.reconciled_at) THEN
       RAISE EXCEPTION 'only unknown workflow action effects can be reconciled'
         USING ERRCODE = '23514';
     END IF;
   END IF;
-  RETURN COALESCE(NEW, OLD);
+  RETURN NEW;
 END;
 $$;
 
