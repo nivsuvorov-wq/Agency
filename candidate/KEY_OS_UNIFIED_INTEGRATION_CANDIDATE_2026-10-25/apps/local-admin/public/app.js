@@ -1110,6 +1110,7 @@ function renderCrmGlobalSearchPanel() {
   ).join('') + '</div>';
 }
 function updateCrmGlobalSearchPanel() {
+  const state = crmState.globalSearch;
   const panel = document.getElementById('crmGlobalSearchResults');
   if (panel) panel.innerHTML = renderCrmGlobalSearchPanel();
   const input = document.getElementById('crmGlobalSearchInput');
