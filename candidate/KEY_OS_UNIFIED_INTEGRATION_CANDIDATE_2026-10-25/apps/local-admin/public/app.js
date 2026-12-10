@@ -803,7 +803,7 @@ async function editSavedLeadView() {
           filters: crmState.leadFilters, filterLogic: crmState.leadFilterLogic, columns: crmState.leadColumns, pinnedColumns: crmState.leadPinnedColumns, groupBy: crmState.leadGroupBy, calendarView: crmState.calendar.view, calendarEventTypes: crmState.calendar.eventTypes } }
     });
     crmState.savedLeadViews = crmState.savedLeadViews.map(item => item.id === id ? response.item : item);
-    applySavedLeadView(id);
+    applySavedLeadView(id, { isDefault: crmState.leadViewDefaults.personalViewId === id || crmState.leadViewDefaults.teamViewId === id });
     toast('Представление обновлено.'); renderCrmWorkspace();
   } catch(error) { toast(error.message, 'error'); }
 }
@@ -829,11 +829,11 @@ async function removeSavedLeadView(id) {
   try {
     await crmRequest('/api/crm/saved-views?id=' + encodeURIComponent(id), { method: 'DELETE' });
     crmState.savedLeadViews = crmState.savedLeadViews.filter(item => item.id !== id);
+    crmState.leadViewDefaults = await crmRequest('/api/crm/saved-views?defaults=1&objectKey=leads').catch(() => ({personalViewId:null,teamViewId:null}));
     if (crmState.selectedSavedViewId === id) {
       crmState.selectedSavedViewId = '';
       crmState.serverViewActive = false;
       crmState.defaultLeadViewActive = false;
-      crmState.leadViewDefaults = await crmRequest('/api/crm/saved-views?defaults=1&objectKey=leads').catch(() => ({personalViewId:null,teamViewId:null}));
       restoreCrmWorkspaceUrlState();
       writeCrmWorkspaceUrlState({ replace: true });
       if (crmState.serverViewActive) await loadCrmLeads(crmState.selectedSavedViewId);
