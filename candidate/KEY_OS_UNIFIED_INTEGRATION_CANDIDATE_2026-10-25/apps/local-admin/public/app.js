@@ -1019,6 +1019,14 @@ function writeCrmSectionUrlState(url,section){
   if(section==='catalog')params.set('crmCatalogKind',crmState.catalog.kind);
   if(section==='metadata'&&crmState.metadata.selectedObjectKey)params.set('crmMetadataObject',crmState.metadata.selectedObjectKey);
 }
+function syncCrmSectionUrlState(){
+  const section=crmState.workspaceTab;
+  if(!['analytics','finance','catalog','metadata'].includes(section))return;
+  const url=new URL(window.location.href);
+  writeCrmSectionUrlState(url,section);
+  const current=window.history.state&&typeof window.history.state==='object'?window.history.state:{};
+  window.history.replaceState({...current,crmUiState:snapshotCrmHistoryUiState()},'',url.pathname+url.search+url.hash);
+}
 function restoreCrmSectionUrlState(){
   const saved=readCrmSectionUrlState();
   if(!saved.section)return false;
@@ -1553,7 +1561,7 @@ async function loadObjectMetadata() {
 
 async function loadCrmSalesAnalytics(rangeDays=crmState.salesAnalytics.rangeDays) {
   const state=crmState.salesAnalytics;
-  state.rangeDays=rangeDays; state.loading=true; state.error='';
+  state.rangeDays=rangeDays; syncCrmSectionUrlState(); state.loading=true; state.error='';
   const end=new Date(); const start=new Date(end);
   start.setUTCDate(start.getUTCDate()-rangeDays+1);
   state.from=start.toISOString().slice(0,10); state.to=end.toISOString().slice(0,10);
@@ -1615,7 +1623,7 @@ function renderCrmSalesAnalyticsPanel() {
   '<p class="crm-hint">Время первого ответа считается от получения лида до первого исходящего взаимодействия, привязанного к лиду. Встречи считаются по взаимодействиям с каналом «встреча». Активность относится к фактическому автору события (actor_id), а бронирования — к booking_agent_id; эти показатели не объединяются в одну персональную конверсию. Время на этапах пока не распределяется по агентам: историческая привязка ответственного к каждому переходу не подтверждена. Показатели отражают только зарегистрированные в CRM события и не заменяют оценку качества общения. Выручка и фактически полученная комиссия показываются только в финансовом контуре.</p>')+'</section>';
 }
 async function loadCrmFinanceOverview(rangeDays=crmState.finance.rangeDays) {
-  const state=crmState.finance;state.rangeDays=rangeDays;state.loading=true;state.error='';
+  const state=crmState.finance;state.rangeDays=rangeDays;syncCrmSectionUrlState();state.loading=true;state.error='';
   const end=new Date();const start=new Date(end);start.setUTCDate(start.getUTCDate()-rangeDays+1);
   state.from=start.toISOString().slice(0,10);state.to=end.toISOString().slice(0,10);renderCrmWorkspace();
   try{const params=new URLSearchParams({from:state.from,to:state.to});const summaryEnd=new Date();const summaryStart=new Date(Date.UTC(summaryEnd.getUTCFullYear(),summaryEnd.getUTCMonth()-11,1));const summaryParams=new URLSearchParams({from:summaryStart.toISOString().slice(0,10),to:summaryEnd.toISOString().slice(0,10)});const [response,deals,queue,expenses,compensation,summary]=await Promise.all([crmRequest('/api/crm/finance/overview?'+params.toString()),crmRequest('/api/crm/finance/deals'),crmRequest('/api/crm/finance/unreconciled-movements?limit=100'),crmRequest('/api/crm/finance/expenses?limit=200'),crmRequest('/api/crm/finance/agent-compensation?limit=200'),crmRequest('/api/crm/finance/agent-compensation/summary?'+summaryParams.toString())]);state.report=response.report||null;state.deals=Array.isArray(deals.items)?deals.items:[];state.unreconciled=Array.isArray(queue.items)?queue.items:[];state.expenses=Array.isArray(expenses.items)?expenses.items:[];state.compensation=Array.isArray(compensation.items)?compensation.items:[];state.compensationPayouts=Array.isArray(compensation.payouts)?compensation.payouts:[];state.compensationSummary=Array.isArray(summary.items)?summary.items:[];state.compensationTotals=Array.isArray(summary.totals)?summary.totals:[];}
@@ -1624,7 +1632,7 @@ async function loadCrmFinanceOverview(rangeDays=crmState.finance.rangeDays) {
 }
 async function loadCrmMarketingAnalytics(rangeDays=crmState.marketingAnalytics.rangeDays) {
   const state=crmState.marketingAnalytics;
-  state.rangeDays=rangeDays; state.loading=true; state.error='';
+  state.rangeDays=rangeDays; syncCrmSectionUrlState(); state.loading=true; state.error='';
   const end=new Date(); const start=new Date(end);
   start.setUTCDate(start.getUTCDate()-rangeDays+1);
   state.from=start.toISOString().slice(0,10); state.to=end.toISOString().slice(0,10);
