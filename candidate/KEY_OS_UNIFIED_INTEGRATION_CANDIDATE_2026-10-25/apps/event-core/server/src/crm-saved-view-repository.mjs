@@ -75,9 +75,9 @@ function normalizeDefinition(input, objectKey = 'leads') {
   if (!isValidGroup(groupBy)) throw invalid('invalid_saved_view_grouping');
   if (!Array.isArray(pinnedColumns) || pinnedColumns.length > 3 || pinnedColumns.some(column => !columns.includes(column)) || new Set(pinnedColumns).size !== pinnedColumns.length) throw invalid('invalid_saved_view_pinned_columns');
   const calendarView = input.calendarView == null ? 'month' : input.calendarView;
-  const calendarEventTypes = input.calendarEventTypes == null ? ['task','interaction','deal'] : input.calendarEventTypes;
+  const calendarEventTypes = input.calendarEventTypes == null ? ['task','interaction','deal','calendar_event'] : input.calendarEventTypes;
   if (!['month','week','day'].includes(calendarView)) throw invalid('invalid_saved_view_calendar_view');
-  if (!Array.isArray(calendarEventTypes) || !calendarEventTypes.length || calendarEventTypes.length > 3 || calendarEventTypes.some(type => !['task','interaction','deal'].includes(type)) || new Set(calendarEventTypes).size !== calendarEventTypes.length) throw invalid('invalid_saved_view_calendar_event_types');
+  if (!Array.isArray(calendarEventTypes) || !calendarEventTypes.length || calendarEventTypes.length > 4 || calendarEventTypes.some(type => !['task','interaction','deal','calendar_event'].includes(type)) || new Set(calendarEventTypes).size !== calendarEventTypes.length) throw invalid('invalid_saved_view_calendar_event_types');
   return { view, status, sort, sorts, filters, filterLogic, columns, pinnedColumns, groupBy, calendarView, calendarEventTypes };
 }
 function mapView(row) {
