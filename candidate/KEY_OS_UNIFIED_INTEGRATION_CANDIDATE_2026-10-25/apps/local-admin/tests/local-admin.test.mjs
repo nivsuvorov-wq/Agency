@@ -158,3 +158,13 @@ test('Local Admin workspace exposes nested filter groups and relation existence 
   assert.match(app, /filterGroups/);
   assert.match(app, /hasNestedGroup\?\[state\.nestedFilterGroup\]:\[\]/);
 });
+
+
+test('Local Admin record pages load and render scoped related-record sections', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /\/api\/crm\/records\/'.*\/relations/);
+  assert.match(app, /relationSections/);
+  assert.match(app, /crm-record-relation-section/);
+  assert.match(app, /data-crm-related-object=/);
+  assert.match(app, /section\.relatedObject/);
+});
