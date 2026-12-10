@@ -83,7 +83,7 @@ Outbox отвечает только за атомарную передачу с
 - migration `apps/event-core/server/sql/040_workflow_trigger_outbox.sql`;
 - `crm-workflow-trigger-outbox-repository.mjs` с `appendAuditOccurrence()` и bounded `enqueuePending()`;
 - immutable event payload/fingerprint/source identity, FK на audit event, unique source occurrence, отдельные delivery metadata;
-- DB trigger запрещает изменение immutable event columns, переход `enqueued` назад, DELETE и TRUNCATE;
+- DB trigger запрещает изменение immutable event columns и переход `enqueued` назад; retention/delete policy не закрепляется до решения владельца.
 - queue handoff использует существующий `background-job-repository.enqueue()` с тем же transaction client; outbox marker и queue job атомарны.
 
 Подключены producer paths:
@@ -144,4 +144,4 @@ Outbox отвечает только за атомарную передачу с
 - Интеграционные тесты используют PostgreSQL и проверяют concurrent dispatch/crash rollback.
 - Никакие activation/execution semantics не выводятся из этого outbox contract.
 
-**Статус реализации:** SQL migration + repository + producer wiring + unit/PG acceptance assertions added; tests and PostgreSQL acceptance not run; migration not applied outside guarded test harness; no dispatcher schedule/worker, activation resolution, execution creation, deployment or production acceptance.
+**Статус реализации:** SQL migration + repository + producer wiring + unit/PG acceptance assertions added; canonical audit row is re-read by ID and UTC timestamp is normalized in SQL before fingerprinting; tests and PostgreSQL acceptance not run; migration not applied outside guarded test harness; no dispatcher schedule/worker, activation resolution, execution creation, deployment or production acceptance.
