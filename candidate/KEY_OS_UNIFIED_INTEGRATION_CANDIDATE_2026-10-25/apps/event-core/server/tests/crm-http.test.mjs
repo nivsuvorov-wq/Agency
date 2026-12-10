@@ -50,7 +50,8 @@ test('widget analytics endpoint validates range and delegates aggregated dashboa
  assert.deepEqual(response.body.dashboard.metrics,[{key:'leads_received',value:42}]);
  assert.deepEqual(calls,[[manager,{from:'2026-01-01',to:'2026-01-31',compare:'previous'}]]);
  assert.equal((await handler({method:'GET',url:'/api/crm/analytics/widgets?from=2026-01-01'})).status,400);
- assert.equal((await handler({method:'GET',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31&extra=1'})).status,400);\n assert.equal((await handler({method:'GET',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31&compare=arbitrary'})).status,400);
+ assert.equal((await handler({method:'GET',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31&extra=1'})).status,400);
+ assert.equal((await handler({method:'GET',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31&compare=arbitrary'})).status,400);
  assert.equal((await handler({method:'POST',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31'})).status,405);
 });
 
