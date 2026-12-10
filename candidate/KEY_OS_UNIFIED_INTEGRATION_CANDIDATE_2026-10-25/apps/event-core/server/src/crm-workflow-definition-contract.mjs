@@ -53,7 +53,7 @@ function assertPlainRecord(value, code) {
   }
 }
 
-function normalizeConditions(value) {
+export function normalizeWorkflowConditions(value) {
   if (value === undefined || value === null) return Object.freeze({});
   assertPlainRecord(value, 'invalid_workflow_conditions');
   const result = {};
@@ -121,7 +121,7 @@ export function normalizeWorkflowDefinition(input, { definitionVersion = 1 } = {
     definitionVersion,
     name: input.name.trim(),
     trigger: Object.freeze({ type: trigger.id }),
-    conditions: normalizeConditions(input.conditions),
+    conditions: normalizeWorkflowConditions(input.conditions),
     action: Object.freeze({
       type: action.id,
       title: input.notificationTitle.trim(),
