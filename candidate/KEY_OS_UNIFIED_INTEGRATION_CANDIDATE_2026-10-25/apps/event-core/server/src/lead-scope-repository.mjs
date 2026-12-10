@@ -130,7 +130,7 @@ function buildLeadListQuery(principal, role, options = {}) {
     values.push(item.field.slice('custom:'.length), role);
     const fieldParam = `$${values.length - 1}`;
     const roleParam = `$${values.length}`;
-    return `(SELECT v.value #>> '{}' FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=l.lead_id WHERE o.object_key='leads' AND o.is_active=true AND f.field_key=${fieldParam} AND (${roleParam} <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND (${roleParam} <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false') LIMIT 1) ${item.direction.toUpperCase()} NULLS LAST`;
+    return `(SELECT v.value #>> '{}' FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=filtered.lead_id WHERE o.object_key='leads' AND o.is_active=true AND f.field_key=${fieldParam} AND (${roleParam} <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND (${roleParam} <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false') LIMIT 1) ${item.direction.toUpperCase()} NULLS LAST`;
   }));
   order.push('filtered.received_at DESC','filtered.lead_id DESC');
   const customColumnKeys = customColumns.map(key => key.slice('custom:'.length));
