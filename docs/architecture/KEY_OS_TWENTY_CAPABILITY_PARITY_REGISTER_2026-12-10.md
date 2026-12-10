@@ -153,3 +153,10 @@ OR
 - The earlier 19/19 isolated test result predates the additional manager-scope case and these regex corrections. The current 22-case set has **not** been executed end-to-end in this environment.
 - GitHub Actions check runs for the latest reviewed source commit failed within roughly 2–4 seconds of starting. Each failed check had one annotation, but the available connector returned no step summaries and no downloadable job logs (404). This is consistent with a failure before normal step execution, but the exact runner/setup cause is not available; do not attribute it to the source code without the annotation/log detail.
 - Next validation must obtain the GitHub check-run annotation or a working runner log, then execute the complete server unit suite and guarded PostgreSQL 16 acceptance. No migrations or deployment are authorized by this checkpoint.
+
+
+## CRM workspace context preservation (2026-12-11)
+- Lead workspace in-memory snapshots now include the selected lead and active record tab in addition to query, status, sorting, filters, columns, pinned columns and grouping.
+- Entering a related generic object preserves the current lead workspace snapshot; opening a related lead preserves the active generic-object snapshot. Returning through the existing URL/popstate restoration path can therefore restore the prior workspace context without adding localStorage or a second persistence layer.
+- Generic-object snapshots continue to preserve selected record, saved-view identity, view mode, columns, filters, nested filter groups, sorts, grouping, collapsed groups and calendar month.
+- Static source inspection confirms the snapshot/restore call sites. Tests, GitHub Actions and browser runtime checks were not run per owner instruction.
