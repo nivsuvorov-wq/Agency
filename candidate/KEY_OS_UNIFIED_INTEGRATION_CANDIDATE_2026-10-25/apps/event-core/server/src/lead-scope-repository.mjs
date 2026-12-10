@@ -6,6 +6,7 @@
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied = () => Object.assign(new Error('forbidden'), { code: 'forbidden', status: 403 });
+const invalidQuery = code => Object.assign(new Error(code || 'invalid_query'), { code: code || 'invalid_query', status: 422 });
 
 function validCursor(cursor, idKey) {
   if (!cursor || typeof cursor !== 'object' || Array.isArray(cursor)) return false;
@@ -55,10 +56,11 @@ function validateListOptions(options = {}) {
   for (const filter of filters) {
     if (!filter || typeof filter !== 'object' || Array.isArray(filter) ||
         Object.keys(filter).some(key => !['field','op','value'].includes(key)) ||
-        !Object.hasOwn(FILTER_COLUMN, filter.field) || !VALID_FILTER_OPS.has(filter.op) ||
+        !VALID_FILTER_OPS.has(filter.op) ||
         (filter.op !== 'empty' && filter.op !== 'not_empty' &&
           (typeof filter.value !== 'string' || filter.value.length > 120))) throw denied();
   }
+  if (filters.some(filter => !Object.hasOwn(FILTER_COLUMN, filter.field))) throw invalidQuery('unsupported_saved_view_filter_field');
   for (const sort of sorts) {
     if (!sort || typeof sort !== 'object' || Array.isArray(sort) ||
         Object.keys(sort).some(key => !['field','direction'].includes(key)) ||
@@ -97,17 +99,20 @@ function buildLeadListQuery(principal, role, options = {}) {
   values.push(limit, offset);
   const limitParam = values.length - 1, offsetParam = values.length;
   return {
-    sql: `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
-                 l.property, l.interest_type, l.interest, l.status,
-                 l.qualification_status, l.next_action, l.next_action_at,
-                 l.responsible_user_id, l.assignment_version,
-                 c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email,
-                 COUNT(*) OVER()::integer AS total_count
-          FROM key_leads AS l
-          JOIN key_contacts AS c ON c.id = l.contact_id
-          ${where}
+    sql: `WITH filtered AS (
+            SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
+                   l.property, l.interest_type, l.interest, l.status,
+                   l.qualification_status, l.next_action, l.next_action_at,
+                   l.responsible_user_id, l.assignment_version,
+                   c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
+            FROM key_leads AS l
+            JOIN key_contacts AS c ON c.id = l.contact_id
+            ${where}
+          )
+          SELECT filtered.*, (SELECT COUNT(*) FROM filtered)::integer AS total_count
+          FROM filtered
           ORDER BY ${order.join(', ')}
-          LIMIT $${limitParam} OFFSET $${offsetParam}`,
+          LIMIT ${limitParam} OFFSET ${offsetParam}`,
     values
   };
 }
