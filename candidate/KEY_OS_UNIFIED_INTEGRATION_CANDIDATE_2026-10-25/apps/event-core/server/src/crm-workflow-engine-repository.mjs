@@ -24,10 +24,16 @@ export function createCrmWorkflowEngineRepository(pool){
    const client=await pool.connect();
    try{
     await client.query('BEGIN');
-    const r=await client.query(`INSERT INTO key_crm_workflows(name,trigger_event_type,action_type,notification_title,notification_message,enabled,created_by,updated_by)
-      VALUES($1,$2,$3,$4,$5,$6,$7::uuid,$7::uuid)
+    const r=await client.query(`INSERT INTO key_crm_workflows(name,trigger_event_type,action_type,notification_title,notification_message,enabled,created_by,updated_by,idempotency_key)
+      VALUES($1,$2,$3,$4,$5,$6,$7::uuid,$7::uuid,$8)
+      ON CONFLICT(created_by,idempotency_key) DO NOTHING
       RETURNING id,name,trigger_event_type,action_type,notification_title,notification_message,enabled,version,created_at,updated_at`,
-     [input.name.trim(),input.triggerEventType,input.actionType,input.notificationTitle.trim(),input.notificationMessage.trim(),input.enabled,principal.userId]);
+     [input.name.trim(),input.triggerEventType,input.actionType,input.notificationTitle.trim(),input.notificationMessage.trim(),input.enabled,principal.userId,input.requestId]);
+    if(!r.rowCount){
+     const prior=await client.query(`SELECT id,name,trigger_event_type,action_type,notification_title,notification_message,enabled,version,created_at,updated_at
+       FROM key_crm_workflows WHERE created_by=$1::uuid AND idempotency_key=$2`,[principal.userId,input.requestId]);
+     await client.query('COMMIT');return {...prior.rows[0],duplicate:true};
+    }
     const item=r.rows[0];
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,after_state,request_id)
       VALUES($1::uuid,'workflow.definition_created','workflow',$2::uuid,$3::jsonb,$4)`,
