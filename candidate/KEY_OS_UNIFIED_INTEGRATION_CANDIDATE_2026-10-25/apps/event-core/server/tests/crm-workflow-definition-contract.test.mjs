@@ -5,7 +5,8 @@ import {
   WORKFLOW_CONDITION_REGISTRY,
   WORKFLOW_TRIGGER_REGISTRY,
   inspectWorkflowRegistry,
-  normalizeWorkflowDefinition
+  normalizeWorkflowDefinition,
+  normalizeWorkflowConditions
 } from '../src/crm-workflow-definition-contract.mjs';
 
 const valid = overrides => ({
@@ -121,4 +122,18 @@ test('normalization does not mutate caller-owned input', () => {
   const before = structuredClone(input);
   normalizeWorkflowDefinition(input);
   assert.deepEqual(input, before);
+});
+
+
+test('shared condition normalizer preserves the supported legacy flat condition shape', () => {
+  assert.deepEqual(normalizeWorkflowConditions({
+    source: ' Avito ', channel: ' Online ', status: 'new', minEventAgeMinutes: 15
+  }), {
+    source: 'Avito', channel: 'Online', status: 'new', minEventAgeMinutes: 15
+  });
+  assert.deepEqual(normalizeWorkflowConditions(null), {});
+  assert.throws(() => normalizeWorkflowConditions({ ownerId: 'agent-1' }),
+    error => error.code === 'unsupported_workflow_condition');
+  assert.throws(() => normalizeWorkflowConditions({ minEventAgeMinutes: 0 }),
+    error => error.code === 'invalid_workflow_condition_value');
 });
