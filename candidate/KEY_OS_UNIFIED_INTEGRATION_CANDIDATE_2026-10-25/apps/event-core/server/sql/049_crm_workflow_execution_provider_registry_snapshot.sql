@@ -23,7 +23,7 @@ BEGIN
           AND provider_registry_fingerprint IS NOT NULL
           AND provider_registry_fingerprint ~ '^[a-f0-9]{64}$'
           AND jsonb_typeof(provider_registry_snapshot)='object'
-          AND (provider_registry_snapshot->>'revision')::bigint=provider_registry_revision
+          AND provider_registry_snapshot->>'revision'=provider_registry_revision::text
           AND provider_registry_snapshot->>'fingerprint'=provider_registry_fingerprint)
       );
   END IF;
