@@ -35,6 +35,35 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
     assert.equal(duplicate.outbox.id, first.outbox.id);
 
     const queue = createBackgroundJobRepository(pool);
+    await client.query('SAVEPOINT outbox_queue_handoff_rollback');
+    await assert.rejects(
+      outbox.enqueuePending({
+        transactionClient: client,
+        queueRepository: {
+          async enqueue(args) {
+            await queue.enqueue(args);
+            throw new Error('synthetic_outbox_handoff_failure');
+          }
+        },
+        limit: 10
+      }),
+      /synthetic_outbox_handoff_failure/
+    );
+    await client.query('ROLLBACK TO SAVEPOINT outbox_queue_handoff_rollback');
+    const pendingAfterRollback = await client.query(
+      `SELECT delivery_status FROM key_workflow_trigger_outbox WHERE id=$1::uuid`,
+      [first.outbox.id]
+    );
+    assert.equal(pendingAfterRollback.rows[0].delivery_status, 'pending',
+      'queue job and delivery marker must roll back together');
+    const queueAfterRollback = await client.query(
+      `SELECT count(*)::int AS n FROM key_background_jobs
+       WHERE job_type='crm.workflow.trigger.dispatch.v1'
+         AND idempotency_key=$1`,
+      [`workflow-trigger:audit_event:${audit.rows[0].id}`]
+    );
+    assert.equal(queueAfterRollback.rows[0].n, 0,
+      'failed handoff must not leave a queue job committed');
     const handoff = await outbox.enqueuePending({ transactionClient: client, queueRepository: queue, limit: 10 });
     assert.equal(handoff.enqueued, 1);
     assert.equal(handoff.deliveries[0].queueCreated, true);
