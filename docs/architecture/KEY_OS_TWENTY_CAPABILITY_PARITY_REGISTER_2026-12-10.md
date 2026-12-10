@@ -158,6 +158,8 @@ OR
 ## CRM workspace context preservation (2026-12-11)
 - Lead workspace in-memory snapshots now include the selected lead and active record tab in addition to query, status, sorting, filters, columns, pinned columns and grouping.
 - Entering a related generic object preserves the current lead workspace snapshot; opening a related lead preserves the active generic-object snapshot. Returning through the existing URL/popstate restoration path can therefore restore the prior workspace context without adding localStorage or a second persistence layer.
+- Global-search navigation to contacts/tasks/deals now snapshots the previous lead/object workspace, writes the canonical object deep link, and uses the shared object-list loader so the selected record and list context follow the same restoration path.
+- Generic object list and record detail loaders use independent monotonically increasing request sequences. A response from an earlier object/record selection cannot overwrite the currently selected workspace; stale requests also cannot clear the current loading state. This is a source-level race guard, not a claim of browser/runtime verification.
 - Generic-object snapshots continue to preserve selected record, saved-view identity, view mode, columns, filters, nested filter groups, sorts, grouping, collapsed groups and calendar month.
 - Static source inspection confirms the snapshot/restore call sites. Tests, GitHub Actions and browser runtime checks were not run per owner instruction.
 
