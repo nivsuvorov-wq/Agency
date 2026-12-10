@@ -49,16 +49,18 @@ export function createRecordPageLayoutRepository(pool){
       if(!result.rows[0])return null;
       return {objectKey,layout:normalizeLayout(result.rows[0].layout,objectKey),version:result.rows[0].version,updatedAt:result.rows[0].updated_at};
     },
-    async upsert(principal,objectKey,layout){
+    async upsert(principal,objectKey,layout,expectedVersion){
       validatePrincipal(principal,true);
       if(!OBJECTS.has(objectKey))throw invalid('invalid_object_key');
+      if(!Number.isSafeInteger(expectedVersion)||expectedVersion<0)throw invalid('invalid_page_layout_version');
       const normalized=normalizeLayout(layout,objectKey);
       const result=await pool.query(`INSERT INTO key_object_page_layouts(object_metadata_id,layout,updated_by)
         SELECT id,$2::jsonb,$3::uuid FROM key_object_metadata
-        WHERE object_key=$1 AND is_active=true
+        WHERE object_key=$1 AND is_active=true AND $4::integer=0
         ON CONFLICT(object_metadata_id) DO UPDATE SET layout=EXCLUDED.layout,
           version=key_object_page_layouts.version+1,updated_by=EXCLUDED.updated_by,updated_at=now()
-        RETURNING layout,version,updated_at`,[objectKey,JSON.stringify(normalized),principal.userId]);
+        WHERE key_object_page_layouts.version=$4
+        RETURNING layout,version,updated_at`,[objectKey,JSON.stringify(normalized),principal.userId,expectedVersion]);
       return result.rows[0]?{objectKey,layout:result.rows[0].layout,version:result.rows[0].version,updatedAt:result.rows[0].updated_at}:null;
     }
   });
