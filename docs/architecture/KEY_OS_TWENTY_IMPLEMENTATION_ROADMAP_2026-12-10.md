@@ -569,3 +569,16 @@ Next: define a separate durable action-effect request/outcome ledger with provid
 - Added migration 048 to pin the exact trusted provider registry revision and fingerprint on each prepared action effect. Existing legacy rows may retain NULL provenance; new repository-created effects always carry a complete registry pin. The registry remains code/configuration supplied, not yet a separately persisted registry catalogue. Execution snapshots still need to pin the registry fingerprint before runtime.
 - No concrete provider adapter, network request, automatic reconciler, retry scheduler, worker, production migration or deployment added.
 - Next: bind the provider registry fingerprint/revision into the immutable execution snapshot and define adapter-specific evidence provenance before any executor is enabled.
+
+
+## Workflow execution provider registry snapshot pin (2026-12-11)
+
+**Status:** EXECUTION_REGISTRY_SNAPSHOT_SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_ADDED / ACCEPTANCE_PENDING / NO_PROVIDER_CALLS / INTERNAL_ONLY.
+
+- The trusted provider registry now includes an explicit action-type binding map. Each compiled action type resolves to one provider key and operation key; ambiguous or caller-selected provider routing is rejected.
+- Execution creation requires the trusted registry, resolves every action step against its actionType, and persists the complete registry snapshot, revision, fingerprint and per-step provider binding snapshot.
+- Migration 049 adds immutable registry snapshot provenance to `key_crm_workflow_executions`; the database guard prevents later mutation. Existing legacy executions may retain NULL pins; new execution creation requires a complete pin.
+- Action Effect Repository now reads provider capabilities and the action binding from the execution's pinned snapshot, not from the process's current registry configuration. It rejects a request whose provider/operation differs from the binding for that exact action step.
+- PostgreSQL acceptance assertions now check execution snapshot identity and exact action-step binding. No tests were run.
+- No provider adapter, network call, worker, executor, retry scheduler, or production migration is enabled.
+- Next: attach verifiable reconciliation evidence provenance (adapter identity/version, lookup key, observation time, provider response digest and actor) to the durable resolution record before any executor is considered.
