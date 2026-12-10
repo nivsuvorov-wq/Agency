@@ -190,6 +190,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const items=await recordRelationRepository.listForRecord(principal,objectKey,recordId);
         return json(200,{items});
       }
+      const recordColumnsMatch=path.match(/^\\/api\\/crm\\/records\\/([a-z][a-z0-9_]{1,62})\\/columns$/);
+      if(recordColumnsMatch){
+        if(method!=='GET')return fail(405,'method_not_allowed');
+        if(url.search)return fail(400,'invalid_query');
+        if(!crmRecordScopeRepository||typeof crmRecordScopeRepository.listAvailableColumns!=='function')return fail(404,'not_found');
+        const result=await crmRecordScopeRepository.listAvailableColumns(principal,recordColumnsMatch[1]);
+        return json(200,result);
+      }
       const recordListMatch = path.match(/^\/api\/crm\/records\/([a-z][a-z0-9_]{1,62})$/);
       const recordDetailMatch = path.match(/^\/api\/crm\/records\/([a-z][a-z0-9_]{1,62})\/([0-9a-f-]{36})$/i);
       if (recordListMatch || recordDetailMatch) {
