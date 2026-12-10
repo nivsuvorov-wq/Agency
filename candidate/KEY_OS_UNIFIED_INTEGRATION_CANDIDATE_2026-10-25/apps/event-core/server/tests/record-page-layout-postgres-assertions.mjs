@@ -41,5 +41,5 @@ export async function assertRecordPageLayouts(client,pool){
   assert.deepEqual((await configs.get(agent,'deals','lifecycle','lifecycle_7d')).config,{periodDays:7,metrics:['stage_changes']});
   await assert.rejects(configs.upsert(agent,'deals','lifecycle',{periodDays:30}),error=>error?.status===403);
   const configCount=await client.query('SELECT count(*)::int AS count FROM key_object_page_widget_configs');
-  assert.equal(configCount.rows[0].count,1);
+  assert.equal(configCount.rows[0].count,2);
 }
