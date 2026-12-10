@@ -773,3 +773,36 @@ test('record page widget catalog endpoint is authenticated and object-scoped',as
  assert.equal((await handler({method:'GET',url:'/api/crm/metadata/page-widgets'})).status,400);
  assert.equal((await handler({method:'POST',url:'/api/crm/metadata/page-widgets?objectKey=contacts'})).status,405);
 });
+
+
+test('widget instance config endpoint is readable by agents and writable only by protected manager requests',async()=>{
+ const calls=[];
+ const make=(user)=>createCrmHttpHandler({
+  resolvePrincipal:async()=>user,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  verifyMutationRequest:async()=>true,
+  recordPageWidgetConfigRepository:{
+   async get(p,objectKey,widgetKey){calls.push(['get',p.role,objectKey,widgetKey]);return {objectKey,widgetKey,config:{periodDays:90},version:1};},
+   async upsert(p,objectKey,widgetKey,config){calls.push(['upsert',p.role,objectKey,widgetKey,config]);return {objectKey,widgetKey,config,version:2};}
+  }
+ });
+ const agentHandler=make(principal);
+ const read=await agentHandler({method:'GET',url:'/api/crm/metadata/objects/deals/widgets/lifecycle/config'});
+ assert.equal(read.status,200);
+ assert.equal(read.body.item.config.periodDays,90);
+ assert.equal((await agentHandler({method:'PUT',url:'/api/crm/metadata/objects/deals/widgets/lifecycle/config',body:{config:{periodDays:90}}})).status,403);
+ const manager={...principal,role:'manager'};
+ const managerHandler=make(manager);
+ const write=await managerHandler({method:'PUT',url:'/api/crm/metadata/objects/deals/widgets/lifecycle/config',body:{config:{periodDays:90}}});
+ assert.equal(write.status,200);
+ assert.equal(write.body.item.version,2);
+ assert.deepEqual(calls.map(call=>call.slice(0,4)),[['get','agent','deals','lifecycle'],['upsert','manager','deals','lifecycle']]);
+ const unprotected=createCrmHttpHandler({
+  resolvePrincipal:async()=>manager,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  recordPageWidgetConfigRepository:{async upsert(){throw new Error('must_not_write');}}
+ });
+ assert.equal((await unprotected({method:'PUT',url:'/api/crm/metadata/objects/deals/widgets/lifecycle/config',body:{config:{periodDays:90}}})).status,403);
+});
