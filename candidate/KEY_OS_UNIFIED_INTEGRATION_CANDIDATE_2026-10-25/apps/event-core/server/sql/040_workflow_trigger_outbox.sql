@@ -74,12 +74,12 @@ FOR EACH ROW EXECUTE FUNCTION key_workflow_trigger_outbox_reject_payload_mutatio
 CREATE OR REPLACE FUNCTION key_workflow_trigger_outbox_reject_delete()
 RETURNS trigger
 LANGUAGE plpgsql
-AS $
+AS $outbox_guard$
 BEGIN
   RAISE EXCEPTION 'workflow trigger outbox rows cannot be deleted'
     USING ERRCODE = '55000';
 END;
-$
+$outbox_guard$;
 
 DROP TRIGGER IF EXISTS key_workflow_trigger_outbox_no_delete_trg
   ON key_workflow_trigger_outbox;
