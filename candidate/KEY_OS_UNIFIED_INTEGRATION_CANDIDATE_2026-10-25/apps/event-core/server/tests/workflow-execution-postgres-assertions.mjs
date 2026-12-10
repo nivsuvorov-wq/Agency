@@ -115,7 +115,8 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   const acceptanceSigningKeys = generateKeyPairSync('ed25519');
   const actionEffectRepository = createWorkflowActionEffectRepository(pool, {
     // Test-only public-key resolver. The private key remains on the simulated signer side.
-    reconciliationVerificationKeyResolver: async ({ keyId }) => keyId === 'acceptance-key-v1'
+    reconciliationVerificationKeyResolver: async ({ keyId, keyVersion, purpose }) =>
+      keyId === 'acceptance-key-v1' && keyVersion === 'acceptance-kms-v1' && purpose === 'workflow_action_reconciliation_evidence'
       ? { publicKey: acceptanceSigningKeys.publicKey, keyVersion: 'acceptance-kms-v1', status: 'active' }
       : null
   });
