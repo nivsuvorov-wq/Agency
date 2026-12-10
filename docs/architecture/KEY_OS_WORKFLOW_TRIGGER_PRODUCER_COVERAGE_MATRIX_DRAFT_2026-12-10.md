@@ -97,7 +97,7 @@
 - `interaction.recorded` и `task.created` разделяют одну команду, но не occurrence identity.
 - Audit event timestamp uses `now()`/default transaction timestamp; это occurrence timestamp semantics, не commit timestamp.
 - Exact current event schema v1 and producer payloads are implemented; future schema evolution, retention/deletion, privacy classification, per-entity ordering and operational cleanup remain owner-gated.
-- Immutable payload and delivery-state transition enforcement are implemented in PostgreSQL; retention timing is intentionally not hard-coded.
+- Immutable payload and delivery-state transition enforcement are implemented in PostgreSQL; DELETE/TRUNCATE are blocked pending owner-approved retention policy, without choosing a retention duration or cleanup schedule.
 - Текущий Trigger Dispatch Contract ожидает UUID entity ID и audit event source; это совпадает с текущей audit schema, но должно быть зафиксировано integration tests.
 - Нельзя включать dispatcher/worker или создавать execution до Activation policy и historical compiler/registry compatibility gates.
 
@@ -113,4 +113,4 @@
 - No sequence-ID polling/cursor correctness assumption.
 - No duplicate queue, audit or scheduler subsystem.
 
-**Статус:** all five current trigger producers instrumented in Event Core source; migration/repository and guarded PostgreSQL assertions added; tests not run and migration not applied. Retention policy is deliberately not hard-coded; immutable payload protection does not prescribe deletion timing. No dispatcher runtime/worker or workflow execution wiring. Manual lead/import and standalone task producer coverage remain incomplete.
+**Статус:** all five current trigger producers instrumented in Event Core source; migration/repository and guarded PostgreSQL assertions added; tests not run and migration not applied. Retention duration and cleanup schedule are not hard-coded; DELETE/TRUNCATE remain blocked until owner policy is approved. No dispatcher runtime/worker or workflow execution wiring. Manual lead/import and standalone task producer coverage remain incomplete.
