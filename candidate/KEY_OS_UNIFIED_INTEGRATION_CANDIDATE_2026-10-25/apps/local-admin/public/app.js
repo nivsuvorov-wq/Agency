@@ -977,7 +977,7 @@ function discardCrmHistoryUiStateForOtherUser(){
 }
 function restoreCrmHistoryUiState(snapshot){
   if(!snapshot||typeof snapshot!=='object'||!crmState.user?.id||!snapshot.ownerUserId||String(snapshot.ownerUserId)!==String(crmState.user.id))return false;
-  if(snapshot.lead)restoreCrmLeadWorkspaceState(snapshot.lead);
+  if(snapshot.lead){restoreCrmLeadWorkspaceState(snapshot.lead);crmState.leadWorkspaceCache=snapshot.lead;}
   if(snapshot.object&&CRM_OBJECT_LABELS[snapshot.object.objectKey]){
     crmState.recordBrowser.objectKey=snapshot.object.objectKey;
     restoreCrmObjectWorkspaceState(crmState.recordBrowser,snapshot.object);
@@ -2086,7 +2086,7 @@ async function loadCrmWorkspace() {
     const historyUiState=window.history.state?.crmUiState||null;
     if(historyUiState&&historyUiState.ownerUserId&&String(historyUiState.ownerUserId)===String(identity.user?.id))restoreCrmHistoryUiState(historyUiState);
     else if(historyUiState)discardCrmHistoryUiStateForOtherUser();
-    restoreCrmWorkspaceUrlState();
+    restoreCrmWorkspaceUrlState({preserveSession:!!historyUiState?.lead});
     const restoredSection=restoreCrmSectionUrlState();
     if (!['agent', 'manager'].includes(crmState.user?.role)) {
       crmState.leads = []; crmState.tasks = [];
