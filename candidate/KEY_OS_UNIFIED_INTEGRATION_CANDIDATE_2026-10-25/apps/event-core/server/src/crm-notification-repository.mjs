@@ -1,0 +1,85 @@
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const denied=()=>Object.assign(new Error('forbidden'),{status:403});
+const invalid=()=>Object.assign(new Error('invalid_notification'),{status:400});
+function validate(p){if(!p||p.active!==true||!UUID.test(p.userId||'')||!['agent','manager'].includes(p.role))throw denied();}
+function currentMonth(){const d=new Date();return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-01';}
+export function createCrmNotificationRepository(pool,{agentKpiRepository=null,operationsRepository=null}={}){
+ if(!pool||typeof pool.query!=='function')throw new TypeError('query_capable_pool_required');
+ return Object.freeze({
+  async list(principal,{limit=50}={}){
+   validate(principal);if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid();
+   const actor=principal.userId,manager=principal.role==='manager';
+   const [assignments,tasks,due,receipts]=await Promise.all([
+    pool.query(`
+     SELECT 'lead-assigned:'||a.id::text AS notification_key,
+       CASE WHEN a.event_type='lead.reassigned' THEN 'lead_reassigned' ELSE 'lead_assigned' END AS kind,
+       a.occurred_at AS created_at,'Заявка назначена' AS title,
+       COALESCE(c.name,'') AS subject,
+       CASE WHEN a.event_type='lead.reassigned' THEN 'Руководитель переназначил вам заявку' ELSE 'Руководитель назначил вам новую заявку' END AS message,
+       l.lead_id AS entity_id,'lead' AS entity_type
+     FROM key_audit_events a JOIN key_leads l ON l.lead_id=a.entity_id
+     LEFT JOIN key_contacts c ON c.id=l.contact_id
+     WHERE a.entity_type='lead' AND a.event_type IN ('lead.assigned','lead.reassigned')
+       AND l.responsible_user_id=$1::uuid
+       AND a.after_state->>'responsibleUserId'=$1
+       AND a.occurred_at>=now()-interval '30 days'
+     ORDER BY a.occurred_at DESC LIMIT $2
+    `,[actor,limit]),
+    pool.query(`
+     SELECT 'task-created:'||t.id::text AS notification_key,'task_assigned' AS kind,
+       t.created_at,'Новая задача' AS title,t.title AS subject,
+       'Вам назначена задача' AS message,t.id AS entity_id,'task' AS entity_type
+     FROM key_tasks t
+     WHERE t.assigned_to=$1::uuid AND t.created_by<>$1::uuid
+       AND t.created_at>=now()-interval '30 days'
+     ORDER BY t.created_at DESC LIMIT $2
+    `,[actor,limit]),
+    pool.query(`
+     SELECT 'task-due:'||t.id::text||':'||extract(epoch from t.due_at)::bigint::text AS notification_key,
+       CASE WHEN t.due_at<now() THEN 'task_overdue' ELSE 'task_due_soon' END AS kind,
+       t.due_at AS created_at,
+       CASE WHEN t.due_at<now() THEN 'Просроченная задача' ELSE 'Скоро срок задачи' END AS title,
+       t.title AS subject,
+       CASE WHEN t.due_at<now() THEN 'Срок выполнения уже прошёл' ELSE 'Срок выполнения в ближайшие 24 часа' END AS message,
+       t.id AS entity_id,'task' AS entity_type
+     FROM key_tasks t
+     WHERE t.status='open' AND t.due_at<now()+interval '24 hours'
+       AND ($2::boolean=true OR t.assigned_to=$1::uuid)
+     ORDER BY t.due_at ASC LIMIT $3
+    `,[actor,manager,limit]),
+    pool.query('SELECT notification_key FROM key_notification_receipts WHERE actor_id=$1::uuid',[actor])
+   ]);
+   const items=[...assignments.rows,...tasks.rows,...due.rows];
+   if(manager&&operationsRepository){
+    const overview=await operationsRepository.getManagerOverview(principal);
+    const s=overview.signals||{};
+    for(const [field,kind,title,message] of [
+      ['overdue_tasks','manager_overdue','Просроченные задачи команды','Открытые задачи с истёкшим сроком'],
+      ['unassigned_leads','manager_unassigned','Неназначенные заявки','Есть заявки без ответственного'],
+      ['untouched_48h_leads','manager_inactive_leads','Заявки без контакта 48+ часов','Проверьте обработку входящих заявок']
+    ])if(Number(s[field]||0)>0)items.push({notification_key:kind+':'+new Date().toISOString().slice(0,10),kind,created_at:overview.generatedAt,title,subject:String(s[field]),message,entity_id:null,entity_type:'operations'});
+    if(agentKpiRepository){
+     const rows=await agentKpiRepository.getPerformance(principal,{periodMonth:currentMonth()});
+     for(const row of rows)for(const metric of row.metrics||[])if(metric.achieved===false){
+      const key='kpi-below:'+currentMonth()+':'+row.agent_id+':'+metric.metric;
+      items.push({notification_key:key,kind:'kpi_below_target',created_at:overview.generatedAt,title:'Отклонение от плана KPI',subject:row.agent_name,message:metric.metric+': факт '+metric.actual+', цель '+metric.target,entity_id:row.agent_id,entity_type:'agent'});
+     }
+    }
+   }
+   const read=new Set(receipts.rows.map(r=>r.notification_key));
+   return items.map(x=>({...x,read:read.has(x.notification_key)}))
+    .sort((a,b)=>new Date(b.created_at)-new Date(a.created_at))
+    .slice(0,limit);
+  },
+  async markRead(principal,notificationKey){
+   validate(principal);
+   if(typeof notificationKey!=='string'||!notificationKey.trim()||notificationKey.length>240)throw invalid();
+   const result=await pool.query(`
+    INSERT INTO key_notification_receipts(actor_id,notification_key)
+    VALUES($1::uuid,$2) ON CONFLICT(actor_id,notification_key)
+    DO UPDATE SET read_at=EXCLUDED.read_at RETURNING notification_key,read_at
+   `,[principal.userId,notificationKey]);
+   return result.rows[0];
+  }
+ });
+}
