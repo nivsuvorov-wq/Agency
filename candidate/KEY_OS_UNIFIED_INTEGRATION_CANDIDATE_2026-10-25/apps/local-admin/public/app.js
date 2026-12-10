@@ -520,6 +520,7 @@ function applySavedLeadView(id) {
   const definition = view.definition || view;
   crmState.leadView = definition.view || 'table'; crmState.leadStatus = definition.status || 'all'; crmState.leadSort = definition.sort || 'received_desc'; crmState.leadFilters = Array.isArray(definition.filters) ? definition.filters : []; crmState.leadColumns = Array.isArray(definition.columns) ? definition.columns : ['contact','phone','source','owner','status','received']; crmState.leadGroupBy = definition.groupBy || 'none'; crmState.leadQuery = '';
   renderCrmWorkspace();
+  if (crmState.leadView === 'calendar') loadCrmCalendar();
 }
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
