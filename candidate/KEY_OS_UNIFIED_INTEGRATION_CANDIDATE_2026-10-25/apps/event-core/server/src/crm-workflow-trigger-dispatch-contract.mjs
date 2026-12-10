@@ -101,7 +101,7 @@ const DISPATCH_NON_SELECTIONS = new Set([
  */
 export function buildWorkflowTriggerDispatchCommand(input) {
   if (!isRecord(input)) throw invalid('invalid_workflow_trigger_dispatch_command');
-  const allowed = new Set(['occurrence', 'activationResolution', 'workflowVersion', 'executionId']);
+  const allowed = new Set(['occurrence', 'activationResolution', 'executionId']);
   const unsupported = Object.keys(input).filter(key => !allowed.has(key));
   if (unsupported.length) throw invalid('unsupported_workflow_trigger_dispatch_field',
     unsupported.map(field => ({ code: 'unsupported_field', path: field })));
@@ -110,6 +110,10 @@ export function buildWorkflowTriggerDispatchCommand(input) {
   const resolution = input.activationResolution;
   if (!isRecord(resolution) || typeof resolution.status !== 'string') {
     throw invalid('invalid_workflow_activation_resolution');
+  }
+  const resolutionKeys = new Set(['status', 'workflowId', 'workflowVersionId', 'workflowVersion', 'artifact']);
+  if (Object.keys(resolution).some(key => !resolutionKeys.has(key))) {
+    throw invalid('unsupported_workflow_activation_resolution_field');
   }
   if (DISPATCH_NON_SELECTIONS.has(resolution.status)) {
     return deepFreeze({
@@ -122,12 +126,8 @@ export function buildWorkflowTriggerDispatchCommand(input) {
   if (resolution.status !== 'selected') {
     throw invalid('unsupported_workflow_activation_resolution');
   }
-  const resolutionKeys = new Set(['status', 'workflowId', 'workflowVersionId', 'artifact']);
-  if (Object.keys(resolution).some(key => !resolutionKeys.has(key))) {
-    throw invalid('unsupported_workflow_activation_resolution_field');
-  }
-  if (typeof input.workflowVersion !== 'number' || !Number.isSafeInteger(input.workflowVersion) ||
-      input.workflowVersion < 1) {
+  if (typeof resolution.workflowVersion !== 'number' || !Number.isSafeInteger(resolution.workflowVersion) ||
+      resolution.workflowVersion < 1) {
     throw invalid('invalid_workflow_version_number');
   }
   if (typeof input.executionId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(input.executionId)) {
@@ -148,7 +148,7 @@ export function buildWorkflowTriggerDispatchCommand(input) {
     executionId: input.executionId,
     workflowId: artifact.workflowId,
     workflowVersionId: artifact.workflowVersionId,
-    workflowVersion: input.workflowVersion,
+    workflowVersion: resolution.workflowVersion,
     triggerOccurrenceId: occurrence.occurrenceId,
     triggerEventType: occurrence.eventType,
     plan: artifact.plan
