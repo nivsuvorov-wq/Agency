@@ -138,13 +138,19 @@ export function createWorkflowActionReconciliationEvidenceVerifier({
   };
 }
 
-/** Trusted signer-side helper. The private key must be held only by the signing service/KMS. */
-export function signWorkflowActionReconciliationEvidence(payload, { keyId, privateKey }) {
-  if (!privateKey || typeof keyId !== 'string' || !/^[A-Za-z0-9_.-]{1,80}$/.test(keyId)) {
-    throw invalid('reconciliation_evidence_private_signing_key_required');
+/** KMS signer boundary. Private key material never enters Event Core; the callback invokes the signer service. */
+export async function signWorkflowActionReconciliationEvidence(payload, { keyId, sign }) {
+  if (typeof sign !== 'function' || typeof keyId !== 'string' || !/^[A-Za-z0-9_.-]{1,80}$/.test(keyId)) {
+    throw invalid('reconciliation_evidence_signer_service_required');
   }
   const unsigned = { ...payload };
   delete unsigned.signature;
-  const signature = cryptoSign(null, Buffer.from(canonical(unsigned)), privateKey).toString('hex');
+  const message = Buffer.from(canonical(unsigned));
+  const result = await sign({ algorithm: 'ed25519', keyId, message });
+  const signature = Buffer.isBuffer(result) || result instanceof Uint8Array
+    ? Buffer.from(result).toString('hex') : result;
+  if (typeof signature !== 'string' || !/^[a-f0-9]{128}$/.test(signature)) {
+    throw invalid('reconciliation_evidence_signer_response_invalid');
+  }
   return Object.freeze({ ...unsigned, signature: Object.freeze({ algorithm: 'ed25519', keyId, value: signature }) });
 }
