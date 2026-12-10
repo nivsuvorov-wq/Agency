@@ -26,36 +26,102 @@ function validateManagerPrincipal(principal) {
   }
 }
 
+const FILTER_COLUMN = Object.freeze({
+  status: 'l.status',
+  source: 'l.source',
+  property: 'l.property',
+  interest: 'l.interest',
+  contact_name: 'c.name',
+  responsible_user_id: 'l.responsible_user_id'
+});
+const SORT_COLUMN = Object.freeze({
+  received: 'l.received_at',
+  contact_name: 'c.name',
+  status: 'l.status',
+  source: 'l.source',
+  owner: 'l.responsible_user_id',
+  next_action_at: 'l.next_action_at'
+});
+const VALID_FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
+const VALID_FILTER_LOGICS = new Set(['and','or']);
+function validateListOptions(options = {}) {
+  const { limit = 50, offset = 0, filters = [], filterLogic = 'and', sorts = [{field:'received',direction:'desc'}] } = options;
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100 ||
+      !Number.isInteger(offset) || offset < 0 || offset > 10000 ||
+      !Array.isArray(filters) || filters.length > 8 ||
+      !VALID_FILTER_LOGICS.has(filterLogic) ||
+      !Array.isArray(sorts) || sorts.length < 1 || sorts.length > 3) throw denied();
+  for (const filter of filters) {
+    if (!filter || typeof filter !== 'object' || Array.isArray(filter) ||
+        Object.keys(filter).some(key => !['field','op','value'].includes(key)) ||
+        !Object.hasOwn(FILTER_COLUMN, filter.field) || !VALID_FILTER_OPS.has(filter.op) ||
+        (filter.op !== 'empty' && filter.op !== 'not_empty' &&
+          (typeof filter.value !== 'string' || filter.value.length > 120))) throw denied();
+  }
+  for (const sort of sorts) {
+    if (!sort || typeof sort !== 'object' || Array.isArray(sort) ||
+        Object.keys(sort).some(key => !['field','direction'].includes(key)) ||
+        !Object.hasOwn(SORT_COLUMN, sort.field) || !['asc','desc'].includes(sort.direction)) throw denied();
+  }
+  if (new Set(sorts.map(item => item.field)).size !== sorts.length) throw denied();
+  return { limit, offset, filters, filterLogic, sorts };
+}
+function buildLeadListQuery(principal, role, options = {}) {
+  if (role === 'manager') validateManagerPrincipal(principal); else validatePrincipal(principal);
+  const normalized = validateListOptions(options);
+  const values = [];
+  const clauses = [];
+  if (role === 'agent') {
+    values.push(principal.userId);
+    clauses.push(`l.responsible_user_id = $${values.length}::uuid`);
+  }
+  const { filters, filterLogic, sorts, limit, offset } = normalized;
+  const filterClauses = filters.map(filter => {
+    const column = FILTER_COLUMN[filter.field];
+    if (filter.op === 'empty') return `(${column} IS NULL OR BTRIM(${column}::text) = '')`;
+    if (filter.op === 'not_empty') return `(${column} IS NOT NULL AND BTRIM(${column}::text) <> '')`;
+    values.push(filter.op === 'contains' ? `%${filter.value}%` : filter.value);
+    return filter.op === 'contains'
+      ? `${column}::text ILIKE $${values.length}`
+      : `${column}::text = $${values.length}`;
+  });
+  if (filterClauses.length) clauses.push(`(${filterClauses.join(filterLogic === 'or' ? ' OR ' : ' AND ')})`);
+  const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+  const order = sorts.map(item => `${SORT_COLUMN[item.field]} ${item.direction.toUpperCase()} NULLS LAST`);
+  order.push('l.received_at DESC','l.lead_id DESC');
+  values.push(limit, offset);
+  const limitParam = values.length - 1, offsetParam = values.length;
+  return {
+    sql: `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
+                 l.property, l.interest_type, l.interest, l.status,
+                 l.qualification_status, l.next_action, l.next_action_at,
+                 l.responsible_user_id, l.assignment_version,
+                 c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email,
+                 COUNT(*) OVER()::integer AS total_count
+          FROM key_leads AS l
+          JOIN key_contacts AS c ON c.id = l.contact_id
+          ${where}
+          ORDER BY ${order.join(', ')}
+          LIMIT $${limitParam} OFFSET $${offsetParam}`,
+    values
+  };
+}
+async function runLeadList(pool, principal, role, options) {
+  const query = buildLeadListQuery(principal, role, options);
+  const result = await pool.query(query.sql, query.values);
+  const total = result.rows.length ? result.rows[0].total_count : 0;
+  return { items: result.rows.map(({total_count,...item}) => item), total };
+}
+
 export function createLeadScopeRepository(pool) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('query_capable_pool_required');
-
   return Object.freeze({
-    async listAssignedLeads(principal, { limit = 50, before = null } = {}) {
-      validatePrincipal(principal);
-      if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw denied();
-      if (before !== null && !validCursor(before, 'leadId')) throw denied();
-      const values = [principal.userId, limit];
-      let cursorClause = '';
-      if (before !== null) {
-        values.push(new Date(before.receivedAt).toISOString(), before.leadId);
-        cursorClause = 'AND (l.received_at, l.lead_id) < ($3::timestamptz, $4::uuid)';
-      }
-      const result = await pool.query(
-        `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
-                l.property, l.interest_type, l.interest, l.status,
-                l.qualification_status, l.next_action, l.next_action_at,
-                l.responsible_user_id, l.assignment_version,
-                c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
-         FROM key_leads AS l
-         JOIN key_contacts AS c ON c.id = l.contact_id
-         WHERE l.responsible_user_id = $1::uuid ${cursorClause}
-         ORDER BY l.received_at DESC, l.lead_id DESC
-         LIMIT $2`,
-        values
-      );
-      return result.rows;
+    async listAssignedLeads(principal, options = {}) {
+      return runLeadList(pool, principal, 'agent', options);
     },
-
+    async listAllLeadsForManager(principal, options = {}) {
+      return runLeadList(pool, principal, 'manager', options);
+    },
     async getAssignedLead(principal, leadId) {
       validatePrincipal(principal);
       if (!UUID.test(leadId || '')) throw denied();
@@ -73,33 +139,6 @@ export function createLeadScopeRepository(pool) {
       );
       return result.rows[0] ?? null;
     },
-
-    async listAllLeadsForManager(principal, { limit = 50, before = null } = {}) {
-      validateManagerPrincipal(principal);
-      if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw denied();
-      if (before !== null && !validCursor(before, 'leadId')) throw denied();
-      const values = [limit];
-      let cursorClause = 'WHERE TRUE';
-      if (before !== null) {
-        values.push(new Date(before.receivedAt).toISOString(), before.leadId);
-        cursorClause += ' AND (l.received_at, l.lead_id) < ($2::timestamptz, $3::uuid)';
-      }
-      const result = await pool.query(
-        `SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
-                l.property, l.interest_type, l.interest, l.status,
-                l.qualification_status, l.next_action, l.next_action_at,
-                l.responsible_user_id, l.assignment_version,
-                c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email
-         FROM key_leads AS l
-         JOIN key_contacts AS c ON c.id = l.contact_id
-         ${cursorClause}
-         ORDER BY l.received_at DESC, l.lead_id DESC
-         LIMIT $1`,
-        values
-      );
-      return result.rows;
-    },
-
     async getLeadForManager(principal, leadId) {
       validateManagerPrincipal(principal);
       if (!UUID.test(leadId || '')) throw denied();
