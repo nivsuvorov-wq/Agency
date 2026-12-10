@@ -254,7 +254,9 @@ function renderKeyOsPageLayoutEditor(state,objectKey){
     '<div class="crm-page-layout-actions"><button type="button" data-page-layout-action="add-section">Добавить секцию</button><button type="button" data-page-layout-action="reset">Стандартный layout</button><button type="button" data-page-layout-action="cancel">Отмена</button><button type="button" data-page-layout-action="save">Сохранить конфигурацию</button></div></section>';
 }
 function createKeyOsWidgetRuntime({catalog=[],objectKey,role,states={}}={}){
-  const definitions=new Map(catalog.filter(item=>item&&item.objectKey===objectKey).map(item=>[item.key,item]));
+  const fallback=(KEY_OS_RECORD_PAGE_LAYOUTS[objectKey]||[]).flatMap(section=>section.widgets).map(widget=>({key:widget.key,roles:widget.roles,objectKey}));
+  const source=catalog.length?catalog:fallback;
+  const definitions=new Map(source.filter(item=>item&&item.objectKey===objectKey).map(item=>[item.key,item]));
   return Object.freeze({
     render(layout,widgetViews){
       return (layout?.sections||[]).map(section=>{
@@ -1496,7 +1498,7 @@ async function loadCrmWorkspace() {
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', async event => {
   const widgetRefresh=event.target.closest('[data-widget-action="refresh"]');
-  if(widgetRefresh){const state=crmState.recordBrowser;state.widgetStates[widgetRefresh.dataset.widgetKey]={status:'loading'};renderCrmWorkspace();await loadCrmObjectRecords(state.objectKey,{preserveView:true});return;}
+  if(widgetRefresh){const state=crmState.recordBrowser;state.widgetStates[widgetRefresh.dataset.widgetKey]={status:'loading'};renderCrmWorkspace();if(state.selectedId)await loadCrmObjectRecord(state.objectKey,state.selectedId);else await loadCrmObjectRecords(state.objectKey,{preserveView:true});return;}
   const pageLayoutControl=event.target.closest('[data-page-layout-action]');
   if(pageLayoutControl){
     const state=crmState.recordBrowser,action=pageLayoutControl.dataset.pageLayoutAction;
