@@ -80,3 +80,82 @@ test('rejects malformed or out-of-range BIGINT IDs', async () => {
     await assert.rejects(repo.appendFromAuditEvent({ auditEventId: id, transactionClient: fakeClient() }), e => e.code === 'invalid_workflow_outbox_audit_event_id');
   }
 });
+
+test('enqueues pending outbox events through existing queue repository and same transaction client', async () => {
+  const { buildWorkflowTriggerOutboxEvent } = await import('../src/crm-workflow-trigger-outbox-contract.mjs');
+  const event = buildWorkflowTriggerOutboxEvent({
+    sourceKind: 'audit_event', sourceEventId: '42', eventType: 'lead.created.manual',
+    entityType: 'lead', entityId: auditRow.entity_id,
+    occurredAt: '2026-12-10T10:00:00.000Z', afterState: auditRow.after_state
+  });
+  const calls = [];
+  const tx = { async query(sql, params) {
+    calls.push({ sql, params });
+    if (sql.includes('FROM key_workflow_trigger_outbox') && sql.includes('FOR UPDATE SKIP LOCKED')) {
+      return { rowCount: 1, rows: [{
+        id: '22222222-2222-4222-8222-222222222222', source_event_id: '42',
+        event_type: 'lead.created.manual', entity_type: 'lead', entity_id: auditRow.entity_id,
+        occurred_at: new Date('2026-12-10T10:00:00.000Z'), payload: auditRow.after_state,
+        event_fingerprint: event.eventFingerprint
+      }] };
+    }
+    if (sql.includes('UPDATE key_workflow_trigger_outbox')) return { rowCount: 1, rows: [{ id: params[0], queue_job_id: params[1], delivery_status: 'enqueued' }] };
+    throw new Error('unexpected_sql');
+  }};
+  let enqueueArgs;
+  const queueRepository = { async enqueue(args) {
+    enqueueArgs = args;
+    return { created: true, job: { id: '33333333-3333-4333-8333-333333333333' } };
+  }};
+  const result = await createWorkflowTriggerOutboxRepository().enqueuePending({ transactionClient: tx, queueRepository, limit: 5 });
+  assert.equal(result.enqueued, 1);
+  assert.equal(enqueueArgs.queryable, tx);
+  assert.equal(enqueueArgs.jobType, 'crm.workflow.trigger.dispatch.v1');
+  assert.equal(enqueueArgs.idempotencyKey, 'workflow-trigger:audit_event:42');
+  assert.equal(calls.some(call => call.sql.includes('FOR UPDATE SKIP LOCKED')), true);
+  assert.equal(calls.some(call => call.sql.includes("delivery_status = 'enqueued'")), true);
+});
+test('rolls back by propagating queue failure before delivery marker update', async () => {
+  const { buildWorkflowTriggerOutboxEvent } = await import('../src/crm-workflow-trigger-outbox-contract.mjs');
+  const event = buildWorkflowTriggerOutboxEvent({
+    sourceKind: 'audit_event', sourceEventId: '42', eventType: 'lead.created.manual',
+    entityType: 'lead', entityId: auditRow.entity_id,
+    occurredAt: '2026-12-10T10:00:00.000Z', afterState: auditRow.after_state
+  });
+  const calls = [];
+  const tx = { async query(sql) {
+    calls.push(sql);
+    if (sql.includes('FOR UPDATE SKIP LOCKED')) return { rowCount: 1, rows: [{
+      id: '22222222-2222-4222-8222-222222222222', source_event_id: '42',
+      event_type: 'lead.created.manual', entity_type: 'lead', entity_id: auditRow.entity_id,
+      occurred_at: new Date('2026-12-10T10:00:00.000Z'), payload: auditRow.after_state,
+      event_fingerprint: event.eventFingerprint
+    }] };
+    throw new Error('delivery_marker_must_not_be_written');
+  }};
+  await assert.rejects(createWorkflowTriggerOutboxRepository().enqueuePending({
+    transactionClient: tx, queueRepository: { enqueue: async () => { throw new Error('queue_unavailable'); } }
+  }), /queue_unavailable/);
+  assert.equal(calls.some(sql => sql.includes('UPDATE key_workflow_trigger_outbox')), false);
+});
+test('rejects a tampered pending event before queue insertion', async () => {
+  const tx = { async query(sql) {
+    if (sql.includes('FOR UPDATE SKIP LOCKED')) return { rowCount: 1, rows: [{
+      id: '22222222-2222-4222-8222-222222222222', source_event_id: '42',
+      event_type: 'lead.created.manual', entity_type: 'lead', entity_id: auditRow.entity_id,
+      occurred_at: new Date('2026-12-10T10:00:00.000Z'), payload: { status: 'tampered' },
+      event_fingerprint: 'a'.repeat(64)
+    }] };
+    throw new Error('unexpected_sql');
+  }};
+  let enqueueCalled = false;
+  await assert.rejects(createWorkflowTriggerOutboxRepository().enqueuePending({
+    transactionClient: tx, queueRepository: { enqueue: async () => { enqueueCalled = true; } }
+  }), e => e.code === 'workflow_outbox_event_fingerprint_mismatch');
+  assert.equal(enqueueCalled, false);
+});
+test('rejects invalid dispatch batch bounds', async () => {
+  const repo = createWorkflowTriggerOutboxRepository();
+  await assert.rejects(repo.enqueuePending({ transactionClient: fakeClient(), queueRepository: { enqueue() {} }, limit: 51 }),
+    e => e.code === 'invalid_workflow_outbox_batch_limit');
+});
