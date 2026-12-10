@@ -337,6 +337,12 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       const locked = await lockCurrentLease(db, input.lease);
       const { lease } = locked;
       let execution = locked.execution;
+      const executionRevisionNumber = Number(execution.revision);
+      const executionRevisionIncrements = execution.status === 'queued' ? 2 : 1;
+      if (!Number.isSafeInteger(executionRevisionNumber) ||
+          executionRevisionNumber > Number.MAX_SAFE_INTEGER - executionRevisionIncrements) {
+        throw invalid('workflow_revision_overflow');
+      }
       if (execution.status === 'queued') {
         await assertLeaseStillLive(db, lease);
         const started = await db.query(
@@ -381,6 +387,9 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       }
 
       const step = next.rows[0];
+      if (!Number.isSafeInteger(Number(step.revision)) || Number(step.revision) >= Number.MAX_SAFE_INTEGER) {
+        throw invalid('workflow_revision_overflow');
+      }
       await assertLeaseStillLive(db, lease);
       const claimed = await db.query(
         'UPDATE key_crm_workflow_execution_steps ' +
@@ -428,6 +437,9 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       if (typeof input.toStatus !== 'string') throw invalid('invalid_workflow_step_status');
       const resultJson = normalizeStepJson(input.result, 'invalid_workflow_step_result');
       const errorCode = normalizeFailureCode(input.errorCode);
+      if (errorCode !== null && !['waiting','retry_wait','failed'].includes(input.toStatus)) {
+        throw invalid('step_error_code_not_allowed_for_status');
+      }
       const { lease, execution } = await lockCurrentLease(db, input.lease);
       if (execution.status !== 'running') throw invalid('workflow_execution_not_running');
       const selected = await db.query(
