@@ -194,13 +194,27 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           return item ? json(200,{item}) : fail(404,'not_found');
         }
         const keys = [...url.searchParams.keys()];
-        if (keys.some(key => !['limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400,'invalid_query');
+        if (keys.some(key => !['limit','offset','filters','filterLogic','sorts','viewId'].includes(key)) || new Set(keys).size !== keys.length) return fail(400,'invalid_query');
         const limit = parseLimit(url.searchParams.get('limit'));
         const offsetRaw = url.searchParams.get('offset');
-        const offset = offsetRaw === null ? 0 : (/^\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
+        const offset = offsetRaw === null ? 0 : (/^\\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
         if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 10000) return fail(400,'invalid_query');
-        const items = await crmRecordScopeRepository.list(principal,objectKey,{limit,offset});
-        return json(200,{items,limit,offset});
+        let filters=[],sorts=null,filterLogic=url.searchParams.get('filterLogic') || 'and';
+        try {
+          if(url.searchParams.has('filters')) filters=JSON.parse(url.searchParams.get('filters'));
+          if(url.searchParams.has('sorts')) sorts=JSON.parse(url.searchParams.get('sorts'));
+        } catch { return fail(400,'invalid_query'); }
+        const viewId=url.searchParams.get('viewId');
+        if(viewId){
+          if(!crmSavedViewRepository || !UUID.test(viewId)) return fail(400,'invalid_saved_view_id');
+          const view=await crmSavedViewRepository.get(principal,viewId);
+          if(!view || view.objectKey!==objectKey) return fail(404,'saved_view_not_found');
+          filters=view.definition.filters || [];
+          sorts=view.definition.sorts || null;
+          filterLogic=view.definition.filterLogic || 'and';
+        }
+        const result=await crmRecordScopeRepository.list(principal,objectKey,{limit,offset,filters,filterLogic,sorts});
+        return json(200,{items:result.items,total:result.total,limit,offset});
       }
       if (path === '/api/crm/me') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
