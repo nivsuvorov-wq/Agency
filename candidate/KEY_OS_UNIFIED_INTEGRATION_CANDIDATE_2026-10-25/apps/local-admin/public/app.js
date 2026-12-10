@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', analyticsTab: 'sales', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, kpi: { periodMonth: new Date().toISOString().slice(0,7)+'-01', agents: [], plans: [], performance: [], loading: false, error: '', saving: false, idempotencyKey: null }, operations: { overview: null, loading: false, error: '' }, workflowAutomation: { policies: [], preview: null, workflows: [], loading: false, saving: false, running: false, error: '', lastRun: null }, notifications: { items: [], loading: false, error: '', open: false }, marketingAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, finance: { from: '', to: '', rangeDays: 30, report: null, deals: [], unreconciled: [], expenses: [], compensation: [], compensationPayouts: [], compensationSummary: [], compensationTotals: [], loading: false, error: '', saving: false }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
+const crmState = { user: null, leads: [], tasks: [], calendar: { month: new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-01', from: '', to: '', items: [], loading: false, error: '', assigneeId: '', truncated: false }, agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', analyticsTab: 'sales', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, kpi: { periodMonth: new Date().toISOString().slice(0,7)+'-01', agents: [], plans: [], performance: [], loading: false, error: '', saving: false, idempotencyKey: null }, operations: { overview: null, loading: false, error: '' }, workflowAutomation: { policies: [], preview: null, workflows: [], loading: false, saving: false, running: false, error: '', lastRun: null }, notifications: { items: [], loading: false, error: '', open: false }, marketingAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, finance: { from: '', to: '', rangeDays: 30, report: null, deals: [], unreconciled: [], expenses: [], compensation: [], compensationPayouts: [], compensationSummary: [], compensationTotals: [], loading: false, error: '', saving: false }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
 
 const CRM_CATALOG_LABELS = Object.freeze({developers:'Застройщики',projects:'Жилые комплексы',properties:'Квартиры и объекты'});
 async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
@@ -389,17 +389,57 @@ function renderCrmKanban(leads, manager) {
         (manager && !lead.responsible_user_id ? '<label class="crm-assign-control"><span>Назначить</span><select data-crm-assign="' + esc(lead.lead_id) + '"><option value="">Выбрать агента…</option>' + crmState.agents.map(item => '<option value="' + esc(item.id) + '">' + esc(item.display_name || item.email) + '</option>').join('') + '</select></label>' : '') + '</article>').join('') : '<p class="crm-kanban-empty">Нет записей</p>') + '</section>';
   }).join('') + '</div>';
 }
+function crmCalendarDateKey(date) {
+  return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+}
+function crmCalendarRange(monthValue) {
+  const [year, month] = monthValue.split('-').map(Number);
+  const first = new Date(year, month - 1, 1);
+  const start = new Date(year, month - 1, 1 - ((first.getDay() + 6) % 7));
+  const end = new Date(start); end.setDate(start.getDate() + 41);
+  return { from: crmCalendarDateKey(start), to: crmCalendarDateKey(end), start };
+}
+async function loadCrmCalendar() {
+  const state = crmState.calendar;
+  const range = crmCalendarRange(state.month);
+  state.from = range.from; state.to = range.to; state.loading = true; state.error = '';
+  renderCrmWorkspace();
+  try {
+    const params = new URLSearchParams({ from: range.from, to: range.to });
+    if (crmState.user?.role === 'manager' && state.assigneeId) params.set('assigneeId', state.assigneeId);
+    const response = await crmRequest('/api/crm/calendar?' + params.toString());
+    state.items = Array.isArray(response.items) ? response.items : [];
+    state.truncated = response.truncated === true;
+  } catch (error) { state.error = error.message; state.items = []; }
+  finally { state.loading = false; renderCrmWorkspace(); }
+}
 function renderCrmCalendar() {
-  const dated = crmState.tasks.filter(task => task.due_at);
-  const undated = crmState.tasks.filter(task => !task.due_at);
-  const groups = new Map();
-  for (const task of dated.sort((a, b) => new Date(a.due_at) - new Date(b.due_at))) {
-    const key = new Date(task.due_at).toLocaleDateString('sv-SE');
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(task);
+  const state = crmState.calendar, manager = crmState.user?.role === 'manager';
+  const [year, month] = state.month.split('-').map(Number);
+  const first = new Date(year, month - 1, 1);
+  const range = crmCalendarRange(state.month);
+  const monthLabel = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' }).format(first);
+  const byDay = new Map();
+  for (const task of state.items) {
+    if (!task.due_at) continue;
+    const key = crmCalendarDateKey(new Date(task.due_at));
+    if (!byDay.has(key)) byDay.set(key, []);
+    byDay.get(key).push(task);
   }
-  const dayMarkup = [...groups.entries()].map(([day, tasks]) => '<section class="crm-calendar-day"><h3>' + esc(new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(day + 'T12:00:00'))) + '</h3>' + tasks.map(task => '<article class="crm-calendar-event"><span class="crm-calendar-time">' + esc(fmtDate(task.due_at, true)) + '</span><strong>' + esc(task.title) + '</strong><small>' + esc(task.status || 'open') + ' · ' + esc(task.priority || 'normal') + '</small></article>').join('') + '</section>').join('');
-  return '<div class="crm-calendar">' + (dayMarkup || '<p class="crm-empty">В календаре пока нет задач со сроком.</p>') + (undated.length ? '<section class="crm-calendar-day"><h3>Без срока · ' + undated.length + '</h3>' + undated.map(task => '<article class="crm-calendar-event"><strong>' + esc(task.title) + '</strong><small>Требует планирования</small></article>').join('') + '</section>' : '') + '</div>';
+  const days = Array.from({ length: 42 }, (_, index) => {
+    const date = new Date(range.start); date.setDate(range.start.getDate() + index);
+    const key = crmCalendarDateKey(date), tasks = byDay.get(key) || [];
+    const outside = date.getMonth() !== month - 1;
+    const events = tasks.slice(0, 3).map(task => {
+      const time = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(new Date(task.due_at));
+      const content = '<time>' + esc(time) + '</time><span>' + esc(task.title) + '</span>' + (manager && task.agent_name ? '<small>' + esc(task.agent_name) + '</small>' : '');
+      return '<button type="button" class="crm-calendar-event" data-crm-open="' + esc(task.lead_id) + '" title="' + esc(task.title) + '">' + content + '</button>';
+    }).join('');
+    return '<section class="crm-calendar-cell ' + (outside ? 'is-outside' : '') + (key === crmCalendarDateKey(new Date()) ? ' is-today' : '') + '"><header><span>' + date.getDate() + '</span><small>' + tasks.length + '</small></header><div class="crm-calendar-cell-events">' + events + (tasks.length > 3 ? '<small class="crm-calendar-more">+' + (tasks.length - 3) + ' ещё</small>' : '') + '</div></section>';
+  }).join('');
+  const weekdays = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(day => '<div class="crm-calendar-weekday">' + day + '</div>').join('');
+  const assigneeFilter = manager ? '<label class="crm-calendar-assignee">Ответственный<select id="crmCalendarAssignee"><option value="">Все сотрудники</option>' + crmState.agents.map(agent => '<option value="' + esc(agent.id) + '" ' + (state.assigneeId === agent.id ? 'selected' : '') + '>' + esc(agent.display_name || agent.email) + '</option>').join('') + '</select></label>' : '';
+  return '<section class="crm-calendar-panel"><header class="crm-calendar-toolbar"><div><h3>' + esc(monthLabel) + '</h3><p>' + state.items.length + ' задач в выбранном периоде' + (state.truncated ? ' · показаны первые 500' : '') + '</p></div><div class="crm-calendar-navigation"><button type="button" class="outline-button" data-crm-calendar-nav="prev" aria-label="Предыдущий месяц">‹</button><button type="button" class="outline-button" data-crm-calendar-nav="today">Сегодня</button><button type="button" class="outline-button" data-crm-calendar-nav="next" aria-label="Следующий месяц">›</button></div>' + assigneeFilter + '</header>' + (state.error ? '<p class="crm-error">' + esc(state.error) + '</p>' : '') + (state.loading ? '<p class="crm-hint">Обновляем календарь…</p>' : '') + '<div class="crm-calendar-grid"><div class="crm-calendar-days">' + weekdays + days + '</div></div></section>';
 }
 async function loadSavedLeadViews() {
   crmState.savedViewsLoading = true; crmState.savedViewsError = '';
@@ -999,7 +1039,7 @@ function renderCrmWorkspace() {
     items.map(lead => '<tr>' + columns.map(column => '<td>' + cellFor(lead, column) + '</td>').join('') + '</tr>').join('')
   ).join('');
     const leadKanban = renderCrmKanban(visibleLeads, manager);
-  const leadViewContent = crmState.leadView === 'kanban' ? leadKanban : crmState.leadView === 'calendar' ? (agent ? renderCrmCalendar() : '<p class="crm-hint">Календарь задач доступен в персональном рабочем пространстве агента. Менеджерский календарь потребует отдельной области доступа к задачам.</p>') : '<div class="crm-table-wrap"><table class="crm-data-table"><thead><tr>' + columns.map(column => '<th>' + esc(columnLabels[column]) + '</th>').join('') + '</tr></thead><tbody>' + (leadTable || '<tr><td colspan="' + columns.length + '" class="crm-empty">В доступной области пока нет лидов.</td></tr>') + '</tbody></table></div>';
+  const leadViewContent = crmState.leadView === 'kanban' ? leadKanban : crmState.leadView === 'calendar' ? renderCrmCalendar() : '<div class="crm-table-wrap"><table class="crm-data-table"><thead><tr>' + columns.map(column => '<th>' + esc(columnLabels[column]) + '</th>').join('') + '</tr></thead><tbody>' + (leadTable || '<tr><td colspan="' + columns.length + '" class="crm-empty">В доступной области пока нет лидов.</td></tr>') + '</tbody></table></div>';
   const statuses = [...new Set(['all', ...crmState.leads.map(item => item.status).filter(Boolean)])];
   const createForm = manager
     ? '<form id="crmCreateLeadForm" class="crm-create-form" hidden>' +
@@ -1091,7 +1131,7 @@ function renderCrmWorkspace() {
     '<details class="crm-view-config"><summary>Колонки</summary><div class="crm-view-config-options">' + Object.entries({contact:'Клиент',phone:'Телефон',email:'Email',source:'Источник',owner:'Ответственный',status:'Статус',received:'Дата получения',property:'Объект',interest:'Интерес', ...Object.fromEntries(customLeadFields.map(field => ['custom:' + field.key,field.label]))}).map(([key,label]) => '<label><input type="checkbox" data-crm-column="' + key + '" ' + (crmState.leadColumns.includes(key) ? 'checked' : '') + '> ' + esc(label) + '</label>').join('') + '</div></details>' +
     '<div class="crm-filter-builder"><select id="crmFilterField" aria-label="Поле фильтра"><option value="status">Статус</option><option value="source">Источник</option><option value="property">Объект</option><option value="interest">Интерес</option><option value="contact_name">Имя контакта</option><option value="responsible_user_id">Ответственный ID</option>' + customLeadFields.map(field => '<option value="custom:' + esc(field.key) + '">' + esc(field.label) + '</option>').join('') + '</select><select id="crmFilterOp" aria-label="Условие"><option value="contains">Содержит</option><option value="eq">Равно</option><option value="empty">Пусто</option><option value="not_empty">Не пусто</option></select><input id="crmFilterValue" maxlength="120" placeholder="Значение фильтра"><button type="button" class="outline-button" data-crm-filter-add ' + (crmState.leadFilters.length >= 8 ? 'disabled' : '') + '>Добавить фильтр</button></div>' +
     (crmState.leadFilters.length ? '<div class="crm-active-filters">' + crmState.leadFilters.map((filter,index) => '<span>' + esc(filter.field) + ' · ' + esc(filter.op) + (filter.value ? ' · ' + esc(filter.value) : '') + ' <button type="button" data-crm-filter-remove="' + index + '" aria-label="Удалить фильтр">×</button></span>').join('') + '</div>' : '') +
-    '<div class="crm-view-switch"><button type="button" data-crm-view="table" class="' + (crmState.leadView === 'table' ? 'active' : '') + '">Таблица</button><button type="button" data-crm-view="kanban" class="' + (crmState.leadView === 'kanban' ? 'active' : '') + '">Канбан</button>' + (agent ? '<button type="button" data-crm-view="calendar" class="' + (crmState.leadView === 'calendar' ? 'active' : '') + '">Календарь</button>' : '') + '</div>' +
+    '<div class="crm-view-switch"><button type="button" data-crm-view="table" class="' + (crmState.leadView === 'table' ? 'active' : '') + '">Таблица</button><button type="button" data-crm-view="kanban" class="' + (crmState.leadView === 'kanban' ? 'active' : '') + '">Канбан</button>' + '<button type="button" data-crm-view="calendar" class="' + (crmState.leadView === 'calendar' ? 'active' : '') + '">Календарь</button>' + '</div>' +
     '<select id="crmSavedLeadViews" aria-label="Сохранённые представления"><option value="">Сохранённые представления</option>' + crmState.savedLeadViews.map(view => '<option value="' + esc(view.id) + '" ' + (crmState.selectedSavedViewId === view.id ? 'selected' : '') + '>' + (view.visibility === 'shared' ? 'Команда · ' : 'Личное · ') + esc(view.name) + '</option>').join('') + '</select>' +
     (manager ? '<select id="crmViewVisibility" aria-label="Видимость нового представления"><option value="personal">Личное</option><option value="shared">Общее для команды</option></select>' : '') +
     '<button type="button" class="outline-button" data-crm-save-view>Сохранить как новое</button><button type="button" class="text-button" data-crm-edit-view ' + (canManageSelectedView ? '' : 'disabled') + '>Изменить</button><button type="button" class="text-button" data-crm-duplicate-view ' + (crmState.selectedSavedViewId ? '' : 'disabled') + '>Дублировать</button><button type="button" class="text-button" data-crm-delete-view ' + (canManageSelectedView ? '' : 'disabled') + '>Удалить</button></div>' +
@@ -1210,8 +1250,19 @@ document.addEventListener('click', async event => {
     renderCrmWorkspace();
     return;
   }
+  const calendarNav = event.target.closest('[data-crm-calendar-nav]');
+  if (calendarNav) {
+    const current = crmState.calendar.month.split('-').map(Number);
+    if (calendarNav.dataset.crmCalendarNav === 'today') {
+      const now = new Date(); crmState.calendar.month = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-01';
+    } else {
+      const next = new Date(current[0], current[1] - 1 + (calendarNav.dataset.crmCalendarNav === 'next' ? 1 : -1), 1);
+      crmState.calendar.month = next.getFullYear() + '-' + String(next.getMonth() + 1).padStart(2, '0') + '-01';
+    }
+    loadCrmCalendar(); return;
+  }
   const viewButton = event.target.closest('[data-crm-view]');
-  if (viewButton) { crmState.leadView = viewButton.dataset.crmView; renderCrmWorkspace(); return; }
+  if (viewButton) { crmState.leadView = viewButton.dataset.crmView; renderCrmWorkspace(); if (crmState.leadView === 'calendar') loadCrmCalendar(); return; }
   if (event.target.closest('[data-crm-save-view]')) { saveCurrentLeadView(); return; }
   if (event.target.closest('[data-crm-delete-view]')) { const selectedView = document.getElementById('crmSavedLeadViews')?.value; if (selectedView) removeSavedLeadView(selectedView); else toast('Сначала выберите представление.', 'error'); return; }
   if (event.target.closest('[data-crm-timeline-more]')) { loadCrmTimeline({ append: true }); return; }
@@ -1235,7 +1286,7 @@ document.addEventListener('click', async event => {
   }
   const open = event.target.closest('[data-crm-open]');
   if (open) { crmState.selectedLeadId = open.dataset.crmOpen; crmState.recordTab = 'details'; crmState.editingLeadDetails = false; crmState.timeline = { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }; crmState.relations = { leadId: null, item: null, loading: false, error: '' }; if (crmState.metadata.loaded) crmState.metadata.values = crmState.metadata.recordValues.filter(item => item.recordId === crmState.selectedLeadId); renderCrmWorkspace(); }
-  if (event.target.closest('[data-crm-refresh]')) { if(crmState.workspaceTab==='analytics'){if(crmState.analyticsTab==='marketing')loadCrmMarketingAnalytics();else loadCrmSalesAnalytics();} else loadCrmWorkspace(); }
+  if (event.target.closest('[data-crm-refresh]')) { if(crmState.workspaceTab==='analytics'){if(crmState.analyticsTab==='marketing')loadCrmMarketingAnalytics();else loadCrmSalesAnalytics();} else if (crmState.leadView === 'calendar') loadCrmCalendar(); else loadCrmWorkspace(); }
   if (event.target.closest('[data-crm-create-toggle]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) { form.hidden = false; form.querySelector('input[name="name"]')?.focus(); } }
   if (event.target.closest('[data-crm-create-close]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) form.hidden = true; }
 });
@@ -1266,6 +1317,7 @@ document.addEventListener('change', event => {
   }
   if (event.target.id === 'crmLeadStatusFilter') { crmState.leadStatus = event.target.value; renderCrmWorkspace(); }
   if (event.target.id === 'crmLeadSort') { crmState.leadSort = event.target.value; renderCrmWorkspace(); }
+  if (event.target.id === 'crmCalendarAssignee') { crmState.calendar.assigneeId = event.target.value; loadCrmCalendar(); }
   if (event.target.id === 'crmSavedLeadViews') { crmState.selectedSavedViewId = event.target.value; applySavedLeadView(event.target.value); }
 });
 document.addEventListener('click', event => {
