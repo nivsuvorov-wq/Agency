@@ -21,6 +21,7 @@ import { createAgentKpiRepository } from './agent-kpi-repository.mjs';
 import { createCrmOperationsRepository } from './crm-operations-repository.mjs';
 import { createCrmNotificationRepository } from './crm-notification-repository.mjs';
 import { createCrmWorkflowAutomationRepository } from './crm-workflow-automation-repository.mjs';
+import { createCrmWorkflowEngineRepository } from './crm-workflow-engine-repository.mjs';
 import { createCrmMarketingAnalyticsRepository } from './crm-marketing-analytics-repository.mjs';
 import { createCrmMarketingSpendRepository } from './crm-marketing-spend-repository.mjs';
 import { createFinanceReadModel } from './finance-read-model.mjs';
@@ -81,6 +82,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   const operationsRepository = createCrmOperationsRepository(pool);
   const notificationRepository = createCrmNotificationRepository(pool, { agentKpiRepository, operationsRepository });
   const workflowAutomationRepository = createCrmWorkflowAutomationRepository(pool);
+  const workflowEngineRepository = createCrmWorkflowEngineRepository(pool);
   const marketingAnalyticsRepository = createCrmMarketingAnalyticsRepository(pool);
   const marketingSpendRepository = createCrmMarketingSpendRepository(pool);
   const financeReadModel = createFinanceReadModel(pool, {
@@ -159,6 +161,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     operationsRepository,
     notificationRepository,
     workflowAutomationRepository,
+    workflowEngineRepository,
     marketingAnalyticsRepository,
     marketingSpendRepository,
     financeReadModel,
