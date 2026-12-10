@@ -51,7 +51,10 @@ function validateCompiledPlan(plan, errors) {
     errors.push(issue('invalid_compiled_plan', 'plan'));
     return;
   }
-  if (Object.keys(plan).some(key => !['planSchemaVersion', 'compilerVersion', 'sourceGraphFingerprint', 'registryFingerprint', 'entryStepId', 'steps', 'planFingerprint'].includes(key))) {\n    errors.push(issue('unsupported_compiled_plan_field', 'plan'));\n  }\n  if (plan.planSchemaVersion !== 1 || plan.compilerVersion !== 1) {
+  if (Object.keys(plan).some(key => !['planSchemaVersion', 'compilerVersion', 'sourceGraphFingerprint', 'registryFingerprint', 'entryStepId', 'steps', 'planFingerprint'].includes(key))) {
+    errors.push(issue('unsupported_compiled_plan_field', 'plan'));
+  }
+  if (plan.planSchemaVersion !== 1 || plan.compilerVersion !== 1) {
     errors.push(issue('unsupported_compiled_plan_version', 'plan'));
   }
   for (const key of ['sourceGraphFingerprint', 'registryFingerprint', 'planFingerprint']) {
