@@ -337,3 +337,12 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - The HTTP suite also covers request-integrity verifier outage (`503` masked as `crm_temporarily_unavailable`) without calling the workflow repository.
 - Fixed an escaped-whitespace regular expression in the update transaction mock so its SQL normalization matches the create mock.
 - No new route, permission, persistence schema, migration, workflow action, scheduler or production behavior. Tests are added but have not been executed; GitHub Actions runner startup remains unverified. `INTERNAL_ONLY`.
+
+
+## Workflow Graph Validator — linear graph foundation (2026-12-10)
+- Added pure `crm-workflow-graph-validator.mjs`, reusing the existing trigger/action registries and shared condition normalizer. It accepts schema v1 graphs with one trigger, a linear chain of zero or more condition nodes, and one terminal action.
+- Validation covers graph/node/edge shapes, allowlisted capabilities, configuration fields, identifier uniqueness, edge endpoints, topology, self-loops/cycles, reachability, and bounded graph size (100 nodes / 99 edges).
+- Returns a deterministic structured report with stable error codes and paths. It does not execute workflows, persist definitions, authorize requests, or modify the legacy workflow runtime.
+- Added eight node:test scenarios. Tests are added but have not been executed; no CI or PostgreSQL acceptance is claimed.
+- Branch remains `feature/key-os-twenty-workspace-foundation`; `main` is not modified. Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+- Branching, parallel actions, boolean condition ports, delayed nodes, retries, and graph execution semantics are intentionally excluded until their behavior is specified and approved.
