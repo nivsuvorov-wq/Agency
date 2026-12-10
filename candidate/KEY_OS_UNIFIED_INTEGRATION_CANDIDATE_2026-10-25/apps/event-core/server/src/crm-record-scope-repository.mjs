@@ -82,7 +82,6 @@ export function createCrmRecordScopeRepository(pool) {
         return "(SELECT v.value #>> '{}' FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=r."+spec.id+" WHERE o.object_key='"+objectKey+"' AND o.is_active=true AND f.field_key="+fieldParam+" AND ("+roleParam+" <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND ("+roleParam+" <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false') LIMIT 1) "+item.direction.toUpperCase()+" NULLS LAST";
       });
       order.push('r.'+spec.id+' DESC');
-      values.push(limit,offset);
       const countSql='SELECT COUNT(DISTINCT r.'+spec.id+')::integer AS total_count FROM '+spec.from+' '+spec.join+' WHERE '+where;
       const countResult=await pool.query(countSql,countValues);
       let customSelect='';
@@ -91,6 +90,7 @@ export function createCrmRecordScopeRepository(pool) {
         values.push(principal.role);const roleParam=dollar+values.length;
         customSelect=",COALESCE((SELECT jsonb_object_agg(f.field_key,v.value #>> '{}') FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=r."+spec.id+" WHERE o.object_key='"+objectKey+"' AND o.is_active=true AND f.field_key=ANY("+keysParam+"::text[]) AND ("+roleParam+" <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND ("+roleParam+" <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false')),'{}'::jsonb) AS custom_fields";
       }
+      values.push(limit,offset);
       const sql='SELECT DISTINCT '+spec.select+customSelect+' FROM '+spec.from+' '+spec.join+' WHERE '+where+' ORDER BY '+order.join(',')+' LIMIT '+dollar+(values.length-1)+' OFFSET '+dollar+values.length;
       const result=await pool.query(sql,values);
       const total=Number(countResult.rows[0]?.total_count||0);
