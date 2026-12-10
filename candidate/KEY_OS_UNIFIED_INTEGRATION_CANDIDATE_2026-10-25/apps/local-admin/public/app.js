@@ -1264,6 +1264,7 @@ document.addEventListener('click', event => {
     document.getElementById('crmContactSearch').focus();
   }
 });
+document.addEventListener('change',event=>{const monthInput=event.target.closest('[data-kpi-month]');if(monthInput&&/^\\d{4}-\\d{2}$/.test(monthInput.value)){crmState.kpi.periodMonth=monthInput.value+'-01';loadCrmKpi();}});
 document.addEventListener('submit', async event => {
  const kpiForm=event.target.closest('#crmKpiPlanForm');
  if(kpiForm){event.preventDefault();const d=new FormData(kpiForm),s=crmState.kpi;s.saving=true;renderCrmWorkspace();try{await crmRequest('/api/crm/kpi/plans',{method:'POST',body:{agentId:d.get('agentId'),periodMonth:s.periodMonth,targets:[{metric:d.get('metric'),target:Number(d.get('target'))}],idempotencyKey:crypto.randomUUID()}});toast('Цель сохранена. Создана новая версия плана.');await loadCrmKpi();}catch(e){s.error=e.message;s.saving=false;renderCrmWorkspace();}return;}
