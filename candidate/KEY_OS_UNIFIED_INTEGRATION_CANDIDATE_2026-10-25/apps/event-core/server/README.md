@@ -358,3 +358,6 @@ The authenticated record workspace exposes `GET /api/crm/records/:objectKey/:rec
 ## Relation-aware record filters
 
 Recursive record filters accept relation predicates in the form `{ field: "relation:main_contact", op: "has_related" }` or `op: "not_related"`. They compile to parameterized `EXISTS` / `NOT EXISTS` predicates over active relation metadata and persisted record links. Related records are resolved only through canonical server-owned adapters and checked against the caller's role scope; the record-list repository keeps its own row scope outside the user filter expression. The first increment supports relationship existence, not predicates over related fields, relation sorting or relation grouping. Runtime and PostgreSQL acceptance remain pending.
+
+
+Related-field predicates extend the relation filter syntax to `relation:<key>.<field>`, with `eq`, `contains`, `empty` and `not_empty`. The current server-owned scalar field maps cover canonical contacts, leads, tasks, deals and interactions. Each SQL branch is tied to its exact related object type and role visibility scope; field identifiers come only from static adapters and comparison values are parameterized. This does not yet support custom fields on related records, multi-hop traversal, relation sorting/grouping or PostgreSQL runtime acceptance.
