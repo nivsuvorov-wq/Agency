@@ -159,9 +159,11 @@ export function createWorkflowActionReconciliationEvidenceVerifier({
 }
 
 /** Trusted adapter-side helper; signing keys must remain in server-side adapter code. */
-export function signWorkflowActionReconciliationEvidence(payload, { keyId, key, status = 'active' }) {
-  if (status !== 'active') throw invalid('reconciliation_evidence_signing_key_not_active');
-  const bytes = keyBytes(key);
+export function signWorkflowActionReconciliationEvidence(payload, { keyId, keyRecord }) {
+  if (!keyRecord || typeof keyRecord !== 'object' || keyRecord.status !== 'active') {
+    throw invalid('reconciliation_evidence_signing_key_not_active');
+  }
+  const bytes = keyBytes(keyRecord.material);
   if (bytes.length < 32 || typeof keyId !== 'string' || !/^[A-Za-z0-9_.-]{1,80}$/.test(keyId)) {
     throw invalid('reconciliation_evidence_signing_key_invalid');
   }
