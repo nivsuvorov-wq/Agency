@@ -1,6 +1,6 @@
 # KEY OS — Background Job Queue Design v0.1
 
-**Status:** IMPLEMENTATION SCAFFOLD COMMITTED — INTERNAL_ONLY; migration unapplied; runtime unvalidated  
+**Status:** IMPLEMENTATION + PostgreSQL acceptance coverage committed — INTERNAL_ONLY; migration unapplied; acceptance not yet executed  
 **Target:** Event Core (canonical backend)  
 **Branch:** `feature/key-os-twenty-workspace-foundation`
 
@@ -204,3 +204,24 @@ Committed to the candidate branch:
 The initial allowlist contains only `system.noop.v1`. No meeting, notification, email, push, or external integration handler is connected yet.
 
 **Validation boundary:** source files were re-fetched from GitHub after commit. Automated tests, PostgreSQL acceptance, migration execution, deployment, load testing, and production security review have not been run. The migration is a candidate file only and must not be applied until the migration chain and grants are reviewed.
+
+
+## 16. PostgreSQL acceptance coverage
+
+The queue migration is numbered `020_background_job_queue.sql` to follow the existing Event Core migration chain (001–019). The earlier conflicting 009 filename was removed.
+
+The existing disposable PostgreSQL 16 acceptance runner now invokes a dedicated queue assertion module. Coverage includes:
+
+- migration replay in an isolated schema;
+- duplicate enqueue and idempotency-key payload conflict;
+- two concurrent workers claiming disjoint jobs;
+- heartbeat and completion lease-owner fencing;
+- simulated worker crash and expired-lease recovery;
+- retry_wait and max-attempt dead-letter transition;
+- attempt-history outcomes;
+- transactional enqueue rollback;
+- invalid handler-key and oversized-payload rejection.
+
+The acceptance runner remains fail-closed: it requires explicit destructive-test opt-in, a loopback PostgreSQL database named `keyos_test`, user `keyos_test`, PostgreSQL 16, and an empty public schema.
+
+**Execution status:** tests were added and wired into the runner, but no PostgreSQL server or test execution was available during this code-edit session. Do not treat the suite as passing until the safe runner reports PASS on the disposable PostgreSQL 16 target.
