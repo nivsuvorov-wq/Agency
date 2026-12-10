@@ -659,3 +659,20 @@ test('record workspace forwards selected related columns to the scoped repositor
  assert.deepEqual(calls,[['tasks',['relation:main_contact.name']]]);
  assert.equal(response.body.items[0].related_fields['relation:main_contact.name'],'Client');
 });
+
+
+test('record workspace restores relation display columns from a saved view', async()=>{
+ const calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  crmSavedViewRepository:{async get(){return {objectKey:'tasks',definition:{
+   filters:[],sorts:[{field:'title',direction:'asc'}],columns:['title','relation:main_contact.name'],groupBy:'none'
+  }};}},
+  crmRecordScopeRepository:{async list(p,objectKey,options){calls.push([objectKey,options.relatedColumns]);return {items:[],total:0,groups:[]};}}
+ });
+ const response=await handler({method:'GET',url:'/api/crm/records/tasks?viewId=b8b0d1e2-1234-4234-9234-123456789abc'});
+ assert.equal(response.status,200);
+ assert.deepEqual(calls,[['tasks',['relation:main_contact.name']]]);
+});
