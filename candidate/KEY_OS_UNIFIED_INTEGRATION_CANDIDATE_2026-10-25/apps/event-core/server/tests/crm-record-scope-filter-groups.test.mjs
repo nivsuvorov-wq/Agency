@@ -55,7 +55,7 @@ test('saved views persist normalized recursive filters and keep legacy fields em
         id: 'b8b0d1e2-1234-4234-9234-123456789abc',
         name: 'Qualified from portals',
         visibility: 'personal',
-        object_key: 'contacts',
+        object_key: 'tasks',
         definition: JSON.parse(values[5]),
         owner_user_id: userId,
         created_at: new Date(0),
