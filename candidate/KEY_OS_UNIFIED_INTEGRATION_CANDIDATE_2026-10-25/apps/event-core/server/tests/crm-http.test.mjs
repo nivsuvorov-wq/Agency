@@ -700,3 +700,26 @@ test('record workspace exposes the available native, custom and relation columns
  assert.equal((await handler({method:'GET',url:'/api/crm/records/tasks/columns?extra=1'})).status,400);
  assert.equal((await handler({method:'POST',url:'/api/crm/records/tasks/columns'})).status,405);
 });
+
+
+test('record workspace compiles saved related-field filters through recursive filter groups', async()=>{
+ const calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  crmSavedViewRepository:{async get(){return {objectKey:'tasks',definition:{
+   filters:[{field:'relation:main_contact.name',op:'contains',value:'Иван'}],
+   filterLogic:'or',sorts:[{field:'title',direction:'asc'}],
+   columns:['title','relation:main_contact.name'],groupBy:'none'
+  }};}},
+  crmRecordScopeRepository:{async list(p,objectKey,options){calls.push({objectKey,...options});return {items:[],total:0,groups:[]};}}
+ });
+ const response=await handler({method:'GET',url:'/api/crm/records/tasks?viewId=b8b0d1e2-1234-4234-9234-123456789abc'});
+ assert.equal(response.status,200);
+ assert.equal(calls.length,1);
+ assert.deepEqual(calls[0].filters,[]);
+ assert.deepEqual(calls[0].filterGroups,{
+  operator:'or',filters:[{field:'relation:main_contact.name',op:'contains',value:'Иван'}],groups:[]
+ });
+});
