@@ -259,8 +259,7 @@ export function createWorkflowActivationRepository(pool, workflowVersionReposito
       const result = await db.query(
         `SELECT v.id, v.workflow_id, v.version_number, v.schema_version, v.graph,
                 v.graph_fingerprint, v.compiled_plan, v.plan_fingerprint,
-                v.compiler_version, v.registry_fingerprint, v.created_by, v.created_at,
-                s.activation_revision, s.last_event_id
+                v.compiler_version, v.registry_fingerprint, v.created_by, v.created_at
          FROM key_crm_workflow_activation_state s
          JOIN key_crm_workflow_versions v
            ON v.workflow_id=s.workflow_id
@@ -285,17 +284,10 @@ export function createWorkflowActivationRepository(pool, workflowVersionReposito
           throw invalid('workflow_activation_version_integrity_failure');
         }
         versions.push(Object.freeze({
+          status: 'selected',
           workflowId: row.workflow_id,
           workflowVersionId: row.id,
-          workflowVersion: row.version_number,
-          activationRevision: (() => {
-            const revision = Number(row.activation_revision);
-            if (!Number.isSafeInteger(revision) || revision < 1) {
-              throw invalid('workflow_activation_revision_unreadable');
-            }
-            return revision;
-          })(),
-          activationEventId: row.last_event_id,
+          workflowVersion: version.versionNumber,
           artifact: version.artifact
         }));
       }
