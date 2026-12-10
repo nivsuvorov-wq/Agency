@@ -309,25 +309,25 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
          ORDER BY s.step_order ASC LIMIT 1 FOR UPDATE`,
         [execution.id]
       );
-      if (!next.rowCount) return null;
-      let executionRevision = Number(execution.revision);
-      if (execution.status === 'queued') {
-        if (executionRevision >= Number.MAX_SAFE_INTEGER) throw invalid('workflow_execution_revision_overflow');
-        const started = await db.query(
-          `UPDATE key_crm_workflow_executions
-           SET status='running',revision=revision+1,started_at=COALESCE(started_at,now())
-           WHERE id=$1::uuid AND revision=$2
-           RETURNING revision`,
-          [execution.id, executionRevision]
+      if (!next.rowCount) {
+        const pending = await db.query(
+          `SELECT count(*)::int AS count
+           FROM key_crm_workflow_execution_steps
+           WHERE execution_id=$1::uuid
+             AND status NOT IN ('completed','skipped','failed','cancelled')`,
+          [execution.id]
         );
-        if (!started.rowCount) throw invalid('workflow_execution_stale_revision');
-        executionRevision = Number(started.rows[0].revision);
-        await appendExecutionAudit(db, execution, 'workflow.execution.running', {
-          revision: executionRevision, leaseAttempt: lease.attemptNumber
-        }, execution.id);
+        return Object.freeze({
+          executionId: execution.id,
+          executionRevision: Number(execution.revision),
+          step: null,
+          blocked: pending.rows[0].count > 0
+        });
       }
-      const step = next.rows[0];
+      const executionRevision = Number(execution.revision);
+      if (executionRevision >= Number.MAX_SAFE_INTEGER) throw invalid('workflow_execution_revision_overflow');
       await assertLeaseStillLive(db, lease);
+      const step = next.rows[0];
       if (Number(step.revision) >= Number.MAX_SAFE_INTEGER) throw invalid('workflow_step_revision_overflow');
       const claimed = await db.query(
         `UPDATE key_crm_workflow_execution_steps
@@ -338,13 +338,28 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         [step.id, step.revision]
       );
       if (!claimed.rowCount) throw invalid('workflow_step_claim_race');
+      const started = await db.query(
+        `UPDATE key_crm_workflow_executions
+         SET status='running',revision=revision+1,started_at=COALESCE(started_at,now())
+         WHERE id=$1::uuid AND revision=$2 AND status IN ('queued','running')
+         RETURNING revision`,
+        [execution.id, executionRevision]
+      );
+      if (!started.rowCount) throw invalid('workflow_execution_stale_revision');
+      const nextRevision = Number(started.rows[0].revision);
+      if (execution.status === 'queued') {
+        await appendExecutionAudit(db, execution, 'workflow.execution.running', {
+          revision: nextRevision, leaseAttempt: lease.attemptNumber
+        }, execution.id);
+      }
       await appendExecutionAudit(db, execution, 'workflow.execution.step.running', {
         stepId: step.step_id, stepOrder: step.step_order, effectKey: step.effect_key,
-        stepRevision: Number(claimed.rows[0].revision), leaseAttempt: lease.attemptNumber
+        stepRevision: Number(claimed.rows[0].revision), executionRevision: nextRevision,
+        leaseAttempt: lease.attemptNumber
       }, execution.id);
       return Object.freeze({
         executionId: execution.id,
-        executionRevision,
+        executionRevision: nextRevision,
         step: Object.freeze({
           id: claimed.rows[0].id,
           stepId: claimed.rows[0].step_id,
@@ -355,10 +370,10 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
           status: claimed.rows[0].status,
           revision: Number(claimed.rows[0].revision),
           startedAt: claimed.rows[0].started_at
-        })
+        }),
+        blocked: false
       });
     },
-
 
     async transitionStep(input) {
       if (!input || typeof input !== 'object' || Array.isArray(input)) throw invalid('invalid_workflow_step_transition_input');
