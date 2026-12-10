@@ -796,7 +796,7 @@ function createKeyOsWidgetDataSourceRuntime({request,cacheTtlMs=10000,now=()=>Da
     const normalized=queryEngine.compile(source,query),key=queryEngine.cacheKey(source,context,normalized),cached=cache.get(key);
     if(!force&&cached&&cached.expiresAt>now())return {status:cached.data.length?'ready':'empty',data:cached.data,cached:true,query:normalized};
     if(!force&&inflight.has(key))return inflight.get(key);
-    const task=(async()=>{try{const body=await request(definition.path(context,normalized));const data=definition.normalize(body);cache.set(key,{data,expiresAt:now()+cacheTtlMs});return {status:data.length?'ready':'empty',data,cached:false,query:normalized};}catch(error){return {status:'error',data:[],message:error.message,query:normalized};}finally{inflight.delete(key);}})();
+    const task=(async()=>{try{const body=await request(definition.path(context,normalized));const data=definition.normalize(body);cache.set(key,{data,expiresAt:now()+cacheTtlMs});return {status:data.length?'ready':'empty',data,cached:false,query:normalized};}catch(error){return {status:'error',data:[],message:error.message,query:normalized};}finally{if(inflight.get(key)===task)inflight.delete(key);}})();
     inflight.set(key,task);return task;
   }
   return Object.freeze({load,clear(context=null){if(!context){cache.clear();return;}for(const key of cache.keys())if(key.includes(':'+context.objectKey+':'+context.recordId+':'))cache.delete(key);}});
