@@ -356,7 +356,7 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Sorting uses locale-independent lexical comparison to avoid environment-dependent ordering.
 - Added seven node:test scenarios. Tests are added but have not been executed. No database persistence, API route, or runtime integration was introduced.
 - Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
-- Pure Trigger Dispatch planner added in `crm-workflow-trigger-dispatch-contract.mjs`: it accepts only a server-resolved single immutable version, fails closed for no-active/ambiguous/denied outcomes, checks workflow/version references and trigger-node match, then builds an execution + existing-queue command pinned to the version/plan fingerprint. Seven focused tests were added; not executed yet.
+- Pure Trigger Dispatch planner added in `crm-workflow-trigger-dispatch-contract.mjs`: it accepts only a server-resolved single immutable version, fails closed for no-active/ambiguous/denied outcomes, checks workflow/version references and trigger-node match, then builds an execution + existing-queue command pinned to the version/plan fingerprint. Eight focused tests were added; not executed yet.
 - Important dependency gate: no immutable workflow-version PostgreSQL repository, activation-decision persistence/resolver, or historical compiler compatibility store exists yet. Therefore the planner is not wired to the queue and must not be described as a live dispatcher. The next implementation dependency is version persistence + owner-approved activation policy, not a worker handler. Branching/parallel graph semantics remain excluded.
 
 
