@@ -168,6 +168,57 @@ export function createCrmSavedViewRepository(pool) {
         [viewId,input.name == null ? null : input.name.trim(),visibility,definition == null ? null : JSON.stringify(definition)]);
       return result.rows[0] ? mapView(result.rows[0]) : null;
     },
+    async getDefaults(principal, objectKey) {
+      validatePrincipal(principal);
+      if (!SAVED_OBJECTS.has(objectKey)) throw invalid('invalid_saved_view_object');
+      const [personal, team] = await Promise.all([
+        pool.query(`SELECT saved_view_id FROM key_crm_user_view_defaults
+          WHERE user_id=$1::uuid AND object_key=$2 LIMIT 1`, [principal.userId,objectKey]),
+        pool.query(`SELECT d.saved_view_id
+          FROM key_crm_team_view_defaults d
+          JOIN key_crm_saved_views v ON v.id=d.saved_view_id
+          WHERE d.object_key=$1 AND v.object_key=$1 AND v.visibility='shared'
+          LIMIT 1`, [objectKey])
+      ]);
+      return {
+        personalViewId: personal.rows[0]?.saved_view_id || null,
+        teamViewId: team.rows[0]?.saved_view_id || null
+      };
+    },
+    async setDefault(principal, objectKey, scope, viewId) {
+      validatePrincipal(principal);
+      if (!SAVED_OBJECTS.has(objectKey) || !['personal','team'].includes(scope)) throw invalid('invalid_saved_view_default');
+      if (scope === 'team' && principal.role !== 'manager') throw denied();
+      if (viewId !== null && !UUID.test(viewId || '')) throw invalid('invalid_saved_view_id');
+      const table = scope === 'personal' ? 'key_crm_user_view_defaults' : 'key_crm_team_view_defaults';
+      if (viewId === null) {
+        if (scope === 'personal') {
+          await pool.query(`DELETE FROM key_crm_user_view_defaults WHERE user_id=$1::uuid AND object_key=$2`, [principal.userId,objectKey]);
+        } else {
+          await pool.query(`DELETE FROM key_crm_team_view_defaults WHERE object_key=$1`, [objectKey]);
+        }
+        return this.getDefaults(principal, objectKey);
+      }
+      const target = await pool.query(`SELECT id,object_key,visibility,owner_user_id
+        FROM key_crm_saved_views WHERE id=$1::uuid LIMIT 1`, [viewId]);
+      const view = target.rows[0];
+      if (!view || view.object_key !== objectKey ||
+          (view.visibility === 'personal' && view.owner_user_id !== principal.userId) ||
+          (scope === 'team' && view.visibility !== 'shared')) throw invalid('saved_view_not_available_for_default');
+      if (scope === 'personal') {
+        await pool.query(`INSERT INTO key_crm_user_view_defaults(user_id,object_key,saved_view_id)
+          VALUES($1::uuid,$2,$3::uuid)
+          ON CONFLICT(user_id,object_key) DO UPDATE SET saved_view_id=EXCLUDED.saved_view_id,updated_at=now()`,
+          [principal.userId,objectKey,viewId]);
+      } else {
+        await pool.query(`INSERT INTO key_crm_team_view_defaults(object_key,saved_view_id,updated_by_user_id)
+          VALUES($1,$2::uuid,$3::uuid)
+          ON CONFLICT(object_key) DO UPDATE SET saved_view_id=EXCLUDED.saved_view_id,
+            updated_by_user_id=EXCLUDED.updated_by_user_id,updated_at=now()`,
+          [objectKey,viewId,principal.userId]);
+      }
+      return this.getDefaults(principal, objectKey);
+    },
     async remove(principal, viewId) {
       validatePrincipal(principal);
       if (!UUID.test(viewId || '')) throw invalid('invalid_saved_view_id');
