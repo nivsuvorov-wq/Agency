@@ -537,9 +537,21 @@ Lease-fenced execution and step persistence are now implemented in source on the
 
 **Статус:** SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_PENDING / NO_WORKER / INTERNAL_ONLY.
 
-Migration 046 materializes immutable step identities from the pinned plan. Repository methods claim the next sequential step and apply revision-guarded transitions only while the existing background-job lease is current. Migration 046 enforces the execution completion guard in PostgreSQL. Final execution completion and queue job/attempt success are committed atomically. Stale workers are fenced by queue attempt generation, worker ID, job identity, live lease and execution revision.
+Migration 045 materializes immutable step identities from the pinned plan. Migration 046 enforces the execution completion guard in PostgreSQL. Repository methods claim the next sequential step and apply revision-guarded transitions only while the existing background-job lease is current. Final execution completion and queue job/attempt success are committed atomically. Stale workers are fenced by queue attempt generation, worker ID, job identity, live lease and execution revision.
 
 Acceptance assertions cover ordered trigger/condition/action transitions, direct-SQL completion rejection, queue attempt completion, stale lease takeover, replay, concurrent dispatch and rollback. Static JS syntax and SQL delimiter checks passed. Real PostgreSQL acceptance and full Node tests remain pending; no worker, external action handler, retry runtime, production migration or deployment is enabled.
 
 Next: define a separate durable action-effect request/outcome ledger with provider idempotency and an explicit unknown-outcome reconciliation policy. Do not retry an uncertain provider call blindly.
 
+
+
+### Workflow Action Effect Ledger — durable provider intent/outcome (2026-12-11)
+
+**Статус:** SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_ADDED / ACCEPTANCE_PENDING / NO_PROVIDER_CALLS / NO_WORKER / INTERNAL_ONLY.
+
+- Added migration 047, `key_crm_workflow_action_effects`, with immutable provider request identity, deterministic effect key, request fingerprint, provider idempotency capability/key, revisioned status and reconciliation evidence.
+- Added pure request/outcome contract and lease-fenced PostgreSQL repository. Every mutation checks the existing queue lease, running execution revision and running action step; it bumps execution revision and appends an audit event in the same caller-owned transaction.
+- State machine: prepared -> dispatching -> succeeded / failed / unknown. Unknown can leave that state only through explicit evidence-backed reconciliation. If evidence confirms no provider execution, the record returns to prepared and the same provider idempotency key is reused; if the provider cannot guarantee idempotency, caller must not treat a retry as safe.
+- Acceptance assertions now cover prepare replay, dispatch, unknown outcome, explicit not-executed reconciliation, retry with stable key, success, terminal redispatch rejection and immutable request identity. Assertions are wired but not run.
+- The ledger is persistence only: no provider adapter/call, worker, automatic reconciler, retry scheduler, production migration or deployment exists. Exactly-once external effects are not claimed.
+- Next: define provider capability registry and reconciliation adapters, then a disabled-by-default action executor only after provider-specific idempotency guarantees and PostgreSQL acceptance.
