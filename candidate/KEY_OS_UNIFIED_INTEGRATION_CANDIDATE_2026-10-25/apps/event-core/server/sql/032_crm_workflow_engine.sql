@@ -15,8 +15,10 @@ CREATE TABLE IF NOT EXISTS key_crm_workflows (
   version integer NOT NULL DEFAULT 1 CHECK (version > 0),
   created_by uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
   updated_by uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
+  idempotency_key text NOT NULL CHECK (length(trim(idempotency_key)) BETWEEN 1 AND 200),
   created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now()
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(created_by,idempotency_key)
 );
 CREATE INDEX IF NOT EXISTS key_crm_workflows_enabled_idx
   ON key_crm_workflows(enabled, created_at);
