@@ -338,7 +338,7 @@ export function createFinanceRepository(pool, {
       const purpose = command.purpose == null ? '' : (typeof command.purpose === 'string' && command.purpose.length <= 2000 ? command.purpose : (() => { throw invalid('purpose'); })());
       const accountRef = optionalText(command.accountRef, 'account_ref', 200);
       if (movementType === 'expense_payment' && !expenseId) throw invalid('expense_id');
-      if (movementType === 'commission_receipt' && !dealId) throw invalid('deal_id');
+      if (['commission_receipt', 'commission_refund'].includes(movementType) && !dealId) throw invalid('deal_id');
 
       return withTransaction(pool, async client => {
         await lockCommand(client, actorId, idempotencyKey, 'finance-movement');
