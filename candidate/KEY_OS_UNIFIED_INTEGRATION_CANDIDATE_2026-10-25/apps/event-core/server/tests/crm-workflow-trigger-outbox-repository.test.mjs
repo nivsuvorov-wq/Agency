@@ -54,7 +54,7 @@ test('rejects non-trigger audit events instead of copying every audit row', asyn
 });
 test('idempotent duplicate returns existing row only when fingerprint matches', async () => {
   const client = fakeClient({ existing: { id: 'outbox-id', source_event_id: auditRow.id, delivery_status: 'pending', queue_job_id: null, event_fingerprint: 'placeholder' } });
-  const eventClient = fakeClient();
+  const eventClient = fakeClient({ insertRow: { id: 'seed-outbox', source_event_id: auditRow.id, delivery_status: 'pending', queue_job_id: null, event_fingerprint: 'seed' } });
   const repo = createWorkflowTriggerOutboxRepository();
   const seed = await repo.appendFromAuditEvent({ auditEventId: auditRow.id, transactionClient: eventClient });
   const fingerprint = eventClient.calls.find(x => x.sql.includes('INSERT INTO key_workflow_trigger_outbox')).params[5];
