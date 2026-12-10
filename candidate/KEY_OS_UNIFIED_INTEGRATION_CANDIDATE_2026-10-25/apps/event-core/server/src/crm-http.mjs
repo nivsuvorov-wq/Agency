@@ -286,7 +286,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const items = await objectRelationMetadataRepository.list(principal,objectKey || null);
         return json(200,{items});
       }
-      const relationCreateMatch = path.match(/^\\/api\\/crm\\/metadata\\/objects\\/([a-z][a-z0-9_]{1,62})\\/relations$/);
+      const relationCreateMatch = path.match(/^\/api\/crm\/metadata\/objects\\/([a-z][a-z0-9_]{1,62})\\/relations$/);
       if (relationCreateMatch) {
         if (!objectRelationMetadataRepository) return fail(404,'not_found');
         if (method !== 'POST') return fail(405,'method_not_allowed');
@@ -300,7 +300,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const item = await objectRelationMetadataRepository.create(principal,relationCreateMatch[1],request?.body);
         return item ? json(201,{item}) : fail(404,'not_found');
       }
-      const relationDeleteMatch = path.match(/^\\/api\\/crm\\/metadata\\/relations\\/([0-9a-f-]{36})$/i);
+      const relationDeleteMatch = path.match(/^\/api\/crm\/metadata\/relations\\/([0-9a-f-]{36})$/i);
       if (relationDeleteMatch) {
         if (!objectRelationMetadataRepository) return fail(404,'not_found');
         if (method !== 'DELETE') return fail(405,'method_not_allowed');
@@ -1910,5 +1910,5 @@ export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, le
 /** Convenience constructor that wires the existing trusted-session contract. */
 export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, objectRelationMetadataRepository = null, crmSavedViewRepository = null, calendarRepository = null, globalSearchRepository = null, salesAnalyticsRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
-  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, timelineRepository, dealScopeRepository, leadRelationsRepository, assignmentRuntime, manualLeadRepository, leadDetailsCommandRepository, employeeDirectoryRepository, objectFieldMetadataRepository, crmSavedViewRepository, calendarRepository, globalSearchRepository, salesAnalyticsRepository, authorizeAction, verifyMutationRequest });
+  return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, timelineRepository, dealScopeRepository, leadRelationsRepository, assignmentRuntime, manualLeadRepository, leadDetailsCommandRepository, employeeDirectoryRepository, objectFieldMetadataRepository, objectRelationMetadataRepository, crmSavedViewRepository, calendarRepository, globalSearchRepository, salesAnalyticsRepository, authorizeAction, verifyMutationRequest });
 }
