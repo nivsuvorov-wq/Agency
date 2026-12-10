@@ -159,6 +159,14 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     expectedRevision: 0
   };
 
+  await assert.rejects(
+    repository.transitionStep({
+      lease, stepId: 'action-1', toStatus: 'running',
+      expectedStepRevision: 0, transactionClient
+    }),
+    error => error?.code === 'workflow_step_must_be_claimed_in_order'
+  );
+
   await client.query('BEGIN');
   const triggerStep = await repository.claimNextStep({ lease, transactionClient });
   assert.equal(triggerStep.step.stepId, 'trigger-1');
@@ -286,8 +294,12 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   assert.equal(loaded.executionKey, created.executionKey);
   assert.equal(loaded.planFingerprint, created.planFingerprint);
   assert.equal(loaded.status, 'completed');
+  assert.ok(loaded.startedAt);
+  assert.ok(loaded.finishedAt);
+  assert.equal(loaded.failureCode, null);
   assert.equal(loaded.steps.length, 3);
   assert.ok(loaded.steps.every(step => step.status === 'completed'));
+  assert.ok(loaded.steps.every(step => /^[a-f0-9]{64}$/.test(step.effectKey)));
   await assert.rejects(
     client.query(
       'UPDATE key_crm_workflow_execution_steps SET config=\'{}\'::jsonb ' +
@@ -301,6 +313,10 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
       'DELETE FROM key_crm_workflow_execution_steps WHERE execution_id=$1::uuid AND step_id=$2',
       [created.executionId, 'action-1']
     ),
+    error => error?.code === '55000'
+  );
+  await assert.rejects(
+    client.query('TRUNCATE TABLE key_crm_workflow_execution_steps'),
     error => error?.code === '55000'
   );
 
