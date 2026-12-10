@@ -36,6 +36,9 @@ CREATE TABLE IF NOT EXISTS key_crm_workflow_activation_events (
 CREATE INDEX IF NOT EXISTS key_crm_workflow_activation_events_created_idx
   ON key_crm_workflow_activation_events(workflow_id, created_at DESC, activation_revision DESC);
 
+CREATE INDEX IF NOT EXISTS key_crm_workflow_versions_graph_gin_idx
+  ON key_crm_workflow_versions USING GIN (graph jsonb_path_ops);
+
 CREATE TABLE IF NOT EXISTS key_crm_workflow_activation_state (
   workflow_id uuid PRIMARY KEY
     REFERENCES key_crm_workflows(id) ON DELETE RESTRICT,
@@ -48,6 +51,10 @@ CREATE TABLE IF NOT EXISTS key_crm_workflow_activation_state (
     FOREIGN KEY (workflow_id, active_workflow_version_id)
     REFERENCES key_crm_workflow_versions(workflow_id, id) ON DELETE RESTRICT
 );
+
+CREATE INDEX IF NOT EXISTS key_crm_workflow_activation_state_active_version_idx
+  ON key_crm_workflow_activation_state(active_workflow_version_id)
+  WHERE active_workflow_version_id IS NOT NULL;
 
 CREATE OR REPLACE FUNCTION key_crm_workflow_activation_events_reject_mutation()
 RETURNS trigger
