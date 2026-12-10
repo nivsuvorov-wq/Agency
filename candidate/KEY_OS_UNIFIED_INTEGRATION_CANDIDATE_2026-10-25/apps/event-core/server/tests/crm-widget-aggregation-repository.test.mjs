@@ -203,3 +203,16 @@ test('source comparison preserves period-only sources and null rates for empty c
  assert.equal(previousOnly.first_response_rate.previous,50);
  assert.equal(previousOnly.completed_lead_conversion.previous,12.5);
 });
+
+test('widget aggregation exposes lifecycle transition conversion separately from current stage counts',async()=>{
+ const deps=sources();
+ deps.salesAnalyticsRepository.getSalesAnalytics=async(_principal,range)=>({
+  from:range.from,to:range.to,summary:{},
+  stageCounts:[{stage:'documents_preparation',deals:4}],
+  stageTransitions:[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:4,transition_rate_percent:60}],
+  agents:[],agentActivity:[]
+ });
+ const result=await createCrmWidgetAggregationRepository(deps).getDashboard(manager,period);
+ assert.deepEqual(result.stageCounts,[{stage:'documents_preparation',deals:4}]);
+ assert.deepEqual(result.stageTransitions,[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:4,transition_rate_percent:60}]);
+});
