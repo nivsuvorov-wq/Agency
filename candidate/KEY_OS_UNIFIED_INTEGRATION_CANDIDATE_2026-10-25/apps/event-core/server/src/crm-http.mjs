@@ -35,7 +35,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, calendarRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, calendarRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -48,7 +48,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     const path = url.pathname;
     const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') || path === '/api/crm/records' || path.startsWith('/api/crm/records/') ||
-      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/deals/') || (path === '/api/crm/analytics/sales' || path === '/api/crm/analytics/marketing' || path.startsWith('/api/crm/kpi/')) || path.startsWith('/api/crm/operations/') || path === '/api/crm/notifications' || path.startsWith('/api/crm/notifications/') || path.startsWith('/api/crm/automation/') || path.startsWith('/api/crm/marketing/') || path.startsWith('/api/crm/finance/') || path.startsWith('/api/crm/catalog/') || path === '/api/crm/saved-views' || path === '/api/crm/calendar' || path === '/api/crm/search' || path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/') || path.endsWith('/timeline');
+      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/deals/') || (path === '/api/crm/analytics/sales' || path === '/api/crm/analytics/marketing' || path.startsWith('/api/crm/kpi/')) || path.startsWith('/api/crm/operations/') || path === '/api/crm/notifications' || path.startsWith('/api/crm/notifications/') || path.startsWith('/api/crm/automation/') || path.startsWith('/api/crm/marketing/') || path.startsWith('/api/crm/finance/') || path.startsWith('/api/crm/catalog/') || path === '/api/crm/saved-views' || path === '/api/crm/calendar' || path === '/api/crm/search' || path === '/api/crm/attachments' || path.startsWith('/api/crm/attachments/') || path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/') || path.endsWith('/timeline');
     if (!isCrmPath) return fail(404, 'not_found');
 
     let principal;
@@ -60,6 +60,54 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     }
 
     try {
+      if (path === '/api/crm/attachments' && method === 'GET') {
+        if (!attachmentRepository) return fail(404, 'not_found');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['parentType','parentId','limit'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        const parentType=url.searchParams.get('parentType'), parentId=url.searchParams.get('parentId');
+        const limit=parseLimit(url.searchParams.get('limit'));
+        if (!['lead','contact','deal','property'].includes(parentType) || !UUID.test(parentId||'') || !Number.isInteger(limit) || limit<1 || limit>100) return fail(400,'invalid_query');
+        const items=await attachmentRepository.list(principal,{parentType,parentId,limit});
+        return json(200,{items});
+      }
+      if (path === '/api/crm/attachments/upload-intents' && method === 'POST') {
+        if (!attachmentRepository) return fail(404,'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        const body=request?.body;
+        const keys=['parentType','parentId','filename','mediaType','byteSize','idempotencyKey'];
+        if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!keys.includes(k))||keys.some(k=>!(k in body)))return fail(400,'invalid_attachment_payload');
+        const result=await attachmentRepository.createUploadIntent(principal,body);
+        return json(201,result);
+      }
+      const attachmentMatch=path.match(/^\\/api\\/crm\\/attachments\\/([0-9a-f-]{36})(?:\\/(complete|download))?$/i);
+      if(attachmentMatch){
+        if(!attachmentRepository)return fail(404,'not_found');
+        const [,attachmentId,action]=attachmentMatch;
+        if(action==='download'&&method==='GET'){
+          if(url.search)return fail(400,'invalid_query');
+          const result=await attachmentRepository.createDownload(principal,attachmentId);
+          return json(200,{download:result});
+        }
+        if(action==='complete'&&method==='POST'){
+          if(url.search)return fail(400,'invalid_query');
+          if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+          let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+          if(!allowed)return fail(403,'mutation_request_rejected');
+          const item=await attachmentRepository.completeUpload(principal,attachmentId);
+          return json(200,{item});
+        }
+        if(!action&&method==='DELETE'){
+          if(url.search)return fail(400,'invalid_query');
+          if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+          let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+          if(!allowed)return fail(403,'mutation_request_rejected');
+          const item=await attachmentRepository.delete(principal,attachmentId);
+          return json(200,{item});
+        }
+        return fail(405,'method_not_allowed');
+      }
       const catalogItemMatch = path.match(/^\/api\/crm\/catalog\/(developers|projects|properties)\/([0-9a-f-]{36})$/i);
       if (catalogItemMatch) {
         if (!realEstateCatalogRepository) return fail(404, 'not_found');
@@ -1179,7 +1227,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.status === 404) return fail(404, 'not_found');
       if (error?.status === 400) return fail(400, error.message || 'invalid_request');
       if (error?.status === 400) return fail(400, error.message || 'invalid_request');
-      if (error?.status === 422) return fail(422, error.message || 'invalid_custom_field');
+      if (error?.status === 422) return fail(422, error.message || 'invalid_custom_field');\n      if (error?.status === 409) return fail(409, error.message || 'conflict');
       if (error?.code === '23505') return fail(409, 'custom_field_key_conflict');
       if (error?.code === 'KEY_MANUAL_LEAD_VALIDATION_ERROR') return fail(400, 'invalid_lead_payload');
       if (error?.code === 'KEY_LEAD_DETAILS_VALIDATION_ERROR') return fail(422, error.message || 'invalid_lead_details');
