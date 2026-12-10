@@ -582,3 +582,14 @@ Next: define a separate durable action-effect request/outcome ledger with provid
 - PostgreSQL acceptance assertions now check execution snapshot identity and exact action-step binding. No tests were run.
 - No provider adapter, network call, worker, executor, retry scheduler, or production migration is enabled.
 - Next: attach verifiable reconciliation evidence provenance (adapter identity/version, lookup key, observation time, provider response digest and actor) to the durable resolution record before any executor is considered.
+
+
+## Reconciliation Evidence Provenance (2026-12-11)
+
+- `resolveUnknown` no longer accepts a caller-provided free-form evidence string. It requires a structured provenance envelope and a server-injected `reconciliationEvidenceVerifier`; without the trusted verifier, reconciliation is rejected closed.
+- The verifier receives the effect identity, execution identity, pinned registry revision/fingerprint, pinned provider operation policy and requested resolution. Its approved result must bind the exact effect key, provider/operation and registry pin, and include adapter key/version/contract fingerprint, lookup-key fingerprint, evidence digest and observation timestamp.
+- `not_executed` additionally requires `notFoundIsAuthoritative=true` in the execution-pinned operation. Inconclusive or unverifiable evidence cannot authorize a retry. The stable provider idempotency key is unchanged.
+- Migration 050 persists verifier-approved provenance as immutable JSONB and checks its effect/provider/operation/registry binding. Legacy rows without provenance remain readable; new reconciliations require the verifier-backed path.
+- PostgreSQL acceptance assertions now apply migration 050 twice and exercise the trusted-verifier boundary with a test-only verifier. Tests and Actions were not run.
+- No production verifier/key management, concrete provider adapter, network lookup, automatic reconciler, retry scheduler, worker, production migration or deployment is enabled. Production wiring must supply a server-held cryptographic verifier; a caller-provided callback is not an acceptable trust boundary.
+- Status: `PROVENANCE_PERSISTENCE_SOURCE_IMPLEMENTED / TRUSTED_VERIFIER_INJECTION_REQUIRED / ACCEPTANCE_PENDING / NO_PROVIDER_CALLS / INTERNAL_ONLY`.
