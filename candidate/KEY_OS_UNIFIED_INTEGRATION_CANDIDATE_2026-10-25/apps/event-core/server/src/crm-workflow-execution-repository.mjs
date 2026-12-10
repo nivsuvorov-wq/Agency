@@ -95,7 +95,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         throw invalid('workflow_not_active');
       }
       const activation = active.rows[0];
-      const activationRevision = activationRevision;
+      const activationRevision = Number(activation.activation_revision);
       if (!Number.isSafeInteger(activationRevision) || activationRevision < 1) {
         throw invalid('workflow_activation_revision_unreadable');
       }
