@@ -71,30 +71,7 @@ CREATE TRIGGER key_workflow_trigger_outbox_payload_immutable_trg
 BEFORE UPDATE ON key_workflow_trigger_outbox
 FOR EACH ROW EXECUTE FUNCTION key_workflow_trigger_outbox_reject_payload_mutation();
 
-CREATE OR REPLACE FUNCTION key_workflow_trigger_outbox_reject_delete()
-RETURNS trigger
-LANGUAGE plpgsql
-AS $$
-BEGIN
-  RAISE EXCEPTION 'workflow trigger outbox rows cannot be deleted'
-    USING ERRCODE = '55000';
-  RETURN OLD;
-END;
-$$;
-
-DROP TRIGGER IF EXISTS key_workflow_trigger_outbox_no_delete_trg
-  ON key_workflow_trigger_outbox;
-CREATE TRIGGER key_workflow_trigger_outbox_no_delete_trg
-BEFORE DELETE ON key_workflow_trigger_outbox
-FOR EACH ROW EXECUTE FUNCTION key_workflow_trigger_outbox_reject_delete();
-
-DROP TRIGGER IF EXISTS key_workflow_trigger_outbox_no_truncate_trg
-  ON key_workflow_trigger_outbox;
-CREATE TRIGGER key_workflow_trigger_outbox_no_truncate_trg
-BEFORE TRUNCATE ON key_workflow_trigger_outbox
-FOR EACH STATEMENT EXECUTE FUNCTION key_workflow_trigger_outbox_reject_delete();
-
 COMMENT ON TABLE key_workflow_trigger_outbox IS
-  'Immutable Event Core workflow trigger occurrences with separately mutable queue handoff metadata.';
+  'Immutable Event Core workflow trigger occurrences with separately mutable queue handoff metadata. Retention and deletion are intentionally not automated or constrained pending owner policy.';
 
 COMMIT;
