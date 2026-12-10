@@ -1,0 +1,237 @@
+import { normalizeWorkflowExecutionLease, validateWorkflowExecutionLeaseFence } from './crm-workflow-execution-repository-contract.mjs';
+import {
+  buildWorkflowActionEffectRequest,
+  normalizeWorkflowActionEffectOutcome,
+  validateWorkflowActionEffectTransition
+} from './crm-workflow-action-effect-contract.mjs';
+
+const JOB_TYPE = 'crm.workflow.execute.v1';
+function invalid(code) { const error = new TypeError(code); error.code = code; return error; }
+function assertQueryable(value) {
+  if (!value || typeof value.query !== 'function') throw invalid('workflow_action_effect_transaction_client_required');
+  return value;
+}
+
+export function createWorkflowActionEffectRepository(pool) {
+  if (!pool || typeof pool.query !== 'function') throw new TypeError('workflow_action_effect_repository_queryable_required');
+
+  async function lockContext(db, input) {
+    const lease = normalizeWorkflowExecutionLease(input.lease);
+    const jobResult = await db.query(
+      `SELECT id,job_type,payload,status,locked_by,attempts,locked_until,
+              clock_timestamp() AS db_now,(locked_until > clock_timestamp()) AS lease_live
+       FROM key_background_jobs WHERE id=$1::uuid FOR UPDATE`,
+      [lease.jobId]
+    );
+    const job = jobResult.rows[0];
+    if (!job || job.job_type !== JOB_TYPE || job.lease_live !== true ||
+        !validateWorkflowExecutionLeaseFence({ lease, currentJob: job, now: job.db_now }).valid) {
+      throw invalid('workflow_execution_lease_lost');
+    }
+    const executionResult = await db.query(
+      `SELECT id,execution_key,status,revision,created_by,initial_job_id
+       FROM key_crm_workflow_executions
+       WHERE id=$1::uuid AND execution_key=$2 FOR UPDATE`,
+      [lease.executionId, lease.executionKey]
+    );
+    const execution = executionResult.rows[0];
+    if (!execution || execution.initial_job_id !== lease.jobId) throw invalid('workflow_execution_lease_execution_mismatch');
+    if (execution.status !== 'running') throw invalid('workflow_execution_not_running');
+    if (Number(execution.revision) !== lease.expectedRevision) throw invalid('workflow_execution_stale_revision');
+    return { lease, execution };
+  }
+
+  async function lockActionStep(db, executionId, stepId, effectKey) {
+    const result = await db.query(
+      `SELECT id,step_id,operation,status,effect_key
+       FROM key_crm_workflow_execution_steps
+       WHERE execution_id=$1::uuid AND step_id=$2 FOR UPDATE`,
+      [executionId, stepId]
+    );
+    const step = result.rows[0];
+    if (!step || step.operation !== 'action' || step.status !== 'running') throw invalid('workflow_action_step_not_running');
+    if (effectKey && step.effect_key !== effectKey) throw invalid('workflow_action_effect_key_mismatch');
+    return step;
+  }
+
+  async function bumpExecution(db, context, eventType, afterState, actorId = context.execution.created_by) {
+    const updated = await db.query(
+      `UPDATE key_crm_workflow_executions SET revision=revision+1
+       WHERE id=$1::uuid AND revision=$2 AND status='running' RETURNING revision`,
+      [context.execution.id, Number(context.execution.revision)]
+    );
+    if (!updated.rowCount) throw invalid('workflow_execution_stale_revision');
+    const revision = Number(updated.rows[0].revision);
+    await db.query(
+      `INSERT INTO key_audit_events
+         (actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
+       VALUES ($1::uuid,$2,'workflow_execution',$3::uuid,'{}'::jsonb,$4::jsonb,$5,now())`,
+      [actorId, eventType, context.execution.id, JSON.stringify({ ...afterState, executionRevision: revision }), context.execution.id]
+    );
+    return revision;
+  }
+
+  async function readEffect(db, effectKey) {
+    const result = await db.query(
+      `SELECT id,execution_id,step_id,effect_key,provider_key,operation_key,
+              provider_supports_idempotency,provider_idempotency_key,request_fingerprint,
+              request_payload,status,attempt_count,provider_reference,response_payload,
+              error_code,resolution_evidence,resolved_by,created_at,dispatch_started_at,
+              finished_at,reconciled_at,revision
+       FROM key_crm_workflow_action_effects WHERE effect_key=$1 FOR UPDATE`,
+      [effectKey]
+    );
+    return result.rows[0] ?? null;
+  }
+
+  function mapEffect(row, executionRevision, changed) {
+    return Object.freeze({
+      changed,
+      id: row.id,
+      executionId: row.execution_id,
+      stepId: row.step_id,
+      effectKey: row.effect_key,
+      providerKey: row.provider_key,
+      operationKey: row.operation_key,
+      providerSupportsIdempotency: row.provider_supports_idempotency,
+      providerIdempotencyKey: row.provider_supports_idempotency ? row.provider_idempotency_key : null,
+      requestFingerprint: row.request_fingerprint,
+      requestPayload: row.request_payload,
+      status: row.status,
+      attemptCount: row.attempt_count,
+      providerReference: row.provider_reference,
+      responsePayload: row.response_payload,
+      errorCode: row.error_code,
+      resolutionEvidence: row.resolution_evidence,
+      resolvedBy: row.resolved_by,
+      revision: Number(row.revision),
+      executionRevision
+    });
+  }
+
+  return {
+    async prepareEffect(input) {
+      const db = assertQueryable(input?.transactionClient);
+      const context = await lockContext(db, input);
+      const request = buildWorkflowActionEffectRequest(input.request);
+      const step = await lockActionStep(db, context.execution.id, request.stepId, request.effectKey);
+      const inserted = await db.query(
+        `INSERT INTO key_crm_workflow_action_effects
+           (execution_id,step_id,effect_key,provider_key,operation_key,
+            provider_supports_idempotency,provider_idempotency_key,request_fingerprint,
+            request_payload,created_by)
+         VALUES ($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::uuid)
+         ON CONFLICT (effect_key) DO NOTHING RETURNING effect_key`,
+        [context.execution.id, request.stepId, request.effectKey, request.providerKey,
+          request.operationKey, request.providerSupportsIdempotency, request.providerIdempotencyKey,
+          request.requestFingerprint, JSON.stringify(request.requestPayload), context.execution.created_by]
+      );
+      const row = await readEffect(db, request.effectKey);
+      if (!row || row.execution_id !== context.execution.id || row.step_id !== step.step_id ||
+          row.provider_key !== request.providerKey || row.operation_key !== request.operationKey ||
+          row.provider_supports_idempotency !== request.providerSupportsIdempotency ||
+          row.request_fingerprint !== request.requestFingerprint ||
+          JSON.stringify(row.request_payload) !== JSON.stringify(request.requestPayload)) {
+        throw invalid('workflow_action_effect_idempotency_conflict');
+      }
+      if (!inserted.rowCount) return mapEffect(row, Number(context.execution.revision), false);
+      const revision = await bumpExecution(db, context, 'workflow.execution.effect.prepared', {
+        effectKey: row.effect_key, stepId: row.step_id, status: row.status
+      });
+      return mapEffect(row, revision, true);
+    },
+
+    async beginDispatch(input) {
+      const db = assertQueryable(input?.transactionClient);
+      const context = await lockContext(db, input);
+      const row = await readEffect(db, input.effectKey);
+      if (!row || row.execution_id !== context.execution.id) throw invalid('workflow_action_effect_not_found');
+      await lockActionStep(db, context.execution.id, row.step_id, row.effect_key);
+      const transition = validateWorkflowActionEffectTransition(row.status, 'dispatching');
+      if (!transition.valid) throw invalid('workflow_action_effect_transition_rejected');
+      const updated = await db.query(
+        `UPDATE key_crm_workflow_action_effects
+         SET status='dispatching',attempt_count=attempt_count+1,revision=revision+1,
+             dispatch_started_at=now(),finished_at=NULL,error_code=NULL
+         WHERE id=$1::uuid AND status='prepared' RETURNING *`,
+        [row.id]
+      );
+      if (!updated.rowCount) throw invalid('workflow_action_effect_stale_state');
+      const revision = await bumpExecution(db, context, 'workflow.execution.effect.dispatching', {
+        effectKey: row.effect_key, stepId: row.step_id, attemptCount: updated.rows[0].attempt_count
+      });
+      return mapEffect(updated.rows[0], revision, true);
+    },
+
+    async recordOutcome(input) {
+      const db = assertQueryable(input?.transactionClient);
+      const context = await lockContext(db, input);
+      const outcome = normalizeWorkflowActionEffectOutcome(input.outcome);
+      const row = await readEffect(db, input.effectKey);
+      if (!row || row.execution_id !== context.execution.id) throw invalid('workflow_action_effect_not_found');
+      const transition = validateWorkflowActionEffectTransition(row.status, outcome.outcome);
+      if (!transition.valid) throw invalid('workflow_action_effect_transition_rejected');
+      const terminal = ['succeeded','failed'].includes(outcome.outcome);
+      const updated = await db.query(
+        `UPDATE key_crm_workflow_action_effects
+         SET status=$2,provider_reference=$3,response_payload=$4::jsonb,error_code=$5,
+             finished_at=CASE WHEN $6 THEN now() ELSE NULL END,revision=revision+1
+         WHERE id=$1::uuid AND status='dispatching' RETURNING *`,
+        [row.id, outcome.outcome, outcome.providerReference,
+          outcome.responsePayload === null ? null : JSON.stringify(outcome.responsePayload),
+          outcome.errorCode, terminal]
+      );
+      if (!updated.rowCount) throw invalid('workflow_action_effect_stale_state');
+      const revision = await bumpExecution(db, context, `workflow.execution.effect.${outcome.outcome}`, {
+        effectKey: row.effect_key, stepId: row.step_id, status: outcome.outcome,
+        providerReference: outcome.providerReference, errorCode: outcome.errorCode
+      });
+      return mapEffect(updated.rows[0], revision, true);
+    },
+
+    async resolveUnknown(input) {
+      const db = assertQueryable(input?.transactionClient);
+      const context = await lockContext(db, input);
+      if (typeof input.actorId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.actorId)) {
+        throw invalid('workflow_action_effect_reconciliation_actor_required');
+      }
+      if (typeof input.evidence !== 'string' || input.evidence.trim().length < 8 || input.evidence.length > 2000) {
+        throw invalid('workflow_action_effect_reconciliation_evidence_required');
+      }
+      if (!['succeeded','failed','not_executed'].includes(input.resolution)) throw invalid('invalid_workflow_action_effect_resolution');
+      const actor = await db.query(
+        `SELECT id FROM key_users WHERE id=$1::uuid AND active=true FOR SHARE`,
+        [input.actorId]
+      );
+      if (!actor.rowCount) throw invalid('workflow_action_effect_reconciliation_actor_inactive');
+      const row = await readEffect(db, input.effectKey);
+      if (!row || row.execution_id !== context.execution.id || row.status !== 'unknown') {
+        throw invalid('workflow_action_effect_not_unknown');
+      }
+      const nextStatus = input.resolution === 'not_executed' ? 'prepared' : input.resolution;
+      const updated = await db.query(
+        `UPDATE key_crm_workflow_action_effects
+         SET status=$2,provider_reference=$3,response_payload=$4::jsonb,error_code=$5,
+             finished_at=CASE WHEN $2 IN ('succeeded','failed') THEN now() ELSE NULL END,
+             resolution_evidence=$6,resolved_by=$7::uuid,reconciled_at=now(),revision=revision+1
+         WHERE id=$1::uuid AND status='unknown' RETURNING *`,
+        [row.id, nextStatus, input.providerReference ?? null,
+          input.responsePayload === undefined ? null : JSON.stringify(input.responsePayload),
+          input.errorCode ?? (nextStatus === 'failed' ? 'provider_reconciled_failed' : null),
+          input.evidence.trim(), input.actorId]
+      );
+      if (!updated.rowCount) throw invalid('workflow_action_effect_stale_state');
+      const revision = await bumpExecution(db, context, 'workflow.execution.effect.reconciled', {
+        effectKey: row.effect_key, stepId: row.step_id, status: nextStatus,
+        resolution: input.resolution, evidence: input.evidence.trim()
+      }, input.actorId);
+      return mapEffect(updated.rows[0], revision, true);
+    },
+
+    async getEffect({ effectKey, queryable = pool }) {
+      const db = assertQueryable(queryable);
+      const row = await readEffect(db, effectKey);
+      return row ? mapEffect(row, null, false) : null;
+    }
+  };
+}
