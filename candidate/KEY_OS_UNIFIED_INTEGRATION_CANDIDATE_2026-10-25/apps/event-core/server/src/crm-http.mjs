@@ -282,9 +282,12 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const relationId=relationRecordsMatch[1];
         if (method==='GET') {
           const keys=[...url.searchParams.keys()];
-          if(keys.some(key=>key!=='sourceRecordId')||new Set(keys).size!==keys.length||!UUID.test(url.searchParams.get('sourceRecordId')||''))return fail(400,'invalid_query');
-          const items=await recordRelationRepository.list(principal,relationId,url.searchParams.get('sourceRecordId'));
-          return json(200,{items});
+          const sourceRecordId=url.searchParams.get('sourceRecordId');
+          const targetRecordId=url.searchParams.get('targetRecordId');
+          if(keys.length!==1||(!sourceRecordId&&!targetRecordId)||!UUID.test(sourceRecordId||targetRecordId||''))return fail(400,'invalid_query');
+          const direction=sourceRecordId?'forward':'reverse';
+          const items=await recordRelationRepository.list(principal,relationId,sourceRecordId||targetRecordId,direction);
+          return json(200,{items,direction});
         }
         if (method==='POST') {
           if(url.search)return fail(400,'invalid_query');
