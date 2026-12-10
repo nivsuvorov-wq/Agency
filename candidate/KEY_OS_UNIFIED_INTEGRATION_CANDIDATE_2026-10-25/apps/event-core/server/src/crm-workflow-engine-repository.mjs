@@ -5,7 +5,12 @@ const EVENTS=new Set(WORKFLOW_TRIGGER_REGISTRY.map(entry=>entry.id));
 const ACTIONS=new Set(WORKFLOW_ACTION_REGISTRY.map(entry=>entry.id));
 function normalizeConditions(value){
  try { return { ...normalizeWorkflowConditions(value) }; }
- catch { throw invalid('invalid_workflow_conditions'); }
+ catch (error) {
+  const condition=error?.details?.condition;
+  if(error?.code==='invalid_workflow_condition_value'&&condition==='minEventAgeMinutes') throw invalid('invalid_workflow_condition_age');
+  if(error?.code==='invalid_workflow_condition_value'&&condition) throw invalid('invalid_workflow_condition_'+condition);
+  throw invalid('invalid_workflow_conditions');
+ }
 }
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 function sameConditions(a,b){const x=normalizeConditions(a),y=normalizeConditions(b);return ['source','channel','status','minEventAgeMinutes'].every(k=>x[k]===y[k]);}
