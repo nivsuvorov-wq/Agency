@@ -267,14 +267,20 @@ Implemented in the feature branch:
 - all five currently registered trigger producers wired across manual lead, lead assignment/reassignment, and interaction/follow-up task commands;
 - unit/mock tests and guarded PostgreSQL 16 acceptance assertions, including producer rollback and queue handoff rollback cases.
 
-Not implemented:
+Implemented since the initial draft:
+- immutable Workflow Version PostgreSQL persistence, including DB-level snapshot immutability and optimistic revision/idempotency checks;
+- a pure dispatch planner that accepts a trusted activation resolution and pins one immutable version artifact.
+
+Still not implemented:
 - no dispatcher schedule/poller invocation;
 - no queue handler for `crm.workflow.trigger.dispatch.v1`;
-- no activation resolution, workflow selection, immutable version compatibility verification, execution creation or action side effects;
+- no activation repository/resolver or owner-approved activation policy;
+- no atomic execution PostgreSQL repository or dispatch queue handoff;
+- no action side effects;
 - no historical audit backfill;
 - no migration application outside the guarded disposable PostgreSQL test suite;
 - no deployment or production workflow execution.
 
 The latest GitHub Actions checks were created but all jobs ended before executing a step (`runner_id=0`, zero steps). This is an infrastructure/runner allocation failure, not a passing or failing code-test result. Unit tests and PostgreSQL acceptance remain unexecuted.
 
-**Status:** `OUTBOX_SCHEMA_AND_PRODUCERS_IMPLEMENTED / PURE_DISPATCH_PLANNER_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / NO_ACTIVATION_OR_DISPATCH_RUNTIME / INTERNAL_ONLY`.
+**Status:** `OUTBOX_AND_PRODUCERS_IMPLEMENTED / IMMUTABLE_VERSION_REPOSITORY_IMPLEMENTED / PURE_DISPATCH_PLANNER_IMPLEMENTED / ACCEPTANCE_PENDING / NO_ACTIVATION_OR_DISPATCH_RUNTIME / INTERNAL_ONLY`.
