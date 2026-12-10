@@ -389,7 +389,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       const { lease, execution } = await lockCurrentLease(db, input.lease);
       if (execution.status !== 'running') throw invalid('workflow_execution_not_running');
       const selected = await db.query(
-        `SELECT id,step_id,status,revision,effect_key
+        `SELECT id,step_id,operation,status,revision,effect_key
          FROM key_crm_workflow_execution_steps
          WHERE execution_id=$1::uuid AND step_id=$2
          FOR UPDATE`,
@@ -416,6 +416,16 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       });
       if (Number(step.revision) >= Number.MAX_SAFE_INTEGER) throw invalid('workflow_step_revision_overflow');
       if (Number(execution.revision) >= Number.MAX_SAFE_INTEGER) throw invalid('workflow_execution_revision_overflow');
+      if (input.toStatus === 'completed' && step.operation === 'action') {
+        const effect = await db.query(
+          `SELECT status FROM key_crm_workflow_action_effects
+           WHERE execution_id=$1::uuid AND step_id=$2 AND effect_key=$3 FOR SHARE`,
+          [execution.id, step.step_id, step.effect_key]
+        );
+        if (!effect.rowCount || effect.rows[0].status !== 'succeeded') {
+          throw invalid('workflow_action_effect_not_succeeded');
+        }
+      }
       const terminal = ['completed','skipped','failed','cancelled'].includes(input.toStatus);
       const updated = await db.query(
         `UPDATE key_crm_workflow_execution_steps
