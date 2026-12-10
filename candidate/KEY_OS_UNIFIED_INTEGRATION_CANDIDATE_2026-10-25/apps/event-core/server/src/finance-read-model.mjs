@@ -279,8 +279,8 @@ export function createFinanceReadModel(pool, {
              WHERE m.movement_type IN ('commission_receipt','commission_refund')
                AND m.reconciliation_status='reconciled'
                AND m.currency=a.currency
-               AND m.movement_date >= $2::date
-               AND m.movement_date < ($3::date + interval '1 day')
+               AND m.movement_date >= $1::date
+               AND m.movement_date < ($2::date + interval '1 day')
              GROUP BY d.booking_agent_id,u.display_name,a.currency,date_trunc('month',m.movement_date),a.rate_percent
            ), paid AS (
              SELECT m.agent_id, u.display_name AS agent_name, m.currency,
@@ -291,8 +291,8 @@ export function createFinanceReadModel(pool, {
              FROM key_finance_movements m
              JOIN key_users u ON u.id=m.agent_id
              WHERE m.movement_type='agent_payout'
-               AND m.compensation_month >= date_trunc('month',$2::date)
-               AND m.compensation_month < date_trunc('month',$3::date) + interval '1 month'
+               AND m.compensation_month >= date_trunc('month',$1::date)
+               AND m.compensation_month < date_trunc('month',$2::date) + interval '1 month'
              GROUP BY m.agent_id,u.display_name,m.currency,date_trunc('month',m.compensation_month)
            ), combined AS (
              SELECT COALESCE(e.agent_id,p.agent_id) AS agent_id,
@@ -311,10 +311,10 @@ export function createFinanceReadModel(pool, {
                   reconciled_paid::text AS reconciled_paid,pending_paid::text AS pending_paid,
                   (earned-paid_total)::text AS net_due
            FROM combined
-           WHERE month >= date_trunc('month',$2::date)
-             AND month < date_trunc('month',$3::date) + interval '1 month'
+           WHERE month >= date_trunc('month',$1::date)
+             AND month < date_trunc('month',$2::date) + interval '1 month'
            ORDER BY month DESC,agent_name,currency`,
-          [actorId, fromDate, toDate]
+          [fromDate, toDate]
         );
         const totals = await client.query(
           `WITH per_deal AS (
