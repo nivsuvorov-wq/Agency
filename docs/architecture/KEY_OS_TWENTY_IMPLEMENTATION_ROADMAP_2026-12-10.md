@@ -296,3 +296,13 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 Зафиксированы gaps: workflow processing вызывается явным API scan, а не автоматическим event dispatcher; action catalog ограничен уведомлениями; conditions плоские; deferred age condition не имеет durable waiting continuation; run statuses ограничены completed/skipped; immutable historical definition snapshots не подтверждены; generic worker не имеет зарегистрированного workflow handler; fine-grained workflow/action permissions требуют отдельного решения.
 
 Спецификация определяет typed graph, immutable activation versions, trigger/condition/action registries, run/step lifecycle, delay/retry/dead-letter semantics, authorization, Local Admin builder boundary и synthetic acceptance matrix. Никаких runtime изменений, миграций, новых permissions/routes, visual builder или workflow handler не добавлено. Существующие реализации не менялись.
+
+## Workflow Automation Engine — pure definition contract foundation
+
+**Статус:** `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+
+В Event Core добавлен pure `crm-workflow-definition-contract.mjs`: реестры ограничены текущими реально поддерживаемыми trigger/action/condition IDs, а legacy flat definition нормализуется в typed schema v1 с явным `definitionVersion`. Произвольные поля, неизвестные триггеры/действия/условия и некорректные значения отклоняются. Контракт не меняет legacy persistence/API и не включает произвольный код или SQL.
+
+В текущем increment усилена иммутабельность реестров: вложенные массивы (в частности `entityTypes`) также глубоко заморожены; добавлена проверка уникальности ID при построении каждого реестра. Добавлены тесты вложенной иммутабельности и уникальности идентификаторов.
+
+Это пока pure foundation, не подключённый к workflow repository/runtime. Нет immutable snapshot persistence, graph execution, новых actions/triggers, API routes, migrations, permissions или worker registrations. Тесты добавлены, но не запускались; GitHub Actions run для этого push не обнаружен. Следующий безопасный шаг — адаптер между legacy repository contract и typed v1 contract, после проверки совместимости и отдельного тестирования; не менять persisted/API shape без явного migration plan.
