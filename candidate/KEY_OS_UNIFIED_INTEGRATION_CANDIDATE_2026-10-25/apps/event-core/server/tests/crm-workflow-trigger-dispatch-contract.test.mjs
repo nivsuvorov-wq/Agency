@@ -42,7 +42,7 @@ test('rejects numeric BIGINT IDs to prevent precision loss', () => {
   })), error => error.code === 'invalid_workflow_trigger_event_id');
 });
 
-test('rejects unknown and disabled trigger types', () => {
+test('rejects BIGINT values above PostgreSQL signed BIGINT maximum', () => {\n  assert.throws(() => normalizeWorkflowTriggerOccurrence(event({\n    sourceEventId: '9223372036854775808'\n  })), error => error.code === 'invalid_workflow_trigger_event_id');\n});\n\ntest('rejects unknown and disabled trigger types', () => {
   assert.throws(() => normalizeWorkflowTriggerOccurrence(event({
     eventType: 'lead.deleted'
   })), error => error.code === 'unsupported_workflow_trigger_type');
@@ -69,7 +69,7 @@ test('rejects malformed entity UUID and timestamps', () => {
   })), error => error.code === 'invalid_workflow_trigger_timestamp');
 });
 
-test('rejects non-record snapshots and unknown envelope fields', () => {
+test('requires a timestamp with an explicit ISO date-time offset', () => {\n  assert.throws(() => normalizeWorkflowTriggerOccurrence(event({\n    occurredAt: '2026-12-10'\n  })), error => error.code === 'invalid_workflow_trigger_timestamp');\n});\n\ntest('rejects non-record snapshots and unknown envelope fields', () => {
   assert.throws(() => normalizeWorkflowTriggerOccurrence(event({
     afterState: []
   })), error => error.code === 'invalid_workflow_trigger_snapshot');
@@ -102,7 +102,7 @@ test('normalized occurrence and nested snapshot are deeply frozen', () => {
   assert.throws(() => { normalized.afterState.status = 'closed'; }, TypeError);
 });
 
-test('does not mutate the caller event', () => {
+test('deep-clones nested JSON snapshot before freezing normalized output', () => {\n  const supplied = event({ afterState: { nested: { status: 'new' } } });\n  const normalized = normalizeWorkflowTriggerOccurrence(supplied);\n  assert.notEqual(normalized.afterState.nested, supplied.afterState.nested);\n  assert.equal(Object.isFrozen(supplied.afterState.nested), false);\n  assert.ok(Object.isFrozen(normalized.afterState.nested));\n});\n\ntest('rejects non-JSON values inside the snapshot', () => {\n  assert.throws(() => normalizeWorkflowTriggerOccurrence(event({\n    afterState: { createdAt: new Date() }\n  })), error => error.code === 'invalid_workflow_trigger_snapshot');\n});\n\ntest('does not mutate the caller event', () => {
   const supplied = event();
   const before = JSON.stringify(supplied);
   normalizeWorkflowTriggerOccurrence(supplied);
