@@ -14,6 +14,17 @@ function normalizeAuditId(value) {
   }
   return value;
 }
+function assertQueuePayloadSize(event) {
+  const payload = {
+    schemaVersion: 1,
+    occurrenceId: event.occurrenceId,
+    eventFingerprint: event.eventFingerprint,
+    occurrence: event.occurrence
+  };
+  if (Buffer.byteLength(JSON.stringify(payload), 'utf8') > 32768) {
+    throw invalid('workflow_trigger_queue_payload_too_large');
+  }
+}
 
 /**
  * Persists one outbox occurrence derived from the canonical audit row.
@@ -46,6 +57,7 @@ export function createWorkflowTriggerOutboxRepository() {
         occurredAt: row.occurred_at instanceof Date ? row.occurred_at.toISOString() : row.occurred_at,
         afterState: row.after_state ?? {}
       });
+      assertQueuePayloadSize(event);
 
       const inserted = await transactionClient.query(
         `INSERT INTO key_workflow_trigger_outbox
@@ -100,6 +112,7 @@ export function createWorkflowTriggerOutboxRepository() {
         occurredAt: auditEvent.occurred_at instanceof Date ? auditEvent.occurred_at.toISOString() : auditEvent.occurred_at,
         afterState: auditEvent.after_state ?? {}
       });
+      assertQueuePayloadSize(event);
       const inserted = await transactionClient.query(
         `INSERT INTO key_workflow_trigger_outbox
            (source_event_id, event_type, entity_type, entity_id, occurred_at, payload, event_fingerprint)
