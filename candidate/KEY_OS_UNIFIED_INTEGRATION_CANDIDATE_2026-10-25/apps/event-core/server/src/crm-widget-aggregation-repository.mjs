@@ -90,7 +90,7 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
      {key:'booked_leads',label:'Лиды с бронированием',value:leadsWithBooking,conversion_percent:ratio(leadsWithBooking,leads)},
      {key:'completed_leads',label:'Лиды с завершённой сделкой',value:numeric(summary.leads_completed),conversion_percent:ratio(numeric(summary.leads_completed),leads)}
     ],
-    sources,agents,stageCounts:sales.stageCounts||[],stageDurations:sales.stageDurations||[],
+    sources,agents,stageCounts:sales.stageCounts||[],stageBottlenecks:sales.stageBottlenecks||[],stageDurations:sales.stageDurations||[],
     comparison:previous?{
      period:previous,
      metrics:{
