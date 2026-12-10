@@ -197,3 +197,14 @@ Manager-only GET `/api/crm/finance/expenses?status=planned&limit=100&offset=0` l
 Manager-only GET `/api/crm/finance/expenses?status=planned|accrued|cancelled&limit=100&offset=0` returns the expense register with paid totals and outstanding balances. Manager-only POST `/api/crm/finance/expenses` records planned or accrued expenses using the existing Finance expense ledger and requires `finance.expense.record`. Direct deal costs must reference a deal; planned records require `plannedDate`, accrued records require `incurredDate`.
 
 Manager-only POST `/api/crm/finance/expenses/:id/payments` records a partial or full `expense_payment` outflow using the existing movement ledger and requires `finance.movement.record`. Only accrued expenses can be paid; currency must match and payments cannot exceed the remaining amount. Each payment is a separate immutable movement and remains unreconciled until checked through the reconciliation workflow. Migration 012 must be applied before runtime use.
+
+
+### Agent commission allocations and payouts
+
+Manager-only endpoints:
+
+- `GET /api/crm/finance/agent-compensation?limit=&offset=` — per-deal agent commission register and the latest 200 payout operations.
+- `POST /api/crm/finance/agent-compensation/allocations` — records one immutable commission share for a deal. The deal must have a confirmed commission basis; the agent is derived from the immutable booking-agent assignment. Body: `dealId`, `ratePercent` (0.0001–100, up to four decimal places), `idempotencyKey`.
+- `POST /api/crm/finance/agent-compensation/payouts` — records a partial or full agent payout. Body: `dealId`, `agentId`, `compensationMonth` (first day of month), `movementDate`, `amount`, `currency`, optional `counterpartyRef`, `purpose`, `accountRef`, and `idempotencyKey`. The API fixes movement type to `agent_payout` and direction to `outflow`.
+
+Earned compensation is the configured percentage of reconciled commission receipts less reconciled commission refunds, floored at zero. Payouts already recorded (including payouts awaiting reconciliation) reserve the available balance, preventing duplicate/overpayment. Payouts remain in the existing immutable finance movement ledger and are reconciled through the standard manager reconciliation queue. Commission receipt/refund reconciliation and payout recording serialize on the deal allocation row. No currency conversion is performed. Migration `028_agent_commission_allocations.sql` must be applied before using these endpoints; it has not been applied in the current development branch.
