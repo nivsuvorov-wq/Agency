@@ -104,7 +104,7 @@ export function createWorkflowTriggerOutboxRepository() {
     async appendAuditOccurrence({ auditEvent, transactionClient }) {
       assertTransactionClient(transactionClient);
       if (!auditEvent || typeof auditEvent !== 'object') throw invalid('invalid_workflow_outbox_audit_event');
-      const id = normalizeAuditId(String(auditEvent.id ?? ''));
+      const id = normalizeAuditId(auditEvent.id);
       const event = buildWorkflowTriggerOutboxEvent({
         sourceKind: 'audit_event',
         sourceEventId: id,
