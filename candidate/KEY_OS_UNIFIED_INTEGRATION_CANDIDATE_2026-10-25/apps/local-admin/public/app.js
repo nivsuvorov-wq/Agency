@@ -369,7 +369,7 @@ function visibleCrmLeads() {
     });
     const filtersMatch = crmState.leadFilterLogic === 'or' ? filterResults.some(Boolean) : filterResults.every(Boolean);
     if (crmState.serverViewActive) return !query || haystack.includes(query);
-    return (crmState.leadStatus === 'all' || lead.status === crmState.leadStatus) && (!query || haystack.includes(query)) && filtersMatch;
+    return (crmState.leadStatus === 'all' || (crmState.leadStatus === 'unassigned' ? !lead.responsible_user_id : lead.status === crmState.leadStatus)) && (!query || haystack.includes(query)) && filtersMatch;
   });
   const sorters = {
     received_desc: (a, b) => new Date(b.received_at || 0) - new Date(a.received_at || 0),
@@ -527,7 +527,7 @@ function applySavedLeadView(id) {
   crmState.serverViewActive = true;
   renderCrmWorkspace();
   if (crmState.leadView === 'calendar') loadCrmCalendar();
-  loadCrmLeads(id);
+  loadCrmLeads(id).catch(error => { crmState.error = error.message; renderCrmWorkspace(); toast(error.message, 'error'); });
 }
 async function crmRequest(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
