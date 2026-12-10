@@ -54,12 +54,16 @@ export function createWorkflowActionReconciliationEvidenceVerifier({
     }
     const material = keyBytes(record.material);
     if (material.length < 32) throw invalid('reconciliation_evidence_signing_key_too_short');
+    const notBefore = record.notBefore === undefined ? null : parseTime(record.notBefore, 'reconciliation_evidence_key_validity_invalid');
+    const notAfter = record.notAfter === undefined ? null : parseTime(record.notAfter, 'reconciliation_evidence_key_validity_invalid');
+    const revokedAt = record.revokedAt === undefined ? null : parseTime(record.revokedAt, 'reconciliation_evidence_key_validity_invalid');
+    if (notBefore !== null && notAfter !== null && notAfter <= notBefore) {
+      throw invalid('reconciliation_evidence_key_validity_invalid');
+    }
     keys.set(keyId, Object.freeze({
       material,
       status: record.status,
-      notBefore: record.notBefore === undefined ? null : parseTime(record.notBefore, 'reconciliation_evidence_key_validity_invalid'),
-      notAfter: record.notAfter === undefined ? null : parseTime(record.notAfter, 'reconciliation_evidence_key_validity_invalid'),
-      revokedAt: record.revokedAt === undefined ? null : parseTime(record.revokedAt, 'reconciliation_evidence_key_validity_invalid')
+      notBefore, notAfter, revokedAt
     }));
   }
   if (!keys.size) throw invalid('reconciliation_evidence_signing_keys_required');
@@ -155,7 +159,8 @@ export function createWorkflowActionReconciliationEvidenceVerifier({
 }
 
 /** Trusted adapter-side helper; signing keys must remain in server-side adapter code. */
-export function signWorkflowActionReconciliationEvidence(payload, { keyId, key }) {
+export function signWorkflowActionReconciliationEvidence(payload, { keyId, key, status = 'active' }) {
+  if (status !== 'active') throw invalid('reconciliation_evidence_signing_key_not_active');
   const bytes = keyBytes(key);
   if (bytes.length < 32 || typeof keyId !== 'string' || !/^[A-Za-z0-9_.-]{1,80}$/.test(keyId)) {
     throw invalid('reconciliation_evidence_signing_key_invalid');
