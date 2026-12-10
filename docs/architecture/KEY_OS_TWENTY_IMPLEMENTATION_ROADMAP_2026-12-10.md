@@ -467,7 +467,7 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Добавлены 12 contract test cases; tests not run.
 - Исправлен предыдущий Trigger Dispatch Contract: ISO timestamp regex и literal escaped-newline corruption в test source.
 - Подтверждено: `key_audit_events` append-only; existing queue repository `enqueue()` accepts transaction-scoped queryable and validates idempotent payload equality. Outbox queue job + delivery marker must commit in same transaction.
-- No producer instrumentation, SQL migration, DB repository, dispatcher worker, activation resolution, execution creation or deployment. Producer inventory, payload privacy/size, retention, ordering and DB enforcement remain gates.
+- At this point in the roadmap, no producer instrumentation, SQL migration or DB repository had been added yet. This status is superseded by the subsequent Outbox persistence and producer-wiring section below; dispatcher worker, activation resolution and execution remain gated.
 - Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
 
 
@@ -487,7 +487,7 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Unit/mock tests updated for producer outbox writes; repository tests expanded; guarded PostgreSQL assertion added and wired into existing PostgreSQL acceptance suite. PostgreSQL acceptance verifies schema idempotency, append/replay, queue handoff rollback, immutable payload, terminal state and DELETE/TRUNCATE protection. Tests not run.
 - Critical precision detail: producers pass the exact `INSERT ... RETURNING` audit projection; repository performs an `INSERT ... SELECT` that rechecks source ID, event/entity identity and JSON payload against the immutable audit row, and stores the original DB timestamp. Fingerprinting normalizes timestamps to millisecond ISO precision; relay formats the stored timestamp as UTC ISO text before canonical normalization.
 - Migration applied only by guarded disposable-DB test suite when run; not applied now. No production DB touched. No background dispatcher schedule, queue worker handler, activation resolution or workflow execution runtime.
-- Remaining gates: run Node unit tests and PostgreSQL 16 acceptance; add producer-specific PostgreSQL assertions for all five paths; decide retention/cleanup, per-entity ordering and service worker identity; verify migration rollback/forward policy before deployment.
+- Remaining gates: run Node unit tests and PostgreSQL 16 acceptance (producer assertions for all five registered trigger types are now wired); decide retention/cleanup, per-entity ordering and service worker identity; verify migration rollback/forward policy before deployment.
 - Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
 
 - CI observation for the latest source-tree check suite: GitHub Actions created jobs but all inspected jobs report `runner_id=0` and fail within seconds before any step executes. This is runner allocation/infrastructure failure, not a test result. Unit tests and PostgreSQL acceptance remain unexecuted; no green CI evidence.
