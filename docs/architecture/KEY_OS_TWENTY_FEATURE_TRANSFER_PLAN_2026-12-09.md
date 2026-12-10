@@ -254,3 +254,12 @@ The first server-query slice was extended after the initial UI note: saved lead 
 - Up to three selected columns can be pinned to the left from the existing column chooser. Pin/unpin changes update the same `pinnedColumns` configuration already persisted by the saved-view repository; applying a saved view restores its pinned columns and places them first.
 - Pinned cells and headers use sticky positioning with a fixed 180px width per pinned column and cumulative left offsets. The limit of three pinned columns bounds the offset calculation. This matches the current lead-table approach; dynamic column-width measurement remains a future refinement.
 - No database migration or API change was needed. Tests were not run; no migrations or deployment were performed.
+
+
+### Follow-up — server-side grouping for contacts, tasks, and deals (2026-12-10)
+
+- Extended the authenticated record-list repository with optional grouping by approved standard fields or a role-visible custom field. Group aggregates are computed in PostgreSQL over the same access-scoped and filtered record set as the list; counts are not inferred from the current page. Empty values are normalized into the `Без значения` group.
+- The record-list API accepts `groupBy`, reads it from saved object views, and returns `groups` alongside the paginated records. For custom-field grouping, the selected field is projected even when it is not a visible table column, while the repository enforces the same agent/manager field visibility rules.
+- Contact, task, and deal saved-view definitions now persist and validate `groupBy`. The Local Admin object tables expose grouping selectors for suitable standard fields and visible custom fields, render grouped sections with aggregate counts, and support collapsing/expanding each section. Group configuration is restored when a saved view is applied.
+- Current page rows are displayed within their respective groups while each group count reflects the complete filtered/access-scoped result set. Groups with no rows on the current page are omitted from the current page rendering; the existing bounded list page size remains unchanged.
+- No database migration was needed. Tests were not run; no migrations or deployment were performed.
