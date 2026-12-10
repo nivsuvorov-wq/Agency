@@ -37,3 +37,18 @@ test('record page layout repository rejects agents, unknown widgets and unsafe r
  await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',roles:['owner']}]}]}),{status:422});
  await assert.rejects(()=>repository.get(agent,'unknown'),{status:422});
 });
+
+
+test('record page widget catalog is object-scoped and role-aware',()=>{
+ const repository=createRecordPageLayoutRepository({async query(){throw new Error('query_must_not_run');}});
+ const contacts=repository.listWidgets(agent,'contacts');
+ assert.ok(contacts.some(widget=>widget.key==='contact_leads'));
+ assert.ok(!contacts.some(widget=>widget.key==='lifecycle'));
+ assert.deepEqual(contacts.find(widget=>widget.key==='custom_fields').roles,['manager']);
+ assert.throws(()=>repository.listWidgets(agent,'unknown'),{status:422});
+});
+
+test('record page layouts reject widgets outside the object catalog',async()=>{
+ const repository=createRecordPageLayoutRepository({async query(){throw new Error('query_must_not_run');}});
+ await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'process',label:'Процесс',widgets:[{key:'lifecycle',roles:['manager']}]}]}),{status:422});
+});
