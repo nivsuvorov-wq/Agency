@@ -16,7 +16,7 @@ export async function assertRecordRelations(client,pool){
  await client.query(await (await import('node:fs/promises')).readFile(new URL('../sql/023_record_relations.sql',import.meta.url),'utf8'));
  const metadataRepository=createObjectRelationMetadataRepository(pool);
  const relationMetadata=await metadataRepository.create(manager,'leads',{
-  key:'main_contact',label:'Main contact',targetObjectKey:'contacts',type:'many_to_one'
+  key:'main_contact',label:'Main contact',targetObjectKey:'contacts',type:'many_to_one',inverseKey:'related_leads',inverseLabel:'Related leads'
  });
  const relationId=relationMetadata.id;
  const sourceId=randomUUID(),targetId=randomUUID(),secondTargetId=randomUUID();
@@ -33,6 +33,9 @@ export async function assertRecordRelations(client,pool){
  const listed=await repository.list(manager,relationId,sourceId);
  assert.equal(listed.length,1);
  assert.equal(listed[0].id,created.id);
+ const reverse=await repository.list(manager,relationId,targetId,'reverse');
+ assert.equal(reverse.length,1,'inverse traversal returns the linked source record');
+ assert.equal(reverse[0].sourceRecordId,sourceId);
  const idempotent=await repository.add(manager,relationId,sourceId,targetId);
  assert.equal(idempotent.id,created.id,'duplicate pair is idempotent');
  await assert.rejects(repository.add(manager,relationId,sourceId,secondTargetId),error=>error?.code==='relation_cardinality_conflict');
