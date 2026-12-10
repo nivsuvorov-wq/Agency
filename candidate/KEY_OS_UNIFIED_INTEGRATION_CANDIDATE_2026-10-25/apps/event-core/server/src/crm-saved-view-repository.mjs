@@ -64,6 +64,16 @@ export function createCrmSavedViewRepository(pool) {
         LIMIT 100`, [principal.userId]);
       return result.rows.map(mapView);
     },
+    async get(principal, viewId) {
+      validatePrincipal(principal);
+      if (!UUID.test(viewId || '')) throw invalid('invalid_saved_view_id');
+      const result = await pool.query(`SELECT id,name,visibility,object_key,definition,owner_user_id,created_at,updated_at
+        FROM key_crm_saved_views
+        WHERE id=$1::uuid
+          AND (owner_user_id=$2::uuid OR visibility='shared')
+        LIMIT 1`, [viewId,principal.userId]);
+      return result.rows[0] ? mapView(result.rows[0]) : null;
+    },
     async create(principal, input) {
       validatePrincipal(principal);
       if (!input || typeof input !== 'object' || Array.isArray(input) ||
