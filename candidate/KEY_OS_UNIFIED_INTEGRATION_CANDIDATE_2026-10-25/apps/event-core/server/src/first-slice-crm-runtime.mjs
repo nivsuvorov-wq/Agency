@@ -11,6 +11,8 @@ import { createTimelineScopeRepository } from './timeline-scope-repository.mjs';
 import { createDealScopeRepository } from './deal-scope-repository.mjs';
 import { createLeadRelationsScopeRepository } from './lead-relations-scope-repository.mjs';
 import { createObjectFieldMetadataRepository } from './object-field-metadata-repository.mjs';
+import { createObjectRelationMetadataRepository } from './object-relation-metadata-repository.mjs';
+import { createRecordRelationRepository } from './record-relation-repository.mjs';
 import { createCrmSavedViewRepository } from './crm-saved-view-repository.mjs';
 import { createCrmCalendarRepository } from './crm-calendar-repository.mjs';
 import { createCrmCalendarEventRepository } from './crm-calendar-event-repository.mjs';
@@ -76,6 +78,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
   const dealScopeRepository = createDealScopeRepository(pool);
   const leadRelationsRepository = createLeadRelationsScopeRepository(pool);
   const objectFieldMetadataRepository = createObjectFieldMetadataRepository(pool);
+  const objectRelationMetadataRepository = createObjectRelationMetadataRepository(pool);
+  const recordRelationRepository = createRecordRelationRepository(pool);
   const crmSavedViewRepository = createCrmSavedViewRepository(pool);
   const calendarRepository = createCrmCalendarRepository(pool);
   const calendarEventRepository = createCrmCalendarEventRepository(pool);
@@ -161,6 +165,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
     dealScopeRepository,
     leadRelationsRepository,
     objectFieldMetadataRepository,
+    objectRelationMetadataRepository,
+    recordRelationRepository,
     crmSavedViewRepository,
     calendarRepository,
     calendarEventRepository,
