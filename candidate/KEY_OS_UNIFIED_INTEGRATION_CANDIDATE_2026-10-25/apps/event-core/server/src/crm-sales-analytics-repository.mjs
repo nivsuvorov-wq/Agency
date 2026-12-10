@@ -22,12 +22,14 @@ cohort_leads AS (
 ),
 cohort_deals AS (
  SELECT d.id,d.lead_id,d.booking_agent_id,d.booked_at,
-        COALESCE(current_event.to_status,'booking_confirmed') AS current_status
+        COALESCE(current_event.to_status,'booking_confirmed') AS current_status,
+        COALESCE(current_event.created_at,d.booked_at) AS stage_since,
+        GREATEST(0,EXTRACT(EPOCH FROM (b.until_at-COALESCE(current_event.created_at,d.booked_at)))/3600.0) AS stage_age_hours
  FROM key_deals d
  JOIN cohort_leads l ON l.lead_id=d.lead_id
  CROSS JOIN bounds b
  LEFT JOIN LATERAL (
-   SELECT e.to_status
+   SELECT e.to_status,e.created_at
    FROM key_deal_lifecycle_events e
    WHERE e.deal_id=d.id AND e.created_at < b.until_at
    ORDER BY e.sequence_no DESC LIMIT 1
@@ -49,6 +51,18 @@ stage_counts AS (
  FROM cohort_deals
  GROUP BY current_status
 ),
+stage_bottlenecks AS (
+ SELECT current_status AS stage,count(*)::int AS active_deals,
+        round(avg(stage_age_hours)::numeric,1) AS average_age_hours,
+        round(percentile_cont(0.5) WITHIN GROUP (ORDER BY stage_age_hours)::numeric,1) AS median_age_hours,
+        round(max(stage_age_hours)::numeric,1) AS max_age_hours,
+        count(*) FILTER(WHERE stage_age_hours >= 24)::int AS deals_older_than_24h,
+        count(*) FILTER(WHERE stage_age_hours >= 72)::int AS deals_older_than_72h,
+        count(*) FILTER(WHERE stage_age_hours >= 168)::int AS deals_older_than_7d
+ FROM cohort_deals
+ WHERE current_status NOT IN ('completed','cancelled')
+ GROUP BY current_status
+),
 agents AS (
  SELECT u.id AS agent_id,u.display_name AS agent_name,
         count(d.id)::int AS bookings,
@@ -66,8 +80,7 @@ stage_spans AS (
         EXTRACT(EPOCH FROM (LEAD(e.created_at) OVER (PARTITION BY e.deal_id ORDER BY e.sequence_no)-e.created_at))/3600.0 AS duration_hours,
         e.created_at
  FROM key_deal_lifecycle_events e
- JOIN key_deals d ON d.id=e.deal_id
- JOIN cohort_leads l ON l.lead_id=d.lead_id
+ JOIN cohort_deals d ON d.id=e.deal_id
  CROSS JOIN bounds b
  WHERE e.created_at < b.until_at
 ),
@@ -143,6 +156,7 @@ SELECT
  (SELECT row_to_json(response_summary) FROM response_summary) AS response_summary,
  COALESCE((SELECT json_agg(agents ORDER BY bookings DESC,agent_name) FROM agents),'[]'::json) AS agents,
  COALESCE((SELECT json_agg(stage_counts ORDER BY deals DESC,stage) FROM stage_counts),'[]'::json) AS stage_counts,
+ COALESCE((SELECT json_agg(stage_bottlenecks ORDER BY active_deals DESC,average_age_hours DESC,stage) FROM stage_bottlenecks),'[]'::json) AS stage_bottlenecks,
  COALESCE((SELECT json_agg(durations ORDER BY average_hours DESC,stage) FROM durations),'[]'::json) AS stage_durations,
  COALESCE((SELECT json_agg(agent_activity ORDER BY first_responses DESC,outbound_interactions DESC,agent_name) FROM agent_activity),'[]'::json) AS agent_activity
 `;
@@ -163,6 +177,7 @@ export function createCrmSalesAnalyticsRepository(pool){
     responseSummary:row.response_summary||{leads_with_first_response:0,average_first_response_hours:null,median_first_response_hours:null},
     agents:Array.isArray(row.agents)?row.agents:[],
     stageCounts:Array.isArray(row.stage_counts)?row.stage_counts:[],
+    stageBottlenecks:Array.isArray(row.stage_bottlenecks)?row.stage_bottlenecks:[],
     stageDurations:Array.isArray(row.stage_durations)?row.stage_durations:[],
     agentActivity:Array.isArray(row.agent_activity)?row.agent_activity:[]
    });
