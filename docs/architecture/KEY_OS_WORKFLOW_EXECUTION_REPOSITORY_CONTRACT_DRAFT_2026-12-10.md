@@ -289,6 +289,7 @@ Step identity/config/order/next pointer/effect key неизменяемы. UPDAT
 Это persistence/state-transition слой, не worker:
 - claimNextStep не переприсваивает step, оставшийся running после падения worker; он возвращает blocked state. Новый worker должен сначала выполнить reconciliation, а не слепо повторить потенциально внешний эффект.
 - waiting/retry_wait resume scheduling и dead-letter reconciliation ещё не реализованы.
+- execution terminal transition и BackgroundJobRepository.complete пока не объединены в одну транзакцию; будущий worker должен закрывать crash window через reconciliation уже terminal execution и idempotent queue acknowledgement.
 - effect_key — стабильная identity будущего побочного эффекта, но не полноценный effect ledger и не гарантия exactly-once.
 - action step completion сейчас защищена только state machine; до регистрации action worker необходимо добавить durable effect intent/outcome ledger и provider idempotency.
 - audit actor пока наследуется от initiating actor execution.created_by; worker service identity/capability policy должна заменить/уточнить attribution до production runtime.
