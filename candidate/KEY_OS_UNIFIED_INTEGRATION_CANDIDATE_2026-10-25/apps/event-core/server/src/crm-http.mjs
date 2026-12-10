@@ -35,7 +35,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, objectRelationMetadataRepository = null, crmSavedViewRepository = null, calendarRepository = null, calendarEventRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, objectRelationMetadataRepository = null, recordRelationRepository = null, crmSavedViewRepository = null, calendarRepository = null, calendarEventRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -275,6 +275,40 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           return removed ? json(200, { removed: true }) : fail(404, 'not_found');
         }
         return fail(405, 'method_not_allowed');
+      }
+      const relationRecordsMatch = path.match(/^\\/api\\/crm\\/metadata\\/relations\\/([0-9a-f-]{36})\\/records$/i);
+      if (relationRecordsMatch) {
+        if (!recordRelationRepository) return fail(404,'not_found');
+        const relationId=relationRecordsMatch[1];
+        if (method==='GET') {
+          const keys=[...url.searchParams.keys()];
+          if(keys.some(key=>key!=='sourceRecordId')||new Set(keys).size!==keys.length||!UUID.test(url.searchParams.get('sourceRecordId')||''))return fail(400,'invalid_query');
+          const items=await recordRelationRepository.list(principal,relationId,url.searchParams.get('sourceRecordId'));
+          return json(200,{items});
+        }
+        if (method==='POST') {
+          if(url.search)return fail(400,'invalid_query');
+          if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+          let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+          if(!allowed)return fail(403,'mutation_request_rejected');
+          const body=request?.body;
+          if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(key=>!['sourceRecordId','targetRecordId'].includes(key))||!UUID.test(body.sourceRecordId||'')||!UUID.test(body.targetRecordId||''))return fail(400,'invalid_relation_payload');
+          const item=await recordRelationRepository.add(principal,relationId,body.sourceRecordId,body.targetRecordId);
+          return item?json(201,{item}):fail(404,'relation_not_found');
+        }
+        return fail(405,'method_not_allowed');
+      }
+      const relationRecordDeleteMatch=path.match(/^\\/api\\/crm\\/metadata\\/relations\\/([0-9a-f-]{36})\\/records\\/([0-9a-f-]{36})\\/([0-9a-f-]{36})$/i);
+      if(relationRecordDeleteMatch){
+        if(!recordRelationRepository)return fail(404,'not_found');
+        if(method!=='DELETE')return fail(405,'method_not_allowed');
+        if(url.search)return fail(400,'invalid_query');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        const [,relationId,sourceRecordId,targetRecordId]=relationRecordDeleteMatch;
+        const removed=await recordRelationRepository.remove(principal,relationId,sourceRecordId,targetRecordId);
+        return removed?json(200,{removed:true}):fail(404,'relation_record_not_found');
       }
       if (path === '/api/crm/metadata/relations') {
         if (!objectRelationMetadataRepository) return fail(404,'not_found');
