@@ -793,3 +793,9 @@ KEY OS uses two specialized agents operating under one product authority. They a
 - Queue attempt outcome is `succeeded` to mean the orchestration message was consumed; the workflow execution retains its distinct business/runtime terminal status. This avoids lease recovery/retry of an already terminal workflow and prevents generic worker double completion when the handler returns `{ queueJobCompleted: true }` after commit.
 - Nonterminal outcomes must not use the handler-owned completion marker. Transaction rollback keeps normal worker failure/retry handling intact.
 - Static source change only; no tests, Actions or database migration run.
+
+
+### Minimum-event-age is a wait gate, not a false predicate (2026-12-12)
+
+- The pure condition evaluator now returns `not_ready` when `minEventAgeMinutes` has not elapsed. It returns `matched` only after the threshold. Invalid/missing timestamps remain `unknown`.
+- This distinction is essential: treating a not-yet-old-enough event as `not_matched` could incorrectly skip the action instead of waiting. No scheduler/wakeup mechanism is implemented; the future handler must persist a waiting state and arrange a durable wake-up using the existing queue before this condition can be operational.
