@@ -1,0 +1,134 @@
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_BYTES=50*1024*1024;
+const ALLOWED_TYPES=new Set(['application/pdf','image/jpeg','image/png','text/plain','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+const denied=()=>Object.assign(new Error('forbidden'),{status:403});
+const invalid=code=>Object.assign(new Error(code),{status:422});
+const notFound=()=>Object.assign(new Error('not_found'),{status:404});
+function validate(principal){
+ if(!principal||principal.active!==true||!['agent','manager'].includes(principal.role)||!UUID.test(principal.userId||''))throw denied();
+}
+function safeName(value){
+ if(typeof value!=='string')throw invalid('invalid_filename');
+ const name=value.normalize('NFKC').replace(/[\\/\\\\\\u0000-\\u001f\\u007f]/g,'_').trim();
+ if(!name||name.length>255||name==='.'||name==='..')throw invalid('invalid_filename');
+ return name;
+}
+async function withTransaction(pool,work){
+ const client=await pool.connect();
+ try{await client.query('BEGIN');const value=await work(client);await client.query('COMMIT');return value;}
+ catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}
+ finally{client.release();}
+}
+export function createCrmAttachmentRepository(pool,{storage}={}){
+ if(!pool||typeof pool.connect!=='function'||typeof pool.query!=='function')throw new TypeError('transaction_capable_pool_required');
+ if(!storage||typeof storage.createUploadUrl!=='function'||typeof storage.createDownloadUrl!=='function'||typeof storage.headObject!=='function'||typeof storage.deleteObject!=='function')throw new TypeError('attachment_storage_adapter_required');
+ async function authorizeParent(client,principal,parentType,parentId,write=false){
+  if(!['lead','contact','deal','property'].includes(parentType)||!UUID.test(parentId||''))throw invalid('invalid_parent_reference');
+  let sql,values=[parentId,principal.userId];
+  if(parentType==='lead')sql=principal.role==='manager'
+   ? "SELECT l.lead_id AS id FROM key_leads l WHERE l.lead_id=$1::uuid"
+   : "SELECT l.lead_id AS id FROM key_leads l WHERE l.lead_id=$1::uuid AND l.responsible_user_id=$2::uuid";
+  else if(parentType==='contact')sql=principal.role==='manager'
+   ? "SELECT c.id FROM key_contacts c WHERE c.id=$1::uuid AND EXISTS(SELECT 1 FROM key_leads l WHERE l.contact_id=c.id)"
+   : "SELECT c.id FROM key_contacts c WHERE c.id=$1::uuid AND EXISTS(SELECT 1 FROM key_leads l WHERE l.contact_id=c.id AND l.responsible_user_id=$2::uuid)";
+  else if(parentType==='deal')sql=principal.role==='manager'
+   ? "SELECT d.id FROM key_deals d WHERE d.id=$1::uuid"
+   : "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND l.responsible_user_id=$2::uuid";
+  else {
+   if(write&&principal.role!=='manager')throw denied();
+   sql="SELECT p.id FROM key_properties p WHERE p.id=$1::uuid";
+  }
+  const result=await client.query(sql,values);
+  if(!result.rowCount)throw notFound();
+ }
+ return Object.freeze({
+  async list(principal,{parentType,parentId,limit=50}={}){
+   validate(principal);
+   if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid('invalid_limit');
+   return withTransaction(pool,async client=>{
+    await authorizeParent(client,principal,parentType,parentId,false);
+    const r=await client.query(`SELECT id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,uploaded_by,created_at,verified_at,scanned_at
+      FROM key_crm_attachments WHERE parent_type=$1 AND parent_id=$2::uuid AND state<>'deleted'
+      ORDER BY created_at DESC,id DESC LIMIT $3`,[parentType,parentId,limit]);
+    return r.rows;
+   });
+  },
+  async createUploadIntent(principal,input={}){
+   validate(principal);
+   const parentType=input.parentType,parentId=input.parentId;
+   const filename=safeName(input.filename);
+   const mediaType=input.mediaType;
+   const byteSize=Number(input.byteSize);
+   const idempotencyKey=input.idempotencyKey;
+   if(!ALLOWED_TYPES.has(mediaType))throw invalid('unsupported_file_type');
+   if(!Number.isSafeInteger(byteSize)||byteSize<1||byteSize>MAX_BYTES)throw invalid('invalid_file_size');
+   if(typeof idempotencyKey!=='string'||idempotencyKey.length<8||idempotencyKey.length>128)throw invalid('invalid_idempotency_key');
+   return withTransaction(pool,async client=>{
+    await authorizeParent(client,principal,parentType,parentId,true);
+    const prior=await client.query('SELECT id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,storage_key FROM key_crm_attachments WHERE uploaded_by=$1::uuid AND idempotency_key=$2',[principal.userId,idempotencyKey]);
+    if(prior.rowCount){
+     const row=prior.rows[0];
+     if(row.parent_type!==parentType||row.parent_id!==parentId||row.original_filename!==filename||row.detected_media_type!==mediaType||Number(row.byte_size)!==byteSize)throw Object.assign(new Error('idempotency_conflict'),{status:409});
+     if(row.state!=='pending')throw Object.assign(new Error('upload_intent_already_consumed'),{status:409});
+     const signed=await storage.createUploadUrl({attachmentId:row.id,contentType:mediaType,contentLength:byteSize});
+     return {attachment:{id:row.id,filename:row.original_filename,state:row.state},upload:{url:signed.url,expiresIn:signed.expiresIn}};
+    }
+    const created=await client.query('SELECT gen_random_uuid() AS id');
+    const attachmentId=created.rows[0].id;
+    const signed=await storage.createUploadUrl({attachmentId,contentType:mediaType,contentLength:byteSize});
+    const inserted=await client.query(`INSERT INTO key_crm_attachments
+      (id,parent_type,parent_id,storage_key,original_filename,detected_media_type,byte_size,uploaded_by,idempotency_key)
+      VALUES($1::uuid,$2,$3::uuid,$4,$5,$6,$7,$8::uuid,$9)
+      RETURNING id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,created_at`,
+      [attachmentId,parentType,parentId,signed.storageKey,filename,mediaType,byteSize,principal.userId,idempotencyKey]);
+    await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'intent_created',$3::jsonb)",
+      [attachmentId,principal.userId,JSON.stringify({parentType,byteSize,mediaType})]);
+    return {attachment:inserted.rows[0],upload:{url:signed.url,expiresIn:signed.expiresIn}};
+   });
+  },
+  async completeUpload(principal,attachmentId){
+   validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
+   return withTransaction(pool,async client=>{
+    const found=await client.query('SELECT * FROM key_crm_attachments WHERE id=$1::uuid AND state IN (\'pending\',\'quarantined\') FOR UPDATE',[attachmentId]);
+    if(!found.rowCount)throw notFound();
+    const row=found.rows[0];
+    await authorizeParent(client,principal,row.parent_type,row.parent_id,true);
+    const object=await storage.headObject({storageKey:row.storage_key});
+    const actualSize=Number(object.ContentLength);
+    if(!Number.isSafeInteger(actualSize)||actualSize!==Number(row.byte_size)){
+     await client.query("UPDATE key_crm_attachments SET state='rejected' WHERE id=$1::uuid",[attachmentId]);
+     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_rejected',$3::jsonb)",
+      [attachmentId,principal.userId,JSON.stringify({reason:'size_mismatch'})]);
+     return {id:attachmentId,state:'rejected'};
+    }
+    const updated=await client.query("UPDATE key_crm_attachments SET state='quarantined',verified_at=now() WHERE id=$1::uuid RETURNING id,state,byte_size,verified_at",[attachmentId]);
+    await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'quarantined',$3::jsonb)",
+      [attachmentId,principal.userId,JSON.stringify({verifiedSize:actualSize})]);
+    return updated.rows[0];
+   });
+  },
+  async createDownload(principal,attachmentId){
+   validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
+   const r=await pool.query("SELECT id,parent_type,parent_id,state FROM key_crm_attachments WHERE id=$1::uuid",[attachmentId]);
+   if(!r.rowCount)throw notFound();
+   const row=r.rows[0];
+   await withTransaction(pool,client=>authorizeParent(client,principal,row.parent_type,row.parent_id,false));
+   if(row.state!=='available')throw Object.assign(new Error('attachment_not_available'),{status:409});
+   const signed=await storage.createDownloadUrl({attachmentId});
+   await pool.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'download_authorized','{}'::jsonb)",[attachmentId,principal.userId]);
+   return {url:signed.url,expiresIn:signed.expiresIn};
+  },
+  async delete(principal,attachmentId){
+   validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
+   return withTransaction(pool,async client=>{
+    const r=await client.query("SELECT * FROM key_crm_attachments WHERE id=$1::uuid AND state<>'deleted' FOR UPDATE",[attachmentId]);
+    if(!r.rowCount)throw notFound();
+    const row=r.rows[0];await authorizeParent(client,principal,row.parent_type,row.parent_id,true);
+    await storage.deleteObject({storageKey:row.storage_key});
+    const updated=await client.query("UPDATE key_crm_attachments SET state='deleted',deleted_at=now(),deleted_by=$2::uuid WHERE id=$1::uuid RETURNING id,state,deleted_at",[attachmentId,principal.userId]);
+    await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'delete_requested','{}'::jsonb)",[attachmentId,principal.userId]);
+    return updated.rows[0];
+   });
+  }
+ });
+}
