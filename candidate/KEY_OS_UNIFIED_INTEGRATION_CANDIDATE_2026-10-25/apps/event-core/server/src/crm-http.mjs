@@ -1078,7 +1078,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (typeof verifyMutationRequest !== 'function') return fail(403,'mutation_protection_not_configured');
         let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
         if(!allowed)return fail(403,'mutation_request_rejected');
-        return json(201,{item:await workflowEngineRepository.create(principal,request?.body)});
+        const item=await workflowEngineRepository.create(principal,request?.body);
+        return json(item?.duplicate===true?200:201,{item});
       }
       const workflowMatch=path.match(/^\/api\/crm\/automation\/workflows\/([0-9a-f-]{36})$/i);
       if(workflowMatch){
