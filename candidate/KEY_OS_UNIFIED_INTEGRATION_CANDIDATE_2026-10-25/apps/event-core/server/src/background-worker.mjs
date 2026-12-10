@@ -75,9 +75,11 @@ async function execute(job) {
   try {
     await registered.handle(job.payload, {
       jobId: job.id,
+      workerId,
       idempotencyKey: job.idempotency_key,
       correlationId: job.correlation_id,
-      attempt: job.attempts
+      attempt: job.attempts,
+      attemptNumber: job.attempts
     });
     const completed = await repository.complete({ jobId: job.id, workerId });
     if (!completed) {
