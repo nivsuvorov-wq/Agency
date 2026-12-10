@@ -9,7 +9,7 @@ function validate(principal){
 }
 function safeName(value){
  if(typeof value!=='string')throw invalid('invalid_filename');
- const name=value.normalize('NFKC').replace(/[\\/\\\\\\u0000-\\u001f\\u007f]/g,'_').trim();
+ const name=value.normalize('NFKC').replace(/[\/\\]/g,'_').replace(/[\x00-\x1f\x7f]/g,'_').trim();
  if(!name||name.length>255||name==='.'||name==='..')throw invalid('invalid_filename');
  return name;
 }
@@ -64,6 +64,7 @@ export function createCrmAttachmentRepository(pool,{storage}={}){
    if(!Number.isSafeInteger(byteSize)||byteSize<1||byteSize>MAX_BYTES)throw invalid('invalid_file_size');
    if(typeof idempotencyKey!=='string'||idempotencyKey.length<8||idempotencyKey.length>128)throw invalid('invalid_idempotency_key');
    return withTransaction(pool,async client=>{
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[principal.userId+':crm-attachment:'+idempotencyKey]);
     await authorizeParent(client,principal,parentType,parentId,true);
     const prior=await client.query('SELECT id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,storage_key FROM key_crm_attachments WHERE uploaded_by=$1::uuid AND idempotency_key=$2',[principal.userId,idempotencyKey]);
     if(prior.rowCount){
