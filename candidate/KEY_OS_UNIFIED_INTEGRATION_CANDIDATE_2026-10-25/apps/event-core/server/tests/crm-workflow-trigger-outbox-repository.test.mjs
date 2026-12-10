@@ -161,7 +161,7 @@ test('rejects invalid dispatch batch bounds', async () => {
     e => e.code === 'invalid_workflow_outbox_batch_limit');
 });
 
-test('appends exact RETURNING audit occurrence with one INSERT SELECT and source-row match', async () => {
+test('re-reads canonical persisted audit row before outbox insert', async () => {
   const client = fakeClient({ insertRow: {
     id: '22222222-2222-4222-8222-222222222222', source_event_id: auditRow.id,
     delivery_status: 'pending', queue_job_id: null, event_fingerprint: 'a'.repeat(64)
