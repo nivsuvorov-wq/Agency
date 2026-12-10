@@ -2,7 +2,7 @@
 
 **Дата:** 2026-12-10  
  **Статус:** EXECUTION_AND_STEP_PERSISTENCE_SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_PENDING / NO_WORKER / INTERNAL_ONLY  
-**Рабочая ветка:** `feature/key-os-workflow-step-persistence`
+**Рабочая ветка:** `feature/key-os-workflow-step-persistence-final`
 
 ## 1. Назначение
 
