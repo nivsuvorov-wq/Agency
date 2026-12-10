@@ -24,6 +24,7 @@ export async function assertWorkflowVersionRepository(client, pool, actorId) {
   await client.query(migration);
   await client.query(migration);
 
+  await client.query('BEGIN');
   const workflowId = randomUUID();
   await client.query(
     `INSERT INTO key_crm_workflows
@@ -139,4 +140,5 @@ export async function assertWorkflowVersionRepository(client, pool, actorId) {
     'version revision must roll back with the snapshot and audit event');
   const absent = await repository.getVersionById({ workflowVersionId: rollbackVersionId, queryable: transactionClient });
   assert.equal(absent, null, 'rolled-back immutable version must not remain visible');
+  await client.query('ROLLBACK');
 }
