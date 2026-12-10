@@ -411,7 +411,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (path === '/api/crm/contacts') return fail(method === 'GET' ? 404 : 405, method === 'GET' ? 'not_found' : 'method_not_allowed');
       if (path === '/api/crm/leads' && method === 'GET') {
-        const allowedKeys = new Set(['limit','before','offset','viewId']);
+        const allowedKeys = new Set(['limit','before','offset','viewId','groupBy']);
         if ([...url.searchParams.keys()].some(key => !allowedKeys.has(key)) || new Set([...url.searchParams.keys()]).size !== url.searchParams.size) return fail(400, 'invalid_query');
         const limit = parseLimit(url.searchParams.get('limit'));
         const viewId = url.searchParams.get('viewId');
@@ -428,10 +428,12 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           definition = view.definition || {};
         }
         const filters = [...(definition?.filters || [])];
-        const options = { limit, offset, before, filters, customColumns: definition?.columns || [], status: definition?.status || 'all',
-          filterLogic: definition?.filterLogic || 'and',
-          sorts: definition?.sorts || [{field:'received',direction:'desc'}],
-          customColumns: (definition?.columns || []).filter(column => typeof column === 'string' && column.startsWith('custom:')) };
+        const requestedGroupBy = url.searchParams.get('groupBy') || 'none';
+        const groupBy = definition?.groupBy || requestedGroupBy;
+        if (!['none','status','source','owner'].includes(groupBy)) return fail(400, 'invalid_query');
+        const options = { limit, offset, before, filters, status: definition?.status || 'all',
+          filterLogic: definition?.filterLogic || 'and', sorts: definition?.sorts || [{field:'received',direction:'desc'}],
+          groupBy, customColumns: (definition?.columns || []).filter(column => typeof column === 'string' && column.startsWith('custom:') ) };
         const result = principal.role === 'manager'
           ? await leadRepository.listAllLeadsForManager(principal, options)
           : await leadRepository.listAssignedLeads(principal, options);
