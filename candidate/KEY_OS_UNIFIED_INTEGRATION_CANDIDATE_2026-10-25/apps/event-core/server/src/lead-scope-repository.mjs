@@ -83,7 +83,7 @@ function buildLeadListQuery(principal, role, options = {}) {
   if (status === 'unassigned') clauses.push('l.responsible_user_id IS NULL');
   else if (status !== 'all') {
     values.push(status);
-    clauses.push(`l.status::text = ${values.length}`);
+    clauses.push(`l.status::text = $${values.length}`);
   }
   const filterClauses = filters.map(filter => {
     const column = FILTER_COLUMN[filter.field];
@@ -97,7 +97,7 @@ function buildLeadListQuery(principal, role, options = {}) {
   if (filterClauses.length) clauses.push(`(${filterClauses.join(filterLogic === 'or' ? ' OR ' : ' AND ')})`);
   if (before) {
     values.push(new Date(before.receivedAt).toISOString(), before.leadId);
-    clauses.push(`(l.received_at, l.lead_id) < (${values.length - 1}::timestamptz, ${values.length}::uuid)`);
+    clauses.push(`(l.received_at, l.lead_id) < ($${values.length - 1}::timestamptz, $${values.length}::uuid)`);
   }
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   const order = sorts.map(item => `${SORT_COLUMN[item.field]} ${item.direction.toUpperCase()} NULLS LAST`);
@@ -118,7 +118,7 @@ function buildLeadListQuery(principal, role, options = {}) {
           SELECT filtered.*, (SELECT COUNT(*) FROM filtered)::integer AS total_count
           FROM filtered
           ORDER BY ${order.join(', ')}
-          LIMIT ${limitParam} OFFSET ${offsetParam}`,
+          LIMIT $${limitParam} OFFSET $${offsetParam}`,
     values
   };
 }
