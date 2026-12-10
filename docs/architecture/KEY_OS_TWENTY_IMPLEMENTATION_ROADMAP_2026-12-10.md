@@ -256,3 +256,12 @@ Local Admin now classifies marketing-directory review candidates into: (1) techn
 Added `docs/architecture/KEY_OS_MARKETING_DIRECTORY_REVIEW_WORKFLOW_DRAFT_2026-12-10.md`. It defines candidate classes, a proposed review state machine (`pending`, `needs_information`, `approved`, `rejected`), decision evidence, correction semantics, optimistic concurrency, idempotency, proposed audit events, and future Local Admin interface behavior.
 
 This is deliberately a contract/specification only. No browser-side pseudo-approval, local persistence, schema migration, review write endpoint, permission grant, or production route was added. The existing Event Core audit ledger/append-only trigger is a useful base, but audit ownership/retention hardening remains open; trusted auth, protected route wiring and the role/action matrix are also incomplete. The review UI must remain read-only until these dependencies and the owner decisions in the draft are resolved.
+
+
+## Marketing Directory Data Model — conceptual draft
+
+**Status:** `DRAFT / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY`.
+
+Added `docs/architecture/KEY_OS_MARKETING_DIRECTORY_DATA_MODEL_DRAFT_2026-12-10.md`. The model separates directory namespaces, canonical entries, raw observed values, reviewed aliases, campaign identity, cross-domain attribution rules, review decisions and audit events. It defines exact-match-only resolution as the safe proposal, bitemporal semantics (observed/valid/recorded time), ambiguity handling, raw/resolved analytics reconciliation and Event Core ownership boundaries.
+
+Important: current spend reconciliation uses a technical convention (spend source/channel compared to lead source/channel and UTM source/medium/campaign). This does not establish business equivalence. In particular, channel is not assumed to equal UTM medium. No canonical schema, uniqueness constraints, alias records, API writes or migrations were introduced. Namespace taxonomy, campaign identity, mapping scope, historical remapping, approval roles and audit retention remain owner decisions.
