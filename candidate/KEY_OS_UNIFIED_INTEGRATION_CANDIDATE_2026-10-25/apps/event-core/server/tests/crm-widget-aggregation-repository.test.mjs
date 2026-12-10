@@ -108,7 +108,10 @@ test('widget aggregation includes active agents who have not booked a deal yet',
  assert.equal(result.agents.length,2);
  const activeOnly=result.agents.find(agent=>agent.agent_id==='agent-active-only');
  assert.ok(activeOnly);
- assert.equal(activeOnly.bookings,undefined);
+ assert.equal(activeOnly.bookings,0);
+ assert.equal(activeOnly.completed,0);
+ assert.equal(activeOnly.cancelled,0);
+ assert.equal(activeOnly.active,0);
  assert.equal(activeOnly.outbound_interactions,17);
  assert.equal(activeOnly.first_responses,6);
 });
