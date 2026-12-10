@@ -4,16 +4,34 @@ const invalid=code=>Object.assign(new Error(code),{status:400});
 function validate(principal){if(!principal||principal.active!==true||principal.role!=='manager'||!UUID.test(principal.userId||''))throw denied();}
 function ratio(numerator,denominator){return denominator>0?Number((numerator/denominator*100).toFixed(1)):null;}
 function numeric(value){const n=Number(value);return Number.isFinite(n)?n:0;}
+function previousPeriod(from,to){
+ const start=new Date(from+'T00:00:00.000Z'),end=new Date(to+'T00:00:00.000Z');
+ const days=Math.round((end-start)/86400000)+1;
+ const previousEnd=new Date(start.getTime()-86400000);
+ const previousStart=new Date(previousEnd.getTime()-(days-1)*86400000);
+ return {from:previousStart.toISOString().slice(0,10),to:previousEnd.toISOString().slice(0,10)};
+}
+function compareMetric(current,previous){
+ if(current==null||previous==null)return {current,previous,delta:null,deltaPercent:null};
+ const delta=Number((current-previous).toFixed(1));
+ return {current,previous,delta,deltaPercent:previous===0?null:Number((delta/Math.abs(previous)*100).toFixed(1))};
+}
 export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,marketingAnalyticsRepository}={}){
  if(!salesAnalyticsRepository||typeof salesAnalyticsRepository.getSalesAnalytics!=='function'||!marketingAnalyticsRepository||typeof marketingAnalyticsRepository.getMarketingAnalytics!=='function')throw new TypeError('widget_aggregation_sources_required');
  return Object.freeze({
-  async getDashboard(principal,{from,to}={}){
+  async getDashboard(principal,{from,to,compare='none'}={}){
    validate(principal);
-   if(typeof from!=='string'||typeof to!=='string')throw invalid('invalid_date_range');
-   const [sales,marketing]=await Promise.all([
+   if(typeof from!=='string'||typeof to!=='string'||!['none','previous'].includes(compare))throw invalid('invalid_date_range');
+   const previous=compare==='previous'?previousPeriod(from,to):null;
+   const requests=[
     salesAnalyticsRepository.getSalesAnalytics(principal,{from,to}),
     marketingAnalyticsRepository.getMarketingAnalytics(principal,{from,to})
-   ]);
+   ];
+   if(previous)requests.push(
+    salesAnalyticsRepository.getSalesAnalytics(principal,previous),
+    marketingAnalyticsRepository.getMarketingAnalytics(principal,previous)
+   );
+   const [sales,marketing,previousSales,previousMarketing]=await Promise.all(requests);
    const summary=sales.summary||{},marketingSummary=marketing.summary||{};
    const leads=numeric(summary.leads_received),leadsWithBooking=numeric(summary.leads_with_booking);
    const bookings=numeric(summary.bookings),completed=numeric(summary.completed_deals),cancelled=numeric(summary.cancelled_bookings);
@@ -43,6 +61,19 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
      {key:'completed_leads',label:'Лиды с завершённой сделкой',value:numeric(summary.leads_completed),conversion_percent:ratio(numeric(summary.leads_completed),leads)}
     ],
     sources,agents,stageDurations:sales.stageDurations||[],
+    comparison:previous?{
+     period:previous,
+     metrics:{
+      leads_received:compareMetric(leads,numeric(previousSales.summary?.leads_received)),
+      bookings:compareMetric(bookings,numeric(previousSales.summary?.bookings)),
+      booking_conversion:compareMetric(ratio(leadsWithBooking,leads),ratio(numeric(previousSales.summary?.leads_with_booking),numeric(previousSales.summary?.leads_received))),
+      completed_deals:compareMetric(completed,numeric(previousSales.summary?.completed_deals)),
+      completion_conversion:compareMetric(ratio(completed,bookings),ratio(numeric(previousSales.summary?.completed_deals),numeric(previousSales.summary?.bookings))),
+      cancelled_bookings:compareMetric(cancelled,numeric(previousSales.summary?.cancelled_bookings)),
+      active_bookings:compareMetric(active,numeric(previousSales.summary?.active_bookings)),
+      utm_attributed_leads:compareMetric(numeric(marketingSummary.utm_attributed_leads),numeric(previousMarketing.summary?.utm_attributed_leads))
+     }
+    }:null,
     marketing:{summary:marketingSummary,campaigns:marketing.campaigns||[],spendRows:marketing.spendRows||[]}
    });
   }
