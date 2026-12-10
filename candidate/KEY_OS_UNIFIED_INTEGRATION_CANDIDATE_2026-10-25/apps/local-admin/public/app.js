@@ -946,6 +946,30 @@ function applySavedLeadView(id, { load = true, isDefault = false } = {}) {
   if (crmState.leadView === 'calendar') loadCrmCalendar();
   if (load) loadCrmLeads(id).catch(error => { crmState.error = error.message; renderCrmWorkspace(); toast(error.message, 'error'); });
 }
+function snapshotCrmHistoryUiState(){
+  const state={workspaceTab:crmState.workspaceTab||'records',lead:null,object:null,viewport:{...crmWorkspaceViewportCache}};
+  if(!crmState.serverViewActive&&!crmState.defaultLeadViewActive)state.lead=snapshotCrmLeadWorkspaceState();
+  if(CRM_OBJECT_LABELS[crmState.recordBrowser.objectKey])state.object={...snapshotCrmObjectWorkspaceState(crmState.recordBrowser),objectKey:crmState.recordBrowser.objectKey,selectedId:crmState.recordBrowser.selectedId||null};
+  return state;
+}
+function restoreCrmHistoryUiState(snapshot){
+  if(!snapshot||typeof snapshot!=='object')return false;
+  if(snapshot.lead)restoreCrmLeadWorkspaceState(snapshot.lead);
+  if(snapshot.object&&CRM_OBJECT_LABELS[snapshot.object.objectKey]){
+    crmState.recordBrowser.objectKey=snapshot.object.objectKey;
+    restoreCrmObjectWorkspaceState(crmState.recordBrowser,snapshot.object);
+    crmState.recordBrowser.selectedId=snapshot.object.selectedId||null;
+    crmState.recordBrowserCache[snapshot.object.objectKey]=snapshot.object;
+  }
+  if(snapshot.viewport&&typeof snapshot.viewport==='object')crmWorkspaceViewportCache=Object.assign(Object.create(null),snapshot.viewport);
+  if(['records','objects','analytics','finance','metadata','catalog'].includes(snapshot.workspaceTab))crmState.workspaceTab=snapshot.workspaceTab;
+  return true;
+}
+function persistCrmHistoryUiState(){
+  if(!window.history?.replaceState)return;
+  const current=window.history.state&&typeof window.history.state==='object'?window.history.state:{};
+  window.history.replaceState({...current,crmUiState:snapshotCrmHistoryUiState()},'',window.location.href);
+}
 function writeCrmUrlState({workspace='leads',objectKey='',viewId='',recordId='',replace=false}={}) {
   const url=new URL(window.location.href),params=url.searchParams;
   ['crmWorkspace','crmEntity','crmSavedView','crmSelectedRecord','crmObject','crmObjectView','crmObjectRecord','crmView','crmRecord'].forEach(key=>params.delete(key));
@@ -1922,6 +1946,7 @@ function renderCrmWorkspace() {
   const due = root.querySelector('input[name="dueAt"]');
   if (due) due.value = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
   updateCrmGlobalSearchPanel();
+  persistCrmHistoryUiState();
   window.requestAnimationFrame(()=>{
     if(renderSequence!==crmWorkspaceRenderSequence||crmRenderedWorkspaceKey!==nextWorkspaceKey)return;
     window.scrollTo(nextScroll.x,nextScroll.y);
@@ -2003,7 +2028,9 @@ async function loadCrmWorkspace() {
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 window.addEventListener('popstate', () => {
   if (!['agent','manager'].includes(crmState.user?.role)) return;
-  if(!crmState.serverViewActive&&!crmState.defaultLeadViewActive)crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
+  const historyUiState=window.history.state?.crmUiState||null;
+  if(historyUiState)restoreCrmHistoryUiState(historyUiState);
+  else if(!crmState.serverViewActive&&!crmState.defaultLeadViewActive)crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
   const route=readCrmUrlState();
   if(route.workspace==='objects'&&route.objectKey){
     crmState.workspaceTab='objects';
