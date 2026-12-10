@@ -47,13 +47,28 @@ outcomes AS (
  FROM cohort c LEFT JOIN deal_state d ON d.lead_id=c.lead_id
  GROUP BY c.lead_id
 ),
+first_responses AS (
+ SELECT DISTINCT ON (i.lead_id)
+   i.lead_id,i.occurred_at,l.received_at
+ FROM key_interactions i
+ JOIN cohort l ON l.lead_id=i.lead_id
+ CROSS JOIN bounds b
+ WHERE i.direction='outbound'
+   AND i.occurred_at>=l.received_at
+   AND i.occurred_at<b.until_at
+ ORDER BY i.lead_id,i.occurred_at,i.id
+),
 source_rows AS (
  SELECT c.source,c.channel,count(*)::int AS leads,
    count(*) FILTER(WHERE o.bookings>0)::int AS leads_with_booking,
    COALESCE(sum(o.bookings),0)::int AS bookings,
    COALESCE(sum(o.completed_deals),0)::int AS completed_deals,
-   COALESCE(sum(o.cancelled_bookings),0)::int AS cancelled_bookings
+   COALESCE(sum(o.cancelled_bookings),0)::int AS cancelled_bookings,
+   count(fr.lead_id)::int AS leads_with_first_response,
+   round(avg(EXTRACT(EPOCH FROM (fr.occurred_at-fr.received_at))/3600)::numeric,1) AS average_first_response_hours,
+   round(percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (fr.occurred_at-fr.received_at))/3600)::numeric,1) AS median_first_response_hours
  FROM cohort c JOIN outcomes o USING(lead_id)
+ LEFT JOIN first_responses fr ON fr.lead_id=c.lead_id
  GROUP BY c.source,c.channel
 ),
 campaign_rows AS (
