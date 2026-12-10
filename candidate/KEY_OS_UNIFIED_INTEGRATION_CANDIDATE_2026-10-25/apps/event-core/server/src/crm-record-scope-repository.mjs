@@ -1,12 +1,14 @@
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
+const SORT_DIRECTIONS = new Set(['asc','desc']);
+const FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
 const OBJECTS = Object.freeze({
   contacts: {
     id: 'id', order: 'created_at',
     select: 'r.id,r.name,r.phone,r.email,r.created_at,r.updated_at',
     from: 'key_contacts r',
-    join: 'JOIN key_leads l ON l.contact_id=r.id',
-    scope: 'l.responsible_user_id=$1::uuid',
+    join: '',
+    scope: 'EXISTS (SELECT 1 FROM key_leads l WHERE l.contact_id=r.id AND l.responsible_user_id=$1::uuid)',
     managerScope: 'EXISTS (SELECT 1 FROM key_users u WHERE u.id=$1::uuid AND u.role=\'manager\' AND u.active=true)'
   },
   tasks: {
@@ -34,21 +36,41 @@ const OBJECTS = Object.freeze({
     managerScope: 'EXISTS (SELECT 1 FROM key_users u WHERE u.id=$1::uuid AND u.role=\'manager\' AND u.active=true)'
   }
 });
+const FIELD_COLUMNS = Object.freeze({
+  contacts: { name:'r.name', phone:'r.phone', email:'r.email', created_at:'r.created_at' },
+  tasks: { title:'r.title', description:'r.description', status:'r.status', priority:'r.priority', due_at:'r.due_at', created_at:'r.created_at' },
+  deals: { booked_at:'r.booked_at', project_ref:'r.project_ref', property_ref:'r.property_ref', booking_agent_id:'r.booking_agent_id', created_at:'r.created_at' },
+  interactions: { occurred_at:'r.occurred_at', channel:'r.channel', direction:'r.direction', outcome:'r.outcome' }
+});
 function validate(principal) {
   if (!principal || principal.active !== true || !['agent','manager'].includes(principal.role) || !UUID.test(principal.userId || '')) throw denied();
 }
 export function createCrmRecordScopeRepository(pool) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('query_capable_pool_required');
   return Object.freeze({
-    async list(principal, objectKey, { limit=50, offset=0 }={}) {
+    async list(principal, objectKey, { limit=50, offset=0, filters=[], filterLogic='and', sorts=null }={}) {
       validate(principal);
-      const spec=OBJECTS[objectKey];
-      if (!spec || !Number.isInteger(limit) || limit<1 || limit>100 || !Number.isInteger(offset) || offset<0 || offset>10000) throw Object.assign(new Error('invalid_record_query'),{status:400});
-      const scope=principal.role==='manager'?spec.managerScope:spec.scope;
-      const result=await pool.query(`SELECT DISTINCT ${spec.select} FROM ${spec.from} ${spec.join}
-        WHERE ${scope} ORDER BY r.${spec.order} DESC,r.${spec.id} DESC LIMIT $2 OFFSET $3`,
-        [principal.userId,limit,offset]);
-      return result.rows;
+      const spec=OBJECTS[objectKey], fields=FIELD_COLUMNS[objectKey];
+      if (!spec || !fields || !Number.isInteger(limit) || limit<1 || limit>100 || !Number.isInteger(offset) || offset<0 || offset>10000 || !Array.isArray(filters) || filters.length>8 || !['and','or'].includes(filterLogic)) throw Object.assign(new Error('invalid_record_query'),{status:400});
+      const sortList=sorts == null ? [{field:spec.order,direction:'desc'}] : sorts;
+      if (!Array.isArray(sortList) || !sortList.length || sortList.length>3 || sortList.some(item=>!item || !Object.hasOwn(fields,item.field) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sortList.map(item=>item.field)).size!==sortList.length) throw Object.assign(new Error('invalid_record_sorts'),{status:400});
+      const values=[principal.userId], clauses=[principal.role==='manager'?spec.managerScope:spec.scope];
+      for(const filter of filters){
+        if(!filter || !Object.hasOwn(fields,filter.field) || !FILTER_OPS.has(filter.op) || (filter.op!=='empty'&&filter.op!=='not_empty'&&(typeof filter.value!=='string'||filter.value.length>120))) throw Object.assign(new Error('invalid_record_filters'),{status:400});
+        const column=fields[filter.field];
+        if(filter.op==='empty'||filter.op==='not_empty') clauses.push(`NULLIF(BTRIM(${column}::text),'') IS ${filter.op==='empty'?'':'NOT '}NULL`);
+        else { values.push(filter.value); const param=`${values.length}`; clauses.push(filter.op==='eq'?`${column}::text=${param}`:`COALESCE(${column}::text,'') ILIKE '%' || ${param} || '%'`); }
+      }
+      const baseWhere=clauses[0], filterClauses=clauses.slice(1);
+      const where=filterClauses.length?`${baseWhere} AND (${filterClauses.join(filterLogic==='or'?' OR ':' AND ')})`:baseWhere;
+      const order=sortList.map(item=>`${fields[item.field]} ${item.direction.toUpperCase()} NULLS LAST`);
+      order.push(`r.${spec.id} DESC`);
+      values.push(limit,offset);
+      const result=await pool.query(`SELECT DISTINCT ${spec.select},COUNT(*) OVER()::integer AS total_count FROM ${spec.from} ${spec.join}
+        WHERE ${where} ORDER BY ${order.join(',')} LIMIT ${values.length-1} OFFSET ${values.length}`,
+        values);
+      const total=Number(result.rows[0]?.total_count||0);
+      return {items:result.rows.map(({total_count,...item})=>item),total};
     },
     async listContactLeads(principal, contactId) {
       validate(principal);
