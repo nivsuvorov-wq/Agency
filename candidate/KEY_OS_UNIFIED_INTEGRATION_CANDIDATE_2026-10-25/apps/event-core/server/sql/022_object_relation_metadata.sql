@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS key_relation_metadata (
   CONSTRAINT key_relation_metadata_settings_object CHECK (jsonb_typeof(settings) = 'object'),
   CONSTRAINT key_relation_metadata_source_field_uq UNIQUE (source_field_metadata_id),
   CONSTRAINT key_relation_metadata_inverse_field_uq UNIQUE (inverse_field_metadata_id),
+  CONSTRAINT key_relation_metadata_id_type_uq UNIQUE (id,relation_type),
   CONSTRAINT key_relation_metadata_object_pair_key_uq UNIQUE (source_object_metadata_id,target_object_metadata_id,relation_key)
 );
 
