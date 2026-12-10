@@ -27,10 +27,7 @@ export function evaluateWorkflowCondition({ conditions, sourceSnapshot, occurred
 
   const condition = keys[0];
   const expected = normalized[condition];
-  const snapshot = sourceSnapshot.afterState;
-  if (!isRecord(snapshot)) {
-    return Object.freeze({ outcome: 'unknown', condition, reason: 'source_snapshot_unavailable' });
-  }
+  const snapshot = sourceSnapshot;
 
   if (condition === 'source' || condition === 'channel' || condition === 'status') {
     const actual = snapshot[condition];
