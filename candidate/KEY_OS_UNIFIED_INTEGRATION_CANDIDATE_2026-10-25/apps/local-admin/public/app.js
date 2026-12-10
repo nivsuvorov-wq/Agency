@@ -835,6 +835,9 @@ function applySavedLeadView(id, { load = true } = {}) {
 }
 function writeCrmWorkspaceUrlState({ replace = false } = {}) {
   const url = new URL(window.location.href);
+  url.searchParams.delete('crmObject');
+  url.searchParams.delete('crmObjectView');
+  url.searchParams.delete('crmObjectRecord');
   if (crmState.selectedSavedViewId) url.searchParams.set('crmView', crmState.selectedSavedViewId);
   else url.searchParams.delete('crmView');
   if (crmState.selectedLeadId) url.searchParams.set('crmRecord', crmState.selectedLeadId);
@@ -849,6 +852,8 @@ function readCrmWorkspaceUrlState() {
 }
 function writeCrmObjectUrlState({replace=false}={}) {
   const state=crmState.recordBrowser,url=new URL(window.location.href);
+  url.searchParams.delete('crmView');
+  url.searchParams.delete('crmRecord');
   if(crmState.workspaceTab==='objects'&&CRM_OBJECT_LABELS[state.objectKey]) {
     url.searchParams.set('crmObject',state.objectKey);
     if(state.selectedViewId)url.searchParams.set('crmObjectView',state.selectedViewId);
@@ -1938,7 +1943,7 @@ document.addEventListener('click', async event => {
   const objectTab = event.target.closest('[data-crm-object-tab]');
   if (objectTab) { crmState.workspaceTab='objects';loadCrmObjectRecords(objectTab.dataset.crmObjectTab).then(()=>writeCrmObjectUrlState());return; }
   const objectRecord = event.target.closest('[data-crm-object-record]');
-  if (objectRecord) { loadCrmObjectRecord(crmState.recordBrowser.objectKey,objectRecord.dataset.crmObjectRecord); return; }
+  if (objectRecord) { loadCrmObjectRecord(crmState.recordBrowser.objectKey,objectRecord.dataset.crmObjectRecord).then(()=>writeCrmObjectUrlState()); return; }
   if (event.target.closest('[data-crm-metadata-toggle]')) {
     crmState.workspaceTab = crmState.workspaceTab === 'metadata' ? 'records' : 'metadata';
     renderCrmWorkspace();
