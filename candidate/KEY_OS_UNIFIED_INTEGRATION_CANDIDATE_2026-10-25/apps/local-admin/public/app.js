@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], calendar: { month: new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-01', from: '', to: '', items: [], loading: false, error: '', assigneeId: '', truncated: false }, agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', analyticsTab: 'sales', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, kpi: { periodMonth: new Date().toISOString().slice(0,7)+'-01', agents: [], plans: [], performance: [], loading: false, error: '', saving: false, idempotencyKey: null }, operations: { overview: null, loading: false, error: '' }, workflowAutomation: { policies: [], preview: null, workflows: [], loading: false, saving: false, running: false, error: '', lastRun: null }, notifications: { items: [], loading: false, error: '', open: false }, marketingAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, finance: { from: '', to: '', rangeDays: 30, report: null, deals: [], unreconciled: [], expenses: [], compensation: [], compensationPayouts: [], compensationSummary: [], compensationTotals: [], loading: false, error: '', saving: false }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
+const crmState = { user: null, leads: [], tasks: [], globalSearch: { query: '', items: [], loading: false, error: '', open: false }, calendar: { month: new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-01', from: '', to: '', items: [], loading: false, error: '', assigneeId: '', truncated: false }, agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', analyticsTab: 'sales', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, kpi: { periodMonth: new Date().toISOString().slice(0,7)+'-01', agents: [], plans: [], performance: [], loading: false, error: '', saving: false, idempotencyKey: null }, operations: { overview: null, loading: false, error: '' }, workflowAutomation: { policies: [], preview: null, workflows: [], loading: false, saving: false, running: false, error: '', lastRun: null }, notifications: { items: [], loading: false, error: '', open: false }, marketingAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, finance: { from: '', to: '', rangeDays: 30, report: null, deals: [], unreconciled: [], expenses: [], compensation: [], compensationPayouts: [], compensationSummary: [], compensationTotals: [], loading: false, error: '', saving: false }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
 
 const CRM_CATALOG_LABELS = Object.freeze({developers:'Застройщики',projects:'Жилые комплексы',properties:'Квартиры и объекты'});
 async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
@@ -541,6 +541,81 @@ async function crmRequest(path, options = {}) {
     throw new Error(messages[body.error] || ('Ошибка CRM: ' + (body.error || response.status)));
   }
   return body;
+}
+let crmGlobalSearchTimer = null;
+let crmGlobalSearchSequence = 0;
+const CRM_SEARCH_LABELS = Object.freeze({lead:'Заявка',contact:'Контакт',task:'Задача',deal:'Сделка',developer:'Застройщик',project:'Жилой комплекс',property:'Объект недвижимости'});
+function renderCrmGlobalSearchPanel() {
+  const state = crmState.globalSearch;
+  if (!state.open) return '';
+  if (state.loading) return '<div class="crm-global-search-state">Ищем по CRM…</div>';
+  if (state.error) return '<div class="crm-global-search-state crm-error">' + esc(state.error) + '</div>';
+  if (!state.items.length) return '<div class="crm-global-search-state">Ничего не найдено.</div>';
+  return '<div class="crm-global-search-list">' + state.items.map(item =>
+    '<button type="button" class="crm-global-search-result" data-global-search-kind="' + esc(item.kind) + '" data-global-search-id="' + esc(item.id) + '" data-global-search-lead-id="' + esc(item.lead_id || '') + '"><span class="crm-global-search-result-main"><strong>' + esc(item.title || 'Без названия') + '</strong><small>' + esc(item.subtitle || '') + '</small></span><span class="crm-global-search-kind">' + esc(CRM_SEARCH_LABELS[item.kind] || item.kind) + '</span></button>'
+  ).join('') + '</div>';
+}
+function updateCrmGlobalSearchPanel() {
+  const panel = document.getElementById('crmGlobalSearchResults');
+  if (panel) panel.innerHTML = renderCrmGlobalSearchPanel();
+}
+function scheduleCrmGlobalSearch(value) {
+  const state = crmState.globalSearch;
+  state.query = value;
+  state.error = '';
+  state.items = [];
+  state.open = value.trim().length >= 2;
+  const sequence = ++crmGlobalSearchSequence;
+  if (crmGlobalSearchTimer) clearTimeout(crmGlobalSearchTimer);
+  if (!state.open) { state.loading = false; updateCrmGlobalSearchPanel(); return; }
+  state.loading = true;
+  updateCrmGlobalSearchPanel();
+  crmGlobalSearchTimer = setTimeout(async () => {
+    try {
+      const params = new URLSearchParams({ q: state.query.trim(), limit: '50' });
+      const response = await crmRequest('/api/crm/search?' + params.toString());
+      if (sequence !== crmGlobalSearchSequence) return;
+      state.items = Array.isArray(response.items) ? response.items : [];
+    } catch (error) {
+      if (sequence !== crmGlobalSearchSequence) return;
+      state.error = error.message;
+    } finally {
+      if (sequence === crmGlobalSearchSequence) { state.loading = false; updateCrmGlobalSearchPanel(); }
+    }
+  }, 250);
+}
+async function openCrmGlobalSearchResult(kind, id, leadId) {
+  crmState.globalSearch.open = false;
+  crmState.globalSearch.query = '';
+  crmState.globalSearch.items = [];
+  const input = document.getElementById('crmGlobalSearchInput');
+  if (input) input.value = '';
+  updateCrmGlobalSearchPanel();
+  if (kind === 'lead') {
+    crmState.workspaceTab = 'records';
+    crmState.selectedLeadId = id;
+    crmState.recordTab = 'details';
+    crmState.editingLeadDetails = false;
+    crmState.timeline = { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false };
+    crmState.relations = { leadId: null, item: null, loading: false, error: '' };
+    renderCrmWorkspace();
+    return;
+  }
+  if (['contact','task','deal'].includes(kind)) {
+    const objectKey = kind === 'contact' ? 'contacts' : kind === 'task' ? 'tasks' : 'deals';
+    crmState.workspaceTab = 'objects';
+    renderCrmWorkspace();
+    await loadCrmObjectRecord(objectKey, id);
+    return;
+  }
+  if (['developer','project','property'].includes(kind)) {
+    const catalogKind = kind === 'developer' ? 'developers' : kind === 'project' ? 'projects' : 'properties';
+    crmState.workspaceTab = 'catalog';
+    renderCrmWorkspace();
+    await loadRealEstateCatalog(catalogKind);
+    crmState.catalog.selectedId = id;
+    renderCrmWorkspace();
+  }
 }
 function renderCrmTimeline() {
   const timeline = crmState.timeline;
@@ -1118,7 +1193,7 @@ function renderCrmWorkspace() {
       '<p class="crm-empty">Назначенных задач пока нет.</p>') + '</section>' : '';
   root.innerHTML = '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Рабочее пространство</h1><p class="crm-muted">' +
     (manager ? 'Менеджер · все лиды агентства' : agent ? 'Агент · только назначенные вам лиды' : 'Эта роль пока не поддерживается') +
-    '</p></div>' + '<button class="outline-button" type="button" data-notifications-toggle>Уведомления'+(crmState.notifications.items.some(n=>!n.read)?' · '+crmState.notifications.items.filter(n=>!n.read).length:'')+'</button>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button><button class="outline-button" type="button" data-crm-metadata-toggle>' + (crmState.workspaceTab === 'metadata' ? 'К лидам' : 'Объекты и поля') + '</button>' : '') + '<button class="outline-button" type="button" data-crm-objects-toggle>' + (crmState.workspaceTab === 'objects' ? 'К лидам' : 'Другие объекты CRM') + '</button><button class="outline-button" type="button" data-crm-catalog-toggle>' + (crmState.workspaceTab === 'catalog' ? 'К лидам' : 'Каталог недвижимости') + '</button>' + (manager ? '<button class="outline-button" type="button" data-crm-analytics-toggle>' + (crmState.workspaceTab === 'analytics' ? 'К лидам' : 'Аналитика продаж') + '</button><button class="outline-button" type="button" data-crm-finance-toggle>' + (crmState.workspaceTab === 'finance' ? 'К лидам' : 'Финансы') + '</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button></header>' +
+    '</p></div>' + '<div class="crm-global-search"><label for="crmGlobalSearchInput">Поиск по KEY OS</label><input id="crmGlobalSearchInput" type="search" autocomplete="off" placeholder="Клиент, телефон, задача, ЖК…" value="' + esc(crmState.globalSearch.query) + '"><div id="crmGlobalSearchResults" class="crm-global-search-results">' + renderCrmGlobalSearchPanel() + '</div></div>' + '<button class="outline-button" type="button" data-notifications-toggle>Уведомления'+(crmState.notifications.items.some(n=>!n.read)?' · '+crmState.notifications.items.filter(n=>!n.read).length:'')+'</button>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button><button class="outline-button" type="button" data-crm-metadata-toggle>' + (crmState.workspaceTab === 'metadata' ? 'К лидам' : 'Объекты и поля') + '</button>' : '') + '<button class="outline-button" type="button" data-crm-objects-toggle>' + (crmState.workspaceTab === 'objects' ? 'К лидам' : 'Другие объекты CRM') + '</button><button class="outline-button" type="button" data-crm-catalog-toggle>' + (crmState.workspaceTab === 'catalog' ? 'К лидам' : 'Каталог недвижимости') + '</button>' + (manager ? '<button class="outline-button" type="button" data-crm-analytics-toggle>' + (crmState.workspaceTab === 'analytics' ? 'К лидам' : 'Аналитика продаж') + '</button><button class="outline-button" type="button" data-crm-finance-toggle>' + (crmState.workspaceTab === 'finance' ? 'К лидам' : 'Финансы') + '</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button></header>' +
     (crmState.error ? '<div class="crm-error" role="alert">' + esc(crmState.error) + '</div>' : '') +
     ((!agent && !manager) ? '<section class="crm-panel"><h2>Нет доступа</h2><p>Рабочее пространство первого MVP пока не предусмотрено для этой роли.</p></section>' :
     '<div class="crm-metrics"><article><span>Доступные лиды</span><strong>' + crmState.leads.length + '</strong></article>' +
@@ -1147,6 +1222,7 @@ function renderCrmWorkspace() {
     '<footer class="crm-footer">Локальный MVP · Event Core — единственный источник данных · VPS не подключён</footer></div>';
   const due = root.querySelector('input[name="dueAt"]');
   if (due) due.value = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
+  updateCrmGlobalSearchPanel();
 }
 async function loadCrmWorkspace() {
   if (crmState.loading) return;
@@ -1184,6 +1260,9 @@ async function loadCrmWorkspace() {
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', async event => {
+  const globalSearchResult = event.target.closest('[data-global-search-kind]');
+  if (globalSearchResult) { await openCrmGlobalSearchResult(globalSearchResult.dataset.globalSearchKind, globalSearchResult.dataset.globalSearchId, globalSearchResult.dataset.globalSearchLeadId); return; }
+  if (event.target.closest('[data-global-search-clear]')) { crmState.globalSearch.open = false; crmState.globalSearch.query = ''; crmState.globalSearch.items = []; const input = document.getElementById('crmGlobalSearchInput'); if (input) input.value = ''; updateCrmGlobalSearchPanel(); return; }
   if(event.target.closest('[data-crm-analytics-toggle]')){crmState.workspaceTab=crmState.workspaceTab==='analytics'?'records':'analytics';renderCrmWorkspace();if(crmState.workspaceTab==='analytics'){if(crmState.analyticsTab==='marketing'&&!crmState.marketingAnalytics.report)loadCrmMarketingAnalytics();else if(crmState.analyticsTab==='sales'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();loadCrmKpi();loadCrmOperations();if(crmState.user?.role==='manager')loadCrmWorkflowAutomation();}return;}
   const financeToggle=event.target.closest('[data-crm-finance-toggle]');if(financeToggle){crmState.workspaceTab=crmState.workspaceTab==='finance'?'records':'finance';renderCrmWorkspace();if(crmState.workspaceTab==='finance'&&!crmState.finance.report)loadCrmFinanceOverview();return;}
   const financeRange=event.target.closest('[data-finance-range]');if(financeRange){loadCrmFinanceOverview(Number(financeRange.dataset.financeRange));return;}
@@ -1292,6 +1371,7 @@ document.addEventListener('click', async event => {
   if (event.target.closest('[data-crm-create-close]')) { const form = document.getElementById('crmCreateLeadForm'); if (form) form.hidden = true; }
 });
 document.addEventListener('input', event => {
+  if (event.target.id === 'crmGlobalSearchInput') { scheduleCrmGlobalSearch(event.target.value); return; }
   if (event.target.id !== 'crmLeadSearch') return;
   crmState.leadQuery = event.target.value;
   const query = crmState.leadQuery.toLocaleLowerCase('ru').trim();
