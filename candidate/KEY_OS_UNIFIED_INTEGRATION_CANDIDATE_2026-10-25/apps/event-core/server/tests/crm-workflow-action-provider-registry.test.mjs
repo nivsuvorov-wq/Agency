@@ -49,6 +49,34 @@ const registry = () => createWorkflowActionProviderRegistry({
   ]
 });
 
+test('reconciliation adapter key identity must include an immutable key version', () => {
+  const definition = {
+    schemaVersion: 1, revision: 1,
+    providers: [{
+      providerKey: 'mail.provider', enabled: true, idempotency: 'native',
+      operations: [{
+        operationKey: 'send_message',
+        reconciliationMode: 'lookup_by_idempotency_key',
+        notFoundIsAuthoritative: false,
+        reconciliationAdapter: {
+          adapterKey: 'mail.lookup', adapterVersion: '1.0.0',
+          contractFingerprint: 'a'.repeat(64), signingKeyId: 'mail-key',
+          signingKeyVersion: 'mail-key-v3'
+        }
+      }]
+    }]
+  };
+  const registry = createWorkflowActionProviderRegistry(definition);
+  assert.equal(registry.providers['mail.provider'].operations.send_message.reconciliationAdapter.signingKeyVersion, 'mail-key-v3');
+  assert.throws(() => createWorkflowActionProviderRegistry({
+    ...definition,
+    providers: [{ ...definition.providers[0], operations: [{
+      ...definition.providers[0].operations[0],
+      reconciliationAdapter: { ...definition.providers[0].operations[0].reconciliationAdapter, signingKeyVersion: undefined }
+    }] }]
+  }), error => error.code === 'invalid_workflow_action_reconciliation_adapter_pin');
+});
+
 test('registry fingerprint is deterministic and immutable', () => {
   const a = registry();
   const b = registry();
