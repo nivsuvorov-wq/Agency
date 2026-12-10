@@ -181,7 +181,6 @@ export async function assertWorkflowActivationRepository(client, pool, actorId) 
   );
   await client.query('ROLLBACK TO SAVEPOINT activation_history_immutable_truncate');
 
-  const rollbackEventId = randomUUID();
   await client.query('SAVEPOINT activation_atomic_rollback');
   await activationRepository.setActivation({
     workflowId,
