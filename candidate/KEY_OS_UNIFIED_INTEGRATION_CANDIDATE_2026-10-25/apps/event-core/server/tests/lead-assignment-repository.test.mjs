@@ -21,6 +21,7 @@ const policies = {
 
 function fakePool(handler) {
   const calls = [];
+  const auditRows = new Map();
   return {
     calls,
     async connect() {
@@ -28,10 +29,16 @@ function fakePool(handler) {
         async query(sql, values) {
           calls.push({ sql, values });
           if (/INSERT INTO key_audit_events/.test(sql) && /RETURNING id::text AS id/.test(sql)) {
-            return { rows: [{
+            const row = {
               id: '101', event_type: values[1], entity_type: 'lead', entity_id: values[2],
               occurred_at: new Date('2026-12-10T10:00:00.000Z'), after_state: JSON.parse(values[4])
-            }], rowCount: 1 };
+            };
+            auditRows.set(row.id, row);
+            return { rows: [row], rowCount: 1 };
+          }
+          if (/SELECT id::text AS id, event_type/.test(sql) && /FROM key_audit_events/.test(sql)) {
+            const row = auditRows.get(String(values[0]));
+            return { rows: row ? [row] : [], rowCount: row ? 1 : 0 };
           }
           if (/INSERT INTO key_workflow_trigger_outbox/.test(sql)) return { rows: [{ id: '22222222-2222-4222-8222-222222222222' }], rowCount: 1 };
           return handler(sql, values, calls);
