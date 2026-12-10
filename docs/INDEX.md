@@ -65,4 +65,4 @@
 - При противоречии между черновиком и решением владельца приоритет имеет явное решение, внесённое в реестр решений.
 
 13. [Контракт Workflow Execution Repository](architecture/KEY_OS_WORKFLOW_EXECUTION_REPOSITORY_CONTRACT_DRAFT_2026-12-10.md) — границы repository, атомарное создание execution и queue job, idempotency, lease fencing; pure contract, без persistence.
-14. [Проект модели хранения Workflow Execution](architecture/KEY_OS_WORKFLOW_EXECUTION_PERSISTENCE_DESIGN_DRAFT_2026-12-10.md) — логическая модель immutable versions, executions, steps и execution history; проект без DDL и миграций.\n
+14. [Проект модели хранения Workflow Execution](architecture/KEY_OS_WORKFLOW_EXECUTION_PERSISTENCE_DESIGN_DRAFT_2026-12-10.md) — логическая модель immutable versions, executions, steps и execution history; проект без DDL и миграций.
