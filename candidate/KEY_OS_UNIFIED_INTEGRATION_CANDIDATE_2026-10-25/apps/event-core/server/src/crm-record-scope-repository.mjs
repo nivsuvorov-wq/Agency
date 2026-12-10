@@ -13,7 +13,7 @@ const OBJECTS = Object.freeze({
     id: 'id', order: 'created_at',
     select: 'r.id,r.contact_id,r.lead_id,r.interaction_id,r.title,r.description,r.assigned_to,r.created_by,r.due_at,r.priority,r.status,r.created_at,r.updated_at',
     from: 'key_tasks r',
-    join: 'JOIN key_leads l ON l.lead_id=r.lead_id',
+    join: 'LEFT JOIN key_leads l ON l.lead_id=r.lead_id',
     scope: '(r.assigned_to=$1::uuid OR l.responsible_user_id=$1::uuid)',
     managerScope: 'EXISTS (SELECT 1 FROM key_users u WHERE u.id=$1::uuid AND u.role=\'manager\' AND u.active=true)'
   },
