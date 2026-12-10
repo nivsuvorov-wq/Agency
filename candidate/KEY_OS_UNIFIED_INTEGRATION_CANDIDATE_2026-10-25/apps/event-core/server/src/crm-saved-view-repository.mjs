@@ -10,13 +10,36 @@ const FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
 const COLUMNS = new Set(['contact','phone','email','source','owner','status','received','property','interest']);
 const GROUPS = new Set(['none','status','source','owner']);
 const isValidGroup = value => GROUPS.has(value) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(value || '');
+const OBJECT_VIEW_CONFIG = Object.freeze({
+  contacts: { columns: ['name','phone','email','created_at'], sorts: ['name','phone','email','created_at'], filters: ['name','phone','email'] },
+  tasks: { columns: ['title','description','status','priority','due_at','created_at'], sorts: ['title','status','priority','due_at','created_at'], filters: ['title','description','status','priority'] },
+  deals: { columns: ['booked_at','project_ref','property_ref','booking_agent_id','created_at'], sorts: ['booked_at','project_ref','property_ref','booking_agent_id','created_at'], filters: ['project_ref','property_ref','booking_agent_id'] }
+});
+const SAVED_OBJECTS = new Set(['leads', ...Object.keys(OBJECT_VIEW_CONFIG)]);
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
 const invalid = code => Object.assign(new Error(code || 'invalid_saved_view'), { status: 422 });
 
 function validatePrincipal(principal) {
   if (!principal || principal.active !== true || !['agent','manager'].includes(principal.role) || !UUID.test(principal.userId || '')) throw denied();
 }
-function normalizeDefinition(input) {
+function normalizeDefinition(input, objectKey = 'leads') {
+  if (objectKey !== 'leads') {
+    const config = OBJECT_VIEW_CONFIG[objectKey];
+    if (!config || !input || typeof input !== 'object' || Array.isArray(input) ||
+        Object.keys(input).some(key => !['view','filters','filterLogic','columns','pinnedColumns','sorts'].includes(key))) throw invalid();
+    const columns = input.columns == null ? config.columns : input.columns;
+    const filters = input.filters == null ? [] : input.filters;
+    const sorts = input.sorts == null ? [{field:config.sorts[0],direction:'desc'}] : input.sorts;
+    const filterLogic = input.filterLogic == null ? 'and' : input.filterLogic;
+    const pinnedColumns = input.pinnedColumns == null ? [] : input.pinnedColumns;
+    if ((input.view || 'table') !== 'table') throw invalid('invalid_saved_view_type');
+    if (!Array.isArray(columns) || !columns.length || columns.length > config.columns.length + 50 || columns.some(key => !(config.columns.includes(key) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(key || ''))) || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
+    if (!Array.isArray(filters) || filters.length > 8 || filters.some(item => !item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['field','op','value'].includes(key)) || !(config.filters.includes(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !FILTER_OPS.has(item.op) || (item.op !== 'empty' && item.op !== 'not_empty' && (typeof item.value !== 'string' || item.value.length > 120)) || (item.op === 'eq' && !item.value.trim()))) throw invalid('invalid_saved_view_filters');
+    if (!FILTER_LOGICS.has(filterLogic)) throw invalid('invalid_saved_view_filter_logic');
+    if (!Array.isArray(sorts) || !sorts.length || sorts.length > 3 || sorts.some(item => !item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['field','direction'].includes(key)) || !(config.sorts.includes(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sorts.map(item => item.field)).size !== sorts.length) throw invalid('invalid_saved_view_sorts');
+    if (!Array.isArray(pinnedColumns) || pinnedColumns.length > 3 || pinnedColumns.some(key => !columns.includes(key)) || new Set(pinnedColumns).size !== pinnedColumns.length) throw invalid('invalid_saved_view_pinned_columns');
+    return { view:'table', filters, filterLogic, columns, pinnedColumns, sorts, groupBy:'none' };
+  }
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
       Object.keys(input).some(key => !['view','status','sort','sorts','filters','filterLogic','columns','pinnedColumns','groupBy'].includes(key))) throw invalid();
   const view = input.view || 'table', status = input.status || 'all', sort = input.sort || 'received_desc';
@@ -84,15 +107,16 @@ export function createCrmSavedViewRepository(pool) {
           (input.id != null && !UUID.test(input.id)) ||
           typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 60 ||
           (input.visibility != null && !['personal','shared'].includes(input.visibility)) ||
-          (input.objectKey != null && input.objectKey !== 'leads')) throw invalid();
+          (input.objectKey != null && !SAVED_OBJECTS.has(input.objectKey))) throw invalid();
       const visibility = input.visibility || 'personal';
       if (visibility === 'shared' && principal.role !== 'manager') throw denied();
-      const definition = normalizeDefinition(input.definition);
+      const objectKey = input.objectKey || 'leads';
+      const definition = normalizeDefinition(input.definition, objectKey);
       const result = await pool.query(`INSERT INTO key_crm_saved_views
         (id,owner_user_id,name,visibility,object_key,definition)
-        VALUES(COALESCE($1::uuid,gen_random_uuid()),$2::uuid,$3,$4,'leads',$5::jsonb)
+        VALUES(COALESCE($1::uuid,gen_random_uuid()),$2::uuid,$3,$4,$5,$6::jsonb)
         RETURNING id,name,visibility,object_key,definition,owner_user_id,created_at,updated_at`,
-        [input.id || null,principal.userId,input.name.trim(),visibility,JSON.stringify(definition)]);
+        [input.id || null,principal.userId,input.name.trim(),visibility,objectKey,JSON.stringify(definition)]);
       return mapView(result.rows[0]);
     },
     async update(principal, viewId, input) {
@@ -101,7 +125,7 @@ export function createCrmSavedViewRepository(pool) {
           Object.keys(input).some(key => !['name','visibility','definition'].includes(key)) ||
           (input.name != null && (typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 60)) ||
           (input.visibility != null && !['personal','shared'].includes(input.visibility))) throw invalid();
-      const current = await pool.query(`SELECT id,owner_user_id,visibility FROM key_crm_saved_views WHERE id=$1::uuid LIMIT 1`, [viewId]);
+      const current = await pool.query(`SELECT id,owner_user_id,visibility,object_key FROM key_crm_saved_views WHERE id=$1::uuid LIMIT 1`, [viewId]);
       const row = current.rows[0];
       if (!row) return null;
       const isOwner = row.owner_user_id === principal.userId;
@@ -110,7 +134,7 @@ export function createCrmSavedViewRepository(pool) {
       const visibility = input.visibility || row.visibility;
       if (visibility === 'shared' && !isManager) throw denied();
       if (row.visibility === 'shared' && visibility === 'personal' && !isManager) throw denied();
-      const definition = input.definition == null ? null : normalizeDefinition(input.definition);
+      const definition = input.definition == null ? null : normalizeDefinition(input.definition,row.object_key);
       const result = await pool.query(`UPDATE key_crm_saved_views
         SET name=COALESCE($2,name), visibility=$3,
             definition=COALESCE($4::jsonb,definition), updated_at=now()
