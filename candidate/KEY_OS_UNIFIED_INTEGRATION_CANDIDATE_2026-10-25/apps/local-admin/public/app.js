@@ -552,7 +552,7 @@ function renderCrmGlobalSearchPanel() {
   if (state.error) return '<div class="crm-global-search-state crm-error">' + esc(state.error) + '</div>';
   if (!state.items.length) return '<div class="crm-global-search-state">Ничего не найдено.</div>';
   return '<div class="crm-global-search-list">' + state.items.map(item =>
-    '<button type="button" class="crm-global-search-result" data-global-search-kind="' + esc(item.kind) + '" data-global-search-id="' + esc(item.id) + '" data-global-search-lead-id="' + esc(item.lead_id || '') + '"><span class="crm-global-search-result-main"><strong>' + esc(item.title || 'Без названия') + '</strong><small>' + esc(item.subtitle || '') + '</small></span><span class="crm-global-search-kind">' + esc(CRM_SEARCH_LABELS[item.kind] || item.kind) + '</span></button>'
+    '<button type="button" class="crm-global-search-result" data-global-search-kind="' + esc(item.kind) + '" data-global-search-id="' + esc(item.id) + '" data-global-search-lead-id="' + esc(item.lead_id || '') + '" data-global-search-title="' + esc(item.title || '') + '"><span class="crm-global-search-result-main"><strong>' + esc(item.title || 'Без названия') + '</strong><small>' + esc(item.subtitle || '') + '</small></span><span class="crm-global-search-kind">' + esc(CRM_SEARCH_LABELS[item.kind] || item.kind) + '</span></button>'
   ).join('') + '</div>';
 }
 function updateCrmGlobalSearchPanel() {
@@ -584,7 +584,7 @@ function scheduleCrmGlobalSearch(value) {
     }
   }, 250);
 }
-async function openCrmGlobalSearchResult(kind, id, leadId) {
+async function openCrmGlobalSearchResult(kind, id, leadId, title) {
   const searchQuery = crmState.globalSearch.query.trim();
   crmState.globalSearch.open = false;
   crmState.globalSearch.query = '';
@@ -603,7 +603,7 @@ async function openCrmGlobalSearchResult(kind, id, leadId) {
   if (['developer','project','property'].includes(kind)) {
     const catalogKind = kind === 'developer' ? 'developers' : kind === 'project' ? 'projects' : 'properties';
     crmState.workspaceTab = 'catalog';
-    crmState.catalog.query = searchQuery;
+    crmState.catalog.query = title || searchQuery;
     crmState.catalog.status = '';
     renderCrmWorkspace();
     await loadRealEstateCatalog(catalogKind);
@@ -1255,7 +1255,7 @@ async function loadCrmWorkspace() {
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', async event => {
   const globalSearchResult = event.target.closest('[data-global-search-kind]');
-  if (globalSearchResult) { await openCrmGlobalSearchResult(globalSearchResult.dataset.globalSearchKind, globalSearchResult.dataset.globalSearchId, globalSearchResult.dataset.globalSearchLeadId); return; }
+  if (globalSearchResult) { await openCrmGlobalSearchResult(globalSearchResult.dataset.globalSearchKind, globalSearchResult.dataset.globalSearchId, globalSearchResult.dataset.globalSearchLeadId, globalSearchResult.dataset.globalSearchTitle); return; }
   if (event.target.closest('[data-global-search-clear]')) { crmState.globalSearch.open = false; crmState.globalSearch.query = ''; crmState.globalSearch.items = []; const input = document.getElementById('crmGlobalSearchInput'); if (input) input.value = ''; updateCrmGlobalSearchPanel(); return; }
   if(event.target.closest('[data-crm-analytics-toggle]')){crmState.workspaceTab=crmState.workspaceTab==='analytics'?'records':'analytics';renderCrmWorkspace();if(crmState.workspaceTab==='analytics'){if(crmState.analyticsTab==='marketing'&&!crmState.marketingAnalytics.report)loadCrmMarketingAnalytics();else if(crmState.analyticsTab==='sales'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();loadCrmKpi();loadCrmOperations();if(crmState.user?.role==='manager')loadCrmWorkflowAutomation();}return;}
   const financeToggle=event.target.closest('[data-crm-finance-toggle]');if(financeToggle){crmState.workspaceTab=crmState.workspaceTab==='finance'?'records':'finance';renderCrmWorkspace();if(crmState.workspaceTab==='finance'&&!crmState.finance.report)loadCrmFinanceOverview();return;}
