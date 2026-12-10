@@ -153,15 +153,18 @@ export function createWorkflowVersionRepository(pool) {
       if (bumped.rowCount !== 1) throw invalid('workflow_version_revision_conflict');
 
       const versionNumberResult = await transactionClient.query(
-        `SELECT COALESCE(MAX(version_number), 0)::int + 1 AS next_version
+        `SELECT COALESCE(MAX(version_number), 0)::bigint AS current_version
          FROM key_crm_workflow_versions
          WHERE workflow_id = $1::uuid`,
         [workflowId]
       );
-      const versionNumber = versionNumberResult.rows[0]?.next_version;
-      if (!Number.isSafeInteger(versionNumber) || versionNumber < 1) {
-        throw invalid('workflow_version_number_allocation_failed');
+      let currentVersionNumber;
+      try { currentVersionNumber = BigInt(versionNumberResult.rows[0]?.current_version ?? 0); }
+      catch { throw invalid('workflow_version_number_allocation_failed'); }
+      if (currentVersionNumber >= 2147483647n) {
+        throw invalid('workflow_version_number_exhausted');
       }
+      const versionNumber = Number(currentVersionNumber + 1n);
 
       const artifact = command.artifact;
       const inserted = await transactionClient.query(
