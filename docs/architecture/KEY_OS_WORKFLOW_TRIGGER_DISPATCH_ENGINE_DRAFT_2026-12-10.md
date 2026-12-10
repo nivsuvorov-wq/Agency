@@ -255,7 +255,7 @@ For a normalized registered occurrence it accepts only a server-resolved activat
 
 The planner deliberately does not choose among multiple versions and does not resolve activation. It currently verifies artifacts with the installed compiler/registry contract; historical compiler compatibility still requires a version-addressable artifact/adapter and must be checked by the future repository before selection. No SQL, queue I/O, activation read, execution insert, or worker registration occurs here.
 
-The new pure tests cover selected version pinning, no-active result, ambiguous activation fail-closed behavior, trigger mismatch, version-reference mismatch, unsupported outcomes, caller authority fields and tampered fingerprints. They are added but have not been executed because the GitHub Actions jobs are failing before steps start.
+The new pure tests cover selected version pinning, no-active result, ambiguous activation fail-closed behavior, strict activation-result fields, trigger mismatch, version-reference mismatch, unsupported outcomes, caller authority fields and tampered fingerprints. They are added but have not been executed because the GitHub Actions jobs are failing before steps start.
 
 ## 14. Current implementation boundary
 
