@@ -618,3 +618,10 @@ Next: define a separate durable action-effect request/outcome ledger with provid
 - Added unit-test source for active/verify-only/revoked key behavior, validity windows, expiry, future issue times, tampering and adapter binding; PostgreSQL acceptance applies migrations 050/051 twice and checks receipt creation and immutability. Tests and Actions were not run.
 - Production secret-manager integration, key custody/rotation automation, provider adapters, external lookup, executor, worker, automatic reconciler and retry scheduler remain disabled/not implemented. Revocation can intentionally block pending reconciliation for executions pinned to that key; operational recovery policy remains a production gate.
 - Status: `KEY_LIFECYCLE_SOURCE_IMPLEMENTED / SIGNED_EVIDENCE_TTL / DURABLE_ANTI_REPLAY_RECEIPTS / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+
+
+### Repeated reconciliation clarification
+
+- `resolution_provenance` on the effect is a latest-proof pointer, not the full immutable history. It can change only while the effect is `unknown`, after a new receipt has been inserted atomically.
+- Migration 051 preserves every proof as an append-only receipt and the database trigger requires each replacement pointer to match a receipt for the exact effect/key/signature digest.
+- Acceptance assertions now include two separate unknown -> not_executed cycles, two durable receipts and a subsequent third dispatch using the same stable idempotency key. This source has not been executed.
