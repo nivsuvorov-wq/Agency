@@ -4,7 +4,7 @@ import { createRecordPageLayoutRepository } from '../src/record-page-layout-repo
 
 const manager={userId:'a8b0d1e2-1234-4234-9234-123456789abc',role:'manager',active:true};
 const agent={...manager,role:'agent'};
-const layout={sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',roles:['manager','agent']},{key:'custom_fields',roles:['manager']}]}]};
+const layout={sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',instanceId:'summary',roles:['manager','agent']},{key:'custom_fields',instanceId:'custom_fields',roles:['manager']}]}]};
 
 test('record page layout repository reads configured layouts for active roles',async()=>{
  const calls=[];
@@ -52,4 +52,21 @@ test('record page widget catalog is object-scoped and role-aware',()=>{
 test('record page layouts reject widgets outside the object catalog',async()=>{
  const repository=createRecordPageLayoutRepository({async query(){throw new Error('query_must_not_run');}});
  await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'process',label:'Процесс',widgets:[{key:'lifecycle',roles:['manager']}]}]}),{status:422});
+});
+
+
+test('record page layout permits repeated widget types with unique instance IDs',async()=>{
+ const repository=createRecordPageLayoutRepository({async query(sql,params){return {rows:[{layout:JSON.parse(params[1]),version:1,updated_at:'2026-12-10T10:00:00Z'}]};}});
+ const multi={sections:[{key:'analytics',label:'Аналитика',widgets:[
+  {key:'lifecycle',instanceId:'lifecycle_30d',roles:['manager','agent']},
+  {key:'lifecycle',instanceId:'123e4567-e89b-42d3-a456-426614174000',roles:['manager']}
+ ]}]};
+ const result=await repository.upsert(manager,'deals',multi);
+ assert.equal(result.layout.sections[0].widgets.length,2);
+ assert.equal(result.layout.sections[0].widgets[0].instanceId,'lifecycle_30d');
+ assert.equal(result.layout.sections[0].widgets[1].instanceId,'123e4567-e89b-42d3-a456-426614174000');
+ await assert.rejects(()=>repository.upsert(manager,'deals',{sections:[{key:'analytics',label:'Аналитика',widgets:[
+  {key:'lifecycle',instanceId:'duplicate_1',roles:['manager']},
+  {key:'lifecycle',instanceId:'duplicate_1',roles:['agent']}
+ ]}]}),{status:422});
 });
