@@ -40,7 +40,7 @@ function mapActivationEvent(row) {
     activationRevision: revision,
     operation: row.operation,
     workflowVersionId: row.workflow_version_id,
-    activeWorkflowVersionId: row.workflow_version_id,
+    resultingActiveWorkflowVersionId: row.workflow_version_id,
     actorId: row.actor_id,
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at
   });
@@ -231,8 +231,7 @@ export function createWorkflowActivationRepository(pool, workflowVersionReposito
 
       return Object.freeze({
         created: true,
-        ...mapActivationEvent(event.rows[0]),
-        activeWorkflowVersionId: activeVersionId
+        ...mapActivationEvent(event.rows[0])
       });
     },
 
