@@ -32,9 +32,10 @@
 5. [Черновик процесса согласования маркетингового справочника](architecture/KEY_OS_MARKETING_DIRECTORY_REVIEW_WORKFLOW_DRAFT_2026-12-10.md) — спецификация без утверждённых полномочий и write path.
 6. [Концептуальная модель маркетингового справочника](architecture/KEY_OS_MARKETING_DIRECTORY_DATA_MODEL_DRAFT_2026-12-10.md) — пространства идентичности, aliases, временные версии и атрибуция; требует решений владельца.
 7. [Контракт Marketing Attribution Engine](architecture/KEY_OS_MARKETING_ATTRIBUTION_ENGINE_DRAFT_2026-12-10.md) — разрешение измерений, атрибуция расходов, когорты, финансовые метрики и сверки; требует решений владельца.
-5. [Операционные контракты и gap reports](operations/).
-6. [Технические аудиты](audits/).
-7. [Кандидат и CI evidence](../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/), [внутренние релизы](../releases/internal/).
+8. [Контракт Marketing Attribution Query Engine](architecture/KEY_OS_MARKETING_ATTRIBUTION_QUERY_ENGINE_DRAFT_2026-12-10.md) — типизированное планирование и безопасная компиляция запросов, контроль зерна фактов, кэш и воспроизводимость; спецификация без runtime.
+9. [Операционные контракты и gap reports](operations/).
+10. [Технические аудиты](audits/).
+11. [Кандидат и CI evidence](../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/), [внутренние релизы](../releases/internal/).
 
 ## Каталоги
 
