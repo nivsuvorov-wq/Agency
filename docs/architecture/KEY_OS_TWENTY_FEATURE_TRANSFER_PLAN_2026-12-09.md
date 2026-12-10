@@ -21,7 +21,7 @@
 | Data tables | Reusable record tables, column definitions, row actions, responsive horizontal scrolling | First lead table view added in this branch; generic reusable component still planned |
 | Filters | Search, field filters, status filters, compound conditions | Lead search and status filter added; advanced filter builder planned |
 | Sorting | Multi-column sorting, stable ordering | Event Core accepts up to three ordered sort keys; Local Admin now exposes primary plus secondary/tertiary standard-field criteria for saved lead views. Custom-field sort execution exists server-side but is not yet exposed in the UI and currently compares stored JSON text. |
-| Grouping | Group records by status, assignee, source, date | Kanban status grouping added; configurable table grouping planned |
+| Grouping | Group records by status, assignee, source, date | Lead table grouping by status, source and responsible agent is executed in scoped Event Core SQL; group counts are calculated before pagination and the UI renders server-ordered group sections. |
 | Views | Named/saved views with mode, filters and sorting | Persistent personal/team saved lead views are supported by Event Core; Local Admin loads, applies, edits, duplicates and deletes them. Full visual builder polish and broader entity support remain. |
 | Kanban | Configurable columns, cards, counts, drag/drop, quick actions | Read-only board retained; canonical status/stage model drafted in `KEY_OS_LEAD_LIFECYCLE_PROPOSAL_2026-12-09.md` and D-INT-06 marked PROPOSED; drag/drop remains blocked pending owner approval and legacy-value inventory |
 | Calendar | Month/week/day calendar, task/event cards, due-date navigation | Agent task agenda view added; full month/week calendar and manager scope planned |
@@ -200,3 +200,12 @@ Local Admin now exposes ordered multi-column sorting for lead views: one primary
 ### Follow-up correction — custom-field query support (2026-12-10)
 
 The first server-query slice was extended after the initial UI note: saved lead views now accept custom-field filters and sort keys, and the scoped lead query resolves custom values through the existing metadata/value tables while enforcing each field's agent/manager visibility settings. Selected custom columns are passed to the query and returned as a `custom_fields` projection. Local Admin exposes custom fields in filter and sort pickers. This supersedes the earlier temporary note that custom-field filters were unsupported. The implementation remains a feature-branch candidate and has not been tested or run against PostgreSQL in this phase.
+
+
+### Follow-up — server-side lead grouping (2026-12-10)
+
+- Connected the existing saved-view `groupBy` definition (`none`, `status`, `source`, `owner`) to the scoped lead-list query.
+- Event Core validates the grouping key against a fixed allowlist; grouping expressions are static SQL expressions, not user-supplied identifiers. Agent/manager record-scope predicates and saved-view filters are applied inside the query before group counts, ordering and pagination.
+- Each returned lead carries a group key and a window-derived count for the complete filtered group, not just the current page. Results are ordered by group key and then the configured sort keys, with stable lead tie-breakers. The custom sort subquery now resolves against the filtered row projection.
+- Local Admin passes the selected grouping key to Event Core and renders the server-ordered group sections and full filtered group counts. Selecting a different grouping reloads the list; saved-view grouping is restored from its definition.
+- Supported groups remain status, source and responsible agent. Grouping by arbitrary/custom fields, collapsible group state, and group-level aggregate summaries are not implemented. Tests were not run; no migrations or deployment were performed.
