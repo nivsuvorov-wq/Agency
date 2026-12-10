@@ -52,7 +52,7 @@ Record Workspace now accepts selected related display columns through `relatedCo
 
 **KEY OS adaptation:** использовать текущие lead/catalogue/deal workspaces как доменные экраны, постепенно приводя их к общей view engine. Сохранить record scope как обязательное серверное ограничение, внешнее по отношению к пользовательским фильтрам.
 
-**Статус:** `PARTIAL`. Уже есть lead table/Kanban/task agenda, catalogue and deal workspaces, local saved lead views, backend saved-view model, flat filters/sorts/groupBy, recursive filter-group API and Local Admin UI for one nested AND/OR subgroup plus relation existence/scalar predicates on supported canonical relations. Полноценная универсальная таблица, произвольная глубина редактирования групп и relation-aware record-page widgets остаются открытыми.
+**Статус:** `PARTIAL`. Уже есть lead table/Kanban/task agenda, catalogue and deal workspaces, local saved lead views, backend saved-view model, flat filters/sorts/groupBy, recursive filter-group API and Local Admin UI for one nested AND/OR subgroup plus relation existence/scalar predicates on supported canonical relations. Полноценная универсальная таблица и произвольная глубина редактирования групп остаются открытыми; первый relation-aware record-page widget теперь загружает backend relation sections, отображает связанные canonical records с направленными labels и открывает связанные карточки, включая лиды через существующий lead workspace.
 
 ### C. Record page / Page Layout / widgets
 - Configurable record pages, tabs, sections and widgets.
@@ -63,7 +63,7 @@ Record Workspace now accepts selected related display columns through `relatedCo
 
 **KEY OS adaptation:** единая карточка записи должна собирать доменные вкладки: lead, buyer requirement, shortlist, property, booking/deal, lifecycle, finance (manager-only), interactions, tasks, attachments and audit. Layout visibility никогда не является заменой серверной авторизации.
 
-**Статус:** `PARTIAL`. Lead record panel, details/actions/history/relations and buyer matching tabs есть в candidate source. Универсальный Page Layout engine и пользовательский layout builder требуют внедрения.
+**Статус:** `PARTIAL`. Lead record panel, details/actions/history/relations and buyer matching tabs есть в candidate source. Local Admin canonical record pages теперь отображают backend relation sections для contacts, leads, tasks, interactions и deals и позволяют переходить в доступные связанные карточки. Объектные detail-поля и lifecycle panels остаются специализированными. Универсальный Page Layout engine, настраиваемые tabs/sections/widgets и пользовательский layout builder требуют внедрения.
 
 ### D. Identity, roles and permissions
 - Workspace members, role targets and role assignment.
