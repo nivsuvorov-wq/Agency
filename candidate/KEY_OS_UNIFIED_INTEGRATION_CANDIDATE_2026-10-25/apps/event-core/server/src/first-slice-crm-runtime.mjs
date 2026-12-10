@@ -13,6 +13,7 @@ import { createLeadRelationsScopeRepository } from './lead-relations-scope-repos
 import { createObjectFieldMetadataRepository } from './object-field-metadata-repository.mjs';
 import { createCrmSavedViewRepository } from './crm-saved-view-repository.mjs';
 import { createCrmCalendarRepository } from './crm-calendar-repository.mjs';
+import { createCrmCalendarEventRepository } from './crm-calendar-event-repository.mjs';
 import { createCrmGlobalSearchRepository } from './crm-global-search-repository.mjs';
 import { createCrmRecordScopeRepository } from './crm-record-scope-repository.mjs';
 import { createCrmRecordCommandRepository } from './crm-record-command-repository.mjs';
@@ -77,6 +78,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
   const objectFieldMetadataRepository = createObjectFieldMetadataRepository(pool);
   const crmSavedViewRepository = createCrmSavedViewRepository(pool);
   const calendarRepository = createCrmCalendarRepository(pool);
+  const calendarEventRepository = createCrmCalendarEventRepository(pool);
   const globalSearchRepository = createCrmGlobalSearchRepository(pool);
   const crmRecordScopeRepository = createCrmRecordScopeRepository(pool);
   const crmRecordCommandRepository = createCrmRecordCommandRepository(pool);
@@ -161,6 +163,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
     objectFieldMetadataRepository,
     crmSavedViewRepository,
     calendarRepository,
+    calendarEventRepository,
     globalSearchRepository,
     crmRecordScopeRepository,
     crmRecordCommandRepository,
