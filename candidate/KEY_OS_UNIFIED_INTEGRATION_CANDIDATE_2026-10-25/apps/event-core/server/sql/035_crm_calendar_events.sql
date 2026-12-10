@@ -1,3 +1,5 @@
+BEGIN;
+
 -- Scheduled CRM calendar events. Interaction history remains immutable and separate.
 CREATE TABLE IF NOT EXISTS key_calendar_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -32,3 +34,5 @@ CREATE TABLE IF NOT EXISTS key_calendar_event_attendees (
 );
 CREATE INDEX IF NOT EXISTS key_calendar_event_attendees_user_idx
   ON key_calendar_event_attendees(user_id,event_id);
+
+COMMIT;
