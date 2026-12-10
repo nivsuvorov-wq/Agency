@@ -69,6 +69,10 @@ export async function assertWorkflowVersionRepository(client, pool, actorId) {
     error => error?.code === 'workflow_version_idempotency_conflict'
   );
   await assert.rejects(
+    repository.createVersion({ ...firstInput, expectedRevision: 1 }),
+    error => error?.code === 'workflow_version_idempotency_conflict'
+  );
+  await assert.rejects(
     repository.createVersion({
       ...firstInput,
       workflowVersionId: randomUUID(),
