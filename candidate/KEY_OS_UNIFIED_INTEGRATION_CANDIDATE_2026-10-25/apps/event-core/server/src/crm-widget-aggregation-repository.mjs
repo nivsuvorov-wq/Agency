@@ -4,6 +4,12 @@ const invalid=code=>Object.assign(new Error(code),{status:400});
 function validate(principal){if(!principal||principal.active!==true||principal.role!=='manager'||!UUID.test(principal.userId||''))throw denied();}
 function ratio(numerator,denominator){return denominator>0?Number((numerator/denominator*100).toFixed(1)):null;}
 function numeric(value){const n=Number(value);return Number.isFinite(n)?n:0;}
+function validateRange(from,to){
+ const valid=value=>typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+'T00:00:00.000Z'))&&new Date(value+'T00:00:00.000Z').toISOString().slice(0,10)===value;
+ if(!valid(from)||!valid(to)||from>to)throw invalid('invalid_date_range');
+ const days=(Date.parse(to+'T00:00:00.000Z')-Date.parse(from+'T00:00:00.000Z'))/86400000+1;
+ if(days>366)throw invalid('date_range_too_large');
+}
 function previousPeriod(from,to){
  const start=new Date(from+'T00:00:00.000Z'),end=new Date(to+'T00:00:00.000Z');
  const days=Math.round((end-start)/86400000)+1;
@@ -21,7 +27,8 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
  return Object.freeze({
   async getDashboard(principal,{from,to,compare='none'}={}){
    validate(principal);
-   if(typeof from!=='string'||typeof to!=='string'||!['none','previous'].includes(compare))throw invalid('invalid_date_range');
+   if(!['none','previous'].includes(compare))throw invalid('invalid_comparison_mode');
+   validateRange(from,to);
    const previous=compare==='previous'?previousPeriod(from,to):null;
    const requests=[
     salesAnalyticsRepository.getSalesAnalytics(principal,{from,to}),
