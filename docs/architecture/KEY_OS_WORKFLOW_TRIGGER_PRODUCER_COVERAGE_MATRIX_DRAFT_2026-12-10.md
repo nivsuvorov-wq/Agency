@@ -8,7 +8,7 @@
 
 Все пять trigger types из текущего `WORKFLOW_TRIGGER_REGISTRY` имеют найденный producer в Event Core и соответствующую запись в `key_audit_events`. Для каждой найденной записи audit insert выполняется в той же PostgreSQL transaction, что и canonical domain mutation.
 
-Это подтверждает producer coverage на уровне inspected source, но не означает, что Outbox уже подключён: ни один из этих producer файлов пока не пишет в workflow outbox. Нет migration, repository или dispatcher worker. Никакой автоматической workflow execution не происходит.
+Это подтверждало producer coverage на уровне исходного аудита. Subsequent implementation section below records that all five currently registered trigger paths now write to PostgreSQL Outbox in the same producer transaction. Dispatcher/worker, activation resolution and automatic workflow execution are still not wired.
 
 ## 2. Матрица покрытия
 
@@ -79,17 +79,15 @@
 
 Добавлены unit mock assertions и guarded PostgreSQL acceptance checks для producer linkage/rollback. Они не запускались.
 
-## 6. Further coverage and owner/engineering gates
+## 6. Remaining coverage and owner/engineering gates
 
-После утверждения payload/privacy и DDL:
-- добавить единый helper для вставки outbox event через transaction-scoped client;
-- вызывать его сразу после соответствующей audit insert в каждом producer;
-- occurrence identity формировать из source audit event ID;
-- не создавать outbox event на idempotent replay/no-op path;
-- сохранять два outbox events для interaction + task;
-- гарантировать rollback domain + audit + outbox как единого набора;
-- не добавлять автоматическую публикацию всех audit event types;
-- обеспечить тесты producer rollback, replay, multiple occurrences per request и event-to-audit linkage.
+- Current manual lead producer covers only manual creation; import/provider ingestion paths are not confirmed.
+- The standalone task-create producer remains unconfirmed; current `task.created` comes from interaction + required follow-up task.
+- All five registered triggers are instrumented in three Event Core repositories. The `task.reassigned` audit event is deliberately excluded from the current trigger registry.
+- Producer integration uses the canonical audit event ID; repository re-reads the immutable audit row in the same transaction and derives the outbox envelope from persisted fields.
+- Unit/mock tests and guarded PostgreSQL acceptance assertions exist, including rollback on Outbox insertion failure for manual lead and CRM interaction/task commands; test execution remains pending.
+- Dispatcher scheduling, queue worker handler, workflow activation resolution and execution creation remain out of scope until activation and historical compiler/registry compatibility gates are closed.
+- Retention/deletion, privacy classification, per-entity ordering and worker service identity remain owner/engineering gates.
 
 ## 7. Gaps and owner/engineering gates
 
@@ -97,7 +95,8 @@
 - `task.created` пока найден в follow-up task creation; отдельный самостоятельный task-create producer не подтверждён.
 - `interaction.recorded` и `task.created` разделяют одну команду, но не occurrence identity.
 - Audit event timestamp uses `now()`/default transaction timestamp; это occurrence timestamp semantics, не commit timestamp.
-- Не утверждены exact payload schema/allowlist, retention, privacy classification, per-entity ordering, operational cleanup и immutable payload enforcement.
+- Exact current event schema v1 and producer payloads are implemented; future schema evolution, retention/deletion, privacy classification, per-entity ordering and operational cleanup remain owner-gated.
+- Immutable payload and delivery-state transition enforcement are implemented in PostgreSQL; retention timing is intentionally not hard-coded.
 - Текущий Trigger Dispatch Contract ожидает UUID entity ID и audit event source; это совпадает с текущей audit schema, но должно быть зафиксировано integration tests.
 - Нельзя включать dispatcher/worker или создавать execution до Activation policy и historical compiler/registry compatibility gates.
 
