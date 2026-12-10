@@ -928,6 +928,17 @@ async function assertCrmInteractionTaskAtomicity() {
   assert.deepEqual(auditRows.rows.map((row) => row.event_type), ['interaction.recorded', 'task.created']);
   assert.deepEqual(auditRows.rows.map((row) => row.entity_type), ['interaction', 'task']);
   assert.deepEqual(auditRows.rows.map((row) => row.request_id), [command.idempotencyKey, command.idempotencyKey]);
+  const outboxRows = await client.query(
+    `SELECT a.event_type, o.source_event_id::text AS source_event_id, o.event_fingerprint
+     FROM key_workflow_trigger_outbox o
+     JOIN key_audit_events a ON a.id=o.source_event_id
+     WHERE a.actor_id=$1 AND a.request_id=$2
+     ORDER BY a.event_type`,
+    [actorId, command.idempotencyKey]
+  );
+  assert.deepEqual(outboxRows.rows.map(row => row.event_type), ['interaction.recorded', 'task.created']);
+  assert.ok(outboxRows.rows.every(row => /^[a-f0-9]{64}$/.test(row.event_fingerprint)),
+    'both canonical audit occurrences must have immutable outbox fingerprints');
   const auditPayload = JSON.stringify(auditRows.rows.map((row) => row.after_state));
   assert.equal(auditPayload.includes(command.notes), false, 'audit payload must not copy interaction notes');
   assert.equal(auditPayload.includes(command.nextTask.title), false, 'audit payload must not copy task title');
@@ -1038,6 +1049,13 @@ async function assertCrmInteractionTaskAtomicity() {
   );
   assert.equal(rolledBack.rows[0].interactions, 0, 'audit failure must roll back interaction');
   assert.equal(rolledBack.rows[0].audits, 0, 'audit failure must roll back earlier audit append');
+  const rolledBackOutbox = await client.query(
+    `SELECT count(*)::int AS n FROM key_workflow_trigger_outbox o
+     JOIN key_audit_events a ON a.id=o.source_event_id
+     WHERE a.actor_id=$1 AND a.request_id=$2`,
+    [actorId, failedAuditCommand.idempotencyKey]
+  );
+  assert.equal(rolledBackOutbox.rows[0].n, 0, 'audit failure must leave no outbox occurrence');
 
   const before = await client.query('SELECT count(*)::int AS n FROM key_interactions WHERE contact_id=$1', [contactId]);
   await assert.rejects(
@@ -1232,6 +1250,13 @@ async function assertManualLeadCreation() {
     [created.leadId]
   );
   assert.equal(audit.rows[0].n, 1, 'manual lead creation must append one audit event');
+  const outbox = await client.query(
+    `SELECT count(*)::int AS n FROM key_workflow_trigger_outbox o
+     JOIN key_audit_events a ON a.id=o.source_event_id
+     WHERE a.entity_type='lead' AND a.entity_id=$1 AND a.event_type='lead.created.manual'`,
+    [created.leadId]
+  );
+  assert.equal(outbox.rows[0].n, 1, 'manual lead creation must append exactly one outbox occurrence');
 
   await client.query("CREATE FUNCTION key_test_fail_manual_lead_audit() RETURNS trigger LANGUAGE plpgsql AS $function$ BEGIN IF NEW.event_type = 'lead.created.manual' THEN RAISE EXCEPTION 'synthetic_manual_lead_audit_failure'; END IF; RETURN NEW; END $function$");
   await client.query('CREATE TRIGGER key_test_fail_manual_lead_audit BEFORE INSERT ON key_audit_events FOR EACH ROW EXECUTE FUNCTION key_test_fail_manual_lead_audit()');
@@ -1249,6 +1274,13 @@ async function assertManualLeadCreation() {
   const rollbackLead = await client.query("SELECT count(*)::int AS n FROM key_leads WHERE provider='manual' AND submission_id=$1", [rollbackRequest]);
   assert.equal(rollbackContact.rows[0].n, 0, 'contact insert must roll back with failed audit');
   assert.equal(rollbackLead.rows[0].n, 0, 'lead insert must roll back with failed audit');
+  const rollbackOutbox = await client.query(
+    `SELECT count(*)::int AS n FROM key_workflow_trigger_outbox o
+     JOIN key_audit_events a ON a.id=o.source_event_id
+     WHERE a.request_id=$1`,
+    [rollbackRequest]
+  );
+  assert.equal(rollbackOutbox.rows[0].n, 0, 'failed audit producer must not leave an outbox row');
 }
 
 async function assertLeadAssignmentAtomicity() {
@@ -1348,6 +1380,13 @@ async function assertLeadAssignmentAtomicity() {
   const historyAfterNoop = await client.query('SELECT count(*)::int AS n FROM key_lead_assignments WHERE lead_id=$1', [leadId]);
   assert.equal(auditAfterNoop.rows[0].n, auditBeforeNoop.rows[0].n, 'same-agent no-op must not add audit');
   assert.equal(historyAfterNoop.rows[0].n, 1, 'same-agent no-op must not add business history');
+  const initialOutbox = await client.query(
+    `SELECT count(*)::int AS n FROM key_workflow_trigger_outbox o
+     JOIN key_audit_events a ON a.id=o.source_event_id
+     WHERE a.entity_id=$1 AND a.event_type='lead.assigned'`,
+    [leadId]
+  );
+  assert.equal(initialOutbox.rows[0].n, 1, 'initial assignment must create one outbox occurrence; no-op must not duplicate it');
 
   // Exact open-task set, scoped preview, explicit per-task choices and unchanged-task no-op.
   const taskA = await makeTask(leadId, agentA, 'open-a');
@@ -1393,6 +1432,13 @@ async function assertLeadAssignmentAtomicity() {
      WHERE request_id='assignment-reassign-command' ORDER BY event_type`
   );
   assert.deepEqual(assignmentAudit.rows.map(row => row.event_type), ['lead.reassigned', 'task.reassigned']);
+  const reassignmentOutbox = await client.query(
+    `SELECT a.event_type FROM key_workflow_trigger_outbox o
+     JOIN key_audit_events a ON a.id=o.source_event_id
+     WHERE a.request_id='assignment-reassign-command'`
+  );
+  assert.deepEqual(reassignmentOutbox.rows.map(row => row.event_type), ['lead.reassigned'],
+    'only registered lead reassignment event is dispatched; task.reassigned stays outside current registry');
 
   // Stale/incomplete open-task map and ineligible recipients reject without partial changes.
   await assert.rejects(repository.assignLead(managerPrincipal(managerA), {
