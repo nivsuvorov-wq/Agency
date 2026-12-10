@@ -29,7 +29,9 @@ import { createCrmMarketingSpendRepository } from './crm-marketing-spend-reposit
 import { createFinanceReadModel } from './finance-read-model.mjs';
 import { createFinanceRepository } from './finance-repository.mjs';
 import { createRealEstateCatalogRepository } from './real-estate-catalog-repository.mjs';
-import { createBuyerMatchingRepository } from './buyer-matching-repository.mjs';\nimport { createCrmAttachmentRepository } from './crm-attachment-repository.mjs';\nimport { createS3CompatibleAttachmentStorage } from './s3-compatible-attachment-storage.mjs';
+import { createBuyerMatchingRepository } from './buyer-matching-repository.mjs';
+import { createCrmAttachmentRepository } from './crm-attachment-repository.mjs';
+import { createS3CompatibleAttachmentStorage } from './s3-compatible-attachment-storage.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -79,7 +81,9 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
   const crmRecordScopeRepository = createCrmRecordScopeRepository(pool);
   const crmRecordCommandRepository = createCrmRecordCommandRepository(pool);
   const realEstateCatalogRepository = createRealEstateCatalogRepository(pool);
-  const buyerMatchingRepository = createBuyerMatchingRepository(pool);\n  const resolvedAttachmentStorage = attachmentStorage || createS3CompatibleAttachmentStorage({ enabled: false });\n  const attachmentRepository = createCrmAttachmentRepository(pool, { storage: resolvedAttachmentStorage });
+  const buyerMatchingRepository = createBuyerMatchingRepository(pool);
+  const resolvedAttachmentStorage = attachmentStorage || createS3CompatibleAttachmentStorage({ enabled: false });
+  const attachmentRepository = createCrmAttachmentRepository(pool, { storage: resolvedAttachmentStorage });
   const dealLifecycleRepository = createDealLifecycleRepository(pool);
   const salesAnalyticsRepository = createCrmSalesAnalyticsRepository(pool);
   const agentKpiRepository = createAgentKpiRepository(pool);
