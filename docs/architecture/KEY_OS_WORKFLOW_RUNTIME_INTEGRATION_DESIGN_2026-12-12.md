@@ -172,3 +172,11 @@ This is a required code-level change, not an optional optimization. Until it is 
 Migration 052 and `crm-workflow-wake-receipt-contract.mjs` now define the durable authorization record and deterministic wake-generation identity. The receipt binds exact execution ID/key, generation, successor queue job ID, plan fingerprint and scheduled time. Unique constraints prevent duplicate generations/jobs and more than one active scheduled wake per execution. The receipt ledger is immutable except for the one-way scheduled→consumed/cancelled lifecycle.
 
 This is deliberately not yet a working resume path: `lockCurrentLease` still authorizes only `initial_job_id`; no repository method yet creates or consumes receipts, enqueues successor jobs, or reactivates waiting steps. Migration 052 is not applied. Handler remains unregistered.
+
+
+### Successor delivery lease authorization — first repository integration slice (2026-12-12)
+
+- `lockCurrentLease` now accepts a non-initial queue job only when an exact wake receipt exists for the same execution and queue job, and the receipt matcher confirms execution ID/key, wake generation, plan fingerprint, job type and payload binding.
+- The receipt row is locked in the caller-owned transaction before authorization is returned. The original `initial_job_id` remains immutable. Payload-only successor authorization is rejected.
+- A consumed receipt remains bound to its exact queue delivery so a retry of that same queue row can resume under a fresh queue attempt; cancelled or mismatched receipts fail closed. Queue attempt/worker/expiry/revision fencing remains unchanged.
+- This closes the initial-job-only lease authorization gap, but is not yet a wake-up runtime: no method yet schedules the successor, inserts its receipt, consumes it while reactivating a waiting step, or atomically finalizes the predecessor attempt. No handler is registered. Migration 052 is not applied; tests and Actions were not run.
