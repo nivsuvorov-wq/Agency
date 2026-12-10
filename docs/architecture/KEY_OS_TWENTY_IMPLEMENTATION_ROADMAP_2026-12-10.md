@@ -691,3 +691,34 @@ Next: define a separate durable action-effect request/outcome ledger with provid
 - Before adding domain tables/modules, inspect existing KEY OS schemas and APIs; reuse existing aggregates, Event Core, queue and durable execution infrastructure. Do not create duplicate queues/event buses.
 - Product priority order: agency-critical workflow completeness and data integrity first; integration reliability second; UI/analytics breadth after end-to-end workflows are proven.
 - Current Topnlab research is a reference artifact only. The next step is a bounded capability audit against existing KEY OS code, not immediate feature implementation.
+
+## Two-Agent Delivery Model (2026-12-11)
+
+KEY OS uses two specialized agents operating under one product authority. They are parallel workstreams, not independent product owners.
+
+### Agent A — Twenty Integration Architect
+- Owns engineering-pattern discovery and adaptation from Twenty into the existing KEY OS codebase.
+- Reviews CRM core architecture, entity/relation patterns, API boundaries, permissions, UI composition and extensibility.
+- May prepare implementation changes only within an explicitly assigned scope and after checking existing KEY OS abstractions.
+- Must not wholesale-port Twenty or create competing infrastructure.
+
+### Agent B — Topnlab Domain Architect
+- Owns real-estate domain discovery: properties/listings, leads/inquiries, deals, agency roles, communications, publication/MLS, reporting and operational workflows.
+- Produces domain maps, workflow scenarios, field/state requirements, edge cases and evidence-backed capability gaps.
+- Does not independently create production schemas, APIs or runtime implementations. Implementation proposals are handed to Agent A / the central implementation owner after architectural approval.
+- Must distinguish verified product behavior from assumptions and third-party integration observations.
+
+### Central authority — KEY OS Chief Architect / Integrator
+- Maintains the single product vision, canonical domain model, architecture decisions, implementation sequence and roadmap.
+- Resolves conflicts between engineering patterns and domain requirements.
+- Approves every cross-cutting change and assigns a single implementation owner.
+- Rejects features that are not tied to an evidenced agency workflow or a measurable platform requirement.
+
+### Concurrency and change-control rules
+- Agents may research concurrently, but may not independently modify the same files, schema, API contract or shared architecture boundary.
+- Every implementation task has one named owner, a bounded file/module scope, explicit dependencies and an acceptance contract.
+- Domain agent outputs requirements and evidence; engineering agent translates approved requirements into KEY OS design and implementation.
+- Separate branches/PRs for independently reviewable work. No concurrent commits to the same working branch or overlapping file scopes.
+- Before implementation, inspect the current branch and reuse existing Event Core, queue, execution and repository contracts. No duplicate queues, event buses or parallel CRM cores.
+- Update this roadmap when ownership, scope, dependencies or decisions change. Do not claim runtime completion based on a proposal or contract alone.
+- Current operational constraint remains: do not run GitHub Actions or tests while billing limits are unresolved; clearly label unverified changes.
