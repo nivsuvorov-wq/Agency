@@ -180,3 +180,15 @@ This is deliberately not yet a working resume path: `lockCurrentLease` still aut
 - The receipt row is locked in the caller-owned transaction before authorization is returned. The original `initial_job_id` remains immutable. Payload-only successor authorization is rejected.
 - A consumed receipt remains bound to its exact queue delivery so a retry of that same queue row can resume under a fresh queue attempt; cancelled or mismatched receipts fail closed. Queue attempt/worker/expiry/revision fencing remains unchanged.
 - This closes the initial-job-only lease authorization gap, but is not yet a wake-up runtime: no method yet schedules the successor, inserts its receipt, consumes it while reactivating a waiting step, or atomically finalizes the predecessor attempt. No handler is registered. Migration 052 is not applied; tests and Actions were not run.
+
+
+### Atomic wake scheduling and resume repository operations (2026-12-12)
+
+Implemented two caller-transaction-owned repository operations:
+
+- `scheduleWake` accepts only a currently running condition step whose single predicate is `minEventAgeMinutes`. It re-evaluates the condition against the immutable source snapshot and PostgreSQL timestamps; only `not_ready` can schedule. The due timestamp is derived in PostgreSQL from the canonical audit event timestamp and threshold.
+- Under the locked execution row, it allocates the next durable wake generation, enqueues a distinct successor `crm.workflow.execute.v1` job through the existing queue repository, inserts the exact wake receipt, moves the condition step and execution to `waiting`, and finalizes the predecessor queue row plus attempt in the same transaction.
+- `resumeWake` requires the exact scheduled receipt on the claimed successor job, consumes it, reactivates exactly the waiting condition step for that generation, and moves the execution to `queued` with revision/audit updates in one transaction. It returns a refreshed lease for the same queue delivery.
+- The receipt matcher also binds `workflowVersionId`. Consumed receipts remain valid only as authorization for that exact queue row, allowing the same logical delivery to recover after a worker lease expires without consuming the receipt twice.
+
+**Still gated:** no worker handler calls these operations; no `crm.workflow.execute.v1` handler is registered. Migration 052 remains unapplied. Trigger/condition orchestration beyond the wait gate, not-matched skip path, unknown/error terminal paths, and handler-level commit-before-completion-marker integration still need implementation. Tests and Actions were not run.
