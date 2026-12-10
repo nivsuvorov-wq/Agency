@@ -132,6 +132,9 @@ export function createWorkflowTriggerOutboxRepository() {
       );
       const results = [];
       for (const row of pending.rows) {
+        if (row.event_schema_version !== 1) {
+          throw invalid('unsupported_workflow_outbox_event_schema_version');
+        }
         const event = buildWorkflowTriggerOutboxEvent({
           sourceKind: 'audit_event',
           sourceEventId: row.source_event_id,
