@@ -367,3 +367,6 @@ Record Workspace sorting and grouping also accept relation paths in the form `re
 
 
 Record Workspace supports selected relation display columns using the `relatedColumns` list query parameter (or saved-view `columns`). The server returns projected values separately in each row's `related_fields` object, keyed by the full `relation:<key>.<field>` path. Only canonical, unambiguous scalar fields are accepted; native record fields and custom fields remain separate. This is the backend data contract only: frontend table rendering, human-readable column labels and record-page widgets are not implemented by this change.
+
+
+Saved-view relation columns are restored by the record-list endpoint from the persisted `columns` definition and projected through the same scoped relation expression as ad-hoc `relatedColumns`. Saved-view validation accepts only scalar fields that map to exactly one canonical adapter, rejects ambiguous fields such as `status` or `created_at`, and caps custom and related columns independently at 30 each. The relation-column response remains in `related_fields`, keyed by the complete relation path. This is still a backend contract; table rendering and labels belong to the frontend workspace layer.
