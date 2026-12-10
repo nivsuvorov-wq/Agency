@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS key_workflow_trigger_outbox (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   source_event_id bigint NOT NULL
     REFERENCES key_audit_events(id) ON DELETE RESTRICT,
+  event_schema_version smallint NOT NULL DEFAULT 1 CHECK (event_schema_version = 1),
   event_type text NOT NULL CHECK (length(trim(event_type)) > 0),
   entity_type text NOT NULL CHECK (length(trim(entity_type)) > 0),
   entity_id uuid NOT NULL,
@@ -43,10 +44,10 @@ LANGUAGE plpgsql
 AS $$
 BEGIN
   IF ROW(
-    NEW.id, NEW.source_event_id, NEW.event_type, NEW.entity_type, NEW.entity_id,
+    NEW.id, NEW.source_event_id, NEW.event_schema_version, NEW.event_type, NEW.entity_type, NEW.entity_id,
     NEW.occurred_at, NEW.payload, NEW.event_fingerprint, NEW.created_at
   ) IS DISTINCT FROM ROW(
-    OLD.id, OLD.source_event_id, OLD.event_type, OLD.entity_type, OLD.entity_id,
+    OLD.id, OLD.source_event_id, OLD.event_schema_version, OLD.event_type, OLD.entity_type, OLD.entity_id,
     OLD.occurred_at, OLD.payload, OLD.event_fingerprint, OLD.created_at
   ) THEN
     RAISE EXCEPTION 'workflow trigger outbox event payload is immutable'
