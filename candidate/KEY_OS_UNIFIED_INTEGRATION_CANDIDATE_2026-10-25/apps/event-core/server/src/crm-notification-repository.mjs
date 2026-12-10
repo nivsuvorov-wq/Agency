@@ -18,7 +18,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
   async list(principal,{limit=50}={}){
    validate(principal);if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid();
    const actor=principal.userId,manager=principal.role==='manager';
-   const [assignments,taskChanges,taskReassignments,tasks,due,workflowNotifications,receipts]=await Promise.all([
+   const [assignments,taskChanges,taskReassignments,tasks,due,workflowNotifications,meetingInvitations,meetingReminders,receipts]=await Promise.all([
     pool.query(`
      SELECT 'lead-assigned:'||a.id::text AS notification_key,
        CASE WHEN a.event_type='lead.reassigned' THEN 'lead_reassigned' ELSE 'lead_assigned' END AS kind,
@@ -90,9 +90,53 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
      WHERE n.recipient_id=$1::uuid AND n.created_at>=now()-interval '30 days'
      ORDER BY n.created_at DESC LIMIT $2
     `,[actor,limit]),
+    pool.query(`
+     SELECT 'meeting-invitation:'||e.id::text||':'||extract(epoch FROM x.added_at)::bigint::text AS notification_key,
+       CASE x.response
+         WHEN 'accepted' THEN 'meeting_invitation_accepted'
+         WHEN 'declined' THEN 'meeting_invitation_declined'
+         ELSE 'meeting_invitation'
+       END AS kind,
+       x.added_at AS created_at,
+       CASE x.response
+         WHEN 'accepted' THEN 'Участие во встрече подтверждено'
+         WHEN 'declined' THEN 'Вы отказались от встречи'
+         ELSE 'Приглашение на встречу'
+       END AS title,
+       concat_ws(' · ',NULLIF(c.name,''),e.title) AS subject,
+       CASE x.response
+         WHEN 'accepted' THEN 'Вы подтвердили участие в календарной встрече'
+         WHEN 'declined' THEN 'Ваш отказ от участия сохранён'
+         ELSE 'Вы приглашены на встречу. Откройте календарь, чтобы подтвердить участие'
+       END AS message,
+       e.id AS entity_id,'calendar_event' AS entity_type
+     FROM key_calendar_event_attendees x
+     JOIN key_calendar_events e ON e.id=x.event_id
+     LEFT JOIN key_contacts c ON c.id=e.contact_id
+     WHERE x.user_id=$1::uuid AND e.status='scheduled'
+       AND x.added_at>=now()-interval '30 days'
+     ORDER BY x.added_at DESC LIMIT $2
+    `,[actor,limit]),
+    pool.query(`
+     SELECT 'meeting-reminder:'||e.id::text||':'||extract(epoch FROM e.starts_at)::bigint::text AS notification_key,
+       'meeting_soon' AS kind,
+       e.starts_at-interval '24 hours' AS created_at,
+       'Скоро встреча' AS title,
+       concat_ws(' · ',NULLIF(c.name,''),e.title) AS subject,
+       'Встреча начнётся в ближайшие 24 часа'||
+         CASE WHEN e.location<>'' THEN '. Место: '||e.location ELSE '' END AS message,
+       e.id AS entity_id,'calendar_event' AS entity_type
+     FROM key_calendar_event_attendees x
+     JOIN key_calendar_events e ON e.id=x.event_id
+     LEFT JOIN key_contacts c ON c.id=e.contact_id
+     WHERE x.user_id=$1::uuid AND x.response<>'declined'
+       AND e.status='scheduled' AND e.starts_at>now()
+       AND e.starts_at<=now()+interval '24 hours'
+     ORDER BY e.starts_at ASC LIMIT $2
+    `,[actor,limit]),
     pool.query('SELECT notification_key FROM key_notification_receipts WHERE actor_id=$1::uuid',[actor])
    ]);
-   const items=[...assignments.rows,...taskChanges.rows,...taskReassignments.rows,...tasks.rows,...due.rows,...workflowNotifications.rows];
+   const items=[...assignments.rows,...taskChanges.rows,...taskReassignments.rows,...tasks.rows,...due.rows,...workflowNotifications.rows,...meetingInvitations.rows,...meetingReminders.rows];
    if(manager&&operationsRepository){
     const overview=await operationsRepository.getManagerOverview(principal);
     const s=overview.signals||{};
