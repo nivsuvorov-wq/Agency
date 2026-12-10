@@ -437,7 +437,8 @@ function restoreCrmObjectWorkspaceState(state,snapshot){
 async function loadCrmObjectRecords(objectKey,{preserveView=false,pushUrl=false}={}) {
   if (!CRM_OBJECT_LABELS[objectKey]) return;
   const state=crmState.recordBrowser,previousObjectKey=state.objectKey,requestedAtEntry=readCrmObjectUrlState();
-  if(previousObjectKey&&previousObjectKey!==objectKey&&CRM_OBJECT_LABELS[previousObjectKey]){
+  if(crmState.workspaceTab==='records')crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
+  if(previousObjectKey&&CRM_OBJECT_LABELS[previousObjectKey]&&crmState.workspaceTab==='objects'){
     crmState.recordBrowserCache[previousObjectKey]=snapshotCrmObjectWorkspaceState(state);
   }
   const cachedState=crmState.recordBrowserCache[objectKey]||null;
@@ -564,6 +565,7 @@ async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[],p
 }
 async function openCrmRelatedLead(leadId) {
   try {
+    if(crmState.workspaceTab==='objects'&&CRM_OBJECT_LABELS[crmState.recordBrowser.objectKey])crmState.recordBrowserCache[crmState.recordBrowser.objectKey]=snapshotCrmObjectWorkspaceState(crmState.recordBrowser);
     const response = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId));
     const lead = response.item;
     if (!lead) throw new Error('Лид не найден или недоступен.');
@@ -580,6 +582,7 @@ async function openCrmRelatedLead(leadId) {
 }
 async function openCrmRelatedObject(objectKey, recordId) {
   if (!recordId) return;
+  if(crmState.workspaceTab==='records')crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
   if(objectKey==='leads'){openCrmRelatedLead(recordId);return;}
   if (!CRM_OBJECT_LABELS[objectKey]) return;
   crmState.workspaceTab = 'objects';
@@ -894,6 +897,7 @@ async function removeSavedLeadView(id) {
 }
 function snapshotCrmLeadWorkspaceState(){
   return {
+    selectedLeadId:crmState.selectedLeadId||null,recordTab:crmState.recordTab||'details',
     leadView:crmState.leadView,leadQuery:crmState.leadQuery,leadStatus:crmState.leadStatus,
     leadSort:crmState.leadSort,leadSorts:JSON.parse(JSON.stringify(crmState.leadSorts||[])),
     leadFilters:JSON.parse(JSON.stringify(crmState.leadFilters||[])),leadFilterLogic:crmState.leadFilterLogic,
@@ -913,6 +917,8 @@ function restoreCrmLeadWorkspaceState(snapshot){
   crmState.leadPinnedColumns=Array.isArray(snapshot.leadPinnedColumns)?snapshot.leadPinnedColumns.filter(key=>crmState.leadColumns.includes(key)).slice(0,3):[];
   crmState.leadColumns=[...crmState.leadPinnedColumns,...crmState.leadColumns.filter(key=>!crmState.leadPinnedColumns.includes(key))];
   crmState.leadGroupBy=snapshot.leadGroupBy||'none';
+  crmState.selectedLeadId=snapshot.selectedLeadId||crmState.selectedLeadId||null;
+  crmState.recordTab=['actions','timeline','relations','matching'].includes(snapshot.recordTab)?snapshot.recordTab:'details';
   crmState.selectedSavedViewId='';crmState.defaultLeadViewActive=false;crmState.serverViewActive=false;
 }
 function hasManualCrmLeadWorkspaceState(){
@@ -1001,7 +1007,7 @@ function restoreCrmWorkspaceUrlState({preserveSession=false}={}) {
   if (viewId) writeCrmWorkspaceUrlState({ replace: true });
   if(preserveSession&&!crmState.defaultLeadViewActive&&crmState.leadWorkspaceCache){
     restoreCrmLeadWorkspaceState(crmState.leadWorkspaceCache);
-    crmState.selectedLeadId=recordId||null;
+    crmState.selectedLeadId=recordId||crmState.leadWorkspaceCache.selectedLeadId||crmState.selectedLeadId||null;
     return;
   }
   const defaultId = crmState.leadViewDefaults.personalViewId || crmState.leadViewDefaults.teamViewId;
