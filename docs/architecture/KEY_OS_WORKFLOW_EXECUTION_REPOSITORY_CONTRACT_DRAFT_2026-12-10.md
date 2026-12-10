@@ -366,3 +366,10 @@ This is an abstract integration boundary, not a live vendor KMS connection. Key 
 ### Immutable KMS key-version pin
 
 Each provider operation's `reconciliationAdapter` descriptor pins both `signingKeyId` and `signingKeyVersion`. Both values participate in the registry fingerprint and immutable execution snapshot. The remote signer callback receives this exact key tuple and the verifier resolver must return the same version; a mutable alias that resolves to a different key version fails closed. The signed envelope carries the version, migration 050 validates it, and migration 051 stores it in the append-only receipt. Event Core accepts only the remote signer callback for signing and public-key resolver for verification; it never accepts private key material.
+
+## Signed reconciliation identity and key lifecycle control-plane addendum (2026-12-11)
+
+- Reconciliation evidence must carry the durable `executionId` in the signed canonical envelope. Verifier compares it with the execution row identity in addition to effect, provider/operation and registry snapshot pins. Cross-execution evidence replay is rejected.
+- Signing-key lifecycle administration is represented by a pure command contract. It requires two distinct principals, a reason, unique change ID, expected prior status and an incident ID for revocation. Allowed transitions are pending -> active/revoked, active -> verify_only/revoked and verify_only -> revoked; revoked is terminal.
+- KMS mutation remains outside Event Core. A KMS adapter must execute commands with compare-and-set semantics and return exact key ID/version, target status, public-key fingerprint and change timestamp. Private key material must never cross into Event Core.
+- Administrative audit persistence, trusted identity authentication, live KMS integration, automated rotation, backup and recovery remain unimplemented release gates. The command contract alone does not mean a key operation has occurred.
