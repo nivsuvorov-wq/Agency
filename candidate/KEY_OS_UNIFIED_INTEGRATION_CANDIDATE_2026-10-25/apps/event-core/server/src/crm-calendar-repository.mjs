@@ -86,6 +86,7 @@ export function createCrmCalendarRepository(pool) {
          LIMIT 500`,
         values
       );
+      return result.rows;
     }
   });
 }
