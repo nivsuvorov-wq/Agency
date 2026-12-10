@@ -303,9 +303,11 @@ Local Admin includes a manager-only workflow builder, enable/disable controls, a
 ## Workflow Conditions v1 (migration 033)
 
 Migration `033_crm_workflow_conditions.sql` adds a constrained JSONB conditions object to workflow definitions. V1 supports optional exact-match conditions:
-- lead source (up to 80 characters);
-- lead status (`new`, `in_progress`, `qualified`, `closed`).
+- lead source (exact match, up to 80 characters);
+- lead channel (exact match, up to 80 characters);
+- lead status (exact match against the current stored status, up to 80 characters; the engine does not impose a new status vocabulary);
+- minimum event age in minutes (1–10,080).
 
-Conditions are evaluated against the current lead projection when the manager explicitly runs the workflow processor. Lead-backed events resolve the lead directly for lead events, through `key_tasks.lead_id` for task events, and through `key_interactions.lead_id` for interaction events. If a configured condition cannot be evaluated because no linked lead exists, that event is recorded as skipped. An empty conditions object preserves the original unconditional behavior.
+Lead-field conditions are evaluated against the current lead projection when the manager explicitly runs the workflow processor. Lead-backed events resolve the lead directly for lead events, through `key_tasks.lead_id` for task events, and through `key_interactions.lead_id` for interaction events. If a configured lead-field condition cannot be evaluated because no linked lead exists, that event is recorded as skipped. The event-age condition is independent of lead linkage: events younger than the configured minimum are deferred (not marked skipped) and can be processed on a later manual run. An empty conditions object preserves the original unconditional behavior.
 
-The Local Admin scenario form exposes source and status filters and displays configured conditions in the scenario list. No arbitrary SQL, free-form expressions, nested boolean groups, amount comparisons, or automatic scheduler is supported. Migration 033 is unapplied; tests and runtime verification were not performed.
+The Local Admin scenario form exposes source, channel, status, and minimum-age filters and displays configured conditions in the scenario list. No arbitrary SQL, free-form expressions, nested boolean groups, amount comparisons, or automatic scheduler is supported. Migration 033 is unapplied; tests and runtime verification were not performed.
