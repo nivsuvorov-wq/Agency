@@ -746,3 +746,15 @@ KEY OS uses two specialized agents operating under one product authority. They a
 3. In parallel, complete the bounded agency workflow map. Only then approve any new domain aggregate or integration.
 4. Assign one implementation owner per overlapping module/schema/API. No parallel writes to the same files or shared branch.
 5. No tests or GitHub Actions were run because the current billing restriction remains in force. Static inspection is not runtime verification.
+
+
+## Workflow Runtime Integration Design — Gates and Findings (2026-12-12)
+
+- Added `docs/architecture/KEY_OS_WORKFLOW_RUNTIME_INTEGRATION_DESIGN_2026-12-12.md` after inspecting the actual worker, queue repository, workflow execution repository, execution lease contract, action effect repository, executor contract, Ed25519 verifier and migration 051.
+- Confirmed `crm.workflow.execute.v1` is enqueued transactionally but not registered in the current worker. The worker context omits the required `workerId`; the workflow lease contract requires it.
+- Confirmed a revision refresh is required after every step/execution mutation. The queue row and execution revision are revalidated inside the caller-owned transaction.
+- Found a completion ownership mismatch: `transitionExecution('completed')` updates the queue job and attempt atomically, but the generic worker also calls `repository.complete` after every handler return. The integration must select one authoritative completion path.
+- Found a read-projection defect: `getExecution` maps provider registry snapshot fields but its SELECT does not fetch those columns. Fix before relying on execution-pinned provider config at runtime.
+- No concrete action adapter or live KMS boundary is configured. Do not register a success-shaped placeholder or enable action dispatch. Non-action operation semantics also need an explicit versioned runtime contract.
+- **Next implementation gate:** fix the execution read projection and worker-handler contract/completion ownership, then define supported non-action semantics. Provider dispatch remains blocked until a reviewed adapter and trusted configuration are available.
+- No code runtime integration, tests, GitHub Actions, database migrations or deployment were performed in this design cycle.
