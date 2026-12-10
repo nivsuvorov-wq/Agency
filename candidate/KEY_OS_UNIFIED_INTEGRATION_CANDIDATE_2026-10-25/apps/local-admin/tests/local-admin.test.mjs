@@ -255,3 +255,17 @@ test('Local Admin record page uses widget runtime lifecycle and retry contracts'
   assert.match(app, /state\.widgetStates\.linked_contact=\{status:state\.detail\?\.contact_id\?'ready':'empty'\}/);
   assert.match(app, /lifecycle:\{stateKey:'lifecycleEvents',enabled:\(\{objectKey\}\)=>objectKey==='deals'/);
 });
+
+
+test('Local Admin renders aggregated metric cards and a cohort funnel from the widget analytics response', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  const styles = await readFile(path.join(root, 'public', 'styles.css'), 'utf8');
+  assert.match(app, /report\?\.metrics\)\?report\.metrics:\[\]/);
+  assert.match(app, /const metricCards=/);
+  assert.match(app, /const funnel=Array\.isArray\(report\?\.funnel\)/);
+  assert.match(app, /funnelMax/);
+  assert.match(app, /Math\.min\(100,value\/funnelMax\*100\)/);
+  assert.match(app, /crm-funnel-track/);
+  assert.match(app, /Когорта лидов, полученных за выбранный период/);
+  assert.match(styles, /\.crm-funnel-track span/);
+});
