@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', analyticsTab: 'sales', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, marketingAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, finance: { from: '', to: '', rangeDays: 30, report: null, deals: [], unreconciled: [], expenses: [], compensation: [], compensationPayouts: [], compensationSummary: [], compensationTotals: [], loading: false, error: '', saving: false }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', analyticsTab: 'sales', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, kpi: { periodMonth: new Date().toISOString().slice(0,7)+'-01', agents: [], plans: [], performance: [], loading: false, error: '', saving: false }, marketingAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, finance: { from: '', to: '', rangeDays: 30, report: null, deals: [], unreconciled: [], expenses: [], compensation: [], compensationPayouts: [], compensationSummary: [], compensationTotals: [], loading: false, error: '', saving: false }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
 
 const CRM_CATALOG_LABELS = Object.freeze({developers:'Застройщики',projects:'Жилые комплексы',properties:'Квартиры и объекты'});
 async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
@@ -835,9 +835,24 @@ function renderCrmFinancePanel(){
  '<div class="crm-panel"><h3>Ввод финансовых данных</h3><div class="crm-form-grid">'+commissionForm+receiptForm+'</div></div>'+
  '<p class="crm-hint">Это управленческий обзор, не бухгалтерская отчётность и не P&L. Остаток денег не рассчитывается: начальные остатки не ведутся. Несверенные движения не являются подтверждёнными банковскими поступлениями. Ожидаемая комиссия не равна полученным деньгам. Валюты не суммируются между собой.</p>')+'</section>';
 }
+async function loadCrmKpi(){
+ const s=crmState.kpi;s.loading=true;s.error='';renderCrmWorkspace();
+ try{const q=new URLSearchParams({periodMonth:s.periodMonth});const [agents,plans,performance]=await Promise.all([crmRequest('/api/crm/kpi/agents'),crmRequest('/api/crm/kpi/plans?'+q),crmRequest('/api/crm/kpi/performance?'+q)]);s.agents=agents.items||[];s.plans=plans.items||[];s.performance=performance.items||[];}
+ catch(e){s.error=e.message;}finally{s.loading=false;renderCrmWorkspace();}
+}
+function renderCrmKpiPanel(){
+ const s=crmState.kpi,metrics={leads_received:'Новые лиды',first_responses:'Первые ответы',average_first_response_hours:'Среднее время ответа (ч)',meetings_logged:'Встречи',bookings:'Брони',completed_deals:'Завершённые сделки',completed_tasks:'Выполненные задачи'};
+ const agentOptions=s.agents.map(a=>'<option value="'+esc(a.agent_id)+'">'+esc(a.agent_name)+(a.active?'':' (неактивен)')+'</option>').join('');
+ const rows=s.performance.flatMap(a=>a.metrics.map(m=>'<tr><td>'+esc(a.agent_name)+'</td><td>'+esc(metrics[m.metric]||m.metric)+'</td><td>'+Number(m.target).toLocaleString('ru-RU')+'</td><td>'+(m.actual==null?'—':Number(m.actual).toLocaleString('ru-RU',{maximumFractionDigits:1}))+'</td><td>'+(m.attainmentPercent==null?'—':Number(m.attainmentPercent).toLocaleString('ru-RU')+'%')+'</td><td>'+(m.achieved==null?'Нет данных':m.achieved?'Выполнено':'Не выполнено')+'</td></tr>')).join('');
+ return '<section class="crm-panel"><div class="crm-panel-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ / ПЛАНИРОВАНИЕ</p><h2>Планы и KPI агентов</h2><p class="crm-muted">Период: '+esc(s.periodMonth)+'</p></div><div class="crm-view-toolbar"><input type="month" data-kpi-month value="'+esc(s.periodMonth.slice(0,7))+'"><button type="button" class="outline-button" data-kpi-refresh>Обновить</button></div></div>'+
+ (s.error?'<div class="crm-error">'+esc(s.error)+'</div>':'')+
+ '<form class="crm-form-grid" id="crmKpiPlanForm"><label>Агент<select name="agentId" required>'+agentOptions+'</select></label><label>Метрика<select name="metric" required>'+Object.entries(metrics).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label><label>Цель на месяц<input name="target" type="number" min="0" step="0.01" required></label><button type="submit" '+(s.saving?'disabled':'')+'>Сохранить цель</button><p class="crm-hint">Каждое сохранение создаёт новую версию плана агента на месяц. Старые версии не редактируются и остаются в истории.</p></form>'+
+ '<div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Агент</th><th>Показатель</th><th>План</th><th>Факт</th><th>Выполнение</th><th>Статус</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6">Планов на выбранный месяц пока нет.</td></tr>')+'</tbody></table></div>'+
+ '<p class="crm-hint">Для времени ответа меньше — лучше; для остальных показателей больше — лучше. Факт строится из зарегистрированных событий CRM. Для показателей без наблюдений отображается прочерк, а не ноль.</p></section>';
+}
 function renderCrmAnalyticsPanel() {
   return '<div class="crm-view-switch"><button type="button" data-analytics-kind="sales" class="'+(crmState.analyticsTab==='sales'?'active':'')+'">Продажи</button><button type="button" data-analytics-kind="marketing" class="'+(crmState.analyticsTab==='marketing'?'active':'')+'">Маркетинг</button></div>' +
-    (crmState.analyticsTab==='marketing'?renderCrmMarketingAnalyticsPanel():renderCrmSalesAnalyticsPanel());
+    (crmState.analyticsTab==='marketing'?renderCrmMarketingAnalyticsPanel():renderCrmSalesAnalyticsPanel()) + renderCrmKpiPanel();
 }
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
@@ -1059,6 +1074,8 @@ document.addEventListener('click', async event => {
   const analyticsKind=event.target.closest('[data-analytics-kind]');if(analyticsKind){crmState.analyticsTab=analyticsKind.dataset.analyticsKind;renderCrmWorkspace();if(crmState.analyticsTab==='marketing'&&!crmState.marketingAnalytics.report)loadCrmMarketingAnalytics();if(crmState.analyticsTab==='sales'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();return;}
   const marketingRange=event.target.closest('[data-marketing-range]');if(marketingRange){loadCrmMarketingAnalytics(Number(marketingRange.dataset.marketingRange));return;}
   if(event.target.closest('[data-marketing-refresh]')){loadCrmMarketingAnalytics();return;}
+  const kpiMonth=event.target.closest('[data-kpi-month]');if(kpiMonth){crmState.kpi.periodMonth=kpiMonth.value+'-01';loadCrmKpi();return;}
+  if(event.target.closest('[data-kpi-refresh]')){loadCrmKpi();return;}
   const salesRange=event.target.closest('[data-sales-range]');if(salesRange){loadCrmSalesAnalytics(Number(salesRange.dataset.salesRange));return;}
   if(event.target.closest('[data-sales-refresh]')){loadCrmSalesAnalytics();return;}
   if(event.target.closest('[data-crm-catalog-toggle]')){crmState.workspaceTab=crmState.workspaceTab==='catalog'?'records':'catalog';renderCrmWorkspace();if(crmState.workspaceTab==='catalog'&&!crmState.catalog[crmState.catalog.kind].length)loadRealEstateCatalog();return;}
@@ -1248,6 +1265,9 @@ document.addEventListener('click', event => {
   }
 });
 document.addEventListener('submit', async event => {
+ const kpiForm=event.target.closest('#crmKpiPlanForm');
+ if(kpiForm){event.preventDefault();const d=new FormData(kpiForm),s=crmState.kpi;s.saving=true;renderCrmWorkspace();try{await crmRequest('/api/crm/kpi/plans',{method:'POST',body:{agentId:d.get('agentId'),periodMonth:s.periodMonth,targets:[{metric:d.get('metric'),target:Number(d.get('target'))}],idempotencyKey:crypto.randomUUID()}});toast('Цель сохранена. Создана новая версия плана.');await loadCrmKpi();}catch(e){s.error=e.message;s.saving=false;renderCrmWorkspace();}return;}
+
   const commissionForm=event.target.closest('[data-finance-commission-form]');
   if(commissionForm){
     event.preventDefault();const data=Object.fromEntries(new FormData(commissionForm).entries());
