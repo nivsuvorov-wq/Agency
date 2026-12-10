@@ -50,7 +50,13 @@ export function createWorkflowTriggerOutboxRepository() {
       const inserted = await transactionClient.query(
         `INSERT INTO key_workflow_trigger_outbox
            (source_event_id, event_type, entity_type, entity_id, occurred_at, payload, event_fingerprint)
-         VALUES ($1::bigint, $2, $3, $4::uuid, $5::timestamptz, $6::jsonb, $7)
+         SELECT a.id, a.event_type, a.entity_type, a.entity_id, a.occurred_at, a.after_state, $6
+         FROM key_audit_events a
+         WHERE a.id = $1::bigint
+           AND a.event_type = $2
+           AND a.entity_type = $3
+           AND a.entity_id = $4::uuid
+           AND a.after_state = $5::jsonb
          ON CONFLICT (source_event_id) DO NOTHING
          RETURNING id, source_event_id::text AS source_event_id, delivery_status,
                    queue_job_id, event_fingerprint`,
@@ -107,7 +113,7 @@ export function createWorkflowTriggerOutboxRepository() {
          ON CONFLICT (source_event_id) DO NOTHING
          RETURNING id, source_event_id::text AS source_event_id, delivery_status,
                    queue_job_id, event_fingerprint`,
-        [id, event.eventType, event.entityType, event.entityId, event.occurredAt,
+        [id, event.eventType, event.entityType, event.entityId,
           JSON.stringify(event.occurrence.afterState), event.eventFingerprint]
       );
       if (inserted.rowCount === 1) return { created: true, outbox: inserted.rows[0] };
