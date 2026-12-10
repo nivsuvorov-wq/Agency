@@ -155,3 +155,25 @@ test('widget aggregation compares agent outcomes and event activity separately b
  assert.equal(timing.average_first_response_hours.delta,-2);
  assert.equal(result.agentActivityComparison.some(row=>row.agent_id==='agent-2'),false);
 });
+
+test('widget aggregation compares source response and conversion by source and channel',async()=>{
+ const deps=sources();
+ deps.marketingAnalyticsRepository.getMarketingAnalytics=async(_principal,range)=>({
+  summary:{utm_attributed_leads:20},
+  sources:range.from==='2026-01-01'
+   ?[{source:'Avito',channel:'web',leads:50,leads_with_first_response:25,average_first_response_hours:2,leads_with_booking:10,leads_with_completed_deal:5}]
+   :[{source:'Avito',channel:'web',leads:40,leads_with_first_response:10,average_first_response_hours:4,leads_with_booking:4,leads_with_completed_deal:2}],
+  campaigns:[],spendRows:[]
+ });
+ const result=await createCrmWidgetAggregationRepository(deps).getDashboard(manager,{...period,compare:'previous'});
+ const row=result.sourceComparison.find(item=>item.source==='Avito'&&item.channel==='web');
+ assert.equal(row.leads.current,50);
+ assert.equal(row.leads.previous,40);
+ assert.equal(row.first_response_rate.current,50);
+ assert.equal(row.first_response_rate.previous,25);
+ assert.equal(row.average_first_response_hours.delta,-2);
+ assert.equal(row.booking_conversion.current,20);
+ assert.equal(row.booking_conversion.previous,10);
+ assert.equal(row.completed_lead_conversion.current,10);
+ assert.equal(row.completed_lead_conversion.previous,5);
+});
