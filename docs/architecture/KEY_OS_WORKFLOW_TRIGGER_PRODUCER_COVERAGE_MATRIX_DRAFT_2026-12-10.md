@@ -75,6 +75,7 @@
 - interaction command атомарно создаёт две Outbox occurrence для interaction и follow-up task;
 - task.reassigned audit events намеренно остаются вне trigger registry;
 - repository проверяет persisted audit row через `INSERT ... SELECT`, поэтому Outbox не может получить произвольный envelope, не совпадающий с audit ledger;
+- PostgreSQL DDL ограничивает `event_type` текущими пятью registered trigger types и проверяет допустимую пару `event_type/entity_type`; event payload immutable, delivery допускает только `pending -> enqueued`;
 - idempotent replay/no-op не достигает нового audit/outbox insert.
 
 Добавлены unit mock assertions и guarded PostgreSQL acceptance checks для producer linkage/rollback. Они не запускались.
