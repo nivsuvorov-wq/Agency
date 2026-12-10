@@ -169,6 +169,22 @@ export async function assertWorkflowActivationRepository(client, pool, actorId) 
     }),
     error => error?.code === 'workflow_version_workflow_mismatch'
   );
+  await client.query(
+    `INSERT INTO key_crm_workflow_activation_state
+       (workflow_id, active_workflow_version_id, activation_revision, updated_by)
+     VALUES ($1::uuid, NULL, 0, $2::uuid)`,
+    [otherWorkflowId, actorId]
+  );
+  await client.query('SAVEPOINT activation_cross_workflow_fk');
+  await assert.rejects(
+    client.query(
+      `UPDATE key_crm_workflow_activation_state
+       SET active_workflow_version_id=$2::uuid WHERE workflow_id=$1::uuid`,
+      [otherWorkflowId, firstVersionId]
+    ),
+    error => error?.code === '23503'
+  );
+  await client.query('ROLLBACK TO SAVEPOINT activation_cross_workflow_fk');
   await assert.rejects(
     activationRepository.setActivation({
       workflowId,
