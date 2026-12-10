@@ -1678,6 +1678,49 @@ async function assertLeadAssignmentAtomicity() {
   );
   assert.equal(rollbackAudit.rows[0].n, 0);
 
+  // Outbox failure after the reassignment audit must roll back lead, task, histories and both audit rows.
+  await client.query(`CREATE FUNCTION key_test_fail_lead_reassignment_outbox() RETURNS trigger
+    LANGUAGE plpgsql AS $ BEGIN
+      IF NEW.event_type = 'lead.reassigned' THEN
+        RAISE EXCEPTION 'synthetic_lead_reassignment_outbox_failure';
+      END IF;
+      RETURN NEW;
+    END; $`);
+  await client.query(`CREATE TRIGGER key_test_fail_lead_reassignment_outbox
+    BEFORE INSERT ON key_workflow_trigger_outbox
+    FOR EACH ROW EXECUTE FUNCTION key_test_fail_lead_reassignment_outbox()`);
+  const assignmentOutboxFailureRequest = 'assignment-outbox-rollback';
+  try {
+    await assert.rejects(repository.assignLead(managerPrincipal(managerA), {
+      leadId: rollbackLead, targetAgentId: agentB, expectedCurrentAssigneeId: agentA,
+      expectedLeadVersion: 2, requestId: assignmentOutboxFailureRequest,
+      reason: 'Outbox failure rollback',
+      taskHandoffs: [{
+        taskId: rollbackTask, expectedAssigneeId: agentA,
+        expectedVersion: 1, newAssigneeId: agentB
+      }]
+    }), /synthetic_lead_reassignment_outbox_failure/);
+  } finally {
+    await client.query('DROP TRIGGER key_test_fail_lead_reassignment_outbox ON key_workflow_trigger_outbox');
+    await client.query('DROP FUNCTION key_test_fail_lead_reassignment_outbox()');
+  }
+  const assignmentOutboxRollbackState = await client.query(
+    `SELECT
+       (SELECT responsible_user_id FROM key_leads WHERE lead_id=$1) AS lead_assignee,
+       (SELECT assignment_version FROM key_leads WHERE lead_id=$1) AS lead_version,
+       (SELECT assigned_to FROM key_tasks WHERE id=$2) AS task_assignee,
+       (SELECT assignment_version FROM key_tasks WHERE id=$2) AS task_version,
+       (SELECT count(*)::int FROM key_task_assignments WHERE task_id=$2) AS task_history,
+       (SELECT count(*)::int FROM key_audit_events WHERE request_id=$3) AS audits,
+       (SELECT count(*)::int FROM key_workflow_trigger_outbox o
+        JOIN key_audit_events a ON a.id=o.source_event_id WHERE a.request_id=$3) AS outbox`,
+    [rollbackLead, rollbackTask, assignmentOutboxFailureRequest]
+  );
+  assert.deepEqual(assignmentOutboxRollbackState.rows[0], {
+    lead_assignee: agentA, lead_version: 2, task_assignee: agentA,
+    task_version: 1, task_history: 0, audits: 0, outbox: 0
+  }, 'lead reassignment Outbox failure must roll back the entire assignment transaction');
+
   // Concurrent managers cannot both win the same expected lead version.
   const raceLead = await makeLead('assignment-manager-race');
   const contenders = await Promise.allSettled([
