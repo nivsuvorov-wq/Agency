@@ -487,3 +487,12 @@
 .crm-page-layout-widget>.crm-page-layout-drag-handle{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
 .crm-page-layout-roles{display:flex;flex-wrap:wrap;gap:6px}
 @media(max-width:600px){.crm-page-layout-widget{align-items:flex-start}.crm-page-layout-widget>div{display:flex;flex-wrap:wrap;gap:5px}}
+
+/* Recursive CRM filter tree editor */
+.crm-filter-group-editor{width:100%;margin:10px 0;padding:10px 12px;border:1px solid var(--border,#e5e7eb);border-left:3px solid var(--accent,#7b8798);border-radius:10px;background:var(--surface-subtle,#fafbfc)}
+.crm-filter-group-editor .crm-filter-group-editor{margin:10px 0 0 10px;background:var(--surface,#fff)}
+.crm-filter-group-editor>.crm-filter-builder:first-child{padding-top:0;border-top:0}
+.crm-filter-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border,#e5e7eb);border-radius:9px;padding:4px 6px;font-size:12px}
+.crm-filter-chip>span{padding:0 3px}
+.crm-filter-chip button{border:0;background:transparent;color:inherit;cursor:pointer;padding:2px 4px}
+.crm-filter-chip button:disabled,.crm-filter-builder button:disabled{opacity:.35;cursor:not-allowed}
