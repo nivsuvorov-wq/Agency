@@ -43,5 +43,21 @@ export async function assertRecordRelations(client,pool){
  assert.equal(await repository.remove(manager,relationId,sourceId,targetId),true);
  assert.equal(await repository.remove(manager,relationId,sourceId,targetId),false);
  assert.equal((await repository.list(manager,relationId,sourceId)).length,0);
- console.log('PASS: record relation persistence, idempotency, cardinality, scoped access and removal');
+
+ const oneToMany=await metadataRepository.create(manager,'contacts',{
+  key:'lead_history',label:'Lead history',targetObjectKey:'leads',type:'one_to_many'
+ });
+ const oneToManyLink=await repository.add(manager,oneToMany.id,targetId,sourceId);
+ assert.equal(oneToManyLink.sourceRecordId,targetId);
+ await assert.rejects(repository.add(manager,oneToMany.id,secondTargetId,sourceId),
+  error=>error?.code==='relation_cardinality_conflict','one_to_many must not attach one target to multiple source records');
+
+ const manyToMany=await metadataRepository.create(manager,'leads',{
+  key:'related_contacts',label:'Related contacts',targetObjectKey:'contacts',type:'many_to_many'
+ });
+ const firstMany=await repository.add(manager,manyToMany.id,sourceId,targetId);
+ const secondMany=await repository.add(manager,manyToMany.id,sourceId,secondTargetId);
+ assert.ok(firstMany&&secondMany,'many_to_many permits multiple targets for one source');
+ assert.equal((await repository.list(manager,manyToMany.id,sourceId)).length,2);
+ console.log('PASS: record relation persistence, inverse traversal, all cardinalities, idempotency, scoped access and removal');
 }
