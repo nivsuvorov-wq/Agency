@@ -165,3 +165,10 @@ The wake-up implementation must replace this initial-job-only check with a durab
 - Consuming a wake receipt and reactivating the waiting step must be atomic. A duplicate delivery must not reopen an already consumed receipt or claim a second step.
 
 This is a required code-level change, not an optional optimization. Until it is implemented, successor jobs cannot safely resume an existing execution.
+
+
+### Wake Receipt persistence foundation delivered (2026-12-12)
+
+Migration 052 and `crm-workflow-wake-receipt-contract.mjs` now define the durable authorization record and deterministic wake-generation identity. The receipt binds exact execution ID/key, generation, successor queue job ID, plan fingerprint and scheduled time. Unique constraints prevent duplicate generations/jobs and more than one active scheduled wake per execution. The receipt ledger is immutable except for the one-way scheduled→consumed/cancelled lifecycle.
+
+This is deliberately not yet a working resume path: `lockCurrentLease` still authorizes only `initial_job_id`; no repository method yet creates or consumes receipts, enqueues successor jobs, or reactivates waiting steps. Migration 052 is not applied. Handler remains unregistered.
