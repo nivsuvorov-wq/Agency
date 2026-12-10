@@ -845,3 +845,20 @@ Implemented in `crm-workflow-execution-repository.mjs`:
 - Lease authorization now supports initial delivery or exact receipt-authorized successor delivery. Consumed receipts authorize only the same queue row across lease retries.
 
 Remaining before workflow handler registration: handler orchestration and transaction wrapper that commits before returning `{ queueJobCompleted: true }`; trigger identity validation; matched/not-matched/unknown condition handling; safe terminal/failure paths; and static source review of rollback/replay cases. Migration 052 remains unapplied. No tests or Actions were run.
+
+
+---
+
+## Product-first correction — buyer inquiry evidence audit (2026-12-12)
+
+**Decision superseding the earlier runtime-first priority:** pause expansion of the universal Workflow Runtime. The buyer inquiry audit found that KEY OS already has source/schema/API/UI foundations for manual and external lead intake, contact identity handling, assignment history and task handoff, interactions with next task, buyer requirements, property suggestions, shortlist, calendar events, booking, deal lifecycle, notifications and manager operations signals.
+
+- Evidence matrix: `docs/research/KEY_OS_BUYER_INQUIRY_WORKFLOW_EVIDENCE_AUDIT_2026-12-12.md`.
+- The audit inspected the candidate Event Core repositories and migrations, HTTP route wiring, first-slice runtime composition and Local Admin UI call sites. It is static source evidence only; not production/runtime acceptance.
+- Product status: the core buyer path is **substantially present in source**, while qualification/disqualification semantics, property-specific viewing outcomes, offer/negotiation, SLA policy and full end-to-end UX remain partial or unknown.
+- Do not add a new inquiry/opportunity, showing, offer, requirement-history or service-request aggregate until the current lead/contact/requirement/shortlist/interaction/task/calendar/deal model is proven insufficient for a concrete agency scenario.
+- Do not register or extend workflow runtime merely to make the architecture feel complete. Existing tasks, calendar reminders, notification projections and background queue are the default tools for near-term operational follow-up.
+- Next implementation gate is a bounded product audit of existing commands/UI for: (1) qualification and loss/nurture reasons; (2) interaction outcomes and next-task ergonomics; (3) calendar event + property + interaction as a viewing record; (4) assignment/SLA/overdue manager controls; (5) booking and inventory invariants.
+- After this audit, implement only the smallest UX/API correction that blocks the daily buyer journey. Every new table/service/automation must pass the business-value gate: concrete user problem, scenario that cannot be handled by existing records, existing-model alternative, ongoing complexity cost, and evidence the complexity is warranted.
+
+**Verification boundary:** no tests, GitHub Actions, migrations, runtime or deployment were run. No production behavior is claimed. PR #151 remains Draft; `main` unchanged.
