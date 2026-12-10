@@ -89,6 +89,7 @@ async function lockCurrentLease(db, rawLease) {
   if (!jobResult.rowCount || jobResult.rows[0].job_type !== WORKFLOW_EXECUTION_JOB_TYPE) {
     throw invalid('workflow_execution_lease_lost');
   }
+  await assertCallerTransaction(db);
   const currentJob = jobResult.rows[0];
   const fence = validateWorkflowExecutionLeaseFence({
     lease,
@@ -147,6 +148,13 @@ async function appendExecutionAudit(db, execution, eventType, afterState) {
   );
 }
 
+async function assertCallerTransaction(db) {
+  const result = await db.query('SELECT txid_current_if_assigned() AS txid');
+  if (result.rows[0]?.txid === null || result.rows[0]?.txid === undefined) {
+    throw invalid('workflow_execution_transaction_required');
+  }
+}
+
 function transitionError(code, validation) {
   const error = invalid(code);
   error.validation = validation;
@@ -190,6 +198,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         throw invalid('workflow_trigger_source_event_mismatch');
       }
       if (!event.actor_id) throw invalid('workflow_trigger_source_actor_missing');
+      await assertCallerTransaction(db);
       const occurrence = normalizeWorkflowTriggerOccurrence({
         sourceKind: 'audit_event',
         sourceEventId: String(event.id),
