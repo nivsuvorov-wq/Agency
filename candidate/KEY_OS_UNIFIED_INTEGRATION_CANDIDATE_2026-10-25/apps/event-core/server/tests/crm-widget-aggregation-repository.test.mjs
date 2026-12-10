@@ -8,7 +8,7 @@ function sources(){
  const calls=[];
  return {calls,
   salesAnalyticsRepository:{async getSalesAnalytics(principal,range){calls.push(['sales',principal,range]);return {from:range.from,to:range.to,summary:{leads_received:100,leads_with_booking:20,bookings:24,leads_completed:12,completed_deals:15,cancelled_bookings:3,active_bookings:6},responseSummary:{leads_with_first_response:50,average_first_response_hours:2.5,median_first_response_hours:1.2},agents:[{agent_id:'agent-1',agent_name:'Agent A',bookings:4}],agentActivity:[{agent_id:'agent-1',outbound_interactions:30}],stageDurations:[{stage:'booking_confirmed',average_hours:48}],stageBottlenecks:[{stage:'registration',active_deals:4,average_age_hours:80,median_age_hours:48,max_age_hours:170,deals_older_than_24h:3,deals_older_than_72h:2,deals_older_than_7d:1}]};}},
-  marketingAnalyticsRepository:{async getMarketingAnalytics(principal,range){calls.push(['marketing',principal,range]);return {summary:{utm_attributed_leads:70,leads_with_cancelled_booking:3,booking_cancellation_rate_percent:25,booking_completion_rate_percent:50},sources:[{source:'Avito',channel:'web',leads:50,leads_with_booking:10,leads_with_completed_deal:5,leads_with_cancelled_booking:3,bookings:12,completed_deals:6,cancelled_bookings:3,average_lead_to_booking_hours:24,median_lead_to_booking_hours:12,average_booking_to_completion_hours:120,median_booking_to_completion_hours:96}],campaigns:[],spendRows:[]};}}
+  marketingAnalyticsRepository:{async getMarketingAnalytics(principal,range){calls.push(['marketing',principal,range]);return {summary:{utm_attributed_leads:70,leads_with_cancelled_booking:3,booking_cancellation_rate_percent:25,booking_completion_rate_percent:50},sources:[{source:'Avito',channel:'web',leads:50,leads_with_booking:10,leads_with_completed_deal:5,leads_with_cancelled_booking:3,bookings:12,completed_deals:6,cancelled_bookings:3,average_lead_to_booking_hours:24,median_lead_to_booking_hours:12,average_booking_to_completion_hours:120,median_booking_to_completion_hours:96}],campaigns:[{utm_source:'avito',utm_medium:'cpc',utm_campaign:'winter',leads:50,leads_with_booking:10,leads_with_completed_deal:5,leads_with_cancelled_booking:3,bookings:12,completed_deals:6,cancelled_bookings:3}],spendRows:[]};}}
  };
 }
 test('widget aggregation combines canonical sales and marketing reports into metric cards and funnel',async()=>{
@@ -34,6 +34,8 @@ test('widget aggregation combines canonical sales and marketing reports into met
  assert.equal(result.sources[0].booking_completion_rate_percent,50);
  assert.equal(result.sources[0].average_lead_to_booking_hours,24);
  assert.equal(result.sources[0].median_lead_to_booking_hours,12);
+ assert.equal(result.campaigns[0].booking_cancellation_rate_percent,25);
+ assert.equal(result.campaigns[0].booking_completion_rate_percent,50);
  assert.equal(result.campaigns.length,0);
  assert.equal(result.agents[0].outbound_interactions,30);
  assert.deepEqual(result.stageDurations,[{stage:'booking_confirmed',average_hours:48}]);
