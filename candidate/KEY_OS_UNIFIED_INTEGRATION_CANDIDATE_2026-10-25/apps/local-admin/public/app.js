@@ -405,7 +405,7 @@ async function saveCrmObjectView(update = false) {
       body:update?{name:name.trim().slice(0,60),visibility,definition}:{id:crypto.randomUUID(),name:name.trim().slice(0,60),visibility,objectKey:key,definition}
     });
     state.views=update?state.views.map(item=>item.id===response.item.id?response.item:item):[...state.views,response.item];
-    state.selectedViewId=response.item.id;
+    state.selectedViewId=response.item.id;state.defaultViewActive=false;
     writeCrmObjectUrlState({replace:update});
     toast(update?'Представление обновлено.':'Представление сохранено.');
     renderCrmWorkspace();
@@ -417,7 +417,7 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false,pushUrl=false}
   state.objectKey=objectKey;state.loading=true;state.error='';state.items=[];state.total=0;state.selectedId=null;state.detail=null;
   if(CRM_OBJECT_VIEW_FIELDS[objectKey]&&!preserveView){
     state.columns=CRM_OBJECT_VIEW_FIELDS[objectKey].columns.slice();state.pinnedColumns=[];state.filters=[];state.filterLogic='and';state.nestedFilterGroup=null;state.sorts=[{field:CRM_OBJECT_VIEW_FIELDS[objectKey].sorts[0],direction:'desc'}];state.groupBy='none';state.viewMode='table';state.collapsedGroups={};
-    state.selectedViewId='';
+    state.selectedViewId='';state.defaultViewActive=false;
   }
   state.values=[];state.relationSections=[];state.widgetStates={};state.widgetConfigs={};state.pageLayout=null;state.pageLayoutDraft=null;state.pageLayoutEditing=false;state.contactLeads=[];state.bookingProperties=[];state.lifecycleEvents=[];state.lifecycleLoading=false;
   renderCrmWorkspace();
@@ -887,6 +887,7 @@ function readCrmObjectUrlState() {
 }
 function clearCrmObjectViewSelection() {
   crmState.recordBrowser.selectedViewId='';
+  crmState.recordBrowser.defaultViewActive=false;
   writeCrmObjectUrlState({replace:true});
 }
 function restoreCrmWorkspaceUrlState() {
@@ -2717,7 +2718,7 @@ document.addEventListener('click', event => {
     if(!window.confirm('Удалить представление «'+selected.name+'»? Это действие нельзя отменить.'))return;
     crmRequest('/api/crm/saved-views?id='+encodeURIComponent(selected.id),{method:'DELETE'}).then(()=>{
       state.views=state.views.filter(item=>item.id!==selected.id);
-      state.selectedViewId='';
+      state.selectedViewId='';state.defaultViewActive=false;
       writeCrmObjectUrlState({replace:true});
       toast('Представление удалено.');
       loadCrmObjectRecords(key);
