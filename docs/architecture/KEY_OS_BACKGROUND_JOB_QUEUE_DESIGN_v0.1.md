@@ -1,6 +1,6 @@
 # KEY OS — Background Job Queue Design v0.1
 
-**Status:** DESIGN ONLY — INTERNAL_ONLY  
+**Status:** IMPLEMENTATION SCAFFOLD COMMITTED — INTERNAL_ONLY; migration unapplied; runtime unvalidated  
 **Target:** Event Core (canonical backend)  
 **Branch:** `feature/key-os-twenty-workspace-foundation`
 
@@ -192,4 +192,15 @@ This design does not:
 - promise exactly-once delivery;
 - authorize production deployment or migration application.
 
-**Current state:** design recorded only. No migration, runtime code, tests, deployment, or production database changes are included in this commit.
+## 15. Implementation checkpoint (2026-12-10)
+
+Committed to the candidate branch:
+
+- `apps/event-core/server/sql/009_background_job_queue.sql`: queue and attempt-history schema, indexes, lifecycle constraints, updated-at trigger.
+- `apps/event-core/server/src/background-job-repository.mjs`: idempotent enqueue (accepts a transaction queryable), concurrent claim using `FOR UPDATE SKIP LOCKED`, lease heartbeat, completion, retry/dead transition, expired-lease recovery, cancellation.
+- `apps/event-core/server/src/background-worker.mjs`: isolated worker process, bounded concurrency, static handler allowlist, lease heartbeat, bounded exponential retry, graceful shutdown.
+- `apps/event-core/server/package.json`: `start:worker` script.
+
+The initial allowlist contains only `system.noop.v1`. No meeting, notification, email, push, or external integration handler is connected yet.
+
+**Validation boundary:** source files were re-fetched from GitHub after commit. Automated tests, PostgreSQL acceptance, migration execution, deployment, load testing, and production security review have not been run. The migration is a candidate file only and must not be applied until the migration chain and grants are reviewed.
