@@ -75,8 +75,8 @@ export function createBackgroundJobRepository(pool) {
              SELECT id FROM key_background_jobs
              WHERE status IN ('queued','retry_wait') AND run_at <= now()
              ORDER BY priority DESC, run_at ASC, created_at ASC
-             FOR UPDATE SKIP LOCKED
              LIMIT $1
+             FOR UPDATE SKIP LOCKED
            )
            UPDATE key_background_jobs j
            SET status='running', locked_by=$2,
@@ -186,7 +186,7 @@ export function createBackgroundJobRepository(pool) {
         const expired = await client.query(
           `SELECT id,attempts,max_attempts FROM key_background_jobs
            WHERE status='running' AND locked_until <= now()
-           ORDER BY locked_until ASC FOR UPDATE SKIP LOCKED LIMIT $1`, [limit]
+           ORDER BY locked_until ASC LIMIT $1 FOR UPDATE SKIP LOCKED`, [limit]
         );
         for (const job of expired.rows) {
           const dead = job.attempts >= job.max_attempts;
