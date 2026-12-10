@@ -56,13 +56,15 @@ export function createWorkflowActionReconciliationEvidenceVerifier({
     if (!pin || provenance.adapterKey !== pin.adapterKey ||
         provenance.adapterVersion !== pin.adapterVersion ||
         provenance.adapterContractFingerprint !== pin.contractFingerprint ||
-        provenance.signature.keyId !== pin.signingKeyId) {
+        provenance.signature.keyId !== pin.signingKeyId ||
+        provenance.signingKeyVersion !== pin.signingKeyVersion) {
       throw invalid('workflow_action_reconciliation_adapter_pin_mismatch');
     }
 
     const currentTime = now();
     const keyRecord = await resolveVerificationKey({
       keyId: pin.signingKeyId,
+      keyVersion: pin.signingKeyVersion,
       purpose: 'workflow_action_reconciliation_evidence',
       at: new Date(currentTime).toISOString()
     });
@@ -79,7 +81,8 @@ export function createWorkflowActionReconciliationEvidenceVerifier({
       throw invalid('workflow_action_reconciliation_signing_key_outside_validity');
     }
     if (!keyRecord.publicKey) throw invalid('workflow_action_reconciliation_verification_key_material_missing');
-    if (typeof keyRecord.keyVersion !== 'string' || !/^[A-Za-z0-9_.:+-]{1,128}$/.test(keyRecord.keyVersion)) {
+    if (typeof keyRecord.keyVersion !== 'string' || !/^[A-Za-z0-9_.:+-]{1,128}$/.test(keyRecord.keyVersion) ||
+        keyRecord.keyVersion !== pin.signingKeyVersion) {
       throw invalid('workflow_action_reconciliation_key_version_missing');
     }
 
@@ -139,14 +142,15 @@ export function createWorkflowActionReconciliationEvidenceVerifier({
 }
 
 /** KMS signer boundary. Private key material never enters Event Core; the callback invokes the signer service. */
-export async function signWorkflowActionReconciliationEvidence(payload, { keyId, sign }) {
-  if (typeof sign !== 'function' || typeof keyId !== 'string' || !/^[A-Za-z0-9_.-]{1,80}$/.test(keyId)) {
+export async function signWorkflowActionReconciliationEvidence(payload, { keyId, keyVersion, sign }) {
+  if (typeof sign !== 'function' || typeof keyId !== 'string' || !/^[A-Za-z0-9_.-]{1,80}$/.test(keyId) ||
+      typeof keyVersion !== 'string' || !/^[A-Za-z0-9_.:+-]{1,128}$/.test(keyVersion)) {
     throw invalid('reconciliation_evidence_signer_service_required');
   }
-  const unsigned = { ...payload };
+  const unsigned = { ...payload, signingKeyVersion: keyVersion };
   delete unsigned.signature;
   const message = Buffer.from(canonical(unsigned));
-  const result = await sign({ algorithm: 'ed25519', keyId, message });
+  const result = await sign({ algorithm: 'ed25519', keyId, keyVersion, purpose: 'workflow_action_reconciliation_evidence', message });
   const signature = Buffer.isBuffer(result) || result instanceof Uint8Array
     ? Buffer.from(result).toString('hex') : result;
   if (typeof signature !== 'string' || !/^[a-f0-9]{128}$/.test(signature)) {
