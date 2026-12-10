@@ -2086,7 +2086,7 @@ document.addEventListener('submit', async event => {
     try {
       await crmRequest('/api/crm/deals/' + encodeURIComponent(lifecycleForm.dataset.dealId) + '/lifecycle',{method:'POST',body});
       toast('Этап сделки обновлён.');
-      await loadCrmObjectRecord('deals',lifecycleForm.dataset.dealId);
+      await loadCrmObjectRecord('deals',lifecycleForm.dataset.dealId,{forceWidgetSources:['lifecycle']});
     } catch(error) { toast(error.message,'error'); button.disabled=false; }
     return;
   }
