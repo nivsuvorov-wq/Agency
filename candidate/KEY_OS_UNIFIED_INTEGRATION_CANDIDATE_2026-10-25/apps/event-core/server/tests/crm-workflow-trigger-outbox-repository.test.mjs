@@ -14,6 +14,7 @@ function fakeClient({ audit = auditRow, existing = null, insertRow = null } = {}
   const calls = [];
   return {
     calls,
+    release() {},
     async query(sql, params) {
       calls.push({ sql, params });
       if (sql.includes('FROM key_audit_events')) return { rowCount: audit ? 1 : 0, rows: audit ? [audit] : [] };
@@ -89,7 +90,7 @@ test('enqueues pending outbox events through existing queue repository and same 
     occurredAt: '2026-12-10T10:00:00.000Z', afterState: auditRow.after_state
   });
   const calls = [];
-  const tx = { async query(sql, params) {
+  const tx = { release() {}, async query(sql, params) {
     calls.push({ sql, params });
     if (sql.includes('FROM key_workflow_trigger_outbox') && sql.includes('FOR UPDATE SKIP LOCKED')) {
       return { rowCount: 1, rows: [{
@@ -123,7 +124,7 @@ test('rolls back by propagating queue failure before delivery marker update', as
     occurredAt: '2026-12-10T10:00:00.000Z', afterState: auditRow.after_state
   });
   const calls = [];
-  const tx = { async query(sql) {
+  const tx = { release() {}, async query(sql) {
     calls.push(sql);
     if (sql.includes('FOR UPDATE SKIP LOCKED')) return { rowCount: 1, rows: [{
       id: '22222222-2222-4222-8222-222222222222', source_event_id: '42',
