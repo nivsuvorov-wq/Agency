@@ -2,6 +2,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
 const SORT_DIRECTIONS = new Set(['asc','desc']);
 const FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
+const CUSTOM_FIELD_KEY = /^custom:[a-z][a-z0-9_]{1,62}$/;
 const OBJECTS = Object.freeze({
   contacts: {
     id: 'id', order: 'created_at',
@@ -48,28 +49,48 @@ function validate(principal) {
 export function createCrmRecordScopeRepository(pool) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('query_capable_pool_required');
   return Object.freeze({
-    async list(principal, objectKey, { limit=50, offset=0, filters=[], filterLogic='and', sorts=null }={}) {
+    async list(principal, objectKey, { limit=50, offset=0, filters=[], filterLogic='and', sorts=null, customColumns=[] }={}) {
       validate(principal);
       const spec=OBJECTS[objectKey], fields=FIELD_COLUMNS[objectKey];
-      if (!spec || !fields || !Number.isInteger(limit) || limit<1 || limit>100 || !Number.isInteger(offset) || offset<0 || offset>10000 || !Array.isArray(filters) || filters.length>8 || !['and','or'].includes(filterLogic)) throw Object.assign(new Error('invalid_record_query'),{status:400});
+      if (!spec || !fields || !Number.isInteger(limit) || limit<1 || limit>100 || !Number.isInteger(offset) || offset<0 || offset>10000 || !Array.isArray(filters) || filters.length>8 || !['and','or'].includes(filterLogic) || !Array.isArray(customColumns) || customColumns.length>30 || customColumns.some(key=>!CUSTOM_FIELD_KEY.test(key)) || new Set(customColumns).size!==customColumns.length) throw Object.assign(new Error('invalid_record_query'),{status:400});
       const sortList=sorts == null ? [{field:spec.order,direction:'desc'}] : sorts;
-      if (!Array.isArray(sortList) || !sortList.length || sortList.length>3 || sortList.some(item=>!item || !Object.hasOwn(fields,item.field) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sortList.map(item=>item.field)).size!==sortList.length) throw Object.assign(new Error('invalid_record_sorts'),{status:400});
+      if (!Array.isArray(sortList) || !sortList.length || sortList.length>3 || sortList.some(item=>!item || !(Object.hasOwn(fields,item.field) || CUSTOM_FIELD_KEY.test(item.field||'')) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sortList.map(item=>item.field)).size!==sortList.length) throw Object.assign(new Error('invalid_record_sorts'),{status:400});
       const dollar=String.fromCharCode(36);
       const values=[principal.userId], clauses=[principal.role==='manager'?spec.managerScope:spec.scope];
       for(const filter of filters){
-        if(!filter || !Object.hasOwn(fields,filter.field) || !FILTER_OPS.has(filter.op) || (filter.op!=='empty'&&filter.op!=='not_empty'&&(typeof filter.value!=='string'||filter.value.length>120))) throw Object.assign(new Error('invalid_record_filters'),{status:400});
-        const column=fields[filter.field];
-        if(filter.op==='empty'||filter.op==='not_empty') clauses.push("NULLIF(BTRIM("+column+"::text),'') IS "+(filter.op==='empty'?'':'NOT ')+'NULL');
-        else { values.push(filter.value); const param=dollar+values.length; clauses.push(filter.op==='eq'?column+'::text='+param:"COALESCE("+column+"::text,'') ILIKE '%' || "+param+" || '%'"); }
+        if(!filter || !(Object.hasOwn(fields,filter.field) || CUSTOM_FIELD_KEY.test(filter.field||'')) || !FILTER_OPS.has(filter.op) || (filter.op!=='empty'&&filter.op!=='not_empty'&&(typeof filter.value!=='string'||filter.value.length>120))) throw Object.assign(new Error('invalid_record_filters'),{status:400});
+        if(CUSTOM_FIELD_KEY.test(filter.field)){
+          const fieldKey=filter.field.slice(7);values.push(fieldKey);const fieldParam=dollar+values.length;
+          values.push(principal.role);const roleParam=dollar+values.length;
+          const visible="("+roleParam+" <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND ("+roleParam+" <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false')";
+          const exists="EXISTS (SELECT 1 FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=r."+spec.id+" WHERE o.object_key='"+objectKey+"' AND o.is_active=true AND f.field_key="+fieldParam+" AND "+visible;
+          if(filter.op==='empty') clauses.push('NOT '+exists+')');
+          else if(filter.op==='not_empty') clauses.push(exists+')');
+          else {values.push(filter.op==='contains'?'%'+filter.value+'%':filter.value);const valueParam=dollar+values.length;clauses.push(exists+' AND '+(filter.op==='contains'?"v.value #>> '{}' ILIKE "+valueParam:"v.value #>> '{}' = "+valueParam)+')');}
+        } else {
+          const column=fields[filter.field];
+          if(filter.op==='empty'||filter.op==='not_empty') clauses.push("NULLIF(BTRIM("+column+"::text),'') IS "+(filter.op==='empty'?'':'NOT ')+'NULL');
+          else { values.push(filter.value); const param=dollar+values.length; clauses.push(filter.op==='eq'?column+'::text='+param:"COALESCE("+column+"::text,'') ILIKE '%' || "+param+" || '%'"); }
+        }
       }
       const baseWhere=clauses[0], filterClauses=clauses.slice(1);
       const where=filterClauses.length?baseWhere+' AND ('+filterClauses.join(filterLogic==='or'?' OR ':' AND ')+')':baseWhere;
-      const order=sortList.map(item=>fields[item.field]+' '+item.direction.toUpperCase()+' NULLS LAST');
+      const order=sortList.map(item=>{
+        if(!CUSTOM_FIELD_KEY.test(item.field))return fields[item.field]+' '+item.direction.toUpperCase()+' NULLS LAST';
+        values.push(item.field.slice(7));const fieldParam=dollar+values.length;values.push(principal.role);const roleParam=dollar+values.length;
+        return "(SELECT v.value #>> '{}' FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=r."+spec.id+" WHERE o.object_key='"+objectKey+"' AND o.is_active=true AND f.field_key="+fieldParam+" AND ("+roleParam+" <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND ("+roleParam+" <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false') LIMIT 1) "+item.direction.toUpperCase()+" NULLS LAST";
+      });
       order.push('r.'+spec.id+' DESC');
       values.push(limit,offset);
       const countSql='SELECT COUNT(DISTINCT r.'+spec.id+')::integer AS total_count FROM '+spec.from+' '+spec.join+' WHERE '+where;
       const countResult=await pool.query(countSql,values.slice(0,values.length-2));
-      const sql='SELECT DISTINCT '+spec.select+' FROM '+spec.from+' '+spec.join+' WHERE '+where+' ORDER BY '+order.join(',')+' LIMIT '+dollar+(values.length-1)+' OFFSET '+dollar+values.length;
+      let customSelect='';
+      if(customColumns.length){
+        values.push(customColumns.map(key=>key.slice(7)));const keysParam=dollar+values.length;
+        values.push(principal.role);const roleParam=dollar+values.length;
+        customSelect=",COALESCE((SELECT jsonb_object_agg(f.field_key,v.value #>> '{}') FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=r."+spec.id+" WHERE o.object_key='"+objectKey+"' AND o.is_active=true AND f.field_key=ANY("+keysParam+"::text[]) AND ("+roleParam+" <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND ("+roleParam+" <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false')),'{}'::jsonb) AS custom_fields";
+      }
+      const sql='SELECT DISTINCT '+spec.select+customSelect+' FROM '+spec.from+' '+spec.join+' WHERE '+where+' ORDER BY '+order.join(',')+' LIMIT '+dollar+(values.length-1)+' OFFSET '+dollar+values.length;
       const result=await pool.query(sql,values);
       const total=Number(countResult.rows[0]?.total_count||0);
       return {items:result.rows,total};
