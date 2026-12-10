@@ -89,7 +89,7 @@ BEGIN
     USING ERRCODE = '55000';
   RETURN OLD;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS key_workflow_trigger_outbox_no_delete_trg
   ON key_workflow_trigger_outbox;
