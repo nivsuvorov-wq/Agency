@@ -58,7 +58,7 @@
 - список columns и pinnedColumns;
 - один groupBy.
 
-В `crm-record-scope-repository.mjs` параметры `filters` и `filterLogic` валидируются отдельно, после чего flat filter clauses объединяются одним логическим оператором. Это не эквивалентно рекурсивным группам Twenty.
+Ранее `crm-record-scope-repository.mjs` поддерживал только плоский набор `filters` + `filterLogic`. На текущем implementation checkpoint добавлены recursive `filterGroups`, bounded normalizer, parameterized SQL compiler и подключение к `/api/crm/records/:objectKey` и saved views для `contacts`, `tasks`, `deals`. Legacy flat filters сохранены. Runtime acceptance пока не подтверждён.
 
 Пример выражения, которое плоский фильтр KEY OS сейчас не может однозначно представить:
 
@@ -68,9 +68,9 @@ OR
 (status = "in_progress" AND responsible_user_id = current_user)
 ```
 
-### Целевой контракт KEY OS
+### Реализованный контракт KEY OS (backend checkpoint)
 
-Добавить обратно совместимое поле `filterGroups` в saved view definition:
+Поле `filterGroups` добавлено в saved view definition для metadata-backed object views (`contacts`, `tasks`, `deals`). Пример:
 
 ```json
 {
@@ -105,14 +105,16 @@ OR
 - старые `filters` + `filterLogic` продолжают работать; при сохранении старого payload не требуется миграция данных;
 - если одновременно присутствуют legacy filters и filterGroups, API должен применять одно явно определённое правило нормализации, не объединять их неявно.
 
-### Порядок реализации
+### Implementation checkpoint и оставшаяся работа
 
-1. Реализовать чистый валидатор/нормализатор recursive filter tree и unit tests.
-2. Добавить SQL compiler в `crm-record-scope-repository.mjs`, который компилирует только allowlisted поля и bind parameters.
-3. Подключить `filterGroups` к saved view loading в `crm-http.mjs` для object-record endpoints.
-4. Для leads отдельно проследить legacy list path и добавить поддержку только после проверки всех вариантов agent/manager scope; не обходить `leadRepository` и его ownership predicates.
-5. Добавить PostgreSQL acceptance: вложенные AND/OR, глубина/лимиты, custom-field visibility, SQL injection attempts, agent scope remains AND, manager scope, legacy compatibility.
-6. После backend acceptance перенести UX-паттерны Twenty: добавление/удаление групп, изменение AND/OR, перемещение условий и сохранение view.
+1. Готово: `crm-filter-group.mjs` — bounded recursive normalizer и базовые unit tests.
+2. Готово: `crm-filter-group-sql.mjs` — SQL compiler с bind parameters и server-owned field map.
+3. Готово: `crm-record-scope-repository.mjs` — применение nested filters в обязательном AND с trusted record scope.
+4. Готово: `crm-saved-view-repository.mjs` и `crm-http.mjs` — сохранение и применение `filterGroups` для `contacts`, `tasks`, `deals`.
+5. Добавлены unit tests для SQL compiler, saved views и record scope. Они добавлены в `tests/*.test.mjs`, но в этой сессии не запускались.
+6. Следующее: проверить legacy lead list path и отдельно решить, как подключать nested filters к lead views, не обходя `leadRepository` ownership predicates.
+7. Добавить PostgreSQL acceptance: вложенные AND/OR, глубина/лимиты, custom-field visibility, SQL injection attempts, agent/manager scope и legacy compatibility.
+8. После backend acceptance перенести UX-паттерны Twenty: добавление/удаление групп, изменение AND/OR, перемещение условий и сохранение view.
 
 ## 5. Принцип безопасности и доменной адаптации
 
@@ -124,14 +126,14 @@ OR
 
 ## 6. Следующий implementation slice
 
-**Рекомендуемый следующий slice:** recursive filter-group contract + SQL compiler для `contacts`, `tasks` и `deals`, затем подключение к saved views. Leads подключать отдельным шагом после проверки legacy query path и scope invariants.
+**Следующий slice:** запустить unit и PostgreSQL acceptance в поддерживаемом runtime, исправить выявленные дефекты; затем исследовать lead list path. Не считать текущий backend checkpoint готовым к production до прохождения acceptance.
 
 **Acceptance gate:** все старые saved views читаются без изменения; новые nested filters дают ожидаемую логику; ни одна комбинация фильтров не расширяет доступ к чужим записям; SQL identifiers не берутся из client payload; PostgreSQL acceptance проходит на disposable schema.
 
 ## 7. Что этот документ не утверждает
 
 - Что Twenty полностью runtime-tested или что его лицензия разрешает любой способ распространения KEY OS.
-- Что KEY OS уже поддерживает recursive filter groups.
+- Что recursive filter groups прошли runtime или PostgreSQL acceptance; тесты добавлены, но пока не выполнены.
 - Что все упомянутые возможности Twenty включены в любой edition или self-hosted конфигурации.
 - Что текущие PostgreSQL migrations или deployment разрешены.
 - Что acceptance tests пройдены: это следующий обязательный gate.
