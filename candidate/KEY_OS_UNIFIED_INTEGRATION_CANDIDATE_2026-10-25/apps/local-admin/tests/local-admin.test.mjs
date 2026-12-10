@@ -237,6 +237,7 @@ test('Local Admin record page uses widget runtime lifecycle and retry contracts'
   assert.match(app, /Object\.keys\(query\)\.sort\(\)/);
   assert.match(app, /query:queryPlan\[source\]/);
   assert.match(app, /state\.widgetQueryPlan=queryPlan/);
+  assert.match(app, /forceWidgetSources:\['lifecycle'\]/);
 
   assert.match(app, /Promise\.all\(sources\.map\(async source/);
   assert.match(app, /cacheTtlMs=10000/);
