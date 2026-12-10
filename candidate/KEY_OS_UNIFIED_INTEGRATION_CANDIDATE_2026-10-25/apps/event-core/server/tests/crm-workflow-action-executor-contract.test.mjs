@@ -78,3 +78,23 @@ test('normalizes definitive outcomes and keeps transport uncertainty unknown', (
     outcome: 'unknown', providerReference: 'maybe-created'
   }), error => error.code === 'workflow_action_dispatch_unknown_must_not_claim_provider_result');
 });
+
+
+test('non-idempotent provider receives no false idempotency claim', () => {
+  const noIdempotencyExecution = {
+    ...execution,
+    providerRegistrySnapshot: {
+      ...execution.providerRegistrySnapshot,
+      providers: { 'internal.notifications': { enabled: true, idempotency: 'none',
+        operations: { notify_manager: { executionAdapter: pin } } } }
+    }
+  };
+  const noIdempotencyEffect = {
+    ...effect, providerSupportsIdempotency: false, providerIdempotencyKey: null
+  };
+  const command = buildWorkflowActionDispatchCommand({
+    execution: noIdempotencyExecution, step, effect: noIdempotencyEffect, lease, adapter
+  });
+  assert.equal(command.effect.providerIdempotencyKey, null);
+  assert.equal(command.provider.idempotency, 'none');
+});
