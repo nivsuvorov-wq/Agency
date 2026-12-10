@@ -269,12 +269,14 @@ Implemented in the feature branch:
 
 Implemented since the initial draft:
 - immutable Workflow Version PostgreSQL persistence, including DB-level snapshot immutability and optimistic revision/idempotency checks;
-- a pure dispatch planner that accepts a trusted activation resolution and pins one immutable version artifact.
+- Workflow Activation PostgreSQL persistence: a current activation projection, append-only decision history, strict actor/version validation, optimistic revision and transactional audit;
+- bounded active-version lookup by trigger type, with immutable artifact revalidation;
+- a pure dispatch planner that accepts one trusted activation resolution and pins one immutable version artifact.
 
 Still not implemented:
 - no dispatcher schedule/poller invocation;
 - no queue handler for `crm.workflow.trigger.dispatch.v1`;
-- no activation repository/resolver or owner-approved activation policy;
+- no dispatcher-level resolution policy for iterating all matching active workflows and isolating per-workflow failures;
 - no atomic execution PostgreSQL repository or dispatch queue handoff;
 - no action side effects;
 - no historical audit backfill;
@@ -283,4 +285,4 @@ Still not implemented:
 
 The latest GitHub Actions checks were created but all jobs ended before executing a step (`runner_id=0`, zero steps). This is an infrastructure/runner allocation failure, not a passing or failing code-test result. Unit tests and PostgreSQL acceptance remain unexecuted.
 
-**Status:** `OUTBOX_AND_PRODUCERS_IMPLEMENTED / IMMUTABLE_VERSION_REPOSITORY_IMPLEMENTED / PURE_DISPATCH_PLANNER_IMPLEMENTED / ACCEPTANCE_PENDING / NO_ACTIVATION_OR_DISPATCH_RUNTIME / INTERNAL_ONLY`.
+**Status:** `OUTBOX_AND_PRODUCERS_IMPLEMENTED / IMMUTABLE_VERSION_REPOSITORY_IMPLEMENTED / ACTIVATION_REPOSITORY_IMPLEMENTED / PURE_DISPATCH_PLANNER_IMPLEMENTED / ACCEPTANCE_PENDING / NO_ACTIVATION_OR_DISPATCH_RUNTIME / INTERNAL_ONLY`.
