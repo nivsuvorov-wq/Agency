@@ -47,7 +47,7 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
    const firstResponses=numeric(responseSummary.leads_with_first_response);
    const averageFirstResponseHours=responseSummary.average_first_response_hours==null?null:numeric(responseSummary.average_first_response_hours);
    const medianFirstResponseHours=responseSummary.median_first_response_hours==null?null:numeric(responseSummary.median_first_response_hours);
-   const sources=(marketing.sources||[]).map(row=>({...row,first_response_rate_percent:ratio(numeric(row.leads_with_first_response),numeric(row.leads)),booking_conversion_percent:ratio(numeric(row.leads_with_booking),numeric(row.leads)),completion_percent:ratio(numeric(row.completed_deals),numeric(row.bookings))}));
+   const sources=(marketing.sources||[]).map(row=>({...row,first_response_rate_percent:ratio(numeric(row.leads_with_first_response),numeric(row.leads)),booking_conversion_percent:ratio(numeric(row.leads_with_booking),numeric(row.leads)),completed_lead_conversion_percent:ratio(numeric(row.leads_with_completed_deal),numeric(row.leads)),completion_percent:ratio(numeric(row.completed_deals),numeric(row.bookings))}));
    const agentRows=new Map();
    for(const agent of sales.agents||[]){
     if(typeof agent?.agent_id!=='string'||!agent.agent_id)continue;
