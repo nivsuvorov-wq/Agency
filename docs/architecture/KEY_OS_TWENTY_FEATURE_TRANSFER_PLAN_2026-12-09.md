@@ -195,3 +195,8 @@ Scope remains intentionally limited to the lead list. The response data is avail
 ### Follow-up — multi-column sort controls in saved lead views (2026-12-10)
 
 Local Admin now exposes ordered multi-column sorting for lead views: one primary sort plus up to two additional criteria, each with ascending/descending direction. The selected sort list is persisted in the saved-view definition and restored when the view is applied. The existing Event Core lead query already accepts up to three sort keys and applies them after SQL scope predicates; this UI change connects to that existing contract rather than duplicating query logic. The controls currently expose standard lead fields only. Custom-field sorting remains server-side and is not exposed until type-aware ordering is defined. Tests were not run; no migration or deployment was performed.
+
+
+### Follow-up correction — custom-field query support (2026-12-10)
+
+The first server-query slice was extended after the initial UI note: saved lead views now accept custom-field filters and sort keys, and the scoped lead query resolves custom values through the existing metadata/value tables while enforcing each field's agent/manager visibility settings. Selected custom columns are passed to the query and returned as a `custom_fields` projection. Local Admin exposes custom fields in filter and sort pickers. This supersedes the earlier temporary note that custom-field filters were unsupported. The implementation remains a feature-branch candidate and has not been tested or run against PostgreSQL in this phase.
