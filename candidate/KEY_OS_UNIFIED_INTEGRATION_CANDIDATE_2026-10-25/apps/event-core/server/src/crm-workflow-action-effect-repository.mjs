@@ -13,7 +13,7 @@ function assertQueryable(value) {
   return value;
 }
 
-export function createWorkflowActionEffectRepository(pool, { providerRegistry } = {}) {
+export function createWorkflowActionEffectRepository(pool) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('workflow_action_effect_repository_queryable_required');
 
   async function lockContext(db, input) {
