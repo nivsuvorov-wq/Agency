@@ -18,7 +18,7 @@ function validatePrincipal(principal) {
 }
 function normalizeDefinition(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
-      Object.keys(input).some(key => !['view','status','sort','sorts','filters','filterLogic','columns','groupBy'].includes(key))) throw invalid();
+      Object.keys(input).some(key => !['view','status','sort','sorts','filters','filterLogic','columns','pinnedColumns','groupBy'].includes(key))) throw invalid();
   const view = input.view || 'table', status = input.status || 'all', sort = input.sort || 'received_desc';
   if (!VIEW_TYPES.has(view) || !STATUSES.has(status) || !SORTS.has(sort)) throw invalid();
   const filters = input.filters == null ? [] : input.filters;
@@ -30,6 +30,7 @@ function normalizeDefinition(input) {
   const sorts = input.sorts == null ? legacySort : input.sorts;
   const columns = input.columns == null ? ['contact','phone','source','owner','status','received'] : input.columns;
   const groupBy = input.groupBy == null ? 'none' : input.groupBy;
+  const pinnedColumns = input.pinnedColumns == null ? [] : input.pinnedColumns;
   if (!Array.isArray(filters) || filters.length > 8 || filters.some(item =>
     !item || typeof item !== 'object' || Array.isArray(item) ||
     Object.keys(item).some(key => !['field','op','value'].includes(key)) ||
@@ -46,7 +47,8 @@ function normalizeDefinition(input) {
   if (!Array.isArray(columns) || columns.length < 1 || columns.length > COLUMNS.size + 50 ||
       columns.some(column => !(COLUMNS.has(column) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(column || ''))) || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
   if (!isValidGroup(groupBy)) throw invalid('invalid_saved_view_grouping');
-  return { view, status, sort, sorts, filters, filterLogic, columns, groupBy };
+  if (!Array.isArray(pinnedColumns) || pinnedColumns.length > 3 || pinnedColumns.some(column => !columns.includes(column)) || new Set(pinnedColumns).size !== pinnedColumns.length) throw invalid('invalid_saved_view_pinned_columns');
+  return { view, status, sort, sorts, filters, filterLogic, columns, pinnedColumns, groupBy };
 }
 function mapView(row) {
   return { id: row.id, name: row.name, visibility: row.visibility, objectKey: row.object_key,
