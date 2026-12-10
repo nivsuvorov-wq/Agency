@@ -5,6 +5,7 @@ import { compileWorkflowGraph } from '../src/crm-workflow-graph-compiler.mjs';
 import { createWorkflowVersionRepository } from '../src/crm-workflow-version-repository.mjs';
 import { createWorkflowActivationRepository } from '../src/crm-workflow-activation-repository.mjs';
 import { createWorkflowExecutionRepository } from '../src/crm-workflow-execution-repository.mjs';
+import { createWorkflowActionEffectRepository } from '../src/crm-workflow-action-effect-repository.mjs';
 import { createBackgroundJobRepository } from '../src/background-job-repository.mjs';
 
 const graph = () => ({
@@ -69,12 +70,15 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   const migration = await readFile(new URL('../sql/043_crm_workflow_executions.sql', import.meta.url), 'utf8');
   const stepsMigration = await readFile(new URL('../sql/045_crm_workflow_execution_steps.sql', import.meta.url), 'utf8');
   const completionGuardMigration = await readFile(new URL('../sql/046_crm_workflow_execution_completion_guard.sql', import.meta.url), 'utf8');
+  const actionEffectsMigration = await readFile(new URL('../sql/047_crm_workflow_action_effects.sql', import.meta.url), 'utf8');
   await client.query(migration);
   await client.query(migration);
   await client.query(stepsMigration);
   await client.query(stepsMigration);
   await client.query(completionGuardMigration);
   await client.query(completionGuardMigration);
+  await client.query(actionEffectsMigration);
+  await client.query(actionEffectsMigration);
 
   const versionRepository = createWorkflowVersionRepository(pool);
   const activationRepository = createWorkflowActivationRepository(pool, versionRepository);
@@ -83,6 +87,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     workflowVersionRepository: versionRepository,
     backgroundJobRepository
   });
+  const actionEffectRepository = createWorkflowActionEffectRepository(pool);
   const transactionClient = { query: client.query.bind(client) };
 
   await client.query('BEGIN');
@@ -213,6 +218,94 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   assert.equal(actionStep.step.stepId, 'action-1');
   await client.query('COMMIT');
   lease = { ...lease, expectedRevision: actionStep.executionRevision };
+
+  // Durable action-effect intent and explicit unknown-outcome reconciliation.
+  const effectRequest = {
+    effectKey: actionStep.step.effectKey,
+    stepId: actionStep.step.stepId,
+    providerKey: 'internal.notifications',
+    operationKey: 'notify_manager',
+    providerSupportsIdempotency: true,
+    requestPayload: { title: 'New lead', message: 'Review lead', leadId: randomUUID() }
+  };
+  await client.query('BEGIN');
+  const preparedEffect = await actionEffectRepository.prepareEffect({
+    lease, request: effectRequest, transactionClient
+  });
+  assert.equal(preparedEffect.status, 'prepared');
+  assert.equal(preparedEffect.providerIdempotencyKey, effectRequest.effectKey);
+  await client.query('COMMIT');
+  lease = { ...lease, expectedRevision: preparedEffect.executionRevision };
+
+  await client.query('BEGIN');
+  const preparedReplay = await actionEffectRepository.prepareEffect({
+    lease, request: effectRequest, transactionClient
+  });
+  assert.equal(preparedReplay.changed, false);
+  assert.equal(preparedReplay.id, preparedEffect.id);
+  await client.query('COMMIT');
+
+  await client.query('BEGIN');
+  const dispatching = await actionEffectRepository.beginDispatch({
+    lease, effectKey: preparedEffect.effectKey, transactionClient
+  });
+  assert.equal(dispatching.status, 'dispatching');
+  assert.equal(dispatching.attemptCount, 1);
+  await client.query('COMMIT');
+  lease = { ...lease, expectedRevision: dispatching.executionRevision };
+
+  await client.query('BEGIN');
+  const unknown = await actionEffectRepository.recordOutcome({
+    lease, effectKey: preparedEffect.effectKey,
+    outcome: { outcome: 'unknown', errorCode: 'provider_timeout' },
+    transactionClient
+  });
+  assert.equal(unknown.status, 'unknown');
+  await client.query('COMMIT');
+  lease = { ...lease, expectedRevision: unknown.executionRevision };
+
+  await client.query('BEGIN');
+  const reconciled = await actionEffectRepository.resolveUnknown({
+    lease, effectKey: preparedEffect.effectKey, resolution: 'not_executed',
+    evidence: 'Provider lookup confirmed no matching request was accepted.',
+    actorId, transactionClient
+  });
+  assert.equal(reconciled.status, 'prepared');
+  assert.ok(reconciled.resolvedBy);
+  await client.query('COMMIT');
+  lease = { ...lease, expectedRevision: reconciled.executionRevision };
+
+  await client.query('BEGIN');
+  const redispatch = await actionEffectRepository.beginDispatch({
+    lease, effectKey: preparedEffect.effectKey, transactionClient
+  });
+  assert.equal(redispatch.status, 'dispatching');
+  assert.equal(redispatch.attemptCount, 2);
+  await client.query('COMMIT');
+  lease = { ...lease, expectedRevision: redispatch.executionRevision };
+
+  await client.query('BEGIN');
+  const succeededEffect = await actionEffectRepository.recordOutcome({
+    lease, effectKey: preparedEffect.effectKey,
+    outcome: { outcome: 'succeeded', providerReference: 'notification-accepted-1',
+      responsePayload: { accepted: true } },
+    transactionClient
+  });
+  assert.equal(succeededEffect.status, 'succeeded');
+  await client.query('COMMIT');
+  lease = { ...lease, expectedRevision: succeededEffect.executionRevision };
+
+  await assert.rejects(
+    actionEffectRepository.beginDispatch({ lease, effectKey: preparedEffect.effectKey, transactionClient }),
+    error => error?.code === 'workflow_action_effect_transition_rejected'
+  );
+  await assert.rejects(
+    client.query(
+      "UPDATE key_crm_workflow_action_effects SET request_payload='{}'::jsonb WHERE effect_key=$1",
+      [preparedEffect.effectKey]
+    ),
+    error => error?.code === '55000'
+  );
 
   await client.query('BEGIN');
   const actionDone = await repository.transitionStep({
