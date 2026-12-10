@@ -265,3 +265,12 @@ This is deliberately a contract/specification only. No browser-side pseudo-appro
 Added `docs/architecture/KEY_OS_MARKETING_DIRECTORY_DATA_MODEL_DRAFT_2026-12-10.md`. The model separates directory namespaces, canonical entries, raw observed values, reviewed aliases, campaign identity, cross-domain attribution rules, review decisions and audit events. It defines exact-match-only resolution as the safe proposal, bitemporal semantics (observed/valid/recorded time), ambiguity handling, raw/resolved analytics reconciliation and Event Core ownership boundaries.
 
 Important: current spend reconciliation uses a technical convention (spend source/channel compared to lead source/channel and UTM source/medium/campaign). This does not establish business equivalence. In particular, channel is not assumed to equal UTM medium. No canonical schema, uniqueness constraints, alias records, API writes or migrations were introduced. Namespace taxonomy, campaign identity, mapping scope, historical remapping, approval roles and audit retention remain owner decisions.
+
+
+## Marketing Attribution Engine — conceptual contract
+
+**Status:** `DRAFT / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY`.
+
+Added `docs/architecture/KEY_OS_MARKETING_ATTRIBUTION_ENGINE_DRAFT_2026-12-10.md`. The draft defines deterministic pipeline stages, raw/resolved dimensions, mapping and attribution-rule version selection, spend reconciliation, cohort/time semantics, currency boundaries, metric definitions, coverage invariants, caching and Event Core ownership.
+
+The contract explicitly distinguishes current period unit-cost proxies from attributed CAC/ROI/ROAS/ROMI. Current spend-date totals and lead-received-date cohorts do not establish causal or row-level spend attribution. Multi-cohort spend cannot be duplicated or allocated without an approved allocation policy. Financial metrics require approved agency-revenue, cost-scope, FX, maturity and historical-restatement rules. No engine code, schema, migration, API write, new financial KPI or production behavior was added.
