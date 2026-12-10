@@ -37,6 +37,23 @@ function harness(overrides = {}) {
   return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
 }
 
+test('widget analytics endpoint validates range and delegates aggregated dashboard',async()=>{
+ const manager={userId:otherId,role:'manager',active:true},calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>manager,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  widgetAggregationRepository:{async getDashboard(principal,range){calls.push([principal,range]);return {metrics:[{key:'leads_received',value:42}]};}}
+ });
+ const response=await handler({method:'GET',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31'});
+ assert.equal(response.status,200);
+ assert.deepEqual(response.body.dashboard.metrics,[{key:'leads_received',value:42}]);
+ assert.deepEqual(calls,[[manager,{from:'2026-01-01',to:'2026-01-31'}]]);
+ assert.equal((await handler({method:'GET',url:'/api/crm/analytics/widgets?from=2026-01-01'})).status,400);
+ assert.equal((await handler({method:'GET',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31&extra=1'})).status,400);
+ assert.equal((await handler({method:'POST',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31'})).status,405);
+});
+
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
   const agent = harness();
   const response = await agent.handler({ method: 'GET', url: '/api/crm/me' });
