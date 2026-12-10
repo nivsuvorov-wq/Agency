@@ -68,7 +68,7 @@ function validateListOptions(options = {}) {
         !(Object.hasOwn(SORT_COLUMN, sort.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(sort.field || '')) || !['asc','desc'].includes(sort.direction)) throw denied();
   }
   if (new Set(sorts.map(item => item.field)).size !== sorts.length) throw denied();
-  return { limit, offset, filters, filterLogic, sorts, status };
+  return { limit, offset, filters, filterLogic, sorts, customColumns, status };
 }
 function buildLeadListQuery(principal, role, options = {}) {
   if (role === 'manager') validateManagerPrincipal(principal); else validatePrincipal(principal);
