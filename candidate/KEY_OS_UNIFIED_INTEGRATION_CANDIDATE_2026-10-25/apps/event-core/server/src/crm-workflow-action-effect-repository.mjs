@@ -79,7 +79,7 @@ export function createWorkflowActionEffectRepository(pool, { reconciliationEvide
               provider_supports_idempotency,provider_idempotency_key,provider_registry_revision,
               provider_registry_fingerprint,request_fingerprint,
               request_payload,status,attempt_count,provider_reference,response_payload,
-              error_code,resolution_evidence,resolved_by,created_at,dispatch_started_at,
+              error_code,resolution_evidence,resolution_provenance,resolved_by,created_at,dispatch_started_at,
               finished_at,reconciled_at,revision
        FROM key_crm_workflow_action_effects WHERE effect_key=$1 FOR UPDATE`,
       [effectKey]
@@ -108,6 +108,7 @@ export function createWorkflowActionEffectRepository(pool, { reconciliationEvide
       responsePayload: row.response_payload,
       errorCode: row.error_code,
       resolutionEvidence: row.resolution_evidence,
+      resolutionProvenance: row.resolution_provenance,
       resolvedBy: row.resolved_by,
       revision: Number(row.revision),
       executionRevision
