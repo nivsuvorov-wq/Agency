@@ -154,7 +154,7 @@ export function createCrmRecordScopeRepository(pool) {
             type:field==='created_at'||field.endsWith('_at')?'datetime':
               ['status','priority','channel','direction','outcome'].includes(field)?'select':'text',
             kind:'relation',relationKey:row.relation_key,relatedObject,
-            sortable:true,groupable:true,filterable:false,filterGroupFilterable:true
+            sortable:true,groupable:true,filterable:true,filterGroupFilterable:true,filterOperators:['eq','contains','empty','not_empty']
           });
         }
       }
