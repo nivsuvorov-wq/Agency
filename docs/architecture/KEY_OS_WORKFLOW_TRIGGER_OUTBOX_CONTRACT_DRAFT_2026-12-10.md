@@ -6,14 +6,14 @@
 
 ## 1. Назначение и границы
 
-Документ определяет безопасный контракт доставки событий Event Core в существующую durable background queue для дальнейшего Workflow Trigger Dispatch. Это не утверждение, что текущие CRM-команды уже публикуют все нужные события.
+Документ определяет безопасный контракт доставки событий Event Core в существующую durable background queue для дальнейшего Workflow Trigger Dispatch. Текущие пять зарегистрированных trigger producer paths уже инструментированы в Event Core и атомарно пишут в Outbox; этот документ фиксирует именно handoff contract, а не утверждает готовность dispatcher/worker или workflow execution.
 
 Единственный canonical write owner — Event Core и его PostgreSQL repositories. Local Admin остаётся клиентом. Новый queue, scheduler, audit ledger или независимый CRM backend не создаются.
 
 ## 2. Подтверждённое текущее состояние
 
 - `key_audit_events` — append-only журнал чувствительных CRM-изменений; `id` — PostgreSQL `bigserial`, actor — обязательный `key_users.id`.
-- Audit event вставляется в транзакциях конкретных CRM-команд, но не доказано, что все пять workflow trigger types публикуются каждым соответствующим producer.
+- Пять текущих registered trigger producer paths покрыты в трёх Event Core repository modules; подробная матрица и оставшиеся ingestion gaps находятся в Producer Coverage Matrix.
 - Audit ledger запрещает UPDATE/DELETE/TRUNCATE триггерами. Его нельзя использовать как mutable delivery-state table.
 - `key_background_jobs` уже предоставляет durable queue и unique `(job_type,idempotency_key)`. `createBackgroundJobRepository().enqueue()` принимает transaction-scoped `queryable`, поэтому queue row можно создать через тот же PostgreSQL transaction client.
 - Queue payload ограничен 32 KiB. Повторный enqueue с тем же ключом сравнивает payload и payload version, несовпадение приводит к idempotency conflict.
@@ -92,7 +92,7 @@ Outbox отвечает только за атомарную передачу с
 - `lead-assignment-repository.mjs`: `lead.assigned` / `lead.reassigned` (`task.reassigned` не включён в trigger registry);
 - `crm-repository.mjs`: два occurrence — `interaction.recorded` и `task.created`.
 
-Каждый producer использует audit `INSERT ... RETURNING`; repository выполняет `INSERT ... SELECT` из точной audit row, проверяя event type/entity/payload. Idempotent replay/no-op пути не создают новую Outbox запись. Сохраняется минимальный audit after_state, не копируются notes/contact PII/task title/description.
+Каждый producer получает audit event ID из `INSERT ... RETURNING`; repository повторно читает canonical audit row по ID в той же транзакции и выполняет `INSERT ... SELECT` из persisted row, проверяя event type/entity/payload. Idempotent replay/no-op пути не создают новую Outbox запись. Сохраняется минимальный audit after_state, не копируются notes/contact PII/task title/description.
 
 `enqueuePending()` блокирует bounded batch через `FOR UPDATE SKIP LOCKED`, сверяет fingerprint, вызывает существующую очередь через тот же transaction client и переводит row только в terminal `enqueued`. Метод пока не вызван runtime/worker.
 
