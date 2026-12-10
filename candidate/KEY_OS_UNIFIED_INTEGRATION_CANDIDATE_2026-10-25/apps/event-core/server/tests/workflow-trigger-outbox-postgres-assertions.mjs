@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { createBackgroundJobRepository } from '../src/background-job-repository.mjs';
+import { createWorkflowTriggerOutboxRepository } from '../src/crm-workflow-trigger-outbox-repository.mjs';
+
+/**
+ * PostgreSQL integration assertions. Caller supplies a migrated test DB
+ * transaction client and an existing active key_users.id. All test rows are
+ * rolled back; the migration itself is applied idempotently before BEGIN.
+ */
+export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
+  const migration = await readFile(new URL('../sql/040_workflow_trigger_outbox.sql', import.meta.url), 'utf8');
+  await client.query(migration);
+  await client.query(migration);
+
+  await client.query('BEGIN');
+  try {
+    const entityId = randomUUID();
+    const audit = await client.query(
+      `INSERT INTO key_audit_events
+         (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
+       VALUES ($1::uuid, 'lead.created.manual', 'lead', $2::uuid,
+               '{}'::jsonb, $3::jsonb, $4, now())
+       RETURNING id::text AS id, event_type, entity_type, entity_id::text AS entity_id,
+                 occurred_at, after_state`,
+      [actorId, entityId, JSON.stringify({ source: 'integration-test', status: 'new' }), `outbox-${randomUUID()}`]
+    );
+
+    const outbox = createWorkflowTriggerOutboxRepository();
+    const first = await outbox.appendAuditOccurrence({ auditEvent: audit.rows[0], transactionClient: client });
+    assert.equal(first.created, true);
+    const duplicate = await outbox.appendAuditOccurrence({ auditEvent: audit.rows[0], transactionClient: client });
+    assert.equal(duplicate.created, false);
+    assert.equal(duplicate.outbox.id, first.outbox.id);
+
+    const queue = createBackgroundJobRepository(pool);
+    const handoff = await outbox.enqueuePending({ transactionClient: client, queueRepository: queue, limit: 10 });
+    assert.equal(handoff.enqueued, 1);
+    assert.equal(handoff.deliveries[0].queueCreated, true);
+
+    const state = await client.query(
+      `SELECT delivery_status, queue_job_id, enqueued_at
+       FROM key_workflow_trigger_outbox WHERE id=$1::uuid`,
+      [first.outbox.id]
+    );
+    assert.equal(state.rows[0].delivery_status, 'enqueued');
+    assert.ok(state.rows[0].queue_job_id);
+    assert.ok(state.rows[0].enqueued_at);
+
+    await client.query('SAVEPOINT outbox_immutable_payload');
+    await assert.rejects(
+      client.query(
+        `UPDATE key_workflow_trigger_outbox SET payload='{"tampered":true}'::jsonb WHERE id=$1::uuid`,
+        [first.outbox.id]
+      ),
+      error => error?.code === '55000'
+    );
+    await client.query('ROLLBACK TO SAVEPOINT outbox_immutable_payload');
+
+    await client.query('SAVEPOINT outbox_terminal_delivery');
+    await assert.rejects(
+      client.query(
+        `UPDATE key_workflow_trigger_outbox
+         SET delivery_status='pending', queue_job_id=NULL, enqueued_at=NULL
+         WHERE id=$1::uuid`,
+        [first.outbox.id]
+      ),
+      error => error?.code === '55000'
+    );
+    await client.query('ROLLBACK TO SAVEPOINT outbox_terminal_delivery');
+
+    await client.query('SAVEPOINT outbox_no_delete');
+    await assert.rejects(
+      client.query('DELETE FROM key_workflow_trigger_outbox WHERE id=$1::uuid', [first.outbox.id]),
+      error => error?.code === '55000'
+    );
+    await client.query('ROLLBACK TO SAVEPOINT outbox_no_delete');
+  } finally {
+    await client.query('ROLLBACK').catch(() => {});
+  }
+}
