@@ -156,8 +156,8 @@ export function buildWorkflowVersionCreateCommand(input) {
       required: true,
       operations: [
         'lock_workflow_row',
-        'compare_expected_revision',
         'resolve_idempotency_key',
+        'compare_expected_revision',
         'allocate_version_number',
         'insert_immutable_snapshot',
         'append_audit_event',
