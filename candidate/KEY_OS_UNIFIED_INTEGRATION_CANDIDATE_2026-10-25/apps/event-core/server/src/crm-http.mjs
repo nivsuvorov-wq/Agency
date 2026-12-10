@@ -226,7 +226,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           sorts=view.definition.sorts || null;
           filterLogic=view.definition.filterLogic || 'and';
           customColumns=(view.definition.columns || []).filter(key=>/^custom:[a-z][a-z0-9_]{1,62}$/.test(key));
-          relatedColumns=(view.definition.columns || []).filter(key=>/^relation:[a-z][a-z0-9_]{1,62}\\.[a-z][a-z0-9_]{1,62}$/.test(key));
+          relatedColumns=(view.definition.columns || []).filter(key=>/^relation:[a-z][a-z0-9_]{1,62}\.[a-z][a-z0-9_]{1,62}$/.test(key));
           groupBy=view.definition.groupBy || 'none';
           if(/^custom:[a-z][a-z0-9_]{1,62}$/.test(groupBy) && !customColumns.includes(groupBy)) customColumns.push(groupBy);
         }
