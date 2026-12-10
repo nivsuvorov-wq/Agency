@@ -558,3 +558,38 @@ test('manual lead identity collisions are surfaced as a conflict, not silently m
   assert.equal(response.status, 409);
   assert.deepEqual(response.body, { error: 'contact_identity_conflict' });
 });
+
+
+test('object relation metadata endpoints are manager-only and mutation-protected', async () => {
+  const manager = { userId: agentId, role: 'manager', active: true };
+  const calls = [];
+  const objectRelationMetadataRepository = {
+    async list(principal, objectKey) { calls.push(['list',principal.role,objectKey]); return [{ key:'project' }]; },
+    async create(principal, sourceObjectKey, body) { calls.push(['create',principal.role,sourceObjectKey,body]); return { id:'relation-1',key:body.key }; },
+    async deactivate(principal, relationId) { calls.push(['deactivate',principal.role,relationId]); return true; }
+  };
+  const base = {
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    objectRelationMetadataRepository
+  };
+  const handler = createCrmHttpHandler({ ...base, verifyMutationRequest: async () => true });
+  const list = await handler({ method:'GET',url:'/api/crm/metadata/relations?objectKey=properties' });
+  assert.equal(list.status,200);
+  assert.deepEqual(calls[0],['list','manager','properties']);
+  const create = await handler({ method:'POST',url:'/api/crm/metadata/objects/properties/relations',
+    body:{key:'project',label:'Проект',targetObjectKey:'projects',type:'many_to_one'} });
+  assert.equal(create.status,201);
+  assert.deepEqual(calls[1],['create','manager','properties',
+    {key:'project',label:'Проект',targetObjectKey:'projects',type:'many_to_one'}]);
+  const remove = await handler({ method:'DELETE',url:'/api/crm/metadata/relations/11111111-1111-4111-8111-111111111111' });
+  assert.equal(remove.status,200);
+  assert.deepEqual(calls[2],['deactivate','manager','11111111-1111-4111-8111-111111111111']);
+
+  const agentHandler = createCrmHttpHandler({ ...base, resolvePrincipal: async()=>principal, verifyMutationRequest: async()=>true });
+  assert.equal((await agentHandler({method:'GET',url:'/api/crm/metadata/relations'})).status,403);
+  assert.equal((await agentHandler({method:'POST',url:'/api/crm/metadata/objects/properties/relations',body:{}})).status,403);
+  const unprotected = createCrmHttpHandler(base);
+  assert.equal((await unprotected({method:'POST',url:'/api/crm/metadata/objects/properties/relations',body:{}})).status,403);
+});
