@@ -137,6 +137,13 @@ test('dispatch planner returns a safe no-execution outcome when no version is ac
   });
 });
 
+test('dispatch planner rejects unrecognized activation fields even for non-selected outcomes', () => {
+  assert.throws(() => buildWorkflowTriggerDispatchCommand({
+    occurrence: event(),
+    activationResolution: { status: 'no_active_workflow_version', actorId: 'caller-controlled' }
+  }), error => error.code === 'unsupported_workflow_activation_resolution_field');
+});
+
 test('dispatch planner fails closed on ambiguous activation instead of choosing latest', () => {
   const result = buildWorkflowTriggerDispatchCommand({
     occurrence: event(),
@@ -159,18 +166,18 @@ test('dispatch planner rejects activation references that do not match immutable
   resolution.workflowVersionId = 'version-other';
   assert.throws(() => buildWorkflowTriggerDispatchCommand({
     occurrence: event(), activationResolution: resolution,
-    workflowVersion: 1, executionId: 'execution-1'
+    executionId: 'execution-1'
   }), error => error.code === 'workflow_activation_version_reference_mismatch');
 });
 
 test('dispatch planner rejects unsupported activation outcomes and caller authority fields', () => {
   assert.throws(() => buildWorkflowTriggerDispatchCommand({
     occurrence: event(), activationResolution: { status: 'latest' },
-    workflowVersion: 1, executionId: 'execution-1'
+    executionId: 'execution-1'
   }), error => error.code === 'unsupported_workflow_activation_resolution');
   assert.throws(() => buildWorkflowTriggerDispatchCommand({
     occurrence: event(), activationResolution: selectedResolution(),
-    workflowVersion: 1, executionId: 'execution-1', actorId: 'caller-controlled'
+    executionId: 'execution-1', actorId: 'caller-controlled'
   }), error => error.code === 'unsupported_workflow_trigger_dispatch_field');
 });
 
@@ -179,6 +186,6 @@ test('dispatch planner rejects a tampered immutable plan fingerprint', () => {
   resolution.artifact = { ...structuredClone(resolution.artifact), planFingerprint: 'a'.repeat(64) };
   assert.throws(() => buildWorkflowTriggerDispatchCommand({
     occurrence: event(), activationResolution: resolution,
-    workflowVersion: 1, executionId: 'execution-1'
+    executionId: 'execution-1'
   }), error => error.code === 'invalid_workflow_version_artifact');
 });
