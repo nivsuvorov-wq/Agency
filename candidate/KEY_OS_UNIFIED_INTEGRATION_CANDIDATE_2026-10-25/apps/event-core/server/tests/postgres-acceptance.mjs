@@ -11,6 +11,7 @@ import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-
 import { assertBackgroundJobQueue } from './background-job-postgres-assertions.mjs';
 import { assertWorkflowTriggerOutbox } from './workflow-trigger-outbox-postgres-assertions.mjs';
 import { assertWorkflowVersionRepository } from './workflow-version-postgres-assertions.mjs';
+import { assertWorkflowActivationRepository } from './workflow-activation-postgres-assertions.mjs';
 import { assertJobScheduler } from './job-scheduler-postgres-assertions.mjs';
 import { assertMeetingReminderEngine } from './meeting-reminder-postgres-assertions.mjs';
 import { assertObjectRelationMetadata } from './object-relation-metadata-postgres-assertions.mjs';
@@ -51,6 +52,7 @@ const bootstrapSchema = `${root}_bootstrap`;
 const queueSchema = `${root}_queue`;
 const outboxSchema = `${root}_outbox`;
 const workflowVersionSchema = `${root}_workflow_versions`;
+const workflowActivationSchema = `${root}_workflow_activation`;
 const schedulerSchema = `${root}_scheduler`;
 const createdSchemas = [];
 const concurrentPool = new Pool({
@@ -1877,10 +1879,27 @@ try {
     client, scopedPool(workflowVersionSchema), workflowVersionActor
   );
 
+  await createSchema(workflowActivationSchema);
+  await client.query(await sql('../sql/001_init.sql'));
+  await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
+  await client.query(await sql('../sql/005_crm_audit_events.sql'));
+  await client.query(await sql('../sql/006_audit_append_only.sql'));
+  await client.query(await sql('../sql/032_crm_workflow_engine.sql'));
+  await client.query(await sql('../sql/041_crm_workflow_versions.sql'));
+  const workflowActivationActor = randomUUID();
+  await client.query(
+    `INSERT INTO key_users (id, email, display_name, role)
+     VALUES ($1, $2, 'Workflow Activation Actor', 'manager')`,
+    [workflowActivationActor, `workflow-activation-actor-${randomUUID()}@example.test`]
+  );
+  await assertWorkflowActivationRepository(
+    client, scopedPool(workflowActivationSchema), workflowActivationActor
+  );
+
   await createSchema(schedulerSchema);
   await assertJobScheduler(client, scopedPool(schedulerSchema));
 
-  console.log('PostgreSQL acceptance: PASS (including workflow trigger outbox and immutable workflow versions)');
+  console.log('PostgreSQL acceptance: PASS (including workflow trigger outbox, immutable workflow versions and activation)');
 } catch (error) {
   console.error('PostgreSQL acceptance: FAIL');
   console.error(error?.stack || error);
