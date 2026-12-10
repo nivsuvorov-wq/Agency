@@ -262,18 +262,23 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   assert.equal(noMoreSteps.blocked, false);
   await client.query('COMMIT');
 
-  // A new queue attempt fences the old worker even when it knows the execution ID.
+  // Expired queue lease is recovered by the existing queue repository.
   await client.query('BEGIN');
   await client.query(
-    'UPDATE key_background_jobs SET attempts=attempts+1,locked_by=$2,' +
-    'locked_until=now()+interval \'2 minutes\',heartbeat_at=now() WHERE id=$1::uuid',
-    [lease.jobId, 'workflow-worker-02']
-  );
-  await client.query(
-    'INSERT INTO key_background_job_attempts(job_id,attempt_number,worker_id) VALUES($1::uuid,$2,$3)',
-    [lease.jobId, lease.attemptNumber + 1, 'workflow-worker-02']
+    'UPDATE key_background_jobs SET locked_until=now()-interval \'1 second\' WHERE id=$1::uuid',
+    [lease.jobId]
   );
   await client.query('COMMIT');
+  assert.equal(await backgroundJobRepository.recoverExpiredLeases({ limit: 10 }), 1);
+  const reclaimedJobs = await backgroundJobRepository.claim({
+    workerId: 'workflow-worker-02', limit: 50, leaseSeconds: 120
+  });
+  const reclaimedJob = reclaimedJobs.find(job => job.id === lease.jobId);
+  assert.ok(reclaimedJob);
+  assert.equal(reclaimedJob.attempts, lease.attemptNumber + 1);
+  const currentLease = {
+    ...lease, workerId: 'workflow-worker-02', attemptNumber: reclaimedJob.attempts
+  };
 
   await assert.rejects(
     repository.transitionExecution({ lease, toStatus: 'completed', transactionClient }),
