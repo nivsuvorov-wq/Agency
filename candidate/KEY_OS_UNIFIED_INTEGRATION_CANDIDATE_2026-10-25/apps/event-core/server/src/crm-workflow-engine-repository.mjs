@@ -97,8 +97,9 @@ export function createCrmWorkflowEngineRepository(pool){
        ORDER BY a.id ASC LIMIT $4`,[workflow.trigger_event_type,workflow.created_at,workflow.id,remaining]);
      for(const event of events.rows){
       const conditions=workflow.conditions||{};
-      if(Object.keys(conditions).length){
-       const leadResult=await client.query(`SELECT l.lead_id,l.source,l.status,l.responsible_user_id
+      const needsLead=conditions.source!==undefined||conditions.channel!==undefined||conditions.status!==undefined;
+      if(needsLead){
+       const leadResult=await client.query(`SELECT l.lead_id,l.source,l.channel,l.status,l.responsible_user_id
         FROM key_leads l
         WHERE l.lead_id=CASE
          WHEN $1='lead' THEN $2::uuid
@@ -106,19 +107,21 @@ export function createCrmWorkflowEngineRepository(pool){
          WHEN $1='interaction' THEN (SELECT i.lead_id FROM key_interactions i WHERE i.id=$2::uuid)
          ELSE NULL::uuid END`,[event.entity_type,event.entity_id]);
        const lead=leadResult.rows[0];
-       const eventAgeMinutes=Math.max(0,Math.floor((Date.now()-Date.parse(event.occurred_at))/60000));
-       const matches=!!lead&&
+       const matchesLead=!!lead&&
         (conditions.source===undefined||lead.source===conditions.source)&&
         (conditions.channel===undefined||lead.channel===conditions.channel)&&
-        (conditions.status===undefined||lead.status===conditions.status)&&
-        (conditions.minEventAgeMinutes===undefined||eventAgeMinutes>=conditions.minEventAgeMinutes);
-       if(!matches){
+        (conditions.status===undefined||lead.status===conditions.status);
+       if(!matchesLead){
         const run=await client.query(`INSERT INTO key_crm_workflow_runs(workflow_id,workflow_version,source_event_id,status,notification_count)
          VALUES($1::uuid,$2,$3,'skipped',0) ON CONFLICT(workflow_id,source_event_id) DO NOTHING RETURNING id`,
          [workflow.id,workflow.version,event.id]);
         if(run.rowCount){processed++;remaining--;skipped++;}
         continue;
        }
+      }
+      if(conditions.minEventAgeMinutes!==undefined){
+       const eventAgeMinutes=Math.max(0,Math.floor((Date.now()-Date.parse(event.occurred_at))/60000));
+       if(eventAgeMinutes<conditions.minEventAgeMinutes)continue;
       }
       const recipients=workflow.action_type==='notify_manager'
        ? await client.query(`SELECT id FROM key_users WHERE active=true AND role='manager' ORDER BY id`)
