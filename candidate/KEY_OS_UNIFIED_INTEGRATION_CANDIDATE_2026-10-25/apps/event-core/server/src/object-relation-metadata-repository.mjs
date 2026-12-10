@@ -50,7 +50,8 @@ export function createObjectRelationMetadataRepository(pool) {
           !KEY.test(input.key || '') || !KEY.test(input.targetObjectKey || '') ||
           !RELATION_TYPES.has(input.type) || typeof input.label !== 'string' || !input.label.trim() || input.label.trim().length > 120 ||
           (input.inverseKey != null && !KEY.test(input.inverseKey)) ||
-          (input.inverseLabel != null && (typeof input.inverseLabel !== 'string' || input.inverseLabel.trim().length > 120)) ||
+          (input.inverseLabel != null && (typeof input.inverseLabel !== 'string' || !input.inverseLabel.trim() || input.inverseLabel.trim().length > 120)) ||
+          ((input.inverseKey == null) !== (input.inverseLabel == null)) ||
           (input.type === 'many_to_many' && (!input.inverseKey || !input.inverseLabel?.trim()))) throw invalid('invalid_relation_definition');
 
       if (typeof pool.connect !== 'function') throw new TypeError('transaction_capable_pool_required');
