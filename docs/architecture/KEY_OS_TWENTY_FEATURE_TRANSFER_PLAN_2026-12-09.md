@@ -217,3 +217,12 @@ The first server-query slice was extended after the initial UI note: saved lead 
 - Event Core builds the custom grouping value through a correlated metadata/value lookup. The field key and role are bound SQL parameters; only active, non-system fields on the active `leads` object are eligible, and agent/manager visibility settings are enforced before a value participates in grouping.
 - Group counts are calculated over the scoped and filtered lead set before pagination. Empty or missing custom values are placed in one “not filled” group. The UI offers only custom fields visible to the current role and labels each group with the field name and value.
 - The grouping capability remains lead-specific. Grouping by date buckets, multiple simultaneous group dimensions, collapsible group state, and aggregate summaries are not implemented. Tests were not run; no migrations or deployment were performed.
+
+
+### Follow-up — lead table column ordering and pinning (2026-12-10)
+
+- Local Admin lead table headers support native drag-and-drop reordering. The displayed cell order follows the same `columns` array, so header and row cells remain aligned.
+- Up to three columns can be pinned to the left. Pinning moves selected columns into the leading segment; sticky header and body cells use deterministic offsets, while the column chooser exposes pin/unpin controls for touch and keyboard-accessible interaction.
+- Saved-view definitions now accept and persist `pinnedColumns`. Event Core validates that the list is an array of at most three unique entries and that every pinned key is also present in `columns`. Existing saved views without the property remain compatible and default to no pinned columns.
+- Creating, editing, duplicating, and applying saved lead views retain the pinned-column configuration. Removing a column also removes it from the pinned set.
+- This is currently implemented for the lead table only. Column widths are fixed for pinned cells to keep sticky offsets deterministic; resize handles and multi-object view support remain future work. Tests were not run; no migrations or deployment were performed.
