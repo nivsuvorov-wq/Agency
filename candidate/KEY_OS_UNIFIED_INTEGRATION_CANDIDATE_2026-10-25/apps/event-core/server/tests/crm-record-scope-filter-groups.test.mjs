@@ -206,3 +206,19 @@ test('saved views reject unknown related fields in sort and grouping', async () 
     definition:{groupBy:'relation:main_contact.password_hash'}
   }),/invalid_saved_view_grouping/);
 });
+
+
+test('record scope rejects ambiguous related field names shared by multiple adapters', async () => {
+  const repository=createCrmRecordScopeRepository({async query(){throw new Error('must_not_query');}});
+  await assert.rejects(repository.list(principal,'tasks',{
+    sorts:[{field:'relation:lead_history.status',direction:'asc'}],customColumns:[]
+  }),{status:400});
+});
+
+test('legacy lead saved views do not accept related sorting before their query path supports it', async () => {
+  const repository=createCrmSavedViewRepository({async query(){throw new Error('must_not_query');}});
+  await assert.rejects(repository.create(principal,{
+    name:'Unsupported lead relation sort',objectKey:'leads',
+    definition:{sorts:[{field:'relation:main_contact.name',direction:'asc'}]}
+  }),/invalid_saved_view_sorts/);
+});
