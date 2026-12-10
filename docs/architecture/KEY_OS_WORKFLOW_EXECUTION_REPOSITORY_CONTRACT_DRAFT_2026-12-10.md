@@ -351,3 +351,6 @@ Migration 050 was repaired after source inspection found malformed SQL fragments
 ### Clarification: repeated unknown outcomes
 
 The effect row's `resolution_provenance` is the latest verified receipt pointer, not the complete immutable evidence history. It may be replaced only while the effect is `unknown`, and only after a new matching receipt has been inserted in the same transaction. Migration 051 makes each receipt immutable and globally unique by evidence ID and signature digest, and its database trigger requires the new pointer to match the receipt for the exact effect. This permits multiple dispatch/unknown/reconcile cycles without erasing prior proof. Status-only transitions after a resolution leave the pointer unchanged. The PostgreSQL acceptance fixture now models two separate not-executed reconciliations and expects two retained receipts.
+
+
+The latest-proof pointer is non-clearable. It may be replaced only during a subsequent `unknown` reconciliation and only when the replacement has its own matching immutable receipt; ordinary dispatch/outcome transitions preserve it.
