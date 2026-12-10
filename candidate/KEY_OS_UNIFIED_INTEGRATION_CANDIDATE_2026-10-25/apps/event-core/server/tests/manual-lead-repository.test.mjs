@@ -9,6 +9,7 @@ const leadId = 'c8b0d1e2-1234-4234-9234-123456789abc';
 
 function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = false, managerActive = true } = {}) {
   const calls = [];
+  let auditCount = 0;
   const pool = {
     calls,
     async connect() {
@@ -27,7 +28,15 @@ function poolHarness({ duplicate = false, duplicateHash = null, identityMatch = 
           if (sql.includes('FROM key_contacts WHERE lower(email)')) return { rows: [], rowCount: 0 };
           if (sql.includes('INSERT INTO key_contacts')) return { rows: [{ id: contactId }], rowCount: 1 };
           if (sql.includes('INSERT INTO key_leads')) return { rows: [{ lead_id: leadId }], rowCount: 1 };
-          if (sql.includes('INSERT INTO key_audit_events')) return { rows: [], rowCount: 1 };
+          if (sql.includes('INSERT INTO key_audit_events')) {
+            auditCount += 1;
+            return { rows: [{
+              id: String(auditCount), event_type: 'lead.created.manual', entity_type: 'lead',
+              entity_id: leadId, occurred_at: new Date('2026-12-10T10:00:00.000Z'),
+              after_state: JSON.parse(values[2])
+            }], rowCount: 1 };
+          }
+          if (sql.includes('INSERT INTO key_workflow_trigger_outbox')) return { rows: [{ id: '22222222-2222-4222-8222-222222222222' }], rowCount: 1 };
           throw new Error('unexpected_sql:' + sql);
         },
         release() {}
@@ -52,6 +61,7 @@ test('creates contact, lead and audit atomically using trusted actor', async () 
   assert.ok(sql.some(x => x.includes('INSERT INTO key_contacts')));
   assert.ok(sql.some(x => x.includes('INSERT INTO key_leads')));
   assert.ok(sql.some(x => x.includes('INSERT INTO key_audit_events')));
+  assert.ok(sql.some(x => x.includes('INSERT INTO key_workflow_trigger_outbox')));
   assert.equal(sql.at(-1), 'COMMIT');
   const phoneLookup = pool.calls.find(x => x.sql.includes('FROM key_contacts WHERE phone_key'));
   assert.equal(phoneLookup.values[0], '9001112233');
