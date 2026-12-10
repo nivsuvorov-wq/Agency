@@ -1,0 +1,195 @@
+# KEY OS — Background Job Queue Design v0.1
+
+**Status:** DESIGN ONLY — INTERNAL_ONLY  
+**Target:** Event Core (canonical backend)  
+**Branch:** `feature/key-os-twenty-workspace-foundation`
+
+## 1. Purpose
+
+Define a durable, database-backed background job mechanism for work that must execute outside an HTTP request:
+
+- meeting and task reminders;
+- notification delivery;
+- CRM and external-system synchronization;
+- scheduled automation;
+- retryable maintenance and projection work.
+
+This queue is distinct from the employee-facing CRM work queue (tasks, leads, and follow-ups). It is infrastructure, not a user task list.
+
+## 2. Architectural decision
+
+Use PostgreSQL as the initial durable queue store. Do not introduce Redis, BullMQ, RabbitMQ, or a separate broker in this phase.
+
+Reasons:
+
+- Event Core already depends on PostgreSQL;
+- job creation can participate in the same transaction as the business event (transactional enqueue/outbox);
+- row locking and `FOR UPDATE SKIP LOCKED` support concurrent workers;
+- one persistence and backup boundary reduces operational complexity.
+
+The queue must remain behind an adapter so a broker can be introduced later if measured throughput or isolation requirements justify it.
+
+## 3. Execution model
+
+A worker is a separate process/runtime using the same canonical Event Core database. It is not started implicitly by an HTTP request and is not embedded in browser code.
+
+Initial lifecycle:
+
+`queued -> running -> succeeded`
+
+Retry path:
+
+`queued -> running -> retry_wait -> queued -> running`
+
+Terminal failure:
+
+`running -> dead`
+
+Administrative cancellation:
+
+`queued | retry_wait | dead -> cancelled`
+
+A running job is owned by a time-limited lease. If its worker disappears, another worker may reclaim the job after the lease expires.
+
+## 4. Job record contract
+
+The future migration should create a queue table with, at minimum:
+
+- `id`: UUID primary key;
+- `job_type`: allowlisted stable handler key, never a dynamic module path;
+- `payload`: versioned JSONB containing identifiers and non-sensitive execution parameters;
+- `payload_version`: integer;
+- `status`: constrained lifecycle state;
+- `priority`: bounded integer;
+- `run_at`: earliest eligible execution timestamp;
+- `attempts`, `max_attempts`: bounded retry counters;
+- `idempotency_key`: stable uniqueness boundary for enqueue;
+- `created_at`, `updated_at`, `started_at`, `finished_at`;
+- `locked_by`, `locked_until`, `heartbeat_at`: lease ownership;
+- `last_error_code`: bounded, sanitized code (not raw exception text);
+- `correlation_id`: traceable business-event identifier.
+
+Do not put client names, phone numbers, emails, message bodies, access tokens, or arbitrary request bodies in queue payloads. Store references to canonical records and load authorized/minimal data at execution time.
+
+## 5. Enqueue and transactional consistency
+
+Business commands must enqueue follow-up work in the same database transaction as the event that requires it.
+
+Example: when a meeting is created or rescheduled, the transaction writes the meeting change and the corresponding reminder job. If the transaction rolls back, neither is committed.
+
+The enqueue operation must be idempotent. Replaying the same business command must not create duplicate jobs. A changed schedule must invalidate or supersede the prior scheduled reminder using a deterministic key/version tied to the meeting and reminder window.
+
+Never rely on an in-memory timer as the durable source of truth.
+
+## 6. Claiming and concurrency
+
+Workers claim a bounded batch in a short transaction:
+
+1. select eligible `queued` jobs whose `run_at <= now()`, ordered by priority then schedule/creation time;
+2. lock candidates with `FOR UPDATE SKIP LOCKED`;
+3. mark them `running`, assign worker identity and lease expiry, increment attempts;
+4. commit before executing handlers.
+
+Do not hold a database transaction open while calling external APIs.
+
+A worker must heartbeat/extend its lease for long-running work. Lease extension is conditional on both job ID and current `locked_by` owner. A worker that lost its lease must not mark the job complete.
+
+Expired leases are recoverable. Recovery must be safe if the original worker resumes late.
+
+## 7. Delivery semantics and idempotency
+
+The queue provides **at-least-once execution**, not exactly-once side effects.
+
+Every handler that changes external or business state must be idempotent. Use a stable operation key at the destination or a local delivery ledger where the destination has no idempotency support.
+
+A successful external call followed by a worker crash may cause a retry. The handler must detect/reconcile that case rather than duplicate the effect.
+
+Do not claim exactly-once delivery.
+
+## 8. Retry policy
+
+Default policy:
+
+- retry only transient failures (timeouts, connection resets, rate limits, selected 5xx);
+- do not retry permanent validation, authorization, or unsupported-handler failures;
+- exponential backoff with bounded jitter;
+- respect a valid upstream `Retry-After` value, capped by policy;
+- enforce per-type maximum attempts and maximum job age;
+- move exhausted jobs to `dead` with a sanitized error code.
+
+Retry configuration is per job type, with safe global ceilings. Never retry indefinitely.
+
+## 9. Handler registry and safety
+
+Handlers are registered in a static allowlist, e.g. `meeting.reminder.v1` or `notification.deliver.v1`.
+
+Each handler declares:
+
+- payload schema/version;
+- maximum execution time;
+- retry classification;
+- idempotency strategy;
+- whether it may call external services;
+- required service identity/permissions.
+
+Never accept a handler name, SQL fragment, URL, or executable code from a job payload.
+
+Background jobs must not inherit a browser actor or trust actor IDs supplied by clients. Use a narrowly scoped service principal and re-check the relevant record state at execution time. A reminder for a deleted, cancelled, rescheduled, or no-longer-relevant record must become a safe no-op.
+
+## 10. Observability and operations
+
+Expose operational metadata, not client content:
+
+- queued/running/retry/dead counts by job type;
+- oldest eligible job age;
+- execution duration and attempt count;
+- lease expiry/reclaim count;
+- failure codes and retry volume;
+- worker heartbeat and last successful poll.
+
+Keep a bounded job-attempt history or append-only operational event log. Sanitize errors; never persist raw provider responses, credentials, message bodies, or PII.
+
+Dead jobs require a controlled inspect/retry/cancel operation with authorization and audit. A retry creates a new attempt on the same logical job and must preserve its idempotency identity.
+
+## 11. Retention and resource limits
+
+- Set maximum payload bytes and maximum execution duration.
+- Bound claim batch size and concurrent handlers.
+- Apply per-type concurrency limits to protect external APIs.
+- Retain completed job metadata only for a documented period; purge/archive through a separate bounded maintenance job.
+- Keep dead jobs long enough for investigation, with a defined retention limit.
+- Backups and restore procedures must include queue state and be tested before production use.
+
+## 12. Security and failure behavior
+
+- Database access uses a dedicated least-privilege worker role.
+- Worker secrets are supplied by the runtime secret manager, never stored in job rows.
+- Queue tables are not exposed directly to browser clients.
+- Missing/unknown handlers fail closed and become terminal failures.
+- Database outage stops claiming; workers do not spin in a tight retry loop.
+- Graceful shutdown stops new claims and allows bounded completion; unfinished leases expire and are reclaimed.
+- Metrics/logs use job IDs and correlation IDs, not client identifiers or payload contents.
+
+## 13. Implementation sequence
+
+1. Approve this contract and the initial job types.
+2. Add a forward-only PostgreSQL migration for queue and attempt/audit structures.
+3. Implement a repository with enqueue, claim, heartbeat, complete, retry, dead-letter, and cancel commands.
+4. Implement a static handler registry and worker loop with graceful shutdown.
+5. Add deterministic unit, concurrency, retry, lease-expiry, idempotency, and PostgreSQL acceptance coverage.
+6. Add operational read-only metrics and audited dead-job controls.
+7. Only then connect meeting reminders and notification delivery.
+8. Keep the system INTERNAL_ONLY until auth, least-privilege grants, monitoring, restore, and operational acceptance are complete.
+
+## 14. Explicit non-goals
+
+This design does not:
+
+- create or modify CRM employee tasks;
+- send email, push, SMS, or messenger notifications by itself;
+- expose a public queue API;
+- introduce a new message broker;
+- promise exactly-once delivery;
+- authorize production deployment or migration application.
+
+**Current state:** design recorded only. No migration, runtime code, tests, deployment, or production database changes are included in this commit.
