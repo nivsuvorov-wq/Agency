@@ -45,3 +45,20 @@ CREATE TABLE IF NOT EXISTS key_crm_attachment_audit (
 
 CREATE INDEX IF NOT EXISTS key_crm_attachment_audit_attachment_idx
   ON key_crm_attachment_audit (attachment_id, created_at);
+
+CREATE OR REPLACE FUNCTION key_reject_crm_attachment_audit_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'crm_attachment_audit_is_append_only';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS key_crm_attachment_audit_no_update_delete ON key_crm_attachment_audit;
+CREATE TRIGGER key_crm_attachment_audit_no_update_delete
+  BEFORE UPDATE OR DELETE ON key_crm_attachment_audit
+  FOR EACH ROW EXECUTE FUNCTION key_reject_crm_attachment_audit_mutation();
+
+DROP TRIGGER IF EXISTS key_crm_attachment_audit_no_truncate ON key_crm_attachment_audit;
+CREATE TRIGGER key_crm_attachment_audit_no_truncate
+  BEFORE TRUNCATE ON key_crm_attachment_audit
+  FOR EACH STATEMENT EXECUTE FUNCTION key_reject_crm_attachment_audit_mutation();
