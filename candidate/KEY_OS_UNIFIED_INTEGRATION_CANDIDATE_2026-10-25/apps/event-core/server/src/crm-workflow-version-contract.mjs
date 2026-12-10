@@ -44,6 +44,9 @@ function assertId(value, path) {
  */
 export function buildWorkflowVersionArtifact(input) {
   if (!isRecord(input)) throw invalid('invalid_workflow_version_artifact');
+  const unsupported = Object.keys(input).filter(key => !['workflowId', 'workflowVersionId', 'graph'].includes(key));
+  if (unsupported.length) throw invalid('unsupported_workflow_version_artifact_input',
+    unsupported.map(field => ({ code: 'unsupported_field', path: field })));
   assertId(input.workflowId, 'workflowId');
   assertId(input.workflowVersionId, 'workflowVersionId');
 
@@ -90,7 +93,11 @@ export function normalizeWorkflowVersionArtifact(input) {
     ]);
   }
 
-  const rebuilt = buildWorkflowVersionArtifact(input);
+  const rebuilt = buildWorkflowVersionArtifact({
+    workflowId: input.workflowId,
+    workflowVersionId: input.workflowVersionId,
+    graph: input.graph
+  });
   const errors = [];
   if (typeof input.graphFingerprint !== 'string' ||
       !FINGERPRINT_PATTERN.test(input.graphFingerprint) ||
@@ -121,6 +128,11 @@ export function normalizeWorkflowVersionArtifact(input) {
  */
 export function buildWorkflowVersionCreateCommand(input) {
   if (!isRecord(input)) throw invalid('invalid_workflow_version_create_command');
+  const unsupported = Object.keys(input).filter(key => ![
+    'workflowId', 'workflowVersionId', 'graph', 'expectedRevision', 'idempotencyKey'
+  ].includes(key));
+  if (unsupported.length) throw invalid('unsupported_workflow_version_create_field',
+    unsupported.map(field => ({ code: 'unsupported_field', path: field })));
   if (!Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0) {
     throw invalid('invalid_workflow_expected_revision', [
       { code: 'invalid_expected_revision', path: 'expectedRevision' }
