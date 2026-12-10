@@ -266,6 +266,9 @@ const crmState = { user: null, leads: [], tasks: [], globalSearch: { query: '', 
 
 let crmObjectRecordsLoadSequence = 0;
 let crmObjectRecordLoadSequence = 0;
+let crmWorkspaceViewportCache = Object.create(null);
+let crmRenderedWorkspaceKey = '';
+let crmWorkspaceRenderSequence = 0;
 const CRM_CATALOG_LABELS = Object.freeze({developers:'Застройщики',projects:'Жилые комплексы',properties:'Квартиры и объекты'});
 async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
   if (!CRM_CATALOG_LABELS[kind]) return;
@@ -1719,7 +1722,19 @@ function renderCrmAnalyticsPanel() {
   return '<div class="crm-view-switch"><button type="button" data-analytics-kind="sales" class="'+(crmState.analyticsTab==='sales'?'active':'')+'">Продажи</button><button type="button" data-analytics-kind="marketing" class="'+(crmState.analyticsTab==='marketing'?'active':'')+'">Маркетинг</button></div>' +
     (crmState.analyticsTab==='marketing'?renderCrmMarketingAnalyticsPanel():renderCrmSalesAnalyticsPanel()) + renderCrmKpiPanel() + renderCrmOperationsPanel() + (crmState.user?.role==='manager' ? renderCrmWorkflowAutomationPanel()+renderCrmWorkflowEnginePanel() : '');
 }
+function crmWorkspaceViewportKey(){
+  if(crmState.workspaceTab==='records')return 'leads:'+String(crmState.selectedLeadId||'list');
+  if(crmState.workspaceTab==='objects')return 'objects:'+String(crmState.recordBrowser.objectKey||'')+':'+String(crmState.recordBrowser.selectedId||'list');
+  return 'section:'+String(crmState.workspaceTab||'records');
+}
 function renderCrmWorkspace() {
+  const nextWorkspaceKey=crmWorkspaceViewportKey();
+  const previousWorkspaceKey=crmRenderedWorkspaceKey;
+  const previousScroll={x:window.scrollX||0,y:window.scrollY||0};
+  if(previousWorkspaceKey)crmWorkspaceViewportCache[previousWorkspaceKey]=previousScroll;
+  const nextScroll=crmWorkspaceViewportCache[nextWorkspaceKey]|| (previousWorkspaceKey===nextWorkspaceKey?previousScroll:{x:0,y:0});
+  crmRenderedWorkspaceKey=nextWorkspaceKey;
+  const renderSequence=++crmWorkspaceRenderSequence;
   document.body.classList.add('event-core-mode');
   const root = document.querySelector('.page-wrap');
   if (!root) return;
@@ -1907,6 +1922,10 @@ function renderCrmWorkspace() {
   const due = root.querySelector('input[name="dueAt"]');
   if (due) due.value = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
   updateCrmGlobalSearchPanel();
+  window.requestAnimationFrame(()=>{
+    if(renderSequence!==crmWorkspaceRenderSequence||crmRenderedWorkspaceKey!==nextWorkspaceKey)return;
+    window.scrollTo(nextScroll.x,nextScroll.y);
+  });
 }
 function resetSavedLeadViewContext() {
   const wasServerViewActive = crmState.serverViewActive;
@@ -2077,9 +2096,11 @@ document.addEventListener('click', async event => {
   if (event.target.closest('[data-crm-objects-toggle]')) {
     if(crmState.workspaceTab==='objects'){
       crmState.workspaceTab='records';
+      if(crmState.leadWorkspaceCache)restoreCrmLeadWorkspaceState(crmState.leadWorkspaceCache);
       writeCrmWorkspaceUrlState();
       renderCrmWorkspace();
     }else{
+      if(crmState.workspaceTab==='records')crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
       crmState.workspaceTab='objects';
       renderCrmWorkspace();
       if(!crmState.recordBrowser.items.length){
