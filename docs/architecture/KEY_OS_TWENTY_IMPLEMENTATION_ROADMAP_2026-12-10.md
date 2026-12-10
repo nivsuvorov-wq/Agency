@@ -449,3 +449,14 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Consequently, current re-compilation is not sufficient proof that an old immutable version remains verifiable after registry/compiler changes. A formerly valid trigger/action/condition may no longer be accepted by the current registry.
 - Added explicit gates to the Version Repository and Activation contracts: persist/reference immutable registry/compiler artifacts, verify stored graph/plan fingerprints independently, support versioned historical readers/adapters, and fail closed when historical compatibility artifacts are unavailable. Never silently recompile a pinned version with the latest compiler.
 - This is a compatibility blocker before activation/runtime, not a reason to mutate historical snapshots.
+
+## Workflow Trigger Dispatch Engine — occurrence contract foundation (2026-12-10)
+
+- Added `KEY_OS_WORKFLOW_TRIGGER_DISPATCH_ENGINE_DRAFT_2026-12-10.md` after inspecting the current trigger registry, audit schema, manual lead producer, legacy workflow processor, runtime composition and background queue.
+- Confirmed five registered audit-event triggers: manual lead creation, lead assignment, lead reassignment, interaction recorded and task created. Registry membership alone does not prove producer coverage; every producer needs transaction-level verification.
+- Documented that legacy workflow processing is an explicit manual API scan of audit events, not an automatic event consumer; it writes legacy notifications directly and its `minEventAgeMinutes` deferral has no durable continuation.
+- Identified a critical polling hazard: a BIGSERIAL high-watermark can miss a lower ID whose transaction commits after a higher ID. Preferred design is a transactional outbox record written with the domain mutation and delivered through the existing queue; do not mutate the append-only audit ledger for dispatch state.
+- Added pure `crm-workflow-trigger-dispatch-contract.mjs`: strict audit occurrence envelope, registered trigger/entity validation, decimal-string BIGINT identity (bounded to PostgreSQL signed BIGINT), canonical timestamp, JSON snapshot clone/freeze, deterministic source occurrence key and registry-level matching only.
+- Added 16 node:test scenarios covering all core validation and identity behavior, BIGINT overflow/precision, timestamps, entity mismatch, snapshot JSON safety, deep clone/freeze and deterministic key.
+- Trigger contract does not resolve activation, query workflows, enqueue jobs or create executions. No outbox, migration, worker, runtime or legacy behavior changed. Tests are added but not executed.
+- Status: `PURE_OCCURRENCE_CONTRACT_IMPLEMENTED / DISPATCH_ARCHITECTURE_DRAFT / TESTS_ADDED / NO_RUNTIME / INTERNAL_ONLY`.
