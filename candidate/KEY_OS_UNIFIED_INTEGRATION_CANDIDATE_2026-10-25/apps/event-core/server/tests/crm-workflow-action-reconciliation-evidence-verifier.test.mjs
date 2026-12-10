@@ -1,16 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, generateKeyPairSync, randomUUID } from 'node:crypto';
 import {
   createWorkflowActionReconciliationEvidenceVerifier,
   signWorkflowActionReconciliationEvidence
 } from '../src/crm-workflow-action-reconciliation-evidence-verifier.mjs';
 
-const key = Buffer.from('unit-test-reconciliation-signing-key-material-32-bytes-minimum');
+const { publicKey, privateKey } = generateKeyPairSync('ed25519');
 const fixedNow = Date.parse('2026-12-11T12:00:00.000Z');
-const keySet = (status = 'active', overrides = {}) => ({
-  'mail-key-v2': { material: key, status, ...overrides }
+const keyRecord = (status = 'active', overrides = {}) => ({
+  publicKey, keyVersion: 'kms-version-2', status, ...overrides
 });
+const resolveKey = (status = 'active', overrides = {}) => async ({ keyId, purpose }) => {
+  assert.equal(keyId, 'mail-key-v2');
+  assert.equal(purpose, 'workflow_action_reconciliation_evidence');
+  return keyRecord(status, overrides);
+};
 const operation = {
   reconciliationMode: 'lookup_by_idempotency_key',
   notFoundIsAuthoritative: true,
@@ -19,7 +24,10 @@ const operation = {
     contractFingerprint: 'a'.repeat(64), signingKeyId: 'mail-key-v2'
   }
 };
-const effect = { effectKey: 'effect-123', providerKey: 'mail.provider', operationKey: 'send_message', providerIdempotencyKey: 'idempotency-123' };
+const effect = {
+  effectKey: 'effect-123', providerKey: 'mail.provider', operationKey: 'send_message',
+  providerIdempotencyKey: 'idempotency-123'
+};
 const execution = { id: 'execution-123', registryRevision: 7, registryFingerprint: 'd'.repeat(64) };
 const payload = (overrides = {}) => ({
   evidenceId: randomUUID(),
@@ -29,88 +37,94 @@ const payload = (overrides = {}) => ({
   registryRevision: execution.registryRevision, registryFingerprint: execution.registryFingerprint,
   adapterKey: 'trusted.mail-lookup', adapterVersion: '2.1.0',
   adapterContractFingerprint: 'a'.repeat(64), lookupMode: 'lookup_by_idempotency_key',
-  lookupKeyType: 'idempotency_key', lookupKeyFingerprint: createHash('sha256').update(effect.providerIdempotencyKey).digest('hex'),
+  lookupKeyType: 'idempotency_key',
+  lookupKeyFingerprint: createHash('sha256').update(effect.providerIdempotencyKey).digest('hex'),
   lookupResult: 'not_found', outcome: 'not_executed', evidenceDigest: 'c'.repeat(64),
   observedAt: new Date(fixedNow - 1000).toISOString(), ...overrides
 });
-const verify = (keys = keySet(), opts = {}) => createWorkflowActionReconciliationEvidenceVerifier({
-  signingKeys: keys, now: () => fixedNow, ...opts
+const verifier = (resolver = resolveKey(), opts = {}) => createWorkflowActionReconciliationEvidenceVerifier({
+  resolveVerificationKey: resolver, now: () => fixedNow, ...opts
 });
-const sign = (claims, keyId = 'mail-key-v2') => signWorkflowActionReconciliationEvidence(claims, {
-  keyId, keyRecord: { material: key, status: 'active' }
-});
+const sign = (claims, keyId = 'mail-key-v2') =>
+  signWorkflowActionReconciliationEvidence(claims, { keyId, privateKey });
 
-test('HMAC provenance verifies only for the pinned adapter, operation and execution', async () => {
+test('Ed25519 provenance verifies with public-only key resolution and exact execution pins', async () => {
   const provenance = sign(payload());
-  const result = await verify()({ provenance, effect, execution, operation, requestedResolution: 'not_executed' });
+  const result = await verifier()({ provenance, effect, execution, operation, requestedResolution: 'not_executed' });
   assert.equal(result.verified, true);
+  assert.equal(result.signatureAlgorithm, 'ed25519');
   assert.equal(result.signingKeyId, 'mail-key-v2');
+  assert.equal(result.signingKeyVersion, 'kms-version-2');
   assert.equal(result.effectKey, effect.effectKey);
   assert.ok(result.signatureDigest);
-  assert.ok(result.evidenceId);
 });
 
-test('tampered signed claims and wrong pinned registry are rejected', async () => {
-  const verifier = verify();
+test('tampered claims, different lookup keys and registry snapshots are rejected', async () => {
+  const verify = verifier();
   const provenance = sign(payload());
-  await assert.rejects(verifier({ provenance: { ...provenance, evidenceDigest: 'e'.repeat(64) }, effect, execution, operation, requestedResolution: 'not_executed' }),
+  await assert.rejects(verify({ provenance: { ...provenance, evidenceDigest: 'e'.repeat(64) }, effect, execution, operation, requestedResolution: 'not_executed' }),
     error => error.code === 'workflow_action_reconciliation_signature_invalid');
-  await assert.rejects(verifier({ provenance, effect: { ...effect, providerIdempotencyKey: 'other-key' }, execution, operation, requestedResolution: 'not_executed' }),
+  await assert.rejects(verify({ provenance, effect: { ...effect, providerIdempotencyKey: 'other-key' }, execution, operation, requestedResolution: 'not_executed' }),
     error => error.code === 'workflow_action_reconciliation_signed_claim_mismatch');
-  await assert.rejects(verifier({ provenance, effect, execution: { ...execution, registryRevision: 8 }, operation, requestedResolution: 'not_executed' }),
+  await assert.rejects(verify({ provenance, effect, execution: { ...execution, registryRevision: 8 }, operation, requestedResolution: 'not_executed' }),
     error => error.code === 'workflow_action_reconciliation_signed_claim_mismatch');
 });
 
-test('not-executed requires signed not-found and pinned authoritative absence', async () => {
-  const verifier = verify();
+test('not-executed requires signed not-found and authoritative absence', async () => {
   const wrongResult = sign(payload({ lookupResult: 'unknown' }));
-  await assert.rejects(verifier({ provenance: wrongResult, effect, execution, operation, requestedResolution: 'not_executed' }),
+  await assert.rejects(verifier()({ provenance: wrongResult, effect, execution, operation, requestedResolution: 'not_executed' }),
     error => error.code === 'workflow_action_reconciliation_absence_not_proven');
-  const nonAuthoritative = { ...operation, notFoundIsAuthoritative: false };
-  const validSignature = sign(payload());
-  await assert.rejects(verifier({ provenance: validSignature, effect, execution, operation: nonAuthoritative, requestedResolution: 'not_executed' }),
+  await assert.rejects(verifier()({ provenance: sign(payload()), effect, execution,
+    operation: { ...operation, notFoundIsAuthoritative: false }, requestedResolution: 'not_executed' }),
     error => error.code === 'workflow_action_reconciliation_absence_not_proven');
 });
 
-test('retired verify-only keys validate while revoked and out-of-window keys fail closed', async () => {
+test('verify-only public keys validate historical evidence while revoked and out-of-window keys fail closed', async () => {
   const provenance = sign(payload());
-  const verifyOnly = verify(keySet('verify_only'));
-  assert.equal((await verifyOnly({ provenance, effect, execution, operation, requestedResolution: 'not_executed' })).verified, true);
-  await assert.rejects(verify(keySet('revoked'))({ provenance, effect, execution, operation, requestedResolution: 'not_executed' }),
-    error => error.code === 'workflow_action_reconciliation_signing_key_revoked_or_unavailable');
-  await assert.rejects(verify(keySet('verify_only', { revokedAt: new Date(fixedNow - 1).toISOString() }))({ provenance, effect, execution, operation, requestedResolution: 'not_executed' }),
-    error => error.code === 'workflow_action_reconciliation_signing_key_outside_validity');
-  await assert.rejects(verify(keySet('verify_only', { notAfter: new Date(fixedNow).toISOString() }))({ provenance, effect, execution, operation, requestedResolution: 'not_executed' }),
-    error => error.code === 'workflow_action_reconciliation_signing_key_outside_validity');
+  assert.equal((await verifier(resolveKey('verify_only'))({
+    provenance, effect, execution, operation, requestedResolution: 'not_executed'
+  })).verified, true);
+  await assert.rejects(verifier(resolveKey('revoked'))({
+    provenance, effect, execution, operation, requestedResolution: 'not_executed'
+  }), error => error.code === 'workflow_action_reconciliation_signing_key_revoked_or_unavailable');
+  await assert.rejects(verifier(resolveKey('verify_only', { revokedAt: new Date(fixedNow - 1).toISOString() }))({
+    provenance, effect, execution, operation, requestedResolution: 'not_executed'
+  }), error => error.code === 'workflow_action_reconciliation_signing_key_outside_validity');
+  await assert.rejects(verifier(resolveKey('verify_only', { notAfter: new Date(fixedNow).toISOString() }))({
+    provenance, effect, execution, operation, requestedResolution: 'not_executed'
+  }), error => error.code === 'workflow_action_reconciliation_signing_key_outside_validity');
 });
 
 test('expired, overlong and future-issued evidence is rejected', async () => {
-  const verifier = verify();
-  const expired = sign(payload({ expiresAt: new Date(fixedNow - 1).toISOString() }));
-  await assert.rejects(verifier({ provenance: expired, effect, execution, operation, requestedResolution: 'not_executed' }),
+  const verify = verifier();
+  await assert.rejects(verify({ provenance: sign(payload({ expiresAt: new Date(fixedNow - 1).toISOString() })),
+    effect, execution, operation, requestedResolution: 'not_executed' }),
     error => error.code === 'workflow_action_reconciliation_evidence_expired_or_replayed_window');
-  const future = sign(payload({ issuedAt: new Date(fixedNow + 60_000).toISOString(), expiresAt: new Date(fixedNow + 120_000).toISOString() }));
-  await assert.rejects(verifier({ provenance: future, effect, execution, operation, requestedResolution: 'not_executed' }),
-    error => error.code === 'workflow_action_reconciliation_evidence_expired_or_replayed_window');
-  const longLived = sign(payload({ expiresAt: new Date(fixedNow + 600_000).toISOString() }));
-  await assert.rejects(verifier({ provenance: longLived, effect, execution, operation, requestedResolution: 'not_executed' }),
+  await assert.rejects(verify({ provenance: sign(payload({
+    issuedAt: new Date(fixedNow + 60_000).toISOString(), expiresAt: new Date(fixedNow + 120_000).toISOString()
+  })), effect, execution, operation, requestedResolution: 'not_executed' }),
+  error => error.code === 'workflow_action_reconciliation_evidence_expired_or_replayed_window');
+  await assert.rejects(verify({ provenance: sign(payload({ expiresAt: new Date(fixedNow + 600_000).toISOString() })),
+    effect, execution, operation, requestedResolution: 'not_executed' }),
     error => error.code === 'workflow_action_reconciliation_evidence_expired_or_replayed_window');
 });
 
-test('only active keys may sign and invalid key validity windows are rejected', async () => {
-  assert.throws(() => signWorkflowActionReconciliationEvidence(payload(), { keyId: 'mail-key-v2', keyRecord: { material: key, status: 'verify_only' } }),
-    error => error.code === 'reconciliation_evidence_signing_key_not_active');
-  assert.throws(() => createWorkflowActionReconciliationEvidenceVerifier({
-    signingKeys: keySet('active', { notBefore: '2026-12-12T00:00:00.000Z', notAfter: '2026-12-11T00:00:00.000Z' })
-  }), error => error.code === 'reconciliation_evidence_key_validity_invalid');
+test('signer requires a private key and verifier requires a public-key resolver', async () => {
+  assert.throws(() => signWorkflowActionReconciliationEvidence(payload(), { keyId: 'mail-key-v2' }),
+    error => error.code === 'reconciliation_evidence_private_signing_key_required');
+  assert.throws(() => createWorkflowActionReconciliationEvidenceVerifier({}),
+    error => error.code === 'reconciliation_verification_key_resolver_required');
 });
 
-test('unknown adapter key ids and absent adapter pins fail closed', async () => {
-  assert.throws(() => createWorkflowActionReconciliationEvidenceVerifier({ signingKeys: {} }),
-    error => error.code === 'reconciliation_evidence_signing_keys_required');
-  const provenance = sign(payload(), 'other-key');
-  await assert.rejects(verify()({ provenance, effect, execution, operation, requestedResolution: 'not_executed' }),
-    error => error.code === 'workflow_action_reconciliation_adapter_pin_mismatch');
-  await assert.rejects(verify()({ provenance, effect, execution, operation: { ...operation, reconciliationAdapter: null }, requestedResolution: 'not_executed' }),
-    error => error.code === 'workflow_action_reconciliation_adapter_pin_mismatch');
+test('unknown key ids, missing public keys and absent adapter pins fail closed', async () => {
+  await assert.rejects(verifier(async () => null)({
+    provenance: sign(payload()), effect, execution, operation, requestedResolution: 'not_executed'
+  }), error => error.code === 'workflow_action_reconciliation_signing_key_revoked_or_unavailable');
+  await assert.rejects(verifier(async () => ({ status: 'active' }))({
+    provenance: sign(payload()), effect, execution, operation, requestedResolution: 'not_executed'
+  }), error => error.code === 'workflow_action_reconciliation_verification_key_material_missing');
+  await assert.rejects(verifier()({
+    provenance: sign(payload()), effect, execution, operation: { ...operation, reconciliationAdapter: null },
+    requestedResolution: 'not_executed'
+  }), error => error.code === 'workflow_action_reconciliation_adapter_pin_mismatch');
 });
