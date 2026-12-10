@@ -1,3 +1,4 @@
+import { createWorkflowTriggerOutboxRepository } from './crm-workflow-trigger-outbox-repository.mjs';
 import { createHash } from 'node:crypto';
 const badInput = field => Object.assign(new Error('invalid_' + field), { code: 'KEY_MANUAL_LEAD_VALIDATION_ERROR' });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -17,6 +18,7 @@ function normalizePhone(value) {
 function normalizeEmail(value) { return value.trim().toLowerCase(); }
 
 export function createManualLeadRepository(pool) {
+  const workflowOutbox = createWorkflowTriggerOutboxRepository();
   if (!pool || typeof pool.connect !== 'function') throw new TypeError('transaction_capable_pool_required');
   return Object.freeze({
     async createLead(command) {
@@ -104,10 +106,16 @@ export function createManualLeadRepository(pool) {
           [contactId, 'manual', requestId, source, channel, property, interestType, interest, status, payloadHash, JSON.stringify(attribution)]
         );
         const leadId = insertedLead.rows[0].lead_id;
-        await client.query(
-          'INSERT INTO key_audit_events (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at) VALUES ($1::uuid, $2, $3, $4::uuid, \'{}\'::jsonb, $5::jsonb, $6, now())',
-          [actorId, 'lead.created.manual', 'lead', leadId, JSON.stringify({ contactId, source, status }), requestId]
+        const audit = await client.query(
+          `INSERT INTO key_audit_events
+             (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
+           VALUES ($1::uuid, 'lead.created.manual', 'lead', $2::uuid,
+                   '{}'::jsonb, $3::jsonb, $4, now())
+           RETURNING id::text AS id, event_type, entity_type, entity_id::text AS entity_id,
+                     occurred_at, after_state`,
+          [actorId, leadId, JSON.stringify({ contactId, source, status }), requestId]
         );
+        await workflowOutbox.appendAuditOccurrence({ auditEvent: audit.rows[0], transactionClient: client });
         await client.query('COMMIT');
         return { duplicate: false, leadId, contactId };
       } catch (error) {
