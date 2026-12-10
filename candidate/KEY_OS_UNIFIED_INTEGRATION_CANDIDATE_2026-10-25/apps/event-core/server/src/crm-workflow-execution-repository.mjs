@@ -108,6 +108,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
     );
     const execution = executionResult.rows[0];
     if (!execution) throw invalid('workflow_execution_lease_execution_mismatch');
+    let wakeReceipt = null;
     if (execution.initial_job_id !== lease.jobId) {
       // Successor deliveries are authorized only by the durable receipt bound
       // to this exact queue row. Payload identity by itself is never authority.
@@ -118,7 +119,8 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
          FOR UPDATE`,
         [execution.id, lease.jobId]
       );
-      const receipt = receiptResult.rows[0];
+      wakeReceipt = receiptResult.rows[0];
+      const receipt = wakeReceipt;
       const authorization = validateWorkflowWakeReceiptMatch({
         receipt, job, execution
       });
@@ -129,7 +131,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
     if (Number(execution.revision) !== lease.expectedRevision) {
       throw invalid('workflow_execution_stale_revision');
     }
-    return { lease, job, execution, wakeReceipt: execution.initial_job_id === lease.jobId ? null : receiptResult.rows[0] };
+    return { lease, job, execution, wakeReceipt };
   }
 
   async function assertLeaseStillLive(db, lease) {
@@ -678,6 +680,86 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         successorJobId: queued.job.id,
         scheduledAt: scheduledAt.toISOString(),
         predecessorQueueJobFinalized: true
+      });
+    },
+
+    /**
+     * Consumes one scheduled wake receipt and reactivates its exact waiting
+     * condition step. The same successor queue delivery then continues under
+     * the returned, refreshed execution revision.
+     */
+    async resumeWake(input) {
+      if (!input || typeof input !== 'object' || Array.isArray(input)) throw invalid('invalid_workflow_wake_resume_input');
+      const allowed = new Set(['lease','transactionClient']);
+      if (Object.keys(input).some(key => !allowed.has(key))) throw invalid('unsupported_workflow_wake_resume_field');
+      const db = assertQueryable(input.transactionClient, 'workflow_execution_transaction_client_required');
+      const { lease, execution, wakeReceipt } = await lockCurrentLease(db, input.lease);
+      if (!wakeReceipt || wakeReceipt.status !== 'scheduled') {
+        throw invalid('workflow_wake_receipt_not_consumable');
+      }
+      if (execution.status !== 'waiting') throw invalid('workflow_execution_not_waiting');
+      if (Number(execution.revision) >= Number.MAX_SAFE_INTEGER) throw invalid('workflow_execution_revision_overflow');
+      const selected = await db.query(
+        `SELECT id,step_id,revision,result
+         FROM key_crm_workflow_execution_steps
+         WHERE execution_id=$1::uuid AND operation='condition' AND status='waiting'
+           AND result->>'wakeGeneration'=$2
+         FOR UPDATE`,
+        [execution.id, String(wakeReceipt.wake_generation)]
+      );
+      if (selected.rowCount !== 1) throw invalid('workflow_waiting_step_receipt_mismatch');
+      const step = selected.rows[0];
+      if (Number(step.revision) >= Number.MAX_SAFE_INTEGER) throw invalid('workflow_step_revision_overflow');
+      await assertLeaseStillLive(db, lease);
+      const consumed = await db.query(
+        `UPDATE key_crm_workflow_execution_wake_receipts
+         SET status='consumed',consumed_at=clock_timestamp()
+         WHERE execution_id=$1::uuid AND queue_job_id=$2::uuid
+           AND wake_generation=$3 AND status='scheduled'
+         RETURNING id`,
+        [execution.id, lease.jobId, wakeReceipt.wake_generation]
+      );
+      if (!consumed.rowCount) throw invalid('workflow_wake_receipt_consumption_race');
+      const reactivated = await db.query(
+        `UPDATE key_crm_workflow_execution_steps
+         SET status='pending',revision=revision+1,
+             result=result || jsonb_build_object('resumedAt',clock_timestamp())
+         WHERE id=$1::uuid AND status='waiting' AND revision=$2
+         RETURNING step_id,revision`,
+        [step.id, step.revision]
+      );
+      if (!reactivated.rowCount) throw invalid('workflow_waiting_step_stale_revision');
+      const resumed = await db.query(
+        `UPDATE key_crm_workflow_executions
+         SET status='queued',revision=revision+1
+         WHERE id=$1::uuid AND status='waiting' AND revision=$2
+         RETURNING revision`,
+        [execution.id, Number(execution.revision)]
+      );
+      if (!resumed.rowCount) throw invalid('workflow_execution_stale_revision');
+      await appendExecutionAudit(db, execution, 'workflow.execution.resumed', {
+        revision: Number(resumed.rows[0].revision),
+        stepId: reactivated.rows[0].step_id,
+        stepRevision: Number(reactivated.rows[0].revision),
+        wakeGeneration: Number(wakeReceipt.wake_generation),
+        queueJobId: lease.jobId,
+        leaseAttempt: lease.attemptNumber
+      }, execution.id);
+      return Object.freeze({
+        resumed: true,
+        executionId: execution.id,
+        status: 'queued',
+        executionRevision: Number(resumed.rows[0].revision),
+        stepId: reactivated.rows[0].step_id,
+        stepRevision: Number(reactivated.rows[0].revision),
+        lease: Object.freeze({
+          jobId: lease.jobId,
+          workerId: lease.workerId,
+          attemptNumber: lease.attemptNumber,
+          executionId: lease.executionId,
+          executionKey: lease.executionKey,
+          expectedRevision: Number(resumed.rows[0].revision)
+        })
       });
     },
 
