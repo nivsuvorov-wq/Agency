@@ -67,7 +67,19 @@
 7. Outbox event payload должен быть минимальным, versioned и проверяться по fingerprint; не копировать полные domain records.
 8. Текущие producer события не создают автоматический workflow execution: workflow engine остаётся явным manager API process.
 
-## 5. Outbox instrumentation plan
+## 5. Implemented Outbox instrumentation
+
+В текущей feature branch producer wiring теперь реализован:
+- manual lead audit insert возвращает canonical row и атомарно вызывает Outbox repository;
+- lead assignment/reassignment audit insert атомарно создаёт одну Outbox occurrence только для registered lead event;
+- interaction command атомарно создаёт две Outbox occurrence для interaction и follow-up task;
+- task.reassigned audit events намеренно остаются вне trigger registry;
+- repository проверяет persisted audit row через `INSERT ... SELECT`, поэтому Outbox не может получить произвольный envelope, не совпадающий с audit ledger;
+- idempotent replay/no-op не достигает нового audit/outbox insert.
+
+Добавлены unit mock assertions и guarded PostgreSQL acceptance checks для producer linkage/rollback. Они не запускались.
+
+## 6. Further coverage and owner/engineering gates
 
 После утверждения payload/privacy и DDL:
 - добавить единый helper для вставки outbox event через transaction-scoped client;
@@ -79,7 +91,7 @@
 - не добавлять автоматическую публикацию всех audit event types;
 - обеспечить тесты producer rollback, replay, multiple occurrences per request и event-to-audit linkage.
 
-## 6. Gaps and owner/engineering gates
+## 7. Gaps and owner/engineering gates
 
 - `lead.created.manual` не покрывает импорт, интеграции и другие источники создания лида.
 - `task.created` пока найден в follow-up task creation; отдельный самостоятельный task-create producer не подтверждён.
@@ -89,7 +101,7 @@
 - Текущий Trigger Dispatch Contract ожидает UUID entity ID и audit event source; это совпадает с текущей audit schema, но должно быть зафиксировано integration tests.
 - Нельзя включать dispatcher/worker или создавать execution до Activation policy и historical compiler/registry compatibility gates.
 
-## 7. Acceptance matrix
+## 8. Acceptance matrix
 
 - Каждый trigger создаётся только canonical producer command.
 - Domain write + audit + outbox insert атомарны.
@@ -101,4 +113,4 @@
 - No sequence-ID polling/cursor correctness assumption.
 - No duplicate queue, audit or scheduler subsystem.
 
-**Статус:** producer source coverage inspected; no outbox instrumentation, SQL migration, repository, dispatcher, worker, runtime or deployment. PostgreSQL integration tests pending.
+**Статус:** all five current trigger producers instrumented in Event Core source; migration/repository and guarded PostgreSQL assertions added; tests not run and migration not applied. No dispatcher runtime/worker or workflow execution wiring. Manual lead/import and standalone task producer coverage remain incomplete.
