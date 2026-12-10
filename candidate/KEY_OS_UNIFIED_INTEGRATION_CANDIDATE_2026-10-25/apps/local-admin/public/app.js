@@ -2029,12 +2029,15 @@ window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 window.addEventListener('popstate', () => {
   if (!['agent','manager'].includes(crmState.user?.role)) return;
   const historyUiState=window.history.state?.crmUiState||null;
-  if(historyUiState)restoreCrmHistoryUiState(historyUiState);
+  if(historyUiState){restoreCrmHistoryUiState(historyUiState);if(historyUiState.lead)crmState.leadWorkspaceCache=historyUiState.lead;}
   else if(!crmState.serverViewActive&&!crmState.defaultLeadViewActive)crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
   const route=readCrmUrlState();
   if(route.workspace==='objects'&&route.objectKey){
     crmState.workspaceTab='objects';
-    loadCrmObjectRecords(route.objectKey).then(async()=>{
+    const historyObjectState=historyUiState?.object?.objectKey===route.objectKey?historyUiState.object:null;
+    if(historyObjectState)restoreCrmObjectWorkspaceState(crmState.recordBrowser,historyObjectState);
+    loadCrmObjectRecords(route.objectKey,{preserveView:!!historyObjectState}).then(async()=>{
+      if(historyObjectState)restoreCrmObjectWorkspaceState(crmState.recordBrowser,historyObjectState);
       if(route.recordId&&readCrmUrlState().objectKey===route.objectKey)await loadCrmObjectRecord(route.objectKey,route.recordId,{pushUrl:false});
       else renderCrmWorkspace();
     }).catch(error=>{crmState.recordBrowser.error=error.message;renderCrmWorkspace();});
