@@ -547,7 +547,14 @@ function renderCrmCalendar() {
       const eventLabel = ({task:'Задача',interaction:'Взаимодействие',deal:'Бронирование',calendar_event:'Встреча'}[task.event_type] || 'Событие');
       const content = '<time>' + esc(time) + '</time><span class="crm-calendar-event-kind">' + esc(eventLabel) + '</span><span>' + esc(task.title || eventLabel) + '</span>' + (manager && task.agent_name ? '<small>' + esc(task.agent_name) + '</small>' : '');
       const openAction = task.event_type === 'task' ? ' data-crm-calendar-task="' + esc(task.id) + '"' : task.event_type === 'calendar_event' ? ' data-crm-calendar-edit="' + esc(task.id) + '"' : ' data-crm-open="' + esc(task.lead_id) + '"';
-      return '<button type="button" class="crm-calendar-event crm-calendar-event-' + esc(task.event_type || 'task') + '"' + openAction + ' title="' + esc((task.contact_name ? task.contact_name + ' · ' : '') + (task.title || eventLabel)) + '">' + content + '</button>';
+      const mine = task.event_type === 'calendar_event' ? (task.attendees || []).find(person => person.user_id === crmState.user?.id) : null;
+      const responseLabel = mine ? ({pending:'Ожидает ответа',accepted:'Участие подтверждено',declined:'Отказ'}[mine.response] || mine.response) : '';
+      const responseControls = mine && task.status === 'scheduled'
+        ? '<div class="crm-calendar-response"><span>' + esc(responseLabel) + '</span>' +
+          (mine.response !== 'accepted' ? '<button type="button" data-calendar-response="accepted" data-event-id="' + esc(task.id) + '">Участвую</button>' : '') +
+          (mine.response !== 'declined' ? '<button type="button" data-calendar-response="declined" data-event-id="' + esc(task.id) + '">Не смогу</button>' : '') + '</div>'
+        : (mine ? '<small class="crm-calendar-response-state">' + esc(responseLabel) + '</small>' : '');
+      return '<div class="crm-calendar-event-wrap"><button type="button" class="crm-calendar-event crm-calendar-event-' + esc(task.event_type || 'task') + '"' + openAction + ' title="' + esc((task.contact_name ? task.contact_name + ' · ' : '') + (task.title || eventLabel)) + '">' + content + '</button>' + responseControls + '</div>';
     }).join('');
     return '<section class="crm-calendar-cell ' + (outside ? 'is-outside' : '') + (key === crmCalendarDateKey(new Date()) ? ' is-today' : '') + '"><header><button type="button" class="crm-calendar-date-open" data-crm-calendar-date="' + key + '" aria-label="Открыть события за ' + key + '">' + date.getDate() + '</button><small>' + tasks.length + '</small></header><div class="crm-calendar-cell-events">' + events + (state.view !== 'day' && tasks.length > 3 ? '<small class="crm-calendar-more">+' + (tasks.length - 3) + ' ещё · откройте день</small>' : '') + '</div></section>';
   }).join('');
@@ -1571,6 +1578,20 @@ document.addEventListener('change', event => {
   if (event.target.id === 'crmSavedLeadViews') { crmState.selectedSavedViewId = event.target.value; applySavedLeadView(event.target.value); }
 });
 document.addEventListener('click', async event => {
+  const responseButton = event.target.closest('[data-calendar-response]');
+  if (responseButton) {
+    const eventId = responseButton.dataset.eventId, response = responseButton.dataset.calendarResponse;
+    if (!eventId || !['accepted','declined'].includes(response)) return;
+    responseButton.disabled = true;
+    try {
+      await crmRequest('/api/crm/calendar/events/' + encodeURIComponent(eventId) + '/response', {
+        method: 'POST', body: { response, requestId: crypto.randomUUID() }
+      });
+      toast(response === 'accepted' ? 'Участие подтверждено.' : 'Отказ от встречи сохранён.');
+      await loadCrmCalendar();
+    } catch(error) { toast(error.message,'error'); responseButton.disabled = false; }
+    return;
+  }
   const editCalendarEvent = event.target.closest('[data-crm-calendar-edit]');
   if (editCalendarEvent) {
     const item = crmState.calendar.items.find(row => row.id === editCalendarEvent.dataset.crmCalendarEdit);
