@@ -398,8 +398,8 @@ async function loadCrmObjectRecord(objectKey, recordId) {
     try {
       const catalog = await crmRequest('/api/crm/metadata/page-widgets?objectKey=' + encodeURIComponent(objectKey));
       crmState.recordBrowser.widgetCatalog = Array.isArray(catalog.items) ? catalog.items : [];
-      crmState.recordBrowser.widgetStates = Object.fromEntries(crmState.recordBrowser.widgetCatalog.map(widget=>[widget.key,{status:'empty'}]));
-      for(const key of ['summary','standard_edit','custom_edit'])if(crmState.recordBrowser.widgetCatalog.some(widget=>widget.key===key))crmState.recordBrowser.widgetStates[key]={status:'ready'};
+      crmState.recordBrowser.widgetStates = Object.fromEntries(crmState.recordBrowser.widgetCatalog.map(widget=>[widget.key,{status:['summary','standard_edit','custom_edit'].includes(widget.key)?'ready':'loading'}]));
+      renderCrmWorkspace();
     } catch { crmState.recordBrowser.widgetCatalog = []; crmState.recordBrowser.widgetStates={}; }
     try {
       const relations = await crmRequest('/api/crm/records/' + encodeURIComponent(objectKey) + '/' + encodeURIComponent(recordId) + '/relations');
@@ -1498,7 +1498,7 @@ async function loadCrmWorkspace() {
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', async event => {
   const widgetRefresh=event.target.closest('[data-widget-action="refresh"]');
-  if(widgetRefresh){const state=crmState.recordBrowser;state.widgetStates[widgetRefresh.dataset.widgetKey]={status:'loading'};renderCrmWorkspace();if(state.selectedId)await loadCrmObjectRecord(state.objectKey,state.selectedId);else await loadCrmObjectRecords(state.objectKey,{preserveView:true});return;}
+  if(widgetRefresh){const state=crmState.recordBrowser;const key=widgetRefresh.dataset.widgetKey;state.widgetStates[key]={status:'loading'};renderCrmWorkspace();if(state.selectedId)await loadCrmObjectRecord(state.objectKey,state.selectedId);else await loadCrmObjectRecords(state.objectKey,{preserveView:true});return;}
   const pageLayoutControl=event.target.closest('[data-page-layout-action]');
   if(pageLayoutControl){
     const state=crmState.recordBrowser,action=pageLayoutControl.dataset.pageLayoutAction;
