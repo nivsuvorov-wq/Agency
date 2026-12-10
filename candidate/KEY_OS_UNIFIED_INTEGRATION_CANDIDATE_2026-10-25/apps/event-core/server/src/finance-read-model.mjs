@@ -266,12 +266,12 @@ export function createFinanceReadModel(pool, {
           fromDate, toDate
         });
         const result = await client.query(
-          `WITH earned AS (
+          `WITH earned_per_deal AS (
              SELECT d.booking_agent_id AS agent_id, u.display_name AS agent_name,
                     a.currency, date_trunc('month', m.movement_date)::date AS month,
+                    a.deal_id, a.rate_percent,
                     sum(CASE WHEN m.movement_type='commission_receipt' THEN m.amount
-                             WHEN m.movement_type='commission_refund' THEN -m.amount ELSE 0 END)
-                      * a.rate_percent / 100 AS earned
+                             WHEN m.movement_type='commission_refund' THEN -m.amount ELSE 0 END) AS net_received
              FROM key_finance_movements m
              JOIN key_finance_agent_commission_allocations a ON a.deal_id=m.deal_id
              JOIN key_deals d ON d.id=m.deal_id
@@ -281,7 +281,12 @@ export function createFinanceReadModel(pool, {
                AND m.currency=a.currency
                AND m.movement_date >= $1::date
                AND m.movement_date < ($2::date + interval '1 day')
-             GROUP BY d.booking_agent_id,u.display_name,a.currency,date_trunc('month',m.movement_date),a.rate_percent
+             GROUP BY d.booking_agent_id,u.display_name,a.currency,date_trunc('month',m.movement_date),a.deal_id,a.rate_percent
+           ), earned AS (
+             SELECT agent_id,agent_name,currency,month,
+                    sum(net_received*rate_percent/100) AS earned
+             FROM earned_per_deal
+             GROUP BY agent_id,agent_name,currency,month
            ), paid AS (
              SELECT m.agent_id, u.display_name AS agent_name, m.currency,
                     date_trunc('month',m.compensation_month)::date AS month,
