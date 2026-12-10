@@ -331,3 +331,18 @@ The verifier independently hashes the effect's actual provider idempotency key (
 Migration 050 constrains the immutable JSONB provenance record to include the cryptographic algorithm and key identifier, adapter identity/version/contract fingerprint, lookup-key fingerprint and evidence digest. The HMAC signing helper is intended only for trusted adapter-side server code. HMAC is symmetric: production key provisioning, isolation, rotation, revocation and access policy must be integrated with a secret manager before enabling adapters. No concrete provider adapter, network lookup, worker, executor, automatic reconciler or retry scheduler is implemented.
 
 Status: HMAC_VERIFIER_SOURCE_IMPLEMENTED / EXECUTION_PINNED_ADAPTER_IDENTITY / ACCEPTANCE_PENDING / INTERNAL_ONLY. Tests and Actions were not run.
+
+
+## Reconciliation signing-key lifecycle and replay prevention (2026-12-11)
+
+The repository accepts key records from trusted server composition rather than raw key values. Each record contains secret `material`, a lifecycle `status` (`active`, `verify_only`, or `revoked`), and optional validity bounds `notBefore`, `notAfter`, and `revokedAt`. Material must be at least 256 bits. Only active keys may sign. Active and verify-only keys may verify while within their validity window; revoked, expired, not-yet-valid, or otherwise unavailable keys fail closed. Contradictory validity windows are rejected.
+
+Rotation is versioned through the immutable provider registry: create a new key ID, provision it as active, update the operation's pinned `signingKeyId` and increment the registry revision, then let new executions pin the new registry snapshot. The previous key becomes verify-only so executions already pinned to it can finish reconciliation. Revocation is immediate and can block unresolved effects pinned to that key; production needs an explicit recovery procedure before revocation. No key material is stored in PostgreSQL.
+
+Each signed evidence envelope carries a UUID `evidenceId`, `issuedAt`, and `expiresAt`. The verifier enforces maximum age, maximum envelope lifetime, expiry, and bounded clock skew. The HMAC binds those fields along with the exact effect, lookup key, provider operation and registry snapshot.
+
+Migration 051 adds an append-only evidence receipt ledger. The repository inserts a receipt using the evidence ID and SHA-256 digest of the signature in the same caller-owned transaction before updating the effect. Unique constraints prevent reuse of either identity. A database trigger rejects provenance updates unless a matching receipt exists for the exact effect, key ID and signature digest. Receipts reject UPDATE, DELETE and TRUNCATE; no retention/cleanup policy is selected. Receipt metadata provides an audit trail of signing-key use without persisting secret material.
+
+Migration 050 was repaired after source inspection found malformed SQL fragments; it now has one complete idempotent body and validates the cryptographic provenance fields, evidence ID, signature digest and time envelope. Migration 051 is also idempotent. PostgreSQL acceptance assertions apply both twice and verify receipt persistence/immutability. No tests or Actions were run.
+
+**Status:** `KEY_LIFECYCLE_SOURCE_IMPLEMENTED / SIGNED_EVIDENCE_TTL / DURABLE_ANTI_REPLAY_RECEIPTS / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
