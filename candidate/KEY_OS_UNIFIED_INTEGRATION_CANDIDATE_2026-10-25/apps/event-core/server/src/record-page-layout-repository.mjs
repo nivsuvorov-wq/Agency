@@ -13,6 +13,7 @@ function normalizeLayout(layout,objectKey){
   if(!layout||typeof layout!=='object'||Array.isArray(layout)||Object.keys(layout).some(k=>k!=='sections')||!Array.isArray(layout.sections)||layout.sections.length<1||layout.sections.length>20)throw invalid();
   const sectionKeys=new Set();
   const widgetKeys=new Set();
+  const instanceIds=new Set();
   const sections=layout.sections.map(section=>{
     if(!section||typeof section!=='object'||Array.isArray(section)||Object.keys(section).some(k=>!['key','label','widgets'].includes(k))||
       !KEY.test(section.key||'')||sectionKeys.has(section.key)||typeof section.label!=='string'||!section.label.trim()||section.label.trim().length>80||
@@ -23,7 +24,10 @@ function normalizeLayout(layout,objectKey){
         !isRecordPageWidgetSupported(widget.key,objectKey)||widgetKeys.has(widget.key)||!Array.isArray(widget.roles)||widget.roles.length<1||
         widget.roles.some(role=>!ROLES.has(role)||!isRecordPageWidgetRoleAllowed(widget.key,objectKey,role))||new Set(widget.roles).size!==widget.roles.length)throw invalid();
       widgetKeys.add(widget.key);
-      return {key:widget.key,roles:[...widget.roles]};
+      const instanceId=widget.instanceId===undefined?widget.key:widget.instanceId;
+      if(typeof instanceId!=='string'||!(/^[a-z][a-z0-9_]{1,62}$/.test(instanceId)||/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(instanceId))||instanceIds.has(instanceId))throw invalid();
+      instanceIds.add(instanceId);
+      return {key:widget.key,instanceId,roles:[...widget.roles]};
     });
     return {key:section.key,label:section.label.trim(),widgets};
   });
