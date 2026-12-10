@@ -532,6 +532,7 @@ async function openCrmRelatedLead(leadId) {
     crmState.recordTab = 'relations';
     crmState.editingLeadDetails = false;
     crmState.relations = { leadId: null, item: null, loading: false, error: '' };
+    writeCrmWorkspaceUrlState();
     renderCrmWorkspace();
     loadCrmRelations();
   } catch(error) { toast(error.message,'error'); }
@@ -877,8 +878,8 @@ function writeCrmUrlState({workspace='leads',objectKey='',viewId='',recordId='',
     params.set('crmWorkspace','leads');
     if(viewId)params.set('crmSavedView',viewId);
     if(recordId)params.set('crmSelectedRecord',recordId);
-    params.set('crmView',viewId||'');
-    params.set('crmRecord',recordId||'');
+    if(viewId)params.set('crmView',viewId);
+    if(recordId)params.set('crmRecord',recordId);
   }
   const next=url.pathname+url.search+url.hash;
   if(replace)window.history.replaceState(window.history.state,'',next);
