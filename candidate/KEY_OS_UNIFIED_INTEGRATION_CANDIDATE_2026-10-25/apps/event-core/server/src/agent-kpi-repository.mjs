@@ -8,7 +8,7 @@ function targets(value){if(!Array.isArray(value)||value.length<1||value.length>7
 export function createAgentKpiRepository(pool){
  if(!pool||typeof pool.connect!=='function'||typeof pool.query!=='function')throw new TypeError('transaction_capable_pool_required');
  return Object.freeze({
-  async listAgents(principal){validate(principal);const r=await pool.query("SELECT id AS agent_id,display_name AS agent_name,active FROM key_users WHERE role='agent' ORDER BY active DESC,display_name");return r.rows;},
+  async listAgents(principal){validate(principal);const r=await pool.query("SELECT id AS agent_id,display_name AS agent_name,active FROM key_users WHERE role='agent' AND active=true ORDER BY display_name");return r.rows;},
   async createPlan(principal,input={}){
    validate(principal);
    if(!UUID.test(input.agentId||''))throw invalid('invalid_agent_id');
@@ -19,7 +19,7 @@ export function createAgentKpiRepository(pool){
    try{
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['agent-kpi:'+input.agentId+':'+period]);
-    const agent=await client.query("SELECT id FROM key_users WHERE id=$1::uuid AND role='agent' FOR UPDATE",[input.agentId]);
+    const agent=await client.query("SELECT id FROM key_users WHERE id=$1::uuid AND role='agent' AND active=true FOR UPDATE",[input.agentId]);
     if(!agent.rowCount)throw invalid('agent_not_found');
     const prior=await client.query('SELECT id,agent_id,period_month,version FROM key_agent_kpi_plans WHERE created_by=$1::uuid AND idempotency_key=$2',[principal.userId,input.idempotencyKey.trim()]);
     if(prior.rowCount){const p=prior.rows[0];if(p.agent_id!==input.agentId||new Date(p.period_month).toISOString?.().slice(0,10)!==period)throw Object.assign(new Error('idempotency_conflict'),{status:409});const rows=await client.query('SELECT metric_key,target_value FROM key_agent_kpi_plan_targets WHERE plan_id=$1::uuid ORDER BY metric_key',[p.id]);await client.query('COMMIT');return {duplicate:true,plan:{...p,targets:rows.rows}};}
