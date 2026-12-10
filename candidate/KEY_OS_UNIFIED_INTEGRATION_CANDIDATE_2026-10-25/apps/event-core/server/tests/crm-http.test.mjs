@@ -794,10 +794,10 @@ test('widget instance config endpoint is readable by agents and writable only by
  assert.equal((await agentHandler({method:'PUT',url:'/api/crm/metadata/objects/deals/widgets/lifecycle/config',body:{config:{periodDays:90}}})).status,403);
  const manager={...principal,role:'manager'};
  const managerHandler=make(manager);
- const write=await managerHandler({method:'PUT',url:'/api/crm/metadata/objects/deals/widgets/lifecycle/config',body:{config:{periodDays:90}}});
+ const write=await managerHandler({method:'PUT',url:'/api/crm/metadata/objects/deals/widgets/lifecycle/instances/lifecycle_90d/config',body:{config:{periodDays:90}}});
  assert.equal(write.status,200);
  assert.equal(write.body.item.version,2);
- assert.deepEqual(calls.map(call=>call.slice(0,4)),[['get','agent','deals','lifecycle','lifecycle_90d'],['upsert','manager','deals','lifecycle','lifecycle_90d']]);
+ assert.deepEqual(calls.map(call=>call.slice(0,5)),[['get','agent','deals','lifecycle','lifecycle_90d'],['upsert','manager','deals','lifecycle','lifecycle_90d']]);
  const unprotected=createCrmHttpHandler({
   resolvePrincipal:async()=>manager,
   leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
