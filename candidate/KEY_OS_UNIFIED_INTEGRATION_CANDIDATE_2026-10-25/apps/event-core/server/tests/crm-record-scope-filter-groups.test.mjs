@@ -158,7 +158,7 @@ test('record scope groups by a related lead field with its own parameter list', 
     return {rows:[{id:'task-1'}]};
   }});
   const result=await repository.list(principal,'tasks',{
-    groupBy:'relation:lead_history.status',
+    groupBy:'relation:lead_history.source',
     customColumns:[]
   });
   assert.equal(result.groups[0].key,'qualified');
@@ -188,11 +188,11 @@ test('saved views accept relation-aware sorts and grouping for canonical related
     definition:{
       columns:['title','status'],
       sorts:[{field:'relation:main_contact.name',direction:'asc'}],
-      groupBy:'relation:lead_history.status'
+      groupBy:'relation:lead_history.source'
     }
   });
   assert.equal(view.definition.sorts[0].field,'relation:main_contact.name');
-  assert.equal(view.definition.groupBy,'relation:lead_history.status');
+  assert.equal(view.definition.groupBy,'relation:lead_history.source');
 });
 
 test('saved views reject unknown related fields in sort and grouping', async () => {
