@@ -10,8 +10,8 @@ export function createCrmOperationsRepository(pool){
    const [workload,tasks,signals]=await Promise.all([
     pool.query(`
      WITH lead_load AS (
-       SELECT responsible_user_id AS agent_id,count(*)::int AS active_leads
-       FROM key_leads WHERE status NOT IN ('closed','converted','lost','archived')
+       SELECT responsible_user_id AS agent_id,count(*)::int AS assigned_leads
+       FROM key_leads WHERE responsible_user_id IS NOT NULL
        GROUP BY responsible_user_id
      ), task_load AS (
        SELECT assigned_to AS agent_id,
@@ -21,20 +21,20 @@ export function createCrmOperationsRepository(pool){
        FROM key_tasks GROUP BY assigned_to
      )
      SELECT u.id AS agent_id,u.display_name AS agent_name,
-       COALESCE(l.active_leads,0) AS active_leads,
+       COALESCE(l.assigned_leads,0) AS assigned_leads,
        COALESCE(t.open_tasks,0) AS open_tasks,
        COALESCE(t.overdue_tasks,0) AS overdue_tasks,
        COALESCE(t.due_24h,0) AS due_24h
      FROM key_users u LEFT JOIN lead_load l ON l.agent_id=u.id
      LEFT JOIN task_load t ON t.agent_id=u.id
      WHERE u.role='agent' AND u.active=true
-     ORDER BY overdue_tasks DESC,open_tasks DESC,active_leads DESC,u.display_name
+     ORDER BY overdue_tasks DESC,open_tasks DESC,assigned_leads DESC,u.display_name
     `),
     pool.query(`
      SELECT t.id,t.title,t.description,t.status,t.priority,t.due_at,t.created_at,
        t.assigned_to AS agent_id,u.display_name AS agent_name,
        l.lead_id,l.status AS lead_status,
-       COALESCE(c.display_name,'') AS contact_name
+       COALESCE(c.name,'') AS contact_name
      FROM key_tasks t
      JOIN key_leads l ON l.lead_id=t.lead_id
      LEFT JOIN key_users u ON u.id=t.assigned_to
@@ -47,8 +47,8 @@ export function createCrmOperationsRepository(pool){
      SELECT
       (SELECT count(*)::int FROM key_tasks WHERE status='open' AND due_at<now()) AS overdue_tasks,
       (SELECT count(*)::int FROM key_tasks WHERE status='open' AND due_at>=now() AND due_at<now()+interval '24 hours') AS due_24h,
-      (SELECT count(*)::int FROM key_leads WHERE status NOT IN ('closed','converted','lost','archived') AND responsible_user_id IS NULL) AS unassigned_active_leads,
-      (SELECT count(*)::int FROM key_leads WHERE status NOT IN ('closed','converted','lost','archived') AND created_at<now()-interval '48 hours' AND NOT EXISTS(SELECT 1 FROM key_interactions i WHERE i.lead_id=key_leads.lead_id AND i.direction='outbound')) AS untouched_48h_leads
+      (SELECT count(*)::int FROM key_leads WHERE responsible_user_id IS NULL) AS unassigned_active_leads,
+      (SELECT count(*)::int FROM key_leads WHERE received_at<now()-interval '48 hours' AND NOT EXISTS(SELECT 1 FROM key_interactions i WHERE i.lead_id=key_leads.lead_id AND i.direction='outbound')) AS untouched_48h_leads
     `)
    ]);
    return Object.freeze({generatedAt:new Date().toISOString(),workload:workload.rows,tasks:tasks.rows,signals:signals.rows[0]||{}});
