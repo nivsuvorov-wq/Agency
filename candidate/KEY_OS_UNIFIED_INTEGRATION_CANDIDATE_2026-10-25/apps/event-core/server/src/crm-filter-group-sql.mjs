@@ -1,6 +1,14 @@
 import { normalizeFilterGroup } from './crm-filter-group.mjs';
 
 const CUSTOM_FIELD_KEY = /^custom:[a-z][a-z0-9_]{1,62}$/;
+const RELATION_FIELD = /^relation:([a-z][a-z0-9_]{1,62})$/;
+const RELATED_OBJECTS = Object.freeze({
+  contacts:{table:'key_contacts',id:'id',scope:"EXISTS(SELECT 1 FROM key_leads sl WHERE sl.contact_id=x.id AND sl.responsible_user_id=$USER)"},
+  tasks:{table:'key_tasks',id:'id',scope:"(x.assigned_to=$USER OR EXISTS(SELECT 1 FROM key_leads sl WHERE sl.lead_id=x.lead_id AND sl.responsible_user_id=$USER))"},
+  deals:{table:'key_deals',id:'id',scope:"EXISTS(SELECT 1 FROM key_leads sl WHERE sl.lead_id=x.lead_id AND sl.responsible_user_id=$USER)"},
+  interactions:{table:'key_interactions',id:'id',scope:"EXISTS(SELECT 1 FROM key_leads sl WHERE sl.lead_id=x.lead_id AND sl.responsible_user_id=$USER)"},
+  leads:{table:'key_leads',id:'lead_id',scope:'x.responsible_user_id=$USER'}
+});
 
 /**
  * Compile a normalized recursive filter tree into a parameterized SQL fragment.
@@ -44,7 +52,27 @@ export function compileFilterGroup(input, {
       : "v.value #>> '{}' = " + valueParam) + ')';
   }
 
+  function relationPredicate(field,op) {
+    const relationKey=field.match(RELATION_FIELD)[1];
+    const relationParam=bind(relationKey), objectParam=bind(objectKey);
+    const branches=Object.entries(RELATED_OBJECTS).map(([relatedKey,related])=>{
+      const userScope=role==='manager'
+        ? "EXISTS(SELECT 1 FROM key_users u WHERE u.id=$1::uuid AND u.role='manager' AND u.active=true)"
+        : related.scope.replaceAll('$USER','$1::uuid');
+      return "EXISTS (SELECT 1 FROM key_record_relations rr "+
+        "JOIN key_relation_metadata rm ON rm.id=rr.relation_metadata_id AND rm.is_active=true "+
+        "JOIN key_object_metadata so ON so.id=rm.source_object_metadata_id AND so.is_active=true "+
+        "JOIN key_object_metadata to2 ON to2.id=rm.target_object_metadata_id AND to2.is_active=true "+
+        "JOIN "+related.table+" x ON x."+related.id+"=CASE WHEN so.object_key="+objectParam+" THEN rr.target_record_id ELSE rr.source_record_id END "+
+        "WHERE rm.relation_key="+relationParam+" AND ((so.object_key="+objectParam+" AND rr.source_record_id="+recordIdExpression+" AND to2.object_key='"+relatedKey+"') OR "+
+        "(to2.object_key="+objectParam+" AND rr.target_record_id="+recordIdExpression+" AND so.object_key='"+relatedKey+"')) AND "+userScope+")";
+    });
+    const expression='('+branches.join(' OR ')+')';
+    return op==='not_related'?'NOT '+expression:expression;
+  }
+
   function compileLeaf(filter) {
+    if (RELATION_FIELD.test(filter.field)) return relationPredicate(filter.field,filter.op);
     if (CUSTOM_FIELD_KEY.test(filter.field)) {
       return customPredicate(filter.field, filter.op, filter.value);
     }
