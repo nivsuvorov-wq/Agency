@@ -31,6 +31,81 @@ export function createAgentKpiRepository(pool){
     await client.query('COMMIT');return {duplicate:false,plan:result};
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
+  async getPerformance(principal,{periodMonth}={}){
+   validate(principal);const period=month(periodMonth);
+   const r=await pool.query(`
+    WITH bounds AS (SELECT $1::date AS from_at,($1::date+interval '1 month')::date AS until_at),
+    plans AS (
+      SELECT p.id,p.agent_id,u.display_name AS agent_name,p.version,
+        json_object_agg(t.metric_key,t.target_value) AS targets
+      FROM key_agent_kpi_plans p JOIN key_users u ON u.id=p.agent_id
+      JOIN key_agent_kpi_plan_targets t ON t.plan_id=p.id
+      WHERE p.period_month=$1::date AND p.version=(SELECT max(p2.version) FROM key_agent_kpi_plans p2 WHERE p2.agent_id=p.agent_id AND p2.period_month=p.period_month)
+      GROUP BY p.id,u.display_name
+    ),
+    lead_actual AS (
+      SELECT l.responsible_user_id AS agent_id,count(*)::numeric AS leads_received
+      FROM key_leads l CROSS JOIN bounds b
+      WHERE l.received_at>=b.from_at AND l.received_at<b.until_at
+      GROUP BY l.responsible_user_id
+    ),
+    first_response AS (
+      SELECT DISTINCT ON(i.lead_id) i.lead_id,i.actor_id,i.occurred_at,l.received_at
+      FROM key_interactions i JOIN key_leads l ON l.lead_id=i.lead_id CROSS JOIN bounds b
+      WHERE i.direction='outbound' AND l.received_at>=b.from_at AND l.received_at<b.until_at
+        AND i.occurred_at>=l.received_at AND i.occurred_at<b.until_at
+      ORDER BY i.lead_id,i.occurred_at,i.id
+    ),
+    response_actual AS (
+      SELECT actor_id AS agent_id,count(*)::numeric AS first_responses,
+        avg(EXTRACT(EPOCH FROM(occurred_at-received_at))/3600)::numeric AS average_first_response_hours
+      FROM first_response GROUP BY actor_id
+    ),
+    interaction_actual AS (
+      SELECT i.actor_id AS agent_id,count(*) FILTER(WHERE i.direction='outbound' AND i.channel='meeting')::numeric AS meetings_logged
+      FROM key_interactions i CROSS JOIN bounds b
+      WHERE i.occurred_at>=b.from_at AND i.occurred_at<b.until_at GROUP BY i.actor_id
+    ),
+    deal_actual AS (
+      SELECT d.booking_agent_id AS agent_id,
+        count(*) FILTER(WHERE d.booked_at>=b.from_at AND d.booked_at<b.until_at)::numeric AS bookings,
+        count(*) FILTER(WHERE e.completed_at>=b.from_at AND e.completed_at<b.until_at)::numeric AS completed_deals
+      FROM key_deals d CROSS JOIN bounds b
+      LEFT JOIN LATERAL(SELECT min(created_at) AS completed_at FROM key_deal_lifecycle_events WHERE deal_id=d.id AND to_status='completed') e ON TRUE
+      GROUP BY d.booking_agent_id
+    ),
+    task_actual AS (
+      SELECT t.assigned_to AS agent_id,count(*)::numeric AS completed_tasks
+      FROM key_tasks t CROSS JOIN bounds b
+      WHERE t.status='completed' AND t.updated_at>=b.from_at AND t.updated_at<b.until_at
+      GROUP BY t.assigned_to
+    ),
+    actuals AS (
+      SELECT p.*,
+       jsonb_build_object(
+        'leads_received',COALESCE(l.leads_received,0),
+        'first_responses',COALESCE(r.first_responses,0),
+        'average_first_response_hours',r.average_first_response_hours,
+        'meetings_logged',COALESCE(i.meetings_logged,0),
+        'bookings',COALESCE(d.bookings,0),
+        'completed_deals',COALESCE(d.completed_deals,0),
+        'completed_tasks',COALESCE(t.completed_tasks,0)
+       ) AS actuals
+      FROM plans p LEFT JOIN lead_actual l ON l.agent_id=p.agent_id
+      LEFT JOIN response_actual r ON r.agent_id=p.agent_id
+      LEFT JOIN interaction_actual i ON i.agent_id=p.agent_id
+      LEFT JOIN deal_actual d ON d.agent_id=p.agent_id
+      LEFT JOIN task_actual t ON t.agent_id=p.agent_id
+    )
+    SELECT agent_id,agent_name,version,targets,actuals FROM actuals ORDER BY agent_name
+   `,[period]);
+   return r.rows.map(row=>({ ...row,metrics:Object.entries(row.targets||{}).map(([metric,target])=>{
+     const actual=row.actuals?.[metric]===null||row.actuals?.[metric]===undefined?null:Number(row.actuals[metric]);
+     const goal=Number(target);const lowerIsBetter=metric==='average_first_response_hours';
+     const achieved=actual===null?null:(lowerIsBetter?(actual<=goal):(goal===0?actual>=0:actual>=goal));
+     return {metric,target:Number(target),actual,achieved,attainmentPercent:actual===null||goal===0?null:Number((lowerIsBetter?(actual===0?100:goal/actual*100):(actual/goal*100)).toFixed(1))};
+   })}));
+  },
   async listPlans(principal,{periodMonth}={}){
    validate(principal);const period=month(periodMonth);
    const r=await pool.query(`SELECT p.id,p.agent_id,u.display_name AS agent_name,p.period_month,p.version,p.created_at,
