@@ -154,7 +154,7 @@ export async function assertWorkflowVersionRepository(client, pool, actorId) {
   );
 
   // Two writers with the same expected revision must serialize on the
-  // workflow row: one commits version 3, the other observes a stale revision.
+  // workflow row: one commits version 1, the other observes a stale revision.
   const firstWriter = await pool.connect();
   const secondWriter = await pool.connect();
   let competingWrite;
