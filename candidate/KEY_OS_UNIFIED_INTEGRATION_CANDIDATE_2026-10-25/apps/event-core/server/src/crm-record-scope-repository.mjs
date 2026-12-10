@@ -147,7 +147,7 @@ export function createCrmRecordScopeRepository(pool) {
         const entries=relatedColumns.map(key=>{
           values.push(key); const keyParam=dollar+values.length;
           const expression=relatedValueExpression(key,objectKey,principal,values);
-          return keyParam+','+expression;
+          return keyParam+'::text,'+expression;
         });
         relatedSelect=",COALESCE(jsonb_build_object("+entries.join(',')+"),'{}'::jsonb) AS related_fields";
       }
