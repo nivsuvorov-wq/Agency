@@ -65,6 +65,10 @@ export async function assertWorkflowVersionRepository(client, pool, actorId) {
     error => error?.code === 'workflow_version_idempotency_conflict'
   );
   await assert.rejects(
+    repository.createVersion({ ...firstInput, workflowVersionId: randomUUID() }),
+    error => error?.code === 'workflow_version_idempotency_conflict'
+  );
+  await assert.rejects(
     repository.createVersion({
       ...firstInput,
       workflowVersionId: randomUUID(),
@@ -140,6 +144,12 @@ export async function assertWorkflowVersionRepository(client, pool, actorId) {
     'version revision must roll back with the snapshot and audit event');
   const absent = await repository.getVersionById({ workflowVersionId: rollbackVersionId, queryable: transactionClient });
   assert.equal(absent, null, 'rolled-back immutable version must not remain visible');
+  const rollbackAudit = await client.query(
+    `SELECT count(*)::int AS n FROM key_audit_events
+     WHERE entity_type='workflow_version' AND entity_id=$1::uuid`,
+    [rollbackVersionId]
+  );
+  assert.equal(rollbackAudit.rows[0].n, 0, 'rolled-back snapshot must not leave an audit event');
   await client.query('ROLLBACK');
 
   // Recreate a clean workflow outside the rollback-only assertion transaction.
