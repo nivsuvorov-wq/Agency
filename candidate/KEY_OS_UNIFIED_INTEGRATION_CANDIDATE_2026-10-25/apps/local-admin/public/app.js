@@ -1047,7 +1047,7 @@ function persistCrmHistoryUiState(){
 }
 function writeCrmUrlState({workspace='leads',objectKey='',viewId='',recordId='',replace=false}={}) {
   const url=new URL(window.location.href),params=url.searchParams;
-  ['crmWorkspace','crmEntity','crmSavedView','crmSelectedRecord','crmObject','crmObjectView','crmObjectRecord','crmView','crmRecord'].forEach(key=>params.delete(key));
+  ['crmWorkspace','crmEntity','crmSavedView','crmSelectedRecord','crmObject','crmObjectView','crmObjectRecord','crmView','crmRecord','crmSection','crmAnalyticsTab','crmCatalogKind','crmFinanceDays','crmSalesDays','crmMarketingDays','crmMetadataObject'].forEach(key=>params.delete(key));
   if(workspace==='objects'&&CRM_OBJECT_LABELS[objectKey]){
     params.set('crmWorkspace','objects');params.set('crmEntity',objectKey);
     if(viewId)params.set('crmSavedView',viewId);
