@@ -22,6 +22,26 @@ function compareMetric(current,previous){
  const delta=Number((current-previous).toFixed(1));
  return {current,previous,delta,deltaPercent:previous===0?null:Number((delta/Math.abs(previous)*100).toFixed(1))};
 }
+function compareCount(current,previous){
+ const now=numeric(current),before=numeric(previous);
+ return {current:now,previous:before,delta:now-before};
+}
+function compareHours(current,previous){
+ if(current==null||previous==null)return {current:current??null,previous:previous??null,delta:null};
+ const now=numeric(current),before=numeric(previous);
+ return {current:now,previous:before,delta:Number((now-before).toFixed(1))};
+}
+function compareAgentRows(currentRows=[],previousRows=[],fields=[],kind='count'){
+ const current=new Map(currentRows.filter(row=>typeof row?.agent_id==='string'&&row.agent_id).map(row=>[row.agent_id,row]));
+ const previous=new Map(previousRows.filter(row=>typeof row?.agent_id==='string'&&row.agent_id).map(row=>[row.agent_id,row]));
+ const ids=new Set([...current.keys(),...previous.keys()]);
+ return [...ids].map(agentId=>{
+  const now=current.get(agentId)||{},before=previous.get(agentId)||{};
+  const row={agent_id:agentId,agent_name:now.agent_name||before.agent_name||'Агент'};
+  for(const field of fields)row[field]=kind==='hours'?compareHours(now[field],before[field]):compareCount(now[field],before[field]);
+  return row;
+ }).sort((a,b)=>String(a.agent_name).localeCompare(String(b.agent_name)));
+}
 export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,marketingAnalyticsRepository}={}){
  if(!salesAnalyticsRepository||typeof salesAnalyticsRepository.getSalesAnalytics!=='function'||!marketingAnalyticsRepository||typeof marketingAnalyticsRepository.getMarketingAnalytics!=='function')throw new TypeError('widget_aggregation_sources_required');
  return Object.freeze({
@@ -91,6 +111,9 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
      {key:'completed_leads',label:'Лиды с завершённой сделкой',value:numeric(summary.leads_completed),conversion_percent:ratio(numeric(summary.leads_completed),leads)}
     ],
     sources,agents,stageCounts:sales.stageCounts||[],stageBottlenecks:sales.stageBottlenecks||[],stageDurations:sales.stageDurations||[],
+    agentOutcomeComparison:previous?compareAgentRows(sales.agents||[],previousSales.agents||[],['bookings','completed','cancelled','active']):[],
+    agentActivityComparison:previous?compareAgentRows(sales.agentActivity||[],previousSales.agentActivity||[],['first_responses','outbound_interactions','meetings_logged','completed_tasks']):[],
+    agentResponseTimeComparison:previous?compareAgentRows(sales.agentActivity||[],previousSales.agentActivity||[],['average_first_response_hours','median_first_response_hours'],'hours'):[],
     comparison:previous?{
      period:previous,
      metrics:{
