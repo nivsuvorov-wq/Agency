@@ -1170,9 +1170,11 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (path === '/api/crm/analytics/widgets') {
         if(method!=='GET')return fail(405,'method_not_allowed');
         const keys=[...url.searchParams.keys()];
-        if(keys.some(key=>!['from','to'].includes(key))||new Set(keys).size!==keys.length||!url.searchParams.has('from')||!url.searchParams.has('to'))return fail(400,'invalid_query');
+        if(keys.some(key=>!['from','to','compare'].includes(key))||new Set(keys).size!==keys.length||!url.searchParams.has('from')||!url.searchParams.has('to'))return fail(400,'invalid_query');
+        const compare=url.searchParams.get('compare')||'none';
+        if(!['none','previous'].includes(compare))return fail(400,'invalid_query');
         if(!widgetAggregationRepository||typeof widgetAggregationRepository.getDashboard!=='function')return fail(404,'not_found');
-        const dashboard=await widgetAggregationRepository.getDashboard(principal,{from:url.searchParams.get('from'),to:url.searchParams.get('to')});
+        const dashboard=await widgetAggregationRepository.getDashboard(principal,{from:url.searchParams.get('from'),to:url.searchParams.get('to'),compare});
         return json(200,{dashboard});
       }
       if (path === '/api/crm/analytics/sales') {
