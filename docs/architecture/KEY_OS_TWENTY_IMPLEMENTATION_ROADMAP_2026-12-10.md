@@ -365,3 +365,13 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Plan is descriptive only: no execution method, job creation, persistence, route, authorization, retries, or side effects.
 - Added six node:test scenarios. Tests are added but have not been executed. No runtime or database integration introduced.
 - Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`. Before runtime integration, define immutable registry release/version semantics, execution identity/idempotency, action authorization, failure/retry/compensation, and audit lifecycle.
+
+
+### Workflow Execution Contract — architecture draft (2026-12-10)
+- Added `docs/architecture/KEY_OS_WORKFLOW_EXECUTION_CONTRACT_DRAFT_2026-12-10.md`.
+- Audited current workflow engine, legacy run schema, graph compiler, background job repository/worker and scheduler before defining the target contract.
+- Documents execution identity, immutable version/plan pinning, execution and step state machines, separation from queue job statuses, deterministic idempotency keys, at-least-once delivery, retries, waiting/continuations, transactional boundaries, audit, worker service identity, authorization, legacy coexistence and acceptance gates.
+- Reuses the existing Event Core Background Job Queue and Job Scheduler as the only infrastructure; no second queue or scheduler.
+- Explicitly records current gaps: legacy runs only support completed/skipped, no step ledger, no immutable graph snapshot/activation contract, no workflow worker handler found, and current event processing is explicitly invoked.
+- Specification only: no schema/migration/API/handler/permission/UI/runtime changes. Owner decisions remain required.
+- Status: `SPECIFICATION_ONLY / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY`.
