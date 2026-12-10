@@ -137,3 +137,12 @@ OR
 - Что все упомянутые возможности Twenty включены в любой edition или self-hosted конфигурации.
 - Что текущие PostgreSQL migrations или deployment разрешены.
 - Что acceptance tests пройдены: это следующий обязательный gate.
+
+## 8. Validation checkpoint — 2026-12-10
+
+- A source integrity review found duplicated trailing fragments after the closing brace of `crm-record-scope-repository.mjs`. The fragments were removed; the committed module now ends at its single module closure.
+- The task record-scope assertion was corrected to check the actual mandatory agent predicate: `r.assigned_to = principal OR l.responsible_user_id = principal`.
+- Added an explicit manager-scope test: manager authorization remains an outer mandatory AND when the recursive filter root uses OR.
+- A local isolated Node test run against scratch copies of the validator, SQL compiler and record-scope repository passed **19/19 tests** (6 compiler, 10 normalizer, 3 record-scope). This did not execute the saved-view repository tests or PostgreSQL acceptance and is not a full repository test run.
+- GitHub Actions for the current PR head continue to report failures. The latest source-tree workflow run completed in approximately five seconds; job-step retrieval returned no steps and the job-log endpoint returned no log artifact. Therefore the available GitHub evidence does not identify a code-level failure or prove that test commands actually ran.
+- Do not mark the recursive-filter feature production-ready until the complete `npm test` suite and guarded PostgreSQL 16 acceptance run successfully on an actual runner.
