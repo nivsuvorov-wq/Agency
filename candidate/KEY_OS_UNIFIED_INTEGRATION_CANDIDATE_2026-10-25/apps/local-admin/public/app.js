@@ -915,8 +915,11 @@ function restoreCrmLeadWorkspaceState(snapshot){
   crmState.leadGroupBy=snapshot.leadGroupBy||'none';
   crmState.selectedSavedViewId='';crmState.defaultLeadViewActive=false;crmState.serverViewActive=false;
 }
+function hasManualCrmLeadWorkspaceState(){
+  return !!(crmState.leadQuery||crmState.leadStatus!=='all'||crmState.leadSort!=='received_desc'||crmState.leadFilters.length||crmState.leadGroupBy!=='none'||crmState.leadView!=='table'||JSON.stringify(crmState.leadColumns)!==JSON.stringify(['contact','phone','source','owner','status','received'])||crmState.leadPinnedColumns.length||JSON.stringify(crmState.leadSorts)!==JSON.stringify([{field:'received',direction:'desc'}]));
+}
 function applySavedLeadView(id, { load = true, isDefault = false } = {}) {
-  if(!crmState.serverViewActive&&!crmState.defaultLeadViewActive)crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
+  if(!crmState.serverViewActive&&!crmState.defaultLeadViewActive&&hasManualCrmLeadWorkspaceState())crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
   const view = crmState.savedLeadViews.find(item => item.id === id);
   if (!view) return;
   crmState.selectedSavedViewId = view.id;
@@ -1965,6 +1968,7 @@ async function loadCrmWorkspace() {
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 window.addEventListener('popstate', () => {
   if (!['agent','manager'].includes(crmState.user?.role)) return;
+  if(!crmState.serverViewActive&&!crmState.defaultLeadViewActive)crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
   const route=readCrmUrlState();
   if(route.workspace==='objects'&&route.objectKey){
     crmState.workspaceTab='objects';
