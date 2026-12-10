@@ -272,8 +272,11 @@ export function createWorkflowActivationRepository(pool, workflowVersionReposito
          )
          ORDER BY s.updated_at, s.workflow_id
          LIMIT $2`,
-        [triggerEventType, limit]
+        [triggerEventType, limit + 1]
       );
+      if (result.rows.length > limit) {
+        throw invalid('workflow_activation_result_limit_exceeded');
+      }
       const versions = [];
       for (const row of result.rows) {
         const version = await workflowVersionRepository.getVersionById({
