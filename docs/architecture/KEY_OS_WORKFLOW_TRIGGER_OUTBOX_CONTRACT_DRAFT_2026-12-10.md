@@ -1,7 +1,7 @@
 # KEY OS — Workflow Trigger Outbox Contract
 
 **Дата:** 2026-12-10  
-**Статус:** ARCHITECTURE / PURE CONTRACT DRAFT / INTERNAL_ONLY  
+**Статус:** IMPLEMENTATION DRAFT / INTERNAL_ONLY / ACCEPTANCE_PENDING  
 **Рабочая ветка:** `feature/key-os-twenty-workspace-foundation`
 
 ## 1. Назначение и границы
@@ -35,10 +35,10 @@ Outbox не должен автоматически копировать все 
 ### 3.2 Outbox data separation
 
 Логически разделяются:
-- immutable event envelope: occurrence identity, source audit event ID, event type, entity identity, occurred-at, payload snapshot, fingerprint;
+- immutable event envelope: occurrence identity, source audit event ID, schema version, event type, entity identity, occurred-at, payload snapshot, fingerprint;
 - delivery metadata: enqueue timestamp, linked queue job ID, delivery marker.
 
-Append-only audit ledger не изменяется. Для outbox delivery metadata допускается отдельное ограниченное mutable состояние; immutable payload не должен редактироваться после insert. Точная физическая модель и DB enforcement остаются отдельным решением/DDL этапом.
+Append-only audit ledger не изменяется. Для outbox delivery metadata допускается отдельное ограниченное mutable состояние; immutable payload не должен редактироваться после insert. Физическая модель реализована в additive DDL. Immutable event columns защищены DB trigger; delivery state допускает только `pending -> enqueued`. Retention/deletion policy остаётся owner-gated; DDL не вводит произвольную вечную retention policy и не добавляет cleanup.
 
 ## 4. Dispatch transaction
 
@@ -109,14 +109,12 @@ Outbox отвечает только за атомарную передачу с
 
 В предыдущем Trigger Dispatch Contract также исправлена ISO timestamp regex и восстановлен корректный исходный текст тестов: в двух тестовых файлах ранее присутствовали ошибочные буквальные escape-последовательности.
 
-## 9. Безопасная последовательность дальнейшей реализации
+## 9. Открытые решения и следующие этапы
 
-1. Инвентаризировать producer каждого trigger type и доказать точные transaction boundaries.
-2. Утвердить минимальные payload fields и privacy/data-minimization rules.
-3. Согласовать outbox physical schema, immutable payload enforcement и retention.
-4. Добавить PostgreSQL migration и repository с transactional integration tests.
-5. Добавить bounded dispatcher, который использует существующий queue repository и тот же transaction client.
-6. Проверить crash/retry/concurrency/idempotency сценарии на PostgreSQL.
+1. Запустить Node unit tests и guarded PostgreSQL 16 acceptance; текущие GitHub Actions runner allocation failures не дают test evidence.
+2. Добавить producer-specific PostgreSQL assertions для всех пяти trigger types и всех rollback/idempotency paths.
+3. Утвердить retention/deletion, per-entity ordering и worker service identity.
+4. Подключать bounded dispatcher только после acceptance и проверки worker/service identity; activation resolver и execution остаются отдельно заблокированы.
 7. Только после утверждения Activation policy и historical compiler compatibility подключать workflow resolution и execution worker.
 
 ## 10. Открытые решения и gates
