@@ -549,7 +549,11 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         [execution.id, expectedRevision, input.toStatus, terminal, input.failureCode ?? null]
       );
       if (!updated.rowCount) throw invalid('workflow_execution_stale_revision');
-      if (input.toStatus === 'completed') {
+      // A terminal workflow outcome means the orchestration message was
+      // consumed, even when the business workflow itself ended as skipped,
+      // failed or cancelled. Finalize the queue attempt in this same transaction
+      // so the generic worker cannot retry or double-complete a terminal run.
+      if (terminal) {
         const completedJob = await db.query(
           `UPDATE key_background_jobs
            SET status='succeeded',locked_by=NULL,locked_until=NULL,heartbeat_at=NULL,
