@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash, generateKeyPairSync, randomUUID } from 'node:crypto';
+import { createHash, generateKeyPairSync, randomUUID, sign as cryptoSign } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { compileWorkflowGraph } from '../src/crm-workflow-graph-compiler.mjs';
 import { createWorkflowVersionRepository } from '../src/crm-workflow-version-repository.mjs';
@@ -338,7 +338,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query('BEGIN');
   const reconciled = await actionEffectRepository.resolveUnknown({
     lease, effectKey: preparedEffect.effectKey, resolution: 'not_executed',
-    evidenceProvenance: signWorkflowActionReconciliationEvidence({
+    evidenceProvenance: await signWorkflowActionReconciliationEvidence({
       evidenceId: randomUUID(),
       issuedAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
@@ -357,7 +357,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
       outcome: 'not_executed',
       evidenceDigest: 'c'.repeat(64),
       observedAt: '2026-12-11T00:00:00.000Z'
-    }, { keyId: 'acceptance-key-v1', privateKey: acceptanceSigningKeys.privateKey }),
+    }, { keyId: 'acceptance-key-v1', sign: async ({ message }) => cryptoSign(null, message, acceptanceSigningKeys.privateKey) }),
     actorId, transactionClient
   });
   assert.equal(reconciled.status, 'prepared');
