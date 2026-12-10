@@ -453,3 +453,11 @@
 .crm-calendar-response span,.crm-calendar-response-state{color:var(--muted,#667085)}
 .crm-calendar-response button{border:1px solid var(--border,#d0d5dd);border-radius:6px;background:var(--surface,#fff);padding:3px 6px;font-size:11px;cursor:pointer}
 .crm-calendar-response button:disabled{opacity:.55;cursor:wait}
+
+/* KEY OS widget instance configuration presentation */
+.crm-object-detail-grid.crm-widget-density-compact{gap:5px;margin:9px 0}
+.crm-widget-density-compact .crm-object-detail-field{gap:2px;padding:6px 8px;border-radius:6px}
+.crm-widget-density-compact .crm-object-detail-field strong{font-size:12px}
+.crm-custom-fields-layout-list{display:grid;gap:6px}
+.crm-custom-fields-layout-list>.crm-object-detail-field{grid-template-columns:minmax(110px,1fr) minmax(0,2fr);align-items:center}
+.crm-custom-fields-layout-list>.crm-custom-record-section{display:contents}
