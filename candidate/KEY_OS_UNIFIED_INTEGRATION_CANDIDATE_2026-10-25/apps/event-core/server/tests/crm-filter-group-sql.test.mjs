@@ -70,7 +70,7 @@ test('supports empty and not_empty predicates', () => {
     ],
     groups:[]
   }, context);
-  assert.match(result.sql, /NULLIF\\(BTRIM\\(r\\.status::text\\),''\\) IS NULL/);
+  assert.match(result.sql, /NULLIF\(BTRIM\(r\.status::text\),''\) IS NULL/);
   assert.match(result.sql, /EXISTS/);
   assert.deepEqual(result.values, ['agent-id','budget','agent']);
 });
