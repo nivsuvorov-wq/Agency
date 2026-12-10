@@ -77,7 +77,25 @@ Queue insertion и delivery marker должны commit/rollback вместе. Н
 
 Outbox отвечает только за атомарную передачу события в очередь. Он не подтверждает, что workflow найден, активирован или успешно исполнен.
 
-## 7. Pure contract implementation
+## 7. PostgreSQL persistence and producer integration
+
+Добавлены:
+- migration `apps/event-core/server/sql/040_workflow_trigger_outbox.sql`;
+- `crm-workflow-trigger-outbox-repository.mjs` с `appendAuditOccurrence()` и bounded `enqueuePending()`;
+- immutable event payload/fingerprint/source identity, FK на audit event, unique source occurrence, отдельные delivery metadata;
+- DB trigger запрещает изменение immutable event columns, переход `enqueued` назад, DELETE и TRUNCATE;
+- queue handoff использует существующий `background-job-repository.enqueue()` с тем же transaction client; outbox marker и queue job атомарны.
+
+Подключены producer paths:
+- `manual-lead-repository.mjs`: `lead.created.manual`;
+- `lead-assignment-repository.mjs`: `lead.assigned` / `lead.reassigned` (`task.reassigned` не включён в trigger registry);
+- `crm-repository.mjs`: два occurrence — `interaction.recorded` и `task.created`.
+
+Каждый producer использует audit `INSERT ... RETURNING`; repository выполняет `INSERT ... SELECT` из точной audit row, проверяя event type/entity/payload. Idempotent replay/no-op пути не создают новую Outbox запись. Сохраняется минимальный audit after_state, не копируются notes/contact PII/task title/description.
+
+`enqueuePending()` блокирует bounded batch через `FOR UPDATE SKIP LOCKED`, сверяет fingerprint, вызывает существующую очередь через тот же transaction client и переводит row только в terminal `enqueued`. Метод пока не вызван runtime/worker.
+
+## 8. Pure contract implementation
 
 Добавлен `crm-workflow-trigger-outbox-contract.mjs`:
 - нормализует event через Trigger Dispatch Contract;
@@ -91,7 +109,7 @@ Outbox отвечает только за атомарную передачу с
 
 В предыдущем Trigger Dispatch Contract также исправлена ISO timestamp regex и восстановлен корректный исходный текст тестов: в двух тестовых файлах ранее присутствовали ошибочные буквальные escape-последовательности.
 
-## 8. Безопасная последовательность дальнейшей реализации
+## 9. Безопасная последовательность дальнейшей реализации
 
 1. Инвентаризировать producer каждого trigger type и доказать точные transaction boundaries.
 2. Утвердить минимальные payload fields и privacy/data-minimization rules.
@@ -101,7 +119,7 @@ Outbox отвечает только за атомарную передачу с
 6. Проверить crash/retry/concurrency/idempotency сценарии на PostgreSQL.
 7. Только после утверждения Activation policy и historical compiler compatibility подключать workflow resolution и execution worker.
 
-## 9. Открытые решения и gates
+## 10. Открытые решения и gates
 
 - Какие конкретно producer commands публикуют каждый trigger type и что считается occurrence.
 - Должны ли события сохранять full after-state или только минимальный allowlisted snapshot.
@@ -113,7 +131,7 @@ Outbox отвечает только за атомарную передачу с
 - Права DB role и audit/security policy для технического dispatcher.
 - Recovery/monitoring и dead-letter policy для нарушенных данных.
 
-## 10. Acceptance criteria
+## 11. Acceptance criteria
 
 - Producer mutation, audit event и outbox event атомарны.
 - Ни одно событие не теряется из-за commit-order/sequence-ID race.
@@ -126,4 +144,4 @@ Outbox отвечает только за атомарную передачу с
 - Интеграционные тесты используют PostgreSQL и проверяют concurrent dispatch/crash rollback.
 - Никакие activation/execution semantics не выводятся из этого outbox contract.
 
-**Статус реализации:** pure source + tests added; tests not run; no SQL migration, persistence, runtime wiring, worker, deployment or production acceptance.
+**Статус реализации:** SQL migration + repository + producer wiring + unit/PG acceptance assertions added; tests and PostgreSQL acceptance not run; migration not applied outside guarded test harness; no dispatcher schedule/worker, activation resolution, execution creation, deployment or production acceptance.
