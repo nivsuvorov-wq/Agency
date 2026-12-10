@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { WORKFLOW_TRIGGER_REGISTRY } from './crm-workflow-definition-contract.mjs';
 
-const EVENT_ID = /^[1-9][0-9]{0,19}$/;
+const EVENT_ID = /^[1-9][0-9]{0,18}$/;
+const MAX_BIGINT = '9223372036854775807';
+const TIMESTAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const triggerById = new Map(WORKFLOW_TRIGGER_REGISTRY.map(item => [item.id, item]));
 
@@ -25,8 +27,18 @@ function deepFreeze(value) {
   return value;
 }
 
+function cloneJson(value, path = 'afterState') {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (Array.isArray(value)) return value.map((item, index) => cloneJson(item, `${path}[${index}]`));
+  if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, cloneJson(item, `${path}.${key}`)]));
+  throw invalid('invalid_workflow_trigger_snapshot', [
+    { code: 'non_json_value', path }
+  ]);
+}
+
 function normalizeTimestamp(value) {
-  if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) {
+  if (typeof value !== 'string' || !TIMESTAMP.test(value) || !Number.isFinite(Date.parse(value))) {
     throw invalid('invalid_workflow_trigger_timestamp', [
       { code: 'invalid_timestamp', path: 'occurredAt' }
     ]);
@@ -56,7 +68,8 @@ export function normalizeWorkflowTriggerOccurrence(input) {
       { code: 'unsupported_source', path: 'sourceKind' }
     ]);
   }
-  if (typeof input.sourceEventId !== 'string' || !EVENT_ID.test(input.sourceEventId)) {
+  if (typeof input.sourceEventId !== 'string' || !EVENT_ID.test(input.sourceEventId) ||
+      (input.sourceEventId.length === MAX_BIGINT.length && input.sourceEventId > MAX_BIGINT)) {
     throw invalid('invalid_workflow_trigger_event_id', [
       { code: 'invalid_bigint_decimal_string', path: 'sourceEventId' }
     ]);
@@ -89,7 +102,7 @@ export function normalizeWorkflowTriggerOccurrence(input) {
   }
 
   const occurredAt = normalizeTimestamp(input.occurredAt);
-  const afterState = input.afterState === undefined ? {} : { ...input.afterState };
+  const afterState = input.afterState === undefined ? {} : cloneJson(input.afterState);
   const occurrenceId = `audit_event:${input.sourceEventId}`;
   const occurrence = {
     schemaVersion: 1,
