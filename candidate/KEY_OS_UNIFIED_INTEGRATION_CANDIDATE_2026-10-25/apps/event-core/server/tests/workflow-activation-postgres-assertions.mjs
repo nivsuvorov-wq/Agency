@@ -109,6 +109,14 @@ export async function assertWorkflowActivationRepository(client, pool, actorId) 
   const current = await activationRepository.getActivationState({ workflowId, queryable: transactionClient });
   assert.equal(current.activationRevision, 2);
   assert.equal(current.activeWorkflowVersionId, secondVersionId);
+  const matching = await activationRepository.listActiveVersionsForTrigger({
+    triggerEventType: 'lead.created.manual',
+    queryable: transactionClient
+  });
+  assert.equal(matching.length, 1);
+  assert.equal(matching[0].workflowId, workflowId);
+  assert.equal(matching[0].workflowVersionId, secondVersionId);
+  assert.equal(matching[0].workflowVersion, 2);
 
   const deactivated = await activationRepository.setActivation({
     workflowId,
@@ -123,6 +131,11 @@ export async function assertWorkflowActivationRepository(client, pool, actorId) 
   const inactive = await activationRepository.getActivationState({ workflowId, queryable: transactionClient });
   assert.equal(inactive.activationRevision, 3);
   assert.equal(inactive.activeWorkflowVersionId, null);
+  const noLongerMatching = await activationRepository.listActiveVersionsForTrigger({
+    triggerEventType: 'lead.created.manual',
+    queryable: transactionClient
+  });
+  assert.equal(noLongerMatching.length, 0);
 
   const otherWorkflowId = await createWorkflow(client, actorId, 'Activation Scope Test');
   await assert.rejects(
