@@ -346,3 +346,13 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Added eight node:test scenarios. Tests are added but have not been executed; no CI or PostgreSQL acceptance is claimed.
 - Branch remains `feature/key-os-twenty-workspace-foundation`; `main` is not modified. Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
 - Branching, parallel actions, boolean condition ports, delayed nodes, retries, and graph execution semantics are intentionally excluded until their behavior is specified and approved.
+
+
+## Workflow Graph Normalizer — canonical representation (2026-12-10)
+- Added pure `crm-workflow-graph-normalizer.mjs`; it first validates through Graph Validator, then emits a canonical schema-v1 graph with deterministic lexical node/edge ordering and normalized node configuration.
+- Computes a SHA-256 fingerprint over stable JSON serialization. Equivalent graphs with different input array order produce the same fingerprint.
+- Returns deeply frozen output and never mutates the caller's input.
+- Added graph-version comparison by stable node/edge IDs, separating added, removed, and changed nodes/edges and reporting both fingerprints.
+- Sorting uses locale-independent lexical comparison to avoid environment-dependent ordering.
+- Added seven node:test scenarios. Tests are added but have not been executed. No database persistence, API route, or runtime integration was introduced.
+- Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`. Branching/parallel graph semantics remain excluded.
