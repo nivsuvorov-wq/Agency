@@ -396,23 +396,28 @@ async function loadCrmObjectRecord(objectKey, recordId) {
     try {
       const catalog = await crmRequest('/api/crm/metadata/page-widgets?objectKey=' + encodeURIComponent(objectKey));
       crmState.recordBrowser.widgetCatalog = Array.isArray(catalog.items) ? catalog.items : [];
-    } catch { crmState.recordBrowser.widgetCatalog = []; }
+      crmState.recordBrowser.widgetStates = Object.fromEntries(crmState.recordBrowser.widgetCatalog.map(widget=>[widget.key,{status:'empty'}]));
+      for(const key of ['summary','standard_edit','custom_edit'])if(crmState.recordBrowser.widgetCatalog.some(widget=>widget.key===key))crmState.recordBrowser.widgetStates[key]={status:'ready'};
+    } catch { crmState.recordBrowser.widgetCatalog = []; crmState.recordBrowser.widgetStates={}; }
     try {
       const relations = await crmRequest('/api/crm/records/' + encodeURIComponent(objectKey) + '/' + encodeURIComponent(recordId) + '/relations');
       crmState.recordBrowser.relationSections = Array.isArray(relations.items) ? relations.items : [];
-    } catch(error) { crmState.recordBrowser.error = 'Связанные записи недоступны: ' + error.message; }
+      for(const key of ['relations','linked_contact','linked_lead','contact_leads'])if(crmState.recordBrowser.widgetStates[key])crmState.recordBrowser.widgetStates[key]={status:crmState.recordBrowser.relationSections.length?'ready':'empty'};
+    } catch(error) { crmState.recordBrowser.widgetStates.relations={status:'error',message:error.message}; crmState.recordBrowser.error = 'Связанные записи недоступны: ' + error.message; }
     if (objectKey === 'deals') {
       try {
         const lifecycle = await crmRequest('/api/crm/deals/' + encodeURIComponent(recordId) + '/lifecycle');
         crmState.recordBrowser.lifecycleEvents = Array.isArray(lifecycle.items) ? lifecycle.items : [];
-      } catch(error) { crmState.recordBrowser.error = 'История сделки недоступна: ' + error.message; }
+        crmState.recordBrowser.widgetStates.lifecycle={status:crmState.recordBrowser.lifecycleEvents.length?'ready':'empty'};
+      } catch(error) { crmState.recordBrowser.widgetStates.lifecycle={status:'error',message:error.message}; crmState.recordBrowser.error = 'История сделки недоступна: ' + error.message; }
       finally { crmState.recordBrowser.lifecycleLoading = false; }
     }
     if (crmState.user?.role === 'manager') {
       try {
         const custom = await crmRequest('/api/crm/metadata/objects/' + encodeURIComponent(objectKey) + '/records/' + encodeURIComponent(recordId) + '/values');
         crmState.recordBrowser.values = Array.isArray(custom.items) ? custom.items : [];
-      } catch { crmState.recordBrowser.values = []; }
+        crmState.recordBrowser.widgetStates.custom_fields={status:crmState.recordBrowser.values.length?'ready':'empty'};
+      } catch(error) { crmState.recordBrowser.values = []; crmState.recordBrowser.widgetStates.custom_fields={status:'error',message:error.message}; }
     }
     if (objectKey === 'contacts') {
       try {
