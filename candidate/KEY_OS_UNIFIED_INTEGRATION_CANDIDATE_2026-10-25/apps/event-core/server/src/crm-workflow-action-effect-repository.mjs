@@ -1,4 +1,5 @@
 import { normalizeWorkflowExecutionLease, validateWorkflowExecutionLeaseFence } from './crm-workflow-execution-repository-contract.mjs';
+import { resolveWorkflowActionProviderOperation } from './crm-workflow-action-provider-registry.mjs';
 import {
   buildWorkflowActionEffectRequest,
   normalizeWorkflowActionEffectOutcome,
@@ -74,7 +75,8 @@ export function createWorkflowActionEffectRepository(pool, { providerRegistry } 
   async function readEffect(db, effectKey) {
     const result = await db.query(
       `SELECT id,execution_id,step_id,effect_key,provider_key,operation_key,
-              provider_supports_idempotency,provider_idempotency_key,request_fingerprint,
+              provider_supports_idempotency,provider_idempotency_key,provider_registry_revision,
+              provider_registry_fingerprint,request_fingerprint,
               request_payload,status,attempt_count,provider_reference,response_payload,
               error_code,resolution_evidence,resolved_by,created_at,dispatch_started_at,
               finished_at,reconciled_at,revision
@@ -95,6 +97,8 @@ export function createWorkflowActionEffectRepository(pool, { providerRegistry } 
       operationKey: row.operation_key,
       providerSupportsIdempotency: row.provider_supports_idempotency,
       providerIdempotencyKey: row.provider_supports_idempotency ? row.provider_idempotency_key : null,
+      providerRegistryRevision: row.provider_registry_revision === null ? null : Number(row.provider_registry_revision),
+      providerRegistryFingerprint: row.provider_registry_fingerprint,
       requestFingerprint: row.request_fingerprint,
       requestPayload: row.request_payload,
       status: row.status,
@@ -130,18 +134,21 @@ export function createWorkflowActionEffectRepository(pool, { providerRegistry } 
       const inserted = await db.query(
         `INSERT INTO key_crm_workflow_action_effects
            (execution_id,step_id,effect_key,provider_key,operation_key,
-            provider_supports_idempotency,provider_idempotency_key,request_fingerprint,
-            request_payload,created_by)
-         VALUES ($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10::uuid)
+            provider_supports_idempotency,provider_idempotency_key,provider_registry_revision,
+            provider_registry_fingerprint,request_fingerprint,request_payload,created_by)
+         VALUES ($1::uuid,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12::uuid)
          ON CONFLICT (effect_key) DO NOTHING RETURNING effect_key`,
         [context.execution.id, request.stepId, request.effectKey, request.providerKey,
           request.operationKey, request.providerSupportsIdempotency, request.providerIdempotencyKey,
+          providerOperation.registryRevision, providerOperation.registryFingerprint,
           request.requestFingerprint, JSON.stringify(request.requestPayload), context.execution.created_by]
       );
       const row = await readEffect(db, request.effectKey);
       if (!row || row.execution_id !== context.execution.id || row.step_id !== step.step_id ||
           row.provider_key !== request.providerKey || row.operation_key !== request.operationKey ||
           row.provider_supports_idempotency !== request.providerSupportsIdempotency ||
+          Number(row.provider_registry_revision) !== providerOperation.registryRevision ||
+          row.provider_registry_fingerprint !== providerOperation.registryFingerprint ||
           row.request_fingerprint !== request.requestFingerprint) {
         throw invalid('workflow_action_effect_idempotency_conflict');
       }
