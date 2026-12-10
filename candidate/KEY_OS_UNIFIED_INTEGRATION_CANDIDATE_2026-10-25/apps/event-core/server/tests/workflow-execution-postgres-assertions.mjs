@@ -73,6 +73,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   const completionGuardMigration = await readFile(new URL('../sql/046_crm_workflow_execution_completion_guard.sql', import.meta.url), 'utf8');
   const actionEffectsMigration = await readFile(new URL('../sql/047_crm_workflow_action_effects.sql', import.meta.url), 'utf8');
   const actionEffectRegistryMigration = await readFile(new URL('../sql/048_crm_workflow_action_effect_registry_pin.sql', import.meta.url), 'utf8');
+  const executionProviderRegistryMigration = await readFile(new URL('../sql/049_crm_workflow_execution_provider_registry_snapshot.sql', import.meta.url), 'utf8');
   await client.query(migration);
   await client.query(migration);
   await client.query(stepsMigration);
@@ -83,6 +84,8 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query(actionEffectsMigration);
   await client.query(actionEffectRegistryMigration);
   await client.query(actionEffectRegistryMigration);
+  await client.query(executionProviderRegistryMigration);
+  await client.query(executionProviderRegistryMigration);
 
   const versionRepository = createWorkflowVersionRepository(pool);
   const activationRepository = createWorkflowActivationRepository(pool, versionRepository);
@@ -129,6 +132,17 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   assert.equal(created.providerRegistryRevision, 1);
   assert.equal(created.providerRegistryFingerprint, providerRegistry.fingerprint);
   assert.equal(created.providerRegistrySnapshot.fingerprint, providerRegistry.fingerprint);
+  const pinnedExecution = await client.query(
+    'SELECT provider_registry_revision,provider_registry_fingerprint,provider_registry_snapshot FROM key_crm_workflow_executions WHERE id=$1::uuid',
+    [created.executionId]
+  );
+  assert.equal(Number(pinnedExecution.rows[0].provider_registry_revision), providerRegistry.revision);
+  assert.equal(pinnedExecution.rows[0].provider_registry_fingerprint, providerRegistry.fingerprint);
+  await assert.rejects(
+    client.query('UPDATE key_crm_workflow_executions SET provider_registry_fingerprint=$2 WHERE id=$1::uuid',
+      [created.executionId, 'f'.repeat(64)]),
+    error => error?.code === '55000'
+  );
   assert.deepEqual(created.providerRegistrySnapshot.executionBindings['action-1'], {
     actionType: 'notify_manager', providerKey: 'internal.notifications', operationKey: 'notify_manager'
   });
