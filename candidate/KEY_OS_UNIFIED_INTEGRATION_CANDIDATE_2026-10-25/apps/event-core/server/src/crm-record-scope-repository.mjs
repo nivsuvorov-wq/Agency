@@ -75,6 +75,7 @@ export function createCrmRecordScopeRepository(pool) {
       }
       const baseWhere=clauses[0], filterClauses=clauses.slice(1);
       const where=filterClauses.length?baseWhere+' AND ('+filterClauses.join(filterLogic==='or'?' OR ':' AND ')+')':baseWhere;
+      const countValues=values.slice();
       const order=sortList.map(item=>{
         if(!CUSTOM_FIELD_KEY.test(item.field))return fields[item.field]+' '+item.direction.toUpperCase()+' NULLS LAST';
         values.push(item.field.slice(7));const fieldParam=dollar+values.length;values.push(principal.role);const roleParam=dollar+values.length;
@@ -83,7 +84,7 @@ export function createCrmRecordScopeRepository(pool) {
       order.push('r.'+spec.id+' DESC');
       values.push(limit,offset);
       const countSql='SELECT COUNT(DISTINCT r.'+spec.id+')::integer AS total_count FROM '+spec.from+' '+spec.join+' WHERE '+where;
-      const countResult=await pool.query(countSql,values.slice(0,values.length-2));
+      const countResult=await pool.query(countSql,countValues);
       let customSelect='';
       if(customColumns.length){
         values.push(customColumns.map(key=>key.slice(7)));const keysParam=dollar+values.length;
