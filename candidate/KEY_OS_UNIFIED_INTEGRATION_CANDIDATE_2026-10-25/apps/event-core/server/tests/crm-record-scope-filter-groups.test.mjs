@@ -310,6 +310,9 @@ test('record workspace discovers native, visible custom and related columns', as
  assert.ok(result.columns.some(column=>column.key==='title'&&column.kind==='native'));
  assert.ok(result.columns.some(column=>column.key==='custom:budget'&&column.kind==='custom'));
  assert.ok(result.columns.some(column=>column.key==='relation:main_contact.name'&&column.kind==='relation'));
+ const relatedName=result.columns.find(column=>column.key==='relation:main_contact.name');
+ assert.equal(relatedName.filterGroupFilterable,true);
+ assert.deepEqual(relatedName.filterOperators,['eq','contains','empty','not_empty']);
  assert.ok(result.columns.some(column=>column.key==='relation:task_backref.name'&&column.kind==='relation'),
   'reverse traversal is discoverable even when no inverse metadata field was configured');
  assert.ok(!result.columns.some(column=>column.key==='relation:main_contact.created_at'),
