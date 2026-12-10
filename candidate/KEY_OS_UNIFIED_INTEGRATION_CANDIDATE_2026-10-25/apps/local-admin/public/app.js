@@ -861,7 +861,7 @@ async function loadCrmWorkflowAutomation(){
   s.policies=Array.isArray(policies.items)?policies.items:[];
   s.preview=preview.preview||null;
   s.workflows=Array.isArray(workflows.items)?workflows.items:[];
- }catch(e){s.error=e.message;}finally{s.loading=false;renderCrmWorkspace();}
+ }catch(e){s.error=e.message;}finally{s.loading=false;s.saving=false;s.running=false;renderCrmWorkspace();}
 }
 function renderCrmWorkflowAutomationPanel(){
  const s=crmState.workflowAutomation;
