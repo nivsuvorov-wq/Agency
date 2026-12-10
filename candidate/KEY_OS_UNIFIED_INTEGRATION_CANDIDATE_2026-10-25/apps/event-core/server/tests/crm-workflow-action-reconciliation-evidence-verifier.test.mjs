@@ -95,6 +95,14 @@ test('expired, overlong and future-issued evidence is rejected', async () => {
     error => error.code === 'workflow_action_reconciliation_evidence_expired_or_replayed_window');
 });
 
+test('only active keys may sign and invalid key validity windows are rejected', async () => {
+  assert.throws(() => signWorkflowActionReconciliationEvidence(payload(), { keyId: 'mail-key-v2', key, status: 'verify_only' }),
+    error => error.code === 'reconciliation_evidence_signing_key_not_active');
+  assert.throws(() => createWorkflowActionReconciliationEvidenceVerifier({
+    signingKeys: keySet('active', { notBefore: '2026-12-12T00:00:00.000Z', notAfter: '2026-12-11T00:00:00.000Z' })
+  }), error => error.code === 'reconciliation_evidence_key_validity_invalid');
+});
+
 test('unknown adapter key ids and absent adapter pins fail closed', async () => {
   assert.throws(() => createWorkflowActionReconciliationEvidenceVerifier({ signingKeys: {} }),
     error => error.code === 'reconciliation_evidence_signing_keys_required');
