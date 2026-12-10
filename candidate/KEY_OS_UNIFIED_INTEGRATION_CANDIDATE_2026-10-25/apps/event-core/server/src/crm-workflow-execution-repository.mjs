@@ -466,6 +466,25 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         [execution.id, expectedRevision, input.toStatus, terminal, input.failureCode ?? null]
       );
       if (!updated.rowCount) throw invalid('workflow_execution_stale_revision');
+      if (input.toStatus === 'completed') {
+        const completedJob = await db.query(
+          `UPDATE key_background_jobs
+           SET status='succeeded',locked_by=NULL,locked_until=NULL,heartbeat_at=NULL,
+               finished_at=now(),last_error_code=NULL
+           WHERE id=$1::uuid AND job_type=$2 AND status='running'
+             AND locked_by=$3 AND attempts=$4 AND locked_until > clock_timestamp()
+           RETURNING id,attempts`,
+          [lease.jobId, WORKFLOW_EXECUTION_JOB_TYPE, lease.workerId, lease.attemptNumber]
+        );
+        if (!completedJob.rowCount) throw invalid('workflow_execution_lease_lost');
+        await db.query(
+          `UPDATE key_background_job_attempts
+           SET finished_at=now(),outcome='succeeded',
+               duration_ms=GREATEST(0,(extract(epoch from (now()-started_at))*1000)::int)
+           WHERE job_id=$1::uuid AND attempt_number=$2 AND worker_id=$3 AND finished_at IS NULL`,
+          [lease.jobId, completedJob.rows[0].attempts, lease.workerId]
+        );
+      }
       await appendExecutionAudit(db, execution, `workflow.execution.${input.toStatus}`, {
         revision: Number(updated.rows[0].revision),
         failureCode: updated.rows[0].failure_code,
