@@ -70,10 +70,24 @@ export function createWorkflowActionProviderRegistry(input) {
       if (operation.notFoundIsAuthoritative && operation.reconciliationMode === 'manual_only') {
         throw invalid('manual_reconciliation_cannot_claim_authoritative_absence');
       }
+      const adapter = operation.reconciliationAdapter;
+      if (adapter !== undefined && (!adapter || typeof adapter !== 'object' || Array.isArray(adapter) ||
+          typeof adapter.adapterKey !== 'string' || !/^[a-z][a-z0-9_.-]{1,119}$/.test(adapter.adapterKey) ||
+          typeof adapter.adapterVersion !== 'string' || !/^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/.test(adapter.adapterVersion) ||
+          typeof adapter.contractFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(adapter.contractFingerprint) ||
+          typeof adapter.signingKeyId !== 'string' || !/^[a-zA-Z0-9_.-]{1,80}$/.test(adapter.signingKeyId))) {
+        throw invalid('invalid_workflow_action_reconciliation_adapter_pin');
+      }
       operations[operation.operationKey] = {
         operationKey: operation.operationKey,
         reconciliationMode: operation.reconciliationMode,
-        notFoundIsAuthoritative: operation.notFoundIsAuthoritative
+        notFoundIsAuthoritative: operation.notFoundIsAuthoritative,
+        reconciliationAdapter: adapter ? {
+          adapterKey: adapter.adapterKey,
+          adapterVersion: adapter.adapterVersion,
+          contractFingerprint: adapter.contractFingerprint,
+          signingKeyId: adapter.signingKeyId
+        } : null
       };
     }
     providers[provider.providerKey] = {
