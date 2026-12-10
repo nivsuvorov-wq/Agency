@@ -227,30 +227,37 @@ PostgreSQL integration tests:
 
 Mocks alone cannot prove commit visibility, sequence ordering, transaction atomicity, row locking or queue uniqueness.
 
-## 13. Owner decisions required
+## 13. Remaining owner and operational decisions
 
-1. Confirm trigger sources and whether audit events are the long-term source or only the current first slice.
-2. Decide dedicated transactional outbox vs another proven delivery design.
-3. Define event snapshot allowlist and PII/redaction policy.
-4. Approve activation scope/cardinality and deterministic multi-match routing, if any.
-5. Define replay/backfill semantics and replay generation.
-6. Define per-entity ordering requirements.
-7. Define delay/age condition semantics and scheduler policy.
-8. Define dispatch retry/dead-letter thresholds, observability and retention.
-9. Approve service identity and execution audit model.
-10. Approve exact DDL, indexes, grants and migration/rollback sequence.
-11. Approve legacy coexistence and cutover policy.
+1. Confirm whether audit events remain the long-term source for all future trigger producers; current five first-slice producers are wired.
+2. Approve/extend the exact event snapshot allowlist and privacy classification before adding more event types. Current Outbox stores only the existing audit `after_state`; it does not copy full domain records.
+3. Decide activation scope/cardinality and deterministic multi-match routing, if any.
+4. Define replay/backfill semantics and replay generation. Existing historical audit rows are not backfilled automatically.
+5. Define per-entity ordering requirements. Current outbox dispatch is bounded and concurrent via `SKIP LOCKED`; it does not guarantee per-entity order.
+6. Define delay/age condition semantics and scheduler policy.
+7. Confirm retry/dead-letter and operational alerting policy. Outbox enqueue failures remain pending; existing queue retry/dead policy applies after successful handoff.
+8. Approve service identity and execution audit model before registering a workflow worker.
+9. Review retention/cleanup, DB grants and migration/rollback sequence before any deployment. Outbox rows are currently protected from DELETE/TRUNCATE because no retention policy is approved.
+10. Approve legacy coexistence and cutover policy.
 
-## 14. Explicit non-goals
+## 14. Current implementation boundary
 
-This draft does not:
-- create an outbox table or migration;
-- change audit event schema or CRM write transactions;
-- register a queue job handler;
-- add an event poller or dispatcher worker;
-- resolve real activation state;
-- create workflow executions or send action side effects;
-- change legacy manual processing;
-- enable automatic or production workflow execution.
+Implemented in the feature branch:
+- PostgreSQL migration `040_workflow_trigger_outbox.sql` (additive, not applied to any live database);
+- immutable Outbox event payload with separate terminal delivery metadata;
+- transactional repository that appends only from exact canonical audit rows;
+- bounded relay method using `FOR UPDATE SKIP LOCKED` and the existing Background Job Repository with the same checked-out transaction client;
+- all five currently registered trigger producers wired across manual lead, lead assignment/reassignment, and interaction/follow-up task commands;
+- unit/mock tests and guarded PostgreSQL 16 acceptance assertions, including producer rollback and queue handoff rollback cases.
 
-**Status:** `DISPATCH_CONTRACT_DRAFT / PURE_OCCURRENCE_CONTRACT_IMPLEMENTED / TESTS_ADDED / NO_RUNTIME / INTERNAL_ONLY`.
+Not implemented:
+- no dispatcher schedule/poller invocation;
+- no queue handler for `crm.workflow.trigger.dispatch.v1`;
+- no activation resolution, workflow selection, immutable version compatibility verification, execution creation or action side effects;
+- no historical audit backfill;
+- no migration application outside the guarded disposable PostgreSQL test suite;
+- no deployment or production workflow execution.
+
+The latest GitHub Actions checks were created but all jobs ended before executing a step (`runner_id=0`, zero steps). This is an infrastructure/runner allocation failure, not a passing or failing code-test result. Unit tests and PostgreSQL acceptance remain unexecuted.
+
+**Status:** `OUTBOX_SCHEMA_AND_PRODUCERS_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / NO_DISPATCHER_RUNTIME / INTERNAL_ONLY`.
