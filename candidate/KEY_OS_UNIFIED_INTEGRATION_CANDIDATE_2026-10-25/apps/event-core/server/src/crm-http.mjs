@@ -276,7 +276,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         }
         return fail(405, 'method_not_allowed');
       }
-      const relationRecordsMatch = path.match(/^\\/api\\/crm\\/metadata\\/relations\\/([0-9a-f-]{36})\\/records$/i);
+      const relationRecordsMatch = path.match(/^\/api\/crm\/metadata\/relations\/([0-9a-f-]{36})\/records$/i);
       if (relationRecordsMatch) {
         if (!recordRelationRepository) return fail(404,'not_found');
         const relationId=relationRecordsMatch[1];
@@ -298,7 +298,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         }
         return fail(405,'method_not_allowed');
       }
-      const relationRecordDeleteMatch=path.match(/^\\/api\\/crm\\/metadata\\/relations\\/([0-9a-f-]{36})\\/records\\/([0-9a-f-]{36})\\/([0-9a-f-]{36})$/i);
+      const relationRecordDeleteMatch=path.match(/^\/api\/crm\/metadata\/relations\/([0-9a-f-]{36})\/records\/([0-9a-f-]{36})\/([0-9a-f-]{36})$/i);
       if(relationRecordDeleteMatch){
         if(!recordRelationRepository)return fail(404,'not_found');
         if(method!=='DELETE')return fail(405,'method_not_allowed');
