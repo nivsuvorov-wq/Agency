@@ -1,5 +1,6 @@
 import {
-  buildWorkflowTriggerOutboxEvent
+  buildWorkflowTriggerOutboxEvent,
+  buildWorkflowTriggerOutboxDispatchCommand
 } from './crm-workflow-trigger-outbox-contract.mjs';
 
 const EVENT_ID = /^[1-9][0-9]{0,18}$/;
@@ -70,6 +71,70 @@ export function createWorkflowTriggerOutboxRepository() {
         throw invalid('workflow_outbox_idempotency_conflict');
       }
       return { created: false, outbox: prior };
+    },
+
+    /**
+     * Enqueues a bounded batch through the existing background-job repository.
+     * Caller owns BEGIN/COMMIT and MUST pass the same transaction client to
+     * both this method and queueRepository.enqueue().
+     */
+    async enqueuePending({ transactionClient, queueRepository, limit = 20 }) {
+      if (!transactionClient || typeof transactionClient.query !== 'function') {
+        throw invalid('workflow_outbox_transaction_client_required');
+      }
+      if (!queueRepository || typeof queueRepository.enqueue !== 'function') {
+        throw invalid('workflow_outbox_queue_repository_required');
+      }
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
+        throw invalid('invalid_workflow_outbox_batch_limit');
+      }
+      const pending = await transactionClient.query(
+        `SELECT id::text AS id, source_event_id::text AS source_event_id,
+                event_type, entity_type, entity_id::text AS entity_id,
+                occurred_at, payload, event_fingerprint
+         FROM key_workflow_trigger_outbox
+         WHERE delivery_status = 'pending'
+         ORDER BY created_at ASC, id ASC
+         LIMIT $1
+         FOR UPDATE SKIP LOCKED`,
+        [limit]
+      );
+      const results = [];
+      for (const row of pending.rows) {
+        const event = buildWorkflowTriggerOutboxEvent({
+          sourceKind: 'audit_event',
+          sourceEventId: row.source_event_id,
+          eventType: row.event_type,
+          entityType: row.entity_type,
+          entityId: row.entity_id,
+          occurredAt: row.occurred_at instanceof Date ? row.occurred_at.toISOString() : row.occurred_at,
+          afterState: row.payload ?? {}
+        });
+        if (event.eventFingerprint !== row.event_fingerprint) {
+          throw invalid('workflow_outbox_event_fingerprint_mismatch');
+        }
+        const command = buildWorkflowTriggerOutboxDispatchCommand({
+          outboxRowId: row.id,
+          event
+        });
+        const queued = await queueRepository.enqueue({
+          jobType: command.queue.jobType,
+          payload: command.queue.payload,
+          payloadVersion: command.queue.payloadVersion,
+          idempotencyKey: command.queue.idempotencyKey,
+          queryable: transactionClient
+        });
+        const marked = await transactionClient.query(
+          `UPDATE key_workflow_trigger_outbox
+           SET delivery_status = 'enqueued', queue_job_id = $2::uuid, enqueued_at = now()
+           WHERE id = $1::uuid AND delivery_status = 'pending'
+           RETURNING id, queue_job_id, delivery_status`,
+          [row.id, queued.job.id]
+        );
+        if (marked.rowCount !== 1) throw invalid('workflow_outbox_delivery_state_conflict');
+        results.push({ outboxId: row.id, queueJobId: queued.job.id, queueCreated: queued.created });
+      }
+      return { scanned: pending.rowCount, enqueued: results.length, deliveries: results };
     }
   };
 }
