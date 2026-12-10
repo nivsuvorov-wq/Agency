@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createBackgroundJobRepository } from '../src/background-job-repository.mjs';
 import { createWorkflowTriggerOutboxRepository } from '../src/crm-workflow-trigger-outbox-repository.mjs';
+import { buildWorkflowTriggerOutboxEvent, buildWorkflowTriggerOutboxDispatchCommand } from '../src/crm-workflow-trigger-outbox-contract.mjs';
 
 /**
  * PostgreSQL integration assertions. Caller supplies a migrated test DB
@@ -62,6 +63,37 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
       contenderClient.release();
     }
     await client.query('ROLLBACK TO SAVEPOINT outbox_concurrent_claim');
+
+    // If a matching queue job exists from an earlier compatible handoff,
+    // enqueue must verify the exact payload and attach that existing job ID.
+    await client.query('SAVEPOINT outbox_existing_queue_idempotency');
+    const event = buildWorkflowTriggerOutboxEvent({
+      sourceKind: 'audit_event',
+      sourceEventId: audit.rows[0].id,
+      eventType: audit.rows[0].event_type,
+      entityType: audit.rows[0].entity_type,
+      entityId: audit.rows[0].entity_id,
+      occurredAt: audit.rows[0].occurred_at.toISOString(),
+      afterState: audit.rows[0].after_state
+    });
+    const dispatch = buildWorkflowTriggerOutboxDispatchCommand({
+      outboxRowId: first.outbox.id, event
+    });
+    const preexisting = await queue.enqueue({
+      jobType: dispatch.queue.jobType,
+      payload: dispatch.queue.payload,
+      payloadVersion: dispatch.queue.payloadVersion,
+      idempotencyKey: dispatch.queue.idempotencyKey,
+      queryable: transactionClient
+    });
+    assert.equal(preexisting.created, true);
+    const replayHandoff = await outbox.enqueuePending({
+      transactionClient, queueRepository: queue, limit: 10
+    });
+    assert.equal(replayHandoff.enqueued, 1);
+    assert.equal(replayHandoff.deliveries[0].queueCreated, false);
+    assert.equal(replayHandoff.deliveries[0].queueJobId, preexisting.job.id);
+    await client.query('ROLLBACK TO SAVEPOINT outbox_existing_queue_idempotency');
 
     await client.query('SAVEPOINT outbox_queue_handoff_rollback');
     await assert.rejects(
