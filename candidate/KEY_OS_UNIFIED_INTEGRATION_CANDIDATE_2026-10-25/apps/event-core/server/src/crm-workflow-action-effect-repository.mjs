@@ -1,5 +1,6 @@
 import { normalizeWorkflowExecutionLease, validateWorkflowExecutionLeaseFence } from './crm-workflow-execution-repository-contract.mjs';
 import { resolveWorkflowActionProviderOperation } from './crm-workflow-action-provider-registry.mjs';
+import { createWorkflowActionReconciliationEvidenceVerifier } from './crm-workflow-action-reconciliation-evidence-verifier.mjs';
 import {
   buildWorkflowActionEffectRequest,
   normalizeWorkflowActionEffectOutcome,
@@ -13,8 +14,11 @@ function assertQueryable(value) {
   return value;
 }
 
-export function createWorkflowActionEffectRepository(pool, { reconciliationEvidenceVerifier } = {}) {
+export function createWorkflowActionEffectRepository(pool, { reconciliationEvidenceSigningKeys } = {}) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('workflow_action_effect_repository_queryable_required');
+  const reconciliationEvidenceVerifier = reconciliationEvidenceSigningKeys
+    ? createWorkflowActionReconciliationEvidenceVerifier({ signingKeys: reconciliationEvidenceSigningKeys })
+    : null;
 
   async function lockContext(db, input) {
     const lease = normalizeWorkflowExecutionLease(input.lease);
