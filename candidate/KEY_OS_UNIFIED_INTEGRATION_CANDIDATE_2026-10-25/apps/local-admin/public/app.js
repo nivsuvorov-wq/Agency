@@ -405,7 +405,7 @@ async function loadCrmObjectRecord(objectKey, recordId) {
       const configEntries=await Promise.all(crmState.recordBrowser.widgetCatalog.map(async widget=>{try{const result=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/widgets/'+encodeURIComponent(widget.key)+'/config');return [widget.key,result.item?.config||widget.config?.defaults||{}];}catch{return [widget.key,widget.config?.defaults||{}];}}));
       crmState.recordBrowser.widgetConfigs=Object.fromEntries(configEntries);
       renderCrmWorkspace();
-    } catch { crmState.recordBrowser.widgetCatalog = []; crmState.recordBrowser.widgetStates={}; }
+    } catch { crmState.recordBrowser.widgetCatalog = []; crmState.recordBrowser.widgetStates={}; crmState.recordBrowser.widgetConfigs={}; }
     try {
       const relations = await crmRequest('/api/crm/records/' + encodeURIComponent(objectKey) + '/' + encodeURIComponent(recordId) + '/relations');
       crmState.recordBrowser.relationSections = Array.isArray(relations.items) ? relations.items : [];
