@@ -103,7 +103,7 @@ export function createWorkflowTriggerOutboxRepository() {
      */
     async appendAuditOccurrence({ auditEvent, transactionClient }) {
       if (!auditEvent || typeof auditEvent !== 'object') throw invalid('invalid_workflow_outbox_audit_event');
-      return this.appendFromAuditEvent({ auditEventId: String(auditEvent.id ?? ''), transactionClient });
+      return this.appendFromAuditEvent({ auditEventId: auditEvent.id, transactionClient });
     },
 
     /**
