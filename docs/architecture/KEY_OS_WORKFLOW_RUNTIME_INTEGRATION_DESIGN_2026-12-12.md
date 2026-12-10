@@ -150,3 +150,18 @@ The wake generation must be durable and concurrency-safe. Prefer a narrowly scop
 5. Keep action dispatch disabled until a concrete reviewed adapter and trusted runtime configuration exist.
 
 No handler registration, scheduler, queue, migration execution, tests, Actions or deployment is included in this design increment.
+
+
+### Additional repository fence discovered during wake-up design
+
+The current `lockCurrentLease` implementation additionally requires `key_crm_workflow_executions.initial_job_id = lease.jobId`. Therefore merely inserting a successor queue row with the same execution payload will still be rejected, even if the worker has a valid fresh queue lease.
+
+The wake-up implementation must replace this initial-job-only check with a durable delivery authorization check:
+
+- The original `initial_job_id` remains immutable and continues to identify the first delivery.
+- A successor delivery is accepted only when its job ID is present in a durable, execution-bound wake receipt created in the same transaction as the waiting transition and successor enqueue.
+- The receipt binds execution ID/key, wake generation, queue job ID, plan fingerprint, scheduled timestamp and lifecycle state; unique constraints prevent two active receipts for one execution generation or one queue job from authorizing multiple executions.
+- `lockCurrentLease` validates the claimed job against either the immutable initial delivery or exactly one active wake receipt, then applies the existing worker/attempt/expiry/payload/revision fencing. Payload identity alone is insufficient authorization.
+- Consuming a wake receipt and reactivating the waiting step must be atomic. A duplicate delivery must not reopen an already consumed receipt or claim a second step.
+
+This is a required code-level change, not an optional optimization. Until it is implemented, successor jobs cannot safely resume an existing execution.
