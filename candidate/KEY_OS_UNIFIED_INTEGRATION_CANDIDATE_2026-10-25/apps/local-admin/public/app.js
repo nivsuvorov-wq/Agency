@@ -1153,7 +1153,8 @@ document.addEventListener('click', async event => {
   if(event.target.closest('[data-notifications-refresh]')){loadCrmNotifications();return;}
   const notificationRead=event.target.closest('[data-notification-read]');
   if(notificationRead){try{await crmRequest('/api/crm/notifications',{method:'POST',body:{notificationKey:notificationRead.dataset.notificationRead}});await loadCrmNotifications();}catch(e){toast('Не удалось отметить уведомление: '+e.message,'error');}return;}
-  if(event.target.closest('[data-operations-refresh]')){loadCrmOperations();return;}\n  if(event.target.closest('[data-workflow-refresh]')){loadCrmWorkflowAutomation();return;}
+  if(event.target.closest('[data-operations-refresh]')){loadCrmOperations();return;}
+  if(event.target.closest('[data-workflow-refresh]')){loadCrmWorkflowAutomation();return;}
   if(event.target.closest('[data-workflow-run]')){
    const s=crmState.workflowAutomation;s.running=true;s.error='';renderCrmWorkspace();
    try{const r=await crmRequest('/api/crm/automation/run',{method:'POST',body:{limit:100}});s.lastRun=r.result||null;toast('Обработка сценариев завершена');await loadCrmWorkflowAutomation();}
