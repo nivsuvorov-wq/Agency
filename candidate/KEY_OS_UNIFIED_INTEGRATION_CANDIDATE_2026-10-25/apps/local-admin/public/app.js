@@ -525,7 +525,7 @@ function renderCrmCalendar() {
   const state = crmState.calendar, manager = crmState.user?.role === 'manager';
   const [year, month] = state.month.split('-').map(Number);
   const first = new Date(year, month - 1, 1);
-  const range = crmCalendarRange(state.month);
+  const range = crmCalendarRange(state.month, state.view, state.selectedDate);
   const monthLabel = state.view === 'month' ? new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric' }).format(first) : state.view === 'week' ? new Intl.DateTimeFormat('ru-RU', { day:'numeric', month:'short' }).format(new Date(range.start)) + ' — ' + new Intl.DateTimeFormat('ru-RU', { day:'numeric', month:'long', year:'numeric' }).format(new Date(range.to+'T12:00:00')) : new Intl.DateTimeFormat('ru-RU', { day:'numeric', month:'long', year:'numeric' }).format(new Date(range.start));
   const byDay = new Map();
   for (const task of state.items) {
