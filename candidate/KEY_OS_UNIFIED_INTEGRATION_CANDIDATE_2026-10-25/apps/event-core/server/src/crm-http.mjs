@@ -1237,6 +1237,16 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if(!allowed)return fail(403,'mutation_request_rejected');
         const item=await calendarEventRepository.update(principal,calendarEventMatch[1],request?.body);return json(200,{item});
       }
+      const calendarResponseMatch=path.match(/^\\/api\\/crm\\/calendar\\/events\\/([0-9a-f-]{36})\\/response$/i);
+      if(calendarResponseMatch&&method==='POST'){
+        if(!calendarEventRepository||typeof calendarEventRepository.respond!=='function')return fail(404,'not_found');
+        if(url.search)return fail(400,'invalid_query');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        const item=await calendarEventRepository.respond(principal,calendarResponseMatch[1],request?.body);
+        return json(200,{item});
+      }
       if (path === '/api/crm/calendar') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (!calendarRepository) return fail(404, 'not_found');
