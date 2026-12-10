@@ -348,3 +348,8 @@ HTTP routes:
 - `DELETE /api/crm/metadata/relations/:relationId/records/:sourceRecordId/:targetRecordId` — remove a link; requires the existing mutation verification.
 
 The supported record adapters are explicitly limited to canonical contacts, leads, tasks, interactions and deals. This does not yet provide generic relation storage for arbitrary custom objects, relation-aware filter operators, or a record-page relation widget. PostgreSQL assertions are wired into the disposable-database acceptance runner but have not been executed. Do not apply migrations to production or treat this candidate as deployed.
+
+
+## Record workspace related-record sections
+
+The authenticated record workspace exposes `GET /api/crm/records/:objectKey/:recordId/relations`. It verifies visibility of the anchor record, resolves active relation metadata in both directions, and returns bounded related-record sections with direction-aware labels and explicit field projections. Related records are independently scoped before they are returned. The current adapters cover contacts, leads, tasks, interactions and deals only. This endpoint is a backend workspace contract; it does not yet include a frontend relation widget or relation-aware filters/sorts. Acceptance tests remain pending.
