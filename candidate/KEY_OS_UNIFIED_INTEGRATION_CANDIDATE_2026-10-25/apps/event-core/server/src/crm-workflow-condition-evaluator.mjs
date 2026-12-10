@@ -50,11 +50,14 @@ export function evaluateWorkflowCondition({ conditions, sourceSnapshot, occurred
       return Object.freeze({ outcome: 'unknown', condition, reason: 'event_age_evidence_invalid' });
     }
     const ageMinutes = (evaluationTime - eventTime) / 60000;
-    return Object.freeze({
-      outcome: ageMinutes >= expected ? 'matched' : 'not_matched',
-      condition,
-      reason: null
-    });
+    if (ageMinutes < expected) {
+      return Object.freeze({
+        outcome: 'not_ready',
+        condition,
+        reason: 'event_age_threshold_not_reached'
+      });
+    }
+    return Object.freeze({ outcome: 'matched', condition, reason: null });
   }
 
   // normalizeWorkflowConditions currently rejects unknown keys. Keep this
