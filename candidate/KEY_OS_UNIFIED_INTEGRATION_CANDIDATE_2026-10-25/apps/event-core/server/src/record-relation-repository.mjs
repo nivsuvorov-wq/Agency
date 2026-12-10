@@ -40,8 +40,8 @@ export function createRecordRelationRepository(pool){
     ORDER BY rr.created_at DESC,rr.id DESC LIMIT 100`,[principal.userId,relationId,recordId]);
    return result.rows.map(mapRelation);
   },
-  async listForRecord(principal,objectKey,recordId){
-   validatePrincipal(principal);if(!OBJECTS[objectKey]||!UUID.test(recordId||''))throw invalid('invalid_record_reference');
+  async listForRecord(principal,objectKey,recordId,{limit=100}={}){
+   validatePrincipal(principal);if(!OBJECTS[objectKey]||!UUID.test(recordId||'')||!Number.isInteger(limit)||limit<1||limit>100)throw invalid('invalid_record_reference');
    await assertVisible(pool,principal,objectKey,recordId);
    const definitions=await pool.query(`SELECT rm.id,rm.relation_key,rm.relation_type,rm.label,rm.inverse_label,
      so.object_key AS source_object,to2.object_key AS target_object,
@@ -66,7 +66,7 @@ export function createRecordRelationRepository(pool){
       FROM key_record_relations rr
       JOIN ${related.table} r ON r.${related.id}=rr.${relatedColumn}
       WHERE rr.relation_metadata_id=$2::uuid AND rr.${lookupColumn}=$3::uuid AND ${access}
-      ORDER BY rr.created_at DESC,rr.id DESC LIMIT 100`,[principal.userId,definition.id,recordId]);
+      ORDER BY rr.created_at DESC,rr.id DESC LIMIT $4`,[principal.userId,definition.id,recordId,limit]);
     items.push({relationId:definition.id,key:definition.relation_key,type:definition.relation_type,
       direction:forward?'forward':'reverse',label:forward?definition.label:(definition.inverse_label||definition.relation_key),
       fieldKey:forward?definition.source_field:definition.inverse_field,
