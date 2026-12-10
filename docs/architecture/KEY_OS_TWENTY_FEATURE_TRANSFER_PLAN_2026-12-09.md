@@ -149,3 +149,18 @@ The saved-view definition contract in `crm-saved-view-repository.mjs` now accept
 - existing table/Kanban/calendar mode, status, columns, grouping and custom-field column/filter validation remain intact.
 
 This is a backward-compatible persistence/model step only. It does **not** yet execute these multi-sort or compound-filter definitions in SQL, does not make the view model generic across CRM object types, and does not add the configuration UI. The next slice is the server-side list-query contract, applied after the authenticated role/record scope and before pagination/counts, then the reusable view configuration UI. No tests were run, per the current phase instruction.
+
+
+### Progress update — executable saved lead views (2026-12-10)
+
+The lead-list API now loads an accessible saved view by ID and executes its supported definition in the scoped PostgreSQL query:
+
+- status selection is applied as a mandatory scope predicate;
+- up to eight validated field filters execute with the saved AND/OR group logic;
+- up to three ordered sort keys execute with deterministic lead-ID tie-breaking;
+- offset pagination returns a total count, including when a requested page is empty;
+- the original received-date cursor path remains available for the default lead list;
+- personal/shared saved-view visibility is checked server-side before its definition can be applied;
+- the local-admin Event Core proxy allowlist includes the view query parameters and saved-view read/write route.
+
+Current supported query fields are standard lead/contact fields only. Custom-field filtering, arbitrary object types, grouped result presentation, and the reusable view-builder UI remain incomplete. Unsupported custom-field filters fail explicitly rather than being silently ignored. This is still a code candidate in the feature branch; no tests, migrations, deployment, or runtime validation were performed.
