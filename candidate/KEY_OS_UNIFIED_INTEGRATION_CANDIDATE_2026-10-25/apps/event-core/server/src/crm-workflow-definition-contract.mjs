@@ -1,4 +1,21 @@
-const freezeRegistry = entries => Object.freeze(entries.map(entry => Object.freeze({ ...entry })));
+const deepFreeze = value => {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const nested of Object.values(value)) deepFreeze(nested);
+    Object.freeze(value);
+  }
+  return value;
+};
+
+const freezeRegistry = (entries, registryName) => {
+  const ids = new Set();
+  for (const entry of entries) {
+    if (!entry || typeof entry.id !== 'string' || !entry.id.trim() || ids.has(entry.id)) {
+      throw new TypeError('invalid_' + registryName + '_registry');
+    }
+    ids.add(entry.id);
+  }
+  return deepFreeze(entries.map(entry => ({ ...entry })));
+};
 
 export const WORKFLOW_TRIGGER_REGISTRY = freezeRegistry([
   { id: 'lead.created.manual', entityTypes: ['lead'], source: 'audit_event', enabled: true },
@@ -6,19 +23,19 @@ export const WORKFLOW_TRIGGER_REGISTRY = freezeRegistry([
   { id: 'lead.reassigned', entityTypes: ['lead'], source: 'audit_event', enabled: true },
   { id: 'interaction.recorded', entityTypes: ['interaction'], source: 'audit_event', enabled: true },
   { id: 'task.created', entityTypes: ['task'], source: 'audit_event', enabled: true }
-]);
+], 'trigger');
 
 export const WORKFLOW_ACTION_REGISTRY = freezeRegistry([
   { id: 'notify_manager', sideEffect: 'in_app_notification', recipient: 'active_managers', enabled: true },
   { id: 'notify_assignee', sideEffect: 'in_app_notification', recipient: 'current_assignee', enabled: true }
-]);
+], 'action');
 
 export const WORKFLOW_CONDITION_REGISTRY = freezeRegistry([
   { id: 'source', valueType: 'string', maxLength: 80 },
   { id: 'channel', valueType: 'string', maxLength: 80 },
   { id: 'status', valueType: 'string', maxLength: 80 },
   { id: 'minEventAgeMinutes', valueType: 'integer', minimum: 1, maximum: 10080 }
-]);
+], 'condition');
 
 const triggerById = new Map(WORKFLOW_TRIGGER_REGISTRY.map(item => [item.id, item]));
 const actionById = new Map(WORKFLOW_ACTION_REGISTRY.map(item => [item.id, item]));
