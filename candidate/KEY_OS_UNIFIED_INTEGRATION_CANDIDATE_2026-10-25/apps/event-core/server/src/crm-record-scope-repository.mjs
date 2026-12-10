@@ -83,6 +83,10 @@ function relatedValueExpression(field, objectKey, principal, values) {
   if(!branches.length) return 'NULL';
   return "(SELECT MIN(related_value) FROM ("+branches.join(' UNION ALL ')+") related_values)";
 }
+function isSupportedRelatedSortField(field) {
+  const match=field.match(RELATED_SORT_FIELD);
+  return Boolean(match && Object.values(RELATED_SORT_OBJECTS).some(spec=>Object.hasOwn(spec.fields,match[2])));
+}
 function validate(principal) {
   if (!principal || principal.active !== true || !['agent','manager'].includes(principal.role) || !UUID.test(principal.userId || '')) throw denied();
 }
@@ -92,9 +96,9 @@ export function createCrmRecordScopeRepository(pool) {
     async list(principal, objectKey, { limit=50, offset=0, filters=[], filterLogic='and', filterGroups=null, sorts=null, customColumns=[], groupBy='none' }={}) {
       validate(principal);
       const spec=OBJECTS[objectKey], fields=FIELD_COLUMNS[objectKey];
-      if (!spec || !fields || !Number.isInteger(limit) || limit<1 || limit>100 || !Number.isInteger(offset) || offset<0 || offset>10000 || !Array.isArray(filters) || filters.length>8 || !['and','or'].includes(filterLogic) || (filterGroups != null && (!filterGroups || typeof filterGroups !== 'object' || Array.isArray(filterGroups) || filters.length>0)) || !Array.isArray(customColumns) || customColumns.length>30 || customColumns.some(key=>!CUSTOM_FIELD_KEY.test(key)) || new Set(customColumns).size!==customColumns.length || !(groupBy==='none' || Object.hasOwn(fields,groupBy) || CUSTOM_FIELD_KEY.test(groupBy||'') || RELATED_SORT_FIELD.test(groupBy||''))) throw Object.assign(new Error('invalid_record_query'),{status:400});
+      if (!spec || !fields || !Number.isInteger(limit) || limit<1 || limit>100 || !Number.isInteger(offset) || offset<0 || offset>10000 || !Array.isArray(filters) || filters.length>8 || !['and','or'].includes(filterLogic) || (filterGroups != null && (!filterGroups || typeof filterGroups !== 'object' || Array.isArray(filterGroups) || filters.length>0)) || !Array.isArray(customColumns) || customColumns.length>30 || customColumns.some(key=>!CUSTOM_FIELD_KEY.test(key)) || new Set(customColumns).size!==customColumns.length || !(groupBy==='none' || Object.hasOwn(fields,groupBy) || CUSTOM_FIELD_KEY.test(groupBy||'') || isSupportedRelatedSortField(groupBy||''))) throw Object.assign(new Error('invalid_record_query'),{status:400});
       const sortList=sorts == null ? [{field:spec.order,direction:'desc'}] : sorts;
-      if (!Array.isArray(sortList) || !sortList.length || sortList.length>3 || sortList.some(item=>!item || !(Object.hasOwn(fields,item.field) || CUSTOM_FIELD_KEY.test(item.field||'') || RELATED_SORT_FIELD.test(item.field||'')) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sortList.map(item=>item.field)).size!==sortList.length) throw Object.assign(new Error('invalid_record_sorts'),{status:400});
+      if (!Array.isArray(sortList) || !sortList.length || sortList.length>3 || sortList.some(item=>!item || !(Object.hasOwn(fields,item.field) || CUSTOM_FIELD_KEY.test(item.field||'') || isSupportedRelatedSortField(item.field||'')) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sortList.map(item=>item.field)).size!==sortList.length) throw Object.assign(new Error('invalid_record_sorts'),{status:400});
       const dollar=String.fromCharCode(36);
       const values=[principal.userId], clauses=[principal.role==='manager'?spec.managerScope:spec.scope];
       if (filterGroups != null) {
