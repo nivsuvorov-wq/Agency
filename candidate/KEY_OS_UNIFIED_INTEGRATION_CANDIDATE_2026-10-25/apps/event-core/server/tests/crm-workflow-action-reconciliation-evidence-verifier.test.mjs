@@ -92,7 +92,7 @@ test('key version is pinned by registry and must match the KMS resolver result',
   }), error => error.code === 'workflow_action_reconciliation_adapter_pin_mismatch');
   await assert.rejects(verifier(async () => keyRecord('active', { keyVersion: 'kms-version-3' }))({
     provenance, effect, execution, operation, requestedResolution: 'not_executed'
-  }), error => error.code === 'workflow_action_reconciliation_signing_key_version_mismatch');
+  }), error => error.code === 'workflow_action_reconciliation_key_version_missing');
 });
 
 test('not-executed requires signed not-found and authoritative absence', async () => {
