@@ -38,3 +38,10 @@ test('widget aggregation denies non-manager principals and requires both canonic
  await assert.rejects(()=>repo.getDashboard({...manager,role:'agent'},period),{status:403});
  assert.throws(()=>createCrmWidgetAggregationRepository({salesAnalyticsRepository:deps.salesAnalyticsRepository}),/widget_aggregation_sources_required/);
 });
+
+test('widget aggregation accepts canonical UUID managers and rejects malformed principal ids',async()=>{
+ const deps=sources(),repo=createCrmWidgetAggregationRepository(deps);
+ const result=await repo.getDashboard(manager,period);
+ assert.equal(result.period.from,period.from);
+ await assert.rejects(()=>repo.getDashboard({...manager,userId:'c8b0d1e2-123-1234-9234-123456789abc'},period),{status:403});
+});
