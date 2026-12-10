@@ -1813,6 +1813,11 @@ async function loadCrmWorkspace() {
     }
       if (crmState.metadata.loaded) await loadCustomLeadValues();
       else await loadObjectMetadata();
+      const requestedObjectState=readCrmObjectUrlState();
+      if(requestedObjectState.objectKey) {
+        crmState.workspaceTab='objects';
+        await loadCrmObjectRecords(requestedObjectState.objectKey,{preserveView:true});
+      }
   } catch (error) {
     crmState.error = error.message;
     if (/Сессия истекла|Войдите повторно/.test(error.message)) {
