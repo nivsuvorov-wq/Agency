@@ -29,6 +29,13 @@ CREATE INDEX IF NOT EXISTS key_crm_workflow_wake_receipts_job_status_idx
 CREATE OR REPLACE FUNCTION key_crm_workflow_wake_receipts_guard()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+  IF TG_OP='INSERT' THEN
+    IF NEW.status <> 'scheduled' OR NEW.consumed_at IS NOT NULL THEN
+      RAISE EXCEPTION 'workflow wake receipts must be inserted as scheduled'
+        USING ERRCODE='55000';
+    END IF;
+    RETURN NEW;
+  END IF;
   IF TG_OP='DELETE' THEN
     RAISE EXCEPTION 'workflow wake receipts cannot be deleted'
       USING ERRCODE='55000';
@@ -54,7 +61,7 @@ $$;
 DROP TRIGGER IF EXISTS key_crm_workflow_wake_receipts_guard_trg
   ON key_crm_workflow_execution_wake_receipts;
 CREATE TRIGGER key_crm_workflow_wake_receipts_guard_trg
-BEFORE UPDATE OR DELETE ON key_crm_workflow_execution_wake_receipts
+BEFORE INSERT OR UPDATE OR DELETE ON key_crm_workflow_execution_wake_receipts
 FOR EACH ROW EXECUTE FUNCTION key_crm_workflow_wake_receipts_guard();
 
 CREATE OR REPLACE FUNCTION key_crm_workflow_wake_receipts_reject_truncate()
