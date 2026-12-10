@@ -598,7 +598,7 @@ test('object relation metadata endpoints are manager-only and mutation-protected
 test('record relation endpoints validate mutations and delegate scoped access', async()=>{
  const calls=[];
  const recordRelationRepository={
-  async list(principal,relationId,sourceRecordId){calls.push(['list',principal.role,relationId,sourceRecordId]);return [{id:'rr1'}];},
+  async list(principal,relationId,recordId,direction){calls.push(['list',principal.role,relationId,recordId,direction]);return [{id:'rr1'}];},
   async add(principal,relationId,sourceRecordId,targetRecordId){calls.push(['add',principal.role,relationId,sourceRecordId,targetRecordId]);return {id:'rr2'};},
   async remove(principal,relationId,sourceRecordId,targetRecordId){calls.push(['remove',principal.role,relationId,sourceRecordId,targetRecordId]);return true;}
  };
@@ -613,9 +613,12 @@ test('record relation endpoints validate mutations and delegate scoped access', 
  const sourceId='22222222-2222-4222-8222-222222222222';
  const targetId='33333333-3333-4333-8333-333333333333';
  assert.equal((await handler({method:'GET',url:`/api/crm/metadata/relations/${relationId}/records?sourceRecordId=${sourceId}`})).status,200);
+ assert.equal((await handler({method:'GET',url:`/api/crm/metadata/relations/${relationId}/records?targetRecordId=${targetId}`})).status,200);
  assert.equal((await handler({method:'POST',url:`/api/crm/metadata/relations/${relationId}/records`,body:{sourceRecordId:sourceId,targetRecordId:targetId}})).status,201);
  assert.equal((await handler({method:'DELETE',url:`/api/crm/metadata/relations/${relationId}/records/${sourceId}/${targetId}`})).status,200);
- assert.deepEqual(calls.map(x=>x[0]),['list','add','remove']);
+ assert.deepEqual(calls.map(x=>x[0]),['list','list','add','remove']);
+ assert.equal(calls[0][4],'forward');
+ assert.equal(calls[1][4],'reverse');
  const noMutationGuard=createCrmHttpHandler({
   resolvePrincipal:async()=>principal,
   leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
