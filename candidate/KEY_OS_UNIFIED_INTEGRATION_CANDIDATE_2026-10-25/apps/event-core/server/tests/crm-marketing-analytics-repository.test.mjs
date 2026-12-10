@@ -9,7 +9,7 @@ test('marketing analytics groups first-response metrics by canonical source and 
  let captured;
  const pool={async query(sql,params){captured={sql,params};return {rows:[{
   summary:{leads:3,utm_attributed_leads:1,leads_with_booking:1,bookings:1,completed_deals:0,cancelled_bookings:0},
-  sources:[{source:'Avito',channel:'web',leads:2,leads_with_booking:1,leads_with_completed_deal:0,bookings:1,completed_deals:0,cancelled_bookings:0,leads_with_first_response:1,average_first_response_hours:1.5,median_first_response_hours:1.5}],
+  sources:[{source:'Avito',channel:'web',leads:2,leads_with_booking:1,leads_with_completed_deal:0,leads_with_cancelled_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,average_lead_to_booking_hours:18,median_lead_to_booking_hours:18,average_booking_to_completion_hours:72,median_booking_to_completion_hours:72,leads_with_first_response:1,average_first_response_hours:1.5,median_first_response_hours:1.5}],
   campaigns:[],spend_rows:[]
  }]};}};
  const result=await createCrmMarketingAnalyticsRepository(pool).getMarketingAnalytics(manager,period);
@@ -17,11 +17,21 @@ test('marketing analytics groups first-response metrics by canonical source and 
  assert.match(captured.sql,/DISTINCT ON \(i\.lead_id\)/);
  assert.match(captured.sql,/LEFT JOIN first_responses fr ON fr\.lead_id=c\.lead_id/);
  assert.match(captured.sql,/GROUP BY c\.source,c\.channel/);
+ assert.match(captured.sql,/completed_event\.completed_at/);
+ assert.match(captured.sql,/min\(d\.booked_at\) AS first_booked_at/);
+ assert.match(captured.sql,/booking_to_completion_hours/);
+ assert.match(captured.sql,/leads_with_cancelled_booking/);
+ assert.match(captured.sql,/percentile_cont\(0\.5\).*lead_to_booking_hours/s);
  assert.deepEqual(captured.params,[period.from,period.to]);
  assert.equal(result.sources[0].leads_with_first_response,1);
  assert.equal(result.sources[0].leads_with_completed_deal,0);
  assert.equal(result.sources[0].average_first_response_hours,1.5);
  assert.equal(result.sources[0].median_first_response_hours,1.5);
+ assert.equal(result.sources[0].leads_with_cancelled_booking,1);
+ assert.equal(result.sources[0].average_lead_to_booking_hours,18);
+ assert.equal(result.sources[0].median_lead_to_booking_hours,18);
+ assert.equal(result.sources[0].average_booking_to_completion_hours,72);
+ assert.equal(result.sources[0].median_booking_to_completion_hours,72);
 });
 
 test('marketing analytics rejects invalid ranges before querying',async()=>{
