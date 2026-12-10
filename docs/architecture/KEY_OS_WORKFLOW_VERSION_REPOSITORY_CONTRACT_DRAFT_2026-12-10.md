@@ -277,7 +277,7 @@ The current implementation does not:
 Implemented on the feature branch:
 - additive migration `041_crm_workflow_versions.sql`;
 - `key_crm_workflow_versions` stores graph, compiled plan, fingerprints, compiler/registry metadata, version number, trusted creator, idempotency key and request fingerprint;
-- `key_crm_workflows.version_revision` is a separate optimistic concurrency counter; legacy integer `version` semantics are not repurposed;
+- `key_crm_workflows.version_revision` is a separate optimistic concurrency counter for the persisted version stream; it serializes competing snapshot creation and is not yet a mutable-editor revision. A future draft/editor write path must participate in this counter (or introduce a separately coordinated edit revision) before stale unsaved graph edits can be detected. Legacy integer `version` semantics are not repurposed;
 - database triggers reject UPDATE, DELETE and TRUNCATE of immutable snapshots;
 - `crm-workflow-version-repository.mjs` requires a caller-owned transaction client, locks the parent workflow row, verifies an active trusted actor, resolves idempotency before expected-revision comparison, allocates a unique sequential version number, inserts the snapshot, advances the revision and appends the audit event in the same transaction;
 - reads by immutable version ID and bounded descending version listing re-validate the stored graph/plan artifact against the currently installed compiler and registry;
