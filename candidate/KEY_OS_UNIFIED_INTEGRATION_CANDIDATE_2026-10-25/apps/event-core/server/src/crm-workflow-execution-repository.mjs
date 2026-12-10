@@ -477,13 +477,15 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
           [lease.jobId, WORKFLOW_EXECUTION_JOB_TYPE, lease.workerId, lease.attemptNumber]
         );
         if (!completedJob.rowCount) throw invalid('workflow_execution_lease_lost');
-        await db.query(
+        const completedAttempt = await db.query(
           `UPDATE key_background_job_attempts
            SET finished_at=now(),outcome='succeeded',
                duration_ms=GREATEST(0,(extract(epoch from (now()-started_at))*1000)::int)
-           WHERE job_id=$1::uuid AND attempt_number=$2 AND worker_id=$3 AND finished_at IS NULL`,
+           WHERE job_id=$1::uuid AND attempt_number=$2 AND worker_id=$3 AND finished_at IS NULL
+           RETURNING job_id`,
           [lease.jobId, completedJob.rows[0].attempts, lease.workerId]
         );
+        if (!completedAttempt.rowCount) throw invalid('workflow_execution_attempt_missing');
       }
       await appendExecutionAudit(db, execution, `workflow.execution.${input.toStatus}`, {
         revision: Number(updated.rows[0].revision),
