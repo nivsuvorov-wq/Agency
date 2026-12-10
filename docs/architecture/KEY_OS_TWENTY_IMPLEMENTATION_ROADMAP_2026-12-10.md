@@ -63,7 +63,7 @@ Record Workspace now accepts selected related display columns through `relatedCo
 
 **KEY OS adaptation:** единая карточка записи должна собирать доменные вкладки: lead, buyer requirement, shortlist, property, booking/deal, lifecycle, finance (manager-only), interactions, tasks, attachments and audit. Layout visibility никогда не является заменой серверной авторизации.
 
-**Статус:** `PARTIAL`. Lead record panel, details/actions/history/relations and buyer matching tabs есть в candidate source. Local Admin canonical record pages теперь отображают backend relation sections для contacts, leads, tasks, interactions и deals и позволяют переходить в доступные связанные карточки. Объектные detail-поля и lifecycle panels остаются специализированными. Универсальный Page Layout engine, настраиваемые tabs/sections/widgets и пользовательский layout builder требуют внедрения.
+**Статус:** `PARTIAL`. Lead record panel, details/actions/history/relations and buyer matching tabs есть в candidate source. Local Admin canonical record pages теперь отображают backend relation sections для contacts, leads, tasks, interactions и deals и позволяют переходить в доступные связанные карточки. Пользовательские поля на карточке группируются по metadata setting `section` с сохранением `position`; при отсутствии metadata сохраняется безопасный flat fallback. Объектные detail-поля и lifecycle panels остаются специализированными. Универсальный Page Layout engine, настраиваемые tabs/sections/widgets и пользовательский layout builder требуют внедрения.
 
 ### D. Identity, roles and permissions
 - Workspace members, role targets and role assignment.
