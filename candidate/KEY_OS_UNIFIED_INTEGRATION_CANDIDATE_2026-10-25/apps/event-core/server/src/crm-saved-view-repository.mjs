@@ -111,7 +111,16 @@ export function createCrmSavedViewRepository(pool) {
       const result = await pool.query(`SELECT id,name,visibility,object_key,definition,owner_user_id,created_at,updated_at
         FROM key_crm_saved_views
         WHERE (owner_user_id=$1::uuid OR visibility='shared') AND ($2::text IS NULL OR object_key=$2)
-        ORDER BY CASE WHEN visibility='shared' THEN 0 ELSE 1 END, name ASC, updated_at DESC
+        ORDER BY CASE
+          WHEN EXISTS (SELECT 1 FROM key_crm_user_view_defaults d
+            WHERE d.user_id=$1::uuid AND d.object_key=key_crm_saved_views.object_key
+              AND d.saved_view_id=key_crm_saved_views.id) THEN 0
+          WHEN EXISTS (SELECT 1 FROM key_crm_team_view_defaults d
+            WHERE d.object_key=key_crm_saved_views.object_key
+              AND d.saved_view_id=key_crm_saved_views.id) THEN 1
+          WHEN visibility='shared' THEN 2
+          ELSE 3
+        END, name ASC, updated_at DESC
         LIMIT 100`, [principal.userId,objectKey]);
       return result.rows.map(mapView);
     },
