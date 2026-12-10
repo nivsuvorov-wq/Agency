@@ -74,8 +74,9 @@ export function buildWorkflowActionDispatchCommand({ execution, step, effect, le
   }
   if (effect.providerRegistryRevision !== snapshot.revision ||
       effect.providerRegistryFingerprint !== snapshot.fingerprint ||
-      typeof effect.providerIdempotencyKey !== 'string' ||
-      effect.providerIdempotencyKey !== effect.effectKey ||
+      typeof effect.providerSupportsIdempotency !== 'boolean' ||
+      (effect.providerSupportsIdempotency && effect.providerIdempotencyKey !== effect.effectKey) ||
+      (!effect.providerSupportsIdempotency && effect.providerIdempotencyKey !== null) ||
       typeof effect.requestFingerprint !== 'string' ||
       !/^[a-f0-9]{64}$/.test(effect.requestFingerprint) ||
       createHash('sha256').update(canonical(effect.requestPayload)).digest('hex') !== effect.requestFingerprint) {
@@ -103,7 +104,7 @@ export function buildWorkflowActionDispatchCommand({ execution, step, effect, le
       attemptCount: effect.attemptCount,
       requestFingerprint: effect.requestFingerprint,
       requestPayload: effect.requestPayload,
-      providerIdempotencyKey: effect.providerIdempotencyKey
+      providerIdempotencyKey: effect.providerSupportsIdempotency ? effect.providerIdempotencyKey : null
     },
     provider: {
       providerKey: binding.providerKey,
