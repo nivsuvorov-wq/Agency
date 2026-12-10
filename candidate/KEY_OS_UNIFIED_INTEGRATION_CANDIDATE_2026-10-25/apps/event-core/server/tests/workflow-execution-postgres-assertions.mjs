@@ -103,7 +103,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     backgroundJobRepository,
     providerRegistry
   });
-  const actionEffectRepository = createWorkflowActionEffectRepository(pool, { providerRegistry });
+  const actionEffectRepository = createWorkflowActionEffectRepository(pool);
   const transactionClient = { query: client.query.bind(client) };
 
   await client.query('BEGIN');
@@ -276,6 +276,12 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     providerSupportsIdempotency: true,
     requestPayload: { title: 'New lead', message: 'Review lead', leadId: randomUUID() }
   };
+  await assert.rejects(
+    actionEffectRepository.prepareEffect({
+      lease, request: { ...effectRequest, providerKey: 'untrusted.provider' }, transactionClient
+    }),
+    error => error?.code === 'workflow_action_provider_binding_mismatch'
+  );
   await client.query('BEGIN');
   const preparedEffect = await actionEffectRepository.prepareEffect({
     lease, request: effectRequest, transactionClient
