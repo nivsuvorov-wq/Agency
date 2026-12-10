@@ -14,10 +14,10 @@ function assertQueryable(value) {
   return value;
 }
 
-export function createWorkflowActionEffectRepository(pool, { reconciliationEvidenceSigningKeys } = {}) {
+export function createWorkflowActionEffectRepository(pool, { reconciliationVerificationKeyResolver } = {}) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('workflow_action_effect_repository_queryable_required');
-  const reconciliationEvidenceVerifier = reconciliationEvidenceSigningKeys
-    ? createWorkflowActionReconciliationEvidenceVerifier({ signingKeys: reconciliationEvidenceSigningKeys })
+  const reconciliationEvidenceVerifier = reconciliationVerificationKeyResolver
+    ? createWorkflowActionReconciliationEvidenceVerifier({ resolveVerificationKey: reconciliationVerificationKeyResolver })
     : null;
 
   async function lockContext(db, input) {
@@ -280,7 +280,7 @@ export function createWorkflowActionEffectRepository(pool, { reconciliationEvide
           !/^[a-f0-9]{64}$/.test(verifiedProvenance.lookupKeyFingerprint ?? '') ||
           !/^[a-f0-9]{64}$/.test(verifiedProvenance.evidenceDigest ?? '') ||
           typeof verifiedProvenance.observedAt !== 'string' || Number.isNaN(Date.parse(verifiedProvenance.observedAt)) ||
-          typeof verifiedProvenance.signingKeyId !== 'string' || verifiedProvenance.signatureAlgorithm !== 'hmac-sha256') {
+          typeof verifiedProvenance.signingKeyId !== 'string' || verifiedProvenance.signatureAlgorithm !== 'ed25519') {
         throw invalid('workflow_action_effect_reconciliation_provenance_invalid');
       }
       if (input.resolution === 'not_executed' && pinnedOperation.notFoundIsAuthoritative !== true) {
@@ -316,7 +316,8 @@ export function createWorkflowActionEffectRepository(pool, { reconciliationEvide
       const revision = await bumpExecution(db, context, 'workflow.execution.effect.reconciled', {
         effectKey: row.effect_key, stepId: row.step_id, status: nextStatus,
         resolution: input.resolution, evidenceDigest: verifiedProvenance.evidenceDigest,
-        adapterKey: verifiedProvenance.adapterKey, adapterVersion: verifiedProvenance.adapterVersion
+        adapterKey: verifiedProvenance.adapterKey, adapterVersion: verifiedProvenance.adapterVersion,
+        signingKeyId: verifiedProvenance.signingKeyId, signingKeyVersion: verifiedProvenance.signingKeyVersion
       }, input.actorId);
       return mapEffect(updated.rows[0], revision, true);
     },
