@@ -311,7 +311,7 @@ test('Local Admin classifies marketing directory candidates without semantic aut
 
 test('Local Admin flags only case and whitespace variants for manual marketing directory review', async () => {
   const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
-  assert.match(app, /Кандидаты на проверку справочника/);
+  assert.match(app, /Классификация кандидатов справочника/);
   assert.match(app, /toLocaleLowerCase\('ru-RU'\)/);
   assert.ok(app.includes("replace(/\\s+/g,' ')"));
   assert.match(app, /Проверить вручную/);
