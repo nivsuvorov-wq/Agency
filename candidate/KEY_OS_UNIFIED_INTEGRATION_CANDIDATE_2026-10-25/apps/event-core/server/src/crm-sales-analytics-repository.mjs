@@ -107,6 +107,8 @@ task_activity AS (
         count(*) FILTER (WHERE t.status='completed' AND t.updated_at >= b.from_at AND t.updated_at < b.until_at)::int AS completed_tasks,
         count(*) FILTER (WHERE t.status='open' AND t.due_at < now())::int AS overdue_open_tasks
  FROM key_tasks t CROSS JOIN bounds b
+ WHERE (t.status='completed' AND t.updated_at >= b.from_at AND t.updated_at < b.until_at)
+    OR (t.status='open' AND t.due_at < now())
  GROUP BY t.assigned_to
 ),
 agent_activity AS (
@@ -146,7 +148,8 @@ export function createCrmSalesAnalyticsRepository(pool){
     from:fromDate,to:toDate,
     summary:row.summary||{leads_received:0,leads_with_booking:0,bookings:0,leads_completed:0,completed_deals:0,cancelled_bookings:0,active_bookings:0},
     agents:Array.isArray(row.agents)?row.agents:[],
-    stageDurations:Array.isArray(row.stage_durations)?row.stage_durations:[]
+    stageDurations:Array.isArray(row.stage_durations)?row.stage_durations:[],
+    agentActivity:Array.isArray(row.agent_activity)?row.agent_activity:[]
    });
   }
  });
