@@ -356,3 +356,12 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Sorting uses locale-independent lexical comparison to avoid environment-dependent ordering.
 - Added seven node:test scenarios. Tests are added but have not been executed. No database persistence, API route, or runtime integration was introduced.
 - Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`. Branching/parallel graph semantics remain excluded.
+
+
+## Workflow Graph Compiler — descriptive execution-plan foundation (2026-12-10)
+- Added pure `crm-workflow-graph-compiler.mjs`; compilation starts by invoking the shared graph normalizer/validator and rejects invalid graphs with the original structured validation report.
+- Emits a typed, ordered plan for the supported linear graph: entry step, trigger/condition/action operations, immutable node configuration, next-step references, plan schema version, compiler version, source graph fingerprint, registry fingerprint, and plan fingerprint.
+- Registry fingerprint is derived from enabled trigger/action registry capabilities. It is a compatibility marker, not a persisted registry release/version contract.
+- Plan is descriptive only: no execution method, job creation, persistence, route, authorization, retries, or side effects.
+- Added six node:test scenarios. Tests are added but have not been executed. No runtime or database integration introduced.
+- Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`. Before runtime integration, define immutable registry release/version semantics, execution identity/idempotency, action authorization, failure/retry/compensation, and audit lifecycle.
