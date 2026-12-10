@@ -12,12 +12,12 @@ function validatePrincipal(principal, manager=false){
 function normalizeLayout(layout){
   if(!layout||typeof layout!=='object'||Array.isArray(layout)||Object.keys(layout).some(k=>k!=='sections')||!Array.isArray(layout.sections)||layout.sections.length<1||layout.sections.length>20)throw invalid();
   const sectionKeys=new Set();
+  const widgetKeys=new Set();
   const sections=layout.sections.map(section=>{
     if(!section||typeof section!=='object'||Array.isArray(section)||Object.keys(section).some(k=>!['key','label','widgets'].includes(k))||
       !KEY.test(section.key||'')||sectionKeys.has(section.key)||typeof section.label!=='string'||!section.label.trim()||section.label.trim().length>80||
       !Array.isArray(section.widgets)||section.widgets.length>20)throw invalid();
     sectionKeys.add(section.key);
-    const widgetKeys=new Set();
     const widgets=section.widgets.map(widget=>{
       if(!widget||typeof widget!=='object'||Array.isArray(widget)||Object.keys(widget).some(k=>!['key','roles'].includes(k))||
         !WIDGETS.has(widget.key)||widgetKeys.has(widget.key)||!Array.isArray(widget.roles)||widget.roles.length<1||
@@ -40,7 +40,7 @@ export function createRecordPageLayoutRepository(pool){
         JOIN key_object_metadata o ON o.id=l.object_metadata_id
         WHERE o.object_key=$1 AND o.is_active=true LIMIT 1`,[objectKey]);
       if(!result.rows[0])return null;
-      return {objectKey,layout:result.rows[0].layout,version:result.rows[0].version,updatedAt:result.rows[0].updated_at};
+      return {objectKey,layout:normalizeLayout(result.rows[0].layout),version:result.rows[0].version,updatedAt:result.rows[0].updated_at};
     },
     async upsert(principal,objectKey,layout){
       validatePrincipal(principal,true);
