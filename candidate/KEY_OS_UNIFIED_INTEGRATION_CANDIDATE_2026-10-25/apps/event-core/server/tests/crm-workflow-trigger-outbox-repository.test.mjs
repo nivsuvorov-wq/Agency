@@ -42,7 +42,7 @@ test('derives occurrence fields and minimal payload from canonical audit row', a
   const insert = client.calls.find(x => x.sql.includes('INSERT INTO key_workflow_trigger_outbox'));
   assert.equal(insert.params[1], 'lead.created.manual');
   assert.equal(insert.params[2], 'lead');
-  assert.deepEqual(JSON.parse(insert.params[5]), { source: 'Avito', status: 'new' });
+  assert.deepEqual(JSON.parse(insert.params[4]), { source: 'Avito', status: 'new' });
 });
 test('rejects source audit event not found', async () => {
   const client = fakeClient({ audit: null });
