@@ -562,10 +562,11 @@ async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[],p
     const sources=['relations','lifecycle','custom_fields','contact_leads'];
     const queryPlan=keyOsWidgetQueryEngine.plan({sections:activeLayout},state.widgetConfigs);
     state.widgetQueryPlan=queryPlan;
-    const results=await Promise.all(sources.map(async source=>[source,await keyOsWidgetDataSources.load(source,context,{force:forceWidgetSources.includes(source),query:queryPlan[source]})]));if(!isCurrentLoad())return;
+    const settled=await Promise.allSettled(sources.map(source=>keyOsWidgetDataSources.load(source,context,{force:forceWidgetSources.includes(source),query:queryPlan[source]})));if(!isCurrentLoad())return;
+    const results=settled.map((result,index)=>[sources[index],result.status==='fulfilled'?result.value:{status:'error',data:[],message:result.reason?.message||'Не удалось загрузить источник данных.'}]);
     for(const [source,result] of results){
       const definition=KEY_OS_WIDGET_DATA_SOURCES[source],data=result.data||[];
-      state[definition.stateKey]=data;
+      if(result.status!=='error')state[definition.stateKey]=data;
       state.widgetStates[source]={status:result.status,...(result.message?{message:result.message}:{})};
     }
     state.lifecycleLoading=false;
