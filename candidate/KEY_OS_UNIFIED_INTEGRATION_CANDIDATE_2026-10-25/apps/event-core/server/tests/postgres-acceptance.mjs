@@ -1887,6 +1887,7 @@ try {
   process.exitCode = 1;
 } finally {
   try {
+    await client.query('ROLLBACK').catch(() => {});
     await client.query('SET search_path TO public');
     for (const schema of createdSchemas.reverse()) {
       await client.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
