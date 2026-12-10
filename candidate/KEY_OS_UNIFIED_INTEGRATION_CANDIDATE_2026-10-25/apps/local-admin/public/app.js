@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', analyticsTab: 'sales', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, kpi: { periodMonth: new Date().toISOString().slice(0,7)+'-01', agents: [], plans: [], performance: [], loading: false, error: '', saving: false, idempotencyKey: null }, operations: { overview: null, loading: false, error: '' }, notifications: { items: [], loading: false, error: '', open: false }, marketingAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, finance: { from: '', to: '', rangeDays: 30, report: null, deals: [], unreconciled: [], expenses: [], compensation: [], compensationPayouts: [], compensationSummary: [], compensationTotals: [], loading: false, error: '', saving: false }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', analyticsTab: 'sales', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, kpi: { periodMonth: new Date().toISOString().slice(0,7)+'-01', agents: [], plans: [], performance: [], loading: false, error: '', saving: false, idempotencyKey: null }, operations: { overview: null, loading: false, error: '' }, workflowAutomation: { policies: [], preview: null, loading: false, saving: false, error: '' }, notifications: { items: [], loading: false, error: '', open: false }, marketingAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, finance: { from: '', to: '', rangeDays: 30, report: null, deals: [], unreconciled: [], expenses: [], compensation: [], compensationPayouts: [], compensationSummary: [], compensationTotals: [], loading: false, error: '', saving: false }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
 
 const CRM_CATALOG_LABELS = Object.freeze({developers:'Застройщики',projects:'Жилые комплексы',properties:'Квартиры и объекты'});
 async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
@@ -850,6 +850,34 @@ async function loadCrmOperations(){
  try{const result=await crmRequest('/api/crm/operations/overview');s.overview=result.overview||null;}
  catch(e){s.error=e.message;}finally{s.loading=false;renderCrmWorkspace();}
 }
+async function loadCrmWorkflowAutomation(){
+ const s=crmState.workflowAutomation;s.loading=true;s.error='';renderCrmWorkspace();
+ try{
+  const [policies,preview]=await Promise.all([
+   crmRequest('/api/crm/automation/policies'),
+   crmRequest('/api/crm/automation/preview?limit=100')
+  ]);
+  s.policies=Array.isArray(policies.items)?policies.items:[];
+  s.preview=preview.preview||null;
+ }catch(e){s.error=e.message;}finally{s.loading=false;renderCrmWorkspace();}
+}
+function renderCrmWorkflowAutomationPanel(){
+ const s=crmState.workflowAutomation;
+ const definitions=[
+  ['first_response','Первый исходящий контакт','Время от поступления заявки до первого исходящего взаимодействия.'],
+  ['lead_inactivity','Неактивность по заявке','Время с последнего зарегистрированного исходящего взаимодействия.'],
+  ['task_overdue','Просрочка задачи','Время после срока открытой задачи.']
+ ];
+ const forms=definitions.map(([key,label,description])=>{
+  const p=s.policies.find(x=>x.policy_key===key);
+  return '<form class="crm-inline-form" data-workflow-policy="'+key+'"><div><strong>'+label+'</strong><p class="crm-hint">'+description+'</p></div><label>Порог, минут<input name="thresholdMinutes" type="number" min="1" max="10080" step="1" required value="'+(p?.threshold_minutes||60)+'"></label><label class="crm-checkbox"><input name="enabled" type="checkbox" '+(p?.enabled?'checked':'')+'> Включено</label><button type="submit" '+(s.saving?'disabled':'')+'>Сохранить</button></form>';
+ }).join('');
+ const rows=(s.preview?.candidates||[]).map(x=>'<tr><td>'+esc(({first_response:'Первый ответ',lead_inactivity:'Нет повторного контакта',task_overdue:'Просроченная задача'})[x.policy_key]||x.policy_key)+'</td><td>'+esc(x.subject||'—')+'</td><td>'+Math.floor(Number(x.elapsed_minutes||0))+' мин</td><td>'+esc(x.suggested_action)+'</td></tr>').join('');
+ return '<section class="crm-panel"><div class="crm-panel-heading"><div><p class="eyebrow">АВТОМАТИЗАЦИЯ / SLA</p><h2>Правила контроля</h2></div><button type="button" class="outline-button" data-workflow-refresh '+(s.loading?'disabled':'')+'>Обновить</button></div>'+
+ (s.error?'<div class="crm-error">'+esc(s.error)+'</div>':'')+forms+
+ '<h3>Нарушения по текущим правилам</h3><div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Правило</th><th>Объект</th><th>Превышение</th><th>Рекомендуемое действие</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4">Нарушений нет либо правила ещё не настроены.</td></tr>')+'</tbody></table></div>'+
+ '<p class="crm-hint">Проверка выполняется по запросу, без фонового планировщика. Система не создаёт фиктивные звонки или задачи и не распределяет заявки автоматически. Порог задаёт руководитель.</p></section>';
+}
 function renderCrmOperationsPanel(){
  const s=crmState.operations,o=s.overview||{},signals=o.signals||{};
  const workload=(o.workload||[]).map(a=>'<tr><td>'+esc(a.agent_name)+'</td><td>'+Number(a.assigned_leads||0)+'</td><td>'+Number(a.open_tasks||0)+'</td><td>'+Number(a.overdue_tasks||0)+'</td><td>'+Number(a.due_24h||0)+'</td></tr>').join('');
@@ -878,7 +906,7 @@ function renderCrmKpiPanel(){
 }
 function renderCrmAnalyticsPanel() {
   return '<div class="crm-view-switch"><button type="button" data-analytics-kind="sales" class="'+(crmState.analyticsTab==='sales'?'active':'')+'">Продажи</button><button type="button" data-analytics-kind="marketing" class="'+(crmState.analyticsTab==='marketing'?'active':'')+'">Маркетинг</button></div>' +
-    (crmState.analyticsTab==='marketing'?renderCrmMarketingAnalyticsPanel():renderCrmSalesAnalyticsPanel()) + renderCrmKpiPanel() + renderCrmOperationsPanel();
+    (crmState.analyticsTab==='marketing'?renderCrmMarketingAnalyticsPanel():renderCrmSalesAnalyticsPanel()) + renderCrmKpiPanel() + renderCrmOperationsPanel() + renderCrmWorkflowAutomationPanel();
 }
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
@@ -1094,7 +1122,7 @@ async function loadCrmWorkspace() {
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', async event => {
-  if(event.target.closest('[data-crm-analytics-toggle]')){crmState.workspaceTab=crmState.workspaceTab==='analytics'?'records':'analytics';renderCrmWorkspace();if(crmState.workspaceTab==='analytics'){if(crmState.analyticsTab==='marketing'&&!crmState.marketingAnalytics.report)loadCrmMarketingAnalytics();else if(crmState.analyticsTab==='sales'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();loadCrmKpi();loadCrmOperations();}return;}
+  if(event.target.closest('[data-crm-analytics-toggle]')){crmState.workspaceTab=crmState.workspaceTab==='analytics'?'records':'analytics';renderCrmWorkspace();if(crmState.workspaceTab==='analytics'){if(crmState.analyticsTab==='marketing'&&!crmState.marketingAnalytics.report)loadCrmMarketingAnalytics();else if(crmState.analyticsTab==='sales'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();loadCrmKpi();loadCrmOperations();loadCrmWorkflowAutomation();}return;}
   const financeToggle=event.target.closest('[data-crm-finance-toggle]');if(financeToggle){crmState.workspaceTab=crmState.workspaceTab==='finance'?'records':'finance';renderCrmWorkspace();if(crmState.workspaceTab==='finance'&&!crmState.finance.report)loadCrmFinanceOverview();return;}
   const financeRange=event.target.closest('[data-finance-range]');if(financeRange){loadCrmFinanceOverview(Number(financeRange.dataset.financeRange));return;}
   if(event.target.closest('[data-finance-refresh]')){loadCrmFinanceOverview();return;}
@@ -1105,7 +1133,7 @@ document.addEventListener('click', async event => {
   if(event.target.closest('[data-notifications-refresh]')){loadCrmNotifications();return;}
   const notificationRead=event.target.closest('[data-notification-read]');
   if(notificationRead){try{await crmRequest('/api/crm/notifications',{method:'POST',body:{notificationKey:notificationRead.dataset.notificationRead}});await loadCrmNotifications();}catch(e){toast('Не удалось отметить уведомление: '+e.message,'error');}return;}
-  if(event.target.closest('[data-operations-refresh]')){loadCrmOperations();return;}
+  if(event.target.closest('[data-operations-refresh]')){loadCrmOperations();return;}\n  if(event.target.closest('[data-workflow-refresh]')){loadCrmWorkflowAutomation();return;}
   const kpiMonth=event.target.closest('[data-kpi-month]');if(kpiMonth){crmState.kpi.periodMonth=kpiMonth.value+'-01';loadCrmKpi();return;}
   if(event.target.closest('[data-kpi-refresh]')){loadCrmKpi();return;}
   const salesRange=event.target.closest('[data-sales-range]');if(salesRange){loadCrmSalesAnalytics(Number(salesRange.dataset.salesRange));return;}
@@ -1298,6 +1326,16 @@ document.addEventListener('click', event => {
 });
 document.addEventListener('change',event=>{const monthInput=event.target.closest('[data-kpi-month]');if(monthInput&&/^\\d{4}-\\d{2}$/.test(monthInput.value)){crmState.kpi.periodMonth=monthInput.value+'-01';loadCrmKpi();}});
 document.addEventListener('submit', async event => {
+ const workflowForm=event.target.closest('form[data-workflow-policy]');
+ if(workflowForm){
+  event.preventDefault();const d=new FormData(workflowForm),s=crmState.workflowAutomation;
+  s.saving=true;s.error='';const submit=workflowForm.querySelector('button[type="submit"]');if(submit)submit.disabled=true;
+  try{
+   await crmRequest('/api/crm/automation/policies',{method:'PUT',body:{policyKey:workflowForm.dataset.workflowPolicy,enabled:d.get('enabled')==='on',thresholdMinutes:Number(d.get('thresholdMinutes')),requestId:crypto.randomUUID()}});
+   toast('Правило SLA сохранено');await loadCrmWorkflowAutomation();
+  }catch(e){s.error=e.message;s.saving=false;if(submit)submit.disabled=false;renderCrmWorkspace();toast(e.message,'error');}
+  return;
+ }
  const kpiForm=event.target.closest('#crmKpiPlanForm');
  if(kpiForm){event.preventDefault();const d=new FormData(kpiForm),s=crmState.kpi;const targets=['leads_received','first_responses','average_first_response_hours','meetings_logged','bookings','completed_deals','completed_tasks'].map(metric=>({metric,target:d.get('target_'+metric)})).filter(item=>item.target!==null&&String(item.target).trim()!=='').map(item=>({metric:item.metric,target:Number(item.target)}));if(!targets.length){s.error='Укажите хотя бы одну цель.';renderCrmWorkspace();return;}s.idempotencyKey=s.idempotencyKey||crypto.randomUUID();s.saving=true;const submitButton=kpiForm.querySelector('button[type="submit"]');if(submitButton)submitButton.disabled=true;try{await crmRequest('/api/crm/kpi/plans',{method:'POST',body:{agentId:d.get('agentId'),periodMonth:s.periodMonth,targets,idempotencyKey:s.idempotencyKey}});s.idempotencyKey=null;toast('План сохранён. Создана новая версия.');await loadCrmKpi();}catch(e){s.error=e.message;s.saving=false;if(submitButton)submitButton.disabled=false;toast(e.message,'error');}return;}
 
