@@ -70,3 +70,5 @@
 16. [Pure Workflow Version Contract](../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-workflow-version-contract.mjs) — canonical graph/plan artifact, fingerprint verification and declarative version-create command; source foundation, not persistence.
 17. [Workflow Activation Contract](architecture/KEY_OS_WORKFLOW_ACTIVATION_CONTRACT_DRAFT_2026-12-10.md) — неизменяемые activation decisions, version selection, concurrency boundary и race protection; draft без runtime.
 18. [Workflow Trigger Dispatch Engine](architecture/KEY_OS_WORKFLOW_TRIGGER_DISPATCH_ENGINE_DRAFT_2026-12-10.md) — transactional event capture, trigger matching, activation/version resolution, execution creation and reuse of the existing job queue; draft без runtime.
+
+19. [Контракт Workflow Trigger Outbox](architecture/KEY_OS_WORKFLOW_TRIGGER_OUTBOX_CONTRACT_DRAFT_2026-12-10.md) — атомарная фиксация trigger occurrence и handoff в существующую очередь; pure contract, без persistence/runtime.
