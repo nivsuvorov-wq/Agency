@@ -280,7 +280,8 @@ export function createWorkflowActionEffectRepository(pool, { reconciliationVerif
           !/^[a-f0-9]{64}$/.test(verifiedProvenance.lookupKeyFingerprint ?? '') ||
           !/^[a-f0-9]{64}$/.test(verifiedProvenance.evidenceDigest ?? '') ||
           typeof verifiedProvenance.observedAt !== 'string' || Number.isNaN(Date.parse(verifiedProvenance.observedAt)) ||
-          typeof verifiedProvenance.signingKeyId !== 'string' || verifiedProvenance.signatureAlgorithm !== 'ed25519') {
+          typeof verifiedProvenance.signingKeyId !== 'string' || verifiedProvenance.signatureAlgorithm !== 'ed25519' ||
+          (verifiedProvenance.signingKeyVersion !== null && typeof verifiedProvenance.signingKeyVersion !== 'string')) {
         throw invalid('workflow_action_effect_reconciliation_provenance_invalid');
       }
       if (input.resolution === 'not_executed' && pinnedOperation.notFoundIsAuthoritative !== true) {
@@ -292,10 +293,11 @@ export function createWorkflowActionEffectRepository(pool, { reconciliationVerif
       }
       const receipt = await db.query(
         `INSERT INTO key_crm_workflow_reconciliation_evidence_receipts
-           (evidence_id,effect_id,effect_key,signing_key_id,signature_digest,issued_at,expires_at)
-         VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6::timestamptz,$7::timestamptz)
+           (evidence_id,effect_id,effect_key,signing_key_id,signature_algorithm,signing_key_version,signature_digest,issued_at,expires_at)
+         VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6,$7,$8::timestamptz,$9::timestamptz)
          ON CONFLICT DO NOTHING RETURNING evidence_id`,
         [verifiedProvenance.evidenceId, row.id, row.effect_key, verifiedProvenance.signingKeyId,
+          verifiedProvenance.signatureAlgorithm, verifiedProvenance.signingKeyVersion,
           verifiedProvenance.signatureDigest, verifiedProvenance.issuedAt, verifiedProvenance.expiresAt]
       );
       if (!receipt.rowCount) throw invalid('workflow_action_reconciliation_evidence_replay');
