@@ -1,7 +1,7 @@
 # KEY OS — Workflow Execution Repository Contract (Draft)
 
 **Дата:** 2026-12-10  
-**Статус:** REPOSITORY CONTRACT DRAFT / INTERNAL_ONLY / NO DATABASE INTEGRATION  
+**Статус:** CREATE_PERSISTENCE_SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_PENDING / WORKER_NOT_ENABLED / INTERNAL_ONLY  
 **Рабочая ветка:** `feature/key-os-twenty-workspace-foundation`
 
 ## 1. Назначение
@@ -192,3 +192,65 @@ This draft and pure module do not:
 - enable production execution.
 
 **Status:** `PURE_CONTRACT_IMPLEMENTED / REPOSITORY_DESIGN_DRAFT / NO_PERSISTENCE / INTERNAL_ONLY`.
+
+
+## 13. Реализованный persistence increment (2026-12-10)
+
+Добавлены:
+- sql/043_crm_workflow_executions.sql;
+- src/crm-workflow-execution-repository.mjs;
+- tests/workflow-execution-postgres-assertions.mjs;
+- подключение execution acceptance suite к tests/postgres-acceptance.mjs.
+
+### 13.1 Durable execution identity
+
+key_crm_workflow_executions сохраняет:
+- детерминированный UUID execution и SHA-256 execution_key;
+- workflow + immutable version FK;
+- source audit event FK (bigint, без JS Number conversion);
+- occurrence ID/type;
+- activation revision, под которой выбрана версия;
+- immutable compiled plan и fingerprint;
+- canonical source snapshot;
+- initial background job FK;
+- state queued и revision 0.
+
+Уникальность одновременно закреплена по execution_key и (workflow_id, workflow_version_id, source_event_id). Один audit occurrence может создать отдельное execution для другой workflow/version identity; повтор той же identity разрешается в существующую запись. Версионная идентичность входит в ключ согласно существующему buildWorkflowExecutionKey().
+
+### 13.2 Atomic queue handoff
+
+createExecutionAndEnqueue() требует caller-owned transaction client и использует его для:
+1. чтения canonical audit event и проверки совпадения trigger/entity;
+2. блокировки activation projection FOR SHARE и фиксации activation revision;
+3. повторной загрузки и валидации immutable workflow version;
+4. построения dispatch command и детерминированного execution ID;
+5. вызова существующего BackgroundJobRepository.enqueue({ queryable: transactionClient });
+6. вставки execution с FK на созданный/найденный queue job;
+7. append canonical workflow.execution.queued audit event при первой вставке.
+
+Queue payload содержит только execution ID/key, version ID и plan fingerprint; сам pinned plan хранится в execution row. Повторный enqueue сравнивает execution key, version, source event, plan fingerprint и queue job ID. Несовпадение приводит к ошибке и требует rollback. Никакой handler/worker или автоматическая обработка не включены.
+
+### 13.3 Database integrity
+
+Migration 043:
+- запрещает изменение execution identity, pinned plan и provenance;
+- запрещает DELETE/TRUNCATE execution rows;
+- сохраняет status/revision/timestamps как будущую изменяемую runtime-проекцию;
+- использует FK RESTRICT, не удаляет workflow/version/audit/queue evidence каскадно.
+
+### 13.4 Acceptance boundary
+
+PostgreSQL helper покрывает повторное применение migration, первичное создание, replay, проверку queue cardinality, чтение execution, конфликт source identity, отдельную workflow для того же occurrence и rollback execution + queue в одной транзакции. Suite подключена к disposable-schema runner.
+
+Проверка в текущей среде: JavaScript syntax parsing для repository, acceptance helper и общего runner выполнен; SQL dollar delimiters проверены (2 AS $$, 2 $$;, без повреждённых delimiters). Реальный node --test и PostgreSQL acceptance не запускались: нет локально смонтированного репозитория и PostgreSQL runtime. GitHub Actions runner allocation ранее завершался до появления steps; это не подтверждает pass/fail кода.
+
+### 13.5 Оставшиеся этапы
+
+- lease-fenced execution/step transitions;
+- step persistence и step effect idempotency в PostgreSQL;
+- worker handler registration, retry/dead-letter reconciliation;
+- service identity/capability policy;
+- API/read scopes and operator visibility;
+- real PostgreSQL concurrency/rollback acceptance.
+
+Текущий статус: EXECUTION_CREATE_AND_QUEUE_HANDOFF_SOURCE_IMPLEMENTED / ACCEPTANCE_PENDING / NO_WORKER / INTERNAL_ONLY.
