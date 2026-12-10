@@ -347,9 +347,13 @@ function createKeyOsWidgetRuntime({catalog=[],objectKey,role,states={}}={}){
           const definition=definitions.get(instance.key);
           return definition&&definition.roles.includes(role)&&instance.roles.includes(role)&&(typeof widgetViews[instance.key]==='string'||typeof widgetViews[instance.key]==='function');
         }).map(instance=>{
-          const definition=definitions.get(instance.key),instanceId=instance.instanceId||instance.key,config=widgetConfigs[instanceId]||definition.config?.defaults||{},view=widgetViews[instance.key],html=typeof view==='function'?view(config,instance):view,state=states[instance.key]||{};
-          const status=state.status==='empty'&&config.showEmpty===true&&html.trim()?'ready':(['loading','error','empty','ready'].includes(state.status)?state.status:(html.trim()?'ready':'empty'));
-          const body=status==='loading'?'<p class="crm-hint">Загрузка виджета…</p>':status==='error'?'<p class="crm-error">'+esc(state.message||'Не удалось загрузить виджет.')+'</p><button type="button" data-widget-action="refresh" data-widget-key="'+esc(instance.key)+'">Повторить</button>':status==='empty'?'<p class="crm-hint">Пока нет данных для отображения.</p>':html;
+          const definition=definitions.get(instance.key),instanceId=instance.instanceId||instance.key,config=widgetConfigs[instanceId]||definition.config?.defaults||{},view=widgetViews[instance.key],state=states[instance.key]||{};
+          let html='',renderError='';
+          try{html=typeof view==='function'?view(config,instance):view;if(typeof html!=='string')html='';}
+          catch(error){renderError=error?.message||'Ошибка формирования виджета.';}
+          const status=renderError?'error':state.status==='empty'&&config.showEmpty===true&&html.trim()?'ready':(['loading','error','empty','ready'].includes(state.status)?state.status:(html.trim()?'ready':'empty'));
+          const message=renderError||state.message||'Не удалось загрузить виджет.';
+          const body=status==='loading'?'<p class="crm-hint">Загрузка виджета…</p>':status==='error'?'<p class="crm-error">'+esc(message)+'</p><button type="button" data-widget-action="refresh" data-widget-key="'+esc(instance.key)+'">Повторить</button>':status==='empty'?'<p class="crm-hint">Пока нет данных для отображения.</p>':html;
           const configFields=(definition.config?.fields||[]).map(field=>{const value=config[field.key];if(field.type==='boolean')return '<label class="crm-widget-config-field"><input type="checkbox" data-widget-config-field="'+esc(field.key)+'" '+(value?'checked':'')+'> '+esc(field.label)+'</label>';if(field.type==='multi_enum')return '<fieldset class="crm-widget-config-field"><legend>'+esc(field.label)+'</legend>'+field.options.map(option=>'<label><input type="checkbox" data-widget-config-field="'+esc(field.key)+'" data-widget-config-value="'+esc(option)+'" '+((value||[]).includes(option)?'checked':'')+'> '+esc(option)+'</label>').join('')+'</fieldset>';return '<label class="crm-widget-config-field">'+esc(field.label)+'<select data-widget-config-field="'+esc(field.key)+'">'+field.options.map(option=>'<option value="'+esc(option)+'" '+(String(value)===String(option)?'selected':'')+'>'+esc(option)+'</option>').join('')+'</select></label>';}).join('');
           const configPanel=role==='manager'&&configFields?'<details class="crm-widget-config"><summary>Настроить виджет</summary>'+configFields+'<button type="button" data-widget-action="save-config" data-widget-key="'+esc(instance.key)+'" data-widget-instance="'+esc(instanceId)+'">Сохранить настройки</button></details>':'';
           return '<article class="crm-record-widget" data-keyos-widget="'+esc(instance.key)+'" data-widget-instance="'+esc(instanceId)+'" data-widget-status="'+status+'">'+body+configPanel+'</article>';
@@ -571,6 +575,24 @@ async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[],p
     if(failed.length)state.error=failed.map(([source,result])=>source+': '+result.message).join(' · ');
   }catch(error){if(!isCurrentLoad())return;state.error=error.message;state.detail=null;}
   if(isCurrentLoad())renderCrmWorkspace();
+}
+async function refreshKeyOsRecordWidget(widgetKey){
+  const state=crmState.recordBrowser,objectKey=state.objectKey,recordId=state.selectedId;
+  if(!recordId||crmState.workspaceTab!=='objects')return;
+  const source=KEY_OS_WIDGET_DATA_SOURCES[widgetKey]?widgetKey:null;
+  if(!source){state.widgetStates[widgetKey]={status:'ready'};renderCrmWorkspace();return;}
+  if(!state.widgetRefreshSequences)state.widgetRefreshSequences={};
+  const sequence=(state.widgetRefreshSequences[widgetKey]||0)+1;state.widgetRefreshSequences[widgetKey]=sequence;
+  const isCurrent=()=>crmState.workspaceTab==='objects'&&state.objectKey===objectKey&&state.selectedId===recordId&&state.widgetRefreshSequences[widgetKey]===sequence;
+  state.widgetStates[widgetKey]={status:'loading'};renderCrmWorkspace();
+  const context={objectKey,recordId,role:crmState.user?.role},query=(state.widgetQueryPlan||{})[source]||{};
+  const result=await keyOsWidgetDataSources.load(source,context,{force:true,query});
+  if(!isCurrent())return;
+  const definition=KEY_OS_WIDGET_DATA_SOURCES[source];
+  if(result.status!=='error')state[definition.stateKey]=result.data||[];
+  state.widgetStates[widgetKey]={status:result.status,...(result.message?{message:result.message}:{})};
+  if(source==='lifecycle')state.lifecycleLoading=false;
+  renderCrmWorkspace();
 }
 async function openCrmRelatedLead(leadId) {
   try {
@@ -2218,7 +2240,7 @@ document.addEventListener('click', async event => {
   const saveWidgetConfig=event.target.closest('[data-widget-action="save-config"]');
   if(saveWidgetConfig){const state=crmState.recordBrowser,key=saveWidgetConfig.dataset.widgetKey,instanceId=saveWidgetConfig.dataset.widgetInstance||key,article=saveWidgetConfig.closest('[data-keyos-widget]'),definition=state.widgetCatalog.find(item=>item.key===key);if(!article||!definition)return;const config={};for(const field of definition.config?.fields||[]){const controls=[...article.querySelectorAll('[data-widget-config-field="'+field.key+'"]')];if(field.type==='boolean')config[field.key]=Boolean(controls[0]?.checked);else if(field.type==='multi_enum')config[field.key]=controls.filter(control=>control.checked).map(control=>control.dataset.widgetConfigValue);else {const raw=controls[0]?.value;config[field.key]=field.options?.some(option=>typeof option==='number')?Number(raw):raw;}}saveWidgetConfig.disabled=true;try{const result=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(state.objectKey)+'/widgets/'+encodeURIComponent(key)+'/instances/'+encodeURIComponent(instanceId)+'/config',{method:'PUT',body:{config}});state.widgetConfigs[instanceId]=result.item.config;renderCrmWorkspace();}catch(error){state.error='Не удалось сохранить настройки виджета: '+error.message;renderCrmWorkspace();}return;}
   const widgetRefresh=event.target.closest('[data-widget-action="refresh"]');
-  if(widgetRefresh){const state=crmState.recordBrowser,key=widgetRefresh.dataset.widgetKey;state.widgetStates[key]={status:'loading'};renderCrmWorkspace();if(state.selectedId){const source=KEY_OS_WIDGET_DATA_SOURCES[key]?key:({relations:'relations',lifecycle:'lifecycle',custom_fields:'custom_fields',contact_leads:'contact_leads'}[key]);await loadCrmObjectRecord(state.objectKey,state.selectedId,{forceWidgetSources:source?[source]:[]});}else await loadCrmObjectRecords(state.objectKey,{preserveView:true});return;}
+  if(widgetRefresh){await refreshKeyOsRecordWidget(widgetRefresh.dataset.widgetKey);return;}
   const pageLayoutControl=event.target.closest('[data-page-layout-action]');
   if(pageLayoutControl){
     const state=crmState.recordBrowser,action=pageLayoutControl.dataset.pageLayoutAction;
