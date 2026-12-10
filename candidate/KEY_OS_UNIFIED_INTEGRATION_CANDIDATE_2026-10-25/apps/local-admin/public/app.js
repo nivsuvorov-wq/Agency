@@ -140,6 +140,84 @@ $('#newLeadBtn').addEventListener('click', () => openModal('lead')); $('#newTask
 $('#modalClose').addEventListener('click', closeModal); $('#modalCancel').addEventListener('click', closeModal); $('#modalBackdrop').addEventListener('click', e => { if (e.target === $('#modalBackdrop')) closeModal(); }); $('#modalForm').addEventListener('submit', submitModal);
 $('#leadSearch').addEventListener('input', renderLeads); $('#leadStatusFilter').addEventListener('change', renderLeads); $('#taskSearch').addEventListener('input', renderTasks); $('#taskStatusFilter').addEventListener('change', renderTasks);
 
+let crmPageLayoutDrag = null;
+document.addEventListener('dragstart', event => {
+  const handle = event.target.closest('[data-page-layout-drag-handle]');
+  const item = handle?.closest('[data-page-layout-drag]');
+  if (item && crmState.user?.role === 'manager' && crmState.recordBrowser.pageLayoutEditing) {
+    const type = item.dataset.pageLayoutDrag;
+    if (type === 'section' || type === 'widget') {
+      crmPageLayoutDrag = {
+        type,
+        sectionIndex: Number(item.dataset.section),
+        widgetIndex: type === 'widget' ? Number(item.dataset.widget) : -1,
+        element: item
+      };
+      item.classList.add('is-dragging');
+      if (event.dataTransfer) {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', 'key-os-page-layout:' + type);
+      }
+      return;
+    }
+  }
+});
+document.addEventListener('dragover', event => {
+  if (!crmPageLayoutDrag) return;
+  const selector = crmPageLayoutDrag.type === 'section'
+    ? '[data-page-layout-drag="section"]'
+    : '[data-page-layout-drag="widget"], [data-page-layout-drag="section"]';
+  const target = event.target.closest(selector);
+  if (!target || target === crmPageLayoutDrag.element) return;
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+});
+document.addEventListener('drop', event => {
+  if (!crmPageLayoutDrag) return;
+  const drag = crmPageLayoutDrag;
+  const state = crmState.recordBrowser;
+  const targetSelector = drag.type === 'section'
+    ? '[data-page-layout-drag="section"]'
+    : '[data-page-layout-drag="widget"], [data-page-layout-drag="section"]';
+  const target = event.target.closest(targetSelector);
+  if (!target || !state.pageLayoutEditing || !state.pageLayoutDraft) return;
+  event.preventDefault();
+  state.pageLayoutDraft.sections.forEach((section, index) => {
+    const input = document.querySelector('[data-page-layout-label="' + index + '"]');
+    if (input) section.label = input.value.trim().slice(0, 80) || section.label;
+  });
+  const sections = state.pageLayoutDraft.sections;
+  if (drag.type === 'section') {
+    const from = drag.sectionIndex;
+    const to = Number(target.dataset.section);
+    if (from >= 0 && to >= 0 && from < sections.length && to < sections.length && from !== to) {
+      sections.splice(to, 0, sections.splice(from, 1)[0]);
+    }
+  } else {
+    const fromSection = drag.sectionIndex;
+    const fromWidget = drag.widgetIndex;
+    const source = sections[fromSection];
+    const toSection = Number(target.dataset.section);
+    const destination = sections[toSection];
+    if (source && destination && source.widgets[fromWidget]) {
+      const [widget] = source.widgets.splice(fromWidget, 1);
+      const targetIsWidget = target.dataset.pageLayoutDrag === 'widget';
+      if (targetIsWidget) {
+        let toWidget = Number(target.dataset.widget);
+        if (fromSection === toSection && fromWidget < toWidget) toWidget -= 1;
+        destination.widgets.splice(Math.max(0, Math.min(toWidget, destination.widgets.length)), 0, widget);
+      } else {
+        destination.widgets.push(widget);
+      }
+    }
+  }
+  crmPageLayoutDrag = null;
+  renderCrmWorkspace();
+});
+document.addEventListener('dragend', () => {
+  if (crmPageLayoutDrag?.element) crmPageLayoutDrag.element.classList.remove('is-dragging');
+  crmPageLayoutDrag = null;
+});
 let crmDraggedColumn = '';
 document.addEventListener('dragstart', event => {
   const header = event.target.closest('[data-crm-column-drag]');
@@ -247,9 +325,9 @@ function renderKeyOsPageLayoutEditor(state,objectKey){
   if(!state.pageLayoutEditing||crmState.user?.role!=='manager')return '';
   const draft=state.pageLayoutDraft||{sections:cloneKeyOsPageLayout({sections:KEY_OS_RECORD_PAGE_LAYOUTS[objectKey]||[]}).sections};
   const labels=Object.fromEntries((state.widgetCatalog||[]).map(widget=>[widget.key,widget.label]));
-  return '<section class="crm-panel crm-page-layout-editor"><div class="crm-panel-heading"><h3>Конструктор карточки</h3><span>Настройка для '+esc(CRM_OBJECT_LABELS[objectKey]||objectKey)+'</span></div><p class="crm-hint">Порядок секций и виджетов определяет их расположение. Роли управляют отображением; доступ к данным по-прежнему проверяет сервер.</p>'+
-    draft.sections.map((section,index)=>'<section class="crm-page-layout-section"><div class="crm-panel-heading"><strong>'+esc(section.label)+'</strong><div><button type="button" data-page-layout-action="up-section" data-section="'+index+'" '+(index===0?'disabled':'')+'>↑</button><button type="button" data-page-layout-action="down-section" data-section="'+index+'" '+(index===draft.sections.length-1?'disabled':'')+'>↓</button><button type="button" data-page-layout-action="remove-section" data-section="'+index+'">Удалить секцию</button></div></div><label>Название секции <input type="text" maxlength="80" data-page-layout-label="'+index+'" value="'+esc(section.label)+'"></label>'+
-    section.widgets.map((widget,widgetIndex)=>'<div class="crm-page-layout-widget"><strong>'+esc(labels[widget.key]||widget.key)+'</strong><div><button type="button" data-page-layout-action="up-widget" data-section="'+index+'" data-widget="'+widgetIndex+'" '+(widgetIndex===0?'disabled':'')+'>↑</button><button type="button" data-page-layout-action="down-widget" data-section="'+index+'" data-widget="'+widgetIndex+'" '+(widgetIndex===section.widgets.length-1?'disabled':'')+'>↓</button><button type="button" data-page-layout-action="remove-widget" data-section="'+index+'" data-widget="'+widgetIndex+'">Убрать</button></div><div class="crm-page-layout-roles">'+((state.widgetCatalog||[]).find(item=>item.key===widget.key)?.roles||['manager','agent']).map(role=>'<button type="button" data-page-layout-action="toggle-role" data-section="'+index+'" data-widget="'+widgetIndex+'" data-role="'+role+'" aria-pressed="'+widget.roles.includes(role)+'">'+(role==='manager'?'Менеджер':'Агент')+': '+(widget.roles.includes(role)?'виден':'скрыт')+'</button>').join('')+'</div></div>').join('')+
+  return '<section class="crm-panel crm-page-layout-editor"><div class="crm-panel-heading"><h3>Конструктор карточки</h3><span>Настройка для '+esc(CRM_OBJECT_LABELS[objectKey]||objectKey)+'</span></div><p class="crm-hint">Перетаскивайте секции и виджеты за маркер. Кнопки со стрелками остаются доступны как альтернатива. Роли управляют отображением; доступ к данным по-прежнему проверяет сервер.</p>'+
+    draft.sections.map((section,index)=>'<section class="crm-page-layout-section" draggable="true" data-page-layout-drag="section" data-section="'+index+'"><div class="crm-panel-heading"><strong class="crm-page-layout-drag-handle" data-page-layout-drag-handle title="Перетащить секцию" aria-label="Перетащить секцию">⠿ '+esc(section.label)+'</strong><div><button type="button" data-page-layout-action="up-section" data-section="'+index+'" '+(index===0?'disabled':'')+'>↑</button><button type="button" data-page-layout-action="down-section" data-section="'+index+'" '+(index===draft.sections.length-1?'disabled':'')+'>↓</button><button type="button" data-page-layout-action="remove-section" data-section="'+index+'">Удалить секцию</button></div></div><label>Название секции <input type="text" maxlength="80" data-page-layout-label="'+index+'" value="'+esc(section.label)+'"></label>'+
+    section.widgets.map((widget,widgetIndex)=>'<div class="crm-page-layout-widget" draggable="true" data-page-layout-drag="widget" data-section="'+index+'" data-widget="'+widgetIndex+'"><strong class="crm-page-layout-drag-handle" data-page-layout-drag-handle title="Перетащить виджет" aria-label="Перетащить виджет">⠿ '+esc(labels[widget.key]||widget.key)+'</strong><div><button type="button" data-page-layout-action="up-widget" data-section="'+index+'" data-widget="'+widgetIndex+'" '+(widgetIndex===0?'disabled':'')+'>↑</button><button type="button" data-page-layout-action="down-widget" data-section="'+index+'" data-widget="'+widgetIndex+'" '+(widgetIndex===section.widgets.length-1?'disabled':'')+'>↓</button><button type="button" data-page-layout-action="remove-widget" data-section="'+index+'" data-widget="'+widgetIndex+'">Убрать</button></div><div class="crm-page-layout-roles">'+((state.widgetCatalog||[]).find(item=>item.key===widget.key)?.roles||['manager','agent']).map(role=>'<button type="button" data-page-layout-action="toggle-role" data-section="'+index+'" data-widget="'+widgetIndex+'" data-role="'+role+'" aria-pressed="'+widget.roles.includes(role)+'">'+(role==='manager'?'Менеджер':'Агент')+': '+(widget.roles.includes(role)?'виден':'скрыт')+'</button>').join('')+'</div></div>').join('')+
     '<button type="button" data-page-layout-action="add-widget" data-section="'+index+'">Добавить виджет</button></section>').join('')+
     '<div class="crm-page-layout-actions"><button type="button" data-page-layout-action="add-section">Добавить секцию</button><button type="button" data-page-layout-action="reset">Стандартный layout</button><button type="button" data-page-layout-action="cancel">Отмена</button><button type="button" data-page-layout-action="save">Сохранить конфигурацию</button></div></section>';
 }
