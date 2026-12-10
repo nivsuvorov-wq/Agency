@@ -60,6 +60,22 @@ function compareSourceRows(currentRows=[],previousRows=[]){
   };
  }).sort((a,b)=>String(a.source).localeCompare(String(b.source))||String(a.channel).localeCompare(String(b.channel)));
 }
+function compareStageTransitionRows(currentRows=[],previousRows=[]){
+ const key=row=>JSON.stringify([row?.stage||'',row?.to_stage??null]);
+ const current=new Map(currentRows.map(row=>[key(row),row]));
+ const previous=new Map(previousRows.map(row=>[key(row),row]));
+ const keys=new Set([...current.keys(),...previous.keys()]);
+ return [...keys].map(id=>{
+  const now=current.get(id)||{},before=previous.get(id)||{};
+  return {
+   stage:now.stage??before.stage??'',to_stage:now.to_stage??before.to_stage??null,
+   entered_deals:compareCount(now.entered_deals,before.entered_deals),
+   transitioned_deals:compareCount(now.transitioned_deals,before.transitioned_deals),
+   not_advanced_by_period_end:compareCount(now.not_advanced_by_period_end,before.not_advanced_by_period_end),
+   transition_rate_percent:compareMetric(now.transition_rate_percent==null?null:numeric(now.transition_rate_percent),before.transition_rate_percent==null?null:numeric(before.transition_rate_percent))
+  };
+ }).sort((a,b)=>String(a.stage).localeCompare(String(b.stage))||String(a.to_stage||'').localeCompare(String(b.to_stage||'')));
+}
 export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,marketingAnalyticsRepository}={}){
  if(!salesAnalyticsRepository||typeof salesAnalyticsRepository.getSalesAnalytics!=='function'||!marketingAnalyticsRepository||typeof marketingAnalyticsRepository.getMarketingAnalytics!=='function')throw new TypeError('widget_aggregation_sources_required');
  return Object.freeze({
@@ -128,7 +144,7 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
      {key:'booked_leads',label:'Лиды с бронированием',value:leadsWithBooking,conversion_percent:ratio(leadsWithBooking,leads)},
      {key:'completed_leads',label:'Лиды с завершённой сделкой',value:numeric(summary.leads_completed),conversion_percent:ratio(numeric(summary.leads_completed),leads)}
     ],
-    sources,sourceComparison:previous?compareSourceRows(marketing.sources||[],previousMarketing.sources||[]):[],agents,stageCounts:sales.stageCounts||[],stageBottlenecks:sales.stageBottlenecks||[],stageDurations:sales.stageDurations||[],stageTransitions:sales.stageTransitions||[],
+    sources,sourceComparison:previous?compareSourceRows(marketing.sources||[],previousMarketing.sources||[]):[],agents,stageCounts:sales.stageCounts||[],stageBottlenecks:sales.stageBottlenecks||[],stageDurations:sales.stageDurations||[],stageTransitions:sales.stageTransitions||[],stageTransitionComparison:previous?compareStageTransitionRows(sales.stageTransitions||[],previousSales.stageTransitions||[]):[],
     agentOutcomeComparison:previous?compareAgentRows(sales.agents||[],previousSales.agents||[],['bookings','completed','cancelled','active']):[],
     agentActivityComparison:previous?compareAgentRows(sales.agentActivity||[],previousSales.agentActivity||[],['first_responses','outbound_interactions','meetings_logged','completed_tasks']):[],
     agentResponseTimeComparison:previous?compareAgentRows(sales.agentActivity||[],previousSales.agentActivity||[],['average_first_response_hours','median_first_response_hours'],'hours'):[],
