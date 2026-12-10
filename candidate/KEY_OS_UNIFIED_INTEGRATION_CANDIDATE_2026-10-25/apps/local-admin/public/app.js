@@ -379,7 +379,7 @@ function visibleCrmLeads() {
     name_asc: (a, b) => String(a.contact_name || '').localeCompare(String(b.contact_name || ''), 'ru'),
     name_desc: (a, b) => String(b.contact_name || '').localeCompare(String(a.contact_name || ''), 'ru')
   };
-  return crmState.serverViewActive ? items : items.sort(sorters[crmState.leadSort] || sorters.received_desc);
+  return crmState.serverViewActive || crmState.leadGroupBy !== 'none' ? items : items.sort(sorters[crmState.leadSort] || sorters.received_desc);
 }
 function crmStatusLabel(status) {
   return ({ unassigned: 'Не назначен', active: 'В работе', paused: 'Приостановлен', inactive_exchange: 'Биржа', closed: 'Закрыт', completed: 'Завершён', new: 'Новый' })[status] || status || 'Без статуса';
