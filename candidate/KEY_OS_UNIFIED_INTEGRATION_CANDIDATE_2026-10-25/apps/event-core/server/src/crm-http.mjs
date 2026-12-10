@@ -286,7 +286,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const items = await objectRelationMetadataRepository.list(principal,objectKey || null);
         return json(200,{items});
       }
-      const relationCreateMatch = path.match(/^\/api\/crm\/metadata\/objects\\/([a-z][a-z0-9_]{1,62})\\/relations$/);
+      const relationCreateMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/relations$/);
       if (relationCreateMatch) {
         if (!objectRelationMetadataRepository) return fail(404,'not_found');
         if (method !== 'POST') return fail(405,'method_not_allowed');
@@ -300,7 +300,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const item = await objectRelationMetadataRepository.create(principal,relationCreateMatch[1],request?.body);
         return item ? json(201,{item}) : fail(404,'not_found');
       }
-      const relationDeleteMatch = path.match(/^\/api\/crm\/metadata\/relations\\/([0-9a-f-]{36})$/i);
+      const relationDeleteMatch = path.match(/^\/api\/crm\/metadata\/relations\/([0-9a-f-]{36})$/i);
       if (relationDeleteMatch) {
         if (!objectRelationMetadataRepository) return fail(404,'not_found');
         if (method !== 'DELETE') return fail(405,'method_not_allowed');
