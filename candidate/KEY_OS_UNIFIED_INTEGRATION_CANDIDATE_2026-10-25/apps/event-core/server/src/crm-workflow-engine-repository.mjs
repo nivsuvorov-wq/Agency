@@ -84,7 +84,7 @@ export function createCrmWorkflowEngineRepository(pool){
   },
   async process(principal,{limit=100}={}){
    manager(principal);if(!Number.isInteger(limit)||limit<1||limit>200)throw invalid('invalid_workflow_batch');
-   const client=await pool.connect();let processed=0,notifications=0,skipped=0,remaining=limit;
+   const client=await pool.connect();let processed=0,notifications=0,skipped=0,deferred=0,remaining=limit;
    try{
     await client.query('BEGIN');
     const workflows=await client.query('SELECT * FROM key_crm_workflows WHERE enabled=true ORDER BY created_at,id FOR UPDATE');
@@ -96,6 +96,7 @@ export function createCrmWorkflowEngineRepository(pool){
          AND NOT EXISTS(SELECT 1 FROM key_crm_workflow_runs r WHERE r.workflow_id=$3::uuid AND r.source_event_id=a.id)
        ORDER BY a.id ASC LIMIT $4`,[workflow.trigger_event_type,workflow.created_at,workflow.id,remaining]);
      for(const event of events.rows){
+      remaining--;
       const conditions=workflow.conditions||{};
       const needsLead=conditions.source!==undefined||conditions.channel!==undefined||conditions.status!==undefined;
       if(needsLead){
@@ -115,13 +116,13 @@ export function createCrmWorkflowEngineRepository(pool){
         const run=await client.query(`INSERT INTO key_crm_workflow_runs(workflow_id,workflow_version,source_event_id,status,notification_count)
          VALUES($1::uuid,$2,$3,'skipped',0) ON CONFLICT(workflow_id,source_event_id) DO NOTHING RETURNING id`,
          [workflow.id,workflow.version,event.id]);
-        if(run.rowCount){processed++;remaining--;skipped++;}
+        if(run.rowCount){processed++;skipped++;}
         continue;
        }
       }
       if(conditions.minEventAgeMinutes!==undefined){
        const eventAgeMinutes=Math.max(0,Math.floor((Date.now()-Date.parse(event.occurred_at))/60000));
-       if(eventAgeMinutes<conditions.minEventAgeMinutes)continue;
+       if(eventAgeMinutes<conditions.minEventAgeMinutes){deferred++;continue;}
       }
       const recipients=workflow.action_type==='notify_manager'
        ? await client.query(`SELECT id FROM key_users WHERE active=true AND role='manager' ORDER BY id`)
@@ -142,11 +143,11 @@ export function createCrmWorkflowEngineRepository(pool){
        sent+=inserted.rowCount;
       }
       await client.query('UPDATE key_crm_workflow_runs SET status=$2,notification_count=$3 WHERE id=$1::uuid',[run.rows[0].id,sent?'completed':'skipped',sent]);
-      processed++;remaining--;notifications+=sent;if(!sent)skipped++;
+      processed++;notifications+=sent;if(!sent)skipped++;
      }
     }
     await client.query('COMMIT');
-    return {processed,notifications,skipped,limit};
+    return {processed,notifications,skipped,deferred,limit};
    }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
   },
   async listNotifications(principal,{limit=100}={}){
