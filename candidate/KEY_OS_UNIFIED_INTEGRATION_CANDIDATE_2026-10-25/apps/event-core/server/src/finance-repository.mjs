@@ -475,10 +475,29 @@ export function createFinanceRepository(pool, {
         const movement = result.rows[0];
         if (!movement) throw invalid('movement_id');
         if (['commission_receipt', 'commission_refund'].includes(movement.movement_type) && movement.deal_id) {
-          await client.query(
-            'SELECT deal_id FROM key_finance_agent_commission_allocations WHERE deal_id=$1 FOR UPDATE',
+          const allocationResult = await client.query(
+            'SELECT agent_id, currency, rate_percent FROM key_finance_agent_commission_allocations WHERE deal_id=$1 FOR UPDATE',
             [movement.deal_id]
           );
+          if (movement.movement_type === 'commission_refund') {
+            const totals = await client.query(
+              `SELECT
+                 COALESCE(sum(amount) FILTER (WHERE movement_type='commission_receipt' AND reconciliation_status='reconciled'), 0)::numeric AS receipts,
+                 COALESCE(sum(amount) FILTER (WHERE movement_type='commission_refund' AND reconciliation_status='reconciled'), 0)::numeric AS refunds,
+                 COALESCE(sum(amount) FILTER (WHERE movement_type='agent_payout'), 0)::numeric AS paid
+               FROM key_finance_movements
+               WHERE deal_id=$1 AND currency=$2`,
+              [movement.deal_id, movement.currency]
+            );
+            const row = totals.rows[0];
+            const netAfterRefund = row.receipts - row.refunds - Number(movement.amount);
+            const earnedAfterRefund = allocationResult.rows[0]
+              ? netAfterRefund * Number(allocationResult.rows[0].rate_percent) / 100
+              : netAfterRefund;
+            if (netAfterRefund < 0 || earnedAfterRefund < Number(row.paid)) {
+              throw invalid('commission_refund_exceeds_received_or_agent_earned');
+            }
+          }
         }
         await authorize(authorizeReconcileMovement, {
           actor: { id: actor.id, role: actor.role },
