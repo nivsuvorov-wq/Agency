@@ -377,69 +377,43 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false}={}) {
   }catch(error){state.error=error.message;}
   finally{state.loading=false;renderCrmWorkspace();}
 }
-async function loadCrmObjectRecord(objectKey, recordId) {
-  crmState.recordBrowser.objectKey = objectKey;
-  crmState.recordBrowser.selectedId = recordId;
-  crmState.recordBrowser.detail = null;
-  crmState.recordBrowser.values = [];
-  crmState.recordBrowser.relationSections = [];
-  crmState.recordBrowser.pageLayout = null;
-  crmState.recordBrowser.pageLayoutDraft = null;
-  crmState.recordBrowser.pageLayoutEditing = false;
-  crmState.recordBrowser.contactLeads = [];
-  crmState.recordBrowser.lifecycleEvents = [];
-  crmState.recordBrowser.lifecycleLoading = objectKey === 'deals';
-  crmState.recordBrowser.error = '';
-  try {
-    const response = await crmRequest('/api/crm/records/' + encodeURIComponent(objectKey) + '/' + encodeURIComponent(recordId));
-    crmState.recordBrowser.detail = response.item || null;
-    try {
-      const layout = await crmRequest('/api/crm/metadata/objects/' + encodeURIComponent(objectKey) + '/page-layout');
-      crmState.recordBrowser.pageLayout = layout.item?.layout || null;
-    } catch { crmState.recordBrowser.pageLayout = null; }
-    try {
-      const catalog = await crmRequest('/api/crm/metadata/page-widgets?objectKey=' + encodeURIComponent(objectKey));
-      crmState.recordBrowser.widgetCatalog = Array.isArray(catalog.items) ? catalog.items : [];
-      crmState.recordBrowser.widgetStates = Object.fromEntries(crmState.recordBrowser.widgetCatalog.map(widget=>[widget.key,{status:['summary','standard_edit','custom_edit'].includes(widget.key)?'ready':'loading'}]));
-      const activeLayout=crmState.recordBrowser.pageLayout?.sections||KEY_OS_RECORD_PAGE_LAYOUTS[objectKey]||[];
-      const widgetInstances=activeLayout.flatMap(section=>section.widgets||[]);
-      const configEntries=await Promise.all(widgetInstances.map(async instance=>{const instanceId=instance.instanceId||instance.key,definition=crmState.recordBrowser.widgetCatalog.find(widget=>widget.key===instance.key);try{const result=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/widgets/'+encodeURIComponent(instance.key)+'/instances/'+encodeURIComponent(instanceId)+'/config');return [instanceId,result.item?.config||definition?.config?.defaults||{}];}catch{return [instanceId,definition?.config?.defaults||{}];}}));
-      crmState.recordBrowser.widgetConfigs=Object.fromEntries(configEntries);
-      renderCrmWorkspace();
-    } catch { crmState.recordBrowser.widgetCatalog = []; crmState.recordBrowser.widgetStates={}; crmState.recordBrowser.widgetConfigs={}; }
-    try {
-      const relations = await crmRequest('/api/crm/records/' + encodeURIComponent(objectKey) + '/' + encodeURIComponent(recordId) + '/relations');
-      crmState.recordBrowser.relationSections = Array.isArray(relations.items) ? relations.items : [];
-      if(crmState.recordBrowser.widgetStates.relations)crmState.recordBrowser.widgetStates.relations={status:crmState.recordBrowser.relationSections.length?'ready':'empty'};
-      if(crmState.recordBrowser.widgetStates.linked_contact)crmState.recordBrowser.widgetStates.linked_contact={status:crmState.recordBrowser.detail?.contact_id?'ready':'empty'};
-      if(crmState.recordBrowser.widgetStates.linked_lead)crmState.recordBrowser.widgetStates.linked_lead={status:crmState.recordBrowser.detail?.lead_id?'ready':'empty'};
-    } catch(error) { crmState.recordBrowser.widgetStates.relations={status:'error',message:error.message}; crmState.recordBrowser.error = 'Связанные записи недоступны: ' + error.message; }
-    if (objectKey === 'deals') {
-      try {
-        const lifecycle = await crmRequest('/api/crm/deals/' + encodeURIComponent(recordId) + '/lifecycle');
-        crmState.recordBrowser.lifecycleEvents = Array.isArray(lifecycle.items) ? lifecycle.items : [];
-        crmState.recordBrowser.widgetStates.lifecycle={status:'ready'};
-      } catch(error) { crmState.recordBrowser.widgetStates.lifecycle={status:'error',message:error.message}; crmState.recordBrowser.error = 'История сделки недоступна: ' + error.message; }
-      finally { crmState.recordBrowser.lifecycleLoading = false; }
+async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[]}={}) {
+  const state=crmState.recordBrowser;
+  state.objectKey=objectKey;state.selectedId=recordId;state.detail=null;state.values=[];state.relationSections=[];
+  state.pageLayout=null;state.pageLayoutDraft=null;state.pageLayoutEditing=false;state.contactLeads=[];state.lifecycleEvents=[];
+  state.lifecycleLoading=objectKey==='deals';state.error='';
+  try{
+    const response=await crmRequest('/api/crm/records/'+encodeURIComponent(objectKey)+'/'+encodeURIComponent(recordId));
+    state.detail=response.item||null;
+    const context={objectKey,recordId,role:crmState.user?.role};
+    const [layoutResult,catalogResult]=await Promise.allSettled([
+      crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/page-layout'),
+      crmRequest('/api/crm/metadata/page-widgets?objectKey='+encodeURIComponent(objectKey))
+    ]);
+    state.pageLayout=layoutResult.status==='fulfilled'?layoutResult.value.item?.layout||null:null;
+    state.widgetCatalog=catalogResult.status==='fulfilled'&&Array.isArray(catalogResult.value.items)?catalogResult.value.items:[];
+    state.widgetStates=Object.fromEntries(state.widgetCatalog.map(widget=>[widget.key,{status:['summary','standard_edit','custom_edit'].includes(widget.key)?'ready':'loading'}]));
+    const activeLayout=state.pageLayout?.sections||KEY_OS_RECORD_PAGE_LAYOUTS[objectKey]||[];
+    const instances=activeLayout.flatMap(section=>section.widgets||[]);
+    const configEntries=await Promise.all(instances.map(async instance=>{
+      const instanceId=instance.instanceId||instance.key,definition=state.widgetCatalog.find(widget=>widget.key===instance.key);
+      try{const result=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/widgets/'+encodeURIComponent(instance.key)+'/instances/'+encodeURIComponent(instanceId)+'/config');return [instanceId,result.item?.config||definition?.config?.defaults||{}];}
+      catch{return [instanceId,definition?.config?.defaults||{}];}
+    }));
+    state.widgetConfigs=Object.fromEntries(configEntries);
+    const sources=['relations','lifecycle','custom_fields','contact_leads'];
+    const results=await Promise.all(sources.map(async source=>[source,await keyOsWidgetDataSources.load(source,context,{force:forceWidgetSources.includes(source)})]));
+    for(const [source,result] of results){
+      const definition=KEY_OS_WIDGET_DATA_SOURCES[source],data=result.data||[];
+      state[definition.stateKey]=data;
+      state.widgetStates[source]={status:result.status,...(result.message?{message:result.message}:{})};
     }
-    if (crmState.user?.role === 'manager') {
-      try {
-        const custom = await crmRequest('/api/crm/metadata/objects/' + encodeURIComponent(objectKey) + '/records/' + encodeURIComponent(recordId) + '/values');
-        crmState.recordBrowser.values = Array.isArray(custom.items) ? custom.items : [];
-        crmState.recordBrowser.widgetStates.custom_fields={status:crmState.recordBrowser.values.length?'ready':'empty'};
-      } catch(error) { crmState.recordBrowser.values = []; crmState.recordBrowser.widgetStates.custom_fields={status:'error',message:error.message}; }
-    }
-    if (objectKey === 'contacts') {
-      try {
-        const related = await crmRequest('/api/crm/contacts/' + encodeURIComponent(recordId) + '/leads');
-        crmState.recordBrowser.contactLeads = Array.isArray(related.items) ? related.items : [];
-        crmState.recordBrowser.widgetStates.contact_leads={status:crmState.recordBrowser.contactLeads.length?'ready':'empty'};
-      } catch(error) { crmState.recordBrowser.widgetStates.contact_leads={status:'error',message:error.message}; crmState.recordBrowser.error = error.message; }
-    }
-  } catch(error) {
-    crmState.recordBrowser.error = error.message;
-    crmState.recordBrowser.detail = null;
-  }
+    state.lifecycleLoading=false;
+    if(state.widgetStates.linked_contact)state.widgetStates.linked_contact={status:state.detail?.contact_id?'ready':'empty'};
+    if(state.widgetStates.linked_lead)state.widgetStates.linked_lead={status:state.detail?.lead_id?'ready':'empty'};
+    const failed=results.filter(([,result])=>result.status==='error');
+    if(failed.length)state.error=failed.map(([source,result])=>source+': '+result.message).join(' · ');
+  }catch(error){state.error=error.message;state.detail=null;}
   renderCrmWorkspace();
 }
 async function openCrmRelatedLead(leadId) {
@@ -780,6 +754,29 @@ async function crmRequest(path, options = {}) {
   }
   return body;
 }
+
+const KEY_OS_WIDGET_DATA_SOURCES = Object.freeze({
+  relations:{stateKey:'relationSections',enabled:()=>true,path:({objectKey,recordId})=>'/api/crm/records/'+encodeURIComponent(objectKey)+'/'+encodeURIComponent(recordId)+'/relations',normalize:body=>Array.isArray(body.items)?body.items:[]},
+  lifecycle:{stateKey:'lifecycleEvents',enabled:({objectKey})=>objectKey==='deals',path:({recordId})=>'/api/crm/deals/'+encodeURIComponent(recordId)+'/lifecycle',normalize:body=>Array.isArray(body.items)?body.items:[]},
+  custom_fields:{stateKey:'values',enabled:({role})=>role==='manager',path:({objectKey,recordId})=>'/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/records/'+encodeURIComponent(recordId)+'/values',normalize:body=>Array.isArray(body.items)?body.items:[]},
+  contact_leads:{stateKey:'contactLeads',enabled:({objectKey})=>objectKey==='contacts',path:({recordId})=>'/api/crm/contacts/'+encodeURIComponent(recordId)+'/leads',normalize:body=>Array.isArray(body.items)?body.items:[]}
+});
+function createKeyOsWidgetDataSourceRuntime({request,cacheTtlMs=10000,now=()=>Date.now()}={}){
+  const cache=new Map(),inflight=new Map();
+  const keyFor=(source,context)=>[source,context.objectKey,context.recordId,context.role].join(':');
+  async function load(source,context,{force=false}={}){
+    const definition=KEY_OS_WIDGET_DATA_SOURCES[source];
+    if(!definition||!definition.enabled(context))return {status:'empty',data:[]};
+    const key=keyFor(source,context),cached=cache.get(key);
+    if(!force&&cached&&cached.expiresAt>now())return {status:cached.data.length?'ready':'empty',data:cached.data,cached:true};
+    if(!force&&inflight.has(key))return inflight.get(key);
+    const task=(async()=>{try{const body=await request(definition.path(context));const data=definition.normalize(body);cache.set(key,{data,expiresAt:now()+cacheTtlMs});return {status:data.length?'ready':'empty',data,cached:false};}catch(error){return {status:'error',data:[],message:error.message};}finally{inflight.delete(key);}})();
+    inflight.set(key,task);return task;
+  }
+  return Object.freeze({load,clear(context=null){if(!context){cache.clear();return;}for(const key of cache.keys())if(key.includes(':'+context.objectKey+':'+context.recordId+':'))cache.delete(key);}});
+}
+const keyOsWidgetDataSources=createKeyOsWidgetDataSourceRuntime({request:crmRequest});
+
 let crmGlobalSearchTimer = null;
 let crmGlobalSearchSequence = 0;
 const CRM_SEARCH_LABELS = Object.freeze({lead:'Заявка',contact:'Контакт',task:'Задача',deal:'Сделка',developer:'Застройщик',project:'Жилой комплекс',property:'Объект недвижимости'});
@@ -1527,7 +1524,7 @@ document.addEventListener('click', async event => {
   const saveWidgetConfig=event.target.closest('[data-widget-action="save-config"]');
   if(saveWidgetConfig){const state=crmState.recordBrowser,key=saveWidgetConfig.dataset.widgetKey,instanceId=saveWidgetConfig.dataset.widgetInstance||key,article=saveWidgetConfig.closest('[data-keyos-widget]'),definition=state.widgetCatalog.find(item=>item.key===key);if(!article||!definition)return;const config={};for(const field of definition.config?.fields||[]){const controls=[...article.querySelectorAll('[data-widget-config-field="'+field.key+'"]')];if(field.type==='boolean')config[field.key]=Boolean(controls[0]?.checked);else if(field.type==='multi_enum')config[field.key]=controls.filter(control=>control.checked).map(control=>control.dataset.widgetConfigValue);else {const raw=controls[0]?.value;config[field.key]=field.options?.some(option=>typeof option==='number')?Number(raw):raw;}}saveWidgetConfig.disabled=true;try{const result=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(state.objectKey)+'/widgets/'+encodeURIComponent(key)+'/instances/'+encodeURIComponent(instanceId)+'/config',{method:'PUT',body:{config}});state.widgetConfigs[instanceId]=result.item.config;renderCrmWorkspace();}catch(error){state.error='Не удалось сохранить настройки виджета: '+error.message;renderCrmWorkspace();}return;}
   const widgetRefresh=event.target.closest('[data-widget-action="refresh"]');
-  if(widgetRefresh){const state=crmState.recordBrowser;const key=widgetRefresh.dataset.widgetKey;state.widgetStates[key]={status:'loading'};renderCrmWorkspace();if(state.selectedId)await loadCrmObjectRecord(state.objectKey,state.selectedId);else await loadCrmObjectRecords(state.objectKey,{preserveView:true});return;}
+  if(widgetRefresh){const state=crmState.recordBrowser,key=widgetRefresh.dataset.widgetKey;state.widgetStates[key]={status:'loading'};renderCrmWorkspace();if(state.selectedId){const source=KEY_OS_WIDGET_DATA_SOURCES[key]?key:({relations:'relations',lifecycle:'lifecycle',custom_fields:'custom_fields',contact_leads:'contact_leads'}[key]);await loadCrmObjectRecord(state.objectKey,state.selectedId,{forceWidgetSources:source?[source]:[]});}else await loadCrmObjectRecords(state.objectKey,{preserveView:true});return;}
   const pageLayoutControl=event.target.closest('[data-page-layout-action]');
   if(pageLayoutControl){
     const state=crmState.recordBrowser,action=pageLayoutControl.dataset.pageLayoutAction;
