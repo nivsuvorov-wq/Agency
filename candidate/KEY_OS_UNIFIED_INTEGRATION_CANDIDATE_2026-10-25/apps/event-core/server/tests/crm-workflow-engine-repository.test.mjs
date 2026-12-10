@@ -189,7 +189,7 @@ test('update returns null and rolls back when the workflow does not exist', asyn
   const { pool, calls } = createPool();
   const client = {
     async query(sql, values = []) {
-      const normalized = sql.replace(/\\s+/g, ' ').trim();
+      const normalized = sql.replace(/\s+/g, ' ').trim();
       calls.push({ sql: normalized, values });
       if (normalized === 'BEGIN' || normalized === 'ROLLBACK') return { rowCount: 0, rows: [] };
       if (normalized.startsWith('SELECT * FROM key_crm_workflows')) return { rowCount: 0, rows: [] };
