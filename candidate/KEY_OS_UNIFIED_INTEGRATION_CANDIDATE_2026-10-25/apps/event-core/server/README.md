@@ -262,3 +262,19 @@ Migration `030_notification_receipts.sql` adds per-user read receipts only. Noti
 - Read receipts are scoped to the current user. Marking a notification read does not mutate leads, tasks, assignments, KPI plans or audit events.
 
 The inbox is in-app only; it does not send push, email, SMS or messenger messages. Assignment notifications depend on the canonical `lead.assigned` / `lead.reassigned` audit events. Task creation notices are derived from task assignee/creator fields; task status changes use `task.status_changed` audit events. KPI alerts compare registered CRM actuals to the latest immutable plan for the current UTC month. Cumulative metrics use a pro-rated pace target for elapsed calendar days; average response time compares directly to its maximum target. Metrics without an actual value do not generate alerts. The new migration has not been applied.
+
+## Manager workflow SLA policies (migration 031; preview-only)
+
+Migration `031_crm_workflow_policies.sql` adds manager-configurable policy thresholds for:
+- first outbound response after a lead is received;
+- inactivity after the most recent outbound interaction;
+- overdue open tasks.
+
+The Event Core runtime composes `crm-workflow-automation-repository.mjs` and exposes:
+- `GET /api/crm/automation/policies` — current policy settings;
+- `PUT /api/crm/automation/policies` — update one allowlisted policy (manager principal, CSRF/mutation verification, audit event);
+- `GET /api/crm/automation/preview?limit=100` — read-only list of currently breached policies with suggested manual next steps.
+
+All policies are seeded by first manager configuration and are absent/disabled until explicitly configured. Thresholds are minutes, bounded to 1–10,080. The preview does not create tasks, interactions, assignments, notifications, or messages. This is intentional: a task requires a real linked interaction in the current canonical schema, so the system must not invent a customer contact to satisfy task creation. Lead assignment remains manager-controlled.
+
+No scheduler/worker exists in this slice. Preview runs only when requested; no background execution or automatic escalation is claimed. Migration 031 is unapplied; no tests, deployment, or end-to-end verification were performed.
