@@ -51,7 +51,7 @@ function validateCompiledPlan(plan, errors) {
     errors.push(issue('invalid_compiled_plan', 'plan'));
     return;
   }
-  if (plan.planSchemaVersion !== 1 || plan.compilerVersion !== 1) {
+  if (Object.keys(plan).some(key => !['planSchemaVersion', 'compilerVersion', 'sourceGraphFingerprint', 'registryFingerprint', 'entryStepId', 'steps', 'planFingerprint'].includes(key))) {\n    errors.push(issue('unsupported_compiled_plan_field', 'plan'));\n  }\n  if (plan.planSchemaVersion !== 1 || plan.compilerVersion !== 1) {
     errors.push(issue('unsupported_compiled_plan_version', 'plan'));
   }
   for (const key of ['sourceGraphFingerprint', 'registryFingerprint', 'planFingerprint']) {
@@ -218,7 +218,7 @@ export function validateWorkflowStepTransition(input) {
 export const WORKFLOW_EXECUTION_STATES = EXECUTION_STATES;
 export const WORKFLOW_STEP_STATES = STEP_STATES;
 
-function deepFreeze(value) {
+function clonePlain(value) {\n  if (Array.isArray(value)) return value.map(clonePlain);\n  if (value && typeof value === 'object') {\n    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, clonePlain(child)]));\n  }\n  return value;\n}\n\nfunction deepFreeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
     Object.freeze(value);
     for (const child of Object.values(value)) deepFreeze(child);
