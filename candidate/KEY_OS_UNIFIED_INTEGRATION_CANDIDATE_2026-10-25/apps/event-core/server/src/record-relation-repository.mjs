@@ -9,7 +9,8 @@ const OBJECTS=Object.freeze({
   deals:{table:'key_deals',id:'id',projection:'r.id,r.lead_id,r.booked_at,r.project_ref,r.property_ref,r.booking_agent_id',scope:"EXISTS(SELECT 1 FROM key_leads l WHERE l.lead_id=r.lead_id AND l.responsible_user_id=$1::uuid)"}
 });
 function validatePrincipal(p){if(!p||p.active!==true||!['agent','manager'].includes(p.role)||!UUID.test(p.userId||''))throw denied();}
-function validateIds(sourceId,targetId){if(!UUID.test(sourceId||'')||!UUID.test(targetId||''))throw invalid('invalid_record_reference');if(sourceId===targetId)throw invalid('self_relation_not_allowed');}
+function validateIds(sourceId,targetId){if(!UUID.test(sourceId||'')||!UUID.test(targetId||''))throw invalid('invalid_record_reference');}
+function rejectSameObjectSelfLink(relation,sourceId,targetId){if(relation.source_object===relation.target_object&&sourceId===targetId)throw invalid('self_relation_not_allowed');}
 async function assertVisible(db,principal,objectKey,recordId){
  const spec=OBJECTS[objectKey];if(!spec)throw invalid('unsupported_relation_object');
  const sql=`SELECT r.${spec.id} AS id FROM ${spec.table} r WHERE r.${spec.id}=$2::uuid AND ${principal.role==='manager'?"EXISTS(SELECT 1 FROM key_users u WHERE u.id=$1::uuid AND u.role='manager' AND u.active=true)":spec.scope} LIMIT 1`;
@@ -82,6 +83,7 @@ export function createRecordRelationRepository(pool){
       JOIN key_object_metadata to2 ON to2.id=r.target_object_metadata_id
       WHERE r.id=$1::uuid AND r.is_active=true FOR UPDATE OF r`,[relationId]);
     const relation=selected.rows[0];if(!relation){await client.query('ROLLBACK');return null;}
+    rejectSameObjectSelfLink(relation,sourceRecordId,targetRecordId);
     await assertVisible(client,principal,relation.source_object,sourceRecordId);
     await assertVisible(client,principal,relation.target_object,targetRecordId);
     const inserted=await client.query(`INSERT INTO key_record_relations
@@ -110,6 +112,7 @@ export function createRecordRelationRepository(pool){
       JOIN key_object_metadata to2 ON to2.id=r.target_object_metadata_id
       WHERE r.id=$1::uuid AND r.is_active=true FOR UPDATE OF r`,[relationId]);
     const relation=selected.rows[0];if(!relation){await client.query('COMMIT');return false;}
+    rejectSameObjectSelfLink(relation,sourceRecordId,targetRecordId);
     await assertVisible(client,principal,relation.source_object,sourceRecordId);
     await assertVisible(client,principal,relation.target_object,targetRecordId);
     const deleted=await client.query(`DELETE FROM key_record_relations WHERE relation_metadata_id=$1::uuid
