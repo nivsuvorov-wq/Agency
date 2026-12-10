@@ -70,7 +70,7 @@ export function createCrmWorkflowEngineRepository(pool){
      [id,input.name.trim(),input.triggerEventType,input.actionType,input.notificationTitle.trim(),input.notificationMessage.trim(),JSON.stringify(normalizeConditions(input.conditions)),input.enabled,principal.userId]);
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id)
       VALUES($1::uuid,'workflow.definition_updated','workflow',$2::uuid,$3::jsonb,$4::jsonb,$5)`,
-     [principal.userId,id,JSON.stringify({name:before.rows[0].name,triggerEventType:before.rows[0].trigger_event_type,actionType:before.rows[0].action_type,enabled:before.rows[0].enabled,version:before.rows[0].version}),
+     [principal.userId,id,JSON.stringify({name:before.rows[0].name,triggerEventType:before.rows[0].trigger_event_type,actionType:before.rows[0].action_type,conditions:before.rows[0].conditions||{},enabled:before.rows[0].enabled,version:before.rows[0].version}),
       JSON.stringify({name:input.name.trim(),triggerEventType:input.triggerEventType,actionType:input.actionType,conditions:normalizeConditions(input.conditions),enabled:input.enabled,version:r.rows[0].version}),input.requestId]);
     await client.query('COMMIT');return r.rows[0];
    }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
