@@ -429,3 +429,9 @@
 .crm-calendar-days-day{grid-template-columns:minmax(0,1fr)!important}
 .crm-calendar-days-day .crm-calendar-cell{min-height:320px}
 @media(max-width:900px){.crm-calendar-toolbar{flex-wrap:wrap}.crm-calendar-view{margin-left:auto}}
+
+.crm-calendar-types{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0;padding:5px 8px;border:1px solid #e7eaf0;border-radius:7px;min-width:0}
+.crm-calendar-types legend{padding:0 4px;color:#7b8597;font-size:10px;font-weight:700}
+.crm-calendar-types label{display:inline-flex;align-items:center;gap:4px;color:#566176;font-size:10px;white-space:nowrap}
+.crm-calendar-types input{accent-color:#6873bd}
+@media(max-width:760px){.crm-calendar-types{width:100%;justify-content:flex-start}.crm-calendar-types legend{width:auto}}
