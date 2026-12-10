@@ -1119,14 +1119,15 @@ function renderCrmSalesAnalyticsPanel() {
   const durationRows=(report?.stageDurations||[]).map(item=>'<tr><td>'+esc(labels[item.stage]||item.stage)+'</td><td>'+number(item.samples)+'</td><td>'+number(item.average_hours)+' ч</td><td>'+number(item.median_hours)+' ч</td></tr>').join('');
   const activityRows=(report?.agentActivity||[]).map(item=>'<tr><td>'+esc(item.agent_name||'Агент')+'</td><td>'+number(item.first_responses)+'</td><td>'+(item.average_first_response_hours==null?'—':number(item.average_first_response_hours)+' ч')+'</td><td>'+(item.median_first_response_hours==null?'—':number(item.median_first_response_hours)+' ч')+'</td><td>'+number(item.outbound_interactions)+'</td><td>'+number(item.meetings_logged)+'</td><td>'+number(item.completed_tasks)+'</td><td>'+number(item.overdue_open_tasks)+'</td></tr>').join('');
   const sourceRows=(report?.sources||[]).map(item=>'<tr><td>'+esc(item.source||'Не указан')+'</td><td>'+esc(item.channel||'—')+'</td><td>'+number(item.leads)+'</td><td>'+number(item.bookings)+'</td><td>'+(item.booking_conversion_percent==null?'—':number(item.booking_conversion_percent)+'%')+'</td><td>'+number(item.completed_deals)+'</td></tr>').join('');
-  const metricCards=(Array.isArray(report?.metrics)?report.metrics:[]).map(item=>'<article><span>'+esc(item.label||item.key)+'</span><strong>'+(item.value==null?'—':number(item.value)+(item.unit==='percent'?'%':''))+'</strong></article>').join('');
-  const comparisonLabels={leads_received:'Получено лидов',bookings:'Бронирования',booking_conversion:'Конверсия в бронирование',completed_deals:'Завершённые сделки',completion_conversion:'Доля завершённых броней',cancelled_bookings:'Отменённые брони',active_bookings:'Активные брони',utm_attributed_leads:'Лиды с UTM'};
+  const metricCards=(Array.isArray(report?.metrics)?report.metrics:[]).map(item=>'<article><span>'+esc(item.label||item.key)+'</span><strong>'+(item.value==null?'—':number(item.value)+(item.unit==='percent'?'%':item.unit==='hours'?' ч':''))+'</strong></article>').join('');
+  const comparisonLabels={leads_received:'Получено лидов',bookings:'Бронирования',booking_conversion:'Конверсия в бронирование',completed_deals:'Завершённые сделки',completion_conversion:'Доля завершённых броней',cancelled_bookings:'Отменённые брони',active_bookings:'Активные брони',utm_attributed_leads:'Лиды с UTM',leads_with_first_response:'Лиды с первым ответом',first_response_rate:'Доля лидов с первым ответом',average_first_response_hours:'Среднее время первого ответа',median_first_response_hours:'Медианное время первого ответа'};
   const comparisonRows=Object.entries(report?.comparison?.metrics||{}).map(([key,item])=>{
-    const isRate=['booking_conversion','completion_conversion'].includes(key);
-    const unit=isRate?' п.п.':'';
+    const isRate=['booking_conversion','completion_conversion','first_response_rate'].includes(key);
+    const isHours=['average_first_response_hours','median_first_response_hours'].includes(key);
+    const unit=isRate?' п.п.':isHours?' ч':'';
     const delta=item.delta==null?'—':(item.delta>0?'+':'')+number(item.delta)+unit;
-    const previous=item.previous==null?'—':number(item.previous)+(isRate?'%':'');
-    const current=item.current==null?'—':number(item.current)+(isRate?'%':'');
+    const previous=item.previous==null?'—':number(item.previous)+(isRate?'%':isHours?' ч':'');
+    const current=item.current==null?'—':number(item.current)+(isRate?'%':isHours?' ч':'');
     const percentDelta=item.deltaPercent==null?'':' ('+(item.deltaPercent>0?'+':'')+number(item.deltaPercent)+'%)';
     return '<tr><td>'+esc(comparisonLabels[key]||key)+'</td><td>'+previous+'</td><td>'+current+'</td><td>'+delta+percentDelta+'</td></tr>';
   }).join('');
