@@ -489,3 +489,5 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Migration applied only by guarded disposable-DB test suite when run; not applied now. No production DB touched. No background dispatcher schedule, queue worker handler, activation resolution or workflow execution runtime.
 - Remaining gates: run Node unit tests and PostgreSQL 16 acceptance; add producer-specific PostgreSQL assertions for all five paths; decide retention/cleanup, per-entity ordering and service worker identity; verify migration rollback/forward policy before deployment.
 - Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+
+- CI observation for the latest source-tree check suite: GitHub Actions created jobs but all inspected jobs report `runner_id=0` and fail within seconds before any step executes. This is runner allocation/infrastructure failure, not a test result. Unit tests and PostgreSQL acceptance remain unexecuted; no green CI evidence.
