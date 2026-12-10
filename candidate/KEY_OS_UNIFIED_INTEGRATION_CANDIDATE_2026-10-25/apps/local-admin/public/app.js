@@ -821,8 +821,13 @@ async function loadSavedLeadViews() {
     const response = await crmRequest('/api/crm/saved-views?objectKey=leads');
     crmState.savedLeadViews = Array.isArray(response.items) ? response.items : [];
     crmState.leadViewDefaults = await crmRequest('/api/crm/saved-views?defaults=1&objectKey=leads');
-  } catch(error) { crmState.savedViewsError = error.message; }
-  finally { crmState.savedViewsLoading = false; renderCrmWorkspace(); }
+  } catch(error) {
+    crmState.savedViewsError = error.message;
+    const networkFailure = error instanceof TypeError || /Failed to fetch|NetworkError|Load failed|network/i.test(error.message);
+    crmState.error = networkFailure
+      ? 'Нет соединения с сервером. Сохранённые представления и текущий контекст сохранены; повторите загрузку после восстановления связи.'
+      : 'Не удалось загрузить сохранённые представления: ' + error.message;
+  } finally { crmState.savedViewsLoading = false; renderCrmWorkspace(); }
 }
 async function saveCurrentLeadView() {
   const name = window.prompt('Название представления');
