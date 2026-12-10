@@ -1,0 +1,76 @@
+# KEY OS — Workflow Runtime Integration Design
+
+**Date:** 2026-12-12  
+**Status:** BOUNDED DESIGN / IMPLEMENTATION GATED  
+**Branch:** `feature/key-os-workflow-steps-integrated`  
+**PR:** #151
+
+## Decision
+
+Use the existing `key_background_jobs` queue and the existing `crm.workflow.execute.v1` job type. Do not introduce another queue, worker process, scheduler, event bus or generic workflow framework.
+
+The current worker is a generic queue consumer. It registers only `system.noop.v1` and `calendar.meeting_reminder.v1`. The workflow execution repository already creates `crm.workflow.execute.v1` jobs transactionally with the execution, but no runtime handler is registered.
+
+A handler must not be registered as a success-shaped placeholder: doing so would mark the queue job succeeded while leaving the execution/steps unfinished or falsely imply that actions were dispatched.
+
+## Verified current contracts
+
+1. `background-worker.mjs` claims jobs and passes a handler payload plus context containing `jobId`, `idempotencyKey`, `correlationId` and `attempt`. It currently does not pass `workerId`.
+2. The workflow queue payload is schema version 1 and contains `executionId`, `executionKey`, `workflowVersionId` and `planFingerprint`.
+3. `normalizeWorkflowExecutionLease` requires `jobId`, `workerId`, `attemptNumber`, `executionId`, `executionKey` and `expectedRevision`.
+4. Every workflow repository mutation requires a caller-owned transaction client and validates the current queue row, worker, attempt generation, execution identity, lease expiry and expected execution revision.
+5. `claimNextStep` increments both the step revision and execution revision. `transitionStep` increments both again. A caller must carry the returned execution revision into a newly constructed lease before the next mutation.
+6. `transitionExecution('completed')` atomically marks both the execution and its queue job/attempt succeeded. A handler must not subsequently ask the generic worker completion path to complete the same job; the current worker currently always calls generic `repository.complete` after a handler returns.
+7. The action executor is an authorization/normalization contract only. It does not invoke a provider. The signed reconciliation verifier is verification-only; the KMS signer boundary is abstract. No concrete provider adapter, provider lookup, or operational KMS integration is configured.
+8. Static inspection also found that `getExecution` selects execution columns without the provider registry revision/fingerprint/snapshot columns even though `mapExecution` exposes those properties. This read projection must be corrected before a runtime handler relies on the returned pinned snapshot.
+
+## Runtime integration requirements
+
+### Queue lease and transaction boundary
+
+- Extend handler context with the worker identity from the actual claim; do not infer it from payload.
+- Build the workflow lease from the claimed job generation and the authoritative execution revision read from PostgreSQL.
+- Acquire a dedicated PostgreSQL client for each mutation transaction; use `BEGIN`, pass that client to exactly one repository operation, and `COMMIT`. Roll back on any error.
+- Re-read execution state after each revision-bumping mutation. Never reuse the pre-mutation lease.
+- Treat lease loss, stale revision, or queue-generation mismatch as a hard stop. Do not attempt to repair ownership or continue with a stale snapshot.
+- Ensure a workflow handler's terminal path is compatible with the worker's generic completion behavior. Prefer one transactionally authoritative completion owner; do not double-complete or report success before execution completion.
+
+### Step dispatch
+
+- The plan is immutable and pinned to the execution. The handler must validate payload identity and plan fingerprint against the persisted execution before acting.
+- Claim only the next eligible step through `claimNextStep`; respect ordering/dependencies and blocked state.
+- Non-action operations need explicit, versioned semantics and bounded side-effect behavior before they are executed.
+- Action operations must follow the existing durable sequence: prepare effect -> commit dispatch intent -> authorize from the pinned registry/adapter snapshot -> exactly one adapter invocation -> persist normalized outcome with a refreshed lease/revision.
+- No provider adapter is currently available. Until an adapter is explicitly registered and configured, action steps must remain non-dispatched; they must never be treated as succeeded.
+- An ambiguous provider outcome remains `unknown`; it is not retried automatically. Reconciliation requires a fresh signed, execution-bound, one-time evidence receipt and a trusted public-key resolver.
+
+### Error and retry semantics
+
+- Distinguish deterministic contract/configuration errors from transient infrastructure failures.
+- Do not let generic queue retries repeat an external action. A queue retry may resume only from durable step/effect state after reloading the execution and current lease.
+- A crash after provider acceptance and before outcome persistence must preserve `unknown` and require reconciliation; no exactly-once claim.
+- A blocked execution must not be marked completed. Terminal failures must update execution and queue attempt consistently.
+- Heartbeats may extend the queue lease, but do not change the execution revision; repository fencing remains authoritative.
+
+## Implementation gates
+
+1. Correct `getExecution` projection to include the pinned provider registry columns.
+2. Define a worker/handler contract that passes `workerId` and makes queue completion ownership explicit.
+3. Define versioned runtime semantics for every currently compilable non-action operation.
+4. Provide a trusted provider registry/configuration source and at least one concrete, reviewed adapter before enabling action dispatch.
+5. Define fail-closed behavior for missing adapter, missing KMS resolver, blocked dependencies and unsupported operation versions.
+6. Add static acceptance cases for stale lease, revision refresh, queue completion ownership, replay, unknown outcome and adapter absence. Runtime tests/Actions remain disabled by owner instruction.
+
+## Out of scope
+
+- A second queue or worker framework.
+- Blind retries, automatic reconciliation, retry scheduler or exactly-once external effects.
+- Credentials or private signing keys in Event Core.
+- Production KMS/vendor integration, provider network calls, deployment or migration execution.
+- Broad real-estate domain expansion before the workflow map is reviewed.
+
+## Current conclusion
+
+The worker-registration gap is real, but a safe registration is not a one-line handler addition. The current generic worker always completes jobs after handlers return, while the workflow repository's terminal completion already updates the queue job atomically. In addition, the worker context omits the required worker identity, the execution read projection omits the pinned registry snapshot fields, and action adapters are absent.
+
+Therefore this cycle records the integration contract and exact blockers rather than adding a handler that could falsely complete jobs or perform unsafe retries. The next implementation slice is limited to resolving these contract mismatches; provider dispatch remains separately gated.
