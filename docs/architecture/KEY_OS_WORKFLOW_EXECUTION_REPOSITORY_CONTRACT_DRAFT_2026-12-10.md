@@ -1,12 +1,12 @@
 # KEY OS — Workflow Execution Repository Contract (Draft)
 
 **Дата:** 2026-12-10  
-**Статус:** CREATE_PERSISTENCE_SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_PENDING / WORKER_NOT_ENABLED / INTERNAL_ONLY  
-**Рабочая ветка:** `feature/key-os-twenty-workspace-foundation`
+ **Статус:** EXECUTION_AND_STEP_PERSISTENCE_SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_PENDING / NO_WORKER / INTERNAL_ONLY  
+**Рабочая ветка:** `feature/key-os-workflow-step-persistence`
 
 ## 1. Назначение
 
-Документ переводит Workflow Execution Contract в границы будущих Event Core repositories. Это не реализация PostgreSQL persistence: здесь определяются операции, входы/выходы, атомарность, deduplication и concurrency requirements.
+Документ фиксирует границы Event Core Workflow Execution. Разделы 1–12 начинались как design contract; разделы 13–14 фиксируют реализованные persistence increments и актуальные ограничения.
 
 Canonical owner остаётся Event Core. Local Admin не получает прямого доступа к execution tables и не становится альтернативным writer. Существующая Background Job Queue остаётся единственной очередью.
 
@@ -68,7 +68,7 @@ Queue payload не дублирует graph/plan; pinned plan должен бы�
 
 ## 4. Целевой repository interface
 
-Следующие операции — контракт проектирования, не существующие runtime методы:
+Следующие операции задают repository boundary; persistence для execution и ordered step state реализована, но worker/runtime не включён:
 
 | Operation | Input | Required result / invariant |
 |---|---|---|
@@ -142,7 +142,7 @@ On duplicate create:
 - Queue job marked dead: execution reconciliation must record a safe terminal failure; do not infer completion from queue status alone.
 - Worker lease expiry: queue recovery increments/requeues through existing semantics; next claim gets a higher attempt generation and fences out the stale worker.
 
-## 10. Tests required before repository implementation is accepted
+## 10. Acceptance gates before repository implementation is accepted
 
 Pure contract tests:
 - stable execution key and queue idempotency key;
@@ -182,16 +182,16 @@ Before migrations or runtime:
 
 ## 12. Explicit non-goals
 
-This draft and pure module do not:
-- create or alter database tables;
-- add migrations, SQL repositories or background handlers;
-- enqueue jobs or process events;
+The implemented persistence increments in sections 13–14 still do not:
+- register or run a background worker/handler;
+- execute workflow operations or external side effects;
+- schedule retries/continuations or reconcile interrupted running steps;
 - activate workflows or create immutable versions in storage;
 - add routes, UI, permissions or worker service identity;
 - claim exactly-once external side effects;
 - enable production execution.
 
-**Status:** `PURE_CONTRACT_IMPLEMENTED / REPOSITORY_DESIGN_DRAFT / NO_PERSISTENCE / INTERNAL_ONLY`.
+**Status:** `EXECUTION_AND_STEP_PERSISTENCE_IMPLEMENTED / ACCEPTANCE_PENDING / NO_WORKER / INTERNAL_ONLY`.
 
 
 ## 13. Реализованный persistence increment (2026-12-10)
@@ -246,14 +246,57 @@ PostgreSQL helper покрывает повторное применение mig
 
 ### 13.5 Оставшиеся этапы
 
-- lease-fenced execution/step transitions;
-- step persistence и step effect idempotency в PostgreSQL;
+- interrupted-step reconciliation and safe retry policy;
+- durable action-effect outcome ledger/provider idempotency;
 - worker handler registration, retry/dead-letter reconciliation;
 - service identity/capability policy;
 - API/read scopes and operator visibility;
 - real PostgreSQL concurrency/rollback acceptance.
 
-Текущий статус: EXECUTION_CREATE_AND_QUEUE_HANDOFF_SOURCE_IMPLEMENTED / ACCEPTANCE_PENDING / NO_WORKER / INTERNAL_ONLY.
+Текущий статус: EXECUTION_AND_STEP_PERSISTENCE_SOURCE_IMPLEMENTED / ACCEPTANCE_PENDING / NO_WORKER / INTERNAL_ONLY.
 
 
-**Clarification:** Sections 2–12 record the original design constraints. Section 13 supersedes their NO-PERSISTENCE statements only for the implemented create + initial queue handoff slice. Worker/step execution, lease-fenced transitions, retries, service identity and production use remain out of scope.
+**Clarification:** Sections 2–12 record the original design constraints. Sections 13–14 supersede their NO-PERSISTENCE statements for execution creation and ordered step-state persistence only. Worker execution, interrupted-step recovery, retries, action-effect delivery, service identity and production use remain out of scope.
+
+
+## 14. Ordered step persistence and lease-fenced state transitions (2026-12-10)
+
+Добавлена migration 044: sql/044_crm_workflow_execution_steps.sql.
+
+### 14.1 Step snapshot
+
+При первой вставке execution repository в той же caller-owned транзакции создаёт ordered step rows из immutable compiled plan:
+- execution_id + step_id и уникальный step_order;
+- operation и immutable config snapshot;
+- next_step_id с deferred composite self-FK;
+- стабильный SHA-256 effect_key, привязанный к execution key + step ID + operation version;
+- status pending, revision 0, result/error and lifecycle timestamps.
+
+Step identity/config/order/next pointer/effect key неизменяемы. UPDATE требует revision + 1; допустимые переходы проверяются DB trigger. DELETE/TRUNCATE запрещены. Execution status transitions также требуют revision + 1 и проверяются DB trigger. Execution cannot become completed while any step is outside completed/skipped.
+
+### 14.2 Repository operations
+
+Добавлены:
+- claimNextStep — только под активным queue lease; pending step выбирается в plan order, только если все predecessors completed/skipped. Первый claim переводит execution queued → running. Claim шага и execution revision bump происходят в одной транзакции.
+- transitionStep — expected step revision + execution revision, lease fence, bounded result/error, state transition и canonical audit append в одной транзакции.
+- transitionExecution — revisioned state transition; completed разрешён только после завершения всех steps.
+- getExecution — возвращает pinned plan и ordered step snapshots.
+
+Каждая mutation использует lock order queue row → execution row → step row. Lease fence проверяет job ID, job type, running status, worker ID, queue attempts generation, locked_until и payload execution ID/key. Срок lease повторно проверяется через database clock непосредственно перед записью. Stale worker и expired lease не могут изменить execution/step state.
+
+### 14.3 Recovery and runtime boundary
+
+Это persistence/state-transition слой, не worker:
+- claimNextStep не переприсваивает step, оставшийся running после падения worker; он возвращает blocked state. Новый worker должен сначала выполнить reconciliation, а не слепо повторить потенциально внешний эффект.
+- waiting/retry_wait resume scheduling и dead-letter reconciliation ещё не реализованы.
+- effect_key — стабильная identity будущего побочного эффекта, но не полноценный effect ledger и не гарантия exactly-once.
+- action step completion сейчас защищена только state machine; до регистрации action worker необходимо добавить durable effect intent/outcome ledger и provider idempotency.
+- audit actor пока наследуется от initiating actor execution.created_by; worker service identity/capability policy должна заменить/уточнить attribution до production runtime.
+
+### 14.4 Acceptance boundary
+
+PostgreSQL helper применяет migration 044 дважды и проверяет seed из pinned plan, ordered claims, expired lease, stale step revision, запрет завершения execution при unfinished step, полный sequential lifecycle, stale worker fencing после нового queue attempt, immutable step identity и DELETE/TRUNCATE guard.
+
+JS syntax parsing repository/helper/runner и SQL delimiter checks выполнены. Полный node --test и реальный PostgreSQL acceptance не запускались; GitHub Actions runner provisioning по-прежнему завершает jobs без steps/logs. Production migrations и worker не включены.
+
+Статус: STEP_PERSISTENCE_SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_PENDING / NO_ACTION_RUNTIME / NO_WORKER / INTERNAL_ONLY.
