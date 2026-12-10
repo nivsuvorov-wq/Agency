@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true) }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), workflowEngineRepository: overrides.workflowEngineRepository }) };
 }
 
 test('widget analytics endpoint validates range and delegates aggregated dashboard',async()=>{
@@ -843,4 +843,84 @@ test('widget instance config endpoint is readable by agents and writable only by
   recordPageWidgetConfigRepository:{async upsert(){throw new Error('must_not_write');}}
  });
  assert.equal((await unprotected({method:'PUT',url:'/api/crm/metadata/objects/deals/widgets/lifecycle/config',body:{config:{periodDays:90}}})).status,403);
+});
+
+
+test('workflow create returns 201 for new definitions and 200 for idempotent replay', async () => {
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const created = { id: 'workflow-1', duplicate: false };
+  const replayed = { id: 'workflow-1', duplicate: true };
+  let next = created;
+  const { handler } = harness({
+    resolvePrincipal: async () => manager,
+    workflowEngineRepository: { async create() { return next; } }
+  });
+  const request = { method: 'POST', url: '/api/crm/automation/workflows', body: { requestId: 'request-1' } };
+  const first = await handler(request);
+  assert.equal(first.status, 201);
+  assert.deepEqual(first.body, { item: created });
+  next = replayed;
+  const replay = await handler(request);
+  assert.equal(replay.status, 200);
+  assert.deepEqual(replay.body, { item: replayed });
+});
+
+test('workflow API maps repository validation, conflict, authorization and dependency failures consistently', async () => {
+  const manager = { userId: otherId, role: 'manager', active: true };
+  let failure = Object.assign(new Error('invalid_workflow_definition'), { status: 400 });
+  const { handler } = harness({
+    resolvePrincipal: async () => manager,
+    workflowEngineRepository: { async create() { throw failure; } }
+  });
+  const request = { method: 'POST', url: '/api/crm/automation/workflows', body: {} };
+  let response = await handler(request);
+  assert.equal(response.status, 400);
+  assert.deepEqual(response.body, { error: 'invalid_workflow_definition' });
+
+  failure = Object.assign(new Error('workflow_idempotency_conflict'), { status: 409 });
+  response = await handler(request);
+  assert.equal(response.status, 409);
+  assert.deepEqual(response.body, { error: 'workflow_idempotency_conflict' });
+
+  failure = Object.assign(new Error('forbidden'), { status: 403 });
+  response = await handler(request);
+  assert.equal(response.status, 403);
+  assert.deepEqual(response.body, { error: 'forbidden' });
+
+  failure = new Error('database connection details must not leak');
+  response = await handler(request);
+  assert.equal(response.status, 503);
+  assert.deepEqual(response.body, { error: 'crm_temporarily_unavailable' });
+});
+
+test('workflow mutation routes reject missing or failed request-integrity verification before repository calls', async () => {
+  const manager = { userId: otherId, role: 'manager', active: true };
+  let calls = 0;
+  const base = {
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    workflowEngineRepository: { async create() { calls += 1; return { id: 'workflow-1' }; } }
+  };
+  const noVerifier = createCrmHttpHandler(base);
+  let response = await noVerifier({ method: 'POST', url: '/api/crm/automation/workflows', body: {} });
+  assert.equal(response.status, 403);
+  assert.equal(response.body.error, 'mutation_protection_not_configured');
+
+  const rejected = createCrmHttpHandler({ ...base, verifyMutationRequest: async () => false });
+  response = await rejected({ method: 'POST', url: '/api/crm/automation/workflows', body: {} });
+  assert.equal(response.status, 403);
+  assert.equal(response.body.error, 'mutation_request_rejected');
+  assert.equal(calls, 0);
+});
+
+test('workflow update preserves not-found and method contracts', async () => {
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const { handler } = harness({
+    resolvePrincipal: async () => manager,
+    workflowEngineRepository: { async update() { return null; } }
+  });
+  const url = '/api/crm/automation/workflows/22222222-2222-4222-8222-222222222222';
+  assert.equal((await handler({ method: 'PUT', url, body: {} })).status, 404);
+  assert.equal((await handler({ method: 'POST', url, body: {} })).status, 405);
 });
