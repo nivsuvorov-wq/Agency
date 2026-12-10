@@ -307,7 +307,8 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false}={}) {
     const params=new URLSearchParams({limit:state.viewMode==='table'?'50':'100'});
     if(state.selectedViewId)params.set('viewId',state.selectedViewId);
     else{
-      if(state.filters.some(filter=>String(filter.field||'').startsWith('relation:')))params.set('filterGroups',JSON.stringify({operator:state.filterLogic,filters:state.filters,groups:[]}));\n      else if(state.filters.length)params.set('filters',JSON.stringify(state.filters));
+      if(state.filters.some(filter=>String(filter.field||'').startsWith('relation:')))params.set('filterGroups',JSON.stringify({operator:state.filterLogic,filters:state.filters,groups:[]}));
+      else if(state.filters.length)params.set('filters',JSON.stringify(state.filters));
       params.set('filterLogic',state.filterLogic);
       if(state.sorts.length)params.set('sorts',JSON.stringify(state.sorts));
       if(state.groupBy&&state.groupBy!=='none')params.set('groupBy',state.groupBy);
@@ -2186,7 +2187,8 @@ document.addEventListener('change', event => {
     if(!next.length){event.target.checked=true;toast('Нужна хотя бы одна колонка.','error');return;}
     state.columns=next;state.pinnedColumns=state.pinnedColumns.filter(item=>next.includes(item));state.columns=[...state.pinnedColumns,...state.columns.filter(item=>!state.pinnedColumns.includes(item))];state.selectedViewId='';renderCrmWorkspace();
   }
-  if(event.target.id==='crmObjectFilterField'){const descriptor=state.columnCatalog.find(column=>column.key===event.target.value);const operators=Array.isArray(descriptor?.filterOperators)?descriptor.filterOperators:[ 'contains','eq','empty','not_empty' ];const labels={contains:'Содержит',eq:'Равно',empty:'Пусто',not_empty:'Не пусто'};const select=document.getElementById('crmObjectFilterOp');if(select){const current=operators.includes(select.value)?select.value:operators[0];select.innerHTML=operators.map(op=>'<option value=\"'+op+'\">'+labels[op]+'</option>').join('');select.value=current;}}\n  if(event.target.id==='crmObjectFilterLogic'){state.filterLogic=event.target.value==='or'?'or':'and';state.selectedViewId='';loadCrmObjectRecords(key);}
+  if(event.target.id==='crmObjectFilterField'){const descriptor=state.columnCatalog.find(column=>column.key===event.target.value);const operators=Array.isArray(descriptor?.filterOperators)?descriptor.filterOperators:[ 'contains','eq','empty','not_empty' ];const labels={contains:'Содержит',eq:'Равно',empty:'Пусто',not_empty:'Не пусто'};const select=document.getElementById('crmObjectFilterOp');if(select){const current=operators.includes(select.value)?select.value:operators[0];select.innerHTML=operators.map(op=>'<option value=\"'+op+'\">'+labels[op]+'</option>').join('');select.value=current;}}
+  if(event.target.id==='crmObjectFilterLogic'){state.filterLogic=event.target.value==='or'?'or':'and';state.selectedViewId='';loadCrmObjectRecords(key);}
   if(event.target.id==='crmObjectGroupBy'){state.groupBy=event.target.value||'none';state.collapsedGroups={};state.selectedViewId='';loadCrmObjectRecords(key);}
   if(event.target.id==='crmObjectViewMode'&&key==='tasks'){state.viewMode=['table','kanban','calendar'].includes(event.target.value)?event.target.value:'table';state.selectedViewId='';loadCrmObjectRecords(key,{preserveView:true});}
 });
