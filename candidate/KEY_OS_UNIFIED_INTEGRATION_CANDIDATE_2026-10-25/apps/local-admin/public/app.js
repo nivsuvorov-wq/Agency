@@ -462,6 +462,7 @@ async function saveCurrentLeadView() {
     }});
     crmState.savedLeadViews = [...crmState.savedLeadViews.filter(item => item.id !== response.item.id), response.item];
     crmState.selectedSavedViewId = response.item.id;
+    applySavedLeadView(response.item.id);
     toast(visibility === 'shared' ? 'Общее представление сохранено для команды.' : 'Личное представление сохранено.');
     renderCrmWorkspace();
   } catch(error) { toast(error.message, 'error'); }
@@ -489,6 +490,7 @@ async function editSavedLeadView() {
           filters: crmState.leadFilters, filterLogic: crmState.leadFilterLogic, columns: crmState.leadColumns, groupBy: crmState.leadGroupBy } }
     });
     crmState.savedLeadViews = crmState.savedLeadViews.map(item => item.id === id ? response.item : item);
+    applySavedLeadView(id);
     toast('Представление обновлено.'); renderCrmWorkspace();
   } catch(error) { toast(error.message, 'error'); }
 }
