@@ -99,6 +99,12 @@ response_activity AS (
  FROM first_responses
  GROUP BY actor_id
 ),
+response_summary AS (
+ SELECT count(*)::int AS leads_with_first_response,
+        round(avg(EXTRACT(EPOCH FROM (occurred_at-received_at))/3600)::numeric,1) AS average_first_response_hours,
+        round(percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (occurred_at-received_at))/3600)::numeric,1) AS median_first_response_hours
+ FROM first_responses
+),
 interaction_activity AS (
  SELECT i.actor_id,
         count(*) FILTER (WHERE i.direction='outbound')::int AS outbound_interactions,
@@ -134,6 +140,7 @@ agent_activity AS (
 )
 SELECT
  (SELECT row_to_json(summary) FROM summary) AS summary,
+ (SELECT row_to_json(response_summary) FROM response_summary) AS response_summary,
  COALESCE((SELECT json_agg(agents ORDER BY bookings DESC,agent_name) FROM agents),'[]'::json) AS agents,
  COALESCE((SELECT json_agg(stage_counts ORDER BY deals DESC,stage) FROM stage_counts),'[]'::json) AS stage_counts,
  COALESCE((SELECT json_agg(durations ORDER BY average_hours DESC,stage) FROM durations),'[]'::json) AS stage_durations,
@@ -153,6 +160,7 @@ export function createCrmSalesAnalyticsRepository(pool){
    return Object.freeze({
     from:fromDate,to:toDate,
     summary:row.summary||{leads_received:0,leads_with_booking:0,bookings:0,leads_completed:0,completed_deals:0,cancelled_bookings:0,active_bookings:0},
+    responseSummary:row.response_summary||{leads_with_first_response:0,average_first_response_hours:null,median_first_response_hours:null},
     agents:Array.isArray(row.agents)?row.agents:[],
     stageCounts:Array.isArray(row.stage_counts)?row.stage_counts:[],
     stageDurations:Array.isArray(row.stage_durations)?row.stage_durations:[],
