@@ -460,9 +460,9 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         catch(error) { if(error?.status===503)throw error; }
         if(!mutationAllowed)return fail(403,'mutation_request_rejected');
         const body=request?.body;
-        if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>k!=='layout')||!body.layout||typeof body.layout!=='object'||Array.isArray(body.layout))return fail(400,'invalid_record_page_layout');
-        const item=await recordPageLayoutRepository.upsert(principal,objectKey,body.layout);
-        return item?json(200,{item}):fail(404,'not_found');
+        if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['layout','expectedVersion'].includes(k))||!body.layout||typeof body.layout!=='object'||Array.isArray(body.layout)||!Number.isSafeInteger(body.expectedVersion)||body.expectedVersion<0)return fail(400,'invalid_record_page_layout');
+        const item=await recordPageLayoutRepository.upsert(principal,objectKey,body.layout,body.expectedVersion);
+        return item?json(200,{item}):fail(409,'page_layout_version_conflict');
       }
       if (path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/')) {
         if (method !== 'GET' && !(method === 'PATCH' && metadataValuesMatch && principal.role === 'agent') && principal.role !== 'manager') return fail(403, 'forbidden');
