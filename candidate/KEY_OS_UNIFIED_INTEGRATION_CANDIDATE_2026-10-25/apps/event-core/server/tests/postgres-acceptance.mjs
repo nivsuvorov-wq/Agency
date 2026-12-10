@@ -8,6 +8,7 @@ import { assertEmployeeCredentialLifecycle } from './employee-credential-postgre
 import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-assertions.mjs';
 import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
+import { assertBackgroundJobQueue } from './background-job-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -40,6 +41,7 @@ const duplicateSchema = `${root}_dupes`;
 const phoneCollisionSchema = `${root}_phone_collisions`;
 const relationalMismatchSchema = `${root}_relational_mismatch`;
 const bootstrapSchema = `${root}_bootstrap`;
+const queueSchema = `${root}_queue`;
 const createdSchemas = [];
 const concurrentPool = new Pool({
   connectionString,
@@ -1627,6 +1629,9 @@ try {
   await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
   await assertRelationalIntegrityPreflightRollback();
   console.log('PASS: relational-integrity preflight reports IDs only and migration fails closed without changing source rows');
+
+  await createSchema(queueSchema);
+  await assertBackgroundJobQueue(client, scopedPool(queueSchema));
 
   console.log('PostgreSQL acceptance: PASS');
 } catch (error) {
