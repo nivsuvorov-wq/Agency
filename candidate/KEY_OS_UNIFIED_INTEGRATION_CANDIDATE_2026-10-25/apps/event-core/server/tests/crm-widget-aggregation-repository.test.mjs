@@ -77,3 +77,10 @@ test('widget aggregation keeps comparison optional and avoids percentage divisio
  assert.equal(result.comparison.metrics.booking_conversion.delta,null);
  assert.equal(result.comparison.metrics.utm_attributed_leads.deltaPercent,null);
 });
+
+test('widget aggregation exposes the end-of-period pipeline stage distribution',async()=>{
+ const deps=sources();
+ deps.salesAnalyticsRepository.getSalesAnalytics=async(_principal,range)=>({from:range.from,to:range.to,summary:{},agents:[],agentActivity:[],stageDurations:[],stageCounts:[{stage:'registration',deals:3},{stage:'completed',deals:2}]});
+ const result=await createCrmWidgetAggregationRepository(deps).getDashboard(manager,period);
+ assert.deepEqual(result.stageCounts,[{stage:'registration',deals:3},{stage:'completed',deals:2}]);
+});
