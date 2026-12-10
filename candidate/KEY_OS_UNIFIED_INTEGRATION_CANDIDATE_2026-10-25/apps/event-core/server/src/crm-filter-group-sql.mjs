@@ -1,7 +1,7 @@
 import { normalizeFilterGroup } from './crm-filter-group.mjs';
 
 const CUSTOM_FIELD_KEY = /^custom:[a-z][a-z0-9_]{1,62}$/;
-const RELATION_FIELD = /^relation:([a-z][a-z0-9_]{1,62})(?:\\.([a-z][a-z0-9_]{1,62}))?$/;
+const RELATION_FIELD = /^relation:([a-z][a-z0-9_]{1,62})(?:\.([a-z][a-z0-9_]{1,62}))?$/;
 const RELATED_OBJECTS = Object.freeze({
   contacts:{table:'key_contacts',id:'id',fields:{name:'name',phone:'phone',email:'email',created_at:'created_at'},scope:"EXISTS(SELECT 1 FROM key_leads sl WHERE sl.contact_id=x.id AND sl.responsible_user_id=$1::uuid)"},
   tasks:{table:'key_tasks',id:'id',fields:{title:'title',description:'description',status:'status',priority:'priority',due_at:'due_at',created_at:'created_at'},scope:"(x.assigned_to=$1::uuid OR EXISTS(SELECT 1 FROM key_leads sl WHERE sl.lead_id=x.lead_id AND sl.responsible_user_id=$1::uuid))"},
@@ -23,7 +23,7 @@ export function compileFilterGroup(input, {
 } = {}) {
   if (!fields || typeof fields !== 'object' || !['contacts','tasks','deals','interactions'].includes(objectKey) ||
       !/^r\.[a-z_][a-z0-9_]*$/.test(recordIdExpression || '') ||
-      !['agent','manager'].includes(role) || !Array.isArray(values)) {
+      !['agent','manager'].includes(role) || !Array.isArray(values) || typeof values[0] !== 'string' || !values[0]) {
     throw new TypeError('filter_group_compiler_context_required');
   }
   const allowedFields = new Set(Object.keys(fields));
