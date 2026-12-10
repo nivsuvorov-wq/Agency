@@ -38,10 +38,11 @@ export function createCrmGlobalSearchRepository(pool) {
                  concat_ws(' · ', 'Контакт', NULLIF(c.phone,''), NULLIF(c.email,'')),
                  c.updated_at
           FROM key_contacts c
-          WHERE ($2::boolean = false OR EXISTS (
+          WHERE EXISTS (
               SELECT 1 FROM key_leads visible_lead
-              WHERE visible_lead.contact_id=c.id AND visible_lead.responsible_user_id=$3::uuid
-          ))
+              WHERE visible_lead.contact_id=c.id
+                AND ($2::boolean = false OR visible_lead.responsible_user_id=$3::uuid)
+          )
             AND position(lower($1) in lower(concat_ws(' ',c.name,c.phone,c.email))) > 0
           UNION ALL
           SELECT 'task', t.id, t.lead_id, t.title,
