@@ -911,6 +911,11 @@ test('workflow mutation routes reject missing or failed request-integrity verifi
   response = await rejected({ method: 'POST', url: '/api/crm/automation/workflows', body: {} });
   assert.equal(response.status, 403);
   assert.equal(response.body.error, 'mutation_request_rejected');
+
+  const unavailable = createCrmHttpHandler({ ...base, verifyMutationRequest: async () => { throw Object.assign(new Error('csrf dependency unavailable'), { status: 503 }); } });
+  response = await unavailable({ method: 'POST', url: '/api/crm/automation/workflows', body: {} });
+  assert.equal(response.status, 503);
+  assert.equal(response.body.error, 'crm_temporarily_unavailable');
   assert.equal(calls, 0);
 });
 
