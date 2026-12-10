@@ -113,12 +113,14 @@ stage_transition_pairs AS (
  GROUP BY from_stage,to_stage
 ),
 stage_transitions AS (
- SELECT s.stage,p.to_stage,s.entered_deals,
-        COALESCE(p.transitioned_deals,0)::int AS transitioned_deals,
-        s.not_advanced_by_period_end,
-        round(COALESCE(p.transitioned_deals,0)::numeric/NULLIF(s.entered_deals,0)*100,1) AS transition_rate_percent
+ SELECT s.stage,NULL::text AS to_stage,s.entered_deals,s.transitioned_deals,
+        s.not_advanced_by_period_end,NULL::numeric AS transition_rate_percent
  FROM stage_entry_summary s
- LEFT JOIN stage_transition_pairs p ON p.stage=s.stage
+ UNION ALL
+ SELECT s.stage,p.to_stage,s.entered_deals,p.transitioned_deals,0::int AS not_advanced_by_period_end,
+        round(p.transitioned_deals::numeric/NULLIF(s.entered_deals,0)*100,1) AS transition_rate_percent
+ FROM stage_transition_pairs p
+ JOIN stage_entry_summary s ON s.stage=p.stage
 ),
 durations AS (
  SELECT stage,count(*)::int AS samples,round(avg(duration_hours)::numeric,1) AS average_hours,
