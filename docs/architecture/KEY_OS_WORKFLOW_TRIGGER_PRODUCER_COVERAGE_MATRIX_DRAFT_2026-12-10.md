@@ -1,0 +1,104 @@
+# KEY OS — Workflow Trigger Producer Coverage Matrix
+
+**Дата:** 2026-12-10  
+**Статус:** SOURCE AUDIT / COVERAGE DRAFT / INTERNAL_ONLY  
+**Рабочая ветка:** `feature/key-os-twenty-workspace-foundation`
+
+## 1. Вывод
+
+Все пять trigger types из текущего `WORKFLOW_TRIGGER_REGISTRY` имеют найденный producer в Event Core и соответствующую запись в `key_audit_events`. Для каждой найденной записи audit insert выполняется в той же PostgreSQL transaction, что и canonical domain mutation.
+
+Это подтверждает producer coverage на уровне inspected source, но не означает, что Outbox уже подключён: ни один из этих producer файлов пока не пишет в workflow outbox. Нет migration, repository или dispatcher worker. Никакой автоматической workflow execution не происходит.
+
+## 2. Матрица покрытия
+
+| Trigger | Producer | Domain write | Audit write | Transaction / idempotency | Coverage |
+|---|---|---|---|---|---|
+| `lead.created.manual` | `manual-lead-repository.mjs:createLead` | contact (если новый) + lead | `lead.created.manual`, entity `lead` | одна transaction; advisory lock по manual request ID; duplicate возвращает прежний lead без нового audit | SOURCE_CONFIRMED |
+| `lead.assigned` | `lead-assignment-repository.mjs:assignLead` | responsible user + assignment history | `lead.assigned`, entity `lead` | одна transaction; command idempotency по actor/request ID; initial assignment определяется отсутствием expected current assignee | SOURCE_CONFIRMED |
+| `lead.reassigned` | `lead-assignment-repository.mjs:assignLead` | responsible user + assignment history; возможны task handoffs | `lead.reassigned`, entity `lead` | та же транзакция; reassignment требует expected current assignee, reason и concurrency version; duplicate не пишет повторный audit | SOURCE_CONFIRMED |
+| `interaction.recorded` | `crm-repository.mjs` interaction command | interaction + required follow-up task | `interaction.recorded`, entity `interaction` | одна transaction с task creation и обеими audit rows; idempotency keyed by actor/request; повтор не создаёт вторую пару | SOURCE_CONFIRMED |
+| `task.created` | `crm-repository.mjs` interaction command | follow-up task, связанная с interaction | `task.created`, entity `task` | та же transaction, что interaction; task audit payload включает relation identifiers и operational fields | SOURCE_CONFIRMED |
+
+## 3. Producer-specific semantics
+
+### 3.1 Manual lead creation
+
+Файл: `apps/event-core/server/src/manual-lead-repository.mjs`.
+
+- Lead создаётся после contact resolution/creation.
+- Audit event создаётся после domain insert и до commit.
+- Audit payload содержит `contactId`, `source`, `status`.
+- Request idempotency проверяется до повторного создания lead; duplicate path делает commit без второй audit row.
+- Это trigger только для manual lead creation; не доказывает покрытие будущих import/API/provider ingestion paths.
+
+### 3.2 Lead assignment and reassignment
+
+Файл: `apps/event-core/server/src/lead-assignment-repository.mjs`.
+
+- Одна команда `assignLead` публикует один из двух типов: initial assignment или reassignment.
+- Событие фиксируется после изменения lead и записи assignment history, до commit.
+- При reassignment в той же transaction могут появиться дополнительные `task.reassigned` audit events. Они не входят в текущий workflow trigger registry.
+- Idempotent replay возвращает сохранённый результат и не повторяет audit insert.
+- No-op assignment не создаёт lead assignment event.
+- Не выводить `lead.assigned`/ `lead.reassigned` из простого изменения поля в обход этой команды.
+
+### 3.3 Interaction and follow-up task
+
+Файл: `apps/event-core/server/src/crm-repository.mjs`.
+
+- Одна команда создаёт interaction и обязательную follow-up task.
+- Затем вставляет две audit rows: сначала `interaction.recorded`, затем `task.created`.
+- Обе rows относятся к одной domain transaction и одному request idempotency key.
+- Это два самостоятельных occurrence, с разными entity types/IDs, хотя команда и transaction общие.
+- Payload interaction содержит contact/lead IDs, channel, direction и task ID.
+- Payload task содержит contact/lead/interaction IDs и параметры задачи, включая assignment/due/priority/status.
+- Producer-комментарий исключает notes, contact PII, task title и task description из audit payload.
+- Поскольку payload task содержит operational metadata, Outbox не должен расширять его автоматически полным row snapshot.
+
+## 4. Cross-cutting constraints
+
+1. `key_audit_events.id` — PostgreSQL `bigserial`, не использовать JS Number для occurrence identity; передавать decimal string.
+2. `actor_id` — обязательный FK на `key_users(id)`. Технический worker/service actor contract не определён. Outbox producer event создаётся внутри user command и может наследовать её actor, но worker не должен притворяться пользователем.
+3. `occurred_at` используется в audit rows; для двух событий interaction/task порядок вставки известен, но sequence ID не является надёжным глобальным commit-order cursor.
+4. Audit ledger immutable; delivery status хранить отдельно.
+5. Outbox row должна вставляться в ту же transaction, что domain mutation и audit event. Вставлять её постфактум отдельным процессом нельзя.
+6. Для одной исходной команды допускается несколько occurrences. Не использовать request ID как единственный occurrence key.
+7. Outbox event payload должен быть минимальным, versioned и проверяться по fingerprint; не копировать полные domain records.
+8. Текущие producer события не создают автоматический workflow execution: workflow engine остаётся явным manager API process.
+
+## 5. Outbox instrumentation plan
+
+После утверждения payload/privacy и DDL:
+- добавить единый helper для вставки outbox event через transaction-scoped client;
+- вызывать его сразу после соответствующей audit insert в каждом producer;
+- occurrence identity формировать из source audit event ID;
+- не создавать outbox event на idempotent replay/no-op path;
+- сохранять два outbox events для interaction + task;
+- гарантировать rollback domain + audit + outbox как единого набора;
+- не добавлять автоматическую публикацию всех audit event types;
+- обеспечить тесты producer rollback, replay, multiple occurrences per request и event-to-audit linkage.
+
+## 6. Gaps and owner/engineering gates
+
+- `lead.created.manual` не покрывает импорт, интеграции и другие источники создания лида.
+- `task.created` пока найден в follow-up task creation; отдельный самостоятельный task-create producer не подтверждён.
+- `interaction.recorded` и `task.created` разделяют одну команду, но не occurrence identity.
+- Audit event timestamp uses `now()`/default transaction timestamp; это occurrence timestamp semantics, не commit timestamp.
+- Не утверждены exact payload schema/allowlist, retention, privacy classification, per-entity ordering, operational cleanup и immutable payload enforcement.
+- Текущий Trigger Dispatch Contract ожидает UUID entity ID и audit event source; это совпадает с текущей audit schema, но должно быть зафиксировано integration tests.
+- Нельзя включать dispatcher/worker или создавать execution до Activation policy и historical compiler/registry compatibility gates.
+
+## 7. Acceptance matrix
+
+- Каждый trigger создаётся только canonical producer command.
+- Domain write + audit + outbox insert атомарны.
+- Idempotent replay не создаёт duplicate outbox row.
+- One request can create multiple distinct occurrence rows without collision.
+- Rollback любого шага откатывает всю команду.
+- Outbox occurrence references exact source audit event ID.
+- Outbox payload содержит только утверждённые поля.
+- No sequence-ID polling/cursor correctness assumption.
+- No duplicate queue, audit or scheduler subsystem.
+
+**Статус:** producer source coverage inspected; no outbox instrumentation, SQL migration, repository, dispatcher, worker, runtime or deployment. PostgreSQL integration tests pending.
