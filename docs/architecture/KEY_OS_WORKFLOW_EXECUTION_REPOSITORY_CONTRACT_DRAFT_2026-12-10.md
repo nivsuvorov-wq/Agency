@@ -28,10 +28,10 @@ Queue claim attempt counter монотонно увеличивается при
 
 - Workflow handler для background worker не найден в проверенной регистрации.
 - Workflow run table legacy хранит только `completed/skipped`, уникальна по workflow/source event и не имеет step ledger.
-- Immutable workflow version storage/activation не подтверждены.
+- Immutable workflow version storage (041) and activation projection/history (042) now exist in source; migrations remain unapplied and PostgreSQL acceptance is pending.
 - Queue не предоставляет отдельный случайный lease token; fencing contract должен использовать claim generation (`attempts`) либо сначала расширить очередь отдельным решением.
-- Queue enqueue принимает внешний queryable, что позволяет атомарно вставить execution и job через один PostgreSQL client. Эта возможность пока не соединена с workflow repository.
-- В текущем workflow engine нет execution repository и нет автоматического queue enqueue.
+- Queue enqueue принимает внешний queryable; migration 043 and createWorkflowExecutionRepository now connect this capability to execution persistence through one transaction client.
+- Durable execution creation + initial queue enqueue now exist in source; no worker handler, automatic outbox relay/dispatch loop or execution runtime is enabled.
 
 ## 3. Реализованный pure boundary module
 
@@ -104,7 +104,7 @@ Potential logical records:
 - **step execution**: execution FK, plan node ID, operation, state, stable effect key unique within its defined scope, attempt count, revision, timestamps, safe failure code;
 - **continuation** (only if needed): execution/step, generation, due time, expected state/revision, queue job identity.
 
-No SQL names, column types, FK cascade behavior, retention, or migration order are approved by this draft. Prefer immutable version rows and append-only execution history; do not mutate a version snapshot in place.
+Migration 043 now implements the first execution row and its version/source-event/queue FKs, identity uniqueness, immutable plan/provenance guard and no-delete policy. Step rows, execution event ledger, continuation schema, retention and archival remain unimplemented; do not infer their approval from migration 043.
 
 ## 7. Concurrency and fencing rules
 
@@ -254,3 +254,6 @@ PostgreSQL helper покрывает повторное применение mig
 - real PostgreSQL concurrency/rollback acceptance.
 
 Текущий статус: EXECUTION_CREATE_AND_QUEUE_HANDOFF_SOURCE_IMPLEMENTED / ACCEPTANCE_PENDING / NO_WORKER / INTERNAL_ONLY.
+
+
+**Clarification:** Sections 2–12 record the original design constraints. Section 13 supersedes their NO-PERSISTENCE statements only for the implemented create + initial queue handoff slice. Worker/step execution, lease-fenced transitions, retries, service identity and production use remain out of scope.
