@@ -12,7 +12,7 @@ function assertQueryable(value) {
   return value;
 }
 
-export function createWorkflowActionEffectRepository(pool, { providerCapabilities = {} } = {}) {
+export function createWorkflowActionEffectRepository(pool, { providerRegistry } = {}) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('workflow_action_effect_repository_queryable_required');
 
   async function lockContext(db, input) {
@@ -114,7 +114,10 @@ export function createWorkflowActionEffectRepository(pool, { providerCapabilitie
       const db = assertQueryable(input?.transactionClient);
       const context = await lockContext(db, input);
       if (!input.request || typeof input.request !== 'object' || Array.isArray(input.request)) throw invalid('invalid_action_effect_request');
-      const trustedCapability = providerCapabilities[input.request.providerKey] === true;
+      const providerOperation = resolveWorkflowActionProviderOperation(
+        providerRegistry, input.request.providerKey, input.request.operationKey
+      );
+      const trustedCapability = providerOperation.idempotencySupported;
       if (input.request.providerSupportsIdempotency !== undefined &&
           input.request.providerSupportsIdempotency !== trustedCapability) {
         throw invalid('provider_idempotency_capability_mismatch');
