@@ -1108,14 +1108,20 @@ function renderCrmWorkspace() {
     if (column.startsWith('custom:')) return esc(customValueForLead(lead,column.slice(7)) || '—');
     return '—';
   };
-  const groupValue = lead => crmState.leadGroupBy === 'status' ? crmStatusLabel(lead.status) :
-    crmState.leadGroupBy === 'source' ? (lead.source || 'Источник не указан') :
-    crmState.leadGroupBy === 'owner' ? (crmState.agents.find(item => item.id === lead.responsible_user_id)?.display_name || (lead.responsible_user_id ? 'Назначен' : 'Без ответственного')) : '';
-  const groups = crmState.leadGroupBy === 'none' ? [['', visibleLeads]] :
-    [...visibleLeads.reduce((map, lead) => { const key = groupValue(lead); if (!map.has(key)) map.set(key, []); map.get(key).push(lead); return map; }, new Map()).entries()];
-  const leadTable = groups.map(([group, items]) =>
-    (group !== '' ? '<tr class="crm-table-group"><th colspan="' + columns.length + '">' + esc(group) + ' · ' + items.length + '</th></tr>' : '') +
-    items.map(lead => '<tr>' + columns.map(column => '<td>' + cellFor(lead, column) + '</td>').join('') + '</tr>').join('')
+  const groupLabel = lead => crmState.leadGroupBy === 'status' ? crmStatusLabel(lead.group_key ?? lead.status) :
+    crmState.leadGroupBy === 'source' ? (lead.group_key || 'Источник не указан') :
+    crmState.leadGroupBy === 'owner' ? (crmState.agents.find(item => item.id === lead.group_key)?.display_name || (lead.group_key ? 'Назначен' : 'Без ответственного')) : '';
+  const groups = [];
+  if (crmState.leadGroupBy === 'none') groups.push({ key: '', label: '', count: visibleLeads.length, items: visibleLeads });
+  else for (const lead of visibleLeads) {
+    const key = String(lead.group_key ?? '');
+    let group = groups[groups.length - 1];
+    if (!group || group.key !== key) { group = { key, label: groupLabel(lead), count: Number.isInteger(lead.group_count) ? lead.group_count : 0, items: [] }; groups.push(group); }
+    group.items.push(lead);
+  }
+  const leadTable = groups.map(group =>
+    (crmState.leadGroupBy !== 'none' ? '<tr class="crm-table-group"><th colspan="' + columns.length + '">' + esc(group.label) + ' · ' + (crmState.leadQuery.trim() ? group.items.length : group.count) + '</th></tr>' : '') +
+    group.items.map(lead => '<tr>' + columns.map(column => '<td>' + cellFor(lead, column) + '</td>').join('') + '</tr>').join('')
   ).join('');
     const leadKanban = renderCrmKanban(visibleLeads, manager);
   const leadViewContent = crmState.leadView === 'kanban' ? leadKanban : crmState.leadView === 'calendar' ? renderCrmCalendar() : '<div class="crm-table-wrap"><table class="crm-data-table"><thead><tr>' + columns.map(column => '<th>' + esc(columnLabels[column]) + '</th>').join('') + '</tr></thead><tbody>' + (leadTable || '<tr><td colspan="' + columns.length + '" class="crm-empty">В доступной области пока нет лидов.</td></tr>') + '</tbody></table></div>';
@@ -1239,6 +1245,7 @@ async function loadCrmLeads(viewId = '', { append = false } = {}) {
   const offset = append ? crmState.leadOffset + 50 : 0;
   const params = new URLSearchParams({ limit: '50' });
   if (viewId) params.set('viewId', viewId);
+  if (crmState.leadGroupBy) params.set('groupBy', crmState.leadGroupBy);
   if (offset) params.set('offset', String(offset));
   const response = await crmRequest('/api/crm/leads?' + params.toString());
   const items = Array.isArray(response.items) ? response.items : [];
@@ -1415,7 +1422,7 @@ document.addEventListener('change', event => {
     planned.required = expenseForm.querySelector('[name="status"]').value === 'planned';
     incurred.required = expenseForm.querySelector('[name="status"]').value === 'accrued';
   }
-  if (event.target.id === 'crmLeadGroup') { crmState.leadGroupBy = event.target.value; renderCrmWorkspace(); }
+  if (event.target.id === 'crmLeadGroup') { crmState.leadGroupBy = event.target.value; resetSavedLeadViewContext(); renderCrmWorkspace(); }
   if (event.target.matches('[data-crm-column]')) {
     const key = event.target.dataset.crmColumn;
     const next = event.target.checked ? [...crmState.leadColumns, key] : crmState.leadColumns.filter(item => item !== key);
