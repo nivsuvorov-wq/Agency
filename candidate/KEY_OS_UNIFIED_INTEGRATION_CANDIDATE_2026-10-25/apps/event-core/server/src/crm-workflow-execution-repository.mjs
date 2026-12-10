@@ -586,6 +586,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         `SELECT id, execution_key, workflow_id, workflow_version_id, workflow_version,
                 source_event_id, trigger_occurrence_id, trigger_event_type,
                 activation_revision, plan, plan_fingerprint, source_snapshot,
+                provider_registry_revision, provider_registry_fingerprint, provider_registry_snapshot,
                 status, revision, initial_job_id, created_at, started_at, finished_at, failure_code
          FROM key_crm_workflow_executions WHERE id=$1::uuid`,
         [executionId]
