@@ -644,3 +644,18 @@ test('record relation endpoints validate mutations and delegate scoped access', 
  assert.equal((await noMutationGuard({method:'POST',url:`/api/crm/metadata/relations/${relationId}/records`,body:{sourceRecordId:sourceId,targetRecordId:targetId}})).status,403);
  assert.equal((await handler({method:'POST',url:`/api/crm/metadata/relations/${relationId}/records`,body:{sourceRecordId:sourceId,targetRecordId:targetId,actorId:'spoof'}})).status,400);
 });
+
+
+test('record workspace forwards selected related columns to the scoped repository', async()=>{
+ const calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  crmRecordScopeRepository:{async list(p,objectKey,options){calls.push([objectKey,options.relatedColumns]);return {items:[{id:'task-1',related_fields:{'relation:main_contact.name':'Client'}}],total:1,groups:[]};}}
+ });
+ const response=await handler({method:'GET',url:'/api/crm/records/tasks?relatedColumns=%5B%22relation%3Amain_contact.name%22%5D'});
+ assert.equal(response.status,200);
+ assert.deepEqual(calls,[['tasks',['relation:main_contact.name']]]);
+ assert.equal(response.body.items[0].related_fields['relation:main_contact.name'],'Client');
+});
