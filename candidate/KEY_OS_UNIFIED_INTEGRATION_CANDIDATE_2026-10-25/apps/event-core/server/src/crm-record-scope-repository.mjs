@@ -49,10 +49,10 @@ function validate(principal) {
 export function createCrmRecordScopeRepository(pool) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('query_capable_pool_required');
   return Object.freeze({
-    async list(principal, objectKey, { limit=50, offset=0, filters=[], filterLogic='and', sorts=null, customColumns=[] }={}) {
+    async list(principal, objectKey, { limit=50, offset=0, filters=[], filterLogic='and', sorts=null, customColumns=[], groupBy='none' }={}) {
       validate(principal);
       const spec=OBJECTS[objectKey], fields=FIELD_COLUMNS[objectKey];
-      if (!spec || !fields || !Number.isInteger(limit) || limit<1 || limit>100 || !Number.isInteger(offset) || offset<0 || offset>10000 || !Array.isArray(filters) || filters.length>8 || !['and','or'].includes(filterLogic) || !Array.isArray(customColumns) || customColumns.length>30 || customColumns.some(key=>!CUSTOM_FIELD_KEY.test(key)) || new Set(customColumns).size!==customColumns.length) throw Object.assign(new Error('invalid_record_query'),{status:400});
+      if (!spec || !fields || !Number.isInteger(limit) || limit<1 || limit>100 || !Number.isInteger(offset) || offset<0 || offset>10000 || !Array.isArray(filters) || filters.length>8 || !['and','or'].includes(filterLogic) || !Array.isArray(customColumns) || customColumns.length>30 || customColumns.some(key=>!CUSTOM_FIELD_KEY.test(key)) || new Set(customColumns).size!==customColumns.length || !(groupBy==='none' || Object.hasOwn(fields,groupBy) || CUSTOM_FIELD_KEY.test(groupBy||''))) throw Object.assign(new Error('invalid_record_query'),{status:400});
       const sortList=sorts == null ? [{field:spec.order,direction:'desc'}] : sorts;
       if (!Array.isArray(sortList) || !sortList.length || sortList.length>3 || sortList.some(item=>!item || !(Object.hasOwn(fields,item.field) || CUSTOM_FIELD_KEY.test(item.field||'')) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sortList.map(item=>item.field)).size!==sortList.length) throw Object.assign(new Error('invalid_record_sorts'),{status:400});
       const dollar=String.fromCharCode(36);
@@ -94,7 +94,17 @@ export function createCrmRecordScopeRepository(pool) {
       const sql='SELECT DISTINCT '+spec.select+customSelect+' FROM '+spec.from+' '+spec.join+' WHERE '+where+' ORDER BY '+order.join(',')+' LIMIT '+dollar+(values.length-1)+' OFFSET '+dollar+values.length;
       const result=await pool.query(sql,values);
       const total=Number(countResult.rows[0]?.total_count||0);
-      return {items:result.rows,total};
+      let groups=[];
+      if(groupBy!=='none'){
+        const groupValues=countValues.slice();let groupExpression;
+        if(CUSTOM_FIELD_KEY.test(groupBy)){
+          groupValues.push(groupBy.slice(7));const fieldParam=dollar+groupValues.length;groupValues.push(principal.role);const roleParam=dollar+groupValues.length;
+          groupExpression="(SELECT v.value #>> '{}' FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=r."+spec.id+" WHERE o.object_key='"+objectKey+"' AND o.is_active=true AND f.field_key="+fieldParam+" AND ("+roleParam+" <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND ("+roleParam+" <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false') LIMIT 1)";
+        } else groupExpression=fields[groupBy]+"::text";
+        const grouped=await pool.query("SELECT COALESCE(NULLIF(BTRIM("+groupExpression+"::text),''),'Без значения') AS group_key,COUNT(DISTINCT r."+spec.id+")::integer AS group_count FROM "+spec.from+" "+spec.join+" WHERE "+where+" GROUP BY 1 ORDER BY 1 ASC",groupValues);
+        groups=grouped.rows.map(row=>({key:String(row.group_key),label:String(row.group_key),count:Number(row.group_count)}));
+      }
+      return {items:result.rows,total,groups};
     },
     async listContactLeads(principal, contactId) {
       validate(principal);
