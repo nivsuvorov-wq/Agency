@@ -34,7 +34,7 @@
 
 **KEY OS adaptation:** сохранять специализированные canonical entities (leads, contacts, tasks, deals, developers, projects, properties, buyer requirements, shortlists, finance). Custom fields не заменяют сущности недвижимости, комиссии или историю операций. Dynamic DDL/workspace-per-tenant не переносить без отдельного архитектурного решения.
 
-**Статус:** `PARTIAL`. В KEY OS уже есть object/field metadata и custom-field foundation; полноценный metadata lifecycle, общий object builder и relation metadata/UI требуют отдельного покрытия.
+**Статус:** `SOURCE_IMPLEMENTED / ACCEPTANCE_PENDING`. В KEY OS уже есть object/field metadata, custom-field values, manager-created custom fields, field presentation settings and visibility. В текущем изменении добавлены logical relation metadata, source/inverse relation fields, manager-only repository methods, HTTP endpoints and PostgreSQL acceptance assertions. Relation value storage, relation-aware record reads/writes, relation filters and relation UI ещё не реализованы.
 
 ### B. Record workspace / views
 - Universal record index and record detail page.
