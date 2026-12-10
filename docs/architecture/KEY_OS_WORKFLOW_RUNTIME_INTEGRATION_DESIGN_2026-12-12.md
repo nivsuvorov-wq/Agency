@@ -108,3 +108,45 @@ The worker's existing `{ queueJobCompleted: true }` handshake remains the only w
 
 - The pure condition evaluator now returns `not_ready` when `minEventAgeMinutes` has not elapsed. It returns `matched` only after the threshold. Invalid/missing timestamps remain `unknown`.
 - This distinction is essential: treating a not-yet-old-enough event as `not_matched` could incorrectly skip the action instead of waiting. No scheduler/wakeup mechanism is implemented; the future handler must persist a waiting state and arrange a durable wake-up using the existing queue before this condition can be operational.
+
+
+## Durable workflow wake-up contract (2026-12-12)
+
+**Status:** DESIGN_REQUIRED_BEFORE_HANDLER / NO_RUNTIME_WAKEUP_IMPLEMENTED.
+
+Static inspection of the current queue and execution repositories shows that `minEventAgeMinutes` cannot be safely implemented by merely setting the execution to `waiting` and returning from the handler:
+
+- The current worker's generic completion path would mark the running queue job succeeded, while the execution would remain waiting with no future delivery.
+- Throwing a retryable error is not equivalent to a scheduled wake-up: retry timing is worker backoff, consumes bounded attempts, and the execution transition plus queue retry are not one atomic domain operation.
+- Re-enqueueing with the original `(job_type,idempotency_key)` conflicts with the original execution job; a successor delivery needs a deterministic, distinct wake generation.
+- The current execution lease is bound to the exact claimed queue job and attempt. A successor must acquire a fresh lease and re-read the execution revision; the prior lease must never be reused.
+
+### Required atomic resume operation
+
+Before registering `crm.workflow.execute.v1`, add one repository-owned transaction operation that:
+
+1. Locks and validates the current queue lease, attempt generation, execution identity and expected revision.
+2. Persists the condition step as `waiting` with its `not_ready` result and advances the execution to `waiting` under the same transaction.
+3. Creates a successor `crm.workflow.execute.v1` job in the existing `key_background_jobs` queue, with `run_at` set from a PostgreSQL-derived timestamp plus the remaining event-age interval.
+4. Uses a deterministic idempotency key scoped to execution and monotonically increasing wake generation; payload repeats only immutable execution identity and plan fingerprint.
+5. Completes the current queue job and current attempt in that same transaction, so generic worker completion is suppressed only after commit.
+6. On successor delivery, atomically returns execution to `queued`, moves the waiting step back to `pending`, and increments revisions/audit before the next claim. It must tolerate duplicate successor delivery without creating a second active wake-up.
+
+The wake generation must be durable and concurrency-safe. Prefer a narrowly scoped column or dedicated wake receipt with a unique constraint over deriving generation from wall-clock time, worker attempt count, or mutable payload. Do not create a second queue or a separate scheduler process.
+
+### Other runtime gates
+
+- Trigger step may complete only after validating the persisted execution's immutable trigger occurrence/source-event identity against the pinned plan; it is not a second trigger dispatch.
+- Condition result and step transition must be persisted atomically. `not_matched` must skip the remaining action path and terminally complete the execution as `skipped`; `unknown` must fail closed with a stable failure code.
+- The current graph compiler permits only a single terminal action. The action step must remain blocked until a concrete adapter is registered and matches the immutable execution snapshot. No placeholder success path.
+- A handler-owned terminal path must return `{ queueJobCompleted: true }` only after the repository transaction has committed both the workflow terminal state and queue attempt completion.
+
+### Implementation sequence
+
+1. Add the durable wake-generation schema/constraint and repository transaction contract.
+2. Add focused static acceptance assertions for duplicate wake-up, stale lease, successor claim, rollback and revision fencing (source only; do not run tests/Actions under current owner instruction).
+3. Implement trigger and condition step orchestration using caller-owned transactions and refreshed leases.
+4. Register the handler only after all terminal, waiting, blocked and failure paths have a single atomic completion owner.
+5. Keep action dispatch disabled until a concrete reviewed adapter and trusted runtime configuration exist.
+
+No handler registration, scheduler, queue, migration execution, tests, Actions or deployment is included in this design increment.
