@@ -544,9 +544,9 @@ function renderCrmCalendar() {
     const events = visibleEvents.map(task => {
       const startsAt = task.starts_at || task.due_at;
       const time = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(new Date(startsAt));
-      const eventLabel = ({task:'Задача',interaction:'Взаимодействие',deal:'Бронирование'}[task.event_type] || 'Событие');
+      const eventLabel = ({task:'Задача',interaction:'Взаимодействие',deal:'Бронирование',calendar_event:'Встреча'}[task.event_type] || 'Событие');
       const content = '<time>' + esc(time) + '</time><span class="crm-calendar-event-kind">' + esc(eventLabel) + '</span><span>' + esc(task.title || eventLabel) + '</span>' + (manager && task.agent_name ? '<small>' + esc(task.agent_name) + '</small>' : '');
-      const openAction = task.event_type === 'task' ? ' data-crm-calendar-task="' + esc(task.id) + '"' : ' data-crm-open="' + esc(task.lead_id) + '"';
+      const openAction = task.event_type === 'task' ? ' data-crm-calendar-task="' + esc(task.id) + '"' : task.event_type === 'calendar_event' ? ' data-crm-calendar-edit="' + esc(task.id) + '"' : ' data-crm-open="' + esc(task.lead_id) + '"';
       return '<button type="button" class="crm-calendar-event crm-calendar-event-' + esc(task.event_type || 'task') + '"' + openAction + ' title="' + esc((task.contact_name ? task.contact_name + ' · ' : '') + (task.title || eventLabel)) + '">' + content + '</button>';
     }).join('');
     return '<section class="crm-calendar-cell ' + (outside ? 'is-outside' : '') + (key === crmCalendarDateKey(new Date()) ? ' is-today' : '') + '"><header><button type="button" class="crm-calendar-date-open" data-crm-calendar-date="' + key + '" aria-label="Открыть события за ' + key + '">' + date.getDate() + '</button><small>' + tasks.length + '</small></header><div class="crm-calendar-cell-events">' + events + (state.view !== 'day' && tasks.length > 3 ? '<small class="crm-calendar-more">+' + (tasks.length - 3) + ' ещё · откройте день</small>' : '') + '</div></section>';
@@ -554,8 +554,11 @@ function renderCrmCalendar() {
   const weekdays = state.view === 'day' ? '' : ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(day => '<div class="crm-calendar-weekday">' + day + '</div>').join('');
   const assigneeFilter = manager ? '<label class="crm-calendar-assignee">Ответственный<select id="crmCalendarAssignee"><option value="">Все сотрудники</option>' + crmState.agents.map(agent => '<option value="' + esc(agent.id) + '" ' + (state.assigneeId === agent.id ? 'selected' : '') + '>' + esc(agent.display_name || agent.email) + '</option>').join('') + '</select></label>' : '';
   const viewSelector = '<label class="crm-calendar-view">Вид<select id="crmCalendarViewMode"><option value="month" '+(state.view==='month'?'selected':'')+'>Месяц</option><option value="week" '+(state.view==='week'?'selected':'')+'>Неделя</option><option value="day" '+(state.view==='day'?'selected':'')+'>День</option></select></label>';
-  const eventTypeFilter = '<fieldset class="crm-calendar-types"><legend>Типы событий</legend>' + [{key:'task',label:'Задачи'},{key:'interaction',label:'Взаимодействия'},{key:'deal',label:'Бронирования'}].map(item => '<label><input type="checkbox" data-crm-calendar-type="' + item.key + '" ' + (enabledTypes.has(item.key) ? 'checked' : '') + '> ' + item.label + '</label>').join('') + '</fieldset>';
-  return '<section class="crm-calendar-panel"><header class="crm-calendar-toolbar"><div><h3>' + esc(monthLabel) + '</h3><p>' + visibleItems.length + ' событий в выбранном периоде' + (state.truncated ? ' · показаны первые 500' : '') + '</p></div><div class="crm-calendar-navigation"><button type="button" class="outline-button" data-crm-calendar-nav="prev" aria-label="Предыдущий месяц">‹</button><button type="button" class="outline-button" data-crm-calendar-nav="today">Сегодня</button><button type="button" class="outline-button" data-crm-calendar-nav="next" aria-label="Следующий месяц">›</button></div>' + viewSelector + assigneeFilter + eventTypeFilter + '</header>' + (state.error ? '<p class="crm-error">' + esc(state.error) + '</p>' : '') + (state.loading ? '<p class="crm-hint">Обновляем календарь…</p>' : '') + '<div class="crm-calendar-grid"><div class="crm-calendar-days '+(state.view==='day'?'crm-calendar-days-day':'')+'">' + weekdays + days + '</div></div></section>';
+  const eventTypeFilter = '<fieldset class="crm-calendar-types"><legend>Типы событий</legend>' + [{key:'task',label:'Задачи'},{key:'interaction',label:'Взаимодействия'},{key:'deal',label:'Бронирования'},{key:'calendar_event',label:'Встречи'}].map(item => '<label><input type="checkbox" data-crm-calendar-type="' + item.key + '" ' + (enabledTypes.has(item.key) ? 'checked' : '') + '> ' + item.label + '</label>').join('') + '</fieldset>';
+  const leadOptions = crmState.leads.map(lead => '<option value="' + esc(lead.id || lead.lead_id) + '">' + esc(lead.contact_name || lead.name || lead.phone || lead.id || lead.lead_id) + '</option>').join('');
+  const attendeeOptions = crmState.agents.map(agent => '<option value="' + esc(agent.id) + '">' + esc(agent.display_name || agent.email) + '</option>').join('');
+  const createForm = '<form class="crm-calendar-create" data-crm-calendar-create><strong>Новая встреча</strong><label>Заявка<select name="leadId" required><option value="">Выберите заявку</option>' + leadOptions + '</select></label><label>Название<input name="title" maxlength="200" required placeholder="Показ квартиры"></label><div class="crm-calendar-create-times"><label>Начало<input type="datetime-local" name="startsAt" required></label><label>Окончание<input type="datetime-local" name="endsAt" required></label></div><label>Место<input name="location" maxlength="500" placeholder="Адрес или ссылка"></label><label>Описание<textarea name="description" maxlength="4000" rows="2"></textarea></label><label>Участники<select name="attendeeIds" multiple size="3">' + attendeeOptions + '</select></label><button type="submit" class="primary-button">Создать встречу</button></form>';
+  return '<section class="crm-calendar-panel"><header class="crm-calendar-toolbar"><div><h3>' + esc(monthLabel) + '</h3><p>' + visibleItems.length + ' событий в выбранном периоде' + (state.truncated ? ' · показаны первые 500' : '') + '</p></div><div class="crm-calendar-navigation"><button type="button" class="outline-button" data-crm-calendar-nav="prev" aria-label="Предыдущий месяц">‹</button><button type="button" class="outline-button" data-crm-calendar-nav="today">Сегодня</button><button type="button" class="outline-button" data-crm-calendar-nav="next" aria-label="Следующий месяц">›</button></div>' + viewSelector + assigneeFilter + eventTypeFilter + '</header>' + createForm + (state.error ? '<p class="crm-error">' + esc(state.error) + '</p>' : '') + (state.loading ? '<p class="crm-hint">Обновляем календарь…</p>' : '') + '<div class="crm-calendar-grid"><div class="crm-calendar-days '+(state.view==='day'?'crm-calendar-days-day':'')+'">' + weekdays + days + '</div></div></section>';
 }
 async function loadSavedLeadViews() {
   crmState.savedViewsLoading = true; crmState.savedViewsError = '';
@@ -1567,6 +1570,21 @@ document.addEventListener('change', event => {
   if (event.target.matches('[data-crm-calendar-type]')) { const state=crmState.calendar, type=event.target.dataset.crmCalendarType; state.eventTypes=event.target.checked?[...new Set([...state.eventTypes,type])]:state.eventTypes.filter(item=>item!==type); if(!state.eventTypes.length){event.target.checked=true;state.eventTypes=['task','interaction','deal'];toast('Нужно оставить хотя бы один тип событий.');} renderCrmWorkspace(); }
   if (event.target.id === 'crmSavedLeadViews') { crmState.selectedSavedViewId = event.target.value; applySavedLeadView(event.target.value); }
 });
+document.addEventListener('click', async event => {
+  const editCalendarEvent = event.target.closest('[data-crm-calendar-edit]');
+  if (editCalendarEvent) {
+    const item = crmState.calendar.items.find(row => row.id === editCalendarEvent.dataset.crmCalendarEdit);
+    if (!item) return;
+    const title = window.prompt('Название встречи', item.title || ''); if (title === null) return;
+    const starts = window.prompt('Начало (YYYY-MM-DDTHH:mm)', new Date(item.starts_at).toISOString().slice(0,16)); if (starts === null) return;
+    const ends = window.prompt('Окончание (YYYY-MM-DDTHH:mm)', new Date(item.ends_at).toISOString().slice(0,16)); if (ends === null) return;
+    const status = window.prompt('Статус: scheduled, completed или cancelled', item.status || 'scheduled'); if (status === null) return;
+    try {
+      await crmRequest('/api/crm/calendar/events/' + encodeURIComponent(item.id), { method:'PATCH', body:{ title:title.trim(), startsAt:new Date(starts).toISOString(), endsAt:new Date(ends).toISOString(), status, expectedVersion:item.version, requestId:crypto.randomUUID() } });
+      toast('Встреча обновлена.'); await loadCrmCalendar();
+    } catch(error) { toast(error.message,'error'); }
+    return;
+  }
 document.addEventListener('click', event => {
   const pinButton = event.target.closest('[data-crm-pin-column]');
   if (pinButton) {
@@ -1672,6 +1690,21 @@ document.addEventListener('click', event => {
 });
 document.addEventListener('change',event=>{const monthInput=event.target.closest('[data-kpi-month]');if(monthInput&&/^\\d{4}-\\d{2}$/.test(monthInput.value)){crmState.kpi.periodMonth=monthInput.value+'-01';loadCrmKpi();}});
 document.addEventListener('submit', async event => {
+ const calendarForm=event.target.closest('form[data-crm-calendar-create]');
+ if(calendarForm){
+  event.preventDefault();const d=new FormData(calendarForm);
+  const startsRaw=String(d.get('startsAt')||''),endsRaw=String(d.get('endsAt')||'');
+  const startsAt=new Date(startsRaw).toISOString(),endsAt=new Date(endsRaw).toISOString();
+  const attendeeIds=[...calendarForm.querySelector('[name="attendeeIds"]').selectedOptions].map(option=>option.value);
+  const button=calendarForm.querySelector('button[type="submit"]');if(button)button.disabled=true;
+  try{
+   await crmRequest('/api/crm/calendar/events',{method:'POST',body:{leadId:String(d.get('leadId')||''),title:String(d.get('title')||'').trim(),description:String(d.get('description')||''),location:String(d.get('location')||''),startsAt,endsAt,attendeeIds,requestId:crypto.randomUUID()}});
+   toast('Встреча добавлена в календарь.');calendarForm.reset();await loadCrmCalendar();
+  }catch(error){toast(error.message,'error');}
+  finally{if(button)button.disabled=false;}
+  return;
+ }
+
  const engineForm=event.target.closest('form[data-workflow-engine-create]');
  if(engineForm){
   event.preventDefault();const d=new FormData(engineForm),s=crmState.workflowAutomation;s.saving=true;s.error='';
