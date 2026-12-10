@@ -219,6 +219,21 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query('COMMIT');
   lease = { ...lease, expectedRevision: actionStep.executionRevision };
 
+  await assert.rejects(
+    repository.transitionStep({
+      lease, stepId: 'action-1', toStatus: 'completed',
+      expectedStepRevision: actionStep.step.revision, transactionClient
+    }),
+    error => error?.code === 'workflow_action_effect_not_succeeded'
+  );
+  await assert.rejects(
+    client.query(
+      "UPDATE key_crm_workflow_execution_steps SET status='completed',revision=revision+1,finished_at=now() WHERE execution_id=$1::uuid AND step_id='action-1'",
+      [created.executionId]
+    ),
+    error => error?.code === '23514'
+  );
+
   // Durable action-effect intent and explicit unknown-outcome reconciliation.
   const effectRequest = {
     effectKey: actionStep.step.effectKey,
