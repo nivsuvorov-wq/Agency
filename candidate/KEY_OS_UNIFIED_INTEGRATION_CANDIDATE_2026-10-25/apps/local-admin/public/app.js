@@ -404,7 +404,9 @@ async function loadCrmObjectRecord(objectKey, recordId) {
     try {
       const relations = await crmRequest('/api/crm/records/' + encodeURIComponent(objectKey) + '/' + encodeURIComponent(recordId) + '/relations');
       crmState.recordBrowser.relationSections = Array.isArray(relations.items) ? relations.items : [];
-      for(const key of ['relations','linked_contact','linked_lead','contact_leads'])if(crmState.recordBrowser.widgetStates[key])crmState.recordBrowser.widgetStates[key]={status:crmState.recordBrowser.relationSections.length?'ready':'empty'};
+      if(crmState.recordBrowser.widgetStates.relations)crmState.recordBrowser.widgetStates.relations={status:crmState.recordBrowser.relationSections.length?'ready':'empty'};
+      if(crmState.recordBrowser.widgetStates.linked_contact)crmState.recordBrowser.widgetStates.linked_contact={status:crmState.recordBrowser.detail?.contact_id?'ready':'empty'};
+      if(crmState.recordBrowser.widgetStates.linked_lead)crmState.recordBrowser.widgetStates.linked_lead={status:crmState.recordBrowser.detail?.lead_id?'ready':'empty'};
     } catch(error) { crmState.recordBrowser.widgetStates.relations={status:'error',message:error.message}; crmState.recordBrowser.error = 'Связанные записи недоступны: ' + error.message; }
     if (objectKey === 'deals') {
       try {
@@ -425,7 +427,8 @@ async function loadCrmObjectRecord(objectKey, recordId) {
       try {
         const related = await crmRequest('/api/crm/contacts/' + encodeURIComponent(recordId) + '/leads');
         crmState.recordBrowser.contactLeads = Array.isArray(related.items) ? related.items : [];
-      } catch(error) { crmState.recordBrowser.error = error.message; }
+        crmState.recordBrowser.widgetStates.contact_leads={status:crmState.recordBrowser.contactLeads.length?'ready':'empty'};
+      } catch(error) { crmState.recordBrowser.widgetStates.contact_leads={status:'error',message:error.message}; crmState.recordBrowser.error = error.message; }
     }
   } catch(error) {
     crmState.recordBrowser.error = error.message;
