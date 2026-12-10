@@ -388,7 +388,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       const { lease, execution } = await lockCurrentLease(db, input.lease);
       if (execution.status !== 'running') throw invalid('workflow_execution_not_running');
       const selected = await db.query(
-        `SELECT id,step_id,operation,status,revision,effect_key
+        `SELECT id,step_id,status,revision,effect_key
          FROM key_crm_workflow_execution_steps
          WHERE execution_id=$1::uuid AND step_id=$2
          FOR UPDATE`,
@@ -406,10 +406,15 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       if (!transition.valid) throw invalid('workflow_step_transition_rejected');
       await assertLeaseStillLive(db, lease);
       if (transition.idempotent) return Object.freeze({
-        changed: false, stepId: step.step_id, status: step.status,
-        revision: Number(step.revision), effectKey: step.effect_key
+        changed: false,
+        executionRevision: Number(execution.revision),
+        step: Object.freeze({
+          stepId: step.step_id, status: step.status,
+          revision: Number(step.revision), effectKey: step.effect_key
+        })
       });
       if (Number(step.revision) >= Number.MAX_SAFE_INTEGER) throw invalid('workflow_step_revision_overflow');
+      if (Number(execution.revision) >= Number.MAX_SAFE_INTEGER) throw invalid('workflow_execution_revision_overflow');
       const terminal = ['completed','skipped','failed','cancelled'].includes(input.toStatus);
       const updated = await db.query(
         `UPDATE key_crm_workflow_execution_steps
@@ -423,15 +428,31 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
           input.errorCode ?? null, terminal]
       );
       if (!updated.rowCount) throw invalid('workflow_step_stale_revision');
+      const executionUpdate = await db.query(
+        `UPDATE key_crm_workflow_executions
+         SET revision=revision+1
+         WHERE id=$1::uuid AND revision=$2 AND status='running'
+         RETURNING revision`,
+        [execution.id, Number(execution.revision)]
+      );
+      if (!executionUpdate.rowCount) throw invalid('workflow_execution_stale_revision');
+      const executionRevision = Number(executionUpdate.rows[0].revision);
       await appendExecutionAudit(db, execution, `workflow.execution.step.${input.toStatus}`, {
         stepId: step.step_id, effectKey: step.effect_key,
-        revision: Number(updated.rows[0].revision), errorCode: input.errorCode ?? null,
+        revision: Number(updated.rows[0].revision),
+        executionRevision, errorCode: input.errorCode ?? null,
         leaseAttempt: lease.attemptNumber
       }, execution.id);
       return Object.freeze({
-        changed: true, stepId: updated.rows[0].step_id,
-        status: updated.rows[0].status, revision: Number(updated.rows[0].revision),
-        effectKey: updated.rows[0].effect_key, finishedAt: updated.rows[0].finished_at
+        changed: true,
+        executionRevision,
+        step: Object.freeze({
+          stepId: updated.rows[0].step_id,
+          status: updated.rows[0].status,
+          revision: Number(updated.rows[0].revision),
+          effectKey: updated.rows[0].effect_key,
+          finishedAt: updated.rows[0].finished_at
+        })
       });
     },
 
