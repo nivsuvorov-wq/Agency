@@ -13,6 +13,7 @@ import { assertJobScheduler } from './job-scheduler-postgres-assertions.mjs';
 import { assertMeetingReminderEngine } from './meeting-reminder-postgres-assertions.mjs';
 import { assertObjectRelationMetadata } from './object-relation-metadata-postgres-assertions.mjs';
 import { assertRecordRelations } from './record-relation-postgres-assertions.mjs';
+import { assertRecordPageLayouts } from './record-page-layout-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -1588,6 +1589,7 @@ try {
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
   await assertObjectRelationMetadata(client,scopedPool(freshSchema));
   await assertRecordRelations(client,scopedPool(freshSchema));
+  await assertRecordPageLayouts(client,scopedPool(freshSchema));
   await assertPhoneUniqueness();
   await assertRussianPhoneNormalization();
   await assertManualLeadCreation();
