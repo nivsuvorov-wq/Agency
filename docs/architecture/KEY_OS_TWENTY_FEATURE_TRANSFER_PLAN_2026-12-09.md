@@ -271,3 +271,13 @@ The first server-query slice was extended after the initial UI note: saved lead 
 - Local Admin adds a task view-mode selector. Kanban lanes reflect the canonical Event Core task states `open`, `completed`, and `cancelled`; cards open the canonical task record. Agents can complete/cancel open tasks with the existing named status command or drag an open card into a terminal lane. No reopen or cross-transition is exposed; the server's task policy remains authoritative. Manager view is read-only.
 - The task calendar renders a Monday-first six-week month grid using task `due_at`, supports previous/next/today navigation, and opens the corresponding task record. Both non-table views request up to 100 records; when more exist, the UI explicitly discloses that the board/calendar is showing only the loaded subset. Date navigation is local to the loaded result set; a dedicated month-bounded server calendar query remains a future refinement.
 - The selected view mode is persisted with the saved view and restored when applied. No database migration was needed. Tests were not run; no migrations or deployment were performed.
+
+
+### Follow-up — unified CRM calendar (2026-12-10)
+
+- Extended the existing Event Core calendar read model rather than introducing a second calendar API. Its bounded 42-day range and 500-event cap remain in force.
+- Calendar query now returns a unified event projection from canonical `key_tasks` (`due_at`), `key_interactions` (`occurred_at`) and `key_deals` (`booked_at`). Each event includes its type, record ID, lead ID, title, timestamp, status/priority where applicable, responsible actor and contact label.
+- Access scope is enforced in SQL for every event family: agents see events tied to leads they currently own (and tasks directly assigned to them); managers see agency events and may filter by active agent. The selected-agent filter is applied to task assignee, interaction actor and booking agent respectively.
+- The existing calendar UI now displays task, interaction and confirmed booking events with distinct labels. Task events open their task record; interaction and booking events open the associated lead. Manager agent filter is retained.
+- Added day, week and month modes. The server request is bounded to 1, 7 or 42 calendar days respectively; navigation moves by day, week or month and Today aligns the selected period. Month/week remain Monday-first.
+- No migration was required. Static source/contract inspection only; tests were not run. No migrations or deployment were performed.
