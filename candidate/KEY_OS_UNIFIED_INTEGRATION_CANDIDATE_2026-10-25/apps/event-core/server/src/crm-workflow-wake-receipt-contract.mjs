@@ -34,7 +34,8 @@ export function validateWorkflowWakeReceiptMatch({ receipt, job, execution }) {
   const valid = ['scheduled','consumed'].includes(receipt.status)
     && String(receipt.execution_id) === String(execution.id)
     && String(receipt.queue_job_id) === String(job.id)
-    && Number(receipt.wake_generation) === Number(job.payload?.wakeGeneration)
+    && Number.isSafeInteger(job.payload?.wakeGeneration)
+    && Number(receipt.wake_generation) === job.payload.wakeGeneration
     && receipt.plan_fingerprint === execution.plan_fingerprint
     && job.job_type === 'crm.workflow.execute.v1'
     && job.payload?.executionId === String(execution.id)
