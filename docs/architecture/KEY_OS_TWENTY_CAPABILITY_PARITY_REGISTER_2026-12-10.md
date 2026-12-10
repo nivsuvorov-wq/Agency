@@ -21,7 +21,7 @@
 
 | Область | Twenty: подтверждённый механизм | KEY OS: найденная основа | Оценка |
 |---|---|---|---|
-| Views | Views, ViewFields, ViewFilters, ViewFilterGroups, ViewSorts, ViewGroups; отдельные CRUD операции и frontend hooks | `crm-saved-view-repository.mjs`, `022_crm_saved_views.sql`; сохраняются table/kanban/calendar (с ограничениями по объектам), columns, pinnedColumns, sorts, flat filters, один filterLogic, groupBy | Частично покрыто |
+| Views | Views, ViewFields, ViewFilters, ViewFilterGroups, ViewSorts, ViewGroups; отдельные CRUD операции и frontend hooks | `crm-saved-view-repository.mjs`, `022_crm_saved_views.sql`; сохраняются table/kanban/calendar (с ограничениями по объектам), columns, pinnedColumns, sorts, flat filters, один filterLogic, groupBy; lead workspace добавил URL deep links для сохранённого view и выбранного lead (`crmView`, `crmRecord`) с восстановлением browser history и проверкой записи через scoped endpoint | Частично покрыто; URL state пока не универсален |
 | Nested filters | Рекурсивные filter groups с AND/OR и вложенными группами; URL schema рекурсивна | В сохранённом определении только плоский массив filters + один общий AND/OR; SQL scope repository также принимает только flat filters | Существенный разрыв |
 | Sorting | Несколько ViewSorts с позициями; отдельное хранение и обновление | До 3 sorts в JSON definition | Базовая функциональность есть; порядок/перестановка и UX отдельно не подтверждены |
 | Columns | ViewFields и ViewFieldGroups; видимые/скрытые поля и группы | columns и pinnedColumns в JSON; сервер возвращает custom_fields, но полноценный общий view-field model не подтверждён | Частично покрыто |
