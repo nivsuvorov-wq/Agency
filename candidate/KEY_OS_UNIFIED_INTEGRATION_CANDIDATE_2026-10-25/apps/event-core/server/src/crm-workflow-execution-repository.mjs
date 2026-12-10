@@ -737,6 +737,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         [execution.id, Number(execution.revision)]
       );
       if (!resumed.rowCount) throw invalid('workflow_execution_stale_revision');
+      await assertLeaseStillLive(db, lease);
       await appendExecutionAudit(db, execution, 'workflow.execution.resumed', {
         revision: Number(resumed.rows[0].revision),
         stepId: reactivated.rows[0].step_id,
