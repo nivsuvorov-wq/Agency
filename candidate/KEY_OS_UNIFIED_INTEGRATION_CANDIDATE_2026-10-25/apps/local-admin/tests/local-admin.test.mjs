@@ -298,6 +298,17 @@ test('Local Admin marketing analytics calculates cost per lead, booking and comp
   assert.match(app, /При нулевом знаменателе стоимость не рассчитывается/);
 });
 
+test('Local Admin classifies marketing directory candidates without semantic auto-matching', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /Классификация кандидатов справочника/);
+  assert.match(app, /Нет точного соответствия/);
+  assert.match(app, /Частичное соответствие/);
+  assert.match(app, /Технический вариант написания/);
+  assert.match(app, /Смысловое совпадение не определялось/);
+  assert.match(app, /семантические совпадения не угадываются/);
+  assert.match(app, /историческая аналитика не переписываются/);
+});
+
 test('Local Admin flags only case and whitespace variants for manual marketing directory review', async () => {
   const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
   assert.match(app, /Кандидаты на проверку справочника/);
