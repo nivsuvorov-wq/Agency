@@ -278,7 +278,7 @@ The Event Core runtime composes `crm-workflow-automation-repository.mjs` and exp
 All policies are seeded by first manager configuration and are absent/disabled until explicitly configured. Thresholds are minutes, bounded to 1–10,080. The preview does not create tasks, interactions, assignments, notifications, or messages.
 - Local Admin adds manager controls for the three thresholds and a read-only breach preview; the loopback Event Core proxy allowlists only the two policy/preview routes and their documented methods/query keys. This is intentional: a task requires a real linked interaction in the current canonical schema, so the system must not invent a customer contact to satisfy task creation. Lead assignment remains manager-controlled.
 
-No scheduler/worker exists in this slice. Preview runs only when requested; no background execution or automatic escalation is claimed. Migration 031 is unapplied; no tests, deployment, or end-to-end verification were performed.
+Workflow SLA preview remains explicit and read-only. Shared PostgreSQL scheduler/worker infrastructure has since been added, but workflow SLA policies are not connected to it; no automatic escalation is claimed. Migration 031 remains unapplied; the original preview slice was not deployed or end-to-end verified.
 
 ## Workflow Engine v1 (migration 032; explicit execution)
 
@@ -296,7 +296,7 @@ Event Core endpoints:
 - `POST /api/crm/automation/run` with a bounded batch limit (1–200)
 - `GET /api/crm/automation/notifications`
 
-The run endpoint is manager-only, mutation-protected, explicitly invoked, and idempotent per workflow/source event. It reads events created after each workflow definition and persists run/notification records in one transaction. Notifications are surfaced in the existing per-user inbox and can be marked read there. No background scheduler/worker or outbound delivery provider is included.
+The run endpoint is manager-only, mutation-protected, explicitly invoked, and idempotent per workflow/source event. It reads events created after each workflow definition and persists run/notification records in one transaction. Notifications are surfaced in the existing per-user inbox and can be marked read there. The workflow engine itself is not connected to the shared scheduler/worker and has no automatic trigger loop. No outbound delivery provider is included.
 
 Local Admin includes a manager-only workflow builder, enable/disable controls, and a manual run button. Migration 032 is unapplied; tests were not run; no deployment or E2E verification was performed.
 
@@ -311,3 +311,17 @@ Migration `033_crm_workflow_conditions.sql` adds a constrained JSONB conditions 
 Lead-field conditions are evaluated against the current lead projection when the manager explicitly runs the workflow processor. Lead-backed events resolve the lead directly for lead events, through `key_tasks.lead_id` for task events, and through `key_interactions.lead_id` for interaction events. If a configured lead-field condition cannot be evaluated because no linked lead exists, that event is recorded as skipped. The event-age condition is independent of lead linkage: events younger than the configured minimum are deferred (not marked skipped) and can be processed on a later manual run. Deferred events count against the bounded scan batch and are reported separately from condition mismatches. An empty conditions object preserves the original unconditional behavior.
 
 The Local Admin scenario form exposes source, channel, status, and minimum-age filters and displays configured conditions in the scenario list. No arbitrary SQL, free-form expressions, nested boolean groups, amount comparisons, or automatic scheduler is supported. Migration 033 is unapplied; tests and runtime verification were not performed.
+
+## Calendar Meeting Reminder Engine (migration 036; internal implementation)
+
+The existing calendar event repository now enqueues two versioned background jobs per attendee when a scheduled meeting is created or updated:
+- 24-hour reminder;
+- 1-hour reminder.
+
+The enqueue operations share the calendar event's PostgreSQL transaction. A rollback of the event mutation also rolls back the reminder jobs. The Background Worker allowlist includes `calendar.meeting_reminder.v1`.
+
+At delivery, the handler re-reads the canonical event and attendee. It only persists an in-app notification if the event remains scheduled, the event version still matches the job, the start time is in the future, and the attendee has not declined. Rescheduling increments the event version and creates new jobs; old jobs safely finish as stale no-ops. Cancellation/completion prevents new reminders and makes outstanding jobs stale. The notification table uses a per-recipient idempotency key and the existing Inbox read receipts.
+
+Migration `036_calendar_reminder_notifications.sql` creates durable in-app reminder records. Email, push, SMS and messenger delivery are not included. No live migration or deployment has been performed.
+
+PostgreSQL acceptance assertions were added for event creation, 24h/1h scheduling, idempotent delivery, rescheduling, stale jobs, declined attendees and cancellation. The suite is wired into the existing PostgreSQL 16 acceptance runner but has not yet been executed.
