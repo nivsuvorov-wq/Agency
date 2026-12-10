@@ -1,7 +1,16 @@
 import { createHash } from 'node:crypto';
 import { normalizeWorkflowTriggerOccurrence, buildWorkflowTriggerDispatchCommand } from './crm-workflow-trigger-dispatch-contract.mjs';
 import { createBackgroundJobRepository } from './background-job-repository.mjs';
-import { WORKFLOW_EXECUTION_JOB_TYPE } from './crm-workflow-execution-repository-contract.mjs';
+import {
+  WORKFLOW_EXECUTION_JOB_TYPE,
+  normalizeWorkflowExecutionLease,
+  validateWorkflowExecutionLeaseFence,
+  buildWorkflowRepositoryStepKey
+} from './crm-workflow-execution-repository-contract.mjs';
+import {
+  validateWorkflowExecutionTransition,
+  validateWorkflowStepTransition
+} from './crm-workflow-execution-contract.mjs';
 
 function invalid(code) { const error = new TypeError(code); error.code = code; return error; }
 function assertQueryable(value, code) {
@@ -14,6 +23,14 @@ function deterministicUuid(hex) {
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
   const value = bytes.toString('hex');
   return `${value.slice(0,8)}-${value.slice(8,12)}-${value.slice(12,16)}-${value.slice(16,20)}-${value.slice(20)}`;
+}
+
+function canonicalJson(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${canonicalJson(value[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
 }
 function mapExecution(row, created) {
   return Object.freeze({
@@ -31,7 +48,10 @@ function mapExecution(row, created) {
     status: row.status,
     revision: Number(row.revision),
     initialJobId: row.initial_job_id,
-    createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at
+    createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at,
+    startedAt: row.started_at instanceof Date ? row.started_at.toISOString() : row.started_at ?? null,
+    finishedAt: row.finished_at instanceof Date ? row.finished_at.toISOString() : row.finished_at ?? null,
+    failureCode: row.failure_code ?? null
   });
 }
 
@@ -46,6 +66,66 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
     throw new TypeError('workflow_execution_version_repository_required');
   }
   const queue = backgroundJobRepository || createBackgroundJobRepository(pool);
+
+  async function lockCurrentLease(db, input) {
+    const lease = normalizeWorkflowExecutionLease(input);
+    const result = await db.query(
+      `SELECT id, job_type, payload, status, locked_by, attempts, locked_until, clock_timestamp() AS db_now,
+              (locked_until > clock_timestamp()) AS lease_live
+       FROM key_background_jobs WHERE id=$1::uuid FOR UPDATE`,
+      [lease.jobId]
+    );
+    const job = result.rows[0];
+    if (!job || job.job_type !== WORKFLOW_EXECUTION_JOB_TYPE ||
+        job.lease_live !== true) {
+      throw invalid('workflow_execution_lease_lost');
+    }
+    const fence = validateWorkflowExecutionLeaseFence({
+      lease,
+      currentJob: job,
+      now: job.db_now
+    });
+    if (!fence.valid) throw invalid('workflow_execution_lease_lost');
+    const executionResult = await db.query(
+      `SELECT id, execution_key, workflow_id, workflow_version_id, workflow_version,
+              source_event_id, trigger_occurrence_id, trigger_event_type,
+              activation_revision, plan, plan_fingerprint, source_snapshot,
+              status, revision, initial_job_id, created_by, created_at
+       FROM key_crm_workflow_executions
+       WHERE id=$1::uuid AND execution_key=$2
+       FOR UPDATE`,
+      [lease.executionId, lease.executionKey]
+    );
+    const execution = executionResult.rows[0];
+    if (!execution || execution.initial_job_id !== lease.jobId) {
+      throw invalid('workflow_execution_lease_execution_mismatch');
+    }
+    if (Number(execution.revision) !== lease.expectedRevision) {
+      throw invalid('workflow_execution_stale_revision');
+    }
+    return { lease, job, execution };
+  }
+
+  async function assertLeaseStillLive(db, lease) {
+    const current = await db.query(
+      `SELECT 1 FROM key_background_jobs
+       WHERE id=$1::uuid AND job_type=$2 AND status='running'
+         AND locked_by=$3 AND attempts=$4 AND locked_until > clock_timestamp()
+         AND payload->>'executionId'=$5 AND payload->>'executionKey'=$6`,
+      [lease.jobId, WORKFLOW_EXECUTION_JOB_TYPE, lease.workerId,
+        lease.attemptNumber, lease.executionId, lease.executionKey]
+    );
+    if (!current.rowCount) throw invalid('workflow_execution_lease_lost');
+  }
+
+  async function appendExecutionAudit(db, execution, eventType, afterState, requestId) {
+    await db.query(
+      `INSERT INTO key_audit_events
+         (actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
+       VALUES ($1::uuid,$2,'workflow_execution',$3::uuid,'{}'::jsonb,$4::jsonb,$5,now())`,
+      [execution.created_by, eventType, execution.id, JSON.stringify(afterState), requestId]
+    );
+  }
 
   return {
     async createExecutionAndEnqueue(input) {
@@ -161,6 +241,17 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         ]
       );
       if (inserted.rowCount) {
+        for (let index = 0; index < execution.plan.steps.length; index += 1) {
+          const step = execution.plan.steps[index];
+          const effectKey = buildWorkflowRepositoryStepKey({ execution, stepId: step.stepId });
+          await db.query(
+            `INSERT INTO key_crm_workflow_execution_steps
+               (execution_id,step_id,step_order,operation,config,next_step_id,effect_key)
+             VALUES ($1::uuid,$2,$3,$4,$5::jsonb,$6,$7)`,
+            [execution.executionId, step.stepId, index, step.operation,
+              JSON.stringify(step.config), step.nextStepId, effectKey]
+          );
+        }
         await db.query(
           `INSERT INTO key_audit_events
              (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
@@ -199,13 +290,202 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       return mapExecution(row, false);
     },
 
+    async claimNextStep(input) {
+      if (!input || typeof input !== 'object' || Array.isArray(input)) throw invalid('invalid_workflow_step_claim_input');
+      const allowed = new Set(['lease','transactionClient']);
+      if (Object.keys(input).some(key => !allowed.has(key))) throw invalid('unsupported_workflow_step_claim_field');
+      const db = assertQueryable(input.transactionClient, 'workflow_execution_transaction_client_required');
+      const { lease, execution } = await lockCurrentLease(db, input.lease);
+      if (!['queued','running'].includes(execution.status)) throw invalid('workflow_execution_not_runnable');
+      const next = await db.query(
+        `SELECT s.id,s.step_id,s.step_order,s.operation,s.config,s.effect_key,s.revision
+         FROM key_crm_workflow_execution_steps s
+         WHERE s.execution_id=$1::uuid AND s.status='pending'
+           AND NOT EXISTS (
+             SELECT 1 FROM key_crm_workflow_execution_steps prior
+             WHERE prior.execution_id=s.execution_id AND prior.step_order < s.step_order
+               AND prior.status NOT IN ('completed','skipped')
+           )
+         ORDER BY s.step_order ASC LIMIT 1 FOR UPDATE`,
+        [execution.id]
+      );
+      if (!next.rowCount) return null;
+      let executionRevision = Number(execution.revision);
+      if (execution.status === 'queued') {
+        if (executionRevision >= Number.MAX_SAFE_INTEGER) throw invalid('workflow_execution_revision_overflow');
+        const started = await db.query(
+          `UPDATE key_crm_workflow_executions
+           SET status='running',revision=revision+1,started_at=COALESCE(started_at,now())
+           WHERE id=$1::uuid AND revision=$2
+           RETURNING revision`,
+          [execution.id, executionRevision]
+        );
+        if (!started.rowCount) throw invalid('workflow_execution_stale_revision');
+        executionRevision = Number(started.rows[0].revision);
+        await appendExecutionAudit(db, execution, 'workflow.execution.running', {
+          revision: executionRevision, leaseAttempt: lease.attemptNumber
+        }, execution.id);
+      }
+      const step = next.rows[0];
+      await assertLeaseStillLive(db, lease);
+      if (Number(step.revision) >= Number.MAX_SAFE_INTEGER) throw invalid('workflow_step_revision_overflow');
+      const claimed = await db.query(
+        `UPDATE key_crm_workflow_execution_steps
+         SET status='running',revision=revision+1,started_at=COALESCE(started_at,now()),
+             finished_at=NULL,error_code=NULL
+         WHERE id=$1::uuid AND status='pending' AND revision=$2
+         RETURNING id,step_id,step_order,operation,config,effect_key,status,revision,started_at`,
+        [step.id, step.revision]
+      );
+      if (!claimed.rowCount) throw invalid('workflow_step_claim_race');
+      await appendExecutionAudit(db, execution, 'workflow.execution.step.running', {
+        stepId: step.step_id, stepOrder: step.step_order, effectKey: step.effect_key,
+        stepRevision: Number(claimed.rows[0].revision), leaseAttempt: lease.attemptNumber
+      }, execution.id);
+      return Object.freeze({
+        executionId: execution.id,
+        executionRevision,
+        step: Object.freeze({
+          id: claimed.rows[0].id,
+          stepId: claimed.rows[0].step_id,
+          stepOrder: claimed.rows[0].step_order,
+          operation: claimed.rows[0].operation,
+          config: claimed.rows[0].config,
+          effectKey: claimed.rows[0].effect_key,
+          status: claimed.rows[0].status,
+          revision: Number(claimed.rows[0].revision),
+          startedAt: claimed.rows[0].started_at
+        })
+      });
+    },
+
+
+    async transitionStep(input) {
+      if (!input || typeof input !== 'object' || Array.isArray(input)) throw invalid('invalid_workflow_step_transition_input');
+      const allowed = new Set(['lease','stepId','toStatus','expectedStepRevision','result','errorCode','transactionClient']);
+      if (Object.keys(input).some(key => !allowed.has(key))) throw invalid('unsupported_workflow_step_transition_field');
+      const db = assertQueryable(input.transactionClient, 'workflow_execution_transaction_client_required');
+      if (typeof input.stepId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(input.stepId)) throw invalid('invalid_workflow_step_id');
+      if (!Number.isSafeInteger(input.expectedStepRevision) || input.expectedStepRevision < 0) throw invalid('invalid_workflow_step_revision');
+      if (input.result !== undefined && (!input.result || typeof input.result !== 'object' || Array.isArray(input.result))) throw invalid('invalid_workflow_step_result');
+      if (input.result !== undefined && Buffer.byteLength(JSON.stringify(input.result), 'utf8') > 32768) throw invalid('workflow_step_result_too_large');
+      if (input.errorCode !== undefined && (typeof input.errorCode !== 'string' || !/^[a-z][a-z0-9_.-]{0,119}$/.test(input.errorCode) || input.toStatus !== 'failed')) throw invalid('invalid_workflow_step_error_code');
+      const { lease, execution } = await lockCurrentLease(db, input.lease);
+      if (execution.status !== 'running') throw invalid('workflow_execution_not_running');
+      const selected = await db.query(
+        `SELECT id,step_id,operation,status,revision,effect_key
+         FROM key_crm_workflow_execution_steps
+         WHERE execution_id=$1::uuid AND step_id=$2
+         FOR UPDATE`,
+        [execution.id, input.stepId]
+      );
+      if (!selected.rowCount) throw invalid('workflow_step_not_found');
+      const step = selected.rows[0];
+      if (Number(step.revision) !== input.expectedStepRevision) throw invalid('workflow_step_stale_revision');
+      const transition = validateWorkflowStepTransition({
+        from: step.status, to: input.toStatus,
+        expectedRevision: input.expectedStepRevision,
+        actualRevision: Number(step.revision),
+        hasValidLease: true
+      });
+      if (!transition.valid) throw invalid('workflow_step_transition_rejected');
+      await assertLeaseStillLive(db, lease);
+      if (transition.idempotent) return Object.freeze({
+        changed: false, stepId: step.step_id, status: step.status,
+        revision: Number(step.revision), effectKey: step.effect_key
+      });
+      if (Number(step.revision) >= Number.MAX_SAFE_INTEGER) throw invalid('workflow_step_revision_overflow');
+      const terminal = ['completed','skipped','failed','cancelled'].includes(input.toStatus);
+      const updated = await db.query(
+        `UPDATE key_crm_workflow_execution_steps
+         SET status=$3,revision=revision+1,
+             result=COALESCE($4::jsonb,result),error_code=$5,
+             finished_at=CASE WHEN $6 THEN now() ELSE NULL END
+         WHERE id=$1::uuid AND revision=$2
+         RETURNING step_id,status,revision,effect_key,finished_at`,
+        [step.id, input.expectedStepRevision, input.toStatus,
+          input.result === undefined ? null : JSON.stringify(input.result),
+          input.errorCode ?? null, terminal]
+      );
+      if (!updated.rowCount) throw invalid('workflow_step_stale_revision');
+      await appendExecutionAudit(db, execution, `workflow.execution.step.${input.toStatus}`, {
+        stepId: step.step_id, effectKey: step.effect_key,
+        revision: Number(updated.rows[0].revision), errorCode: input.errorCode ?? null,
+        leaseAttempt: lease.attemptNumber
+      }, execution.id);
+      return Object.freeze({
+        changed: true, stepId: updated.rows[0].step_id,
+        status: updated.rows[0].status, revision: Number(updated.rows[0].revision),
+        effectKey: updated.rows[0].effect_key, finishedAt: updated.rows[0].finished_at
+      });
+    },
+
+    async transitionExecution(input) {
+      if (!input || typeof input !== 'object' || Array.isArray(input)) throw invalid('invalid_workflow_execution_transition_input');
+      const allowed = new Set(['lease','toStatus','expectedRevision','failureCode','transactionClient']);
+      if (Object.keys(input).some(key => !allowed.has(key))) throw invalid('unsupported_workflow_execution_transition_field');
+      const db = assertQueryable(input.transactionClient, 'workflow_execution_transaction_client_required');
+      if (!['queued','running','waiting','retry_wait','completed','skipped','failed','cancelled'].includes(input.toStatus)) throw invalid('invalid_workflow_execution_status');
+      if (input.failureCode !== undefined && input.failureCode !== null &&
+          (typeof input.failureCode !== 'string' || !/^[a-z][a-z0-9_.-]{0,119}$/.test(input.failureCode) || input.toStatus !== 'failed')) {
+        throw invalid('invalid_workflow_execution_failure_code');
+      }
+      const { lease, execution } = await lockCurrentLease(db, input.lease);
+      const expectedRevision = input.expectedRevision ?? lease.expectedRevision;
+      if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0 ||
+          Number(execution.revision) !== expectedRevision) throw invalid('workflow_execution_stale_revision');
+      const transition = validateWorkflowExecutionTransition({
+        from: execution.status, to: input.toStatus,
+        expectedRevision, actualRevision: Number(execution.revision),
+        hasValidLease: true
+      });
+      if (!transition.valid) throw invalid('workflow_execution_transition_rejected');
+      if (transition.idempotent) return Object.freeze({
+        changed: false, executionId: execution.id, status: execution.status,
+        revision: Number(execution.revision)
+      });
+      if (Number(execution.revision) >= Number.MAX_SAFE_INTEGER) throw invalid('workflow_execution_revision_overflow');
+      if (input.toStatus === 'completed') {
+        const unfinished = await db.query(
+          `SELECT count(*)::int AS count FROM key_crm_workflow_execution_steps
+           WHERE execution_id=$1::uuid AND status NOT IN ('completed','skipped')`,
+          [execution.id]
+        );
+        if (unfinished.rows[0].count !== 0) throw invalid('workflow_execution_steps_incomplete');
+      }
+      await assertLeaseStillLive(db, lease);
+      const terminal = ['completed','skipped','failed','cancelled'].includes(input.toStatus);
+      const updated = await db.query(
+        `UPDATE key_crm_workflow_executions
+         SET status=$3,revision=revision+1,
+             started_at=CASE WHEN $3='running' THEN COALESCE(started_at,now()) ELSE started_at END,
+             finished_at=CASE WHEN $4 THEN now() ELSE NULL END,
+             failure_code=$5
+         WHERE id=$1::uuid AND revision=$2
+         RETURNING id,status,revision,finished_at,failure_code`,
+        [execution.id, expectedRevision, input.toStatus, terminal, input.failureCode ?? null]
+      );
+      if (!updated.rowCount) throw invalid('workflow_execution_stale_revision');
+      await appendExecutionAudit(db, execution, `workflow.execution.${input.toStatus}`, {
+        revision: Number(updated.rows[0].revision),
+        failureCode: updated.rows[0].failure_code,
+        leaseAttempt: lease.attemptNumber
+      }, execution.id);
+      return Object.freeze({
+        changed: true, executionId: updated.rows[0].id,
+        status: updated.rows[0].status, revision: Number(updated.rows[0].revision),
+        finishedAt: updated.rows[0].finished_at,
+        failureCode: updated.rows[0].failure_code
+      });
+    },
+
     async getExecution({ executionId, queryable = pool }) {
       const db = assertQueryable(queryable, 'workflow_execution_queryable_required');
       const result = await db.query(
         `SELECT id, execution_key, workflow_id, workflow_version_id, workflow_version,
                 source_event_id, trigger_occurrence_id, trigger_event_type,
                 activation_revision, plan, plan_fingerprint, source_snapshot,
-                status, revision, initial_job_id, created_at
+                status, revision, initial_job_id, created_at, started_at, finished_at, failure_code
          FROM key_crm_workflow_executions WHERE id=$1::uuid`,
         [executionId]
       );
