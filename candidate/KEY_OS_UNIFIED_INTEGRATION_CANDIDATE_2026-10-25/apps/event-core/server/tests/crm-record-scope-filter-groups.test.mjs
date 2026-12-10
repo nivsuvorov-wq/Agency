@@ -295,11 +295,12 @@ test('record workspace discovers native, visible custom and related columns', as
    {field_key:'budget',label:'Бюджет',field_type:'currency'},
    {field_key:'private_note',label:'Служебная заметка',field_type:'long_text'}
   ]};
-  if(sql.includes('FROM key_relation_metadata rm')) return {rows:[{
-   relation_key:'main_contact',label:'Основной контакт',inverse_label:'Задачи',
-   source_object_key:'tasks',target_object_key:'contacts',
-   source_field_active:true,inverse_field_active:true
-  }]};
+  if(sql.includes('FROM key_relation_metadata rm')) return {rows:[
+   {relation_key:'main_contact',label:'Основной контакт',inverse_label:'Задачи',
+    source_object_key:'tasks',target_object_key:'contacts',source_field_active:true,inverse_field_active:true},
+   {relation_key:'task_backref',label:'Задача',inverse_label:null,
+    source_object_key:'contacts',target_object_key:'tasks',source_field_active:true,inverse_field_active:null}
+  ]};
   throw new Error('unexpected_query');
  }});
  const result=await repository.listAvailableColumns(principal,'tasks');
@@ -309,6 +310,8 @@ test('record workspace discovers native, visible custom and related columns', as
  assert.ok(result.columns.some(column=>column.key==='title'&&column.kind==='native'));
  assert.ok(result.columns.some(column=>column.key==='custom:budget'&&column.kind==='custom'));
  assert.ok(result.columns.some(column=>column.key==='relation:main_contact.name'&&column.kind==='relation'));
+ assert.ok(result.columns.some(column=>column.key==='relation:task_backref.name'&&column.kind==='relation'),
+  'reverse traversal is discoverable even when no inverse metadata field was configured');
  assert.ok(!result.columns.some(column=>column.key==='relation:main_contact.created_at'),
   'ambiguous related fields are not exposed');
 });
