@@ -128,7 +128,7 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
      {key:'booked_leads',label:'Лиды с бронированием',value:leadsWithBooking,conversion_percent:ratio(leadsWithBooking,leads)},
      {key:'completed_leads',label:'Лиды с завершённой сделкой',value:numeric(summary.leads_completed),conversion_percent:ratio(numeric(summary.leads_completed),leads)}
     ],
-    sources,sourceComparison:previous?compareSourceRows(marketing.sources||[],previousMarketing.sources||[]):[],agents,stageCounts:sales.stageCounts||[],stageBottlenecks:sales.stageBottlenecks||[],stageDurations:sales.stageDurations||[],
+    sources,sourceComparison:previous?compareSourceRows(marketing.sources||[],previousMarketing.sources||[]):[],agents,stageCounts:sales.stageCounts||[],stageBottlenecks:sales.stageBottlenecks||[],stageDurations:sales.stageDurations||[],stageTransitions:sales.stageTransitions||[],
     agentOutcomeComparison:previous?compareAgentRows(sales.agents||[],previousSales.agents||[],['bookings','completed','cancelled','active']):[],
     agentActivityComparison:previous?compareAgentRows(sales.agentActivity||[],previousSales.agentActivity||[],['first_responses','outbound_interactions','meetings_logged','completed_tasks']):[],
     agentResponseTimeComparison:previous?compareAgentRows(sales.agentActivity||[],previousSales.agentActivity||[],['average_first_response_hours','median_first_response_hours'],'hours'):[],
