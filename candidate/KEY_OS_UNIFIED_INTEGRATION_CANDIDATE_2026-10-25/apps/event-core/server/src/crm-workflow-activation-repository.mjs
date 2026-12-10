@@ -29,12 +29,17 @@ function requestFingerprint(command) {
 }
 
 function mapActivationEvent(row) {
+  const revision = Number(row.activation_revision);
+  if (!Number.isSafeInteger(revision) || revision < 1) {
+    throw invalid('workflow_activation_revision_unreadable');
+  }
   return Object.freeze({
     activationEventId: row.id,
     workflowId: row.workflow_id,
-    activationRevision: Number(row.activation_revision),
+    activationRevision: revision,
     operation: row.operation,
     workflowVersionId: row.workflow_version_id,
+    activeWorkflowVersionId: row.workflow_version_id,
     actorId: row.actor_id,
     createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at
   });
@@ -283,7 +288,14 @@ export function createWorkflowActivationRepository(pool, workflowVersionReposito
           workflowId: row.workflow_id,
           workflowVersionId: row.id,
           workflowVersion: row.version_number,
-          activationRevision: Number(row.activation_revision),
+          activationRevision: mapActivationState({
+            workflow_id: row.workflow_id,
+            active_workflow_version_id: row.id,
+            activation_revision: row.activation_revision,
+            last_event_id: row.last_event_id,
+            updated_by: row.created_by,
+            updated_at: row.created_at
+          }).activationRevision,
           activationEventId: row.last_event_id,
           artifact: version.artifact
         }));
