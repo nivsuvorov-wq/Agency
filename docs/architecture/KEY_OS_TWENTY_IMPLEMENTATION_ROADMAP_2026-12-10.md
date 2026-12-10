@@ -383,6 +383,16 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - `buildWorkflowExecutionKey()` derives a deterministic logical key from workflow ID + immutable workflow version ID + trigger occurrence ID. Queue job IDs, worker attempts and timestamps are intentionally excluded.
 - `buildWorkflowStepIdempotencyKey()` derives a stable step-effect key from execution key + step ID + operation version.
 - Execution and step transition validators define allowed transitions, idempotent same-state replay, terminal-state immutability, optional optimistic revision checks and lease requirement for transitions out of running.
-- Added 14 node:test scenarios for normalization, plan integrity, trigger/version pin checks, deterministic identities, idempotency, invalid input, state transitions, stale revisions, lease checks and terminal states.
+- Added 16 node:test scenarios for normalization, plan integrity, trigger/version pin checks, deterministic identities, idempotency, invalid input, state transitions, stale revisions, lease checks and terminal states.
 - Tests are added but have not been executed. No persistence, migrations, runtime integration or production behavior is claimed.
 - Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`. Open contracts: occurrence identity/generation policy, transition policy approval, lease token/fencing semantics, and action-specific idempotency inputs.
+
+
+### Workflow Execution Repository Contract — pure repository boundary (2026-12-10)
+- Added `crm-workflow-execution-repository-contract.mjs`: deterministic execution-create command, minimal queue payload, existing queue job type contract, queue idempotency key tied to execution key, bounded queue settings, lease snapshot normalization, queue-attempt fencing validation, and pinned-plan step-key validation.
+- Confirmed the existing Background Job Repository accepts a transaction-scoped `queryable` for enqueue, uses unique `(job_type,idempotency_key)`, and increments `attempts` on each claim. The contract requires execution insert + enqueue through the same PostgreSQL transaction client.
+- Queue attempt number is proposed as the fencing generation only when re-read from the canonical queue row inside each mutation transaction; stale worker snapshots are not sufficient.
+- Added declarative repository method boundary and design draft `KEY_OS_WORKFLOW_EXECUTION_REPOSITORY_CONTRACT_DRAFT_2026-12-10.md`, covering immutable version reads, create+enqueue atomicity, step claim/transition, audit, unique keys, locking, failure handling and PostgreSQL acceptance tests.
+- Repaired malformed escaped newline characters in `crm-workflow-execution-contract.mjs` and tightened compiled-plan step field/topology validation; added two regression tests.
+- Added 10 repository-contract node:test scenarios. Tests are added but have not been executed. No SQL, migrations, repository I/O, queue handler, routes or runtime integration added.
+- Status: `PURE_CONTRACT_IMPLEMENTED / REPOSITORY_DESIGN_DRAFT / NO_PERSISTENCE / INTERNAL_ONLY`. Open decisions include immutable version activation, trigger occurrence/replay semantics, worker capabilities, queue fencing sufficiency, audit/retention and legacy coexistence.
