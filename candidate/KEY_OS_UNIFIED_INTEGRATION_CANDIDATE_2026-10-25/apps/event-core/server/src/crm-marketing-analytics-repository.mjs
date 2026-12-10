@@ -113,7 +113,10 @@ summary AS (
    count(*) FILTER(WHERE o.bookings>0)::int AS leads_with_booking,
    COALESCE(sum(o.bookings),0)::int AS bookings,
    COALESCE(sum(o.completed_deals),0)::int AS completed_deals,
-   COALESCE(sum(o.cancelled_bookings),0)::int AS cancelled_bookings
+   COALESCE(sum(o.cancelled_bookings),0)::int AS cancelled_bookings,
+   count(*) FILTER(WHERE o.cancelled_bookings>0)::int AS leads_with_cancelled_booking,
+   round(COALESCE(sum(o.cancelled_bookings),0)::numeric/NULLIF(sum(o.bookings),0)*100,1) AS booking_cancellation_rate_percent,
+   round(COALESCE(sum(o.completed_deals),0)::numeric/NULLIF(sum(o.bookings),0)*100,1) AS booking_completion_rate_percent
  FROM cohort c JOIN outcomes o USING(lead_id)
 )
 SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
