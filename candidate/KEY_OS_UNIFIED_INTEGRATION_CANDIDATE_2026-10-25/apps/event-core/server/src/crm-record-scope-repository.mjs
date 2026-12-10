@@ -90,9 +90,76 @@ function isSupportedRelatedSortField(field) {
 function validate(principal) {
   if (!principal || principal.active !== true || !['agent','manager'].includes(principal.role) || !UUID.test(principal.userId || '')) throw denied();
 }
+const NATIVE_COLUMN_LABELS = Object.freeze({
+  contacts:{name:'Имя контакта',phone:'Телефон',email:'Электронная почта',created_at:'Создан'},
+  tasks:{title:'Название задачи',description:'Описание',status:'Статус',priority:'Приоритет',due_at:'Срок',created_at:'Создан'},
+  deals:{booked_at:'Дата бронирования',project_ref:'Проект',property_ref:'Объект',booking_agent_id:'Агент бронирования',created_at:'Создан'},
+  interactions:{occurred_at:'Дата активности',channel:'Канал',direction:'Направление',outcome:'Результат'}
+});
+const NATIVE_COLUMN_TYPES = Object.freeze({
+  contacts:{name:'text',phone:'phone',email:'email',created_at:'datetime'},
+  tasks:{title:'text',description:'long_text',status:'select',priority:'select',due_at:'datetime',created_at:'datetime'},
+  deals:{booked_at:'datetime',project_ref:'text',property_ref:'text',booking_agent_id:'text',created_at:'datetime'},
+  interactions:{occurred_at:'datetime',channel:'select',direction:'select',outcome:'select'}
+});
+const RELATED_COLUMN_LABELS = Object.freeze({
+  contacts:{name:'Имя контакта',phone:'Телефон',email:'Электронная почта',created_at:'Создан'},
+  tasks:{title:'Название задачи',description:'Описание',status:'Статус',priority:'Приоритет',due_at:'Срок',created_at:'Создан'},
+  deals:{booked_at:'Дата бронирования',project_ref:'Проект',property_ref:'Объект',booking_agent_id:'Агент бронирования',created_at:'Создан'},
+  interactions:{occurred_at:'Дата активности',channel:'Канал',direction:'Направление',outcome:'Результат'},
+  leads:{source:'Источник',property:'Недвижимость',interest:'Интерес',status:'Статус',received_at:'Получен',responsible_user_id:'Ответственный'}
+});
 export function createCrmRecordScopeRepository(pool) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('query_capable_pool_required');
   return Object.freeze({
+    async listAvailableColumns(principal, objectKey) {
+      validate(principal);
+      if (!OBJECTS[objectKey]) throw Object.assign(new Error('invalid_object_key'),{status:400});
+      const native = Object.entries(FIELD_COLUMNS[objectKey]).map(([key])=>({
+        key,label:NATIVE_COLUMN_LABELS[objectKey][key] || key,type:NATIVE_COLUMN_TYPES[objectKey][key] || 'text',
+        kind:'native',sortable:true,groupable:true,filterable:true
+      }));
+      const customResult = await pool.query(`SELECT f.field_key,f.label,f.field_type
+        FROM key_object_metadata o
+        JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false
+        WHERE o.object_key=$1 AND o.is_active=true
+          AND ($2::text <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false')
+          AND ($2::text <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false')
+        ORDER BY f.position,f.field_key`,[objectKey,principal.role]);
+      const custom = customResult.rows.map(row=>({
+        key:'custom:'+row.field_key,label:row.label,type:row.field_type,kind:'custom',
+        sortable:true,groupable:true,filterable:true
+      }));
+      const relationResult = await pool.query(`SELECT rm.relation_key,rm.label,rm.inverse_label,
+          so.object_key AS source_object_key,to2.object_key AS target_object_key,
+          sf.is_active AS source_field_active,inf.is_active AS inverse_field_active
+        FROM key_relation_metadata rm
+        JOIN key_object_metadata so ON so.id=rm.source_object_metadata_id AND so.is_active=true
+        JOIN key_object_metadata to2 ON to2.id=rm.target_object_metadata_id AND to2.is_active=true
+        JOIN key_field_metadata sf ON sf.id=rm.source_field_metadata_id
+        LEFT JOIN key_field_metadata inf ON inf.id=rm.inverse_field_metadata_id
+        WHERE rm.is_active=true AND (so.object_key=$1 OR to2.object_key=$1)
+        ORDER BY rm.relation_key`,[objectKey]);
+      const related=[];
+      for(const row of relationResult.rows){
+        const forward=row.source_object_key===objectKey;
+        const relatedObject=forward?row.target_object_key:row.source_object_key;
+        const spec=RELATED_SORT_OBJECTS[relatedObject];
+        if(!spec || (forward?!row.source_field_active:!row.inverse_field_active)) continue;
+        for(const [field] of Object.entries(spec.fields)){
+          if(Object.values(RELATED_SORT_OBJECTS).filter(candidate=>Object.hasOwn(candidate.fields,field)).length!==1) continue;
+          related.push({
+            key:'relation:'+row.relation_key+'.'+field,
+            label:(forward?row.label:(row.inverse_label || row.label))+' · '+(RELATED_COLUMN_LABELS[relatedObject]?.[field] || field),
+            type:field==='created_at'||field.endsWith('_at')?'datetime':
+              ['status','priority','channel','direction','outcome'].includes(field)?'select':'text',
+            kind:'relation',relationKey:row.relation_key,relatedObject,
+            sortable:true,groupable:true,filterable:true
+          });
+        }
+      }
+      return {objectKey,columns:[...native,...custom,...related]};
+    },
     async list(principal, objectKey, { limit=50, offset=0, filters=[], filterLogic='and', filterGroups=null, sorts=null, customColumns=[], relatedColumns=[], groupBy='none' }={}) {
       validate(principal);
       const spec=OBJECTS[objectKey], fields=FIELD_COLUMNS[objectKey];
