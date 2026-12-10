@@ -1,0 +1,185 @@
+# KEY OS — Twenty technology implementation roadmap
+
+**Дата:** 2026-12-10  
+**Статус:** WORKING IMPLEMENTATION ROADMAP  
+**Рабочая ветка:** `feature/key-os-twenty-workspace-foundation`  
+**Источник:** `nivsuvorov-wq/Agency-twenty`, branch `c--fix-relation-table-widget-filtering`, audited snapshot `1ca276b12198f7c5c00dfce471c5391eb543cf88`.
+
+## 1. Стратегия владельца
+
+Цель — перенести в KEY OS все полезные платформенные технологии и UX-механизмы Twenty, а не остановиться на точечной CRM-функциональности. Twenty является источником инженерных решений и reference implementation; KEY OS остаётся продуктом для одного агентства недвижимости со своей канонической доменной моделью, правилами доступа и Event Core.
+
+Полное сквозное тестирование переносится на отдельную интеграционную фазу после реализации функционального контура. При разработке сохраняются минимальные локальные проверки синтаксиса, целостности файлов, типов контрактов и безопасных границ. Нельзя намеренно накапливать известные ошибки, небезопасные SQL-конструкции или обходы авторизации.
+
+## 2. Правила переноса
+
+Для каждой возможности:
+1. Зафиксировать точные исходники и поведение Twenty.
+2. Найти соответствующий компонент KEY OS и его текущего владельца данных.
+3. Определить статус: `NOT_STARTED`, `PARTIAL`, `SOURCE_IMPLEMENTED`, `INTEGRATED`, `ACCEPTANCE_PENDING`, `ACCEPTED`, `EXCLUDED`.
+4. Перенести общий механизм, не перенося автоматически чужую предметную модель.
+5. Сохранить единственный write-path через Event Core и канонические PostgreSQL repositories.
+6. Добавить контрактные тесты/fixtures по мере разработки; полный прогон выполнить в общей интеграционной фазе.
+7. Проверить AGPL/Enterprise licensing и зависимости до копирования исходного кода или использования Enterprise-only поведения.
+
+## 3. Реестр технологий и порядок внедрения
+
+### A. Object platform / metadata engine
+- Metadata-driven objects and fields.
+- Standard/custom field definitions, types, defaults, validation and visibility.
+- Object and field metadata lifecycle; safe schema evolution.
+- Searchable/sortable/filterable field capabilities and server-side allowlists.
+- Relation metadata, cardinality, reverse relations and relation field UI.
+- Workspace/object settings and metadata cache invalidation.
+
+**KEY OS adaptation:** сохранять специализированные canonical entities (leads, contacts, tasks, deals, developers, projects, properties, buyer requirements, shortlists, finance). Custom fields не заменяют сущности недвижимости, комиссии или историю операций. Dynamic DDL/workspace-per-tenant не переносить без отдельного архитектурного решения.
+
+**Статус:** `PARTIAL`. В KEY OS уже есть object/field metadata и custom-field foundation; полноценный metadata lifecycle, общий object builder и relation metadata/UI требуют отдельного покрытия.
+
+### B. Record workspace / views
+- Universal record index and record detail page.
+- Table, Kanban and calendar views.
+- Saved views, personal/shared/team visibility and default views.
+- Recursive AND/OR filter groups, nested groups, relation filters and dynamic values.
+- Multi-column sorting, grouping, column visibility/order/width/pinning.
+- Inline editing, bulk selection and bulk actions.
+- View duplication, rename, delete, sharing and permissions.
+- URL state / deep links and stable view state.
+
+**KEY OS adaptation:** использовать текущие lead/catalogue/deal workspaces как доменные экраны, постепенно приводя их к общей view engine. Сохранить record scope как обязательное серверное ограничение, внешнее по отношению к пользовательским фильтрам.
+
+**Статус:** `PARTIAL`. Уже есть lead table/Kanban/task agenda, catalogue and deal workspaces, local saved lead views, backend saved-view model, flat filters/sorts/groupBy и source-level nested filter groups для contacts/tasks/deals. Полноценные shared views, универсальная таблица и relation filters ещё не подтверждены.
+
+### C. Record page / Page Layout / widgets
+- Configurable record pages, tabs, sections and widgets.
+- Summary cards, side panels, relation panels and activity timeline.
+- Per-object default layouts and role-aware widget visibility.
+- Custom widgets and front-component extension points.
+- User-configurable layout composition and ordering.
+
+**KEY OS adaptation:** единая карточка записи должна собирать доменные вкладки: lead, buyer requirement, shortlist, property, booking/deal, lifecycle, finance (manager-only), interactions, tasks, attachments and audit. Layout visibility никогда не является заменой серверной авторизации.
+
+**Статус:** `PARTIAL`. Lead record panel, details/actions/history/relations and buyer matching tabs есть в candidate source. Универсальный Page Layout engine и пользовательский layout builder требуют внедрения.
+
+### D. Identity, roles and permissions
+- Workspace members, role targets and role assignment.
+- System permission flags.
+- Object-level CRUD/soft-delete/restore/destroy permissions.
+- Field-level read/update permissions.
+- Row-level predicates and nested predicate groups.
+- Permission cache, invalidation and audit of permission changes.
+- API-key/service identities and background-job identities.
+
+**KEY OS adaptation:** использовать собственную trusted identity и агентскую модель manager/agent. Не копировать Enterprise RLS как бесплатную или обязательную зависимость: исследованный Twenty row-level permission path помечен Enterprise и entitlement-gated. Все row scopes вычисляются сервером и не могут быть расширены UI-фильтрами.
+
+**Статус:** `PARTIAL`. В KEY OS имеются manager/agent scoped repositories, custom-field visibility, action checks and recursive filter compiler. Полная матрица ролей, field-level restrictions across every endpoint, service identities and permission administration UI остаются в работе.
+
+### E. Activity, tasks, calendar and collaboration
+- Unified activity timeline and record history.
+- Tasks, reminders, assignments, recurring activities and calendar sync.
+- Notes, comments, mentions and internal collaboration.
+- Notifications and inbox/read receipts.
+- Email/calendar provider connection and event synchronization.
+- Audit events distinct from user-facing activity.
+
+**KEY OS adaptation:** сохранить атомарные Event Core commands, immutable audit and durable PostgreSQL job queue. Не смешивать бизнес-задачи сотрудников с инфраструктурными background jobs. Reminders must be idempotent and revalidate current event version/attendee state.
+
+**Статус:** `PARTIAL`. Timeline, task agenda, month calendar, inbox, workflow notifications, durable queue/scheduler and meeting reminder engine есть в candidate source. Повторяющиеся CRM tasks, comments/mentions, external calendar/email sync and full collaboration UI требуют переноса.
+
+### F. Workflow automation engine
+- Trigger types: record create/update, field change, manual, scheduled/cron, webhook and event triggers.
+- Nested AND/OR conditions and dynamic field/record context.
+- Actions: create/update record, assign, notify, create task, call webhook and integration actions.
+- Workflow versions, drafts, enable/disable, run history and replay.
+- Idempotency, retries, rate limits, dead-letter handling and execution identity.
+- Visual workflow builder and action/trigger catalog.
+
+**KEY OS adaptation:** connect workflow definitions to the existing PostgreSQL durable queue/scheduler; preserve allowlisted handlers, outbox/idempotency and audit. No arbitrary code execution or client-supplied SQL. Avoid synthetic interactions/tasks that violate canonical task linkage.
+
+**Статус:** `PARTIAL`. Workflow definitions, versioning, manual/event processing, conditions and internal notifications exist in source. Scheduler/queue and meeting reminder handler exist. A complete visual builder, broad trigger/action catalog, cron/timezone semantics, webhook actions and full run observability remain.
+
+### G. API, developer platform and integrations
+- REST API and generated OpenAPI.
+- API keys, scopes, rotation and revocation.
+- Webhooks, signatures, retries and delivery logs.
+- OAuth and connected-app lifecycle.
+- Integration adapters and application extension points.
+- Import/export APIs and external automation compatibility.
+
+**KEY OS adaptation:** Event Core remains the only CRM write owner. External integrations use scoped service identities, idempotency, signature verification, replay protection and bounded payloads. Russian-market providers (telephony, messaging, classifieds, forms, email) must be implemented as explicit adapters; Twenty's generic infrastructure does not mean a provider is already connected.
+
+**Статус:** `PARTIAL`. Event Core APIs, signed ingress primitives and some webhook/job foundations exist. Full generated OpenAPI, API-key management, OAuth connected apps, webhook delivery engine and provider adapters remain.
+
+### H. Files and document management
+- Attachment metadata and record relations.
+- Private object storage, signed upload/download.
+- Quarantine, malware scanning, clean promotion and retention.
+- Preview, versioning, deletion and audit.
+- Role/record scoped access and bulk export controls.
+
+**KEY OS adaptation:** private S3-compatible storage only; never public object URLs. No download before trusted scan result and clean-state promotion. Keep file bytes outside PostgreSQL.
+
+**Статус:** `PARTIAL`. Architecture, migration, injected S3 adapter, scoped attachment repository and upload-intent/completion/list/download/delete routes exist in source. Scanner integration, clean promotion, cleanup worker, provider configuration and attachment UI remain; quarantined files are not downloadable.
+
+### I. Search, analytics and reporting
+- Global search, saved search, autocomplete and relation-aware search.
+- Aggregations, group-by, graph widgets and dashboard composition.
+- Custom reports, cohort and funnel analytics.
+- User/team performance and operational dashboards.
+- Export permissions and report scheduling.
+
+**KEY OS adaptation:** preserve domain-specific cohort conversion, immutable booking agent attribution, lifecycle timings, reconciled commission semantics, agent KPIs and operations overview. Never present forecast or unreconciled amounts as collected cash.
+
+**Статус:** `PARTIAL`. Global search, sales analytics, manager operations overview, finance/commission reporting and KPI plans exist in candidate source. Configurable dashboard builder, general graph widgets, saved reports, scheduled delivery and comprehensive export remain.
+
+### J. Admin, configuration and extensibility
+- Workspace settings and member administration.
+- Role/permission editor.
+- Object/field/relation configuration UI.
+- Application catalog, front components and custom widgets.
+- Feature flags, environment configuration and secrets.
+- Audit, observability, background job controls and operational diagnostics.
+
+**KEY OS adaptation:** build an agency administration console, not a generic multi-tenant workspace product. Keep secrets server-side, privileged actions audited and feature flags explicit.
+
+**Статус:** `PARTIAL`. Some manager controls exist in Local Admin/candidate source. Complete settings, role editor, metadata builder, app extension catalog and operations console remain.
+
+### K. Import, export and data quality
+- CSV import mapping, preview, validation and error reporting.
+- Duplicate detection and safe merge/review workflows.
+- Export with permission-aware field and row scopes.
+- Bulk update/archive and restore.
+- Data lineage and import job history.
+
+**KEY OS adaptation:** duplicate review must never auto-merge contacts or expose another agent's lead history. Imports use staging, preview, idempotency and explicit commit; exports enforce the same server scope and field permissions as normal reads.
+
+**Статус:** `NOT_STARTED / PARTIAL`. Contact identity/collision work exists as separate proof; full production import/export and review UI remain.
+
+## 4. Recommended implementation sequence
+
+1. **Finish common record platform:** metadata/fields/relations, shared view engine, recursive filters, column controls, record page and Page Layout.
+2. **Finish collaboration surface:** activity, tasks, calendar, notes/comments, notifications and files lifecycle.
+3. **Finish workflow platform:** trigger catalog, nested conditions, actions, visual builder, durable execution and run history.
+4. **Finish developer/integration platform:** OpenAPI, API keys, webhooks, OAuth, provider adapters and import/export.
+5. **Finish analytics/admin platform:** dashboards, graph widgets, report builder, role editor, metadata settings and operations console.
+6. **Integration hardening:** connect every feature to the same canonical repositories, permissions, audit and job execution.
+7. **Full verification phase:** unit/contract tests, PostgreSQL acceptance, security/permission matrix, E2E, performance, backup/restore and release gates.
+
+Implementation order may change when a dependency blocks a slice, but no category should disappear from the parity register without an explicit `EXCLUDED` decision.
+
+## 5. Explicit exclusions / not copied blindly
+
+- Enterprise-only features without a verified license/entitlement.
+- Multi-workspace/multi-tenant architecture where the current product scope is one agency.
+- Twenty's BullMQ/Redis stack where KEY OS already chose PostgreSQL durable queue/scheduler.
+- Generic CRM objects in place of canonical real-estate entities and finance ledgers.
+- UI-only permissions or hidden fields without server-side enforcement.
+- Arbitrary workflow code execution.
+- Public file storage or unscanned file downloads.
+- Unverified integrations that merely have a generic API surface.
+
+## 6. Current source evidence and validation boundary
+
+The current draft PR #145 and its description enumerate source-level candidate capabilities including lead table/Kanban, record panel, activity timeline, relations, catalogue, buyer matching, canonical booking/property linkage, deal lifecycle, analytics, finance/agent compensation, KPI plans, manager operations, notifications, workflow conditions, shared month calendar, global search and attachment API/storage foundation.
+
+This roadmap is an inventory and implementation plan, not a claim that those source changes are runtime-accepted. Most listed PR slices remain source-level and have not been tested end-to-end. Full test execution is intentionally scheduled after the functional implementation batch, per owner direction. No production migration, deployment or main-branch change is authorized by this document.
