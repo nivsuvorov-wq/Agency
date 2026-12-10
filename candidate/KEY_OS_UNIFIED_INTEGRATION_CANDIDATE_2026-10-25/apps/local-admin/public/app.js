@@ -1364,9 +1364,9 @@ document.addEventListener('submit', async event => {
   event.preventDefault();const d=new FormData(engineForm),s=crmState.workflowAutomation;s.saving=true;s.error='';
   const button=engineForm.querySelector('button[type="submit"]');if(button)button.disabled=true;
   try{
-   await crmRequest('/api/crm/automation/workflows',{method:'POST',body:{name:String(d.get('name')||'').trim(),triggerEventType:d.get('triggerEventType'),actionType:d.get('actionType'),notificationTitle:String(d.get('notificationTitle')||'').trim(),notificationMessage:String(d.get('notificationMessage')||'').trim(),enabled:d.get('enabled')==='on',requestId:crypto.randomUUID()}});
+   await crmRequest('/api/crm/automation/workflows',{method:'POST',body:{name:String(d.get('name')||'').trim(),triggerEventType:d.get('triggerEventType'),actionType:d.get('actionType'),notificationTitle:String(d.get('notificationTitle')||'').trim(),notificationMessage:String(d.get('notificationMessage')||'').trim(),enabled:d.get('enabled')==='on',requestId:engineForm.dataset.idempotencyKey||(engineForm.dataset.idempotencyKey=crypto.randomUUID())}});
    toast('Сценарий создан');await loadCrmWorkflowAutomation();
-  }catch(e){s.error=e.message;s.saving=false;renderCrmWorkspace();toast(e.message,'error');}return;
+  }catch(e){s.error=e.message;s.saving=false;if(button)button.disabled=false;toast(e.message,'error');}return;
  }
  const workflowForm=event.target.closest('form[data-workflow-policy]');
  if(workflowForm){
