@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS key_calendar_events (
   version integer NOT NULL DEFAULT 1 CHECK (version > 0),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  FOREIGN KEY (lead_id, contact_id) REFERENCES key_leads(lead_id, contact_id),
+  FOREIGN KEY (lead_id) REFERENCES key_leads(lead_id) ON DELETE RESTRICT,
+  FOREIGN KEY (contact_id) REFERENCES key_contacts(id) ON DELETE RESTRICT,
   CHECK (ends_at > starts_at),
   CHECK (ends_at - starts_at <= interval '24 hours')
 );
