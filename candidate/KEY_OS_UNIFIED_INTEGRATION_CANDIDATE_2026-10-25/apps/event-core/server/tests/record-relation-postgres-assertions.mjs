@@ -53,7 +53,7 @@ export async function assertRecordRelations(client,pool){
   error=>error?.code==='relation_cardinality_conflict','one_to_many must not attach one target to multiple source records');
 
  const manyToMany=await metadataRepository.create(manager,'leads',{
-  key:'related_contacts',label:'Related contacts',targetObjectKey:'contacts',type:'many_to_many'
+  key:'related_contacts',label:'Related contacts',targetObjectKey:'contacts',type:'many_to_many',inverseKey:'related_leads',inverseLabel:'Related leads'
  });
  const firstMany=await repository.add(manager,manyToMany.id,sourceId,targetId);
  const secondMany=await repository.add(manager,manyToMany.id,sourceId,secondTargetId);
