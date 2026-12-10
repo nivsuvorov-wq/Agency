@@ -12,7 +12,7 @@ function assertQueryable(value) {
   return value;
 }
 
-export function createWorkflowActionEffectRepository(pool) {
+export function createWorkflowActionEffectRepository(pool, { providerCapabilities = {} } = {}) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('workflow_action_effect_repository_queryable_required');
 
   async function lockContext(db, input) {
@@ -113,7 +113,16 @@ export function createWorkflowActionEffectRepository(pool) {
     async prepareEffect(input) {
       const db = assertQueryable(input?.transactionClient);
       const context = await lockContext(db, input);
-      const request = buildWorkflowActionEffectRequest(input.request);
+      if (!input.request || typeof input.request !== 'object' || Array.isArray(input.request)) throw invalid('invalid_action_effect_request');
+      const trustedCapability = providerCapabilities[input.request.providerKey] === true;
+      if (input.request.providerSupportsIdempotency !== undefined &&
+          input.request.providerSupportsIdempotency !== trustedCapability) {
+        throw invalid('provider_idempotency_capability_mismatch');
+      }
+      const request = buildWorkflowActionEffectRequest({
+        ...input.request,
+        providerSupportsIdempotency: trustedCapability
+      });
       const step = await lockActionStep(db, context.execution.id, request.stepId, request.effectKey);
       const inserted = await db.query(
         `INSERT INTO key_crm_workflow_action_effects
