@@ -239,3 +239,7 @@ Local Admin now derives a read-only review list from the current marketing repor
 Candidates are labelled for manual review only. The report does not create aliases, canonical IDs, mappings or persistent records; it does not rewrite source data or recalculate historical attribution. This is intentionally a diagnostic precursor while taxonomy, uniqueness scope, approval workflow, conflict handling and historical-effective-date rules remain owner decisions.
 
 A Local Admin contract test was added for the diagnostic disclosure and normalization boundary. It has not been executed. No database migration, API write endpoint, permissions expansion or production route was added.
+
+
+### Diagnostic review detail
+The Local Admin review table now shows how many aggregated report rows contain each raw spelling variant. These are counts of report rows, not underlying lead counts or evidence of business equivalence. Variants remain grouped only by the explicitly labelled field; manual owner review is still required.
