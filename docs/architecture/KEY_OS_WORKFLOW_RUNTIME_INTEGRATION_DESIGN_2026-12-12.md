@@ -78,3 +78,18 @@ A handler must not be registered as a success-shaped placeholder: doing so would
 ## Current conclusion
 
 The worker-registration gap remains real, but a safe registration is not a one-line handler addition. The first contract mismatches have been corrected. The remaining gates are: define runtime semantics for compiled non-action operations; implement a handler that owns queue completion consistently; and supply a reviewed provider adapter plus trusted configuration before action dispatch. No placeholder handler was registered, so no workflow can be falsely reported as operational.
+
+
+## Condition operation contract (bounded v1)
+
+The current graph validator and compiler support a linear plan containing exactly one trigger and one terminal action, with zero or more condition nodes. Each condition node contains exactly one predicate from the registered set: `source`, `channel`, `status`, or `minEventAgeMinutes`.
+
+A pure evaluator now exists at `src/crm-workflow-condition-evaluator.mjs`:
+- String predicates compare the trimmed audit `after_state` value to the normalized configured string using exact, case-sensitive equality.
+- Missing/non-string evidence returns `unknown`; it never becomes a match or a false result silently.
+- `minEventAgeMinutes` compares the immutable audit event timestamp with an explicit evaluation timestamp. Invalid timestamps or an evaluation time earlier than the event return `unknown`.
+- The evaluator performs no database reads, live-record lookups, side effects or persistence.
+
+The execution read model now exposes `sourceEventId`, the immutable `sourceSnapshot` (`after_state`), and `triggerOccurredAt` from the canonical audit row. This gives a future handler the pinned evidence needed for deterministic condition evaluation without trusting queue payload fields.
+
+Runtime orchestration is still gated. The handler must persist the condition result and step transition in one fenced transaction. For `minEventAgeMinutes`, the evaluation timestamp must come from PostgreSQL and the result must be persisted; no implicit wait/scheduler semantics are defined. A false predicate may safely skip the remaining action path only if the workflow state transitions and completion are committed consistently. An unknown predicate must fail closed and must not dispatch the action.
