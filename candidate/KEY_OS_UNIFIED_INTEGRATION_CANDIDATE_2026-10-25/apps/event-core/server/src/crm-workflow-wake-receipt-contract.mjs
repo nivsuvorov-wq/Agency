@@ -31,7 +31,7 @@ export function buildWorkflowWakeReceiptIdentity(input) {
 
 export function validateWorkflowWakeReceiptMatch({ receipt, job, execution }) {
   if (!receipt || !job || !execution) return Object.freeze({ valid: false, reason: 'wake_receipt_evidence_missing' });
-  const valid = receipt.status === 'scheduled'
+  const valid = ['scheduled','consumed'].includes(receipt.status)
     && String(receipt.execution_id) === String(execution.id)
     && String(receipt.queue_job_id) === String(job.id)
     && Number(receipt.wake_generation) === Number(job.payload?.wakeGeneration)
