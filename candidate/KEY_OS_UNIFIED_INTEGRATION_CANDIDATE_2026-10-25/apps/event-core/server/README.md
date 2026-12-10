@@ -250,3 +250,15 @@ Manager-only `GET /api/crm/operations/overview` returns a current operational sn
 - Signals: overdue tasks, tasks due in 24 hours, leads without a responsible agent, and leads received more than 48 hours ago with no recorded outbound interaction.
 
 The queue is bounded to 100 tasks by default. The task list includes overdue items first, then the nearest due dates. The workload lead count is all currently assigned leads (not a lifecycle-filtered active-lead count). The unassigned count is all leads with no responsible agent. The untouched-lead signal is based on absence of a recorded outbound interaction and does not infer actual phone, email, or messenger activity. All counts are operational signals, not an automatic agent quality or overload score. No arbitrary workload threshold is applied. The endpoint is backed by the canonical Event Core database and requires no new migration.
+
+## CRM notification inbox
+
+Migration `030_notification_receipts.sql` adds per-user read receipts only. Notification content is derived from canonical CRM records and audit events; no second business-event store is introduced.
+
+- `GET /api/crm/notifications?limit=50` returns a bounded inbox (1–100).
+- Mutation-protected `POST /api/crm/notifications` with `notificationKey` marks an item read for the authenticated user.
+- Agents see recent lead assignment/reassignment audit events addressed to them, tasks created by another employee and assigned to them, and their open tasks overdue or due within 24 hours.
+- Managers see team task status changes recorded by agents, the team task due/overdue queue, operational signals for overdue tasks, unassigned leads and leads without a recorded outbound interaction for 48+ hours, plus KPI metrics below the current month's plan where an actual value exists.
+- Read receipts are scoped to the current user. Marking a notification read does not mutate leads, tasks, assignments, KPI plans or audit events.
+
+The inbox is in-app only; it does not send push, email, SMS or messenger messages. Assignment notifications depend on the canonical `lead.assigned` / `lead.reassigned` audit events. Task creation notices are derived from task assignee/creator fields; task status changes use `task.status_changed` audit events. KPI alerts compare registered CRM actuals to the latest immutable plan for the current UTC month. Metrics without an actual value do not generate alerts. The new migration has not been applied.
