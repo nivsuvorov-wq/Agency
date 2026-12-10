@@ -93,3 +93,12 @@ A pure evaluator now exists at `src/crm-workflow-condition-evaluator.mjs`:
 The execution read model now exposes `sourceEventId`, the immutable `sourceSnapshot` (`after_state`), and `triggerOccurredAt` from the canonical audit row. This gives a future handler the pinned evidence needed for deterministic condition evaluation without trusting queue payload fields.
 
 Runtime orchestration is still gated. The handler must persist the condition result and step transition in one fenced transaction. For `minEventAgeMinutes`, the evaluation timestamp must come from PostgreSQL and the result must be persisted; no implicit wait/scheduler semantics are defined. A false predicate may safely skip the remaining action path only if the workflow state transitions and completion are committed consistently. An unknown predicate must fail closed and must not dispatch the action.
+
+
+## Terminal workflow / queue completion semantics (2026-12-12)
+
+Static inspection found that `transitionExecution` atomically finalized the background job and attempt only for `completed`, although `skipped`, `failed` and `cancelled` are also terminal execution outcomes. A handler returning after one of those outcomes would leave the queue job running until lease recovery, or could be retried despite the workflow already being terminal.
+
+The repository now finalizes the claimed `key_background_jobs` row and matching `key_background_job_attempts` row in the same caller-owned transaction for every terminal execution status. The queue attempt outcome is `succeeded` because the orchestration message was consumed and its terminal business/runtime outcome is recorded on the workflow execution itself; this does not mean the workflow business outcome succeeded. A nonterminal execution must not return the handler-owned completion marker.
+
+The worker's existing `{ queueJobCompleted: true }` handshake remains the only way for a specialized handler to suppress generic completion after this atomic transaction commits. If the transaction rolls back, the marker is never returned and ordinary worker error/retry handling remains in control.
