@@ -32,10 +32,10 @@ test('record scope applies nested filters while keeping ownership scope as manda
   });
   assert.equal(result.total, 2);
   assert.equal(calls.length, 2);
-  assert.match(calls[0].sql, /responsible_user_id=\$1::uuid/);
-  assert.match(calls[0].sql, /AND \(\(r\.status::text=\$2 OR \(COALESCE\(r\.title::text/);
+  assert.match(calls[0].sql, /r\.assigned_to=\$1::uuid OR l\.responsible_user_id=\$1::uuid/);
+  assert.match(calls[0].sql, /r\.assigned_to=\$1::uuid OR l\.responsible_user_id=\$1::uuid/);
   assert.deepEqual(calls[0].values, [userId, 'qualified', 'покупка']);
-  assert.match(calls[1].sql, /responsible_user_id=\$1::uuid/);
+  assert.match(calls[1].sql, /r\.assigned_to=\$1::uuid OR l\.responsible_user_id=\$1::uuid/);
 });
 
 test('record scope rejects combining recursive and legacy filter payloads', async () => {
