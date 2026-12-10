@@ -2,6 +2,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const VIEW_TYPES = new Set(['table','kanban','calendar']);
 const STATUSES = new Set(['all','new','in_progress','qualified','closed','unassigned','active','paused','inactive_exchange','completed']);
 const SORTS = new Set(['received_desc','received_asc','name_asc','name_desc']);
+const SORT_FIELDS = new Set(['received','contact_name','status','source','owner','next_action_at']);
+const SORT_DIRECTIONS = new Set(['asc','desc']);
+const FILTER_LOGICS = new Set(['and','or']);
 const FILTER_FIELDS = new Set(['status','source','property','interest','contact_name','responsible_user_id']);
 const FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
 const COLUMNS = new Set(['contact','phone','email','source','owner','status','received','property','interest']);
@@ -14,10 +17,16 @@ function validatePrincipal(principal) {
 }
 function normalizeDefinition(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
-      Object.keys(input).some(key => !['view','status','sort','filters','columns','groupBy'].includes(key))) throw invalid();
+      Object.keys(input).some(key => !['view','status','sort','sorts','filters','filterLogic','columns','groupBy'].includes(key))) throw invalid();
   const view = input.view || 'table', status = input.status || 'all', sort = input.sort || 'received_desc';
   if (!VIEW_TYPES.has(view) || !STATUSES.has(status) || !SORTS.has(sort)) throw invalid();
   const filters = input.filters == null ? [] : input.filters;
+  const filterLogic = input.filterLogic == null ? 'and' : input.filterLogic;
+  const legacySort = sort === 'received_asc' ? [{ field: 'received', direction: 'asc' }] :
+    sort === 'name_asc' ? [{ field: 'contact_name', direction: 'asc' }] :
+    sort === 'name_desc' ? [{ field: 'contact_name', direction: 'desc' }] :
+    [{ field: 'received', direction: 'desc' }];
+  const sorts = input.sorts == null ? legacySort : input.sorts;
   const columns = input.columns == null ? ['contact','phone','source','owner','status','received'] : input.columns;
   const groupBy = input.groupBy == null ? 'none' : input.groupBy;
   if (!Array.isArray(filters) || filters.length > 8 || filters.some(item =>
@@ -27,10 +36,16 @@ function normalizeDefinition(input) {
     (item.op !== 'empty' && item.op !== 'not_empty' && (typeof item.value !== 'string' || item.value.length > 120)) ||
     (item.op === 'eq' && !item.value.trim())
   )) throw invalid('invalid_saved_view_filters');
+  if (!FILTER_LOGICS.has(filterLogic)) throw invalid('invalid_saved_view_filter_logic');
+  if (!Array.isArray(sorts) || sorts.length < 1 || sorts.length > 3 || sorts.some(item =>
+    !item || typeof item !== 'object' || Array.isArray(item) ||
+    Object.keys(item).some(key => !['field','direction'].includes(key)) ||
+    !SORT_FIELDS.has(item.field) || !SORT_DIRECTIONS.has(item.direction)) ||
+    new Set(sorts.map(item => item.field)).size !== sorts.length) throw invalid('invalid_saved_view_sorts');
   if (!Array.isArray(columns) || columns.length < 1 || columns.length > COLUMNS.size + 50 ||
       columns.some(column => !(COLUMNS.has(column) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(column || ''))) || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
   if (!GROUPS.has(groupBy)) throw invalid('invalid_saved_view_grouping');
-  return { view, status, sort, filters, columns, groupBy };
+  return { view, status, sort, sorts, filters, filterLogic, columns, groupBy };
 }
 function mapView(row) {
   return { id: row.id, name: row.name, visibility: row.visibility, objectKey: row.object_key,
