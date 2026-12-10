@@ -29,7 +29,7 @@ import { createCrmMarketingSpendRepository } from './crm-marketing-spend-reposit
 import { createFinanceReadModel } from './finance-read-model.mjs';
 import { createFinanceRepository } from './finance-repository.mjs';
 import { createRealEstateCatalogRepository } from './real-estate-catalog-repository.mjs';
-import { createBuyerMatchingRepository } from './buyer-matching-repository.mjs';
+import { createBuyerMatchingRepository } from './buyer-matching-repository.mjs';\nimport { createCrmAttachmentRepository } from './crm-attachment-repository.mjs';\nimport { createS3CompatibleAttachmentStorage } from './s3-compatible-attachment-storage.mjs';
 
 /**
  * Compose approved first-slice read scopes and task-status action over the
@@ -39,7 +39,7 @@ import { createBuyerMatchingRepository } from './buyer-matching-repository.mjs';
  * The active server entrypoint mounts this handler only after the explicit employee
  * auth runtime has been configured. All record scopes and writes remain in repositories.
  */
-export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
+export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorage = null } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
     throw new TypeError('canonical_event_core_postgres_pool_required');
   }
@@ -79,7 +79,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   const crmRecordScopeRepository = createCrmRecordScopeRepository(pool);
   const crmRecordCommandRepository = createCrmRecordCommandRepository(pool);
   const realEstateCatalogRepository = createRealEstateCatalogRepository(pool);
-  const buyerMatchingRepository = createBuyerMatchingRepository(pool);
+  const buyerMatchingRepository = createBuyerMatchingRepository(pool);\n  const resolvedAttachmentStorage = attachmentStorage || createS3CompatibleAttachmentStorage({ enabled: false });\n  const attachmentRepository = createCrmAttachmentRepository(pool, { storage: resolvedAttachmentStorage });
   const dealLifecycleRepository = createDealLifecycleRepository(pool);
   const salesAnalyticsRepository = createCrmSalesAnalyticsRepository(pool);
   const agentKpiRepository = createAgentKpiRepository(pool);
