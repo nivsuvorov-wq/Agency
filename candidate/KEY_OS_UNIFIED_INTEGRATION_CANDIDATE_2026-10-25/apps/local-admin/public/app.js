@@ -2049,3 +2049,40 @@ document.addEventListener('submit', async event => {
   } catch (error) { errorNode.textContent = error.message; }
   finally { if (button.isConnected) button.disabled = false; }
 });
+
+
+// Shared saved-view controls for contacts, tasks, and deals.
+document.addEventListener('change', event => {
+  const state=crmState.recordBrowser, key=state.objectKey, config=CRM_OBJECT_VIEW_FIELDS[key];
+  if(!config)return;
+  if(event.target.id==='crmObjectSavedViews'){if(event.target.value)applySavedCrmObjectView(event.target.value);else{state.selectedViewId='';loadCrmObjectRecords(key);}}
+  if(event.target.matches('[data-crm-object-column]')){
+    const column=event.target.dataset.crmObjectColumn;
+    const next=event.target.checked?[...state.columns,column]:state.columns.filter(item=>item!==column);
+    if(!next.length){event.target.checked=true;toast('Нужна хотя бы одна колонка.','error');return;}
+    state.columns=next;state.pinnedColumns=state.pinnedColumns.filter(item=>next.includes(item));state.selectedViewId='';renderCrmWorkspace();
+  }
+  if(event.target.id==='crmObjectFilterLogic'){state.filterLogic=event.target.value==='or'?'or':'and';state.selectedViewId='';loadCrmObjectRecords(key);}
+});
+document.addEventListener('click', event => {
+  const state=crmState.recordBrowser, key=state.objectKey, config=CRM_OBJECT_VIEW_FIELDS[key];
+  if(!config)return;
+  if(event.target.closest('[data-crm-object-save-view]')){saveCrmObjectView(false);return;}
+  if(event.target.closest('[data-crm-object-update-view]')){saveCrmObjectView(true);return;}
+  if(event.target.closest('[data-crm-object-filter-add]')){
+    if(state.filters.length>=8)return;
+    const field=document.getElementById('crmObjectFilterField')?.value,op=document.getElementById('crmObjectFilterOp')?.value,value=document.getElementById('crmObjectFilterValue')?.value||'';
+    if(!field||!op||(!['empty','not_empty'].includes(op)&&!value.trim())){toast('Укажи значение фильтра.','error');return;}
+    state.filters.push({field,op,...(['empty','not_empty'].includes(op)?{}:{value:value.trim()})});state.selectedViewId='';loadCrmObjectRecords(key);return;
+  }
+  const removeFilter=event.target.closest('[data-crm-object-filter-remove]');
+  if(removeFilter){state.filters.splice(Number(removeFilter.dataset.crmObjectFilterRemove),1);state.selectedViewId='';loadCrmObjectRecords(key);return;}
+  if(event.target.closest('[data-crm-object-sort-add]')){
+    if(state.sorts.length>=3)return;
+    const field=document.getElementById('crmObjectSortField')?.value,direction=document.getElementById('crmObjectSortDirection')?.value||'desc';
+    if(!field||state.sorts.some(item=>item.field===field)){toast('Это поле уже участвует в сортировке.','error');return;}
+    state.sorts.push({field,direction});state.selectedViewId='';loadCrmObjectRecords(key);return;
+  }
+  const removeSort=event.target.closest('[data-crm-object-sort-remove]');
+  if(removeSort){state.sorts.splice(Number(removeSort.dataset.crmObjectSortRemove),1);if(!state.sorts.length)state.sorts=[{field:config.sorts[0],direction:'desc'}];state.selectedViewId='';loadCrmObjectRecords(key);return;}
+});
