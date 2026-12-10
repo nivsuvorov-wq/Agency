@@ -1059,12 +1059,12 @@ async function assertCrmInteractionTaskAtomicity() {
 
   // Failure on the second Outbox append must roll back both event pairs and both domain rows.
   await client.query(`CREATE FUNCTION test_reject_task_created_outbox() RETURNS trigger
-    LANGUAGE plpgsql AS $ BEGIN
+    LANGUAGE plpgsql AS $$ BEGIN
       IF NEW.event_type = 'task.created' THEN
         RAISE EXCEPTION 'synthetic_task_outbox_failure';
       END IF;
       RETURN NEW;
-    END; $`);
+    END; $$`);
   await client.query(`CREATE TRIGGER test_reject_task_created_outbox
     BEFORE INSERT ON key_workflow_trigger_outbox
     FOR EACH ROW EXECUTE FUNCTION test_reject_task_created_outbox()`);
@@ -1320,12 +1320,12 @@ async function assertManualLeadCreation() {
 
   // An Outbox insert failure must roll back the already-written audit and domain rows.
   await client.query(`CREATE FUNCTION key_test_fail_workflow_outbox() RETURNS trigger
-    LANGUAGE plpgsql AS $ BEGIN
+    LANGUAGE plpgsql AS $$ BEGIN
       IF NEW.event_type = 'lead.created.manual' THEN
         RAISE EXCEPTION 'synthetic_workflow_outbox_failure';
       END IF;
       RETURN NEW;
-    END; $`);
+    END; $$`);
   await client.query(`CREATE TRIGGER key_test_fail_workflow_outbox
     BEFORE INSERT ON key_workflow_trigger_outbox
     FOR EACH ROW EXECUTE FUNCTION key_test_fail_workflow_outbox()`);
