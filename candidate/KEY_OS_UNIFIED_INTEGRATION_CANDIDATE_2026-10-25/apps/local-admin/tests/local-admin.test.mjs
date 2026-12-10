@@ -227,9 +227,17 @@ test('Local Admin record page uses widget runtime lifecycle and retry contracts'
   assert.match(app, /metrics\.includes\('time_in_stage'\)/);
   assert.match(app, /metrics\.includes\('conversion'\)/);
 
+  assert.match(app, /KEY_OS_WIDGET_DATA_SOURCES = Object\.freeze/);
+  assert.match(app, /function createKeyOsWidgetDataSourceRuntime/);
+  assert.match(app, /Promise\.all\(sources\.map\(async source/);
+  assert.match(app, /cacheTtlMs=10000/);
+  assert.match(app, /inflight\.has\(key\)/);
+  assert.match(app, /forceWidgetSources\.includes\(source\)/);
+  assert.match(app, /state\.widgetStates\[source\]=\{status:result\.status/);
+  assert.match(app, /data-widget-action=\"refresh\"/);
   assert.match(app, /widgetStates\.relations=\{status:'error'/);
-  assert.match(app, /widgetStates\.contact_leads=\{status:crmState\.recordBrowser\.contactLeads\.length\?'ready':'empty'\}/);
+  assert.match(app, /contact_leads:\{stateKey:'contactLeads',enabled:\(\)=>true/);
   assert.match(app, /status:\['summary','standard_edit','custom_edit'\]\.includes\(widget\.key\)\?'ready':'loading'/);
   assert.match(app, /widgetStates\.linked_contact=\{status:crmState\.recordBrowser\.detail\?\.contact_id\?'ready':'empty'\}/);
-  assert.match(app, /widgetStates\.lifecycle=\{status:'ready'\}/);
+  assert.match(app, /lifecycle:\{stateKey:'lifecycleEvents',enabled:\(\{objectKey\}\)=>objectKey==='deals'/);
 });
