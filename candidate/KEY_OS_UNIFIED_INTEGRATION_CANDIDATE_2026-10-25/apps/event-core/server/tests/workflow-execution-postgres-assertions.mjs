@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { compileWorkflowGraph } from '../src/crm-workflow-graph-compiler.mjs';
 import { createWorkflowVersionRepository } from '../src/crm-workflow-version-repository.mjs';
@@ -344,7 +344,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
       adapterContractFingerprint: 'a'.repeat(64),
       lookupMode: 'lookup_by_idempotency_key',
       lookupKeyType: 'idempotency_key',
-      lookupKeyFingerprint: 'b'.repeat(64),
+      lookupKeyFingerprint: createHash('sha256').update(preparedEffect.providerIdempotencyKey).digest('hex'),
       lookupResult: 'not_found',
       outcome: 'not_executed',
       evidenceDigest: 'c'.repeat(64),
