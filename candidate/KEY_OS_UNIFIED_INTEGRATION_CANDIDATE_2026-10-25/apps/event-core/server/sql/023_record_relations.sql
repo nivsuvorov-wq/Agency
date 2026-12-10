@@ -12,7 +12,6 @@ CREATE TABLE IF NOT EXISTS key_record_relations (
   CONSTRAINT key_record_relations_type_check CHECK (relation_type IN ('many_to_one','one_to_many','many_to_many')),
   CONSTRAINT key_record_relations_metadata_type_fk FOREIGN KEY (relation_metadata_id,relation_type)
     REFERENCES key_relation_metadata(id,relation_type) ON DELETE RESTRICT,
-  CONSTRAINT key_record_relations_not_self CHECK (source_record_id <> target_record_id),
   CONSTRAINT key_record_relations_pair_uq UNIQUE (relation_metadata_id,source_record_id,target_record_id)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS key_record_relations_many_to_one_uq
