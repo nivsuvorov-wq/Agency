@@ -51,8 +51,9 @@ export function createRecordRelationRepository(pool){
      JOIN key_object_metadata to2 ON to2.id=rm.target_object_metadata_id
      JOIN key_field_metadata sf ON sf.id=rm.source_field_metadata_id
      LEFT JOIN key_field_metadata inf ON inf.id=rm.inverse_field_metadata_id
-     WHERE rm.is_active=true AND (so.object_key=$1 OR to2.object_key=$1)
-     ORDER BY rm.relation_key`,[objectKey]);
+     WHERE rm.is_active=true AND sf.is_active=true AND (inf.id IS NULL OR inf.is_active=true)
+       AND (so.object_key=$1 OR to2.object_key=$1)
+     ORDER BY rm.relation_key LIMIT 50`,[objectKey]);
    const items=[];
    for(const definition of definitions.rows){
     const forward=definition.source_object===objectKey;
