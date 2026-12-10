@@ -102,48 +102,8 @@ export function createWorkflowTriggerOutboxRepository() {
      * the persisted immutable audit row; no second source of event data exists.
      */
     async appendAuditOccurrence({ auditEvent, transactionClient }) {
-      assertTransactionClient(transactionClient);
       if (!auditEvent || typeof auditEvent !== 'object') throw invalid('invalid_workflow_outbox_audit_event');
-      const id = normalizeAuditId(auditEvent.id);
-      const event = buildWorkflowTriggerOutboxEvent({
-        sourceKind: 'audit_event',
-        sourceEventId: id,
-        eventType: auditEvent.event_type,
-        entityType: auditEvent.entity_type,
-        entityId: auditEvent.entity_id,
-        occurredAt: auditEvent.occurred_at instanceof Date ? auditEvent.occurred_at.toISOString() : auditEvent.occurred_at,
-        afterState: auditEvent.after_state ?? {}
-      });
-      assertQueuePayloadSize(event);
-      const inserted = await transactionClient.query(
-        `INSERT INTO key_workflow_trigger_outbox
-           (source_event_id, event_type, entity_type, entity_id, occurred_at, payload, event_fingerprint)
-         SELECT a.id, a.event_type, a.entity_type, a.entity_id, a.occurred_at, a.after_state, $6
-         FROM key_audit_events a
-         WHERE a.id = $1::bigint
-           AND a.event_type = $2
-           AND a.entity_type = $3
-           AND a.entity_id = $4::uuid
-           AND a.after_state = $5::jsonb
-         ON CONFLICT (source_event_id) DO NOTHING
-         RETURNING id, source_event_id::text AS source_event_id, delivery_status,
-                   queue_job_id, event_fingerprint`,
-        [id, event.eventType, event.entityType, event.entityId,
-          JSON.stringify(event.occurrence.afterState), event.eventFingerprint]
-      );
-      if (inserted.rowCount === 1) return { created: true, outbox: inserted.rows[0] };
-      const existing = await transactionClient.query(
-        `SELECT id, source_event_id::text AS source_event_id, delivery_status,
-                queue_job_id, event_fingerprint
-         FROM key_workflow_trigger_outbox
-         WHERE source_event_id = $1::bigint`,
-        [id]
-      );
-      const prior = existing.rows[0];
-      if (!prior || prior.event_fingerprint !== event.eventFingerprint) {
-        throw invalid('workflow_outbox_source_audit_mismatch_or_idempotency_conflict');
-      }
-      return { created: false, outbox: prior };
+      return this.appendFromAuditEvent({ auditEventId: String(auditEvent.id ?? ''), transactionClient });
     },
 
     /**
@@ -162,7 +122,7 @@ export function createWorkflowTriggerOutboxRepository() {
       const pending = await transactionClient.query(
         `SELECT id::text AS id, source_event_id::text AS source_event_id,
                 event_type, entity_type, entity_id::text AS entity_id,
-                occurred_at, payload, event_fingerprint
+                occurred_at::text AS occurred_at, payload, event_fingerprint
          FROM key_workflow_trigger_outbox
          WHERE delivery_status = 'pending'
          ORDER BY created_at ASC, id ASC
