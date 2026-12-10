@@ -19,20 +19,24 @@ function mapRelation(row){return {id:row.id,relationId:row.relation_metadata_id,
 export function createRecordRelationRepository(pool){
  if(!pool||typeof pool.query!=='function'||typeof pool.connect!=='function')throw new TypeError('transaction_capable_pool_required');
  return Object.freeze({
-  async list(principal,relationId,sourceRecordId){
-   validatePrincipal(principal);if(!UUID.test(relationId||'')||!UUID.test(sourceRecordId||''))throw invalid('invalid_relation_reference');
+  async list(principal,relationId,recordId,direction='forward'){
+   validatePrincipal(principal);if(!UUID.test(relationId||'')||!UUID.test(recordId||'')||!['forward','reverse'].includes(direction))throw invalid('invalid_relation_reference');
    const relationResult=await pool.query(`SELECT r.id,so.object_key AS source_object,to2.object_key AS target_object
     FROM key_relation_metadata r JOIN key_object_metadata so ON so.id=r.source_object_metadata_id
     JOIN key_object_metadata to2 ON to2.id=r.target_object_metadata_id
     WHERE r.id=$1::uuid AND r.is_active=true`,[relationId]);
    const relation=relationResult.rows[0];if(!relation) return [];
-   await assertVisible(pool,principal,relation.source_object,sourceRecordId);
-   const target=OBJECTS[relation.target_object];if(!target)throw invalid('unsupported_relation_object');
-   const access=principal.role==='manager'?"EXISTS(SELECT 1 FROM key_users u WHERE u.id=$1::uuid AND u.role='manager' AND u.active=true)":target.scope;
+   const lookupObject=direction==='forward'?relation.source_object:relation.target_object;
+   const relatedObject=direction==='forward'?relation.target_object:relation.source_object;
+   const lookupColumn=direction==='forward'?'source_record_id':'target_record_id';
+   const relatedColumn=direction==='forward'?'target_record_id':'source_record_id';
+   await assertVisible(pool,principal,lookupObject,recordId);
+   const related=OBJECTS[relatedObject];if(!related)throw invalid('unsupported_relation_object');
+   const access=principal.role==='manager'?"EXISTS(SELECT 1 FROM key_users u WHERE u.id=$1::uuid AND u.role='manager' AND u.active=true)":related.scope;
    const result=await pool.query(`SELECT rr.id,rr.relation_metadata_id,rr.source_record_id,rr.target_record_id,rr.created_by,rr.created_at
-    FROM key_record_relations rr JOIN ${target.table} r ON r.${target.id}=rr.target_record_id
-    WHERE rr.relation_metadata_id=$2::uuid AND rr.source_record_id=$3::uuid AND ${access}
-    ORDER BY rr.created_at DESC,rr.id DESC LIMIT 100`,[principal.userId,relationId,sourceRecordId]);
+    FROM key_record_relations rr JOIN ${related.table} r ON r.${related.id}=rr.${relatedColumn}
+    WHERE rr.relation_metadata_id=$2::uuid AND rr.${lookupColumn}=$3::uuid AND ${access}
+    ORDER BY rr.created_at DESC,rr.id DESC LIMIT 100`,[principal.userId,relationId,recordId]);
    return result.rows.map(mapRelation);
   },
   async add(principal,relationId,sourceRecordId,targetRecordId){
