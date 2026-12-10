@@ -2194,7 +2194,10 @@ document.addEventListener('change', event => {
     if(!next.length){event.target.checked=true;toast('Нужна хотя бы одна колонка.','error');return;}
     state.columns=next;state.pinnedColumns=state.pinnedColumns.filter(item=>next.includes(item));state.columns=[...state.pinnedColumns,...state.columns.filter(item=>!state.pinnedColumns.includes(item))];state.selectedViewId='';renderCrmWorkspace();
   }
-  if(event.target.id==='crmObjectFilterField'){const descriptor=state.columnCatalog.find(column=>column.key===event.target.value);const operators=Array.isArray(descriptor?.filterOperators)?descriptor.filterOperators:[ 'contains','eq','empty','not_empty' ];const labels={contains:'Содержит',eq:'Равно',empty:'Пусто',not_empty:'Не пусто'};const select=document.getElementById('crmObjectFilterOp');if(select){const current=operators.includes(select.value)?select.value:operators[0];select.innerHTML=operators.map(op=>'<option value=\"'+op+'\">'+labels[op]+'</option>').join('');select.value=current;}}
+  const updateFilterOperators=(fieldId,opId)=>{const field=document.getElementById(fieldId)?.value,descriptor=state.columnCatalog.find(column=>column.key===field);const isRelationPredicate=/^relation:[a-z][a-z0-9_]{1,62}$/.test(field||'');const operators=isRelationPredicate?['has_related','not_related']:(Array.isArray(descriptor?.filterOperators)?descriptor.filterOperators:['contains','eq','empty','not_empty']);const labels={contains:'Содержит',eq:'Равно',empty:'Пусто',not_empty:'Не пусто',has_related:'Есть связанная запись',not_related:'Нет связанной записи'};const select=document.getElementById(opId);if(select){const current=operators.includes(select.value)?select.value:operators[0];select.innerHTML=operators.map(op=>'<option value="'+op+'">'+labels[op]+'</option>').join('');select.value=current;}};
+  if(event.target.id==='crmObjectFilterField')updateFilterOperators('crmObjectFilterField','crmObjectFilterOp');
+  if(event.target.id==='crmObjectNestedFilterField')updateFilterOperators('crmObjectNestedFilterField','crmObjectNestedFilterOp');
+  if(event.target.id==='crmObjectNestedFilterLogic'&&state.nestedFilterGroup){state.nestedFilterGroup.operator=event.target.value==='or'?'or':'and';state.selectedViewId='';loadCrmObjectRecords(key);}
   if(event.target.id==='crmObjectFilterLogic'){state.filterLogic=event.target.value==='or'?'or':'and';state.selectedViewId='';loadCrmObjectRecords(key);}
   if(event.target.id==='crmObjectGroupBy'){state.groupBy=event.target.value||'none';state.collapsedGroups={};state.selectedViewId='';loadCrmObjectRecords(key);}
   if(event.target.id==='crmObjectViewMode'&&key==='tasks'){state.viewMode=['table','kanban','calendar'].includes(event.target.value)?event.target.value:'table';state.selectedViewId='';loadCrmObjectRecords(key,{preserveView:true});}
@@ -2212,11 +2215,17 @@ document.addEventListener('click', event => {
   if(event.target.closest('[data-crm-object-update-view]')){saveCrmObjectView(true);return;}
   const pinButton=event.target.closest('[data-crm-object-pin-column]');
   if(pinButton){const column=pinButton.dataset.crmObjectPinColumn;if(!state.columns.includes(column))return;if(state.pinnedColumns.includes(column))state.pinnedColumns=state.pinnedColumns.filter(item=>item!==column);else{if(state.pinnedColumns.length>=3){toast('Можно закрепить не более трёх колонок.','error');return;}state.pinnedColumns=[...state.pinnedColumns,column];}state.columns=[...state.pinnedColumns,...state.columns.filter(item=>!state.pinnedColumns.includes(item))];state.selectedViewId='';renderCrmWorkspace();return;}
+  if(event.target.closest('[data-crm-object-filter-group-add]')){state.nestedFilterGroup={operator:'and',filters:[],groups:[]};state.selectedViewId='';renderCrmWorkspace();return;}
+  if(event.target.closest('[data-crm-object-filter-group-remove]')){state.nestedFilterGroup=null;state.selectedViewId='';loadCrmObjectRecords(key);return;}
+  if(event.target.closest('[data-crm-object-nested-filter-add]')){const group=state.nestedFilterGroup;if(!group||group.filters.length>=8)return;const field=document.getElementById('crmObjectNestedFilterField')?.value,op=document.getElementById('crmObjectNestedFilterOp')?.value,value=document.getElementById('crmObjectNestedFilterValue')?.value||'',noValue=['empty','not_empty','has_related','not_related'].includes(op);if(!field||!op||(!noValue&&!value.trim())){toast('Укажи значение фильтра.','error');return;}group.filters.push({field,op,...(noValue?{}:{value:value.trim()})});state.selectedViewId='';loadCrmObjectRecords(key);return;}
+  const removeNestedFilter=event.target.closest('[data-crm-object-nested-filter-remove]');
+  if(removeNestedFilter&&state.nestedFilterGroup){state.nestedFilterGroup.filters.splice(Number(removeNestedFilter.dataset.crmObjectNestedFilterRemove),1);if(!state.nestedFilterGroup.filters.length)state.nestedFilterGroup=null;state.selectedViewId='';loadCrmObjectRecords(key);return;}
   if(event.target.closest('[data-crm-object-filter-add]')){
     if(state.filters.length>=8)return;
     const field=document.getElementById('crmObjectFilterField')?.value,op=document.getElementById('crmObjectFilterOp')?.value,value=document.getElementById('crmObjectFilterValue')?.value||'';
-    if(!field||!op||(!['empty','not_empty'].includes(op)&&!value.trim())){toast('Укажи значение фильтра.','error');return;}
-    state.filters.push({field,op,...(['empty','not_empty'].includes(op)?{}:{value:value.trim()})});state.selectedViewId='';loadCrmObjectRecords(key);return;
+    const noValue=['empty','not_empty','has_related','not_related'].includes(op);
+    if(!field||!op||(!noValue&&!value.trim())){toast('Укажи значение фильтра.','error');return;}
+    state.filters.push({field,op,...(noValue?{}:{value:value.trim()})});state.selectedViewId='';loadCrmObjectRecords(key);return;
   }
   const removeFilter=event.target.closest('[data-crm-object-filter-remove]');
   if(removeFilter){state.filters.splice(Number(removeFilter.dataset.crmObjectFilterRemove),1);state.selectedViewId='';loadCrmObjectRecords(key);return;}
