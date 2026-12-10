@@ -135,6 +135,23 @@ Registry fingerprint — не замена registry release governance. Если
 
 Не следует использовать display name, mutable workflow version integer или queue attempt number как immutable version identity.
 
+
+## 5A. Historical compiler and registry verification — additional gate
+
+The current pure `normalizeWorkflowVersionArtifact()` rebuilds the plan by invoking the current `normalizeWorkflowGraph()` and `compileWorkflowGraph()`. The current compiler reads the current trigger/action registries and exposes a compiler version plus registry fingerprint, but the version artifact does not yet embed the full registry manifest or a resolvable historical compiler implementation.
+
+Therefore, the current normalizer is suitable for validating artifacts against the currently loaded compiler/registry. It is **not yet a complete historical snapshot verifier** after compiler or registry evolution. A newly disabled/removed trigger or action, changed condition descriptor, or changed compiler behavior could make a previously valid immutable version fail current re-compilation.
+
+Before historical versions are used by activation or workers:
+- persist the exact registry manifest (not only its fingerprint) or an immutable registry artifact reference;
+- make compiler implementations addressable by immutable compiler version/build identity;
+- define supported historical plan schema readers and action adapter compatibility;
+- verify stored graph bytes/fingerprint and stored plan bytes/fingerprint independently of current registry;
+- never silently recompile an old version with the latest compiler;
+- fail closed with an explicit compatibility result when the historical compiler/registry artifact is unavailable.
+
+This is a release blocker for historical execution compatibility, not a reason to rewrite old snapshots. The current pure contract remains a first-version foundation and must not be described as proving indefinite backward compatibility.
+
 ## 6. Read contract
 
 Целевые операции:
