@@ -9,6 +9,7 @@ import { assertPostgresLoginRateLimiter } from './login-rate-limiter-postgres-as
 import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
 import { assertBackgroundJobQueue } from './background-job-postgres-assertions.mjs';
+import { assertJobScheduler } from './job-scheduler-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -42,6 +43,7 @@ const phoneCollisionSchema = `${root}_phone_collisions`;
 const relationalMismatchSchema = `${root}_relational_mismatch`;
 const bootstrapSchema = `${root}_bootstrap`;
 const queueSchema = `${root}_queue`;
+const schedulerSchema = `${root}_scheduler`;
 const createdSchemas = [];
 const concurrentPool = new Pool({
   connectionString,
@@ -1632,6 +1634,9 @@ try {
 
   await createSchema(queueSchema);
   await assertBackgroundJobQueue(client, scopedPool(queueSchema));
+
+  await createSchema(schedulerSchema);
+  await assertJobScheduler(client, scopedPool(schedulerSchema));
 
   console.log('PostgreSQL acceptance: PASS');
 } catch (error) {
