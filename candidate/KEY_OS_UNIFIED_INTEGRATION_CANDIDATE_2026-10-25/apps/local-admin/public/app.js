@@ -1135,6 +1135,12 @@ function restoreCrmWorkspaceUrlState({preserveSession=false}={}) {
     applySavedLeadView(savedView.id, { load: false });
     return;
   }
+  if (viewId && crmState.savedViewsError) {
+    // Keep the deep link intact while the saved-view registry is temporarily unavailable.
+    crmState.selectedSavedViewId = viewId;
+    crmState.serverViewActive = true;
+    return;
+  }
   if (viewId) writeCrmWorkspaceUrlState({ replace: true });
   if(preserveSession&&!crmState.defaultLeadViewActive&&crmState.leadWorkspaceCache){
     restoreCrmLeadWorkspaceState(crmState.leadWorkspaceCache);
@@ -2014,7 +2020,7 @@ function renderCrmWorkspace() {
   root.innerHTML = '<div class="crm-workspace"><header class="crm-header"><div><p class="eyebrow">KEY OS / EVENT CORE</p><h1>Рабочее пространство</h1><p class="crm-muted">' +
     (manager ? 'Менеджер · все лиды агентства' : agent ? 'Агент · только назначенные вам лиды' : 'Эта роль пока не поддерживается') +
     '</p></div>' + '<div class="crm-global-search"><label for="crmGlobalSearchInput"><span>Поиск по KEY OS</span><span class="crm-global-search-shortcut"><kbd>Ctrl / ⌘ + K</kbd></span></label><input id="crmGlobalSearchInput" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="crmGlobalSearchResults" aria-expanded="' + (crmState.globalSearch.open ? 'true' : 'false') + '" placeholder="Клиент, телефон, задача, ЖК…" value="' + esc(crmState.globalSearch.query) + '"><div id="crmGlobalSearchResults" class="crm-global-search-results" role="listbox">' + renderCrmGlobalSearchPanel() + '</div></div>' + '<button class="outline-button" type="button" data-notifications-toggle>Уведомления'+(crmState.notifications.items.some(n=>!n.read)?' · '+crmState.notifications.items.filter(n=>!n.read).length:'')+'</button>' + (manager ? '<button class="primary-button" type="button" data-crm-create-toggle>+ Новый лид</button><button class="outline-button" type="button" data-crm-metadata-toggle>' + (crmState.workspaceTab === 'metadata' ? 'К лидам' : 'Объекты и поля') + '</button>' : '') + '<button class="outline-button" type="button" data-crm-objects-toggle>' + (crmState.workspaceTab === 'objects' ? 'К лидам' : 'Другие объекты CRM') + '</button><button class="outline-button" type="button" data-crm-catalog-toggle>' + (crmState.workspaceTab === 'catalog' ? 'К лидам' : 'Каталог недвижимости') + '</button>' + (manager ? '<button class="outline-button" type="button" data-crm-analytics-toggle>' + (crmState.workspaceTab === 'analytics' ? 'К лидам' : 'Аналитика продаж') + '</button><button class="outline-button" type="button" data-crm-finance-toggle>' + (crmState.workspaceTab === 'finance' ? 'К лидам' : 'Финансы') + '</button>' : '') + '<button class="outline-button" type="button" data-crm-refresh ' + (crmState.loading ? 'disabled' : '') + '>Обновить ↻</button></header>' +
-    (crmState.error ? '<div class="crm-error" role="alert">' + esc(crmState.error) + '</div>' : '') +
+    (crmState.error ? '<div class="crm-error" role="alert"><span>' + esc(crmState.error) + '</span>' + (/Сессия истекла|Войдите повторно/.test(crmState.error) ? '' : ' <button class="outline-button" type="button" data-crm-workspace-retry ' + (crmState.loading ? 'disabled' : '') + '>Повторить загрузку</button>') + '</div>' : '') +
     ((!agent && !manager) ? '<section class="crm-panel"><h2>Нет доступа</h2><p>Рабочее пространство первого MVP пока не предусмотрено для этой роли.</p></section>' :
     '<div class="crm-metrics"><article><span>Доступные лиды</span><strong>' + crmState.leads.length + '</strong></article>' +
     (agent ? '<article><span>Мои задачи</span><strong>' + crmState.tasks.length + '</strong></article>' : '') +
@@ -2075,6 +2081,7 @@ async function loadCrmLeads(viewId = '', { append = false } = {}) {
   }
   renderCrmWorkspace();
 }
+let crmWorkspaceAuthRequested = false;
 async function loadCrmWorkspace() {
   if (crmState.loading) return;
   crmState.loading = true; crmState.error = '';
@@ -2130,15 +2137,23 @@ async function loadCrmWorkspace() {
         else if(crmState.workspaceTab==='catalog')await loadRealEstateCatalog(crmState.catalog.kind);
       }
   } catch (error) {
-    crmState.error = error.message;
-    if (/Сессия истекла|Войдите повторно/.test(error.message)) {
+    const sessionExpired = /Сессия истекла|Войдите повторно/.test(error.message);
+    const networkFailure = error instanceof TypeError || /Failed to fetch|NetworkError|Load failed|network/i.test(error.message);
+    crmState.error = networkFailure
+      ? 'Нет соединения с сервером. Текущий контекст сохранён; повторите загрузку после восстановления связи.'
+      : error.message;
+    if (sessionExpired) {
+      crmWorkspaceAuthRequested = false;
       window.KEYOS_AUTH?.clear?.();
       document.querySelector('.app-shell')?.setAttribute('hidden', '');
       document.querySelector('#authScreen')?.removeAttribute('hidden');
     }
   } finally { crmState.loading = false; renderCrmWorkspace(); }
 }
-window.addEventListener('keyos:authenticated', loadCrmWorkspace);
+window.addEventListener('keyos:authenticated', () => { crmWorkspaceAuthRequested = true; loadCrmWorkspace(); });
+window.addEventListener('online', () => {
+  if (crmWorkspaceAuthRequested && !crmState.loading) loadCrmWorkspace();
+});
 window.addEventListener('popstate', () => {
   if (!['agent','manager'].includes(crmState.user?.role)) return;
   const rawHistoryUiState=window.history.state?.crmUiState||null;
@@ -2186,7 +2201,8 @@ window.addEventListener('popstate', () => {
   }).catch(error=>{crmState.error=error.message;renderCrmWorkspace();});
 });
 document.addEventListener('click', async event => {
-  const saveWidgetConfig=event.target.closest('[data-widget-action="save-config"]');
+  if(event.target.closest('[data-crm-workspace-retry]')){loadCrmWorkspace();return;}
+  const saveWidgetConfig=event.target.closest('[data-widget-action="save-config"]);
   if(saveWidgetConfig){const state=crmState.recordBrowser,key=saveWidgetConfig.dataset.widgetKey,instanceId=saveWidgetConfig.dataset.widgetInstance||key,article=saveWidgetConfig.closest('[data-keyos-widget]'),definition=state.widgetCatalog.find(item=>item.key===key);if(!article||!definition)return;const config={};for(const field of definition.config?.fields||[]){const controls=[...article.querySelectorAll('[data-widget-config-field="'+field.key+'"]')];if(field.type==='boolean')config[field.key]=Boolean(controls[0]?.checked);else if(field.type==='multi_enum')config[field.key]=controls.filter(control=>control.checked).map(control=>control.dataset.widgetConfigValue);else {const raw=controls[0]?.value;config[field.key]=field.options?.some(option=>typeof option==='number')?Number(raw):raw;}}saveWidgetConfig.disabled=true;try{const result=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(state.objectKey)+'/widgets/'+encodeURIComponent(key)+'/instances/'+encodeURIComponent(instanceId)+'/config',{method:'PUT',body:{config}});state.widgetConfigs[instanceId]=result.item.config;renderCrmWorkspace();}catch(error){state.error='Не удалось сохранить настройки виджета: '+error.message;renderCrmWorkspace();}return;}
   const widgetRefresh=event.target.closest('[data-widget-action="refresh"]');
   if(widgetRefresh){const state=crmState.recordBrowser,key=widgetRefresh.dataset.widgetKey;state.widgetStates[key]={status:'loading'};renderCrmWorkspace();if(state.selectedId){const source=KEY_OS_WIDGET_DATA_SOURCES[key]?key:({relations:'relations',lifecycle:'lifecycle',custom_fields:'custom_fields',contact_leads:'contact_leads'}[key]);await loadCrmObjectRecord(state.objectKey,state.selectedId,{forceWidgetSources:source?[source]:[]});}else await loadCrmObjectRecords(state.objectKey,{preserveView:true});return;}
