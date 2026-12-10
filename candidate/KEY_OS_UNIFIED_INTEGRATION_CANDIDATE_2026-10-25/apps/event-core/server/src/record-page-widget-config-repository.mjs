@@ -11,7 +11,7 @@ function validate(principal,manager=false){
 export function createRecordPageWidgetConfigRepository(pool){
  if(!pool||typeof pool.query!=='function')throw new TypeError('query_capable_pool_required');
  return Object.freeze({
-  async get(principal,objectKey,widgetKey){
+  async get(principal,objectKey,widgetKey,instanceId=widgetKey){
    validate(principal);
    if(!OBJECTS.has(objectKey))throw invalid('invalid_object_key');
    const definition=getRecordPageWidgetConfigDefinition(widgetKey,objectKey);
@@ -19,22 +19,22 @@ export function createRecordPageWidgetConfigRepository(pool){
    const result=await pool.query(`SELECT c.config,c.version,c.updated_at
     FROM key_object_page_widget_configs c
     JOIN key_object_metadata o ON o.id=c.object_metadata_id
-    WHERE o.object_key=$1 AND o.is_active=true AND c.widget_key=$2 LIMIT 1`,[objectKey,widgetKey]);
-   if(!result.rows[0])return {objectKey,widgetKey,config:definition.defaults,version:0,updatedAt:null,fields:definition.fields};
-   return {objectKey,widgetKey,config:normalizeRecordPageWidgetConfig(widgetKey,objectKey,result.rows[0].config),version:result.rows[0].version,updatedAt:result.rows[0].updated_at,fields:definition.fields};
+    WHERE o.object_key=$1 AND o.is_active=true AND c.widget_key=$2 AND c.instance_id=$3 LIMIT 1`,[objectKey,widgetKey,instanceId]);
+   if(!result.rows[0])return {objectKey,widgetKey,instanceId,config:definition.defaults,version:0,updatedAt:null,fields:definition.fields};
+   return {objectKey,widgetKey,instanceId,config:normalizeRecordPageWidgetConfig(widgetKey,objectKey,result.rows[0].config),version:result.rows[0].version,updatedAt:result.rows[0].updated_at,fields:definition.fields};
   },
-  async upsert(principal,objectKey,widgetKey,config){
+  async upsert(principal,objectKey,widgetKey,config,instanceId=widgetKey){
    validate(principal,true);
    if(!OBJECTS.has(objectKey))throw invalid('invalid_object_key');
    const normalized=normalizeRecordPageWidgetConfig(widgetKey,objectKey,config);
-   const result=await pool.query(`INSERT INTO key_object_page_widget_configs(object_metadata_id,widget_key,config,updated_by)
-    SELECT id,$2,$3::jsonb,$4::uuid FROM key_object_metadata
+   const result=await pool.query(`INSERT INTO key_object_page_widget_configs(object_metadata_id,widget_key,instance_id,config,updated_by)
+    SELECT id,$2,$3,$4::jsonb,$5::uuid FROM key_object_metadata
     WHERE object_key=$1 AND is_active=true
-    ON CONFLICT(object_metadata_id,widget_key) DO UPDATE SET config=EXCLUDED.config,
+    ON CONFLICT(object_metadata_id,instance_id) DO UPDATE SET config=EXCLUDED.config,
       version=key_object_page_widget_configs.version+1,updated_by=EXCLUDED.updated_by,updated_at=now()
-    RETURNING config,version,updated_at`,[objectKey,widgetKey,JSON.stringify(normalized),principal.userId]);
+    RETURNING config,version,updated_at`,[objectKey,widgetKey,instanceId,JSON.stringify(normalized),principal.userId]);
    const row=result.rows[0];
-   return row?{objectKey,widgetKey,config:row.config,version:row.version,updatedAt:row.updated_at}:null;
+   return row?{objectKey,widgetKey,instanceId,config:row.config,version:row.version,updatedAt:row.updated_at}:null;
   }
  });
 }
