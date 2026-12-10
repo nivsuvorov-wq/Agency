@@ -33,7 +33,7 @@ const row = (input, version = 1) => ({
   updated_at: '2026-12-10T10:00:00.000Z'
 });
 
-function createPool({ duplicate = false, existing = null, beforeVersion = 3 } = {}) {
+function createPool({ duplicate = false, existing = null, beforeVersion = 3, failOnAudit = false, failOnWorkflowInsert = false } = {}) {
   const calls = [];
   let stored = existing;
   let version = beforeVersion;
@@ -41,6 +41,8 @@ function createPool({ duplicate = false, existing = null, beforeVersion = 3 } = 
     async query(sql, values = []) {
       const normalized = sql.replace(/\s+/g, ' ').trim();
       calls.push({ sql: normalized, values });
+      if (failOnAudit && normalized.startsWith('INSERT INTO key_audit_events')) throw new Error('audit_write_failed');
+      if (failOnWorkflowInsert && normalized.startsWith('INSERT INTO key_crm_workflows')) throw new Error('postgres_write_failed');
       if (normalized === 'BEGIN' || normalized === 'COMMIT' || normalized === 'ROLLBACK') {
         return { rowCount: 0, rows: [] };
       }
@@ -83,6 +85,7 @@ function createPool({ duplicate = false, existing = null, beforeVersion = 3 } = 
   };
   return {
     calls,
+    client,
     pool: {
       async connect() { return client; },
       async query() { throw new Error('unexpected_pool_query'); }
@@ -145,4 +148,38 @@ test('repository rejects unsupported actions before opening a transaction', asyn
     error => error.message === 'invalid_workflow_definition' && error.status === 400
   );
   assert.equal(connections, 0);
+});
+
+
+test('create returns a controlled conflict when an idempotency key has no visible record', async () => {
+  const { pool, calls } = createPool({ duplicate: true, existing: null });
+  await assert.rejects(
+    createCrmWorkflowEngineRepository(pool).create(principal, validInput()),
+    error => error.message === 'workflow_idempotency_record_missing' && error.status === 409
+  );
+  assert.ok(calls.some(call => call.sql === 'ROLLBACK'));
+  assert.ok(!calls.some(call => call.sql === 'COMMIT'));
+});
+
+test('create rolls back the definition when the audit write fails', async () => {
+  const { pool, calls } = createPool({ failOnAudit: true });
+  await assert.rejects(
+    createCrmWorkflowEngineRepository(pool).create(principal, validInput()),
+    error => error.message === 'audit_write_failed'
+  );
+  assert.ok(calls.some(call => call.sql.startsWith('INSERT INTO key_crm_workflows')));
+  assert.ok(calls.some(call => call.sql.startsWith('INSERT INTO key_audit_events')));
+  assert.ok(calls.some(call => call.sql === 'ROLLBACK'));
+  assert.ok(!calls.some(call => call.sql === 'COMMIT'));
+});
+
+test('create propagates PostgreSQL write errors and rolls back the transaction', async () => {
+  const { pool, calls } = createPool({ failOnWorkflowInsert: true });
+  await assert.rejects(
+    createCrmWorkflowEngineRepository(pool).create(principal, validInput()),
+    error => error.message === 'postgres_write_failed'
+  );
+  assert.ok(calls.some(call => call.sql === 'BEGIN'));
+  assert.ok(calls.some(call => call.sql === 'ROLLBACK'));
+  assert.ok(!calls.some(call => call.sql === 'COMMIT'));
 });
