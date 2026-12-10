@@ -240,6 +240,23 @@ Mocks alone cannot prove commit visibility, sequence ordering, transaction atomi
 9. Review retention/cleanup, DB grants and migration/rollback sequence before any deployment. Outbox rows are currently protected from DELETE/TRUNCATE because no retention policy is approved.
 10. Approve legacy coexistence and cutover policy.
 
+## 13A. Pure dispatch planner implementation
+
+`buildWorkflowTriggerDispatchCommand()` is now implemented in `src/crm-workflow-trigger-dispatch-contract.mjs`. It is a pure boundary, not a runtime consumer.
+
+For a normalized registered occurrence it accepts only a server-resolved activation result:
+- `no_active_workflow_version`, `activation_scope_ambiguous`, `activation_policy_denied`, unsupported trigger and incompatible-plan outcomes return a non-dispatchable result without creating an execution command;
+- `selected` requires one exact workflow/version reference and a verified immutable version artifact;
+- the artifact's workflow identity and version identity must match the activation reference;
+- the pinned plan's first trigger node must match the occurrence event type;
+- the execution command pins workflow ID, immutable version ID, version number, trigger occurrence ID and plan fingerprint;
+- the queue envelope uses the existing `crm.workflow.execute.v1` job type and execution-key idempotency key; no graph/plan copy is put into the queue payload;
+- caller-supplied actor fields and unknown dispatch fields are rejected.
+
+The planner deliberately does not choose among multiple versions and does not resolve activation. It currently verifies artifacts with the installed compiler/registry contract; historical compiler compatibility still requires a version-addressable artifact/adapter and must be checked by the future repository before selection. No SQL, queue I/O, activation read, execution insert, or worker registration occurs here.
+
+The new pure tests cover selected version pinning, no-active result, ambiguous activation fail-closed behavior, trigger mismatch, version-reference mismatch, unsupported outcomes, caller authority fields and tampered fingerprints. They are added but have not been executed because the GitHub Actions jobs are failing before steps start.
+
 ## 14. Current implementation boundary
 
 Implemented in the feature branch:
@@ -260,4 +277,4 @@ Not implemented:
 
 The latest GitHub Actions checks were created but all jobs ended before executing a step (`runner_id=0`, zero steps). This is an infrastructure/runner allocation failure, not a passing or failing code-test result. Unit tests and PostgreSQL acceptance remain unexecuted.
 
-**Status:** `OUTBOX_SCHEMA_AND_PRODUCERS_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / NO_DISPATCHER_RUNTIME / INTERNAL_ONLY`.
+**Status:** `OUTBOX_SCHEMA_AND_PRODUCERS_IMPLEMENTED / PURE_DISPATCH_PLANNER_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / NO_ACTIVATION_OR_DISPATCH_RUNTIME / INTERNAL_ONLY`.
