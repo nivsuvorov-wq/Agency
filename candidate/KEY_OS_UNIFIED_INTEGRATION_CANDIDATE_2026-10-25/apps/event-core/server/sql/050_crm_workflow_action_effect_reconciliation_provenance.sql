@@ -25,6 +25,7 @@ BEGIN
           AND resolution_provenance->>'registryRevision'=provider_registry_revision::text
           AND resolution_provenance->>'registryFingerprint'=provider_registry_fingerprint
           AND resolution_provenance->>'signatureAlgorithm'='hmac-sha256'
+          AND resolution_provenance->>'signingKeyId' IS NOT NULL
           AND length(resolution_provenance->>'signingKeyId') BETWEEN 1 AND 80
           AND resolution_provenance->>'adapterKey' IS NOT NULL
           AND resolution_provenance->>'adapterVersion' IS NOT NULL
