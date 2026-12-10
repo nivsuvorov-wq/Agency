@@ -63,7 +63,7 @@ export function createCrmRecordScopeRepository(pool) {
         else { values.push(filter.value); const param=dollar+values.length; clauses.push(filter.op==='eq'?column+'::text='+param:"COALESCE("+column+"::text,'') ILIKE '%' || "+param+" || '%'"); }
       }
       const baseWhere=clauses[0], filterClauses=clauses.slice(1);
-      const where=filterClauses.length?baseWhere+' ('+filterClauses.join(filterLogic==='or'?' OR ':' AND ')+')':baseWhere;
+      const where=filterClauses.length?baseWhere+' AND ('+filterClauses.join(filterLogic==='or'?' OR ':' AND ')+')':baseWhere;
       const order=sortList.map(item=>fields[item.field]+' '+item.direction.toUpperCase()+' NULLS LAST');
       order.push('r.'+spec.id+' DESC');
       values.push(limit,offset);
