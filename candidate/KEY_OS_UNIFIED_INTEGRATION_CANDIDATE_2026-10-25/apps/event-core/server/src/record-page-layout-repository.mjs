@@ -56,7 +56,7 @@ export function createRecordPageLayoutRepository(pool){
       const normalized=normalizeLayout(layout,objectKey);
       const result=await pool.query(`INSERT INTO key_object_page_layouts(object_metadata_id,layout,updated_by)
         SELECT id,$2::jsonb,$3::uuid FROM key_object_metadata
-        WHERE object_key=$1 AND is_active=true AND $4::integer=0
+        WHERE object_key=$1 AND is_active=true AND ($4::integer=0 OR EXISTS (SELECT 1 FROM key_object_page_layouts current WHERE current.object_metadata_id=key_object_metadata.id AND current.version=$4))
         ON CONFLICT(object_metadata_id) DO UPDATE SET layout=EXCLUDED.layout,
           version=key_object_page_layouts.version+1,updated_by=EXCLUDED.updated_by,updated_at=now()
         WHERE key_object_page_layouts.version=$4
