@@ -430,7 +430,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const filters = [...(definition?.filters || [])];
         const options = { limit, offset, before, filters, status: definition?.status || 'all',
           filterLogic: definition?.filterLogic || 'and',
-          sorts: definition?.sorts || [{field:'received',direction:'desc'}] };
+          sorts: definition?.sorts || [{field:'received',direction:'desc'}],
+          customColumns: (definition?.columns || []).filter(column => typeof column === 'string' && column.startsWith('custom:')) };
         const result = principal.role === 'manager'
           ? await leadRepository.listAllLeadsForManager(principal, options)
           : await leadRepository.listAssignedLeads(principal, options);
