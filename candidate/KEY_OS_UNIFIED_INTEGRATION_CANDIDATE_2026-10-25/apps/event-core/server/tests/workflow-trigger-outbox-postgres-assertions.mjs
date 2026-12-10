@@ -15,6 +15,7 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
   await client.query(migration);
 
   await client.query('BEGIN');
+  const transactionClient = { query: client.query.bind(client), release() {} };
   try {
     const entityId = randomUUID();
     const audit = await client.query(
@@ -28,7 +29,7 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
     );
 
     const outbox = createWorkflowTriggerOutboxRepository();
-    const first = await outbox.appendAuditOccurrence({ auditEvent: audit.rows[0], transactionClient: client });
+    const first = await outbox.appendAuditOccurrence({ auditEvent: audit.rows[0], transactionClient });
     assert.equal(first.created, true);
     const duplicate = await outbox.appendAuditOccurrence({ auditEvent: audit.rows[0], transactionClient: client });
     assert.equal(duplicate.created, false);
