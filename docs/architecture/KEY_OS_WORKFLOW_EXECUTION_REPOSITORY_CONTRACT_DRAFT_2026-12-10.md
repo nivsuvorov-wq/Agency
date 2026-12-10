@@ -298,3 +298,12 @@ Status: STEP_PERSISTENCE_AND_LEASE_FENCED_TRANSITIONS_SOURCE_IMPLEMENTED / POSTG
 - Added a read-only reconciliation adapter contract and normalized observations. Adapter identity/mode must match registry. A not-found observation without a declared authoritative absence guarantee remains `unknown`.
 - Retry permission is separated from observation and requires authoritative `not_executed` evidence, matching provider/operation and an effect still in `unknown`. No retry is performed by this contract.
 - Added migration 048 to pin provider registry revision/fingerprint on every newly prepared action effect. The provider registry catalogue itself remains configuration supplied, not database persisted. No concrete adapters, external calls, automatic reconciler, worker, retry scheduler or production deployment.
+
+
+## Immutable provider registry snapshot on execution (2026-12-11)
+
+- Workflow action registry includes trusted `actionType -> providerKey + operationKey` bindings.
+- `createExecutionAndEnqueue` resolves every action step against the trusted registry and persists the complete registry snapshot, revision, fingerprint and per-step binding in the immutable execution row.
+- Migration 049 adds the snapshot columns and extends the database identity guard. Legacy rows may remain unpinned; newly created executions must carry a complete snapshot.
+- Action Effect Repository resolves capability from the execution's pinned snapshot and requires the request provider/operation to match the exact action-step binding. Current process configuration cannot silently reroute an existing execution.
+- No external calls, adapters, worker or executor are enabled.
