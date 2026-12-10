@@ -236,7 +236,7 @@ test('Local Admin record page uses widget runtime lifecycle and retry contracts'
   assert.match(app, /state\.widgetStates\[source\]=\{status:result\.status/);
   assert.match(app, /data-widget-action=\"refresh\"/);
   assert.match(app, /state\.widgetStates\[source\]=\{status:result\.status/);
-  assert.match(app, /contact_leads:\{stateKey:'contactLeads',enabled:\(\)=>true/);
+  assert.match(app, /contact_leads:\{stateKey:'contactLeads',enabled:\(\{objectKey\}\)=>objectKey==='contacts'/);
   assert.match(app, /status:\['summary','standard_edit','custom_edit'\]\.includes\(widget\.key\)\?'ready':'loading'/);
   assert.match(app, /state\.widgetStates\.linked_contact=\{status:state\.detail\?\.contact_id\?'ready':'empty'\}/);
   assert.match(app, /lifecycle:\{stateKey:'lifecycleEvents',enabled:\(\{objectKey\}\)=>objectKey==='deals'/);
