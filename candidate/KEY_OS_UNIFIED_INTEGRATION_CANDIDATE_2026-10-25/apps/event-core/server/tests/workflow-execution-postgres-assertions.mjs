@@ -72,6 +72,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   const stepsMigration = await readFile(new URL('../sql/045_crm_workflow_execution_steps.sql', import.meta.url), 'utf8');
   const completionGuardMigration = await readFile(new URL('../sql/046_crm_workflow_execution_completion_guard.sql', import.meta.url), 'utf8');
   const actionEffectsMigration = await readFile(new URL('../sql/047_crm_workflow_action_effects.sql', import.meta.url), 'utf8');
+  const actionEffectRegistryMigration = await readFile(new URL('../sql/048_crm_workflow_action_effect_registry_pin.sql', import.meta.url), 'utf8');
   await client.query(migration);
   await client.query(migration);
   await client.query(stepsMigration);
@@ -80,6 +81,8 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query(completionGuardMigration);
   await client.query(actionEffectsMigration);
   await client.query(actionEffectsMigration);
+  await client.query(actionEffectRegistryMigration);
+  await client.query(actionEffectRegistryMigration);
 
   const versionRepository = createWorkflowVersionRepository(pool);
   const activationRepository = createWorkflowActivationRepository(pool, versionRepository);
@@ -256,6 +259,8 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   });
   assert.equal(preparedEffect.status, 'prepared');
   assert.equal(preparedEffect.providerIdempotencyKey, effectRequest.effectKey);
+  assert.equal(preparedEffect.providerRegistryRevision, 1);
+  assert.match(preparedEffect.providerRegistryFingerprint, /^[a-f0-9]{64}$/);
   await client.query('COMMIT');
   lease = { ...lease, expectedRevision: preparedEffect.executionRevision };
 
