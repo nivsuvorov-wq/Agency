@@ -163,6 +163,9 @@ test('Local Admin workspace exposes nested filter groups and relation existence 
 test('Local Admin record pages use role-aware per-object layout sections', async () => {
   const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
   assert.match(app, /KEY_OS_RECORD_PAGE_LAYOUTS/);
+  assert.match(app, /pageLayout: null/);
+  assert.match(app, /\/page-layout/);
+  assert.match(app, /state\.pageLayout\) \+ createInteractionForm/);
   assert.match(app, /renderKeyOsRecordPageLayout\(key,crmState\.user\?\.role/);
   assert.match(app, /data-record-page-section=/);
   assert.match(app, /roles:\['manager'\]/);
