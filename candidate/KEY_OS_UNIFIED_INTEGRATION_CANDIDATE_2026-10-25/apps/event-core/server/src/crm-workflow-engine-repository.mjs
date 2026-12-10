@@ -11,6 +11,7 @@ function normalizeConditions(value){
  return result;
 }
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
+function sameConditions(a,b){const x=normalizeConditions(a),y=normalizeConditions(b);return x.source===y.source&&x.status===y.status;}
 const invalid=code=>Object.assign(new Error(code),{status:400});
 function manager(p){if(!p||p.active!==true||p.role!=='manager'||!UUID.test(p.userId||''))throw denied();}
 function validateDefinition(x){
@@ -45,7 +46,7 @@ export function createCrmWorkflowEngineRepository(pool){
      const existing=prior.rows[0];
      if(existing.name!==input.name.trim()||existing.trigger_event_type!==input.triggerEventType||
         existing.action_type!==input.actionType||existing.notification_title!==input.notificationTitle.trim()||
-        existing.notification_message!==input.notificationMessage.trim()||JSON.stringify(existing.conditions||{})!==JSON.stringify(normalizeConditions(input.conditions))||existing.enabled!==input.enabled){
+        existing.notification_message!==input.notificationMessage.trim()||!sameConditions(existing.conditions||{},input.conditions)||existing.enabled!==input.enabled){
       throw Object.assign(new Error('workflow_idempotency_conflict'),{status:409});
      }
      await client.query('COMMIT');return {...existing,duplicate:true};
