@@ -1,0 +1,87 @@
+/**
+ * S3-compatible private object storage adapter.
+ *
+ * The AWS SDK is injected by the deployment composition root so this module
+ * does not bind KEY OS to one vendor or pull credentials into browser code.
+ * The caller must supply SDK command constructors and getSignedUrl from a
+ * compatible SDK. Bucket access must remain private.
+ */
+const MAX_TTL_SECONDS = 300;
+const KEY_PREFIX = 'key-os/private/attachments/';
+
+function required(value, name) {
+  if (typeof value !== 'string' || !value.trim()) throw new TypeError(name + '_required');
+  return value.trim();
+}
+
+function safeObjectKey(id, suffix = 'blob') {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    throw new TypeError('invalid_attachment_id');
+  }
+  if (!['blob','quarantine'].includes(suffix)) throw new TypeError('invalid_storage_object_suffix');
+  return KEY_PREFIX + id + '/' + suffix;
+}
+
+export function createS3CompatibleAttachmentStorage({
+  client, bucket, commands, getSignedUrl, enabled = false
+} = {}) {
+  if (enabled !== true) {
+    return Object.freeze({
+      enabled: false,
+      createUploadUrl: async () => { throw new Error('attachment_storage_disabled'); },
+      createDownloadUrl: async () => { throw new Error('attachment_storage_disabled'); },
+      headObject: async () => { throw new Error('attachment_storage_disabled'); },
+      deleteObject: async () => { throw new Error('attachment_storage_disabled'); }
+    });
+  }
+  const bucketName = required(bucket, 'attachment_bucket');
+  if (!client || typeof client.send !== 'function' ||
+      !commands?.PutObjectCommand || !commands?.GetObjectCommand ||
+      !commands?.HeadObjectCommand || !commands?.DeleteObjectCommand ||
+      typeof getSignedUrl !== 'function') {
+    throw new TypeError('s3_compatible_sdk_contract_required');
+  }
+
+  async function signed(command, key, expiresIn, extra = {}) {
+    if (!Number.isInteger(expiresIn) || expiresIn < 30 || expiresIn > MAX_TTL_SECONDS) {
+      throw new TypeError('invalid_signed_url_ttl');
+    }
+    return getSignedUrl(client, new command({ Bucket: bucketName, Key: key, ...extra }), { expiresIn });
+  }
+
+  return Object.freeze({
+    enabled: true,
+    async createUploadUrl({ attachmentId, contentType, contentLength, expiresIn = 120 } = {}) {
+      if (typeof contentType !== 'string' || !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(contentType)) {
+        throw new TypeError('invalid_content_type');
+      }
+      if (!Number.isSafeInteger(contentLength) || contentLength < 1 || contentLength > 52428800) {
+        throw new TypeError('invalid_content_length');
+      }
+      const key = safeObjectKey(attachmentId);
+      const url = await signed(commands.PutObjectCommand, key, expiresIn, {
+        ContentType: contentType,
+        ContentLength: contentLength,
+        ServerSideEncryption: 'AES256'
+      });
+      return Object.freeze({ url, storageKey: key, expiresIn });
+    },
+    async createDownloadUrl({ attachmentId, expiresIn = 120 } = {}) {
+      const key = safeObjectKey(attachmentId);
+      const url = await signed(commands.GetObjectCommand, key, expiresIn);
+      return Object.freeze({ url, expiresIn });
+    },
+    async headObject({ storageKey } = {}) {
+      if (typeof storageKey !== 'string' || !storageKey.startsWith(KEY_PREFIX)) {
+        throw new TypeError('invalid_storage_key');
+      }
+      return client.send(new commands.HeadObjectCommand({ Bucket: bucketName, Key: storageKey }));
+    },
+    async deleteObject({ storageKey } = {}) {
+      if (typeof storageKey !== 'string' || !storageKey.startsWith(KEY_PREFIX)) {
+        throw new TypeError('invalid_storage_key');
+      }
+      return client.send(new commands.DeleteObjectCommand({ Bucket: bucketName, Key: storageKey }));
+    }
+  });
+}
