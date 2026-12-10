@@ -1,4 +1,4 @@
-import { isRecordPageWidgetSupported, listRecordPageWidgetCatalog } from './record-page-widget-registry.mjs';
+import { isRecordPageWidgetRoleAllowed, isRecordPageWidgetSupported, listRecordPageWidgetCatalog } from './record-page-widget-registry.mjs';
 const KEY = /^[a-z][a-z0-9_]{1,62}$/;
 const OBJECTS = new Set(['contacts','leads','tasks','interactions','deals']);
 const ROLES = new Set(['manager','agent']);
@@ -21,7 +21,7 @@ function normalizeLayout(layout,objectKey){
     const widgets=section.widgets.map(widget=>{
       if(!widget||typeof widget!=='object'||Array.isArray(widget)||Object.keys(widget).some(k=>!['key','roles'].includes(k))||
         !isRecordPageWidgetSupported(widget.key,objectKey)||widgetKeys.has(widget.key)||!Array.isArray(widget.roles)||widget.roles.length<1||
-        widget.roles.some(role=>!ROLES.has(role))||new Set(widget.roles).size!==widget.roles.length)throw invalid();
+        widget.roles.some(role=>!ROLES.has(role)||!isRecordPageWidgetRoleAllowed(widget.key,objectKey,role))||new Set(widget.roles).size!==widget.roles.length)throw invalid();
       widgetKeys.add(widget.key);
       return {key:widget.key,roles:[...widget.roles]};
     });
