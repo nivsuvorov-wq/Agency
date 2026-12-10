@@ -1460,6 +1460,42 @@ async function assertLeadAssignmentAtomicity() {
   );
   assert.equal(initialOutbox.rows[0].n, 1, 'initial assignment must create one outbox occurrence; no-op must not duplicate it');
 
+  // Outbox insertion failure must roll back lead assignment, history and audit.
+  const failedOutboxLeadId = await makeLead('assignment-outbox-failure');
+  await client.query(`CREATE FUNCTION test_reject_lead_assigned_outbox() RETURNS trigger
+    LANGUAGE plpgsql AS $ BEGIN
+      IF NEW.event_type = 'lead.assigned' THEN
+        RAISE EXCEPTION 'synthetic_lead_assignment_outbox_failure';
+      END IF;
+      RETURN NEW;
+    END; $`);
+  await client.query(`CREATE TRIGGER test_reject_lead_assigned_outbox
+    BEFORE INSERT ON key_workflow_trigger_outbox
+    FOR EACH ROW EXECUTE FUNCTION test_reject_lead_assigned_outbox()`);
+  try {
+    await assert.rejects(repository.assignLead(managerPrincipal(managerA), {
+      leadId: failedOutboxLeadId, targetAgentId: agentC,
+      expectedCurrentAssigneeId: null, expectedLeadVersion: 1,
+      requestId: 'assignment-outbox-failure'
+    }), /synthetic_lead_assignment_outbox_failure/);
+  } finally {
+    await client.query('DROP TRIGGER test_reject_lead_assigned_outbox ON key_workflow_trigger_outbox');
+    await client.query('DROP FUNCTION test_reject_lead_assigned_outbox()');
+  }
+  const failedAssignment = await client.query(
+    `SELECT l.responsible_user_id,
+       (SELECT count(*)::int FROM key_lead_assignments h WHERE h.lead_id=l.lead_id) AS history,
+       (SELECT count(*)::int FROM key_audit_events a WHERE a.entity_id=l.lead_id AND a.event_type='lead.assigned') AS audits,
+       (SELECT count(*)::int FROM key_workflow_trigger_outbox o
+        JOIN key_audit_events a ON a.id=o.source_event_id
+        WHERE a.entity_id=l.lead_id AND a.event_type='lead.assigned') AS outbox
+     FROM key_leads l WHERE l.lead_id=$1`,
+    [failedOutboxLeadId]
+  );
+  assert.deepEqual(failedAssignment.rows[0], {
+    responsible_user_id: null, history: 0, audits: 0, outbox: 0
+  }, 'Outbox failure must roll back lead assignment, history, audit and event occurrence');
+
   // Exact open-task set, scoped preview, explicit per-task choices and unchanged-task no-op.
   const taskA = await makeTask(leadId, agentA, 'open-a');
   const taskB = await makeTask(leadId, agentB, 'open-b');
