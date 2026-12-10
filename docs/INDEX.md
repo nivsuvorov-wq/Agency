@@ -62,3 +62,4 @@
 - Точный дубликат по Git blob SHA не нужно хранить под несколькими активными путями; происхождение альтернативных имён фиксируется в архивном индексе.
 - Исторические HTML/JSX/ZIP сохраняются в `archive/`; не использовать их как действующие приложения или модели без отдельного восстановления и проверки.
 - При противоречии между черновиком и решением владельца приоритет имеет явное решение, внесённое в реестр решений.
+\n12. [Контракт Workflow Execution Repository](architecture/KEY_OS_WORKFLOW_EXECUTION_REPOSITORY_CONTRACT_DRAFT_2026-12-10.md) — границы repository, атомарное создание execution и queue job, idempotency, lease fencing; pure contract, без persistence.\n
