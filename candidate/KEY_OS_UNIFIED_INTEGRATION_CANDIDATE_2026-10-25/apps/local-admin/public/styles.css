@@ -309,6 +309,10 @@
 .crm-calendar-cell.is-outside>header>span{color:#b8bfca}
 .crm-calendar-cell.is-today{background:#f5f6ff}
 .crm-calendar-cell>header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;color:#566176;font-size:11px}
+.crm-calendar-date-open{border:0;background:transparent;padding:2px 4px;margin-left:-4px;border-radius:4px;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.crm-calendar-date-open:hover,.crm-calendar-date-open:focus{background:#e9ebfb;color:#4f58b8;outline:none}
+.crm-calendar-days-day .crm-calendar-cell{min-height:180px}
+.crm-calendar-days-day .crm-calendar-cell-events{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));align-items:start}
 .crm-calendar-cell>header small{color:#a1a9b6;font-size:9px}
 .crm-calendar-cell-events{display:grid;gap:4px}
 .crm-calendar-event{display:grid;gap:2px;width:100%;min-width:0;padding:5px 6px;border:1px solid #e7eaf3;border-radius:6px;background:#fff;color:#4b5670;text-align:left;cursor:pointer;font:inherit}
