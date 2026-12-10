@@ -31,7 +31,7 @@ export function createBackgroundJobRepository(pool) {
   if (!pool || typeof pool.connect !== 'function') throw new TypeError('postgres_pool_required');
 
   return {
-    async enqueue({ jobType, payload = {}, payloadVersion = 1, priority = 0, runAt = new Date(), maxAttempts = 5, idempotencyKey, correlationId = null }) {
+    async enqueue({ jobType, payload = {}, payloadVersion = 1, priority = 0, runAt = new Date(), maxAttempts = 5, idempotencyKey, correlationId = null, queryable = pool }) {
       assertText(jobType, JOB_TYPE, 'invalid_job_type');
       assertText(idempotencyKey, /^[\s\S]{1,200}$/, 'invalid_idempotency_key');
       const body = assertJsonObject(payload);
@@ -41,7 +41,8 @@ export function createBackgroundJobRepository(pool) {
       const scheduledAt = assertDate(runAt, 'invalid_run_at');
       if (correlationId !== null && !JOB_ID.test(correlationId)) throw invalid('invalid_correlation_id');
 
-      const result = await pool.query(
+      if (!queryable || typeof queryable.query !== 'function') throw new TypeError('job_enqueue_queryable_required');
+      const result = await queryable.query(
         `INSERT INTO key_background_jobs
           (job_type,payload,payload_version,priority,run_at,max_attempts,idempotency_key,correlation_id)
          VALUES ($1,$2::jsonb,$3,$4,$5,$6,$7,$8)
@@ -50,7 +51,7 @@ export function createBackgroundJobRepository(pool) {
         [jobType, body, payloadVersion, priority, scheduledAt, maxAttempts, idempotencyKey, correlationId]
       );
       if (result.rowCount) return { created: true, job: result.rows[0] };
-      const prior = await pool.query(
+      const prior = await queryable.query(
         `SELECT id,job_type,payload,payload_version,status,priority,run_at,attempts,max_attempts,idempotency_key,
                 (payload = $3::jsonb) AS same_payload
          FROM key_background_jobs WHERE job_type=$1 AND idempotency_key=$2`,
