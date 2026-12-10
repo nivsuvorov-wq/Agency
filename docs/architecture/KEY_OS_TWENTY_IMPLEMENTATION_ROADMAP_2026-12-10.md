@@ -334,5 +334,6 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Added `docs/architecture/KEY_OS_WORKFLOW_API_ERROR_CONTRACT_DRAFT_2026-12-10.md`, documenting the source-backed Event Core workflow endpoint success/error envelope, auth/request-integrity boundary, transaction guarantees and remaining acceptance requirements.
 - Workflow create now returns HTTP `201` for a new definition and `200` for an identical idempotent replay; response body remains `{ item }`. Conflicting reuse continues to return `409`; repository validation errors retain their explicit `400` codes; unexpected failures remain masked as `503 crm_temporarily_unavailable`.
 - Added HTTP contract tests for create/replay status, validation/conflict/authorization/dependency mapping, missing/rejected request-integrity verification, update-not-found and unsupported methods.
+- The HTTP suite also covers request-integrity verifier outage (`503` masked as `crm_temporarily_unavailable`) without calling the workflow repository.
 - Fixed an escaped-whitespace regular expression in the update transaction mock so its SQL normalization matches the create mock.
 - No new route, permission, persistence schema, migration, workflow action, scheduler or production behavior. Tests are added but have not been executed; GitHub Actions runner startup remains unverified. `INTERNAL_ONLY`.
