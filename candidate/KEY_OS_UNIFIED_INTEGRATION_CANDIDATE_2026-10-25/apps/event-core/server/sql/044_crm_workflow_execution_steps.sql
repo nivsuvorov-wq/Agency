@@ -1,5 +1,5 @@
--- Durable ordered step state for pinned workflow executions.
--- Apply after 043_crm_workflow_executions.sql. No worker is registered by this migration.
+-- Durable step state for pinned workflow executions. No worker is registered by this migration.
+-- Apply after 043_crm_workflow_executions.sql.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS key_crm_workflow_execution_steps (
@@ -35,7 +35,7 @@ CREATE INDEX IF NOT EXISTS key_crm_workflow_execution_steps_claim_idx
   ON key_crm_workflow_execution_steps(execution_id, step_order)
   WHERE status = 'pending';
 
-CREATE OR REPLACE FUNCTION key_crm_workflow_execution_steps_guard()
+CREATE OR REPLACE FUNCTION key_crm_workflow_execution_steps_reject_identity_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
 AS $$
@@ -52,30 +52,15 @@ BEGIN
     RAISE EXCEPTION 'workflow execution step identity and effect key are immutable'
       USING ERRCODE = '55000';
   END IF;
-  IF NEW.status IS DISTINCT FROM OLD.status THEN
-    IF OLD.status IN ('completed','skipped','failed','cancelled')
-       OR NOT (
-         (OLD.status = 'pending' AND NEW.status IN ('running','skipped','cancelled'))
-         OR (OLD.status = 'running' AND NEW.status IN ('waiting','retry_wait','completed','skipped','failed','cancelled'))
-         OR (OLD.status IN ('waiting','retry_wait') AND NEW.status IN ('pending','failed','cancelled'))
-       ) THEN
-      RAISE EXCEPTION 'invalid workflow step state transition'
-        USING ERRCODE = '23514';
-    END IF;
-    IF NEW.revision <> OLD.revision + 1 THEN
-      RAISE EXCEPTION 'workflow step revision must increase by one'
-        USING ERRCODE = '23514';
-    END IF;
-  END IF;
   RETURN NEW;
 END;
 $$;
 
-DROP TRIGGER IF EXISTS key_crm_workflow_execution_steps_guard_trg
+DROP TRIGGER IF EXISTS key_crm_workflow_execution_steps_identity_immutable
   ON key_crm_workflow_execution_steps;
-CREATE TRIGGER key_crm_workflow_execution_steps_guard_trg
+CREATE TRIGGER key_crm_workflow_execution_steps_identity_immutable
 BEFORE UPDATE ON key_crm_workflow_execution_steps
-FOR EACH ROW EXECUTE FUNCTION key_crm_workflow_execution_steps_guard();
+FOR EACH ROW EXECUTE FUNCTION key_crm_workflow_execution_steps_reject_identity_mutation();
 
 CREATE OR REPLACE FUNCTION key_crm_workflow_execution_steps_reject_delete()
 RETURNS trigger
@@ -99,34 +84,7 @@ CREATE TRIGGER key_crm_workflow_execution_steps_no_truncate
 BEFORE TRUNCATE ON key_crm_workflow_execution_steps
 FOR EACH STATEMENT EXECUTE FUNCTION key_crm_workflow_execution_steps_reject_delete();
 
-CREATE OR REPLACE FUNCTION key_crm_workflow_executions_completion_guard()
-RETURNS trigger
-LANGUAGE plpgsql
-AS $$
-DECLARE
-  unfinished_count bigint;
-BEGIN
-  IF NEW.status = 'completed' AND OLD.status IS DISTINCT FROM NEW.status THEN
-    SELECT count(*) INTO unfinished_count
-    FROM key_crm_workflow_execution_steps
-    WHERE execution_id=NEW.id
-      AND status NOT IN ('completed','skipped');
-    IF unfinished_count <> 0 THEN
-      RAISE EXCEPTION 'workflow execution cannot complete while steps remain unfinished'
-        USING ERRCODE = '23514';
-    END IF;
-  END IF;
-  RETURN NEW;
-END;
-$$;
-
-DROP TRIGGER IF EXISTS key_crm_workflow_executions_completion_guard_trg
-  ON key_crm_workflow_executions;
-CREATE TRIGGER key_crm_workflow_executions_completion_guard_trg
-BEFORE UPDATE ON key_crm_workflow_executions
-FOR EACH ROW EXECUTE FUNCTION key_crm_workflow_executions_completion_guard();
-
 COMMENT ON TABLE key_crm_workflow_execution_steps IS
-  'Immutable ordered step identity and effect key with revisioned mutable state; seeded from the pinned compiled plan.';
+  'Immutable step identity/effect keys with lease-fenced mutable state; rows are seeded from the pinned compiled plan.';
 
 COMMIT;
