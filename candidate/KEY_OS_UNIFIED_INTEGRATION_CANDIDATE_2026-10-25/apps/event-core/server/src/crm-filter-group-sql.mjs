@@ -63,7 +63,7 @@ export function compileFilterGroup(input, {
         "JOIN key_relation_metadata rm ON rm.id=rr.relation_metadata_id AND rm.is_active=true "+
         "JOIN key_object_metadata so ON so.id=rm.source_object_metadata_id AND so.is_active=true "+
         "JOIN key_object_metadata to2 ON to2.id=rm.target_object_metadata_id AND to2.is_active=true "+
-        "JOIN "+related.table+" x ON x."+related.id+"=CASE WHEN so.object_key="+objectParam+" THEN rr.target_record_id ELSE rr.source_record_id END "+
+        "JOIN "+related.table+" x ON ((so.object_key="+objectParam+" AND x."+related.id+"=rr.target_record_id AND to2.object_key='"+relatedKey+"') OR (to2.object_key="+objectParam+" AND x."+related.id+"=rr.source_record_id AND so.object_key='"+relatedKey+"')) "+
         "WHERE rm.relation_key="+relationParam+" AND ((so.object_key="+objectParam+" AND rr.source_record_id="+recordIdExpression+" AND to2.object_key='"+relatedKey+"') OR "+
         "(to2.object_key="+objectParam+" AND rr.target_record_id="+recordIdExpression+" AND so.object_key='"+relatedKey+"')) AND "+userScope+")";
     });
