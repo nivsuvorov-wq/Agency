@@ -817,3 +817,14 @@ KEY OS uses two specialized agents operating under one product authority. They a
 - Successor delivery therefore requires a durable execution-bound wake receipt. The original initial job remains immutable; only an active receipt matching execution ID/key, generation, plan fingerprint and exact queue job ID may authorize a resumed lease.
 - Receipt consumption, waiting-step reactivation, execution revision update and queue attempt ownership must be atomic. Payload-only authorization is explicitly rejected.
 - Handler registration remains blocked until this repository fence and the wake transaction are implemented.
+
+
+## Wake Receipt persistence foundation (2026-12-12)
+
+Implemented the first persistence/contract slice:
+
+- `sql/052_crm_workflow_execution_wake_receipts.sql` creates an append-only receipt ledger binding execution, monotonic wake generation, exact successor queue job, plan fingerprint and scheduled timestamp. It enforces unique generation/job identity and at most one active scheduled receipt per execution; only scheduled→consumed/cancelled is allowed.
+- `src/crm-workflow-wake-receipt-contract.mjs` defines deterministic generation-scoped idempotency identity and a fail-closed matcher for receipt/job/execution binding.
+- The original `initial_job_id` remains unchanged; receipts are a separate authorization path, not a mutable replacement of initial delivery identity.
+
+**Not yet wired:** execution repository still requires `initial_job_id` in `lockCurrentLease`; scheduling, successor enqueue, receipt insertion, receipt consumption, waiting-step reactivation and lease acceptance are not implemented. Do not register the workflow handler until those operations are implemented atomically. Migration not applied; tests/Actions not run.
