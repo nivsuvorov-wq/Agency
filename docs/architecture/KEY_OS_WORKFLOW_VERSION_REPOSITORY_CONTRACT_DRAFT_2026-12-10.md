@@ -1,7 +1,7 @@
 # KEY OS — Workflow Version Repository Contract (Draft)
 
 **Дата:** 2026-12-10  
-**Статус:** VERSION REPOSITORY CONTRACT DRAFT / OWNER REVIEW REQUIRED / NO PERSISTENCE  
+**Статус:** VERSION REPOSITORY CONTRACT / POSTGRESQL SOURCE IMPLEMENTED / ACCEPTANCE PENDING / INTERNAL ONLY  
 **Рабочая ветка:** `feature/key-os-twenty-workspace-foundation`
 
 ## 1. Назначение и границы
@@ -263,13 +263,28 @@ Before activation or runtime:
 
 ## 12. Explicit non-goals
 
-This draft does not:
+The current implementation does not:
 - choose or implement publication/activation statuses;
-- create SQL tables, migrations, triggers or grants;
-- add PostgreSQL repository methods;
 - change legacy workflow routes or definitions;
 - enqueue jobs or register workflow workers;
 - expose a workflow builder or permissions;
-- enable production execution.
+- enable production execution;
+- claim historical compiler compatibility across compiler/registry releases;
+- apply the migration to a production database.
 
-**Status:** `CONTRACT_DRAFT / OWNER_DECISIONS_REQUIRED / NO_PERSISTENCE / INTERNAL_ONLY`.
+## 13. Current source implementation boundary
+
+Implemented on the feature branch:
+- additive migration `041_crm_workflow_versions.sql`;
+- `key_crm_workflow_versions` stores graph, compiled plan, fingerprints, compiler/registry metadata, version number, trusted creator, idempotency key and request fingerprint;
+- `key_crm_workflows.version_revision` is a separate optimistic concurrency counter; legacy integer `version` semantics are not repurposed;
+- database triggers reject UPDATE, DELETE and TRUNCATE of immutable snapshots;
+- `crm-workflow-version-repository.mjs` requires a caller-owned transaction client, locks the parent workflow row, verifies an active trusted actor, resolves idempotency before expected-revision comparison, allocates a unique sequential version number, inserts the snapshot, advances the revision and appends the audit event in the same transaction;
+- reads by immutable version ID and bounded descending version listing re-validate the stored graph/plan artifact against the currently installed compiler and registry;
+- PostgreSQL acceptance assertions cover migration idempotency, create/replay/conflict, stale revision, read/list integrity, append-only enforcement, audit count, transaction rollback and concurrent writers with the same expected revision.
+
+Important compatibility boundary: the current read path rebuilds and compares the artifact using the installed compiler/registry. This deliberately fails closed if a historical snapshot is no longer compatible. A version-addressable historical compiler/registry adapter store remains required before upgrades can guarantee old-version readability.
+
+The migration is additive and is executed only by the guarded disposable PostgreSQL acceptance suite when that suite is run. It has not been applied to production. Tests are added but have not been executed because the available GitHub Actions jobs fail before their first step starts.
+
+**Status:** `SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_ADDED / ACCEPTANCE_PENDING / NO_ACTIVATION / NO_RUNTIME / INTERNAL_ONLY`.
