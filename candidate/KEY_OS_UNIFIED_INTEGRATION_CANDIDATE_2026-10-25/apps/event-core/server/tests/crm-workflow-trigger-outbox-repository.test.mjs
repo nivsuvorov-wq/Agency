@@ -178,3 +178,14 @@ test('appends exact RETURNING audit occurrence with one INSERT SELECT and source
   assert.ok(insert.sql.includes('AND a.after_state = $5::jsonb'));
   assert.equal(insert.params.length, 6);
 });
+
+test('rejects oversized audit payload before inserting outbox row', async () => {
+  const client = fakeClient({ audit: {
+    ...auditRow, after_state: { description: 'x'.repeat(40000) }
+  }});
+  await assert.rejects(
+    createWorkflowTriggerOutboxRepository().appendFromAuditEvent({ auditEventId: auditRow.id, transactionClient: client }),
+    e => e.code === 'workflow_trigger_queue_payload_too_large'
+  );
+  assert.equal(client.calls.some(call => call.sql.includes('INSERT INTO key_workflow_trigger_outbox')), false);
+});
