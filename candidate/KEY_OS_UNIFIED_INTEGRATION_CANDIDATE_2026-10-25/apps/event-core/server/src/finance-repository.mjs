@@ -479,7 +479,7 @@ export function createFinanceRepository(pool, {
             'SELECT agent_id, currency, rate_percent FROM key_finance_agent_commission_allocations WHERE deal_id=$1 FOR UPDATE',
             [movement.deal_id]
           );
-          if (movement.movement_type === 'commission_refund') {
+          if (movement.movement_type === 'commission_refund' && movement.reconciliation_status !== 'reconciled') {
             const totals = await client.query(
               `SELECT
                  COALESCE(sum(amount) FILTER (WHERE movement_type='commission_receipt' AND reconciliation_status='reconciled'), 0)::numeric AS receipts,
