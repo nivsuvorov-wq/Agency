@@ -35,7 +35,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -48,7 +48,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     const path = url.pathname;
     const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') || path === '/api/crm/records' || path.startsWith('/api/crm/records/') ||
-      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/deals/') || (path === '/api/crm/analytics/sales' || path === '/api/crm/analytics/marketing' || path.startsWith('/api/crm/kpi/')) || path.startsWith('/api/crm/operations/') || path.startsWith('/api/crm/marketing/') || path.startsWith('/api/crm/finance/') || path.startsWith('/api/crm/catalog/') || path === '/api/crm/saved-views' || path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/') || path.endsWith('/timeline');
+      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/deals/') || (path === '/api/crm/analytics/sales' || path === '/api/crm/analytics/marketing' || path.startsWith('/api/crm/kpi/')) || path.startsWith('/api/crm/operations/') || path.startsWith('/api/crm/notifications/') || path.startsWith('/api/crm/marketing/') || path.startsWith('/api/crm/finance/') || path.startsWith('/api/crm/catalog/') || path === '/api/crm/saved-views' || path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/') || path.endsWith('/timeline');
     if (!isCrmPath) return fail(404, 'not_found');
 
     let principal;
@@ -788,6 +788,27 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           toDate: url.searchParams.get('to')
         });
         return json(200, { report });
+      }
+      if (path === '/api/crm/notifications') {
+        if(!notificationRepository)return fail(404,'not_found');
+        if(method==='GET'){
+          const keys=[...url.searchParams.keys()];
+          if(keys.some(k=>k!=='limit')||new Set(keys).size!==keys.length)return fail(400,'invalid_query');
+          const raw=url.searchParams.get('limit');
+          const limit=raw===null?50:/^[0-9]{1,3}$/.test(raw)?Number(raw):NaN;
+          if(!Number.isInteger(limit)||limit<1||limit>100)return fail(400,'invalid_limit');
+          return json(200,{items:await notificationRepository.list(principal,{limit})});
+        }
+        if(method==='POST'){
+          if(url.search)return fail(400,'invalid_query');
+          if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+          let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+          if(!allowed)return fail(403,'mutation_request_rejected');
+          const body=request?.body;
+          if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>k!=='notificationKey')||typeof body.notificationKey!=='string')return fail(400,'invalid_body');
+          return json(200,{item:await notificationRepository.markRead(principal,body.notificationKey)});
+        }
+        return fail(405,'method_not_allowed');
       }
       if (path === '/api/crm/operations/overview') {
         if(method!=='GET')return fail(405,'method_not_allowed');
