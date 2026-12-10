@@ -318,3 +318,16 @@ A `not_executed` resolution additionally requires the pinned operation's `notFou
 The verifier is a trusted server dependency, not request data. Production must implement it with server-held cryptographic verification and bind adapter identity, lookup semantics and evidence digest. The current increment does not implement that key management, concrete adapters or provider lookups.
 
 **Status:** `PROVENANCE_PERSISTENCE_SOURCE_IMPLEMENTED / TRUSTED_VERIFIER_INJECTION_REQUIRED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+
+
+## Cryptographic reconciliation evidence verification (2026-12-11)
+
+The repository no longer accepts a caller-supplied verifier callback. Its factory accepts server-owned reconciliationEvidenceSigningKeys and constructs the HMAC-SHA256 verifier internally. The signing key map must be injected by trusted server composition; no key or verifier is accepted in the reconciliation request. If no signing keys are configured, resolveUnknown fails closed.
+
+Each registry operation may pin reconciliationAdapter with adapterKey, adapterVersion, contractFingerprint and signingKeyId. This descriptor is part of the registry fingerprint and therefore part of the immutable execution snapshot. Signed provenance is checked against that exact descriptor and binds the effect key, provider/operation, registry revision/fingerprint, lookup mode/type, lookup-key fingerprint, lookup result, resolution, evidence digest and observation time. HMAC-SHA256 verification uses constant-time digest comparison.
+
+The verifier independently hashes the effect's actual provider idempotency key (or persisted provider reference for reference lookups) and compares it with the signed lookup-key fingerprint. Thus a valid signature about a different provider lookup cannot resolve this effect. not_executed additionally requires the pinned authoritative-absence policy and signed lookupResult=not_found; inconclusive evidence is rejected. The same stable idempotency key is preserved for any later explicitly authorized retry.
+
+Migration 050 constrains the immutable JSONB provenance record to include the cryptographic algorithm and key identifier, adapter identity/version/contract fingerprint, lookup-key fingerprint and evidence digest. The HMAC signing helper is intended only for trusted adapter-side server code. HMAC is symmetric: production key provisioning, isolation, rotation, revocation and access policy must be integrated with a secret manager before enabling adapters. No concrete provider adapter, network lookup, worker, executor, automatic reconciler or retry scheduler is implemented.
+
+Status: HMAC_VERIFIER_SOURCE_IMPLEMENTED / EXECUTION_PINNED_ADAPTER_IDENTITY / ACCEPTANCE_PENDING / INTERNAL_ONLY. Tests and Actions were not run.
