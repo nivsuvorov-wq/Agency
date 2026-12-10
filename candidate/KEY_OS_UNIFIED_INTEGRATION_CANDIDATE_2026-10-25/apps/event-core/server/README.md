@@ -257,7 +257,7 @@ Migration `030_notification_receipts.sql` adds per-user read receipts only. Noti
 
 - `GET /api/crm/notifications?limit=50` returns a bounded inbox (1–100).
 - Mutation-protected `POST /api/crm/notifications` with `notificationKey` marks an item read for the authenticated user.
-- Agents see recent lead assignment/reassignment audit events affecting their assignment (including reassignment away from them), tasks created by another employee and assigned to them, and their open tasks overdue or due within 24 hours.
+- Agents see recent lead assignment/reassignment events affecting their assignment (including reassignment away from them), task handoffs affecting their assignment, tasks created by another employee and assigned to them, and their open tasks overdue or due within 24 hours.
 - Managers see team task status changes recorded by agents, the team task due/overdue queue, operational signals for overdue tasks, unassigned leads and leads without a recorded outbound interaction for 48+ hours, plus KPI metrics below the current month's plan where an actual value exists.
 - Read receipts are scoped to the current user. Marking a notification read does not mutate leads, tasks, assignments, KPI plans or audit events.
 
