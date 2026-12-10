@@ -162,7 +162,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 
 
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
-const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', analyticsTab: 'sales', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, kpi: { periodMonth: new Date().toISOString().slice(0,7)+'-01', agents: [], plans: [], performance: [], loading: false, error: '', saving: false, idempotencyKey: null }, operations: { overview: null, loading: false, error: '' }, workflowAutomation: { policies: [], preview: null, loading: false, saving: false, error: '' }, notifications: { items: [], loading: false, error: '', open: false }, marketingAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, finance: { from: '', to: '', rangeDays: 30, report: null, deals: [], unreconciled: [], expenses: [], compensation: [], compensationPayouts: [], compensationSummary: [], compensationTotals: [], loading: false, error: '', saving: false }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
+const crmState = { user: null, leads: [], tasks: [], agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadFilters: [], leadColumns: ['contact','phone','source','owner','status','received'], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', analyticsTab: 'sales', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, kpi: { periodMonth: new Date().toISOString().slice(0,7)+'-01', agents: [], plans: [], performance: [], loading: false, error: '', saving: false, idempotencyKey: null }, operations: { overview: null, loading: false, error: '' }, workflowAutomation: { policies: [], preview: null, workflows: [], loading: false, saving: false, running: false, error: '', lastRun: null }, notifications: { items: [], loading: false, error: '', open: false }, marketingAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, finance: { from: '', to: '', rangeDays: 30, report: null, deals: [], unreconciled: [], expenses: [], compensation: [], compensationPayouts: [], compensationSummary: [], compensationTotals: [], loading: false, error: '', saving: false }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], selectedId: null, detail: null, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '' }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
 
 const CRM_CATALOG_LABELS = Object.freeze({developers:'Застройщики',projects:'Жилые комплексы',properties:'Квартиры и объекты'});
 async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
@@ -853,12 +853,14 @@ async function loadCrmOperations(){
 async function loadCrmWorkflowAutomation(){
  const s=crmState.workflowAutomation;s.loading=true;s.error='';renderCrmWorkspace();
  try{
-  const [policies,preview]=await Promise.all([
+  const [policies,preview,workflows]=await Promise.all([
    crmRequest('/api/crm/automation/policies'),
-   crmRequest('/api/crm/automation/preview?limit=100')
+   crmRequest('/api/crm/automation/preview?limit=100'),
+   crmRequest('/api/crm/automation/workflows')
   ]);
   s.policies=Array.isArray(policies.items)?policies.items:[];
   s.preview=preview.preview||null;
+  s.workflows=Array.isArray(workflows.items)?workflows.items:[];
  }catch(e){s.error=e.message;}finally{s.loading=false;renderCrmWorkspace();}
 }
 function renderCrmWorkflowAutomationPanel(){
@@ -877,6 +879,24 @@ function renderCrmWorkflowAutomationPanel(){
  (s.error?'<div class="crm-error">'+esc(s.error)+'</div>':'')+forms+
  '<h3>Нарушения по текущим правилам</h3><div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Правило</th><th>Объект</th><th>Превышение</th><th>Рекомендуемое действие</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4">Нарушений нет либо правила ещё не настроены.</td></tr>')+'</tbody></table></div>'+
  '<p class="crm-hint">Проверка выполняется по запросу, без фонового планировщика. Система не создаёт фиктивные звонки или задачи и не распределяет заявки автоматически. Порог задаёт руководитель.</p></section>';
+}
+function renderCrmWorkflowEnginePanel(){
+ const s=crmState.workflowAutomation;
+ const triggers=[
+  ['lead.created.manual','Создана заявка'],
+  ['lead.assigned','Заявка назначена'],
+  ['lead.reassigned','Заявка переназначена'],
+  ['interaction.recorded','Зафиксировано взаимодействие'],
+  ['task.created','Создана задача']
+ ];
+ const triggerLabel=Object.fromEntries(triggers);
+ const rows=(s.workflows||[]).map(w=>'<tr><td><strong>'+esc(w.name)+'</strong><div class="crm-hint">'+esc(triggerLabel[w.trigger_event_type]||w.trigger_event_type)+' → '+(w.action_type==='notify_manager'?'Уведомить руководителей':'Уведомить ответственного')+'</div><div class="crm-hint">'+esc(w.notification_title)+'</div></td><td>'+(w.enabled?'Включено':'Выключено')+'</td><td>v'+Number(w.version)+'</td><td><button type="button" class="outline-button" data-workflow-toggle="'+esc(w.id)+'" data-enabled="'+String(!!w.enabled)+'">'+(w.enabled?'Выключить':'Включить')+'</button></td></tr>').join('');
+ return '<section class="crm-panel"><div class="crm-panel-heading"><div><p class="eyebrow">WORKFLOW ENGINE / V1</p><h2>Сценарии автоматизации</h2><p class="crm-muted">Событие → внутреннее уведомление</p></div><button type="button" class="outline-button" data-workflow-run '+(s.running?'disabled':'')+'>Запустить обработку</button></div>'+
+ (s.error?'<div class="crm-error">'+esc(s.error)+'</div>':'')+
+ (s.lastRun?'<p class="crm-hint">Последний запуск: обработано '+s.lastRun.processed+', уведомлений '+s.lastRun.notifications+', без получателя '+s.lastRun.skipped+'.</p>':'')+
+ '<form class="crm-form-grid" data-workflow-engine-create><label>Название сценария<input name="name" maxlength="120" required placeholder="Например, уведомить руководителя о новой заявке"></label><label>Событие<select name="triggerEventType">'+triggers.map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select></label><label>Действие<select name="actionType"><option value="notify_manager">Уведомить руководителей</option><option value="notify_assignee">Уведомить ответственного агента</option></select></label><label>Заголовок уведомления<input name="notificationTitle" maxlength="160" required placeholder="Проверьте новую заявку"></label><label class="wide">Текст уведомления<textarea name="notificationMessage" maxlength="1000" rows="2" required placeholder="В системе произошло новое событие. Проверьте карточку."></textarea></label><label class="crm-checkbox"><input type="checkbox" name="enabled"> Сценарий включён сразу</label><button type="submit" '+(s.saving?'disabled':'')+'>Создать сценарий</button></form>'+
+ '<h3>Сценарии</h3><div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Правило</th><th>Состояние</th><th>Версия</th><th>Управление</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4">Сценариев пока нет.</td></tr>')+'</tbody></table></div>'+
+ '<p class="crm-hint">V1 обрабатывает события из журнала CRM по явному запуску. Исполняются только внутренние уведомления. Повторная обработка одного события одним сценарием не создаёт дубликатов. Нет фонового планировщика, отправки клиентам и автоматического назначения заявок.</p></section>';
 }
 function renderCrmOperationsPanel(){
  const s=crmState.operations,o=s.overview||{},signals=o.signals||{};
@@ -906,7 +926,7 @@ function renderCrmKpiPanel(){
 }
 function renderCrmAnalyticsPanel() {
   return '<div class="crm-view-switch"><button type="button" data-analytics-kind="sales" class="'+(crmState.analyticsTab==='sales'?'active':'')+'">Продажи</button><button type="button" data-analytics-kind="marketing" class="'+(crmState.analyticsTab==='marketing'?'active':'')+'">Маркетинг</button></div>' +
-    (crmState.analyticsTab==='marketing'?renderCrmMarketingAnalyticsPanel():renderCrmSalesAnalyticsPanel()) + renderCrmKpiPanel() + renderCrmOperationsPanel() + renderCrmWorkflowAutomationPanel();
+    (crmState.analyticsTab==='marketing'?renderCrmMarketingAnalyticsPanel():renderCrmSalesAnalyticsPanel()) + renderCrmKpiPanel() + renderCrmOperationsPanel() + (crmState.user?.role==='manager' ? renderCrmWorkflowAutomationPanel()+renderCrmWorkflowEnginePanel() : '');
 }
 function renderCrmWorkspace() {
   document.body.classList.add('event-core-mode');
@@ -1134,6 +1154,17 @@ document.addEventListener('click', async event => {
   const notificationRead=event.target.closest('[data-notification-read]');
   if(notificationRead){try{await crmRequest('/api/crm/notifications',{method:'POST',body:{notificationKey:notificationRead.dataset.notificationRead}});await loadCrmNotifications();}catch(e){toast('Не удалось отметить уведомление: '+e.message,'error');}return;}
   if(event.target.closest('[data-operations-refresh]')){loadCrmOperations();return;}\n  if(event.target.closest('[data-workflow-refresh]')){loadCrmWorkflowAutomation();return;}
+  if(event.target.closest('[data-workflow-run]')){
+   const s=crmState.workflowAutomation;s.running=true;s.error='';renderCrmWorkspace();
+   try{const r=await crmRequest('/api/crm/automation/run',{method:'POST',body:{limit:100}});s.lastRun=r.result||null;toast('Обработка сценариев завершена');await loadCrmWorkflowAutomation();}
+   catch(e){s.error=e.message;s.running=false;renderCrmWorkspace();toast(e.message,'error');}return;
+  }
+  const workflowToggle=event.target.closest('[data-workflow-toggle]');
+  if(workflowToggle){
+   const s=crmState.workflowAutomation,w=s.workflows.find(x=>x.id===workflowToggle.dataset.workflowToggle);if(!w)return;
+   try{await crmRequest('/api/crm/automation/workflows/'+encodeURIComponent(w.id),{method:'PUT',body:{name:w.name,triggerEventType:w.trigger_event_type,actionType:w.action_type,notificationTitle:w.notification_title,notificationMessage:w.notification_message,enabled:workflowToggle.dataset.enabled!=='true',requestId:crypto.randomUUID()}});toast('Сценарий обновлён');await loadCrmWorkflowAutomation();}
+   catch(e){s.error=e.message;renderCrmWorkspace();toast(e.message,'error');}return;
+  }
   const kpiMonth=event.target.closest('[data-kpi-month]');if(kpiMonth){crmState.kpi.periodMonth=kpiMonth.value+'-01';loadCrmKpi();return;}
   if(event.target.closest('[data-kpi-refresh]')){loadCrmKpi();return;}
   const salesRange=event.target.closest('[data-sales-range]');if(salesRange){loadCrmSalesAnalytics(Number(salesRange.dataset.salesRange));return;}
@@ -1326,6 +1357,15 @@ document.addEventListener('click', event => {
 });
 document.addEventListener('change',event=>{const monthInput=event.target.closest('[data-kpi-month]');if(monthInput&&/^\\d{4}-\\d{2}$/.test(monthInput.value)){crmState.kpi.periodMonth=monthInput.value+'-01';loadCrmKpi();}});
 document.addEventListener('submit', async event => {
+ const engineForm=event.target.closest('form[data-workflow-engine-create]');
+ if(engineForm){
+  event.preventDefault();const d=new FormData(engineForm),s=crmState.workflowAutomation;s.saving=true;s.error='';
+  const button=engineForm.querySelector('button[type="submit"]');if(button)button.disabled=true;
+  try{
+   await crmRequest('/api/crm/automation/workflows',{method:'POST',body:{name:String(d.get('name')||'').trim(),triggerEventType:d.get('triggerEventType'),actionType:d.get('actionType'),notificationTitle:String(d.get('notificationTitle')||'').trim(),notificationMessage:String(d.get('notificationMessage')||'').trim(),enabled:d.get('enabled')==='on',requestId:crypto.randomUUID()}});
+   toast('Сценарий создан');await loadCrmWorkflowAutomation();
+  }catch(e){s.error=e.message;s.saving=false;renderCrmWorkspace();toast(e.message,'error');}return;
+ }
  const workflowForm=event.target.closest('form[data-workflow-policy]');
  if(workflowForm){
   event.preventDefault();const d=new FormData(workflowForm),s=crmState.workflowAutomation;
