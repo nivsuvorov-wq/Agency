@@ -87,7 +87,9 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     workflowVersionRepository: versionRepository,
     backgroundJobRepository
   });
-  const actionEffectRepository = createWorkflowActionEffectRepository(pool);
+  const actionEffectRepository = createWorkflowActionEffectRepository(pool, {
+    providerCapabilities: { 'internal.notifications': true }
+  });
   const transactionClient = { query: client.query.bind(client) };
 
   await client.query('BEGIN');
