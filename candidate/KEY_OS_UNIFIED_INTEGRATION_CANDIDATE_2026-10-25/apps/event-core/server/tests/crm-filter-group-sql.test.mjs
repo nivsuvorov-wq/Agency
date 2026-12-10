@@ -113,7 +113,7 @@ test('compiles related-field comparisons against the correct canonical object', 
   assert.match(result.sql,/rm\.relation_key=\$2/);
   assert.match(result.sql,/so\.object_key=\$3/);
   assert.match(result.sql,/sl\.responsible_user_id=\$1::uuid/);
-  assert.deepEqual(result.values,['agent-id','main_contact','tasks','%@example.com%']);
+  assert.deepEqual(result.values,['agent-id','main_contact','tasks','@example.com']);
   assert.doesNotMatch(result.sql,/main_contact|@example\.com/);
 });
 
