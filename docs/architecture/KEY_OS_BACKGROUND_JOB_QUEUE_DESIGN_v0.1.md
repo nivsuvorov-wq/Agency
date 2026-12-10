@@ -252,3 +252,35 @@ A first scheduler layer has been added on top of the PostgreSQL background queue
 ### Acceptance coverage
 
 The PostgreSQL acceptance runner now includes isolated-schema assertions for one-shot materialization, competing scheduler instances, occurrence uniqueness, recurring interval coalescing, pause/resume, cancellation, and input validation. The test module is committed but **has not been executed**; PostgreSQL 16 acceptance remains pending.
+
+
+## 18. Meeting Reminder Engine — implementation checkpoint (2026-12-10)
+
+The calendar now enqueues durable reminder jobs in the same PostgreSQL transaction as event creation or update.
+
+### Delivery contract
+
+- Every scheduled event creates two jobs per attendee: 24-hour and 1-hour reminders.
+- Jobs use the allowlisted handler `calendar.meeting_reminder.v1`.
+- The worker re-reads the canonical event and attendee at delivery time. It only creates an Inbox notification when the event is still scheduled, has the exact version captured by the job, starts in the future, and the recipient remains an attendee who has not declined.
+- Event edits increment the event version. The edit transaction enqueues new reminder jobs for the current attendee set. Old jobs are not physically deleted; they safely complete as stale no-ops.
+- Cancelled/completed events enqueue no new reminders, and previously queued jobs become stale no-ops.
+- Inbox deliveries are persisted in `key_calendar_reminder_notifications` and are merged into the existing CRM notification list. Existing per-user read receipts continue to work.
+- Unique (actor_id, notification_key) plus `ON CONFLICT DO NOTHING` makes handler delivery idempotent under at-least-once worker execution.
+
+### Files
+
+- `sql/036_calendar_reminder_notifications.sql`
+- `src/meeting-reminder-handler.mjs`
+- `src/crm-calendar-event-repository.mjs`
+- `src/background-worker.mjs`
+- `src/crm-notification-repository.mjs`
+- `tests/meeting-reminder-postgres-assertions.mjs`
+
+### Limitations
+
+This delivers to the in-app Inbox only. Email, push, SMS, and messenger delivery are not implemented. Jobs are not physically cancelled on edit; version fencing is the safety mechanism. The reminder text contains the scheduled start timestamp in ISO UTC format. No migration has been applied to a live database and no worker has been deployed.
+
+### Verification status
+
+PostgreSQL assertions cover create/reschedule, both reminder offsets, idempotent delivery, stale-version fencing, declined attendee suppression, and cancellation. The suite has been added to the existing PostgreSQL acceptance runner but has **not been executed**. Treat runtime behavior as unverified until the disposable PostgreSQL 16 acceptance runner passes.
