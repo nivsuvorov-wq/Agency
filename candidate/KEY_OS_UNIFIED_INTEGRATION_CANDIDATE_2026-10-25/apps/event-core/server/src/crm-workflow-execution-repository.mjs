@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { normalizeWorkflowTriggerOccurrence, buildWorkflowTriggerDispatchCommand } from './crm-workflow-trigger-dispatch-contract.mjs';
 import { createBackgroundJobRepository } from './background-job-repository.mjs';
+import { resolveWorkflowActionBinding } from './crm-workflow-action-provider-registry.mjs';
 import {
   WORKFLOW_EXECUTION_JOB_TYPE,
   normalizeWorkflowExecutionLease,
@@ -45,6 +46,9 @@ function mapExecution(row, created) {
     activationRevision: Number(row.activation_revision),
     plan: row.plan,
     planFingerprint: row.plan_fingerprint,
+    providerRegistryRevision: row.provider_registry_revision === null ? null : Number(row.provider_registry_revision),
+    providerRegistryFingerprint: row.provider_registry_fingerprint,
+    providerRegistrySnapshot: row.provider_registry_snapshot ?? null,
     status: row.status,
     revision: Number(row.revision),
     initialJobId: row.initial_job_id,
@@ -60,7 +64,7 @@ function mapExecution(row, created) {
  * Caller owns BEGIN/COMMIT; every write uses the supplied transactionClient.
  * This repository creates durable queued records only; it does not run jobs.
  */
-export function createWorkflowExecutionRepository(pool, { workflowVersionRepository, backgroundJobRepository } = {}) {
+export function createWorkflowExecutionRepository(pool, { workflowVersionRepository, backgroundJobRepository, providerRegistry } = {}) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('workflow_execution_repository_queryable_required');
   if (!workflowVersionRepository || typeof workflowVersionRepository.getVersionById !== 'function') {
     throw new TypeError('workflow_execution_version_repository_required');
@@ -200,6 +204,28 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       });
       if (!provisional.dispatchable) throw invalid('workflow_trigger_not_dispatchable');
       const execution = provisional.execution;
+      if (!providerRegistry || providerRegistry.schemaVersion !== 1 ||
+          typeof providerRegistry.fingerprint !== 'string' || !providerRegistry.fingerprint) {
+        throw invalid('workflow_execution_provider_registry_required');
+      }
+      const executionBindings = {};
+      for (const step of execution.plan.steps.filter(item => item.operation === 'action')) {
+        const actionType = step.config.actionType;
+        const binding = resolveWorkflowActionBinding(providerRegistry, actionType);
+        executionBindings[step.stepId] = {
+          actionType,
+          providerKey: binding.providerKey,
+          operationKey: binding.operationKey
+        };
+      }
+      const providerRegistrySnapshot = {
+        schemaVersion: providerRegistry.schemaVersion,
+        revision: providerRegistry.revision,
+        fingerprint: providerRegistry.fingerprint,
+        providers: providerRegistry.providers,
+        actionBindings: providerRegistry.actionBindings,
+        executionBindings
+      };
       const queueCommand = {
         jobType: WORKFLOW_EXECUTION_JOB_TYPE,
         payload: {
@@ -224,20 +250,23 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
            (id, execution_key, workflow_id, workflow_version_id, workflow_version,
             source_event_id, trigger_occurrence_id, trigger_event_type,
             activation_revision, plan, plan_fingerprint, source_snapshot,
+            provider_registry_revision,provider_registry_fingerprint,provider_registry_snapshot,
             initial_job_id, created_by)
          VALUES ($1::uuid,$2,$3::uuid,$4::uuid,$5,$6::bigint,$7,$8,$9,
-                 $10::jsonb,$11,$12::jsonb,$13::uuid,$14::uuid)
+                 $10::jsonb,$11,$12::jsonb,$13,$14,$15::jsonb,$16::uuid,$17::uuid)
          ON CONFLICT (execution_key) DO NOTHING
          RETURNING id, execution_key, workflow_id, workflow_version_id, workflow_version,
                    source_event_id, trigger_occurrence_id, trigger_event_type,
                    activation_revision, plan, plan_fingerprint, source_snapshot,
+                   provider_registry_revision,provider_registry_fingerprint,provider_registry_snapshot,
                    status, revision, initial_job_id, created_at`,
         [
           execution.executionId, execution.executionKey, workflowId, execution.workflowVersionId,
           execution.workflowVersion, occurrence.sourceEventId, occurrence.occurrenceId,
           occurrence.eventType, Number(activation.activation_revision),
           JSON.stringify(execution.plan), execution.plan.planFingerprint,
-          JSON.stringify(occurrence.afterState), queued.job.id, event.actor_id
+          JSON.stringify(occurrence.afterState), providerRegistry.revision,
+          providerRegistry.fingerprint, JSON.stringify(providerRegistrySnapshot), queued.job.id, event.actor_id
         ]
       );
       if (inserted.rowCount) {
@@ -274,6 +303,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         `SELECT id, execution_key, workflow_id, workflow_version_id, workflow_version,
                 source_event_id, trigger_occurrence_id, trigger_event_type,
                 activation_revision, plan, plan_fingerprint, source_snapshot,
+                provider_registry_revision,provider_registry_fingerprint,provider_registry_snapshot,
                 status, revision, initial_job_id, created_at
          FROM key_crm_workflow_executions
          WHERE execution_key=$1 FOR UPDATE`,
@@ -284,7 +314,9 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
           row.workflow_id !== workflowId ||
           row.workflow_version_id !== execution.workflowVersionId ||
           String(row.source_event_id) !== occurrence.sourceEventId ||
-          row.plan_fingerprint !== execution.plan.planFingerprint) {
+          row.plan_fingerprint !== execution.plan.planFingerprint ||
+          Number(row.provider_registry_revision) !== providerRegistry.revision ||
+          row.provider_registry_fingerprint !== providerRegistry.fingerprint) {
         throw invalid('workflow_execution_idempotency_conflict');
       }
       return mapExecution(row, false);
