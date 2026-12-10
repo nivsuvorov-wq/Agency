@@ -90,8 +90,8 @@ Activation определяет, какая immutable version разрешена
 Атомарная запись:
 1. Begin transaction.
 2. Lock workflow editing/version counter row.
-3. Compare expected revision; stale edit returns conflict без записи.
-4. Resolve idempotency key. Exact replay returns existing version; changed payload under same key returns conflict.
+3. Resolve idempotency key before revision rejection. Exact replay returns the existing version; changed payload under the same key returns conflict.
+4. For a new request only, compare expected revision; stale edit returns conflict без записи.
 5. Allocate next version number under lock.
 6. Insert immutable version snapshot.
 7. Append canonical audit event in the same transaction.
