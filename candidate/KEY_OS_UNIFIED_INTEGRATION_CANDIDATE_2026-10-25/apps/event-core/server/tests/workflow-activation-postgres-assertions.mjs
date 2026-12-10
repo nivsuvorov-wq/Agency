@@ -86,6 +86,10 @@ export async function assertWorkflowActivationRepository(client, pool, actorId) 
     error => error?.code === 'workflow_activation_idempotency_conflict'
   );
   await assert.rejects(
+    activationRepository.setActivation({ ...firstInput, expectedRevision: 1 }),
+    error => error?.code === 'workflow_activation_idempotency_conflict'
+  );
+  await assert.rejects(
     activationRepository.setActivation({
       ...firstInput,
       idempotencyKey: `stale-${randomUUID()}`
