@@ -1,0 +1,37 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCrmMarketingAnalyticsRepository } from '../src/crm-marketing-analytics-repository.mjs';
+
+const manager={userId:'c8b0d1e2-1234-4234-9234-123456789abc',role:'manager',active:true};
+const period={from:'2026-01-01',to:'2026-01-31'};
+
+test('marketing analytics groups first-response metrics by canonical source and channel',async()=>{
+ let captured;
+ const pool={async query(sql,params){captured={sql,params};return {rows:[{
+  summary:{leads:3,utm_attributed_leads:1,leads_with_booking:1,bookings:1,completed_deals:0,cancelled_bookings:0},
+  sources:[{source:'Avito',channel:'web',leads:2,leads_with_booking:1,bookings:1,completed_deals:0,cancelled_bookings:0,leads_with_first_response:1,average_first_response_hours:1.5,median_first_response_hours:1.5}],
+  campaigns:[],spend_rows:[]
+ }]};}};
+ const result=await createCrmMarketingAnalyticsRepository(pool).getMarketingAnalytics(manager,period);
+ assert.match(captured.sql,/first_responses AS/);
+ assert.match(captured.sql,/DISTINCT ON \(i\.lead_id\)/);
+ assert.match(captured.sql,/LEFT JOIN first_responses fr ON fr\.lead_id=c\.lead_id/);
+ assert.match(captured.sql,/GROUP BY c\.source,c\.channel/);
+ assert.deepEqual(captured.params,[period.from,period.to]);
+ assert.equal(result.sources[0].leads_with_first_response,1);
+ assert.equal(result.sources[0].average_first_response_hours,1.5);
+ assert.equal(result.sources[0].median_first_response_hours,1.5);
+});
+
+test('marketing analytics rejects invalid ranges before querying',async()=>{
+ let calls=0;
+ const repository=createCrmMarketingAnalyticsRepository({async query(){calls++;return {rows:[]};}});
+ await assert.rejects(()=>repository.getMarketingAnalytics(manager,{from:'2026-02-30',to:'2026-03-01'}),{status:400});
+ await assert.rejects(()=>repository.getMarketingAnalytics(manager,{from:'2026-03-02',to:'2026-03-01'}),{status:400});
+ assert.equal(calls,0);
+});
+
+test('marketing analytics remains manager-only',async()=>{
+ const repository=createCrmMarketingAnalyticsRepository({async query(){throw new Error('must_not_query');}});
+ await assert.rejects(()=>repository.getMarketingAnalytics({...manager,role:'agent'},period),{status:403});
+});
