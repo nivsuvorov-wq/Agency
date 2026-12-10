@@ -13,7 +13,7 @@ function assertQueryable(value) {
   return value;
 }
 
-export function createWorkflowActionEffectRepository(pool) {
+export function createWorkflowActionEffectRepository(pool, { reconciliationEvidenceVerifier } = {}) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('workflow_action_effect_repository_queryable_required');
 
   async function lockContext(db, input) {
@@ -226,8 +226,11 @@ export function createWorkflowActionEffectRepository(pool) {
       if (typeof input.actorId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.actorId)) {
         throw invalid('workflow_action_effect_reconciliation_actor_required');
       }
-      if (typeof input.evidence !== 'string' || input.evidence.trim().length < 8 || input.evidence.length > 2000) {
-        throw invalid('workflow_action_effect_reconciliation_evidence_required');
+      if (typeof reconciliationEvidenceVerifier !== 'function') {
+        throw invalid('workflow_action_effect_reconciliation_verifier_required');
+      }
+      if (!input.evidenceProvenance || typeof input.evidenceProvenance !== 'object' || Array.isArray(input.evidenceProvenance)) {
+        throw invalid('workflow_action_effect_reconciliation_provenance_required');
       }
       if (!['succeeded','failed','not_executed'].includes(input.resolution)) throw invalid('invalid_workflow_action_effect_resolution');
       if (input.responsePayload !== undefined && (!input.responsePayload || typeof input.responsePayload !== 'object' || Array.isArray(input.responsePayload))) throw invalid('invalid_action_effect_response');
@@ -244,22 +247,55 @@ export function createWorkflowActionEffectRepository(pool) {
       if (!row || row.execution_id !== context.execution.id || row.status !== 'unknown') {
         throw invalid('workflow_action_effect_not_unknown');
       }
+      const snapshot = context.execution.provider_registry_snapshot;
+      const pinnedOperation = snapshot?.providers?.[row.provider_key]?.operations?.[row.operation_key];
+      if (!pinnedOperation || Number(context.execution.provider_registry_revision) !== Number(snapshot.revision) ||
+          context.execution.provider_registry_fingerprint !== snapshot.fingerprint ||
+          Number(row.provider_registry_revision) !== Number(snapshot.revision) ||
+          row.provider_registry_fingerprint !== snapshot.fingerprint) {
+        throw invalid('workflow_action_effect_reconciliation_registry_pin_invalid');
+      }
+      const verifiedProvenance = await reconciliationEvidenceVerifier({
+        provenance: input.evidenceProvenance,
+        effect: mapEffect(row, Number(context.execution.revision), false),
+        execution: Object.freeze({ id: context.execution.id, registryRevision: Number(snapshot.revision), registryFingerprint: snapshot.fingerprint }),
+        operation: pinnedOperation,
+        requestedResolution: input.resolution
+      });
+      if (!verifiedProvenance || typeof verifiedProvenance !== 'object' || Array.isArray(verifiedProvenance) ||
+          verifiedProvenance.verified !== true || verifiedProvenance.outcome !== input.resolution ||
+          verifiedProvenance.providerKey !== row.provider_key || verifiedProvenance.operationKey !== row.operation_key ||
+          verifiedProvenance.effectKey !== row.effect_key ||
+          verifiedProvenance.registryRevision !== Number(snapshot.revision) ||
+          verifiedProvenance.registryFingerprint !== snapshot.fingerprint ||
+          typeof verifiedProvenance.adapterKey !== 'string' || typeof verifiedProvenance.adapterVersion !== 'string' ||
+          !/^[a-f0-9]{64}$/.test(verifiedProvenance.adapterContractFingerprint ?? '') ||
+          !/^[a-f0-9]{64}$/.test(verifiedProvenance.lookupKeyFingerprint ?? '') ||
+          !/^[a-f0-9]{64}$/.test(verifiedProvenance.evidenceDigest ?? '') ||
+          typeof verifiedProvenance.observedAt !== 'string' || Number.isNaN(Date.parse(verifiedProvenance.observedAt))) {
+        throw invalid('workflow_action_effect_reconciliation_provenance_invalid');
+      }
+      if (input.resolution === 'not_executed' && pinnedOperation.notFoundIsAuthoritative !== true) {
+        throw invalid('workflow_action_effect_absence_not_authoritative');
+      }
       const nextStatus = input.resolution === 'not_executed' ? 'prepared' : input.resolution;
       const updated = await db.query(
         `UPDATE key_crm_workflow_action_effects
          SET status=$2,provider_reference=$3,response_payload=$4::jsonb,error_code=$5,
              finished_at=CASE WHEN $2 IN ('succeeded','failed') THEN now() ELSE NULL END,
-             resolution_evidence=$6,resolved_by=$7::uuid,reconciled_at=now(),revision=revision+1
+             resolution_evidence=$6,resolution_provenance=$7::jsonb,
+             resolved_by=$8::uuid,reconciled_at=now(),revision=revision+1
          WHERE id=$1::uuid AND status='unknown' RETURNING *`,
         [row.id, nextStatus, input.providerReference ?? null,
           input.responsePayload === undefined ? null : JSON.stringify(input.responsePayload),
           input.errorCode ?? (nextStatus === 'failed' ? 'provider_reconciled_failed' : null),
-          input.evidence.trim(), input.actorId]
+          `sha256:${verifiedProvenance.evidenceDigest}`, JSON.stringify(verifiedProvenance), input.actorId]
       );
       if (!updated.rowCount) throw invalid('workflow_action_effect_stale_state');
       const revision = await bumpExecution(db, context, 'workflow.execution.effect.reconciled', {
         effectKey: row.effect_key, stepId: row.step_id, status: nextStatus,
-        resolution: input.resolution, evidence: input.evidence.trim()
+        resolution: input.resolution, evidenceDigest: verifiedProvenance.evidenceDigest,
+        adapterKey: verifiedProvenance.adapterKey, adapterVersion: verifiedProvenance.adapterVersion
       }, input.actorId);
       return mapEffect(updated.rows[0], revision, true);
     },
