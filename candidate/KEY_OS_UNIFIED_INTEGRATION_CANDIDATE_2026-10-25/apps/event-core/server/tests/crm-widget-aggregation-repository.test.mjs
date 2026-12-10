@@ -84,3 +84,11 @@ test('widget aggregation exposes the end-of-period pipeline stage distribution',
  const result=await createCrmWidgetAggregationRepository(deps).getDashboard(manager,period);
  assert.deepEqual(result.stageCounts,[{stage:'registration',deals:3},{stage:'completed',deals:2}]);
 });
+
+test('widget aggregation validates dates before deriving comparison boundaries',async()=>{
+ const deps=sources(),repo=createCrmWidgetAggregationRepository(deps);
+ await assert.rejects(()=>repo.getDashboard(manager,{from:'2026-02-30',to:'2026-03-01',compare:'previous'}),{status:400});
+ await assert.rejects(()=>repo.getDashboard(manager,{from:'2026-02-02',to:'2026-02-01',compare:'previous'}),{status:400});
+ await assert.rejects(()=>repo.getDashboard(manager,{...period,compare:'custom'}),{status:400});
+ assert.equal(deps.calls.length,0);
+});
