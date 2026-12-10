@@ -2,7 +2,7 @@
 
 **Дата:** 2026-12-10  
 **Статус:** WORKING IMPLEMENTATION ROADMAP  
-**Рабочая ветка:** `feature/key-os-twenty-workspace-foundation`  
+**Рабочая ветка:** `feature/key-os-workflow-steps-integrated` (интеграционный follow-on к `feature/key-os-twenty-workspace-foundation`)  
 **Источник:** `nivsuvorov-wq/Agency-twenty`, branch `c--fix-relation-table-widget-filtering`, audited snapshot `1ca276b12198f7c5c00dfce471c5391eb543cf88`.
 
 ## 1. Стратегия владельца
