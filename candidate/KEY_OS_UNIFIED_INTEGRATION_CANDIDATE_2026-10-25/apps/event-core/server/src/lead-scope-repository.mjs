@@ -50,10 +50,10 @@ function validateListOptions(options = {}) {
   const { limit = 50, offset = 0, before = null, filters = [], filterLogic = 'and', sorts = [{field:'received',direction:'desc'}], status = 'all' } = options;
   if (!Number.isInteger(limit) || limit < 1 || limit > 100 ||
       !Number.isInteger(offset) || offset < 0 || offset > 10000 ||
-      (before !== null && (!validCursor(before, 'leadId') || offset !== 0 || sorts.length !== 1 || sorts[0]?.field !== 'received' || sorts[0]?.direction !== 'desc')) ||
       !Array.isArray(filters) || filters.length > 8 ||
       !VALID_FILTER_LOGICS.has(filterLogic) ||
       !Array.isArray(sorts) || sorts.length < 1 || sorts.length > 3 || !LEAD_STATUSES.has(status)) throw denied();
+  if (before !== null && (!validCursor(before, 'leadId') || offset !== 0 || sorts.length !== 1 || sorts[0]?.field !== 'received' || sorts[0]?.direction !== 'desc')) throw denied();
   for (const filter of filters) {
     if (!filter || typeof filter !== 'object' || Array.isArray(filter) ||
         Object.keys(filter).some(key => !['field','op','value'].includes(key)) ||
@@ -102,9 +102,16 @@ function buildLeadListQuery(principal, role, options = {}) {
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   const order = sorts.map(item => `${SORT_COLUMN[item.field]} ${item.direction.toUpperCase()} NULLS LAST`);
   order.push('l.received_at DESC','l.lead_id DESC');
+  const countValues = [...values];
+  const countSql = `WITH filtered AS (
+    SELECT l.lead_id
+    FROM key_leads AS l
+    JOIN key_contacts AS c ON c.id = l.contact_id
+    ${where}
+  ) SELECT COUNT(*)::integer AS total_count FROM filtered`;
   values.push(limit, offset);
   const limitParam = values.length - 1, offsetParam = values.length;
-  return {
+  return { countSql, countValues,
     sql: `WITH filtered AS (
             SELECT l.lead_id, l.contact_id, l.received_at, l.source, l.channel,
                    l.property, l.interest_type, l.interest, l.status,
@@ -125,7 +132,11 @@ function buildLeadListQuery(principal, role, options = {}) {
 async function runLeadList(pool, principal, role, options) {
   const query = buildLeadListQuery(principal, role, options);
   const result = await pool.query(query.sql, query.values);
-  const total = result.rows.length ? result.rows[0].total_count : 0;
+  let total = result.rows.length ? result.rows[0].total_count : 0;
+  if (!result.rows.length) {
+    const countResult = await pool.query(query.countSql, query.countValues);
+    total = countResult.rows[0]?.total_count ?? 0;
+  }
   return { items: result.rows.map(({total_count,...item}) => item), total };
 }
 
