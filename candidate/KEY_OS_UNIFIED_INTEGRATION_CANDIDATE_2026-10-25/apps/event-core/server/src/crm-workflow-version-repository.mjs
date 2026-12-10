@@ -22,9 +22,10 @@ function assertQueryable(value, code) {
   return value;
 }
 
-function requestFingerprint({ workflowId, actorId, artifact }) {
+function requestFingerprint({ workflowId, workflowVersionId, actorId, artifact }) {
   const value = [
     workflowId,
+    workflowVersionId,
     actorId,
     artifact.graphFingerprint,
     artifact.planFingerprint,
@@ -92,13 +93,7 @@ export function createWorkflowVersionRepository(pool) {
         expectedRevision: input.expectedRevision,
         idempotencyKey: input.idempotencyKey
       });
-      const fingerprint = requestFingerprint({ workflowId, actorId, artifact: command.artifact });
-
-      const actor = await transactionClient.query(
-        `SELECT id FROM key_users WHERE id = $1::uuid AND active = true FOR SHARE`,
-        [actorId]
-      );
-      if (!actor.rowCount) throw invalid('workflow_version_actor_not_active');
+      const fingerprint = requestFingerprint({ workflowId, workflowVersionId, actorId, artifact: command.artifact });
 
       const workflow = await transactionClient.query(
         `SELECT id, version_revision
@@ -128,6 +123,12 @@ export function createWorkflowVersionRepository(pool) {
         }
         return Object.freeze({ created: false, ...mapVersionRow(row) });
       }
+
+      const actor = await transactionClient.query(
+        `SELECT id FROM key_users WHERE id = $1::uuid AND active = true FOR SHARE`,
+        [actorId]
+      );
+      if (!actor.rowCount) throw invalid('workflow_version_actor_not_active');
 
       let currentRevision;
       try { currentRevision = BigInt(workflow.rows[0].version_revision); }
