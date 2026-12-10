@@ -162,7 +162,7 @@ export function createCrmMarketingAnalyticsRepository(pool){
    const row=result.rows[0]||{};
    return Object.freeze({
     from:fromDate,to:toDate,
-    summary:row.summary||{leads:0,utm_attributed_leads:0,leads_with_booking:0,bookings:0,completed_deals:0,cancelled_bookings:0},
+    summary:row.summary||{leads:0,utm_attributed_leads:0,leads_with_booking:0,bookings:0,completed_deals:0,cancelled_bookings:0,leads_with_cancelled_booking:0,booking_cancellation_rate_percent:null,booking_completion_rate_percent:null},
     sources:Array.isArray(row.sources)?row.sources:[],
     campaigns:Array.isArray(row.campaigns)?row.campaigns:[],
     spendRows:Array.isArray(row.spend_rows)?row.spend_rows:[]
