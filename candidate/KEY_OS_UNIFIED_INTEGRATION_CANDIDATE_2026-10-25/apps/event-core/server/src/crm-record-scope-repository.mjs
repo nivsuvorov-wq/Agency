@@ -54,20 +54,21 @@ export function createCrmRecordScopeRepository(pool) {
       if (!spec || !fields || !Number.isInteger(limit) || limit<1 || limit>100 || !Number.isInteger(offset) || offset<0 || offset>10000 || !Array.isArray(filters) || filters.length>8 || !['and','or'].includes(filterLogic)) throw Object.assign(new Error('invalid_record_query'),{status:400});
       const sortList=sorts == null ? [{field:spec.order,direction:'desc'}] : sorts;
       if (!Array.isArray(sortList) || !sortList.length || sortList.length>3 || sortList.some(item=>!item || !Object.hasOwn(fields,item.field) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sortList.map(item=>item.field)).size!==sortList.length) throw Object.assign(new Error('invalid_record_sorts'),{status:400});
+      const dollar=String.fromCharCode(36);
       const values=[principal.userId], clauses=[principal.role==='manager'?spec.managerScope:spec.scope];
       for(const filter of filters){
         if(!filter || !Object.hasOwn(fields,filter.field) || !FILTER_OPS.has(filter.op) || (filter.op!=='empty'&&filter.op!=='not_empty'&&(typeof filter.value!=='string'||filter.value.length>120))) throw Object.assign(new Error('invalid_record_filters'),{status:400});
         const column=fields[filter.field];
-        if(filter.op==='empty'||filter.op==='not_empty') clauses.push(`NULLIF(BTRIM(${column}::text),'') IS ${filter.op==='empty'?'':'NOT '}NULL`);
-        else { values.push(filter.value); const param=' clauses.push(filter.op==='eq'?`${column}::text=${param}`:`COALESCE(${column}::text,'') ILIKE '%' || ${param} || '%'`); }
+        if(filter.op==='empty'||filter.op==='not_empty') clauses.push("NULLIF(BTRIM("+column+"::text),'') IS "+(filter.op==='empty'?'':'NOT ')+'NULL');
+        else { values.push(filter.value); const param=dollar+values.length; clauses.push(filter.op==='eq'?column+'::text='+param:"COALESCE("+column+"::text,'') ILIKE '%' || "+param+" || '%'"); }
       }
       const baseWhere=clauses[0], filterClauses=clauses.slice(1);
-      const where=filterClauses.length?`${baseWhere} AND (${filterClauses.join(filterLogic==='or'?' OR ':' AND ')})`:baseWhere;
-      const order=sortList.map(item=>`${fields[item.field]} ${item.direction.toUpperCase()} NULLS LAST`);
-      order.push(`r.${spec.id} DESC`);
+      const where=filterClauses.length?baseWhere+' ('+filterClauses.join(filterLogic==='or'?' OR ':' AND ')+')':baseWhere;
+      const order=sortList.map(item=>fields[item.field]+' '+item.direction.toUpperCase()+' NULLS LAST');
+      order.push('r.'+spec.id+' DESC');
       values.push(limit,offset);
-      const limitParam='
-        values);
+      const sql='SELECT DISTINCT '+spec.select+',COUNT(*) OVER()::integer AS total_count FROM '+spec.from+' '+spec.join+' WHERE '+where+' ORDER BY '+order.join(',')+' LIMIT '+dollar+(values.length-1)+' OFFSET '+dollar+values.length;
+      const result=await pool.query(sql,values);
       const total=Number(result.rows[0]?.total_count||0);
       return {items:result.rows.map(({total_count,...item})=>item),total};
     },
