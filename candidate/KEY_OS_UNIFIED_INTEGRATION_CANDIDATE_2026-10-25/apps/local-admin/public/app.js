@@ -1167,9 +1167,12 @@ async function openCrmGlobalSearchResult(kind, id, leadId, title) {
   if (kind === 'lead') { await openCrmRelatedLead(id); return; }
   if (['contact','task','deal'].includes(kind)) {
     const objectKey = kind === 'contact' ? 'contacts' : kind === 'task' ? 'tasks' : 'deals';
+    if(crmState.workspaceTab==='records')crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
+    if(crmState.workspaceTab==='objects'&&CRM_OBJECT_LABELS[crmState.recordBrowser.objectKey])crmState.recordBrowserCache[crmState.recordBrowser.objectKey]=snapshotCrmObjectWorkspaceState(crmState.recordBrowser);
     crmState.workspaceTab = 'objects';
+    writeCrmUrlState({workspace:'objects',objectKey,recordId:id});
     renderCrmWorkspace();
-    await loadCrmObjectRecord(objectKey, id);
+    await loadCrmObjectRecords(objectKey);
     return;
   }
   if (['developer','project','property'].includes(kind)) {
