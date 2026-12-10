@@ -7,6 +7,12 @@ const EVENT_ID = /^[1-9][0-9]{0,18}$/;
 const MAX_BIGINT = '9223372036854775807';
 
 function invalid(code) { const error = new TypeError(code); error.code = code; return error; }
+function assertTransactionClient(value) {
+  if (!value || typeof value.query !== 'function' || typeof value.release !== 'function') {
+    throw invalid('workflow_outbox_transaction_client_required');
+  }
+  return value;
+}
 function normalizeAuditId(value) {
   if (typeof value !== 'string' || !EVENT_ID.test(value) ||
       (value.length === MAX_BIGINT.length && value > MAX_BIGINT)) {
@@ -35,9 +41,7 @@ export function createWorkflowTriggerOutboxRepository() {
   return {
     async appendFromAuditEvent({ auditEventId, transactionClient }) {
       const id = normalizeAuditId(auditEventId);
-      if (!transactionClient || typeof transactionClient.query !== 'function') {
-        throw invalid('workflow_outbox_transaction_client_required');
-      }
+      assertTransactionClient(transactionClient);
 
       const audit = await transactionClient.query(
         `SELECT id::text AS id, event_type, entity_type, entity_id::text AS entity_id,
