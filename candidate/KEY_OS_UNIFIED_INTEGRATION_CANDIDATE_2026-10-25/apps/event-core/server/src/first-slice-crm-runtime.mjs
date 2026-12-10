@@ -17,6 +17,7 @@ import { createCrmRecordCommandRepository } from './crm-record-command-repositor
 import { createDealRepository } from './deal-repository.mjs';
 import { createDealLifecycleRepository } from './deal-lifecycle-repository.mjs';
 import { createCrmSalesAnalyticsRepository } from './crm-sales-analytics-repository.mjs';
+import { createAgentKpiRepository } from './agent-kpi-repository.mjs';
 import { createCrmMarketingAnalyticsRepository } from './crm-marketing-analytics-repository.mjs';
 import { createCrmMarketingSpendRepository } from './crm-marketing-spend-repository.mjs';
 import { createFinanceReadModel } from './finance-read-model.mjs';
@@ -73,6 +74,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
   const buyerMatchingRepository = createBuyerMatchingRepository(pool);
   const dealLifecycleRepository = createDealLifecycleRepository(pool);
   const salesAnalyticsRepository = createCrmSalesAnalyticsRepository(pool);
+  const agentKpiRepository = createAgentKpiRepository(pool);
   const marketingAnalyticsRepository = createCrmMarketingAnalyticsRepository(pool);
   const marketingSpendRepository = createCrmMarketingSpendRepository(pool);
   const financeReadModel = createFinanceReadModel(pool, {
@@ -147,6 +149,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime } = {}) {
     dealCommandRepository,
     dealLifecycleRepository,
     salesAnalyticsRepository,
+    agentKpiRepository,
     marketingAnalyticsRepository,
     marketingSpendRepository,
     financeReadModel,
