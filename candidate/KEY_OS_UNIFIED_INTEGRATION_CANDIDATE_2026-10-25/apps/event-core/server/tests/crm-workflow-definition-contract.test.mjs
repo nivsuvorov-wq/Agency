@@ -32,6 +32,11 @@ test('registry exposes only currently implemented workflow capabilities', () => 
   ]);
   assert.ok(Object.isFrozen(inspectWorkflowRegistry()));
   assert.ok(Object.isFrozen(WORKFLOW_TRIGGER_REGISTRY[0]));
+  assert.ok(Object.isFrozen(WORKFLOW_TRIGGER_REGISTRY[0].entityTypes));
+  assert.equal(new Set(WORKFLOW_TRIGGER_REGISTRY.map(item => item.id)).size, WORKFLOW_TRIGGER_REGISTRY.length);
+  assert.equal(new Set(WORKFLOW_ACTION_REGISTRY.map(item => item.id)).size, WORKFLOW_ACTION_REGISTRY.length);
+  assert.equal(new Set(WORKFLOW_CONDITION_REGISTRY.map(item => item.id)).size, WORKFLOW_CONDITION_REGISTRY.length);
+  assert.throws(() => WORKFLOW_TRIGGER_REGISTRY[0].entityTypes.push('task'), TypeError);
 });
 
 test('normalizes the legacy definition into a deterministic typed v1 contract', () => {
