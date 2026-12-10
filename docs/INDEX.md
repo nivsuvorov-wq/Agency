@@ -34,9 +34,10 @@
 7. [Контракт Marketing Attribution Engine](architecture/KEY_OS_MARKETING_ATTRIBUTION_ENGINE_DRAFT_2026-12-10.md) — разрешение измерений, атрибуция расходов, когорты, финансовые метрики и сверки; требует решений владельца.
 8. [Контракт Marketing Attribution Query Engine](architecture/KEY_OS_MARKETING_ATTRIBUTION_QUERY_ENGINE_DRAFT_2026-12-10.md) — типизированное планирование и безопасная компиляция запросов, контроль зерна фактов, кэш и воспроизводимость; спецификация без runtime.
 9. [Архитектура Workflow Automation Engine](architecture/KEY_OS_WORKFLOW_AUTOMATION_ENGINE_DRAFT_2026-12-10.md) — аудит существующих workflow/queue/scheduler, целевая архитектура автоматизаций, execution lifecycle и границы безопасности; спецификация без runtime.
-10. [Операционные контракты и gap reports](operations/).
-11. [Технические аудиты](audits/).
-12. [Кандидат и CI evidence](../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/), [внутренние релизы](../releases/internal/).
+10. [Контракт ошибок Workflow API](architecture/KEY_OS_WORKFLOW_API_ERROR_CONTRACT_DRAFT_2026-12-10.md) — HTTP success/error envelope, idempotency replay, auth/request-integrity и transaction guarantees; draft, INTERNAL_ONLY.
+11. [Операционные контракты и gap reports](operations/).
+12. [Технические аудиты](audits/).
+13. [Кандидат и CI evidence](../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/), [внутренние релизы](../releases/internal/).
 
 ## Каталоги
 
