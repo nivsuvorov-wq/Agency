@@ -59,7 +59,177 @@ export function createCrmRecordScopeRepository(pool) {
         if(!filter || !Object.hasOwn(fields,filter.field) || !FILTER_OPS.has(filter.op) || (filter.op!=='empty'&&filter.op!=='not_empty'&&(typeof filter.value!=='string'||filter.value.length>120))) throw Object.assign(new Error('invalid_record_filters'),{status:400});
         const column=fields[filter.field];
         if(filter.op==='empty'||filter.op==='not_empty') clauses.push(`NULLIF(BTRIM(${column}::text),'') IS ${filter.op==='empty'?'':'NOT '}NULL`);
-        else { values.push(filter.value); const param=`${values.length}`; clauses.push(filter.op==='eq'?`${column}::text=${param}`:`COALESCE(${column}::text,'') ILIKE '%' || ${param} || '%'`); }
+        else { values.push(filter.value); const param=' clauses.push(filter.op==='eq'?`${column}::text=${param}`:`COALESCE(${column}::text,'') ILIKE '%' || ${param} || '%'`); }
+      }
+      const baseWhere=clauses[0], filterClauses=clauses.slice(1);
+      const where=filterClauses.length?`${baseWhere} AND (${filterClauses.join(filterLogic==='or'?' OR ':' AND ')})`:baseWhere;
+      const order=sortList.map(item=>`${fields[item.field]} ${item.direction.toUpperCase()} NULLS LAST`);
+      order.push(`r.${spec.id} DESC`);
+      values.push(limit,offset);
+      const limitParam='
+        values);
+      const total=Number(result.rows[0]?.total_count||0);
+      return {items:result.rows.map(({total_count,...item})=>item),total};
+    },
+    async listContactLeads(principal, contactId) {
+      validate(principal);
+      if (!UUID.test(contactId || '')) throw Object.assign(new Error('invalid_record_reference'),{status:400});
+      const scope = principal.role === 'manager'
+        ? "EXISTS (SELECT 1 FROM key_users u WHERE u.id=$2::uuid AND u.role='manager' AND u.active=true)"
+        : 'l.responsible_user_id=$2::uuid';
+      const result = await pool.query(`SELECT l.lead_id,l.contact_id,l.received_at,l.source,l.property,l.interest,l.status,l.responsible_user_id
+        FROM key_leads l
+        JOIN key_contacts c ON c.id=l.contact_id
+        WHERE c.id=$1::uuid AND ${scope}
+        ORDER BY l.received_at DESC,l.lead_id DESC LIMIT 100`,[contactId,principal.userId]);
+      return result.rows;
+    },
+    async get(principal, objectKey, recordId) {
+      validate(principal);
+      const spec=OBJECTS[objectKey];
+      if (!spec || !UUID.test(recordId || '')) throw Object.assign(new Error('invalid_record_reference'),{status:400});
+      const scope=principal.role==='manager'?spec.managerScope:spec.scope;
+      const result=await pool.query(`SELECT DISTINCT ${spec.select} FROM ${spec.from} ${spec.join}
+        WHERE r.${spec.id}=$2::uuid AND ${scope} LIMIT 1`,[principal.userId,recordId]);
+      return result.rows[0] ?? null;
+    }
+  });
+}
++values.length; clauses.push(filter.op==='eq'?`${column}::text=${param}`:`COALESCE(${column}::text,'') ILIKE '%' || ${param} || '%'`); }
+      }
+      const baseWhere=clauses[0], filterClauses=clauses.slice(1);
+      const where=filterClauses.length?`${baseWhere} AND (${filterClauses.join(filterLogic==='or'?' OR ':' AND ')})`:baseWhere;
+      const order=sortList.map(item=>`${fields[item.field]} ${item.direction.toUpperCase()} NULLS LAST`);
+      order.push(`r.${spec.id} DESC`);
+      values.push(limit,offset);
+      const result=await pool.query(`SELECT DISTINCT ${spec.select},COUNT(*) OVER()::integer AS total_count FROM ${spec.from} ${spec.join}
+        WHERE ${where} ORDER BY ${order.join(',')} LIMIT ${values.length-1} OFFSET ${values.length}`,
+        values);
+      const total=Number(result.rows[0]?.total_count||0);
+      return {items:result.rows.map(({total_count,...item})=>item),total};
+    },
+    async listContactLeads(principal, contactId) {
+      validate(principal);
+      if (!UUID.test(contactId || '')) throw Object.assign(new Error('invalid_record_reference'),{status:400});
+      const scope = principal.role === 'manager'
+        ? "EXISTS (SELECT 1 FROM key_users u WHERE u.id=$2::uuid AND u.role='manager' AND u.active=true)"
+        : 'l.responsible_user_id=$2::uuid';
+      const result = await pool.query(`SELECT l.lead_id,l.contact_id,l.received_at,l.source,l.property,l.interest,l.status,l.responsible_user_id
+        FROM key_leads l
+        JOIN key_contacts c ON c.id=l.contact_id
+        WHERE c.id=$1::uuid AND ${scope}
+        ORDER BY l.received_at DESC,l.lead_id DESC LIMIT 100`,[contactId,principal.userId]);
+      return result.rows;
+    },
+    async get(principal, objectKey, recordId) {
+      validate(principal);
+      const spec=OBJECTS[objectKey];
+      if (!spec || !UUID.test(recordId || '')) throw Object.assign(new Error('invalid_record_reference'),{status:400});
+      const scope=principal.role==='manager'?spec.managerScope:spec.scope;
+      const result=await pool.query(`SELECT DISTINCT ${spec.select} FROM ${spec.from} ${spec.join}
+        WHERE r.${spec.id}=$2::uuid AND ${scope} LIMIT 1`,[principal.userId,recordId]);
+      return result.rows[0] ?? null;
+    }
+  });
+}
++(values.length-1), offsetParam='
+        values);
+      const total=Number(result.rows[0]?.total_count||0);
+      return {items:result.rows.map(({total_count,...item})=>item),total};
+    },
+    async listContactLeads(principal, contactId) {
+      validate(principal);
+      if (!UUID.test(contactId || '')) throw Object.assign(new Error('invalid_record_reference'),{status:400});
+      const scope = principal.role === 'manager'
+        ? "EXISTS (SELECT 1 FROM key_users u WHERE u.id=$2::uuid AND u.role='manager' AND u.active=true)"
+        : 'l.responsible_user_id=$2::uuid';
+      const result = await pool.query(`SELECT l.lead_id,l.contact_id,l.received_at,l.source,l.property,l.interest,l.status,l.responsible_user_id
+        FROM key_leads l
+        JOIN key_contacts c ON c.id=l.contact_id
+        WHERE c.id=$1::uuid AND ${scope}
+        ORDER BY l.received_at DESC,l.lead_id DESC LIMIT 100`,[contactId,principal.userId]);
+      return result.rows;
+    },
+    async get(principal, objectKey, recordId) {
+      validate(principal);
+      const spec=OBJECTS[objectKey];
+      if (!spec || !UUID.test(recordId || '')) throw Object.assign(new Error('invalid_record_reference'),{status:400});
+      const scope=principal.role==='manager'?spec.managerScope:spec.scope;
+      const result=await pool.query(`SELECT DISTINCT ${spec.select} FROM ${spec.from} ${spec.join}
+        WHERE r.${spec.id}=$2::uuid AND ${scope} LIMIT 1`,[principal.userId,recordId]);
+      return result.rows[0] ?? null;
+    }
+  });
+}
++values.length; clauses.push(filter.op==='eq'?`${column}::text=${param}`:`COALESCE(${column}::text,'') ILIKE '%' || ${param} || '%'`); }
+      }
+      const baseWhere=clauses[0], filterClauses=clauses.slice(1);
+      const where=filterClauses.length?`${baseWhere} AND (${filterClauses.join(filterLogic==='or'?' OR ':' AND ')})`:baseWhere;
+      const order=sortList.map(item=>`${fields[item.field]} ${item.direction.toUpperCase()} NULLS LAST`);
+      order.push(`r.${spec.id} DESC`);
+      values.push(limit,offset);
+      const result=await pool.query(`SELECT DISTINCT ${spec.select},COUNT(*) OVER()::integer AS total_count FROM ${spec.from} ${spec.join}
+        WHERE ${where} ORDER BY ${order.join(',')} LIMIT ${values.length-1} OFFSET ${values.length}`,
+        values);
+      const total=Number(result.rows[0]?.total_count||0);
+      return {items:result.rows.map(({total_count,...item})=>item),total};
+    },
+    async listContactLeads(principal, contactId) {
+      validate(principal);
+      if (!UUID.test(contactId || '')) throw Object.assign(new Error('invalid_record_reference'),{status:400});
+      const scope = principal.role === 'manager'
+        ? "EXISTS (SELECT 1 FROM key_users u WHERE u.id=$2::uuid AND u.role='manager' AND u.active=true)"
+        : 'l.responsible_user_id=$2::uuid';
+      const result = await pool.query(`SELECT l.lead_id,l.contact_id,l.received_at,l.source,l.property,l.interest,l.status,l.responsible_user_id
+        FROM key_leads l
+        JOIN key_contacts c ON c.id=l.contact_id
+        WHERE c.id=$1::uuid AND ${scope}
+        ORDER BY l.received_at DESC,l.lead_id DESC LIMIT 100`,[contactId,principal.userId]);
+      return result.rows;
+    },
+    async get(principal, objectKey, recordId) {
+      validate(principal);
+      const spec=OBJECTS[objectKey];
+      if (!spec || !UUID.test(recordId || '')) throw Object.assign(new Error('invalid_record_reference'),{status:400});
+      const scope=principal.role==='manager'?spec.managerScope:spec.scope;
+      const result=await pool.query(`SELECT DISTINCT ${spec.select} FROM ${spec.from} ${spec.join}
+        WHERE r.${spec.id}=$2::uuid AND ${scope} LIMIT 1`,[principal.userId,recordId]);
+      return result.rows[0] ?? null;
+    }
+  });
+}
++values.length;
+      const result=await pool.query(`SELECT DISTINCT ${spec.select},COUNT(*) OVER()::integer AS total_count FROM ${spec.from} ${spec.join}
+        WHERE ${where} ORDER BY ${order.join(',')} LIMIT ${limitParam} OFFSET ${offsetParam}`,
+        values);
+      const total=Number(result.rows[0]?.total_count||0);
+      return {items:result.rows.map(({total_count,...item})=>item),total};
+    },
+    async listContactLeads(principal, contactId) {
+      validate(principal);
+      if (!UUID.test(contactId || '')) throw Object.assign(new Error('invalid_record_reference'),{status:400});
+      const scope = principal.role === 'manager'
+        ? "EXISTS (SELECT 1 FROM key_users u WHERE u.id=$2::uuid AND u.role='manager' AND u.active=true)"
+        : 'l.responsible_user_id=$2::uuid';
+      const result = await pool.query(`SELECT l.lead_id,l.contact_id,l.received_at,l.source,l.property,l.interest,l.status,l.responsible_user_id
+        FROM key_leads l
+        JOIN key_contacts c ON c.id=l.contact_id
+        WHERE c.id=$1::uuid AND ${scope}
+        ORDER BY l.received_at DESC,l.lead_id DESC LIMIT 100`,[contactId,principal.userId]);
+      return result.rows;
+    },
+    async get(principal, objectKey, recordId) {
+      validate(principal);
+      const spec=OBJECTS[objectKey];
+      if (!spec || !UUID.test(recordId || '')) throw Object.assign(new Error('invalid_record_reference'),{status:400});
+      const scope=principal.role==='manager'?spec.managerScope:spec.scope;
+      const result=await pool.query(`SELECT DISTINCT ${spec.select} FROM ${spec.from} ${spec.join}
+        WHERE r.${spec.id}=$2::uuid AND ${scope} LIMIT 1`,[principal.userId,recordId]);
+      return result.rows[0] ?? null;
+    }
+  });
+}
++values.length; clauses.push(filter.op==='eq'?`${column}::text=${param}`:`COALESCE(${column}::text,'') ILIKE '%' || ${param} || '%'`); }
       }
       const baseWhere=clauses[0], filterClauses=clauses.slice(1);
       const where=filterClauses.length?`${baseWhere} AND (${filterClauses.join(filterLogic==='or'?' OR ':' AND ')})`:baseWhere;
