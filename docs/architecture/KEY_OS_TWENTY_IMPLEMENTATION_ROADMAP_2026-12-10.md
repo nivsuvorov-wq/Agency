@@ -828,3 +828,10 @@ Implemented the first persistence/contract slice:
 - The original `initial_job_id` remains unchanged; receipts are a separate authorization path, not a mutable replacement of initial delivery identity.
 
 **Not yet wired:** execution repository still requires `initial_job_id` in `lockCurrentLease`; scheduling, successor enqueue, receipt insertion, receipt consumption, waiting-step reactivation and lease acceptance are not implemented. Do not register the workflow handler until those operations are implemented atomically. Migration not applied; tests/Actions not run.
+
+
+### Next runtime increment — successor lease fence integrated (2026-12-12)
+
+Completed: the execution repository now authorizes a successor job only through an exact durable wake receipt, with receipt-row locking and the existing queue lease/revision fence preserved. Consumed receipts remain valid only for the exact same queue delivery across retry attempts; cancelled/mismatched receipts are rejected.
+
+Remaining in order: implement atomic `scheduleWake` (waiting state + PostgreSQL-derived schedule + existing queue enqueue + receipt + predecessor attempt completion), then atomic `resumeWake` (consume receipt + waiting-step reactivation + execution queued/revision/audit), then static review of duplicate delivery and rollback paths. Do not register `crm.workflow.execute.v1` until these operations and all terminal/blocked paths have one completion owner. Migration 052 remains unapplied; tests/Actions remain disabled.
