@@ -286,6 +286,19 @@ export function createWorkflowActionEffectRepository(pool, { reconciliationEvide
       if (input.resolution === 'not_executed' && pinnedOperation.notFoundIsAuthoritative !== true) {
         throw invalid('workflow_action_effect_absence_not_authoritative');
       }
+      if (!verifiedProvenance.evidenceId || !verifiedProvenance.issuedAt ||
+          !verifiedProvenance.expiresAt || !/^[a-f0-9]{64}$/.test(verifiedProvenance.signatureDigest ?? '')) {
+        throw invalid('workflow_action_effect_reconciliation_receipt_invalid');
+      }
+      const receipt = await db.query(
+        `INSERT INTO key_crm_workflow_reconciliation_evidence_receipts
+           (evidence_id,effect_id,effect_key,signing_key_id,signature_digest,issued_at,expires_at)
+         VALUES ($1::uuid,$2::uuid,$3,$4,$5,$6::timestamptz,$7::timestamptz)
+         ON CONFLICT DO NOTHING RETURNING evidence_id`,
+        [verifiedProvenance.evidenceId, row.id, row.effect_key, verifiedProvenance.signingKeyId,
+          verifiedProvenance.signatureDigest, verifiedProvenance.issuedAt, verifiedProvenance.expiresAt]
+      );
+      if (!receipt.rowCount) throw invalid('workflow_action_reconciliation_evidence_replay');
       const nextStatus = input.resolution === 'not_executed' ? 'prepared' : input.resolution;
       const updated = await db.query(
         `UPDATE key_crm_workflow_action_effects
