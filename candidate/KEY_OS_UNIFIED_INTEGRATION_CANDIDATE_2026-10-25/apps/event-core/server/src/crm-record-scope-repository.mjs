@@ -67,10 +67,12 @@ export function createCrmRecordScopeRepository(pool) {
       const order=sortList.map(item=>fields[item.field]+' '+item.direction.toUpperCase()+' NULLS LAST');
       order.push('r.'+spec.id+' DESC');
       values.push(limit,offset);
-      const sql='SELECT DISTINCT '+spec.select+',COUNT(*) OVER()::integer AS total_count FROM '+spec.from+' '+spec.join+' WHERE '+where+' ORDER BY '+order.join(',')+' LIMIT '+dollar+(values.length-1)+' OFFSET '+dollar+values.length;
+      const countSql='SELECT COUNT(DISTINCT r.'+spec.id+')::integer AS total_count FROM '+spec.from+' '+spec.join+' WHERE '+where;
+      const countResult=await pool.query(countSql,values.slice(0,values.length-2));
+      const sql='SELECT DISTINCT '+spec.select+' FROM '+spec.from+' '+spec.join+' WHERE '+where+' ORDER BY '+order.join(',')+' LIMIT '+dollar+(values.length-1)+' OFFSET '+dollar+values.length;
       const result=await pool.query(sql,values);
-      const total=Number(result.rows[0]?.total_count||0);
-      return {items:result.rows.map(({total_count,...item})=>item),total};
+      const total=Number(countResult.rows[0]?.total_count||0);
+      return {items:result.rows,total};
     },
     async listContactLeads(principal, contactId) {
       validate(principal);
