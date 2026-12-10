@@ -304,6 +304,7 @@ test('Local Admin flags only case and whitespace variants for manual marketing d
   assert.match(app, /toLocaleLowerCase\('ru-RU'\)/);
   assert.ok(app.includes("replace(/\\s+/g,' ')"));
   assert.match(app, /Проверить вручную/);
+  assert.match(app, /строк отчёта/);
   assert.match(app, /не подтверждённые aliases/);
   assert.match(app, /значения не объединяются, не переименовываются/);
   assert.match(app, /Технических вариантов написания не обнаружено/);
