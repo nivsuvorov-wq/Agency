@@ -44,6 +44,11 @@ summary AS (
   (SELECT count(*)::int FROM cohort_deals WHERE current_status='cancelled') AS cancelled_bookings,
   (SELECT count(*)::int FROM cohort_deals WHERE current_status NOT IN ('completed','cancelled')) AS active_bookings
 ),
+stage_counts AS (
+ SELECT current_status AS stage,count(*)::int AS deals
+ FROM cohort_deals
+ GROUP BY current_status
+),
 agents AS (
  SELECT u.id AS agent_id,u.display_name AS agent_name,
         count(d.id)::int AS bookings,
@@ -130,6 +135,7 @@ agent_activity AS (
 SELECT
  (SELECT row_to_json(summary) FROM summary) AS summary,
  COALESCE((SELECT json_agg(agents ORDER BY bookings DESC,agent_name) FROM agents),'[]'::json) AS agents,
+ COALESCE((SELECT json_agg(stage_counts ORDER BY deals DESC,stage) FROM stage_counts),'[]'::json) AS stage_counts,
  COALESCE((SELECT json_agg(durations ORDER BY average_hours DESC,stage) FROM durations),'[]'::json) AS stage_durations,
  COALESCE((SELECT json_agg(agent_activity ORDER BY first_responses DESC,outbound_interactions DESC,agent_name) FROM agent_activity),'[]'::json) AS agent_activity
 `;
@@ -148,6 +154,7 @@ export function createCrmSalesAnalyticsRepository(pool){
     from:fromDate,to:toDate,
     summary:row.summary||{leads_received:0,leads_with_booking:0,bookings:0,leads_completed:0,completed_deals:0,cancelled_bookings:0,active_bookings:0},
     agents:Array.isArray(row.agents)?row.agents:[],
+    stageCounts:Array.isArray(row.stage_counts)?row.stage_counts:[],
     stageDurations:Array.isArray(row.stage_durations)?row.stage_durations:[],
     agentActivity:Array.isArray(row.agent_activity)?row.agent_activity:[]
    });
