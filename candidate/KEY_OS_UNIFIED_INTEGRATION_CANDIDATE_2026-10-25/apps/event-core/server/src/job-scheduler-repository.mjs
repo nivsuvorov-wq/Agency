@@ -43,11 +43,11 @@ export function createJobSchedulerRepository(pool) {
       if (createdBy !== null && !ID.test(createdBy)) throw invalid('invalid_created_by');
       const runAt = isoDate(firstRunAt, 'invalid_first_run_at');
       const result = await pool.query(
-        \`INSERT INTO key_job_schedules
+        `INSERT INTO key_job_schedules
           (name,job_type,payload,payload_version,priority,max_attempts,interval_seconds,
            next_run_at,idempotency_key,created_by)
          VALUES ($1,$2,$3::jsonb,$4,$5,$6,$7,$8,$9,$10)
-         RETURNING *\`,
+         RETURNING *`,
         [name.trim(),jobType,body,payloadVersion,priority,maxAttempts,intervalSeconds,runAt,idempotencyKey,createdBy]
       );
       return result.rows[0];
@@ -56,7 +56,7 @@ export function createJobSchedulerRepository(pool) {
     async pause({ scheduleId }) {
       if (typeof scheduleId !== 'string' || !ID.test(scheduleId)) throw invalid('invalid_schedule_id');
       const result = await pool.query(
-        \`UPDATE key_job_schedules SET enabled=false WHERE id=$1 AND enabled=true RETURNING id\`,
+        `UPDATE key_job_schedules SET enabled=false WHERE id=$1 AND enabled=true RETURNING id`,
         [scheduleId]
       );
       return result.rowCount === 1;
@@ -66,8 +66,8 @@ export function createJobSchedulerRepository(pool) {
       if (typeof scheduleId !== 'string' || !ID.test(scheduleId)) throw invalid('invalid_schedule_id');
       const runAt = isoDate(nextRunAt, 'invalid_next_run_at');
       const result = await pool.query(
-        \`UPDATE key_job_schedules SET enabled=true,next_run_at=$2
-         WHERE id=$1 AND enabled=false AND cancelled_at IS NULL RETURNING id\`,
+        `UPDATE key_job_schedules SET enabled=true,next_run_at=$2
+         WHERE id=$1 AND enabled=false AND cancelled_at IS NULL RETURNING id`,
         [scheduleId,runAt]
       );
       return result.rowCount === 1;
@@ -76,7 +76,7 @@ export function createJobSchedulerRepository(pool) {
     async cancel({ scheduleId }) {
       if (typeof scheduleId !== 'string' || !ID.test(scheduleId)) throw invalid('invalid_schedule_id');
       const result = await pool.query(
-        \`DELETE FROM key_job_schedules WHERE id=$1 RETURNING id\`, [scheduleId]
+        `UPDATE key_job_schedules SET enabled=false,cancelled_at=now() WHERE id=$1 AND cancelled_at IS NULL RETURNING id`, [scheduleId]
       );
       return result.rowCount === 1;
     },
@@ -87,13 +87,13 @@ export function createJobSchedulerRepository(pool) {
       try {
         await client.query('BEGIN');
         const due = await client.query(
-          \`SELECT id,name,job_type,payload,payload_version,priority,max_attempts,
+          `SELECT id,name,job_type,payload,payload_version,priority,max_attempts,
                   interval_seconds,next_run_at
            FROM key_job_schedules
            WHERE enabled=true AND next_run_at <= now()
            ORDER BY next_run_at ASC,id ASC
            LIMIT $1
-           FOR UPDATE SKIP LOCKED\`,
+           FOR UPDATE SKIP LOCKED`,
           [limit]
         );
         let enqueued = 0;
@@ -106,32 +106,32 @@ export function createJobSchedulerRepository(pool) {
             priority: schedule.priority,
             maxAttempts: schedule.max_attempts,
             runAt: scheduledFor,
-            idempotencyKey: \`schedule:\${schedule.id}:\${scheduledFor}\`,
+            idempotencyKey: `schedule:${schedule.id}:${scheduledFor}`,
             queryable: client
           });
           await client.query(
-            \`INSERT INTO key_job_schedule_occurrences(schedule_id,scheduled_for,job_id)
+            `INSERT INTO key_job_schedule_occurrences(schedule_id,scheduled_for,job_id)
              VALUES($1,$2,$3)
-             ON CONFLICT(schedule_id,scheduled_for) DO NOTHING\`,
+             ON CONFLICT(schedule_id,scheduled_for) DO NOTHING`,
             [schedule.id,scheduledFor,job.job.id]
           );
 
           if (schedule.interval_seconds === null) {
             await client.query(
-              \`UPDATE key_job_schedules SET enabled=false,last_enqueued_at=now(),last_job_id=$2
-               WHERE id=$1\`,
+              `UPDATE key_job_schedules SET enabled=false,last_enqueued_at=now(),last_job_id=$2
+               WHERE id=$1`,
               [schedule.id,job.job.id]
             );
           } else {
             // Coalesce missed intervals: enqueue one occurrence, then advance to the
             // first future tick. This avoids a thundering herd after scheduler downtime.
             await client.query(
-              \`UPDATE key_job_schedules
+              `UPDATE key_job_schedules
                SET next_run_at = $2::timestamptz +
                    (((floor(extract(epoch FROM (now()-$2::timestamptz)) / interval_seconds)::bigint)+1)
                      * interval_seconds) * interval '1 second',
                    last_enqueued_at=now(),last_job_id=$3
-               WHERE id=$1\`,
+               WHERE id=$1`,
               [schedule.id,scheduledFor,job.job.id]
             );
           }
