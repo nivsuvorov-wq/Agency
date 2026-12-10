@@ -767,3 +767,12 @@ KEY OS uses two specialized agents operating under one product authority. They a
 - Generic worker completion now has an explicit handler-owned completion handshake: `{ queueJobCompleted: true }` skips the generic completion call only after a specialized handler has atomically completed the queue row and attempt in its own committed transaction. Existing handlers continue through generic completion.
 - No `crm.workflow.execute.v1` handler is registered yet. Remaining gates: versioned non-action operation semantics, handler orchestration and a concrete reviewed provider adapter/trusted configuration before action dispatch.
 - Static source edits only; no tests, Actions, migrations or deployment were run.
+
+
+### Workflow condition contract (2026-12-12)
+
+- Added pure `crm-workflow-condition-evaluator.mjs` for the currently registered predicates: exact string match on immutable audit `after_state` fields (`source`, `channel`, `status`) and minimum event age based on explicit timestamps.
+- Evaluator is tri-state (`matched`, `not_matched`, `unknown`). Missing/invalid evidence never silently matches; unknown must fail closed and block action dispatch.
+- Extended execution read projection with source event ID, immutable audit after-state snapshot and source event timestamp. This avoids trusting mutable queue payload data for condition evaluation.
+- Runtime handler remains unregistered. Its next contract must persist predicate result and step transition atomically under a refreshed lease/revision; no implicit wait/scheduler behavior is inferred for minimum-age predicates.
+- No tests or Actions were run.
