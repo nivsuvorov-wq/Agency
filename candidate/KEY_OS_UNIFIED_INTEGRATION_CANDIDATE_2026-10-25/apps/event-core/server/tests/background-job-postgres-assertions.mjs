@@ -40,7 +40,7 @@ export async function assertBackgroundJobQueue(client, pool) {
   assert.equal(await repo.complete({ jobId: first.job.id, workerId: owner }), false);
 
   const crashJob = await repo.enqueue({
-    jobType: 'test.lease.v1', payload: { marker: 'worker-crash' }, maxAttempts: 2,
+    jobType: 'test.lease.v1', payload: { marker: 'worker-crash' }, maxAttempts: 3,
     idempotencyKey: \`\${idempotencyKey}-crash\`
   });
   const crashWorker = \`worker-crash-\${suffix}\`;
