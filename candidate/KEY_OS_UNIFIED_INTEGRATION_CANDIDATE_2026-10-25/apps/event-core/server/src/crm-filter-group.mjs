@@ -1,5 +1,6 @@
 const LOGICAL_OPERATORS = new Set(['and', 'or']);
-const FILTER_OPERATORS = new Set(['eq', 'contains', 'empty', 'not_empty']);
+const FILTER_OPERATORS = new Set(['eq', 'contains', 'empty', 'not_empty', 'has_related', 'not_related']);
+const RELATION_FIELD = /^relation:[a-z][a-z0-9_]{1,62}$/;
 const CUSTOM_FIELD_KEY = /^custom:[a-z][a-z0-9_]{1,62}$/;
 
 export const FILTER_GROUP_LIMITS = Object.freeze({
@@ -72,13 +73,19 @@ export function normalizeFilterGroup(input, {
       const field = filter.field;
       const op = String(filter.op || '').toLowerCase();
       const isCustom = typeof field === 'string' && CUSTOM_FIELD_KEY.test(field);
+      const isRelation = typeof field === 'string' && RELATION_FIELD.test(field);
       if (typeof field !== 'string' ||
-          !(allowedFields.has(field) || (allowCustomFields && isCustom))) {
+          !(allowedFields.has(field) || (allowCustomFields && isCustom) || isRelation)) {
         throw invalid('invalid_filter_field');
       }
       if (!FILTER_OPERATORS.has(op)) {
         throw invalid('invalid_filter_operator');
       }
+      if (isRelation) {
+        if (!['has_related','not_related'].includes(op) || (Object.hasOwn(filter,'value') && filter.value != null && filter.value !== '')) throw invalid('invalid_relation_filter');
+        return { field, op };
+      }
+      if (op === 'has_related' || op === 'not_related') throw invalid('invalid_relation_filter');
 
       if (op === 'empty' || op === 'not_empty') {
         if (Object.hasOwn(filter, 'value') && filter.value != null && filter.value !== '') {
