@@ -74,11 +74,11 @@ function normalizeDefinition(input, objectKey = 'leads') {
   if (!Array.isArray(sorts) || sorts.length < 1 || sorts.length > 3 || sorts.some(item =>
     !item || typeof item !== 'object' || Array.isArray(item) ||
     Object.keys(item).some(key => !['field','direction'].includes(key)) ||
-    !(SORT_FIELDS.has(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '') || isRelatedSort(item.field)) || !SORT_DIRECTIONS.has(item.direction)) ||
+    !(SORT_FIELDS.has(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !SORT_DIRECTIONS.has(item.direction)) ||
     new Set(sorts.map(item => item.field)).size !== sorts.length) throw invalid('invalid_saved_view_sorts');
   if (!Array.isArray(columns) || columns.length < 1 || columns.length > COLUMNS.size + 50 ||
       columns.some(column => !(COLUMNS.has(column) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(column || ''))) || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
-  if (!isValidGroup(groupBy) && !isRelatedSort(groupBy)) throw invalid('invalid_saved_view_grouping');
+  if (!isValidGroup(groupBy)) throw invalid('invalid_saved_view_grouping');
   if (!Array.isArray(pinnedColumns) || pinnedColumns.length > 3 || pinnedColumns.some(column => !columns.includes(column)) || new Set(pinnedColumns).size !== pinnedColumns.length) throw invalid('invalid_saved_view_pinned_columns');
   const calendarView = input.calendarView == null ? 'month' : input.calendarView;
   const calendarEventTypes = input.calendarEventTypes == null ? ['task','interaction','deal','calendar_event'] : input.calendarEventTypes;
