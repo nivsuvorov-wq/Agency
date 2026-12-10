@@ -139,6 +139,9 @@ export function createWorkflowVersionRepository(pool) {
       if (currentRevision !== BigInt(command.expectedRevision)) {
         throw invalid('workflow_version_revision_conflict');
       }
+      if (command.expectedRevision >= Number.MAX_SAFE_INTEGER) {
+        throw invalid('workflow_version_revision_exhausted');
+      }
 
       const bumped = await transactionClient.query(
         `UPDATE key_crm_workflows
