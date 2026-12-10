@@ -97,9 +97,9 @@ export function createWorkflowTriggerOutboxRepository() {
 
 
     /**
-     * Appends from the exact RETURNING projection of the audit INSERT. The
-     * INSERT...SELECT equality predicate proves the supplied envelope matches
-     * the persisted immutable audit row; no second source of event data exists.
+     * Producer convenience adapter. Only the audit ID is accepted as input;
+     * appendFromAuditEvent re-reads the immutable canonical row in this same
+     * transaction and derives every event field from persisted audit data.
      */
     async appendAuditOccurrence({ auditEvent, transactionClient }) {
       if (!auditEvent || typeof auditEvent !== 'object') throw invalid('invalid_workflow_outbox_audit_event');
