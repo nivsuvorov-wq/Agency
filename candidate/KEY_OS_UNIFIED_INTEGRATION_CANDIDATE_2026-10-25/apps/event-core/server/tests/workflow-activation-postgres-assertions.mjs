@@ -128,7 +128,7 @@ export async function assertWorkflowActivationRepository(client, pool, actorId) 
       eventType: 'lead.created.manual',
       entityType: 'lead',
       entityId: randomUUID(),
-      occurredAt: new Date().toISOString(),
+      occurredAt: '2026-12-10T10:00:00.000Z',
       afterState: { status: 'new' }
     },
     activationResolution: matching[0],
