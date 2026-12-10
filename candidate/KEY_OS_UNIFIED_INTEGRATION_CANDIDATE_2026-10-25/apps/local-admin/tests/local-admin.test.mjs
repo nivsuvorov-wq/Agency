@@ -207,5 +207,8 @@ test('Local Admin record page uses widget runtime lifecycle and retry contracts'
   assert.match(app, /status==='empty'/);
   assert.match(app, /data-widget-action="refresh"/);
   assert.match(app, /widgetStates\.relations=\{status:'error'/);
+  assert.match(app, /widgetStates\.contact_leads=\{status:crmState\.recordBrowser\.contactLeads\.length\?'ready':'empty'\}/);
+  assert.match(app, /status:\['summary','standard_edit','custom_edit'\]\.includes\(widget\.key\)\?'ready':'loading'/);
+  assert.match(app, /widgetStates\.linked_contact=\{status:crmState\.recordBrowser\.detail\?\.contact_id\?'ready':'empty'\}/);
   assert.match(app, /widgetStates\.lifecycle=\{status:crmState\.recordBrowser\.lifecycleEvents\.length\?'ready':'empty'\}/);
 });
