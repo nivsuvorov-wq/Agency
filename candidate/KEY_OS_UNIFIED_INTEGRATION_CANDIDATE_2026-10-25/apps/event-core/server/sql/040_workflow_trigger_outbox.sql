@@ -8,7 +8,10 @@ CREATE TABLE IF NOT EXISTS key_workflow_trigger_outbox (
   source_event_id bigint NOT NULL
     REFERENCES key_audit_events(id) ON DELETE RESTRICT,
   event_schema_version smallint NOT NULL DEFAULT 1 CHECK (event_schema_version = 1),
-  event_type text NOT NULL CHECK (length(trim(event_type)) > 0),
+  event_type text NOT NULL CHECK (event_type IN (
+    'lead.created.manual', 'lead.assigned', 'lead.reassigned',
+    'interaction.recorded', 'task.created'
+  )),
   entity_type text NOT NULL CHECK (length(trim(entity_type)) > 0),
   entity_id uuid NOT NULL,
   occurred_at timestamptz NOT NULL,
@@ -22,6 +25,11 @@ CREATE TABLE IF NOT EXISTS key_workflow_trigger_outbox (
     REFERENCES key_background_jobs(id) ON DELETE RESTRICT,
   enqueued_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT key_workflow_trigger_outbox_event_entity_ck CHECK (
+    (event_type IN ('lead.created.manual','lead.assigned','lead.reassigned') AND entity_type = 'lead')
+    OR (event_type = 'interaction.recorded' AND entity_type = 'interaction')
+    OR (event_type = 'task.created' AND entity_type = 'task')
+  ),
   CONSTRAINT key_workflow_trigger_outbox_source_event_uq UNIQUE(source_event_id),
   CONSTRAINT key_workflow_trigger_outbox_delivery_consistency CHECK (
     (delivery_status = 'pending' AND queue_job_id IS NULL AND enqueued_at IS NULL)
