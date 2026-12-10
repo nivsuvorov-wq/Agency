@@ -338,6 +338,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         [step.id, step.revision]
       );
       if (!claimed.rowCount) throw invalid('workflow_step_claim_race');
+      await assertLeaseStillLive(db, lease);
       const started = await db.query(
         `UPDATE key_crm_workflow_executions
          SET status='running',revision=revision+1,started_at=COALESCE(started_at,now())
@@ -428,6 +429,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
           input.errorCode ?? null, terminal]
       );
       if (!updated.rowCount) throw invalid('workflow_step_stale_revision');
+      await assertLeaseStillLive(db, lease);
       const executionUpdate = await db.query(
         `UPDATE key_crm_workflow_executions
          SET revision=revision+1
