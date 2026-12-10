@@ -9,8 +9,8 @@ function validatePrincipal(principal) {
 }
 function normalizeQuery(value) {
   if (typeof value !== 'string') throw invalid();
-  const query = value.normalize('NFKC').trim().replace(/\\s+/g, ' ');
-  if (query.length < 2 || query.length > 100 || /[\\u0000-\\u001f\\u007f]/.test(query)) throw invalid();
+  const query = value.normalize('NFKC').trim().replace(/\s+/g, ' ');
+  if (query.length < 2 || query.length > 100 || /[\u0000-\u001f\u007f]/.test(query)) throw invalid();
   return query;
 }
 
