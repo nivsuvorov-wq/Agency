@@ -184,10 +184,13 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const recordRelationsMatch=path.match(/^\/api\/crm\/records\/([a-z][a-z0-9_]{1,62})\/([0-9a-f-]{36})\/relations$/i);
       if(recordRelationsMatch){
         if(method!=='GET')return fail(405,'method_not_allowed');
-        if(url.search)return fail(400,'invalid_query');
+        const keys=[...url.searchParams.keys()];
+        if(keys.some(key=>key!=='limit')||new Set(keys).size!==keys.length)return fail(400,'invalid_query');
+        const limit=url.searchParams.has('limit')?parseLimit(url.searchParams.get('limit')):100;
+        if(!Number.isInteger(limit)||limit<1||limit>100)return fail(400,'invalid_query');
         if(!recordRelationRepository||typeof recordRelationRepository.listForRecord!=='function')return fail(404,'not_found');
         const [,objectKey,recordId]=recordRelationsMatch;
-        const items=await recordRelationRepository.listForRecord(principal,objectKey,recordId);
+        const items=await recordRelationRepository.listForRecord(principal,objectKey,recordId,{limit});
         return json(200,{items});
       }
       const recordColumnsMatch=path.match(/^\/api\/crm\/records\/([a-z][a-z0-9_]{1,62})\/columns$/);
@@ -1220,8 +1223,12 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!UUID.test(dealLifecycleMatch[1])) return fail(400, 'invalid_resource_id');
         if (!dealLifecycleRepository) return fail(404, 'not_found');
         if (method === 'GET') {
-          if (url.search) return fail(400, 'invalid_query');
-          const items = await dealLifecycleRepository.list(principal, dealLifecycleMatch[1]);
+          const keys=[...url.searchParams.keys()];
+          if(keys.some(key=>!['sinceDays','limit'].includes(key))||new Set(keys).size!==keys.length)return fail(400,'invalid_query');
+          const rawSince=url.searchParams.get('sinceDays'),rawLimit=url.searchParams.get('limit');
+          const sinceDays=rawSince===null?null:Number(rawSince),limit=rawLimit===null?500:Number(rawLimit);
+          if((sinceDays!==null&&(!Number.isInteger(sinceDays)||sinceDays<1||sinceDays>3650))||!Number.isInteger(limit)||limit<1||limit>500)return fail(400,'invalid_query');
+          const items = await dealLifecycleRepository.list(principal, dealLifecycleMatch[1], {sinceDays,limit});
           return json(200, { items });
         }
         if (method !== 'POST') return fail(405, 'method_not_allowed');
