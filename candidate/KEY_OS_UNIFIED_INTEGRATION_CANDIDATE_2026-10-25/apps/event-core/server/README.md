@@ -275,6 +275,7 @@ The Event Core runtime composes `crm-workflow-automation-repository.mjs` and exp
 - `PUT /api/crm/automation/policies` — update one allowlisted policy (manager principal, CSRF/mutation verification, audit event);
 - `GET /api/crm/automation/preview?limit=100` — read-only list of currently breached policies with suggested manual next steps.
 
-All policies are seeded by first manager configuration and are absent/disabled until explicitly configured. Thresholds are minutes, bounded to 1–10,080. The preview does not create tasks, interactions, assignments, notifications, or messages. This is intentional: a task requires a real linked interaction in the current canonical schema, so the system must not invent a customer contact to satisfy task creation. Lead assignment remains manager-controlled.
+All policies are seeded by first manager configuration and are absent/disabled until explicitly configured. Thresholds are minutes, bounded to 1–10,080. The preview does not create tasks, interactions, assignments, notifications, or messages.
+- Local Admin adds manager controls for the three thresholds and a read-only breach preview; the loopback Event Core proxy allowlists only the two policy/preview routes and their documented methods/query keys. This is intentional: a task requires a real linked interaction in the current canonical schema, so the system must not invent a customer contact to satisfy task creation. Lead assignment remains manager-controlled.
 
 No scheduler/worker exists in this slice. Preview runs only when requested; no background execution or automatic escalation is claimed. Migration 031 is unapplied; no tests, deployment, or end-to-end verification were performed.
