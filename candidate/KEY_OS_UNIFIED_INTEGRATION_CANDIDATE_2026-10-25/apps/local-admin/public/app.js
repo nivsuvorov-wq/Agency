@@ -409,7 +409,7 @@ async function saveCrmObjectView(update = false) {
     renderCrmWorkspace();
   }catch(error){toast(error.message,'error');}
 }
-async function loadCrmObjectRecords(objectKey,{preserveView=false}={}) {
+async function loadCrmObjectRecords(objectKey,{preserveView=false,pushUrl=false}={}) {
   if (!CRM_OBJECT_LABELS[objectKey]) return;
   const state=crmState.recordBrowser;
   state.objectKey=objectKey;state.loading=true;state.error='';state.items=[];state.total=0;state.selectedId=null;state.detail=null;
@@ -460,18 +460,18 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false}={}) {
     const first=state.items[0];
     const selectedRecordId=requestedRecord.objectKey===objectKey?requestedRecord.recordId:'';
     const selectedRecord=selectedRecordId&&state.items.some(item=>item.id===selectedRecordId)?selectedRecordId:first?.id;
-    if(selectedRecord)await loadCrmObjectRecord(objectKey,selectedRecord);
+    if(selectedRecord)await loadCrmObjectRecord(objectKey,selectedRecord,{pushUrl});
     else if(selectedRecordId) {
-      try { await loadCrmObjectRecord(objectKey,selectedRecordId); }
+      try { await loadCrmObjectRecord(objectKey,selectedRecordId,{pushUrl}); }
       catch { /* Scoped record endpoint controls whether a deep-linked record is visible. */ }
     }
   }catch(error){state.error=error.message;}
   finally{state.loading=false;renderCrmWorkspace();}
 }
-async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[]}={}) {
+async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[],pushUrl=false}={}) {
   const state=crmState.recordBrowser;
   state.objectKey=objectKey;state.selectedId=recordId;state.detail=null;state.values=[];state.relationSections=[];
-  writeCrmObjectUrlState({replace:true});
+  writeCrmObjectUrlState({replace:!pushUrl});
   state.pageLayout=null;state.pageLayoutDraft=null;state.pageLayoutEditing=false;state.contactLeads=[];state.lifecycleEvents=[];
   state.lifecycleLoading=objectKey==='deals';state.error='';
   try{
@@ -1941,9 +1941,9 @@ document.addEventListener('click', async event => {
   const relatedObject = event.target.closest('[data-crm-related-object]');
   if (relatedObject) { openCrmRelatedObject(relatedObject.dataset.crmRelatedObject,relatedObject.dataset.crmRelatedId); return; }
   const objectTab = event.target.closest('[data-crm-object-tab]');
-  if (objectTab) { crmState.workspaceTab='objects';loadCrmObjectRecords(objectTab.dataset.crmObjectTab).then(()=>writeCrmObjectUrlState());return; }
+  if (objectTab) { crmState.workspaceTab='objects';loadCrmObjectRecords(objectTab.dataset.crmObjectTab,{pushUrl:true});return; }
   const objectRecord = event.target.closest('[data-crm-object-record]');
-  if (objectRecord) { loadCrmObjectRecord(crmState.recordBrowser.objectKey,objectRecord.dataset.crmObjectRecord).then(()=>writeCrmObjectUrlState()); return; }
+  if (objectRecord) { loadCrmObjectRecord(crmState.recordBrowser.objectKey,objectRecord.dataset.crmObjectRecord,{pushUrl:true}); return; }
   if (event.target.closest('[data-crm-metadata-toggle]')) {
     crmState.workspaceTab = crmState.workspaceTab === 'metadata' ? 'records' : 'metadata';
     renderCrmWorkspace();
