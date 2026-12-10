@@ -72,6 +72,12 @@ function validateCompiledPlan(plan, errors) {
     if (!isRecord(step) || !assertIdentifier(step.stepId, `plan.steps[${index}].stepId`, errors)) continue;
     if (stepIds.has(step.stepId)) errors.push(issue('duplicate_plan_step_id', `plan.steps[${index}].stepId`));
     stepIds.add(step.stepId);
+    if (Object.keys(step).some(key => !['stepId', 'operation', 'config', 'nextStepId'].includes(key))) {
+      errors.push(issue('unsupported_plan_step_field', `plan.steps[${index}]`));
+    }
+    if (!['trigger', 'condition', 'action'].includes(step.operation) || !isRecord(step.config)) {
+      errors.push(issue('invalid_plan_step', `plan.steps[${index}]`));
+    }
   }
   const { planFingerprint, ...body } = plan;
   if (typeof planFingerprint === 'string' && FINGERPRINT_PATTERN.test(planFingerprint) &&
@@ -80,6 +86,11 @@ function validateCompiledPlan(plan, errors) {
   }
   if (plan.entryStepId !== plan.steps[0]?.stepId) {
     errors.push(issue('invalid_plan_entry_step', 'plan.entryStepId'));
+  }
+  if (plan.steps[0]?.operation !== 'trigger' || plan.steps.at(-1)?.operation !== 'action' ||
+      plan.steps.filter(step => step?.operation === 'trigger').length !== 1 ||
+      plan.steps.filter(step => step?.operation === 'action').length !== 1) {
+    errors.push(issue('invalid_plan_topology', 'plan.steps'));
   }
   for (let index = 0; index < plan.steps.length; index += 1) {
     const expectedNext = plan.steps[index + 1]?.stepId ?? null;
