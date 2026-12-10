@@ -53,6 +53,7 @@ export function createCrmWorkflowEngineRepository(pool){
      const prior=await client.query(`SELECT id,name,trigger_event_type,action_type,notification_title,notification_message,conditions,enabled,version,created_at,updated_at
        FROM key_crm_workflows WHERE created_by=$1::uuid AND idempotency_key=$2`,[principal.userId,input.requestId]);
      const existing=prior.rows[0];
+     if(!existing) throw Object.assign(new Error('workflow_idempotency_record_missing'),{status:409});
      if(existing.name!==input.name.trim()||existing.trigger_event_type!==input.triggerEventType||
         existing.action_type!==input.actionType||existing.notification_title!==input.notificationTitle.trim()||
         existing.notification_message!==input.notificationMessage.trim()||!sameConditions(existing.conditions||{},input.conditions)||existing.enabled!==input.enabled){
