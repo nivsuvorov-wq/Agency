@@ -43,6 +43,10 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
    const leads=numeric(summary.leads_received),leadsWithBooking=numeric(summary.leads_with_booking);
    const bookings=numeric(summary.bookings),completed=numeric(summary.completed_deals),cancelled=numeric(summary.cancelled_bookings);
    const active=numeric(summary.active_bookings);
+   const responseSummary=sales.responseSummary||{leads_with_first_response:0,average_first_response_hours:null,median_first_response_hours:null};
+   const firstResponses=numeric(responseSummary.leads_with_first_response);
+   const averageFirstResponseHours=responseSummary.average_first_response_hours==null?null:numeric(responseSummary.average_first_response_hours);
+   const medianFirstResponseHours=responseSummary.median_first_response_hours==null?null:numeric(responseSummary.median_first_response_hours);
    const sources=(marketing.sources||[]).map(row=>({...row,booking_conversion_percent:ratio(numeric(row.leads_with_booking),numeric(row.leads)),completion_percent:ratio(numeric(row.completed_deals),numeric(row.bookings))}));
    const agentRows=new Map();
    for(const agent of sales.agents||[]){
@@ -75,7 +79,11 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
      {key:'completion_conversion',label:'Доля завершённых бронирований',value:ratio(completed,bookings),unit:'percent'},
      {key:'cancelled_bookings',label:'Отменённые бронирования',value:cancelled,unit:'count'},
      {key:'active_bookings',label:'Активные бронирования',value:active,unit:'count'},
-     {key:'utm_attributed_leads',label:'Лиды с UTM-атрибуцией',value:numeric(marketingSummary.utm_attributed_leads),unit:'count'}
+     {key:'utm_attributed_leads',label:'Лиды с UTM-атрибуцией',value:numeric(marketingSummary.utm_attributed_leads),unit:'count'},
+     {key:'leads_with_first_response',label:'Лиды с первым ответом',value:firstResponses,unit:'count'},
+     {key:'first_response_rate',label:'Доля лидов с первым ответом',value:ratio(firstResponses,leads),unit:'percent'},
+     {key:'average_first_response_hours',label:'Среднее время первого ответа',value:averageFirstResponseHours,unit:'hours'},
+     {key:'median_first_response_hours',label:'Медианное время первого ответа',value:medianFirstResponseHours,unit:'hours'}
     ],
     funnel:[
      {key:'leads',label:'Лиды',value:leads},
@@ -93,7 +101,11 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
       completion_conversion:compareMetric(ratio(completed,bookings),ratio(numeric(previousSales.summary?.completed_deals),numeric(previousSales.summary?.bookings))),
       cancelled_bookings:compareMetric(cancelled,numeric(previousSales.summary?.cancelled_bookings)),
       active_bookings:compareMetric(active,numeric(previousSales.summary?.active_bookings)),
-      utm_attributed_leads:compareMetric(numeric(marketingSummary.utm_attributed_leads),numeric(previousMarketing.summary?.utm_attributed_leads))
+      utm_attributed_leads:compareMetric(numeric(marketingSummary.utm_attributed_leads),numeric(previousMarketing.summary?.utm_attributed_leads)),
+      leads_with_first_response:compareMetric(firstResponses,numeric(previousSales.responseSummary?.leads_with_first_response)),
+      first_response_rate:compareMetric(ratio(firstResponses,leads),ratio(numeric(previousSales.responseSummary?.leads_with_first_response),numeric(previousSales.summary?.leads_received))),
+      average_first_response_hours:compareMetric(averageFirstResponseHours,previousSales.responseSummary?.average_first_response_hours==null?null:numeric(previousSales.responseSummary.average_first_response_hours)),
+      median_first_response_hours:compareMetric(medianFirstResponseHours,previousSales.responseSummary?.median_first_response_hours==null?null:numeric(previousSales.responseSummary.median_first_response_hours))
      }
     }:null,
     marketing:{summary:marketingSummary,campaigns:marketing.campaigns||[],spendRows:marketing.spendRows||[]}
