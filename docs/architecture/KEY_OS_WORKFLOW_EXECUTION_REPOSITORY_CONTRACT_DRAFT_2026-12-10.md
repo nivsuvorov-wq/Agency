@@ -346,3 +346,8 @@ Migration 051 adds an append-only evidence receipt ledger. The repository insert
 Migration 050 was repaired after source inspection found malformed SQL fragments; it now has one complete idempotent body and validates the cryptographic provenance fields, evidence ID, signature digest and time envelope. Migration 051 is also idempotent. PostgreSQL acceptance assertions apply both twice and verify receipt persistence/immutability. No tests or Actions were run.
 
 **Status:** `KEY_LIFECYCLE_SOURCE_IMPLEMENTED / SIGNED_EVIDENCE_TTL / DURABLE_ANTI_REPLAY_RECEIPTS / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
+
+
+### Clarification: repeated unknown outcomes
+
+The effect row's `resolution_provenance` is the latest verified receipt pointer, not the complete immutable evidence history. It may be replaced only while the effect is `unknown`, and only after a new matching receipt has been inserted in the same transaction. Migration 051 makes each receipt immutable and globally unique by evidence ID and signature digest, and its database trigger requires the new pointer to match the receipt for the exact effect. This permits multiple dispatch/unknown/reconcile cycles without erasing prior proof. Status-only transitions after a resolution leave the pointer unchanged. The PostgreSQL acceptance fixture now models two separate not-executed reconciliations and expects two retained receipts.
