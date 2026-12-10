@@ -27,6 +27,8 @@ export function createCrmCalendarEventRepository(pool){
   },
   async create(principal,input){
    principalOk(principal);
+   if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['leadId','startsAt','endsAt','title','description','location','attendeeIds','requestId'].includes(k)))throw invalid('invalid_event_fields');
+   if(typeof input.requestId!=='string'||!input.requestId.trim()||input.requestId.length>200)throw invalid('invalid_request_id');
    const leadId=input?.leadId,startsAt=iso(input?.startsAt,'starts_at'),endsAt=iso(input?.endsAt,'ends_at');
    if(!UUID.test(leadId||'')||Date.parse(endsAt)<=Date.parse(startsAt)||Date.parse(endsAt)-Date.parse(startsAt)>86400000)throw invalid('invalid_event_time');
    const title=text(input.title,'title',200,true),description=text(input.description??'','description',4000),location=text(input.location??'','location',500),users=attendees(input.attendeeIds);
