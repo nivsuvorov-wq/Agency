@@ -198,3 +198,18 @@ Marketing Analytics now evaluates source/channel cohorts and UTM campaign cohort
 Lead-to-booking time is measured from lead receipt to that lead's first confirmed booking; average and median are calculated across leads that booked. Booking-to-completion time is measured per completed booking from its booked_at timestamp to the first lifecycle event that enters completed; average and median are calculated across completed bookings, not across a per-lead average. Deals are evaluated using their latest lifecycle status before the selected period's exclusive upper bound. These are descriptive cohort measures, not SLA targets.
 
 The Local Admin marketing view displays the quality measures for source/channel and UTM campaign cohorts alongside spend and CPL. Sales Analytics exposes the same source quality fields and compares cancellation/completion rates and conversion timing across equal source/channel cohorts. No blended lead-quality score, budget recommendation, revenue attribution, ROI, or agent-level quality score is inferred. Spend remains a period ledger and is not treated as cohort-attributed revenue. Tests were added but remain unexecuted until the CI runner issue is resolved.
+
+## Marketing Spend Efficiency — 2026-12-10
+
+**Статус:** `SOURCE_IMPLEMENTED / ACCEPTANCE_PENDING`.
+
+Существующий append-only ledger `key_marketing_spend_entries` и `crm-marketing-spend-repository.mjs` остаются единственным источником подтверждённых расходов. Новая таблица или параллельный write path не создаются.
+
+Local Admin Marketing Analytics расширен тремя периодными unit-cost показателями по совпадающим source/channel и UTM source/medium/campaign:
+- CPL = расходы соответствующей группы / лиды когорты;
+- cost per booking = расходы / бронирования когорты;
+- cost per completed deal = расходы / завершённые сделки когорты.
+
+Расходы группируются по дате расхода за выбранный период; знаменатели — результаты лидов, полученных в этом же периоде и наблюдаемых до конца периода. Поэтому это period efficiency proxies, а не строгая атрибуция конкретным лидам или когортный CAC. Валюты не конвертируются и отображаются отдельными значениями. При нулевом знаменателе unit cost не рассчитывается. ROI/ROAS не выводится: подтверждённая выручка агентства и правила атрибуции затрат к ней не утверждены.
+
+Добавлен Local Admin contract test на все три unit-cost показателя и защиту от искусственного деления на 1 при нулевом знаменателе. Тест добавлен, но не запускался. Runtime/CI acceptance остаётся pending.
