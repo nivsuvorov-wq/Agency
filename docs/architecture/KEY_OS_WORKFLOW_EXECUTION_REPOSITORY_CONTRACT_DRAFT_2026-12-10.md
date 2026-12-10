@@ -289,3 +289,12 @@ Status: STEP_PERSISTENCE_AND_LEASE_FENCED_TRANSITIONS_SOURCE_IMPLEMENTED / POSTG
 - Added guarded PostgreSQL acceptance assertions for migration idempotency, prepare replay, dispatch, unknown outcome, evidence-backed not-executed reconciliation, same-key retry, success, terminal redispatch rejection and immutable request enforcement. Assertions are wired into the existing workflow execution acceptance function; not run.
 - No provider adapters, external calls, worker registration, automatic unknown-outcome reconciler, production migration or deployment are enabled.
 - Status: `SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_ADDED / ACCEPTANCE_PENDING / NO_PROVIDER_CALLS / NO_WORKER / INTERNAL_ONLY`.
+
+
+## Workflow Action Provider Capability Registry and Reconciliation Contracts (2026-12-11)
+
+- Added immutable revisioned provider registry with deterministic fingerprint, enabled state, provider idempotency mode and operation-specific reconciliation mode/authoritative-absence policy.
+- Action Effect Repository resolves trusted capabilities from this registry; the incoming action request cannot claim provider idempotency support.
+- Added a read-only reconciliation adapter contract and normalized observations. Adapter identity/mode must match registry. A not-found observation without a declared authoritative absence guarantee remains `unknown`.
+- Retry permission is separated from observation and requires authoritative `not_executed` evidence, matching provider/operation and an effect still in `unknown`. No retry is performed by this contract.
+- No concrete adapters, external calls, automatic reconciler, worker, retry scheduler, database persistence of registry versions or production deployment.
