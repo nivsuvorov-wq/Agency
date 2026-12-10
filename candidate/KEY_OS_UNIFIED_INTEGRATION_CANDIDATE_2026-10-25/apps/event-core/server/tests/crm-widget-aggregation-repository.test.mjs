@@ -209,10 +209,10 @@ test('widget aggregation exposes lifecycle transition conversion separately from
  deps.salesAnalyticsRepository.getSalesAnalytics=async(_principal,range)=>({
   from:range.from,to:range.to,summary:{},
   stageCounts:[{stage:'documents_preparation',deals:4}],
-  stageTransitions:[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:4,transition_rate_percent:60}],
+  stageTransitions:[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:0,transition_rate_percent:60},{stage:'documents_preparation',to_stage:null,entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:4,transition_rate_percent:null}],
   agents:[],agentActivity:[]
  });
  const result=await createCrmWidgetAggregationRepository(deps).getDashboard(manager,period);
  assert.deepEqual(result.stageCounts,[{stage:'documents_preparation',deals:4}]);
- assert.deepEqual(result.stageTransitions,[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:4,transition_rate_percent:60}]);
+ assert.deepEqual(result.stageTransitions,[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:0,transition_rate_percent:60},{stage:'documents_preparation',to_stage:null,entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:4,transition_rate_percent:null}]);
 });
