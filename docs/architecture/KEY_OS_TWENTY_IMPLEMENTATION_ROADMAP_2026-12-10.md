@@ -274,3 +274,14 @@ Important: current spend reconciliation uses a technical convention (spend sourc
 Added `docs/architecture/KEY_OS_MARKETING_ATTRIBUTION_ENGINE_DRAFT_2026-12-10.md`. The draft defines deterministic pipeline stages, raw/resolved dimensions, mapping and attribution-rule version selection, spend reconciliation, cohort/time semantics, currency boundaries, metric definitions, coverage invariants, caching and Event Core ownership.
 
 The contract explicitly distinguishes current period unit-cost proxies from attributed CAC/ROI/ROAS/ROMI. Current spend-date totals and lead-received-date cohorts do not establish causal or row-level spend attribution. Multi-cohort spend cannot be duplicated or allocated without an approved allocation policy. Financial metrics require approved agency-revenue, cost-scope, FX, maturity and historical-restatement rules. No engine code, schema, migration, API write, new financial KPI or production behavior was added.
+
+
+## Marketing Attribution Query Engine — technical contract
+
+**Статус:** `SPECIFICATION_ONLY / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY`.
+
+Добавлен `docs/architecture/KEY_OS_MARKETING_ATTRIBUTION_QUERY_ENGINE_DRAFT_2026-12-10.md`. Спецификация определяет declarative request contract, typed logical plan, allowlisted SQL compilation, fact grain/double-counting controls, versioned dimension and attribution resolution, metric compatibility, report manifest, authorization-aware cache key, failure/observability contract and synthetic acceptance matrix.
+
+При проверке текущих Event Core repositories зафиксировано важное ограничение: существующий Marketing Analytics SQL применяет trimming и empty-to-null при извлечении lead source/channel и UTM полей. Поэтому текущая выдача не является byte-for-byte raw observation. Будущий resolver не должен заявлять сохранение точного raw значения без отдельного extraction contract и тестов. Существующие period cost metrics остаются прокси, не attributed CAC.
+
+Никакой planner/compiler/cache/route/schema/migration/test/runtime behavior не добавлено. Event Core остаётся единственным query owner; Local Admin — presentation client. Требуются решения владельца по namespace, campaign identity, allocation, cohort maturity, revenue, FX и historical policy.
