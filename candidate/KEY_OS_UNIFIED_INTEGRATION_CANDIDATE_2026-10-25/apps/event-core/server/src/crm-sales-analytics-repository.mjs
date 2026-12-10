@@ -73,11 +73,63 @@ durations AS (
  WHERE s.duration_hours IS NOT NULL AND s.created_at >= b.from_at
    AND s.stage NOT IN ('completed','cancelled')
  GROUP BY stage
+),
+first_responses AS (
+ SELECT DISTINCT ON (i.lead_id)
+        i.lead_id,i.actor_id,i.occurred_at,l.received_at
+ FROM key_interactions i
+ JOIN key_leads l ON l.lead_id=i.lead_id
+ CROSS JOIN bounds b
+ WHERE i.direction='outbound'
+   AND i.occurred_at >= l.received_at
+   AND l.received_at >= b.from_at AND l.received_at < b.until_at
+   AND i.occurred_at < b.until_at
+ ORDER BY i.lead_id,i.occurred_at,i.id
+),
+response_activity AS (
+ SELECT actor_id,
+        count(*)::int AS first_responses,
+        round(avg(EXTRACT(EPOCH FROM (occurred_at-received_at))/3600)::numeric,1) AS average_first_response_hours,
+        round(percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (occurred_at-received_at))/3600)::numeric,1) AS median_first_response_hours
+ FROM first_responses
+ GROUP BY actor_id
+),
+interaction_activity AS (
+ SELECT i.actor_id,
+        count(*) FILTER (WHERE i.direction='outbound')::int AS outbound_interactions,
+        count(*) FILTER (WHERE i.direction='outbound' AND i.channel='meeting')::int AS meetings_logged
+ FROM key_interactions i CROSS JOIN bounds b
+ WHERE i.occurred_at >= b.from_at AND i.occurred_at < b.until_at
+ GROUP BY i.actor_id
+),
+task_activity AS (
+ SELECT t.assigned_to AS agent_id,
+        count(*) FILTER (WHERE t.status='completed' AND t.updated_at >= b.from_at AND t.updated_at < b.until_at)::int AS completed_tasks,
+        count(*) FILTER (WHERE t.status='open' AND t.due_at < now())::int AS overdue_open_tasks
+ FROM key_tasks t CROSS JOIN bounds b
+ GROUP BY t.assigned_to
+),
+agent_activity AS (
+ SELECT u.id AS agent_id,u.display_name AS agent_name,
+        COALESCE(ia.outbound_interactions,0) AS outbound_interactions,
+        COALESCE(ia.meetings_logged,0) AS meetings_logged,
+        COALESCE(ra.first_responses,0) AS first_responses,
+        ra.average_first_response_hours,
+        ra.median_first_response_hours,
+        COALESCE(ta.completed_tasks,0) AS completed_tasks,
+        COALESCE(ta.overdue_open_tasks,0) AS overdue_open_tasks
+ FROM key_users u
+ LEFT JOIN interaction_activity ia ON ia.actor_id=u.id
+ LEFT JOIN response_activity ra ON ra.actor_id=u.id
+ LEFT JOIN task_activity ta ON ta.agent_id=u.id
+ WHERE u.role='agent' AND u.active=true
+   AND (ia.actor_id IS NOT NULL OR ra.actor_id IS NOT NULL OR ta.agent_id IS NOT NULL)
 )
 SELECT
  (SELECT row_to_json(summary) FROM summary) AS summary,
  COALESCE((SELECT json_agg(agents ORDER BY bookings DESC,agent_name) FROM agents),'[]'::json) AS agents,
- COALESCE((SELECT json_agg(durations ORDER BY average_hours DESC,stage) FROM durations),'[]'::json) AS stage_durations
+ COALESCE((SELECT json_agg(durations ORDER BY average_hours DESC,stage) FROM durations),'[]'::json) AS stage_durations,
+ COALESCE((SELECT json_agg(agent_activity ORDER BY first_responses DESC,outbound_interactions DESC,agent_name) FROM agent_activity),'[]'::json) AS agent_activity
 `;
 export function createCrmSalesAnalyticsRepository(pool){
  if(!pool||typeof pool.query!=='function')throw new TypeError('query_capable_pool_required');
