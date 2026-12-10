@@ -129,6 +129,13 @@ If selection and execution insertion cannot share a transaction, a durable resol
 
 The queue payload should continue to contain a minimal execution reference, not a second mutable workflow definition. Workers load the pinned execution/plan and never resolve "current active version" during retries or continuation.
 
+
+### Historical compiler compatibility gate
+
+The current `normalizeWorkflowVersionArtifact()` recompiles using the currently loaded graph validator/compiler and current registries. It does not yet prove that a stored historical version can be validated or executed after registry/compiler evolution. The current version artifact stores a registry fingerprint but not the complete historical registry manifest or immutable compiler artifact reference.
+
+Accordingly, activation and execution resolution must not treat a successful current-version recompile as proof of historical compatibility. Before activation can select historical versions, the version repository needs immutable registry/compiler artifacts or version-addressable compatibility adapters, independent graph/plan fingerprint verification, and fail-closed behavior when the required historical artifact is unavailable. Never silently recompile a pinned version with the latest compiler.
+
 ## 8. Deactivation, rollback, and emergency stop
 
 These behaviors are intentionally unresolved:
