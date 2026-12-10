@@ -48,6 +48,8 @@ test('widget aggregation returns null percentages for zero denominators',async()
  assert.equal(result.metrics.find(x=>x.key==='booking_conversion').value,null);
  assert.equal(result.sources[0].booking_conversion_percent,null);
  assert.equal(result.sources[0].completion_percent,null);
+ assert.equal(result.sources[0].booking_cancellation_rate_percent,null);
+ assert.equal(result.sources[0].booking_completion_rate_percent,null);
 });
 test('widget aggregation denies non-manager principals and requires both canonical sources',async()=>{
  const deps=sources(),repo=createCrmWidgetAggregationRepository(deps);
