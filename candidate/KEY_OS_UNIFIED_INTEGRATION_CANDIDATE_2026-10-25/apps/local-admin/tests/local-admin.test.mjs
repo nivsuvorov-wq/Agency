@@ -167,4 +167,7 @@ test('Local Admin record pages load and render scoped related-record sections', 
   assert.match(app, /crm-record-relation-section/);
   assert.match(app, /data-crm-related-object=/);
   assert.match(app, /section\.relatedObject/);
+  assert.match(app, /crm-custom-record-fields/);
+  assert.match(app, /groupCustomFields\(state\.customFields\)/);
+  assert.match(app, /crm-custom-record-section/);
 });
