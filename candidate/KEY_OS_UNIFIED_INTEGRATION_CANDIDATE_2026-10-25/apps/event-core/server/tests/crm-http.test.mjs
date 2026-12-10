@@ -756,3 +756,20 @@ test('record page layout endpoint reads for agents and writes only for protected
  });
  assert.equal((await unprotected({method:'PUT',url:'/api/crm/metadata/objects/contacts/page-layout',body:{layout}})).status,403);
 });
+
+
+test('record page widget catalog endpoint is authenticated and object-scoped',async()=>{
+ const calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  recordPageLayoutRepository:{listWidgets(p,key){calls.push([p.role,key]);return [{key:'summary',label:'Основная информация',roles:['manager','agent']}];}}
+ });
+ const response=await handler({method:'GET',url:'/api/crm/metadata/page-widgets?objectKey=contacts'});
+ assert.equal(response.status,200);
+ assert.equal(response.body.items[0].key,'summary');
+ assert.deepEqual(calls,[['agent','contacts']]);
+ assert.equal((await handler({method:'GET',url:'/api/crm/metadata/page-widgets'})).status,400);
+ assert.equal((await handler({method:'POST',url:'/api/crm/metadata/page-widgets?objectKey=contacts'})).status,405);
+});
