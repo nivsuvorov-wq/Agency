@@ -5,6 +5,9 @@ const STATUSES = new Set(['all','new','in_progress','qualified','closed','unassi
 const SORTS = new Set(['received_desc','received_asc','name_asc','name_desc']);
 const SORT_FIELDS = new Set(['received','contact_name','status','source','owner','next_action_at']);
 const SORT_DIRECTIONS = new Set(['asc','desc']);
+const RELATED_SORT_FIELD = /^relation:([a-z][a-z0-9_]{1,62})\\.([a-z][a-z0-9_]{1,62})$/;
+const RELATED_SORT_FIELDS = new Set(['name','phone','email','created_at','title','description','status','priority','due_at','booked_at','project_ref','property_ref','booking_agent_id','occurred_at','channel','direction','outcome','source','property','interest','received_at','responsible_user_id']);
+const isRelatedSort = value => RELATED_SORT_FIELD.test(value || '') && RELATED_SORT_FIELDS.has(value.split('.').at(-1));
 const FILTER_LOGICS = new Set(['and','or']);
 const FILTER_FIELDS = new Set(['status','source','property','interest','contact_name','responsible_user_id']);
 const FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
@@ -41,9 +44,9 @@ function normalizeDefinition(input, objectKey = 'leads') {
     if (!Array.isArray(columns) || !columns.length || columns.length > config.columns.length + 50 || columns.some(key => !(config.columns.includes(key) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(key || ''))) || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
     if (!Array.isArray(filters) || filters.length > 8 || filters.some(item => !item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['field','op','value'].includes(key)) || !(config.filters.includes(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !FILTER_OPS.has(item.op) || (item.op !== 'empty' && item.op !== 'not_empty' && (typeof item.value !== 'string' || item.value.length > 120)) || (item.op === 'eq' && !item.value.trim()))) throw invalid('invalid_saved_view_filters');
     if (!FILTER_LOGICS.has(filterLogic)) throw invalid('invalid_saved_view_filter_logic');
-    if (!Array.isArray(sorts) || !sorts.length || sorts.length > 3 || sorts.some(item => !item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['field','direction'].includes(key)) || !(config.sorts.includes(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sorts.map(item => item.field)).size !== sorts.length) throw invalid('invalid_saved_view_sorts');
+    if (!Array.isArray(sorts) || !sorts.length || sorts.length > 3 || sorts.some(item => !item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['field','direction'].includes(key)) || !(config.sorts.includes(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '') || isRelatedSort(item.field)) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sorts.map(item => item.field)).size !== sorts.length) throw invalid('invalid_saved_view_sorts');
     if (!Array.isArray(pinnedColumns) || pinnedColumns.length > 3 || pinnedColumns.some(key => !columns.includes(key)) || new Set(pinnedColumns).size !== pinnedColumns.length) throw invalid('invalid_saved_view_pinned_columns');
-    if (!(groupBy === 'none' || config.columns.includes(groupBy) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(groupBy || ''))) throw invalid('invalid_saved_view_grouping');
+    if (!(groupBy === 'none' || config.columns.includes(groupBy) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(groupBy || '') || isRelatedSort(groupBy))) throw invalid('invalid_saved_view_grouping');
     return { view, filters, filterLogic, ...(filterGroups == null ? {} : { filterGroups }), columns, pinnedColumns, sorts, groupBy };
   }
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
@@ -71,11 +74,11 @@ function normalizeDefinition(input, objectKey = 'leads') {
   if (!Array.isArray(sorts) || sorts.length < 1 || sorts.length > 3 || sorts.some(item =>
     !item || typeof item !== 'object' || Array.isArray(item) ||
     Object.keys(item).some(key => !['field','direction'].includes(key)) ||
-    !(SORT_FIELDS.has(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !SORT_DIRECTIONS.has(item.direction)) ||
+    !(SORT_FIELDS.has(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '') || isRelatedSort(item.field)) || !SORT_DIRECTIONS.has(item.direction)) ||
     new Set(sorts.map(item => item.field)).size !== sorts.length) throw invalid('invalid_saved_view_sorts');
   if (!Array.isArray(columns) || columns.length < 1 || columns.length > COLUMNS.size + 50 ||
       columns.some(column => !(COLUMNS.has(column) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(column || ''))) || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
-  if (!isValidGroup(groupBy)) throw invalid('invalid_saved_view_grouping');
+  if (!isValidGroup(groupBy) && !isRelatedSort(groupBy)) throw invalid('invalid_saved_view_grouping');
   if (!Array.isArray(pinnedColumns) || pinnedColumns.length > 3 || pinnedColumns.some(column => !columns.includes(column)) || new Set(pinnedColumns).size !== pinnedColumns.length) throw invalid('invalid_saved_view_pinned_columns');
   const calendarView = input.calendarView == null ? 'month' : input.calendarView;
   const calendarEventTypes = input.calendarEventTypes == null ? ['task','interaction','deal','calendar_event'] : input.calendarEventTypes;
