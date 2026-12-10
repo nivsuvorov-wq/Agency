@@ -361,3 +361,6 @@ Recursive record filters accept relation predicates in the form `{ field: "relat
 
 
 Related-field predicates extend the relation filter syntax to `relation:<key>.<field>`, with `eq`, `contains`, `empty` and `not_empty`. The current server-owned scalar field maps cover canonical contacts, leads, tasks, deals and interactions. Each SQL branch is tied to its exact related object type and role visibility scope; field identifiers come only from static adapters and comparison values are parameterized. This does not yet support custom fields on related records, multi-hop traversal, relation sorting/grouping or PostgreSQL runtime acceptance.
+
+
+Record Workspace sorting and grouping also accept relation paths in the form `relation:<key>.<field>`. The query uses correlated scalar expressions across forward and inverse links, so related rows do not duplicate the base record. For one-to-many links, the current deterministic value is `MIN(related_value)`. The first increment permits only related field names that map to exactly one canonical adapter; ambiguous field names are rejected because relation keys are scoped to object pairs. Related custom fields and multi-hop traversal are not supported yet.
