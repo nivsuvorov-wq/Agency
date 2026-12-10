@@ -1710,6 +1710,7 @@ async function assertLeadAssignmentAtomicity() {
        (SELECT assignment_version FROM key_leads WHERE lead_id=$1) AS lead_version,
        (SELECT assigned_to FROM key_tasks WHERE id=$2) AS task_assignee,
        (SELECT assignment_version FROM key_tasks WHERE id=$2) AS task_version,
+       (SELECT count(*)::int FROM key_lead_assignments WHERE lead_id=$1) AS lead_history,
        (SELECT count(*)::int FROM key_task_assignments WHERE task_id=$2) AS task_history,
        (SELECT count(*)::int FROM key_audit_events WHERE request_id=$3) AS audits,
        (SELECT count(*)::int FROM key_workflow_trigger_outbox o
@@ -1718,7 +1719,7 @@ async function assertLeadAssignmentAtomicity() {
   );
   assert.deepEqual(assignmentOutboxRollbackState.rows[0], {
     lead_assignee: agentA, lead_version: 2, task_assignee: agentA,
-    task_version: 1, task_history: 0, audits: 0, outbox: 0
+    task_version: 1, lead_history: 1, task_history: 0, audits: 0, outbox: 0
   }, 'lead reassignment Outbox failure must roll back the entire assignment transaction');
 
   // Concurrent managers cannot both win the same expected lead version.
