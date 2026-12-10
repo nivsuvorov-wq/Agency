@@ -14,7 +14,10 @@ const CRM_ROUTES = [
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/interactions$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/tasks$'), methods: new Set(['GET']), query: new Set(['limit', 'before']) },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
-  { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')/status];
+  { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')/status$'), methods: new Set(['PATCH']), query: new Set() },
+  { pattern: /^\/api\/crm\/automation\/policies$/, methods: new Set(['GET','PUT']), query: new Set() },
+  { pattern: /^\/api\/crm\/automation\/preview$/, methods: new Set(['GET']), query: new Set(['limit']) }
+];
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 const SAFE_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
