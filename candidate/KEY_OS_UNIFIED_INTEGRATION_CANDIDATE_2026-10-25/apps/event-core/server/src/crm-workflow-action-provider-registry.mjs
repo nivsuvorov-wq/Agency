@@ -75,7 +75,8 @@ export function createWorkflowActionProviderRegistry(input) {
           typeof adapter.adapterKey !== 'string' || !/^[a-z][a-z0-9_.-]{1,119}$/.test(adapter.adapterKey) ||
           typeof adapter.adapterVersion !== 'string' || !/^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/.test(adapter.adapterVersion) ||
           typeof adapter.contractFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(adapter.contractFingerprint) ||
-          typeof adapter.signingKeyId !== 'string' || !/^[a-zA-Z0-9_.-]{1,80}$/.test(adapter.signingKeyId))) {
+          typeof adapter.signingKeyId !== 'string' || !/^[a-zA-Z0-9_.-]{1,80}$/.test(adapter.signingKeyId) ||
+          typeof adapter.signingKeyVersion !== 'string' || !/^[A-Za-z0-9_.:+-]{1,128}$/.test(adapter.signingKeyVersion))) {
         throw invalid('invalid_workflow_action_reconciliation_adapter_pin');
       }
       operations[operation.operationKey] = {
@@ -86,7 +87,8 @@ export function createWorkflowActionProviderRegistry(input) {
           adapterKey: adapter.adapterKey,
           adapterVersion: adapter.adapterVersion,
           contractFingerprint: adapter.contractFingerprint,
-          signingKeyId: adapter.signingKeyId
+          signingKeyId: adapter.signingKeyId,
+          signingKeyVersion: adapter.signingKeyVersion
         } : null
       };
     }
