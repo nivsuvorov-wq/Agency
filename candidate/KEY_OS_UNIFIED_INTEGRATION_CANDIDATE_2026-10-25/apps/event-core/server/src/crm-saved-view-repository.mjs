@@ -44,7 +44,7 @@ function normalizeDefinition(input, objectKey = 'leads') {
     return { view, filters, filterLogic, columns, pinnedColumns, sorts, groupBy };
   }
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
-      Object.keys(input).some(key => !['view','status','sort','sorts','filters','filterLogic','columns','pinnedColumns','groupBy'].includes(key))) throw invalid();
+      Object.keys(input).some(key => !['view','status','sort','sorts','filters','filterLogic','columns','pinnedColumns','groupBy','calendarView','calendarEventTypes'].includes(key))) throw invalid();
   const view = input.view || 'table', status = input.status || 'all', sort = input.sort || 'received_desc';
   if (!VIEW_TYPES.has(view) || !STATUSES.has(status) || !SORTS.has(sort)) throw invalid();
   const filters = input.filters == null ? [] : input.filters;
@@ -74,7 +74,11 @@ function normalizeDefinition(input, objectKey = 'leads') {
       columns.some(column => !(COLUMNS.has(column) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(column || ''))) || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
   if (!isValidGroup(groupBy)) throw invalid('invalid_saved_view_grouping');
   if (!Array.isArray(pinnedColumns) || pinnedColumns.length > 3 || pinnedColumns.some(column => !columns.includes(column)) || new Set(pinnedColumns).size !== pinnedColumns.length) throw invalid('invalid_saved_view_pinned_columns');
-  return { view, status, sort, sorts, filters, filterLogic, columns, pinnedColumns, groupBy };
+  const calendarView = input.calendarView == null ? 'month' : input.calendarView;
+  const calendarEventTypes = input.calendarEventTypes == null ? ['task','interaction','deal'] : input.calendarEventTypes;
+  if (!['month','week','day'].includes(calendarView)) throw invalid('invalid_saved_view_calendar_view');
+  if (!Array.isArray(calendarEventTypes) || !calendarEventTypes.length || calendarEventTypes.length > 3 || calendarEventTypes.some(type => !['task','interaction','deal'].includes(type)) || new Set(calendarEventTypes).size !== calendarEventTypes.length) throw invalid('invalid_saved_view_calendar_event_types');
+  return { view, status, sort, sorts, filters, filterLogic, columns, pinnedColumns, groupBy, calendarView, calendarEventTypes };
 }
 function mapView(row) {
   return { id: row.id, name: row.name, visibility: row.visibility, objectKey: row.object_key,
