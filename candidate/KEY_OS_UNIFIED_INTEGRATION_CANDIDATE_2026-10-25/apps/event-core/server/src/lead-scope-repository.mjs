@@ -45,9 +45,10 @@ const SORT_COLUMN = Object.freeze({
 const VALID_FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
 const VALID_FILTER_LOGICS = new Set(['and','or']);
 function validateListOptions(options = {}) {
-  const { limit = 50, offset = 0, filters = [], filterLogic = 'and', sorts = [{field:'received',direction:'desc'}] } = options;
+  const { limit = 50, offset = 0, before = null, filters = [], filterLogic = 'and', sorts = [{field:'received',direction:'desc'}] } = options;
   if (!Number.isInteger(limit) || limit < 1 || limit > 100 ||
       !Number.isInteger(offset) || offset < 0 || offset > 10000 ||
+      (before !== null && (!validCursor(before, 'leadId') || offset !== 0 || sorts.length !== 1 || sorts[0]?.field !== 'received' || sorts[0]?.direction !== 'desc')) ||
       !Array.isArray(filters) || filters.length > 8 ||
       !VALID_FILTER_LOGICS.has(filterLogic) ||
       !Array.isArray(sorts) || sorts.length < 1 || sorts.length > 3) throw denied();
@@ -75,7 +76,7 @@ function buildLeadListQuery(principal, role, options = {}) {
     values.push(principal.userId);
     clauses.push(`l.responsible_user_id = $${values.length}::uuid`);
   }
-  const { filters, filterLogic, sorts, limit, offset } = normalized;
+  const { filters, filterLogic, sorts, limit, offset, before } = normalized;
   const filterClauses = filters.map(filter => {
     const column = FILTER_COLUMN[filter.field];
     if (filter.op === 'empty') return `(${column} IS NULL OR BTRIM(${column}::text) = '')`;
@@ -86,6 +87,10 @@ function buildLeadListQuery(principal, role, options = {}) {
       : `${column}::text = $${values.length}`;
   });
   if (filterClauses.length) clauses.push(`(${filterClauses.join(filterLogic === 'or' ? ' OR ' : ' AND ')})`);
+  if (before) {
+    values.push(new Date(before.receivedAt).toISOString(), before.leadId);
+    clauses.push(`(l.received_at, l.lead_id) < (${values.length - 1}::timestamptz, ${values.length}::uuid)`);
+  }
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   const order = sorts.map(item => `${SORT_COLUMN[item.field]} ${item.direction.toUpperCase()} NULLS LAST`);
   order.push('l.received_at DESC','l.lead_id DESC');
