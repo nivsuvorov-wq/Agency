@@ -95,7 +95,7 @@ export function createWorkflowVersionRepository(pool) {
       const fingerprint = requestFingerprint({ workflowId, actorId, artifact: command.artifact });
 
       const actor = await transactionClient.query(
-        `SELECT id FROM key_users WHERE id = $1::uuid AND active = true`,
+        `SELECT id FROM key_users WHERE id = $1::uuid AND active = true FOR SHARE`,
         [actorId]
       );
       if (!actor.rowCount) throw invalid('workflow_version_actor_not_active');
