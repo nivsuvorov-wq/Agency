@@ -403,7 +403,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query('BEGIN');
   const secondReconciled = await actionEffectRepository.resolveUnknown({
     lease, effectKey: preparedEffect.effectKey, resolution: 'not_executed',
-    evidenceProvenance: signWorkflowActionReconciliationEvidence({
+    evidenceProvenance: await signWorkflowActionReconciliationEvidence({
       evidenceId: randomUUID(),
       issuedAt: new Date().toISOString(),
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
@@ -422,7 +422,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
       outcome: 'not_executed',
       evidenceDigest: 'd'.repeat(64),
       observedAt: new Date().toISOString()
-    }, { keyId: 'acceptance-key-v1', key: acceptanceSigningKey }),
+    }, { keyId: 'acceptance-key-v1', sign: async ({ message }) => cryptoSign(null, message, acceptanceSigningKeys.privateKey) }),
     actorId, transactionClient
   });
   assert.equal(secondReconciled.status, 'prepared');
