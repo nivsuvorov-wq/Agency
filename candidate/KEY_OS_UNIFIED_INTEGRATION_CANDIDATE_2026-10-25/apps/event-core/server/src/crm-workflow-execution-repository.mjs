@@ -164,7 +164,7 @@ function transitionError(code, validation) {
 /**
  * Persists one logical trigger execution and its initial queue handoff.
  * Caller owns BEGIN/COMMIT; every write uses the supplied transactionClient.
- * This repository creates durable queued records only; it does not run jobs.
+ * This repository persists execution/step state under queue lease fences; it does not run operations.
  */
 export function createWorkflowExecutionRepository(pool, { workflowVersionRepository, backgroundJobRepository } = {}) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('workflow_execution_repository_queryable_required');
@@ -378,7 +378,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         ' SELECT 1 FROM key_crm_workflow_execution_steps prior ' +
         ' WHERE prior.execution_id=s.execution_id AND prior.step_order<s.step_order ' +
         ' AND prior.status NOT IN (\'completed\',\'skipped\')' +
-        ') ORDER BY s.step_order ASC LIMIT 1 FOR UPDATE',
+        ') ORDER BY s.step_order ASC LIMIT 1 FOR UPDATE OF s',
         [execution.id]
       );
       if (!next.rowCount) {
