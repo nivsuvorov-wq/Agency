@@ -50,9 +50,9 @@ The request fingerprint binds workflow, operation, selected version, actor and e
 ## 5. Read contract
 
 - `getActivationState()` returns the current projection or an explicit revision-zero/no-active default.
-- `listActiveVersionsForTrigger()` returns bounded active version snapshots whose graph trigger matches the requested trigger type. Every returned snapshot is revalidated by the Workflow Version Repository against the currently installed compiler and registry. Incompatibility fails closed.
+- `listActiveVersionsForTrigger()` returns bounded, planner-compatible `selected` resolution records for active version snapshots whose graph trigger matches the requested trigger type. Every returned snapshot is revalidated by the Workflow Version Repository against the currently installed compiler and registry. Incompatibility fails closed; if more rows exist than the requested bound, the method errors instead of silently truncating the match set.
 
-This list is a set of independently active workflows for one event type; it does not select one workflow globally. The dispatcher planner is invoked separately for each selected workflow/version.
+This list is a set of independently active workflows for one event type; it does not select one workflow globally. Each item matches the pure Dispatch Planner activation-resolution contract and can be passed directly to it. The dispatcher must isolate per-workflow failures.
 
 ## 6. Persistence and audit
 
