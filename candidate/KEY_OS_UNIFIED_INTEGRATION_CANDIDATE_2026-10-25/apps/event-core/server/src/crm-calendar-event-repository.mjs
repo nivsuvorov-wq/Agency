@@ -1,3 +1,4 @@
+import { createBackgroundJobRepository } from './background-job-repository.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code||'invalid_calendar_event'),{status:400});
@@ -7,6 +8,25 @@ function iso(v,key){const d=new Date(v);if(!v||Number.isNaN(d.getTime()))throw i
 function text(v,key,max,required=false){if(typeof v!=='string'||v.trim().length>max||(required&&!v.trim()))throw invalid('invalid_'+key);return v.trim();}
 function attendees(v){if(v==null)return [];if(!Array.isArray(v)||v.length>20||v.some(x=>!UUID.test(x))||new Set(v).size!==v.length)throw invalid('invalid_attendees');return v;}
 export function createCrmCalendarEventRepository(pool){
+ const backgroundJobs=createBackgroundJobRepository(pool);
+ async function enqueueMeetingReminders(client,event,recipientIds){
+  if(event.status!=='scheduled')return 0;
+  let count=0;
+  for(const recipientId of recipientIds){
+   for(const reminderOffsetHours of [24,1]){
+    const runAt=new Date(new Date(event.starts_at).getTime()-reminderOffsetHours*3600000);
+    const result=await backgroundJobs.enqueue({
+     jobType:'calendar.meeting_reminder.v1',
+     payload:{eventId:event.id,eventVersion:event.version,recipientId,reminderOffsetHours},
+     payloadVersion:1,priority:20,runAt,maxAttempts:5,
+     idempotencyKey:'meeting:'+event.id+':v'+event.version+':'+recipientId+':'+reminderOffsetHours+'h',
+     correlationId:event.id,queryable:client
+    });
+    if(result.created)count++;
+   }
+  }
+  return count;
+ }
  if(!pool||typeof pool.connect!=='function')throw new TypeError('transaction_capable_pool_required');
  return Object.freeze({
   async list(principal,{from,to,assigneeId=null}={}){
@@ -46,6 +66,7 @@ export function createCrmCalendarEventRepository(pool){
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id)
       VALUES($1::uuid,'calendar_event.created','calendar_event',$2::uuid,'{}'::jsonb,$3::jsonb,$4)`,
       [principal.userId,created.rows[0].id,JSON.stringify({leadId,startsAt,endsAt,attendeeCount:ids.length}),input.requestId||'']);
+    await enqueueMeetingReminders(client,created.rows[0],ids);
     await client.query('COMMIT');return created.rows[0];
    }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
   },
@@ -75,9 +96,11 @@ export function createCrmCalendarEventRepository(pool){
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id)
       VALUES($1::uuid,'calendar_event.updated','calendar_event',$2::uuid,$3::jsonb,$4::jsonb,$5)`,
       [principal.userId,eventId,JSON.stringify({version:old.version,status:old.status}),JSON.stringify({version:upd.rows[0].version,status:upd.rows[0].status}),input.requestId||'']);
+    const currentAttendees=await client.query('SELECT user_id FROM key_calendar_event_attendees WHERE event_id=$1::uuid ORDER BY user_id',[eventId]);
+    await enqueueMeetingReminders(client,upd.rows[0],currentAttendees.rows.map(row=>row.user_id));
     await client.query('COMMIT');return upd.rows[0];
    }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
-  }
+  },
 
   async respond(principal,eventId,input){
    principalOk(principal);
