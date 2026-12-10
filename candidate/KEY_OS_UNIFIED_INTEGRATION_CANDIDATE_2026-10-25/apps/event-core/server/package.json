@@ -2,7 +2,7 @@
   "name": "key-os-marketing-ingress-candidate",
   "version": "0.1.0",
   "private": true,
-  "description": "Reference server-side ingress for KEY x K15 external form submissions; not deployed",
+  "description": "Candidate Event Core server and isolated PostgreSQL background worker; not deployed",
   "type": "module",
   "scripts": {
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
@@ -10,7 +10,8 @@
     "test:postgres": "node tests/postgres-acceptance.mjs",
     "test:postgres:safe": "node scripts/run-postgres16-acceptance.mjs",
     "test:argon2": "node --test tests/argon2-runtime.acceptance.mjs tests/employee-login-runtime.acceptance.mjs",
-    "bootstrap:first-manager": "node scripts/bootstrap-first-manager.mjs"
+    "bootstrap:first-manager": "node scripts/bootstrap-first-manager.mjs",
+    "start:worker": "node src/background-worker.mjs"
   },
   "engines": {
     "node": ">=22"
