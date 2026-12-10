@@ -197,7 +197,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (keys.some(key => !['limit','offset','filters','filterLogic','sorts','viewId'].includes(key)) || new Set(keys).size !== keys.length) return fail(400,'invalid_query');
         const limit = parseLimit(url.searchParams.get('limit'));
         const offsetRaw = url.searchParams.get('offset');
-        const offset = offsetRaw === null ? 0 : (/^\\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
+        const offset = offsetRaw === null ? 0 : (/^\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
         if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 10000) return fail(400,'invalid_query');
         let filters=[],sorts=null,filterLogic=url.searchParams.get('filterLogic') || 'and';
         try {
