@@ -891,7 +891,7 @@ function renderCrmWorkflowEnginePanel(){
   ['task.created','Создана задача']
  ];
  const triggerLabel=Object.fromEntries(triggers);
- const rows=(s.workflows||[]).map(w=>'<tr><td><strong>'+esc(w.name)+'</strong><div class="crm-hint">'+esc(triggerLabel[w.trigger_event_type]||w.trigger_event_type)+' → '+(w.action_type==='notify_manager'?'Уведомить руководителей':'Уведомить ответственного')+'</div><div class="crm-hint">'+esc(w.notification_title)+'</div></td><td>'+(w.enabled?'Включено':'Выключено')+'</td><td>v'+Number(w.version)+'</td><td><button type="button" class="outline-button" data-workflow-toggle="'+esc(w.id)+'" data-enabled="'+String(!!w.enabled)+'">'+(w.enabled?'Выключить':'Включить')+'</button></td></tr>').join('');
+ const rows=(s.workflows||[]).map(w=>{const cond=w.conditions||{};const conditionLabel=[cond.source?'Источник: '+cond.source:'',cond.status?'Статус: '+cond.status:''].filter(Boolean).join(' · ')||'Без дополнительных условий';return '<tr><td><strong>'+esc(w.name)+'</strong><div class="crm-hint">'+esc(triggerLabel[w.trigger_event_type]||w.trigger_event_type)+' → '+(w.action_type==='notify_manager'?'Уведомить руководителей':'Уведомить ответственного')+'</div><div class="crm-hint">'+esc(w.notification_title)+'</div><div class="crm-hint">Условия: '+esc(conditionLabel)+'</div></td><td>'+(w.enabled?'Включено':'Выключено')+'</td><td>v'+Number(w.version)+'</td><td><button type="button" class="outline-button" data-workflow-toggle="'+esc(w.id)+'" data-enabled="'+String(!!w.enabled)+'">'+(w.enabled?'Выключить':'Включить')+'</button></td></tr>';}).join('');
  return '<section class="crm-panel"><div class="crm-panel-heading"><div><p class="eyebrow">WORKFLOW ENGINE / V1</p><h2>Сценарии автоматизации</h2><p class="crm-muted">Событие → внутреннее уведомление</p></div><button type="button" class="outline-button" data-workflow-run '+(s.running?'disabled':'')+'>Запустить обработку</button></div>'+
  (s.error?'<div class="crm-error">'+esc(s.error)+'</div>':'')+
  (s.lastRun?'<p class="crm-hint">Последний запуск: обработано '+s.lastRun.processed+', уведомлений '+s.lastRun.notifications+', без получателя '+s.lastRun.skipped+'.</p>':'')+
@@ -1164,7 +1164,7 @@ document.addEventListener('click', async event => {
   const workflowToggle=event.target.closest('[data-workflow-toggle]');
   if(workflowToggle){
    const s=crmState.workflowAutomation,w=s.workflows.find(x=>x.id===workflowToggle.dataset.workflowToggle);if(!w)return;
-   try{await crmRequest('/api/crm/automation/workflows/'+encodeURIComponent(w.id),{method:'PUT',body:{name:w.name,triggerEventType:w.trigger_event_type,actionType:w.action_type,notificationTitle:w.notification_title,notificationMessage:w.notification_message,enabled:workflowToggle.dataset.enabled!=='true',requestId:crypto.randomUUID()}});toast('Сценарий обновлён');await loadCrmWorkflowAutomation();}
+   try{await crmRequest('/api/crm/automation/workflows/'+encodeURIComponent(w.id),{method:'PUT',body:{name:w.name,triggerEventType:w.trigger_event_type,actionType:w.action_type,notificationTitle:w.notification_title,notificationMessage:w.notification_message,conditions:w.conditions||{},enabled:workflowToggle.dataset.enabled!=='true',requestId:crypto.randomUUID()}});toast('Сценарий обновлён');await loadCrmWorkflowAutomation();}
    catch(e){s.error=e.message;renderCrmWorkspace();toast(e.message,'error');}return;
   }
   const kpiMonth=event.target.closest('[data-kpi-month]');if(kpiMonth){crmState.kpi.periodMonth=kpiMonth.value+'-01';loadCrmKpi();return;}
@@ -1364,7 +1364,7 @@ document.addEventListener('submit', async event => {
   event.preventDefault();const d=new FormData(engineForm),s=crmState.workflowAutomation;s.saving=true;s.error='';
   const button=engineForm.querySelector('button[type="submit"]');if(button)button.disabled=true;
   try{
-   await crmRequest('/api/crm/automation/workflows',{method:'POST',body:{name:String(d.get('name')||'').trim(),triggerEventType:d.get('triggerEventType'),actionType:d.get('actionType'),notificationTitle:String(d.get('notificationTitle')||'').trim(),notificationMessage:String(d.get('notificationMessage')||'').trim(),enabled:d.get('enabled')==='on',requestId:engineForm.dataset.idempotencyKey||(engineForm.dataset.idempotencyKey=crypto.randomUUID())}});
+   await crmRequest('/api/crm/automation/workflows',{method:'POST',body:{name:String(d.get('name')||'').trim(),triggerEventType:d.get('triggerEventType'),actionType:d.get('actionType'),notificationTitle:String(d.get('notificationTitle')||'').trim(),notificationMessage:String(d.get('notificationMessage')||'').trim(),enabled:d.get('enabled')==='on',conditions:{...(String(d.get('conditionSource')||'').trim()?{source:String(d.get('conditionSource')).trim()}:{}),...(d.get('conditionStatus')?{status:d.get('conditionStatus')}:{})},requestId:engineForm.dataset.idempotencyKey||(engineForm.dataset.idempotencyKey=crypto.randomUUID())}});
    toast('Сценарий создан');await loadCrmWorkflowAutomation();
   }catch(e){s.error=e.message;s.saving=false;if(button)button.disabled=false;toast(e.message,'error');}return;
  }
