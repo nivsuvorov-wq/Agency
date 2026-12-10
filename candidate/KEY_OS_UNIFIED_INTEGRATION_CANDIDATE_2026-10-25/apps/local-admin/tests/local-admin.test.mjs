@@ -195,3 +195,17 @@ test('Local Admin record pages load and render scoped related-record sections', 
   assert.match(app, /groupCustomFields\(state\.customFields\)/);
   assert.match(app, /crm-custom-record-section/);
 });
+
+
+test('Local Admin record page uses widget runtime lifecycle and retry contracts', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /function createKeyOsWidgetRuntime/);
+  assert.match(app, /data-keyos-widget=/);
+  assert.match(app, /data-widget-status=/);
+  assert.match(app, /status==='loading'/);
+  assert.match(app, /status==='error'/);
+  assert.match(app, /status==='empty'/);
+  assert.match(app, /data-widget-action="refresh"/);
+  assert.match(app, /widgetStates\.relations=\{status:'error'/);
+  assert.match(app, /widgetStates\.lifecycle=\{status:crmState\.recordBrowser\.lifecycleEvents\.length\?'ready':'empty'\}/);
+});
