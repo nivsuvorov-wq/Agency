@@ -428,7 +428,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           definition = view.definition || {};
         }
         const filters = [...(definition?.filters || [])];
-        const options = { limit, offset, before, filters, status: definition?.status || 'all',
+        const options = { limit, offset, before, filters, customColumns: definition?.columns || [], status: definition?.status || 'all',
           filterLogic: definition?.filterLogic || 'and',
           sorts: definition?.sorts || [{field:'received',direction:'desc'}],
           customColumns: (definition?.columns || []).filter(column => typeof column === 'string' && column.startsWith('custom:')) };
