@@ -251,7 +251,7 @@ function applySavedCrmObjectView(viewId, reload = true) {
   state.columns=Array.isArray(definition.columns)?definition.columns.slice():CRM_OBJECT_VIEW_FIELDS[state.objectKey].columns.slice();
   state.pinnedColumns=Array.isArray(definition.pinnedColumns)?definition.pinnedColumns.filter(key=>state.columns.includes(key)).slice(0,3):[];
   state.columns=[...state.pinnedColumns,...state.columns.filter(key=>!state.pinnedColumns.includes(key))];
-  state.filters=Array.isArray(definition.filters)?definition.filters.slice(0,8):(Array.isArray(definition.filterGroups?.filters)?definition.filterGroups.filters.slice(0,8):[]);
+  state.filters=Array.isArray(definition.filterGroups?.filters)?definition.filterGroups.filters.slice(0,8):(Array.isArray(definition.filters)?definition.filters.slice(0,8):[]);
   state.filterLogic=(definition.filterGroups?.operator||definition.filterLogic)==='or'?'or':'and';
   state.nestedFilterGroup=Array.isArray(definition.filterGroups?.groups)&&definition.filterGroups.groups.length?JSON.parse(JSON.stringify(definition.filterGroups.groups[0])):null;
   state.sorts=Array.isArray(definition.sorts)&&definition.sorts.length?definition.sorts.slice(0,3):[{field:CRM_OBJECT_VIEW_FIELDS[state.objectKey].sorts[0],direction:'desc'}];
