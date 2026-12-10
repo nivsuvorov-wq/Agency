@@ -58,7 +58,7 @@ export function createS3CompatibleAttachmentStorage({
       if (!Number.isSafeInteger(contentLength) || contentLength < 1 || contentLength > 52428800) {
         throw new TypeError('invalid_content_length');
       }
-      const key = safeObjectKey(attachmentId);
+      const key = safeObjectKey(attachmentId, 'quarantine');
       const url = await signed(commands.PutObjectCommand, key, expiresIn, {
         ContentType: contentType,
         ContentLength: contentLength,
