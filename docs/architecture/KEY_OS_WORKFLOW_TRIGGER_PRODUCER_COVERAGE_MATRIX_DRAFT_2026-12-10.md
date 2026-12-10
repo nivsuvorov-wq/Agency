@@ -113,4 +113,4 @@
 - No sequence-ID polling/cursor correctness assumption.
 - No duplicate queue, audit or scheduler subsystem.
 
-**Статус:** all five current trigger producers instrumented in Event Core source; migration/repository and guarded PostgreSQL assertions added; tests not run and migration not applied. No dispatcher runtime/worker or workflow execution wiring. Manual lead/import and standalone task producer coverage remain incomplete.
+**Статус:** all five current trigger producers instrumented in Event Core source; migration/repository and guarded PostgreSQL assertions added; tests not run and migration not applied. Retention policy is deliberately not hard-coded; immutable payload protection does not prescribe deletion timing. No dispatcher runtime/worker or workflow execution wiring. Manual lead/import and standalone task producer coverage remain incomplete.
