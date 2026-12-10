@@ -6,19 +6,22 @@ const AUTH_ROUTES = new Map([
 ]);
 const CRM_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const CRM_ROUTES = [
-  { pattern: /^\/api\/crm\/me$/, methods: new Set(['GET']), query: new Set() },
-  { pattern: /^\/api\/crm\/agents$/, methods: new Set(['GET']), query: new Set(['limit']) },
-  { pattern: /^\/api\/crm\/leads$/, methods: new Set(['GET', 'POST']), query: new Set(['limit', 'before']) },
+  { pattern: /^\\/api\\/crm\\/me$/, methods: new Set(['GET']), query: new Set() },
+  { pattern: /^\\/api\\/crm\\/agents$/, methods: new Set(['GET']), query: new Set(['limit']) },
+  { pattern: /^\\/api\\/crm\\/leads$/, methods: new Set(['GET', 'POST']), query: new Set(['limit', 'before']) },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/assignment$'), methods: new Set(['GET', 'POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/interactions$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/tasks$'), methods: new Set(['GET']), query: new Set(['limit', 'before']) },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')/status$'), methods: new Set(['PATCH']), query: new Set() },
-  { pattern: /^\/api\/crm\/automation\/policies$/, methods: new Set(['GET','PUT']), query: new Set() },
-  { pattern: /^\/api\/crm\/automation\/preview$/, methods: new Set(['GET']), query: new Set(['limit']) },
-  { pattern: /^\/api\/crm\/automation\/workflows$/, methods: new Set(['GET','POST']), query: new Set() },
-  { pattern: new RegExp('^/api/crm/automation/workflows/(' + CRM_UUID + ')];
+  { pattern: /^\\/api\\/crm\\/automation\\/policies$/, methods: new Set(['GET','PUT']), query: new Set() },
+  { pattern: /^\\/api\\/crm\\/automation\\/preview$/, methods: new Set(['GET']), query: new Set(['limit']) },
+  { pattern: /^\\/api\\/crm\\/automation\\/workflows$/, methods: new Set(['GET','POST']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/automation/workflows/(' + CRM_UUID + ')$'), methods: new Set(['PUT']), query: new Set() },
+  { pattern: /^\\/api\\/crm\\/automation\\/run$/, methods: new Set(['POST']), query: new Set() },
+  { pattern: /^\\/api\\/crm\\/automation\\/notifications$/, methods: new Set(['GET']), query: new Set() }
+];
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 const SAFE_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
