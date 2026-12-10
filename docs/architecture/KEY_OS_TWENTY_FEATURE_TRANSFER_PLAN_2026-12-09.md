@@ -289,3 +289,12 @@ The first server-query slice was extended after the initial UI note: saved lead 
 - Day mode lists every event returned for that date instead of applying the month/week three-event preview. Month/week retain the compact preview and explicitly direct users to open the day when additional events exist.
 - This is a presentation/navigation refinement only: no new event store, endpoint, permissions, schema or migration. The existing 500-event server cap remains authoritative.
 - No tests run; no migration or deployment performed.
+
+
+### Follow-up — saved calendar preferences and event-type filters (2026-12-10)
+
+- Calendar filters can include/exclude the existing Event Core event types: tasks, interactions, and confirmed bookings. At least one type must remain selected. Filtering is applied only to the already access-scoped server response; it does not widen access or change the event query.
+- Calendar subview (month/week/day) and selected event types are persisted inside the existing lead saved-view definition. Personal/shared visibility and ownership continue to use the existing saved-view repository and policies.
+- Saved-view validation accepts only the three known event types and three calendar modes; old saved views default to month and all event types.
+- No new tables, endpoints, permissions, migrations, or background processing.
+- No tests run; no migration or deployment performed.
