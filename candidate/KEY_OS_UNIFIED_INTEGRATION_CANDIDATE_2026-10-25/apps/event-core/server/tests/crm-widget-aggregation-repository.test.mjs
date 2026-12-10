@@ -45,3 +45,35 @@ test('widget aggregation accepts canonical UUID managers and rejects malformed p
  assert.equal(result.period.from,period.from);
  await assert.rejects(()=>repo.getDashboard({...manager,userId:'c8b0d1e2-123-1234-9234-123456789abc'},period),{status:403});
 });
+
+test('widget aggregation compares equal-length previous periods and reports safe deltas',async()=>{
+ const deps=sources();
+ const originalSales=deps.salesAnalyticsRepository.getSalesAnalytics;
+ const originalMarketing=deps.marketingAnalyticsRepository.getMarketingAnalytics;
+ deps.salesAnalyticsRepository.getSalesAnalytics=async(principal,range)=>{
+  const current=range.from==='2026-01-01';
+  if(current)return originalSales(principal,range);
+  return {from:range.from,to:range.to,summary:{leads_received:80,leads_with_booking:10,bookings:12,leads_completed:5,completed_deals:6,cancelled_bookings:2,active_bookings:4},agents:[],agentActivity:[],stageDurations:[]};
+ };
+ deps.marketingAnalyticsRepository.getMarketingAnalytics=async(principal,range)=>{
+  if(range.from==='2026-01-01')return originalMarketing(principal,range);
+  return {summary:{utm_attributed_leads:40},sources:[],campaigns:[],spendRows:[]};
+ };
+ const result=await createCrmWidgetAggregationRepository(deps).getDashboard(manager,{...period,compare:'previous'});
+ assert.deepEqual(deps.calls.filter(x=>x[0]==='sales').map(x=>x[2]),[
+  period,{from:'2025-12-02',to:'2025-12-31'}
+ ]);
+ assert.deepEqual(result.comparison.period,{from:'2025-12-02',to:'2025-12-31'});
+ assert.deepEqual(result.comparison.metrics.leads_received,{current:100,previous:80,delta:20,deltaPercent:25});
+ assert.deepEqual(result.comparison.metrics.booking_conversion,{current:20,previous:12.5,delta:7.5,deltaPercent:60});
+});
+test('widget aggregation keeps comparison optional and avoids percentage division by zero',async()=>{
+ const deps=sources();
+ deps.salesAnalyticsRepository.getSalesAnalytics=async(_p,range)=>({from:range.from,to:range.to,summary:{leads_received:0,leads_with_booking:0,bookings:0},agents:[],agentActivity:[],stageDurations:[]});
+ deps.marketingAnalyticsRepository.getMarketingAnalytics=async(_p,range)=>({summary:{utm_attributed_leads:0},sources:[],campaigns:[],spendRows:[]});
+ const result=await createCrmWidgetAggregationRepository(deps).getDashboard(manager,{...period,compare:'previous'});
+ assert.equal(result.comparison.metrics.booking_conversion.current,null);
+ assert.equal(result.comparison.metrics.booking_conversion.previous,null);
+ assert.equal(result.comparison.metrics.booking_conversion.delta,null);
+ assert.equal(result.comparison.metrics.utm_attributed_leads.deltaPercent,null);
+});
