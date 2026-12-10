@@ -57,11 +57,11 @@ function validateListOptions(options = {}) {
   for (const filter of filters) {
     if (!filter || typeof filter !== 'object' || Array.isArray(filter) ||
         Object.keys(filter).some(key => !['field','op','value'].includes(key)) ||
+        !(Object.hasOwn(FILTER_COLUMN, filter.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(filter.field || '')) ||
         !VALID_FILTER_OPS.has(filter.op) ||
         (filter.op !== 'empty' && filter.op !== 'not_empty' &&
           (typeof filter.value !== 'string' || filter.value.length > 120))) throw denied();
   }
-  if (filters.some(filter => !Object.hasOwn(FILTER_COLUMN, filter.field))) throw invalidQuery('unsupported_saved_view_filter_field');
   for (const sort of sorts) {
     if (!sort || typeof sort !== 'object' || Array.isArray(sort) ||
         Object.keys(sort).some(key => !['field','direction'].includes(key)) ||
@@ -86,13 +86,30 @@ function buildLeadListQuery(principal, role, options = {}) {
     clauses.push(`l.status::text = $${values.length}`);
   }
   const filterClauses = filters.map(filter => {
+    const isCustom = filter.field.startsWith('custom:');
+    if (isCustom) {
+      const fieldKey = filter.field.slice('custom:'.length);
+      values.push(fieldKey);
+      const fieldParam = `${values.length}`;
+      const customVisibility = `(${values.length + 1}::text <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND (${values.length + 1}::text <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false')`;
+      const customExists = `EXISTS (SELECT 1 FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=l.lead_id WHERE o.object_key='leads' AND o.is_active=true AND f.field_key=${fieldParam} AND ${customVisibility}`;
+      values.push(role);
+      if (filter.op === 'empty') return `NOT ${customExists})`;
+      if (filter.op === 'not_empty') return `${customExists})`;
+      values.push(filter.op === 'contains' ? `%${filter.value}%` : filter.value);
+      const valueParam = `${values.length}`;
+      const comparison = filter.op === 'contains'
+        ? `v.value #>> '{}' ILIKE ${valueParam}`
+        : `v.value #>> '{}' = ${valueParam}`;
+      return `${customExists} AND ${comparison})`;
+    }
     const column = FILTER_COLUMN[filter.field];
     if (filter.op === 'empty') return `(${column} IS NULL OR BTRIM(${column}::text) = '')`;
     if (filter.op === 'not_empty') return `(${column} IS NOT NULL AND BTRIM(${column}::text) <> '')`;
     values.push(filter.op === 'contains' ? `%${filter.value}%` : filter.value);
     return filter.op === 'contains'
-      ? `${column}::text ILIKE $${values.length}`
-      : `${column}::text = $${values.length}`;
+      ? `${column}::text ILIKE ${values.length}`
+      : `${column}::text = ${values.length}`;
   });
   if (filterClauses.length) clauses.push(`(${filterClauses.join(filterLogic === 'or' ? ' OR ' : ' AND ')})`);
   if (before) {
