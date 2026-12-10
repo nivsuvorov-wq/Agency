@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
   normalizeWorkflowTriggerOccurrence,
   buildWorkflowTriggerOccurrenceKey,
-  matchWorkflowTriggerOccurrence
+  matchWorkflowTriggerOccurrence,
+  buildWorkflowTriggerDispatchCommand
 } from '../src/crm-workflow-trigger-dispatch-contract.mjs';
+import { buildWorkflowVersionArtifact } from '../src/crm-workflow-version-contract.mjs';
 
 const EVENT_ID = '9223372036854775807';
 const LEAD_ID = '11111111-1111-4111-8111-111111111111';
@@ -77,4 +79,107 @@ test('does not mutate the caller event', () => {
   const supplied = event(); const before = JSON.stringify(supplied);
   normalizeWorkflowTriggerOccurrence(supplied);
   assert.equal(JSON.stringify(supplied), before);
+});
+
+
+const workflowGraph = triggerEventType => ({
+  schemaVersion: 1,
+  nodes: [
+    { id: 'trigger-1', type: 'trigger', config: { triggerEventType } },
+    { id: 'action-1', type: 'action', config: {
+      actionType: 'notify_manager', notificationTitle: 'New event', notificationMessage: 'Review event'
+    } }
+  ],
+  edges: [{ id: 'edge-1', from: 'trigger-1', to: 'action-1' }]
+});
+function selectedResolution(triggerEventType = 'lead.created.manual') {
+  const artifact = buildWorkflowVersionArtifact({
+    workflowId: 'workflow-1',
+    workflowVersionId: 'version-1',
+    graph: workflowGraph(triggerEventType)
+  });
+  return {
+    status: 'selected',
+    workflowId: 'workflow-1',
+    workflowVersionId: 'version-1',
+    artifact
+  };
+}
+
+test('dispatch planner creates an execution command pinned to one selected immutable version', () => {
+  const command = buildWorkflowTriggerDispatchCommand({
+    occurrence: event(),
+    activationResolution: selectedResolution(),
+    workflowVersion: 3,
+    executionId: 'execution-1'
+  });
+  assert.equal(command.dispatchable, true);
+  assert.equal(command.outcome, 'selected');
+  assert.equal(command.execution.workflowVersionId, 'version-1');
+  assert.equal(command.execution.workflowVersion, 3);
+  assert.equal(command.execution.triggerOccurrenceId, `audit_event:${EVENT_ID}`);
+  assert.equal(command.queue.jobType, 'crm.workflow.execute.v1');
+  assert.equal(command.queue.idempotencyKey, command.execution.executionKey);
+  assert.equal(command.queue.payload.planFingerprint, command.planFingerprint);
+  assert.equal(command.transaction.required, true);
+});
+
+test('dispatch planner returns a safe no-execution outcome when no version is active', () => {
+  const result = buildWorkflowTriggerDispatchCommand({
+    occurrence: event(),
+    activationResolution: { status: 'no_active_workflow_version' }
+  });
+  assert.deepEqual(result, {
+    dispatchable: false,
+    outcome: 'no_active_workflow_version',
+    occurrenceId: `audit_event:${EVENT_ID}`,
+    triggerEventType: 'lead.created.manual'
+  });
+});
+
+test('dispatch planner fails closed on ambiguous activation instead of choosing latest', () => {
+  const result = buildWorkflowTriggerDispatchCommand({
+    occurrence: event(),
+    activationResolution: { status: 'activation_scope_ambiguous' }
+  });
+  assert.equal(result.dispatchable, false);
+  assert.equal(result.outcome, 'activation_scope_ambiguous');
+});
+
+test('dispatch planner rejects a selected version whose trigger differs from occurrence', () => {
+  assert.throws(() => buildWorkflowTriggerDispatchCommand({
+    occurrence: event(),
+    activationResolution: selectedResolution('task.created'),
+    workflowVersion: 1,
+    executionId: 'execution-1'
+  }), error => error.code === 'workflow_plan_trigger_mismatch');
+});
+
+test('dispatch planner rejects activation references that do not match immutable artifact', () => {
+  const resolution = selectedResolution();
+  resolution.workflowVersionId = 'version-other';
+  assert.throws(() => buildWorkflowTriggerDispatchCommand({
+    occurrence: event(), activationResolution: resolution,
+    workflowVersion: 1, executionId: 'execution-1'
+  }), error => error.code === 'workflow_activation_version_reference_mismatch');
+});
+
+test('dispatch planner rejects unsupported activation outcomes and caller authority fields', () => {
+  assert.throws(() => buildWorkflowTriggerDispatchCommand({
+    occurrence: event(), activationResolution: { status: 'latest' },
+    workflowVersion: 1, executionId: 'execution-1'
+  }), error => error.code === 'unsupported_workflow_activation_resolution');
+  assert.throws(() => buildWorkflowTriggerDispatchCommand({
+    occurrence: event(), activationResolution: selectedResolution(),
+    workflowVersion: 1, executionId: 'execution-1', actorId: 'caller-controlled'
+  }), error => error.code === 'unsupported_workflow_trigger_dispatch_field');
+});
+
+test('dispatch planner rejects a tampered immutable plan fingerprint', () => {
+  const resolution = selectedResolution();
+  resolution.artifact.planFingerprint = 'a'.repeat(64);
+  assert.throws(() => buildWorkflowTriggerDispatchCommand({
+    occurrence: event(), activationResolution: resolution,
+    workflowVersion: 1, executionId: 'execution-1'
+  }), error => error.code === 'invalid_workflow_version_artifact');
 });
