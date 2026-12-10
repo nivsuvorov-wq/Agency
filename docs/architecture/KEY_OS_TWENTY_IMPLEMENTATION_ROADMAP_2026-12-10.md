@@ -532,3 +532,14 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 No workflow worker/handler, step executor, retry scheduler, automatic dispatch loop, API route or UI is enabled. No migration has been applied to production. JavaScript syntax parsing and SQL delimiter checks passed; real Node/PostgreSQL acceptance remains pending because the current environment has no attached repository runtime/PostgreSQL instance. GitHub Actions runner provisioning has not produced job steps/logs, so CI does not yet certify this increment.
 
 Next: implement lease-fenced execution and step state transitions against the existing queue lease generation, add step persistence and action idempotency, then register a deliberately disabled worker handler only after PostgreSQL concurrency acceptance and service-identity/capability decisions.
+
+
+### Workflow execution — step persistence and lease fencing
+
+**Статус:** SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_PENDING / NO_WORKER / INTERNAL_ONLY.
+
+Migration 044 materializes immutable step identities from the pinned plan. Repository methods claim the next sequential step and apply revision-guarded transitions only while the existing background-job lease is current. Migration 045 enforces the execution completion guard in PostgreSQL. Final execution completion and queue job/attempt success are committed atomically. Stale workers are fenced by queue attempt generation, worker ID, job identity, live lease and execution revision.
+
+Acceptance assertions cover ordered trigger/condition/action transitions, direct-SQL completion rejection, queue attempt completion, stale lease takeover, replay, concurrent dispatch and rollback. Static JS syntax and SQL delimiter checks passed. Real PostgreSQL acceptance and full Node tests remain pending; no worker, external action handler, retry runtime, production migration or deployment is enabled.
+
+Next: define a separate durable action-effect request/outcome ledger with provider idempotency and an explicit unknown-outcome reconciliation policy. Do not retry an uncertain provider call blindly.
