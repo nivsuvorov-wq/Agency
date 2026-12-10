@@ -948,6 +948,7 @@ function applySavedLeadView(id, { load = true, isDefault = false } = {}) {
 }
 function snapshotCrmHistoryUiState(){
   const state={
+    ownerUserId:crmState.user?.id?String(crmState.user.id):null,
     workspaceTab:crmState.workspaceTab||'records',lead:null,object:null,viewport:{...crmWorkspaceViewportCache},
     analyticsTab:crmState.analyticsTab,catalog:{kind:crmState.catalog.kind,query:crmState.catalog.query,status:crmState.catalog.status,selectedId:crmState.catalog.selectedId},
     finance:{from:crmState.finance.from,to:crmState.finance.to,rangeDays:crmState.finance.rangeDays},
@@ -960,8 +961,22 @@ function snapshotCrmHistoryUiState(){
   if(CRM_OBJECT_LABELS[crmState.recordBrowser.objectKey])state.object={...snapshotCrmObjectWorkspaceState(crmState.recordBrowser),objectKey:crmState.recordBrowser.objectKey,selectedId:crmState.recordBrowser.selectedId||null};
   return state;
 }
+function discardCrmHistoryUiStateForOtherUser(){
+  const current=window.history.state&&typeof window.history.state==='object'?window.history.state:{};
+  window.history.replaceState({...current,crmUiState:null},'',window.location.href);
+  crmState.workspaceTab='records';crmState.leadWorkspaceCache=null;crmState.selectedLeadId=null;
+  crmState.serverViewActive=false;crmState.defaultLeadViewActive=false;crmState.selectedSavedViewId='';
+  crmState.leadQuery='';crmState.leadStatus='all';crmState.leadFilters=[];crmState.leadFilterLogic='and';
+  crmState.recordBrowserCache={};crmState.recordBrowser.selectedId=null;crmState.recordBrowser.detail=null;
+  crmState.recordBrowser.items=[];crmState.recordBrowser.views=[];crmState.recordBrowser.selectedViewId='';
+  crmState.recordBrowser.filters=[];crmState.recordBrowser.nestedFilterGroup=null;crmState.recordBrowser.sorts=[{field:'created_at',direction:'desc'}];
+  crmState.catalog.query='';crmState.catalog.status='';crmState.catalog.selectedId=null;
+  crmState.analyticsTab='sales';crmState.finance.rangeDays=30;crmState.salesAnalytics.rangeDays=30;crmState.marketingAnalytics.rangeDays=30;
+  crmState.metadata.selectedObjectRecordId='';crmState.notifications.open=false;
+  crmWorkspaceViewportCache=Object.create(null);
+}
 function restoreCrmHistoryUiState(snapshot){
-  if(!snapshot||typeof snapshot!=='object')return false;
+  if(!snapshot||typeof snapshot!=='object'||!crmState.user?.id||!snapshot.ownerUserId||String(snapshot.ownerUserId)!==String(crmState.user.id))return false;
   if(snapshot.lead)restoreCrmLeadWorkspaceState(snapshot.lead);
   if(snapshot.object&&CRM_OBJECT_LABELS[snapshot.object.objectKey]){
     crmState.recordBrowser.objectKey=snapshot.object.objectKey;
@@ -2068,6 +2083,9 @@ async function loadCrmWorkspace() {
     crmState.user = identity.user;
     loadCrmNotifications();
     await loadSavedLeadViews();
+    const historyUiState=window.history.state?.crmUiState||null;
+    if(historyUiState&&historyUiState.ownerUserId&&String(historyUiState.ownerUserId)===String(identity.user?.id))restoreCrmHistoryUiState(historyUiState);
+    else if(historyUiState)discardCrmHistoryUiStateForOtherUser();
     restoreCrmWorkspaceUrlState();
     const restoredSection=restoreCrmSectionUrlState();
     if (!['agent', 'manager'].includes(crmState.user?.role)) {
@@ -2097,7 +2115,10 @@ async function loadCrmWorkspace() {
       const requestedObjectState=readCrmObjectUrlState();
       if(requestedObjectState.objectKey) {
         crmState.workspaceTab='objects';
-        await loadCrmObjectRecords(requestedObjectState.objectKey);
+        const historyObjectState=historyUiState?.ownerUserId&&String(historyUiState.ownerUserId)===String(identity.user?.id)&&historyUiState.object?.objectKey===requestedObjectState.objectKey?historyUiState.object:null;
+        if(historyObjectState)restoreCrmObjectWorkspaceState(crmState.recordBrowser,historyObjectState);
+        await loadCrmObjectRecords(requestedObjectState.objectKey,{preserveView:!!historyObjectState});
+        if(historyObjectState)restoreCrmObjectWorkspaceState(crmState.recordBrowser,historyObjectState);
         if(requestedObjectState.recordId) await loadCrmObjectRecord(requestedObjectState.objectKey, requestedObjectState.recordId, {pushUrl:false});
       }
       if(!requestedObjectState.objectKey&&restoredSection){
