@@ -352,8 +352,10 @@ function groupCustomFields(fields) {
   return [...groups.entries()].map(([section,items]) => ({section,fields:items}));
 }
 function customValueForLead(lead, fieldKey) {
-  const item = crmState.metadata.recordValues.find(value => value.recordId === lead.lead_id && value.key === fieldKey);
-  return item?.value == null ? '' : (typeof item.value === 'object' ? JSON.stringify(item.value) : String(item.value));
+  const projected = lead.custom_fields && Object.hasOwn(lead.custom_fields, fieldKey) ? lead.custom_fields[fieldKey] : undefined;
+  const item = projected === undefined ? crmState.metadata.recordValues.find(value => value.recordId === lead.lead_id && value.key === fieldKey) : null;
+  const value = projected === undefined ? item?.value : projected;
+  return value == null ? '' : (typeof value === 'object' ? JSON.stringify(value) : String(value));
 }
 function visibleCrmLeads() {
   const query = crmState.leadQuery.trim().toLocaleLowerCase('ru');
