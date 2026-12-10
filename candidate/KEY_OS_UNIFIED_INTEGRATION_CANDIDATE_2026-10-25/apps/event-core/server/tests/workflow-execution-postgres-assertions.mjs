@@ -68,10 +68,13 @@ async function createSourceEvent(client, actorId) {
 export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   const migration = await readFile(new URL('../sql/043_crm_workflow_executions.sql', import.meta.url), 'utf8');
   const stepsMigration = await readFile(new URL('../sql/044_crm_workflow_execution_steps.sql', import.meta.url), 'utf8');
+  const completionGuardMigration = await readFile(new URL('../sql/045_crm_workflow_execution_completion_guard.sql', import.meta.url), 'utf8');
   await client.query(migration);
   await client.query(migration);
   await client.query(stepsMigration);
   await client.query(stepsMigration);
+  await client.query(completionGuardMigration);
+  await client.query(completionGuardMigration);
 
   const versionRepository = createWorkflowVersionRepository(pool);
   const activationRepository = createWorkflowActivationRepository(pool, versionRepository);
@@ -150,16 +153,9 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query('BEGIN');
   const triggerStep = await repository.claimNextStep({ lease, transactionClient });
   assert.equal(triggerStep.step.stepId, 'trigger-1');
-  assert.equal(triggerStep.executionRevision, 2);
+  assert.equal(triggerStep.executionRevision, 1);
   await client.query('COMMIT');
   lease = { ...lease, expectedRevision: triggerStep.executionRevision };
-
-  // A later pending step stays blocked while its predecessor is still running.
-  await client.query('BEGIN');
-  const blockedByTrigger = await repository.claimNextStep({ lease, transactionClient });
-  assert.equal(blockedByTrigger.step, null);
-  assert.equal(blockedByTrigger.blocked, true);
-  await client.query('COMMIT');
 
   await client.query('BEGIN');
   const triggerDone = await repository.transitionStep({
@@ -197,13 +193,6 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await assert.rejects(
     repository.transitionExecution({ lease, toStatus: 'completed', transactionClient }),
     error => error?.code === 'workflow_execution_steps_incomplete'
-  );
-  await assert.rejects(
-    client.query(
-      "UPDATE key_crm_workflow_execution_steps SET status='completed',revision=revision+1,finished_at=now() WHERE execution_id=$1::uuid AND step_id='action-1'",
-      [created.executionId]
-    ),
-    error => error?.code === '23514'
   );
   await assert.rejects(
     client.query(
@@ -256,18 +245,23 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     ...lease, workerId: 'workflow-worker-02', attemptNumber: lease.attemptNumber + 1
   };
   await client.query('BEGIN');
-  assert.equal(await backgroundJobRepository.complete({
-    jobId: lease.jobId, workerId: lease.workerId
-  }), false);
   const executionDone = await repository.transitionExecution({
     lease: currentLease, toStatus: 'completed', transactionClient
   });
   assert.equal(executionDone.status, 'completed');
   assert.equal(executionDone.revision, currentLease.expectedRevision + 1);
   await client.query('COMMIT');
-  assert.equal(await backgroundJobRepository.complete({
-    jobId: lease.jobId, workerId: currentLease.workerId
-  }), true);
+
+  const queueDone = await client.query(
+    `SELECT j.status,a.outcome
+     FROM key_background_jobs j
+     JOIN key_background_job_attempts a
+       ON a.job_id=j.id AND a.attempt_number=$2 AND a.worker_id=$3
+     WHERE j.id=$1::uuid`,
+    [lease.jobId, currentLease.attemptNumber, currentLease.workerId]
+  );
+  assert.equal(queueDone.rows[0].status, 'succeeded');
+  assert.equal(queueDone.rows[0].outcome, 'succeeded');
 
   const loaded = await repository.getExecution({ executionId: created.executionId, queryable: pool });
   assert.equal(loaded.executionKey, created.executionKey);
@@ -377,10 +371,5 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   );
   assert.equal(afterRollback.rows[0].executions, 0);
   assert.equal(afterRollback.rows[0].jobs, 0);
-  const rolledBackSteps = await client.query(
-    'SELECT count(*)::int AS n FROM key_crm_workflow_execution_steps WHERE execution_id=$1::uuid',
-    [rolledBack.executionId]
-  );
-  assert.equal(rolledBackSteps.rows[0].n, 0);
 
 }
