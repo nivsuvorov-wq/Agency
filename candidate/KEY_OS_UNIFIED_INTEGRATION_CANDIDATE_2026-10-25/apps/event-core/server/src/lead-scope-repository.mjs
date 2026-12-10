@@ -56,7 +56,7 @@ function validateListOptions(options = {}) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 100 ||
       !Number.isInteger(offset) || offset < 0 || offset > 10000 ||
       !Array.isArray(filters) || filters.length > 8 ||
-      !VALID_FILTER_LOGICS.has(filterLogic) || !['none','status','source','owner'].includes(groupBy) ||
+      !VALID_FILTER_LOGICS.has(filterLogic) || !(['none','status','source','owner'].includes(groupBy) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(groupBy)) ||
       !Array.isArray(sorts) || sorts.length < 1 || sorts.length > 3 || !Array.isArray(customColumns) || customColumns.length > 30 || customColumns.some(key => typeof key !== 'string' || !/^custom:[a-z][a-z0-9_]{1,62}$/.test(key)) || new Set(customColumns).size !== customColumns.length || !LEAD_STATUSES.has(status)) throw denied();
   if (before !== null && (!validCursor(before, 'leadId') || offset !== 0 || sorts.length !== 1 || sorts[0]?.field !== 'received' || sorts[0]?.direction !== 'desc')) throw denied();
   for (const filter of filters) {
@@ -124,6 +124,12 @@ function buildLeadListQuery(principal, role, options = {}) {
   }
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   const countValues = [...values];
+  let groupExpression = GROUP_COLUMN[groupBy] || null;
+  if (groupBy.startsWith('custom:')) {
+    values.push(groupBy.slice('custom:'.length), role);
+    const fieldParam = `$${values.length - 1}`, roleParam = `$${values.length}`;
+    groupExpression = `COALESCE((SELECT v.value #>> '{}' FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=l.lead_id WHERE o.object_key='leads' AND o.is_active=true AND f.field_key=${fieldParam} AND (${roleParam}<>'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND (${roleParam}<>'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false') LIMIT 1), '')`;
+  }
   const order = groupBy === 'none' ? [] : ['filtered.group_key ASC'];
   order.push(...sorts.map(item => {
     if (!item.field.startsWith('custom:')) return `${SORT_COLUMN[item.field]} ${item.direction.toUpperCase()} NULLS LAST`;
@@ -155,7 +161,7 @@ function buildLeadListQuery(principal, role, options = {}) {
                    l.qualification_status, l.next_action, l.next_action_at,
                    l.responsible_user_id, l.assignment_version,
                    c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email,
-                   ${groupBy === 'none' ? "NULL::text AS group_key, NULL::integer AS group_count" : `${GROUP_COLUMN[groupBy]} AS group_key, COUNT(*) OVER (PARTITION BY ${GROUP_COLUMN[groupBy]})::integer AS group_count`},
+                   ${groupBy === 'none' ? "NULL::text AS group_key, NULL::integer AS group_count" : `${groupExpression} AS group_key, COUNT(*) OVER (PARTITION BY ${groupExpression})::integer AS group_count`},
                    ${customFieldsSql}
             FROM key_leads AS l
             JOIN key_contacts AS c ON c.id = l.contact_id
