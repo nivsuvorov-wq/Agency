@@ -723,3 +723,36 @@ test('record workspace compiles saved related-field filters through recursive fi
   operator:'or',filters:[{field:'relation:main_contact.name',op:'contains',value:'Иван'}],groups:[]
  });
 });
+
+test('record page layout endpoint reads for agents and writes only for protected managers',async()=>{
+ const manager={userId:otherId,role:'manager',active:true};
+ const layout={sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',roles:['manager','agent']}]}]};
+ const calls=[];
+ const makeHandler=(actor)=>createCrmHttpHandler({
+  resolvePrincipal:async()=>actor,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  recordPageLayoutRepository:{
+   async get(p,key){calls.push(['get',p.role,key]);return {objectKey:key,layout,version:2};},
+   async upsert(p,key,value){calls.push(['upsert',p.role,key,value]);return {objectKey:key,layout:value,version:3};}
+  },
+  verifyMutationRequest:async()=>true
+ });
+ const agentHandler=makeHandler(principal);
+ const read=await agentHandler({method:'GET',url:'/api/crm/metadata/objects/contacts/page-layout'});
+ assert.equal(read.status,200);
+ assert.equal(read.body.item.version,2);
+ assert.equal((await agentHandler({method:'PUT',url:'/api/crm/metadata/objects/contacts/page-layout',body:{layout}})).status,403);
+ const managerHandler=makeHandler(manager);
+ const write=await managerHandler({method:'PUT',url:'/api/crm/metadata/objects/contacts/page-layout',body:{layout}});
+ assert.equal(write.status,200);
+ assert.equal(write.body.item.version,3);
+ assert.deepEqual(calls.map(call=>call.slice(0,3)),[['get','agent','contacts'],['upsert','manager','contacts']]);
+ const unprotected=createCrmHttpHandler({
+  resolvePrincipal:async()=>manager,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  recordPageLayoutRepository:{async upsert(){throw new Error('must_not_write');}}
+ });
+ assert.equal((await unprotected({method:'PUT',url:'/api/crm/metadata/objects/contacts/page-layout',body:{layout}})).status,403);
+});
