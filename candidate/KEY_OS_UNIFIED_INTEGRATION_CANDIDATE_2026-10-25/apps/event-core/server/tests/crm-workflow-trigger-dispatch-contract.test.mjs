@@ -100,6 +100,7 @@ function selectedResolution(triggerEventType = 'lead.created.manual') {
   });
   return {
     status: 'selected',
+    workflowVersion: 3,
     workflowId: 'workflow-1',
     workflowVersionId: 'version-1',
     artifact
@@ -110,7 +111,6 @@ test('dispatch planner creates an execution command pinned to one selected immut
   const command = buildWorkflowTriggerDispatchCommand({
     occurrence: event(),
     activationResolution: selectedResolution(),
-    workflowVersion: 3,
     executionId: 'execution-1'
   });
   assert.equal(command.dispatchable, true);
@@ -150,7 +150,6 @@ test('dispatch planner rejects a selected version whose trigger differs from occ
   assert.throws(() => buildWorkflowTriggerDispatchCommand({
     occurrence: event(),
     activationResolution: selectedResolution('task.created'),
-    workflowVersion: 1,
     executionId: 'execution-1'
   }), error => error.code === 'workflow_plan_trigger_mismatch');
 });
