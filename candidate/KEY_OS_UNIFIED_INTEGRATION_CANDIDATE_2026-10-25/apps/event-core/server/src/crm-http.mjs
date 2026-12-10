@@ -48,7 +48,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     const path = url.pathname;
     const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') || path === '/api/crm/records' || path.startsWith('/api/crm/records/') ||
-      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/deals/') || (path === '/api/crm/analytics/sales' || path === '/api/crm/analytics/marketing' || path.startsWith('/api/crm/kpi/')) || path.startsWith('/api/crm/operations/') || path === '/api/crm/notifications' || path.startsWith('/api/crm/notifications/') || path.startsWith('/api/crm/automation/') || path.startsWith('/api/crm/marketing/') || path.startsWith('/api/crm/finance/') || path.startsWith('/api/crm/catalog/') || path === '/api/crm/saved-views' || (path === '/api/crm/calendar' || path.startsWith('/api/crm/calendar/')) || path === '/api/crm/search' || path === '/api/crm/attachments' || path.startsWith('/api/crm/attachments/') || path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/') || path === '/api/crm/metadata/relations' || path.startsWith('/api/crm/metadata/relations/') || path.endsWith('/timeline');
+      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/deals/') || (path === '/api/crm/analytics/sales' || path === '/api/crm/analytics/marketing' || path.startsWith('/api/crm/kpi/')) || path.startsWith('/api/crm/operations/') || path === '/api/crm/notifications' || path.startsWith('/api/crm/notifications/') || path.startsWith('/api/crm/automation/') || path.startsWith('/api/crm/marketing/') || path.startsWith('/api/crm/finance/') || path.startsWith('/api/crm/catalog/') || path === '/api/crm/saved-views' || (path === '/api/crm/calendar' || path.startsWith('/api/crm/calendar/')) || path === '/api/crm/search' || path === '/api/crm/attachments' || path.startsWith('/api/crm/attachments/') || path === '/api/crm/metadata/page-widgets' || path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/') || path === '/api/crm/metadata/relations' || path.startsWith('/api/crm/metadata/relations/') || path.endsWith('/timeline');
     if (!isCrmPath) return fail(404, 'not_found');
 
     let principal;
@@ -386,6 +386,13 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!ids.length || ids.length > 100 || ids.some(id => !UUID.test(id))) return fail(400,'invalid_record_references');
         const items = await objectFieldMetadataRepository.getRecordsValues(principal,objectKey,ids);
         return items === null ? fail(404,'not_found') : json(200,{items});
+      }
+      if (path === '/api/crm/metadata/page-widgets') {
+        if (method !== 'GET') return fail(405,'method_not_allowed');
+        if (url.searchParams.size !== 1 || !url.searchParams.has('objectKey')) return fail(400,'invalid_query');
+        if (!recordPageLayoutRepository || typeof recordPageLayoutRepository.listWidgets !== 'function') return fail(404,'not_found');
+        const items=recordPageLayoutRepository.listWidgets(principal,url.searchParams.get('objectKey'));
+        return json(200,{items});
       }
       const metadataValuesMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/records\/([0-9a-f-]{36})\/values$/i);
       const metadataPageLayoutMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/page-layout$/);
