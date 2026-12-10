@@ -1879,7 +1879,7 @@ try {
   await createSchema(schedulerSchema);
   await assertJobScheduler(client, scopedPool(schedulerSchema));
 
-  console.log('PostgreSQL acceptance: PASS (including workflow trigger outbox)');
+  console.log('PostgreSQL acceptance: PASS (including workflow trigger outbox and immutable workflow versions)');
 } catch (error) {
   console.error('PostgreSQL acceptance: FAIL');
   console.error(error?.stack || error);
