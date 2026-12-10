@@ -1057,6 +1057,40 @@ async function assertCrmInteractionTaskAtomicity() {
   );
   assert.equal(rolledBackOutbox.rows[0].n, 0, 'audit failure must leave no outbox occurrence');
 
+  // Failure on the second Outbox append must roll back both event pairs and both domain rows.
+  await client.query(`CREATE FUNCTION test_reject_task_created_outbox() RETURNS trigger
+    LANGUAGE plpgsql AS $ BEGIN
+      IF NEW.event_type = 'task.created' THEN
+        RAISE EXCEPTION 'synthetic_task_outbox_failure';
+      END IF;
+      RETURN NEW;
+    END; $`);
+  await client.query(`CREATE TRIGGER test_reject_task_created_outbox
+    BEFORE INSERT ON key_workflow_trigger_outbox
+    FOR EACH ROW EXECUTE FUNCTION test_reject_task_created_outbox()`);
+  const failedOutboxCommand = { ...command, idempotencyKey: 'interaction-task-outbox-failure' };
+  try {
+    await assert.rejects(
+      repository.recordInteractionAndCreateTask(failedOutboxCommand),
+      /synthetic_task_outbox_failure/
+    );
+  } finally {
+    await client.query('DROP TRIGGER test_reject_task_created_outbox ON key_workflow_trigger_outbox');
+    await client.query('DROP FUNCTION test_reject_task_created_outbox()');
+  }
+  const failedOutboxState = await client.query(
+    `SELECT
+       (SELECT count(*)::int FROM key_interactions WHERE actor_id=$1 AND idempotency_key=$2) AS interactions,
+       (SELECT count(*)::int FROM key_tasks WHERE created_by=$1 AND lead_id=$3) AS tasks,
+       (SELECT count(*)::int FROM key_audit_events WHERE actor_id=$1 AND request_id=$2) AS audits,
+       (SELECT count(*)::int FROM key_workflow_trigger_outbox o
+        JOIN key_audit_events a ON a.id=o.source_event_id
+        WHERE a.actor_id=$1 AND a.request_id=$2) AS outbox`,
+    [actorId, failedOutboxCommand.idempotencyKey, leadId]
+  );
+  assert.deepEqual(failedOutboxState.rows[0], { interactions: 0, tasks: 0, audits: 0, outbox: 0 },
+    'failure of the second Outbox event must roll back the full interaction/task command');
+
   const before = await client.query('SELECT count(*)::int AS n FROM key_interactions WHERE contact_id=$1', [contactId]);
   await assert.rejects(
     repository.recordInteractionAndCreateTask({
