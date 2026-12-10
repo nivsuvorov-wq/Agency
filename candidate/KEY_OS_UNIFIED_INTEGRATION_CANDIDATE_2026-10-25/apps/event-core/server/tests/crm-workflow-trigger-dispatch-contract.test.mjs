@@ -177,7 +177,7 @@ test('dispatch planner rejects unsupported activation outcomes and caller author
 
 test('dispatch planner rejects a tampered immutable plan fingerprint', () => {
   const resolution = selectedResolution();
-  resolution.artifact.planFingerprint = 'a'.repeat(64);
+  resolution.artifact = { ...structuredClone(resolution.artifact), planFingerprint: 'a'.repeat(64) };
   assert.throws(() => buildWorkflowTriggerDispatchCommand({
     occurrence: event(), activationResolution: resolution,
     workflowVersion: 1, executionId: 'execution-1'
