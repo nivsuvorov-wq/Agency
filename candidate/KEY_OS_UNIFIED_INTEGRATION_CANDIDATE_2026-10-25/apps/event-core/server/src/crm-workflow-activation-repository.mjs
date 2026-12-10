@@ -247,7 +247,9 @@ export function createWorkflowActivationRepository(pool, workflowVersionReposito
          WHERE workflow_id=$1::uuid`,
         [id]
       );
-      return mapActivationState(result.rows[0] ?? null);
+      return result.rows[0]
+        ? mapActivationState(result.rows[0])
+        : Object.freeze({ ...mapActivationState(null), workflowId: id });
     },
 
     async listActiveVersionsForTrigger({ triggerEventType, limit = 100, queryable = pool }) {
