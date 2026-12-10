@@ -10,6 +10,7 @@ import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
 import { assertBackgroundJobQueue } from './background-job-postgres-assertions.mjs';
 import { assertJobScheduler } from './job-scheduler-postgres-assertions.mjs';
+import { assertMeetingReminderEngine } from './meeting-reminder-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -1604,6 +1605,7 @@ try {
   await assertPostgresLoginRateLimiter(client, scopedPool(freshSchema));
   await assertEmployeeMfaState(client, scopedPool(freshSchema));
   await assertLeadAssignmentAtomicity();
+  await assertMeetingReminderEngine(client, scopedPool(freshSchema));
   console.log('PASS: fresh schema, phone uniqueness, idempotency, concurrent identity locks, conflict-safe matching, atomic manual lead/contact/audit creation, atomic CRM interaction/task, contact and lead scope isolation, audited task status, append-only audit ledger, canonical deal entity, transactional deal audit, and Finance invariants employee session lifecycle, employee credential lifecycle and shared login rate limiting');
 
   await createSchema(bootstrapSchema);
