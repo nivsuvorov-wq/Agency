@@ -76,9 +76,14 @@ export async function assertJobScheduler(client, pool) {
   assert.equal(await scheduler.resume({ scheduleId: paused.id, nextRunAt: new Date(Date.now() - 1000) }), true);
   assert.equal((await scheduler.materializeDue({ limit: 10 })).enqueued, 1);
 
-  // Cancellation removes the schedule definition, but preserves already-created jobs.
+  // Cancellation disables future runs while preserving the schedule and occurrence audit trail.
   assert.equal(await scheduler.cancel({ scheduleId: recurring.id }), true);
   assert.equal(await scheduler.cancel({ scheduleId: recurring.id }), false);
+  const cancelledState = await client.query('SELECT enabled,cancelled_at FROM key_job_schedules WHERE id=$1', [recurring.id]);
+  assert.equal(cancelledState.rows[0].enabled, false);
+  assert.ok(cancelledState.rows[0].cancelled_at);
+  assert.equal((await client.query('SELECT count(*)::int AS n FROM key_job_schedule_occurrences WHERE schedule_id=$1', [recurring.id])).rows[0].n, 1);
+  assert.equal(await scheduler.resume({ scheduleId: recurring.id }), false);
   const preservedJob = await client.query(
     'SELECT count(*)::int AS n FROM key_background_jobs WHERE id=$1',
     [recurringState.rows[0].last_job_id]
