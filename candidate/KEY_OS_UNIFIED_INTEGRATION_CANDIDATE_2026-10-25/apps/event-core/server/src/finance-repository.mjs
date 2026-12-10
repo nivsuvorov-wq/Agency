@@ -484,17 +484,21 @@ export function createFinanceRepository(pool, {
               `SELECT
                  COALESCE(sum(amount) FILTER (WHERE movement_type='commission_receipt' AND reconciliation_status='reconciled'), 0)::numeric AS receipts,
                  COALESCE(sum(amount) FILTER (WHERE movement_type='commission_refund' AND reconciliation_status='reconciled'), 0)::numeric AS refunds,
-                 COALESCE(sum(amount) FILTER (WHERE movement_type='agent_payout'), 0)::numeric AS paid
+                 COALESCE(sum(amount) FILTER (WHERE movement_type='agent_payout'), 0)::numeric AS paid,
+                 COALESCE(sum(amount) FILTER (WHERE movement_type='commission_receipt' AND reconciliation_status='reconciled'), 0)::numeric
+                   - COALESCE(sum(amount) FILTER (WHERE movement_type='commission_refund' AND reconciliation_status='reconciled'), 0)::numeric
+                   - $3::numeric AS net_after_refund
                FROM key_finance_movements
                WHERE deal_id=$1 AND currency=$2`,
-              [movement.deal_id, movement.currency]
+              [movement.deal_id, movement.currency, movement.amount]
             );
-            const row = totals.rows[0];
-            const netAfterRefund = row.receipts - row.refunds - Number(movement.amount);
-            const earnedAfterRefund = allocationResult.rows[0]
-              ? netAfterRefund * Number(allocationResult.rows[0].rate_percent) / 100
-              : netAfterRefund;
-            if (netAfterRefund < 0 || earnedAfterRefund < Number(row.paid)) {
+            const allocationRate = allocationResult.rows[0]?.rate_percent ?? '100';
+            const guard = await client.query(
+              `SELECT $1::numeric >= 0 AS nonnegative,
+                      ($1::numeric * $2::numeric / 100) >= $3::numeric AS covers_paid`,
+              [totals.rows[0].net_after_refund, allocationRate, totals.rows[0].paid]
+            );
+            if (!guard.rows[0].nonnegative || !guard.rows[0].covers_paid) {
               throw invalid('commission_refund_exceeds_received_or_agent_earned');
             }
           }
