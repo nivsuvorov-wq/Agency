@@ -240,3 +240,13 @@ Supported metrics: leads received, first outbound responses, average first-respo
 Plans are immutable. Changing a target creates a new version; the read model selects the latest version for that agent/month. Idempotency is scoped to the manager and request key. No plan is auto-generated and no employee pay is tied to KPI results.
 
 Attribution caveats: lead intake is attributed to the lead's current responsible agent; first response to the actor recording the first outbound interaction; meetings to the actor logging an outbound meeting interaction; bookings to the immutable booking agent; completed deals to the booking agent; completed tasks to the task assignee. Reassignments may therefore affect historical lead intake attribution. These metrics measure recorded CRM activity, not unrecorded work or interaction quality. Migration 029 must be applied before using these endpoints.
+
+## Manager operations overview
+
+Manager-only `GET /api/crm/operations/overview` returns a current operational snapshot without changing assignments or task status.
+
+- Agent workload: count of leads currently assigned to each active agent, open tasks, overdue open tasks, and open tasks due in the next 24 hours.
+- Attention queue: open tasks overdue or due within the next 24 hours, with lead contact and assigned agent context.
+- Signals: overdue tasks, tasks due in 24 hours, leads without a responsible agent, and leads received more than 48 hours ago with no recorded outbound interaction.
+
+The queue is bounded to 100 tasks by default. The task list includes overdue items first, then the nearest due dates. The workload lead count is all currently assigned leads (not a lifecycle-filtered active-lead count). The unassigned count is all leads with no responsible agent. The untouched-lead signal is based on absence of a recorded outbound interaction and does not infer actual phone, email, or messenger activity. All counts are operational signals, not an automatic agent quality or overload score. No arbitrary workload threshold is applied. The endpoint is backed by the canonical Event Core database and requires no new migration.
