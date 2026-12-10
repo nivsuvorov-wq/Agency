@@ -7,6 +7,7 @@ import { createWorkflowActivationRepository } from '../src/crm-workflow-activati
 import { createWorkflowExecutionRepository } from '../src/crm-workflow-execution-repository.mjs';
 import { createWorkflowActionEffectRepository } from '../src/crm-workflow-action-effect-repository.mjs';
 import { createWorkflowActionProviderRegistry } from '../src/crm-workflow-action-provider-registry.mjs';
+import { signWorkflowActionReconciliationEvidence } from '../src/crm-workflow-action-reconciliation-evidence-verifier.mjs';
 import { createBackgroundJobRepository } from '../src/background-job-repository.mjs';
 
 const graph = () => ({
@@ -97,7 +98,9 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     schemaVersion: 1, revision: 1,
     providers: [{
       providerKey: 'internal.notifications', enabled: true, idempotency: 'native',
-      operations: [{ operationKey: 'notify_manager', reconciliationMode: 'lookup_by_idempotency_key', notFoundIsAuthoritative: true }]
+      operations: [{ operationKey: 'notify_manager', reconciliationMode: 'lookup_by_idempotency_key', notFoundIsAuthoritative: true,
+        reconciliationAdapter: { adapterKey: 'acceptance.provider-lookup', adapterVersion: '1.0.0',
+          contractFingerprint: 'a'.repeat(64), signingKeyId: 'acceptance-key-v1' } }]
     }],
     actionBindings: [{ actionType: 'notify_manager', providerKey: 'internal.notifications', operationKey: 'notify_manager' }]
   });
@@ -106,25 +109,10 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     backgroundJobRepository,
     providerRegistry
   });
+  const acceptanceSigningKey = Buffer.from('key-os-acceptance-signing-key-material-32-bytes-minimum');
   const actionEffectRepository = createWorkflowActionEffectRepository(pool, {
-    // Test-only trusted verifier. Production wiring must use a server-held signature verifier.
-    reconciliationEvidenceVerifier: async ({ provenance, effect, execution, requestedResolution }) => ({
-      verified: provenance.signature === 'acceptance-verifier-approved',
-      outcome: requestedResolution,
-      effectKey: effect.effectKey,
-      providerKey: effect.providerKey,
-      operationKey: effect.operationKey,
-      registryRevision: execution.registryRevision,
-      registryFingerprint: execution.registryFingerprint,
-      adapterKey: 'acceptance.provider-lookup',
-      adapterVersion: '1.0.0',
-      lookupMode: 'lookup_by_idempotency_key',
-      lookupKeyType: 'idempotency_key',
-      adapterContractFingerprint: 'a'.repeat(64),
-      lookupKeyFingerprint: 'b'.repeat(64),
-      evidenceDigest: 'c'.repeat(64),
-      observedAt: '2026-12-11T00:00:00.000Z'
-    })
+    // Test-only key. Production keys must come from a secret manager, never source control.
+    reconciliationEvidenceSigningKeys: { 'acceptance-key-v1': acceptanceSigningKey }
   });
   const transactionClient = { query: client.query.bind(client) };
 
@@ -345,7 +333,23 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query('BEGIN');
   const reconciled = await actionEffectRepository.resolveUnknown({
     lease, effectKey: preparedEffect.effectKey, resolution: 'not_executed',
-    evidenceProvenance: { signature: 'acceptance-verifier-approved', lookup: 'idempotency_key_absent' },
+    evidenceProvenance: signWorkflowActionReconciliationEvidence({
+      effectKey: preparedEffect.effectKey,
+      providerKey: preparedEffect.providerKey,
+      operationKey: preparedEffect.operationKey,
+      registryRevision: preparedEffect.providerRegistryRevision,
+      registryFingerprint: preparedEffect.providerRegistryFingerprint,
+      adapterKey: 'acceptance.provider-lookup',
+      adapterVersion: '1.0.0',
+      adapterContractFingerprint: 'a'.repeat(64),
+      lookupMode: 'lookup_by_idempotency_key',
+      lookupKeyType: 'idempotency_key',
+      lookupKeyFingerprint: 'b'.repeat(64),
+      lookupResult: 'not_found',
+      outcome: 'not_executed',
+      evidenceDigest: 'c'.repeat(64),
+      observedAt: '2026-12-11T00:00:00.000Z'
+    }, { keyId: 'acceptance-key-v1', key: acceptanceSigningKey }),
     actorId, transactionClient
   });
   assert.equal(reconciled.status, 'prepared');
