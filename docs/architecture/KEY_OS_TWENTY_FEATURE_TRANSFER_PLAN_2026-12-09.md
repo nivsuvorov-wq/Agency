@@ -167,3 +167,12 @@ Current supported query fields are standard lead/contact fields only. Custom-fie
 
 
 Implementation note (same slice, 2026-12-10): total counts are preserved even when offset pagination returns an empty page, using a count query with the same authorization and filter predicates. Cursor pagination is restricted to the default received-date ordering so custom sort orders cannot be combined with an incompatible cursor. The API rejects duplicate/unknown query parameters. These changes remain untested by instruction.
+
+
+### Follow-up — server-side saved-view execution and custom-field filtering (2026-12-10)
+
+A source recheck found that the lead list path already executes the saved view's status, AND/OR filters, multi-sort order, total count and offset pagination through the scoped lead repository. The scope predicate is applied in the SQL query itself (agent: assigned leads only; manager: agency leads), before filtering, sorting and pagination. This functionality was already present in the current branch and was not rewritten in this follow-up.
+
+This change closes one mismatch in that path: saved-view definitions accepted `custom:<field_key>` filters, but the lead SQL query rejected them. The scoped query builder now resolves a custom field by its metadata key and matches its stored value through `key_custom_field_values`, requiring an active, non-system field on the active `leads` object. It also honors the field's agent/manager visibility setting. The implementation uses bound parameters for field keys and filter values; SQL identifiers are not constructed from user input.
+
+Remaining gaps in the Twenty-style view system include: custom-field sorting, returning configured custom columns in the list read model, grouping execution (currently definition-only), a reusable view builder UI, and broader object support beyond leads. Filter composition is currently a bounded flat list with one AND/OR operator, not nested condition groups. No tests were run, no migration was applied, and no deployment was performed.
