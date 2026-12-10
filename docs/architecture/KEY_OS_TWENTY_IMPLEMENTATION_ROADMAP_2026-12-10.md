@@ -758,3 +758,12 @@ KEY OS uses two specialized agents operating under one product authority. They a
 - No concrete action adapter or live KMS boundary is configured. Do not register a success-shaped placeholder or enable action dispatch. Non-action operation semantics also need an explicit versioned runtime contract.
 - **Next implementation gate:** fix the execution read projection and worker-handler contract/completion ownership, then define supported non-action semantics. Provider dispatch remains blocked until a reviewed adapter and trusted configuration are available.
 - No code runtime integration, tests, GitHub Actions, database migrations or deployment were performed in this design cycle.
+
+
+### Workflow runtime contract corrections (2026-12-12)
+
+- Worker handler context now includes the claimed `workerId` and `attemptNumber`, preserving the existing `attempt` field for compatibility. This supplies the identity required by the workflow lease contract.
+- `getExecution` now selects the pinned provider registry revision, fingerprint and snapshot columns already expected by `mapExecution`.
+- Generic worker completion now has an explicit handler-owned completion handshake: `{ queueJobCompleted: true }` skips the generic completion call only after a specialized handler has atomically completed the queue row and attempt in its own committed transaction. Existing handlers continue through generic completion.
+- No `crm.workflow.execute.v1` handler is registered yet. Remaining gates: versioned non-action operation semantics, handler orchestration and a concrete reviewed provider adapter/trusted configuration before action dispatch.
+- Static source edits only; no tests, Actions, migrations or deployment were run.
