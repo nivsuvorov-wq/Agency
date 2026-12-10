@@ -86,7 +86,7 @@
 - The standalone task-create producer remains unconfirmed; current `task.created` comes from interaction + required follow-up task.
 - All five registered triggers are instrumented in three Event Core repositories. The `task.reassigned` audit event is deliberately excluded from the current trigger registry.
 - Producer integration uses the canonical audit event ID; repository re-reads the immutable audit row in the same transaction and derives the outbox envelope from persisted fields.
-- Unit/mock tests and guarded PostgreSQL acceptance assertions exist, including rollback on Outbox insertion failure for manual lead and CRM interaction/task commands; test execution remains pending.
+- Unit/mock tests and guarded PostgreSQL acceptance assertions exist, including rollback on Outbox insertion failure for manual lead, lead reassignment and CRM interaction/task commands; test execution remains pending.
 - Dispatcher scheduling, queue worker handler, workflow activation resolution and execution creation remain out of scope until activation and historical compiler/registry compatibility gates are closed.
 - Retention/deletion, privacy classification, per-entity ordering and worker service identity remain owner/engineering gates.
 
