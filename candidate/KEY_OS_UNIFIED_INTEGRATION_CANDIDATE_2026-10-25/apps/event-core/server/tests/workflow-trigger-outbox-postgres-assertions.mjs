@@ -70,10 +70,11 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
     assert.equal(handoff.deliveries[0].queueCreated, true);
 
     const state = await client.query(
-      `SELECT delivery_status, queue_job_id, enqueued_at
+      `SELECT event_schema_version, delivery_status, queue_job_id, enqueued_at
        FROM key_workflow_trigger_outbox WHERE id=$1::uuid`,
       [first.outbox.id]
     );
+    assert.equal(state.rows[0].event_schema_version, 1);
     assert.equal(state.rows[0].delivery_status, 'enqueued');
     assert.ok(state.rows[0].queue_job_id);
     assert.ok(state.rows[0].enqueued_at);
