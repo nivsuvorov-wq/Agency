@@ -140,3 +140,24 @@ test('rejects unsupported compiled plan fields', () => {
   assert.throws(() => normalizeWorkflowExecution(input), error =>
     error.validation.errors.some(issue => issue.code === 'unsupported_compiled_plan_field'));
 });
+
+
+test('rejects unsupported compiled plan step fields', () => {
+  const input = executionInput();
+  input.plan = {
+    ...input.plan,
+    steps: input.plan.steps.map((step, index) => index === 1 ? { ...step, debug: true } : step)
+  };
+  assert.throws(() => normalizeWorkflowExecution(input), error =>
+    error.validation.errors.some(issue => issue.code === 'unsupported_plan_step_field'));
+});
+
+test('rejects invalid compiled plan topology', () => {
+  const input = executionInput();
+  input.plan = {
+    ...input.plan,
+    steps: input.plan.steps.map((step, index) => index === 0 ? { ...step, operation: 'action' } : step)
+  };
+  assert.throws(() => normalizeWorkflowExecution(input), error =>
+    error.validation.errors.some(issue => issue.code === 'invalid_plan_topology'));
+});
