@@ -9,7 +9,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
   async list(principal,{limit=50}={}){
    validate(principal);if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid();
    const actor=principal.userId,manager=principal.role==='manager';
-   const [assignments,tasks,due,receipts]=await Promise.all([
+   const [assignments,taskChanges,tasks,due,receipts]=await Promise.all([
     pool.query(`
      SELECT 'lead-assigned:'||a.id::text AS notification_key,
        CASE WHEN a.event_type='lead.reassigned' THEN 'lead_reassigned' ELSE 'lead_assigned' END AS kind,
@@ -25,6 +25,18 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
        AND a.occurred_at>=now()-interval '30 days'
      ORDER BY a.occurred_at DESC LIMIT $2
     `,[actor,limit]),
+    manager?pool.query(`
+     SELECT 'task-status:'||a.id::text AS notification_key,'task_status_changed' AS kind,
+       a.occurred_at AS created_at,'Изменён статус задачи' AS title,
+       t.title AS subject,
+       COALESCE(u.display_name,'Сотрудник')||' изменил статус на '||COALESCE(a.after_state->>'status','неизвестно') AS message,
+       t.id AS entity_id,'task' AS entity_type
+     FROM key_audit_events a JOIN key_tasks t ON t.id=a.entity_id
+     LEFT JOIN key_users u ON u.id=a.actor_id
+     WHERE a.entity_type='task' AND a.event_type='task.status_changed'
+       AND t.assigned_to<>a.actor_id AND a.occurred_at>=now()-interval '30 days'
+     ORDER BY a.occurred_at DESC LIMIT $1
+    `,[limit]):Promise.resolve({rows:[]}),
     pool.query(`
      SELECT 'task-created:'||t.id::text AS notification_key,'task_assigned' AS kind,
        t.created_at,'Новая задача' AS title,t.title AS subject,
@@ -49,7 +61,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
     `,[actor,manager,limit]),
     pool.query('SELECT notification_key FROM key_notification_receipts WHERE actor_id=$1::uuid',[actor])
    ]);
-   const items=[...assignments.rows,...tasks.rows,...due.rows];
+   const items=[...assignments.rows,...taskChanges.rows,...tasks.rows,...due.rows];
    if(manager&&operationsRepository){
     const overview=await operationsRepository.getManagerOverview(principal);
     const s=overview.signals||{};
