@@ -1838,6 +1838,7 @@ export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, le
       if (error?.status === 403) return fail(403, 'forbidden');
       if (error?.status === 404) return fail(404, 'not_found');
       if (error?.status === 400 && error?.message === 'invalid_object_key') return fail(400, 'invalid_object_key');
+      if (error?.status === 400 && /^invalid_/.test(error?.message || '')) return fail(400, error.message);
       if (error?.status === 422) return fail(422, error.message || 'invalid_custom_field');
       if (error?.code === '23505') return fail(409, 'custom_field_key_conflict');
       if (error?.code === 'KEY_MANUAL_LEAD_VALIDATION_ERROR') return fail(400, 'invalid_lead_payload');
