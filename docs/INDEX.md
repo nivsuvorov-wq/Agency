@@ -30,6 +30,7 @@
 3. [MVP readiness и code-health аудит](audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md).
 4. [Архитектура](architecture/).
 5. [Черновик процесса согласования маркетингового справочника](architecture/KEY_OS_MARKETING_DIRECTORY_REVIEW_WORKFLOW_DRAFT_2026-12-10.md) — спецификация без утверждённых полномочий и write path.
+6. [Концептуальная модель маркетингового справочника](architecture/KEY_OS_MARKETING_DIRECTORY_DATA_MODEL_DRAFT_2026-12-10.md) — пространства идентичности, aliases, временные версии и атрибуция; требует решений владельца.
 5. [Операционные контракты и gap reports](operations/).
 6. [Технические аудиты](audits/).
 7. [Кандидат и CI evidence](../candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/), [внутренние релизы](../releases/internal/).
