@@ -1,21 +1,11 @@
+import { WORKFLOW_ACTION_REGISTRY, WORKFLOW_TRIGGER_REGISTRY, normalizeWorkflowConditions, normalizeWorkflowDefinition } from './crm-workflow-definition-contract.mjs';
+
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const EVENTS=new Set(['lead.created.manual','lead.assigned','lead.reassigned','interaction.recorded','task.created']);
-const ACTIONS=new Set(['notify_manager','notify_assignee']);
+const EVENTS=new Set(WORKFLOW_TRIGGER_REGISTRY.map(entry=>entry.id));
+const ACTIONS=new Set(WORKFLOW_ACTION_REGISTRY.map(entry=>entry.id));
 function normalizeConditions(value){
- if(value==null)return {};
- if(typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!['source','channel','status','minEventAgeMinutes'].includes(k)))throw invalid('invalid_workflow_conditions');
- const result={};
- for(const key of ['source','channel','status']){
-  if(value[key]!==undefined){
-   if(typeof value[key]!=='string'||!value[key].trim()||value[key].trim().length>80)throw invalid('invalid_workflow_condition_'+key);
-   result[key]=value[key].trim();
-  }
- }
- if(value.minEventAgeMinutes!==undefined){
-  if(!Number.isInteger(value.minEventAgeMinutes)||value.minEventAgeMinutes<1||value.minEventAgeMinutes>10080)throw invalid('invalid_workflow_condition_age');
-  result.minEventAgeMinutes=value.minEventAgeMinutes;
- }
- return result;
+ try { return { ...normalizeWorkflowConditions(value) }; }
+ catch { throw invalid('invalid_workflow_conditions'); }
 }
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 function sameConditions(a,b){const x=normalizeConditions(a),y=normalizeConditions(b);return ['source','channel','status','minEventAgeMinutes'].every(k=>x[k]===y[k]);}
@@ -28,6 +18,13 @@ function validateDefinition(x){
  typeof x.notificationMessage!=='string'||!x.notificationMessage.trim()||x.notificationMessage.length>1000||
  typeof x.enabled!=='boolean'||typeof x.requestId!=='string'||!x.requestId.trim()||x.requestId.length>200)throw invalid('invalid_workflow_definition');
  normalizeConditions(x.conditions);
+ try {
+  normalizeWorkflowDefinition({
+   name:x.name,triggerEventType:x.triggerEventType,actionType:x.actionType,
+   notificationTitle:x.notificationTitle,notificationMessage:x.notificationMessage,
+   enabled:x.enabled,conditions:x.conditions
+  });
+ } catch { throw invalid('invalid_workflow_definition'); }
 }
 export function createCrmWorkflowEngineRepository(pool){
  if(!pool||typeof pool.connect!=='function'||typeof pool.query!=='function')throw new TypeError('transaction_capable_pool_required');
