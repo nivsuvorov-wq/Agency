@@ -44,10 +44,23 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
    const bookings=numeric(summary.bookings),completed=numeric(summary.completed_deals),cancelled=numeric(summary.cancelled_bookings);
    const active=numeric(summary.active_bookings);
    const sources=(marketing.sources||[]).map(row=>({...row,booking_conversion_percent:ratio(numeric(row.leads_with_booking),numeric(row.leads)),completion_percent:ratio(numeric(row.completed_deals),numeric(row.bookings))}));
-   const agents=(sales.agents||[]).map(agent=>{
-    const activity=(sales.agentActivity||[]).find(item=>item.agent_id===agent.agent_id)||{};
-    return {...agent,...activity,agent_id:agent.agent_id,agent_name:agent.agent_name||activity.agent_name};
-   });
+   const agentRows=new Map();
+   for(const agent of sales.agents||[]){
+    if(typeof agent?.agent_id!=='string'||!agent.agent_id)continue;
+    agentRows.set(agent.agent_id,{...agent});
+   }
+   for(const activity of sales.agentActivity||[]){
+    if(typeof activity?.agent_id!=='string'||!activity.agent_id)continue;
+    const existing=agentRows.get(activity.agent_id)||{};
+    agentRows.set(activity.agent_id,{
+     ...existing,...activity,agent_id:activity.agent_id,
+     agent_name:existing.agent_name||activity.agent_name
+    });
+   }
+   const agents=[...agentRows.values()].sort((a,b)=>
+    numeric(b.bookings)-numeric(a.bookings)||
+    String(a.agent_name||'').localeCompare(String(b.agent_name||''))
+   );
    return Object.freeze({
     period:{from:sales.from,to:sales.to},
     summary:{...summary,utm_attributed_leads:numeric(marketingSummary.utm_attributed_leads)},
