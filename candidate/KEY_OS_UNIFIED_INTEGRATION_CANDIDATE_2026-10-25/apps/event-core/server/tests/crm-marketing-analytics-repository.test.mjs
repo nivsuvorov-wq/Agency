@@ -10,7 +10,8 @@ test('marketing analytics groups first-response metrics by canonical source and 
  const pool={async query(sql,params){captured={sql,params};return {rows:[{
   summary:{leads:3,utm_attributed_leads:1,leads_with_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,leads_with_cancelled_booking:1,booking_cancellation_rate_percent:50,booking_completion_rate_percent:50},
   sources:[{source:'Avito',channel:'web',leads:2,leads_with_booking:1,leads_with_completed_deal:1,leads_with_cancelled_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,average_lead_to_booking_hours:18,median_lead_to_booking_hours:18,average_booking_to_completion_hours:72,median_booking_to_completion_hours:72,leads_with_first_response:1,average_first_response_hours:1.5,median_first_response_hours:1.5}],
-  campaigns:[{utm_source:'avito',utm_medium:'cpc',utm_campaign:'winter',leads:2,leads_with_booking:1,leads_with_completed_deal:1,leads_with_cancelled_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,booking_cancellation_rate_percent:50,booking_completion_rate_percent:50,average_lead_to_booking_hours:18,median_lead_to_booking_hours:18,average_booking_to_completion_hours:72,median_booking_to_completion_hours:72}],spend_rows:[]
+  campaigns:[{utm_source:'avito',utm_medium:'cpc',utm_campaign:'winter',leads:2,leads_with_booking:1,leads_with_completed_deal:1,leads_with_cancelled_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,booking_cancellation_rate_percent:50,booking_completion_rate_percent:50,average_lead_to_booking_hours:18,median_lead_to_booking_hours:18,average_booking_to_completion_hours:72,median_booking_to_completion_hours:72}],spend_rows:[],
+  spend_reconciliation:[{source:'Avito',channel:'web',campaign:'winter',currency:'RUB',total_spend:'12000.00',entries:2,source_channel_leads:2,utm_campaign_leads:1,match_status:'exact_source_channel_and_utm_campaign'}]
  }]};}};
  const result=await createCrmMarketingAnalyticsRepository(pool).getMarketingAnalytics(manager,period);
  assert.match(captured.sql,/first_responses AS/);
@@ -38,6 +39,15 @@ test('marketing analytics groups first-response metrics by canonical source and 
  assert.equal(result.campaigns[0].utm_campaign,'winter');
  assert.equal(result.campaigns[0].booking_cancellation_rate_percent,50);
  assert.equal(result.campaigns[0].median_booking_to_completion_hours,72);
+ assert.match(captured.sql,/spend_reconciliation/);
+ assert.match(captured.sql,/source_channel_only/);
+ assert.match(captured.sql,/utm_campaign_only/);
+ assert.match(captured.sql,/exact_source_channel_and_utm_campaign/);
+ assert.match(captured.sql,/LEFT JOIN source_rows source_match/);
+ assert.match(captured.sql,/LEFT JOIN campaign_rows campaign_match/);
+ assert.equal(result.spendReconciliation[0].match_status,'exact_source_channel_and_utm_campaign');
+ assert.equal(result.spendReconciliation[0].source_channel_leads,2);
+ assert.equal(result.spendReconciliation[0].utm_campaign_leads,1);
  assert.match(captured.sql,/booking_cancellation_rate_percent/);
  assert.match(captured.sql,/booking_completion_rate_percent/);
 });
