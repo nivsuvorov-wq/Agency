@@ -26,7 +26,7 @@ test('manager saves validated widget instance config and increments version in S
  assert.equal(captured.params[2],instanceId);
  assert.equal(captured.params[3],JSON.stringify(config));
  assert.equal(captured.params[4],manager.userId);
- assert.match(captured.sql,/ON CONFLICT\(object_metadata_id,widget_key\) DO UPDATE/);
+ assert.match(captured.sql,/ON CONFLICT\(object_metadata_id,instance_id\) DO UPDATE/);
 });
 
 test('widget config rejects agents, unknown fields, invalid options and unsupported object widgets',async()=>{
