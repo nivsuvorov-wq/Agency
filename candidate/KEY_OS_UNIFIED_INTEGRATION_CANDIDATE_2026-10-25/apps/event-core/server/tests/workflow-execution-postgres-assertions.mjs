@@ -68,10 +68,13 @@ async function createSourceEvent(client, actorId) {
 export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   const migration = await readFile(new URL('../sql/043_crm_workflow_executions.sql', import.meta.url), 'utf8');
   const stepsMigration = await readFile(new URL('../sql/044_crm_workflow_execution_steps.sql', import.meta.url), 'utf8');
+  const completionGuardMigration = await readFile(new URL('../sql/045_crm_workflow_execution_completion_guard.sql', import.meta.url), 'utf8');
   await client.query(migration);
   await client.query(migration);
   await client.query(stepsMigration);
   await client.query(stepsMigration);
+  await client.query(completionGuardMigration);
+  await client.query(completionGuardMigration);
 
   const versionRepository = createWorkflowVersionRepository(pool);
   const activationRepository = createWorkflowActivationRepository(pool, versionRepository);
