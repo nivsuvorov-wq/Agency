@@ -36,7 +36,9 @@ const payload = (overrides = {}) => ({
 const verify = (keys = keySet(), opts = {}) => createWorkflowActionReconciliationEvidenceVerifier({
   signingKeys: keys, now: () => fixedNow, ...opts
 });
-const sign = (claims, keyId = 'mail-key-v2') => signWorkflowActionReconciliationEvidence(claims, { keyId, key });
+const sign = (claims, keyId = 'mail-key-v2') => signWorkflowActionReconciliationEvidence(claims, {
+  keyId, keyRecord: { material: key, status: 'active' }
+});
 
 test('HMAC provenance verifies only for the pinned adapter, operation and execution', async () => {
   const provenance = sign(payload());
@@ -96,7 +98,7 @@ test('expired, overlong and future-issued evidence is rejected', async () => {
 });
 
 test('only active keys may sign and invalid key validity windows are rejected', async () => {
-  assert.throws(() => signWorkflowActionReconciliationEvidence(payload(), { keyId: 'mail-key-v2', key, status: 'verify_only' }),
+  assert.throws(() => signWorkflowActionReconciliationEvidence(payload(), { keyId: 'mail-key-v2', keyRecord: { material: key, status: 'verify_only' } }),
     error => error.code === 'reconciliation_evidence_signing_key_not_active');
   assert.throws(() => createWorkflowActionReconciliationEvidenceVerifier({
     signingKeys: keySet('active', { notBefore: '2026-12-12T00:00:00.000Z', notAfter: '2026-12-11T00:00:00.000Z' })
