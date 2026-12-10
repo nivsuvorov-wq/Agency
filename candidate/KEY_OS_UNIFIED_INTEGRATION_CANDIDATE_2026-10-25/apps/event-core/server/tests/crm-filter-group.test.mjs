@@ -129,3 +129,23 @@ test('rejects relation operators on ordinary fields and value-bearing relation p
     operator:'and',filters:[{field:'relation:main_contact',op:'has_related',value:'x'}],groups:[]
   },{allowedFields}),/invalid_relation_filter/);
 });
+
+test('accepts related-field comparisons with supported scalar operators', () => {
+  const result=normalizeFilterGroup({
+    operator:'and',
+    filters:[
+      {field:'relation:main_contact.email',op:'contains',value:'@example.com'},
+      {field:'relation:lead_history.status',op:'eq',value:'qualified'},
+      {field:'relation:main_contact.phone',op:'not_empty'}
+    ],
+    groups:[]
+  },{allowedFields});
+  assert.equal(result.filters.length,3);
+  assert.equal(result.filters[0].field,'relation:main_contact.email');
+});
+
+test('rejects existence operators when a related field is specified', () => {
+  assert.throws(()=>normalizeFilterGroup({
+    operator:'and',filters:[{field:'relation:main_contact.email',op:'has_related'}],groups:[]
+  },{allowedFields}),/invalid_relation_filter/);
+});
