@@ -86,9 +86,11 @@ test('PostgreSQL Outbox event allowlist mirrors the canonical trigger registry',
   assert.deepEqual(databaseTypes, registryTypes,
     'database allowlist and enabled canonical trigger registry must remain identical');
   for (const trigger of WORKFLOW_TRIGGER_REGISTRY.filter(item => item.enabled)) {
+    const leadPairing = migration.match(/event_type IN \(([^)]*)\)\s+AND entity_type = 'lead'/s)?.[1] ?? '';
     const allowedPair = trigger.entityTypes.some(entityType =>
-      migration.includes("event_type = '" + trigger.id + "' AND entity_type = '" + entityType + "'") ||
-      (entityType === 'lead' && migration.includes("'" + trigger.id + "'"))
+      entityType === 'lead'
+        ? leadPairing.includes("'" + trigger.id + "'")
+        : migration.includes("event_type = '" + trigger.id + "' AND entity_type = '" + entityType + "'")
     );
     assert.ok(allowedPair, 'database event/entity pairing must include ' + trigger.id);
   }
