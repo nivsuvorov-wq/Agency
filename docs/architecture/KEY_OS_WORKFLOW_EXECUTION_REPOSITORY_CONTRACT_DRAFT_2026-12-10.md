@@ -304,6 +304,6 @@ Status: STEP_PERSISTENCE_AND_LEASE_FENCED_TRANSITIONS_SOURCE_IMPLEMENTED / POSTG
 
 - Workflow action registry includes trusted `actionType -> providerKey + operationKey` bindings.
 - `createExecutionAndEnqueue` resolves every action step against the trusted registry and persists the complete registry snapshot, revision, fingerprint and per-step binding in the immutable execution row.
-- Migration 049 adds the snapshot columns and extends the database identity guard. Legacy rows may remain unpinned; newly created executions must carry a complete snapshot.
+- Migration 049 adds the snapshot columns and extends the database identity guard. Legacy rows may remain unpinned; newly created executions must carry a complete snapshot. Acceptance assertions cover migration idempotency and direct-SQL mutation rejection.
 - Action Effect Repository resolves capability from the execution's pinned snapshot and requires the request provider/operation to match the exact action-step binding. Current process configuration cannot silently reroute an existing execution.
 - No external calls, adapters, worker or executor are enabled.
