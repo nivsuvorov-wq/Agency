@@ -47,7 +47,7 @@ export function createCrmOperationsRepository(pool){
      SELECT
       (SELECT count(*)::int FROM key_tasks WHERE status='open' AND due_at<now()) AS overdue_tasks,
       (SELECT count(*)::int FROM key_tasks WHERE status='open' AND due_at>=now() AND due_at<now()+interval '24 hours') AS due_24h,
-      (SELECT count(*)::int FROM key_leads WHERE responsible_user_id IS NULL) AS unassigned_active_leads,
+      (SELECT count(*)::int FROM key_leads WHERE responsible_user_id IS NULL) AS unassigned_leads,
       (SELECT count(*)::int FROM key_leads WHERE received_at<now()-interval '48 hours' AND NOT EXISTS(SELECT 1 FROM key_interactions i WHERE i.lead_id=key_leads.lead_id AND i.direction='outbound')) AS untouched_48h_leads
     `)
    ]);
