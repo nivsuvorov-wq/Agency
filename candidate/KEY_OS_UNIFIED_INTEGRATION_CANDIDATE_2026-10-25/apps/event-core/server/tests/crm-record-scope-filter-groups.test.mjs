@@ -231,7 +231,7 @@ test('record workspace projects selected related fields without duplicating base
   const calls=[];
   const repository=createCrmRecordScopeRepository({async query(sql,values){
     calls.push({sql,values});
-    return /COUNT\\(DISTINCT/.test(sql)
+    return /COUNT\(DISTINCT/.test(sql)
       ? {rows:[{total_count:1}]}
       : {rows:[{id:'task-1',related_fields:{'relation:main_contact.name':'Client'}}]};
   }});
