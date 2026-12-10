@@ -949,6 +949,7 @@ function applySavedLeadView(id, { load = true, isDefault = false } = {}) {
 function snapshotCrmHistoryUiState(){
   const state={
     ownerUserId:crmState.user?.id?String(crmState.user.id):null,
+    leadViewContext:{selectedSavedViewId:crmState.selectedSavedViewId||'',defaultLeadViewActive:!!crmState.defaultLeadViewActive,serverViewActive:!!crmState.serverViewActive},
     workspaceTab:crmState.workspaceTab||'records',lead:null,object:null,viewport:{...crmWorkspaceViewportCache},
     analyticsTab:crmState.analyticsTab,catalog:{kind:crmState.catalog.kind,query:crmState.catalog.query,status:crmState.catalog.status,selectedId:crmState.catalog.selectedId},
     finance:{from:crmState.finance.from,to:crmState.finance.to,rangeDays:crmState.finance.rangeDays},
@@ -978,6 +979,11 @@ function discardCrmHistoryUiStateForOtherUser(){
 function restoreCrmHistoryUiState(snapshot){
   if(!snapshot||typeof snapshot!=='object'||!crmState.user?.id||!snapshot.ownerUserId||String(snapshot.ownerUserId)!==String(crmState.user.id))return false;
   if(snapshot.lead){restoreCrmLeadWorkspaceState(snapshot.lead);crmState.leadWorkspaceCache=snapshot.lead;}
+  if(snapshot.leadViewContext&&typeof snapshot.leadViewContext==='object'){
+    crmState.selectedSavedViewId=typeof snapshot.leadViewContext.selectedSavedViewId==='string'?snapshot.leadViewContext.selectedSavedViewId.slice(0,200):'';
+    crmState.defaultLeadViewActive=!!snapshot.leadViewContext.defaultLeadViewActive;
+    crmState.serverViewActive=!!snapshot.leadViewContext.serverViewActive;
+  }
   if(snapshot.object&&CRM_OBJECT_LABELS[snapshot.object.objectKey]){
     crmState.recordBrowser.objectKey=snapshot.object.objectKey;
     restoreCrmObjectWorkspaceState(crmState.recordBrowser,snapshot.object);
@@ -1125,6 +1131,7 @@ function clearCrmObjectViewSelection() {
 }
 function restoreCrmWorkspaceUrlState({preserveSession=false}={}) {
   const { viewId, recordId } = readCrmWorkspaceUrlState();
+  const sessionViewContext=preserveSession&&crmState.selectedSavedViewId?{id:crmState.selectedSavedViewId,isDefault:crmState.defaultLeadViewActive}:null;
   const savedView = viewId && crmState.savedLeadViews.find(item => item.id === viewId && item.objectKey === 'leads');
   crmState.selectedLeadId = recordId || null;
   crmState.selectedSavedViewId = '';
@@ -1135,9 +1142,10 @@ function restoreCrmWorkspaceUrlState({preserveSession=false}={}) {
     applySavedLeadView(savedView.id, { load: false });
     return;
   }
-  if (viewId && crmState.savedViewsError) {
-    // Keep the deep link intact while the saved-view registry is temporarily unavailable.
-    crmState.selectedSavedViewId = viewId;
+  if (crmState.savedViewsError && (viewId || sessionViewContext?.id)) {
+    // Keep URL/session view context intact while the saved-view registry is temporarily unavailable.
+    crmState.selectedSavedViewId = viewId || sessionViewContext.id;
+    crmState.defaultLeadViewActive = !viewId && !!sessionViewContext?.isDefault;
     crmState.serverViewActive = true;
     return;
   }
@@ -2093,7 +2101,7 @@ async function loadCrmWorkspace() {
     const historyUiState=window.history.state?.crmUiState||null;
     if(historyUiState&&historyUiState.ownerUserId&&String(historyUiState.ownerUserId)===String(identity.user?.id))restoreCrmHistoryUiState(historyUiState);
     else if(historyUiState)discardCrmHistoryUiStateForOtherUser();
-    restoreCrmWorkspaceUrlState({preserveSession:!!historyUiState?.lead});
+    restoreCrmWorkspaceUrlState({preserveSession:!!(historyUiState?.lead||historyUiState?.leadViewContext)});
     const restoredSection=restoreCrmSectionUrlState();
     if (!['agent', 'manager'].includes(crmState.user?.role)) {
       crmState.leads = []; crmState.tasks = [];
