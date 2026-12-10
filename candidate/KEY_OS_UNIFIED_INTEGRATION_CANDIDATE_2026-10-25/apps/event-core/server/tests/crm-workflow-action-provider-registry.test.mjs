@@ -4,6 +4,7 @@ import {
   createWorkflowActionProviderRegistry,
   normalizeWorkflowActionReconciliationResult,
   resolveWorkflowActionProviderOperation,
+  resolveWorkflowActionBinding,
   validateWorkflowActionReconciliationAdapter
 } from '../src/crm-workflow-action-provider-registry.mjs';
 import {
@@ -140,4 +141,33 @@ test('manual-only operations cannot be reconciled by an adapter', () => {
     adapter: { providerKey: 'manual.billing', operationKey: 'charge', reconciliationMode: 'manual_only', lookup() {} },
     result: { status: 'not_found', evidence: 'No matching charge was found.' }
   }), error => error.code === 'workflow_action_provider_manual_reconciliation_only');
+});
+
+
+test('action type bindings are trusted, unique and included in registry fingerprint', () => {
+  const value = createWorkflowActionProviderRegistry({
+    schemaVersion: 1, revision: 5,
+    providers: [{
+      providerKey: 'internal.notifications', enabled: true, idempotency: 'native',
+      operations: [{ operationKey: 'notify_manager', reconciliationMode: 'lookup_by_idempotency_key', notFoundIsAuthoritative: false }]
+    }],
+    actionBindings: [{ actionType: 'notify_manager', providerKey: 'internal.notifications', operationKey: 'notify_manager' }]
+  });
+  const binding = resolveWorkflowActionBinding(value, 'notify_manager');
+  assert.equal(binding.providerKey, 'internal.notifications');
+  assert.equal(binding.operationKey, 'notify_manager');
+  assert.equal(binding.registryFingerprint, value.fingerprint);
+  assert.throws(() => resolveWorkflowActionBinding(value, 'unmapped_action'),
+    error => error.code === 'workflow_action_type_not_registered');
+  assert.throws(() => createWorkflowActionProviderRegistry({
+    schemaVersion: 1, revision: 5,
+    providers: [{
+      providerKey: 'internal.notifications', enabled: true, idempotency: 'native',
+      operations: [{ operationKey: 'notify_manager', reconciliationMode: 'lookup_by_idempotency_key', notFoundIsAuthoritative: false }]
+    }],
+    actionBindings: [
+      { actionType: 'notify_manager', providerKey: 'internal.notifications', operationKey: 'notify_manager' },
+      { actionType: 'notify_manager', providerKey: 'internal.notifications', operationKey: 'notify_manager' }
+    ]
+  }), error => error.code === 'duplicate_workflow_action_binding');
 });
