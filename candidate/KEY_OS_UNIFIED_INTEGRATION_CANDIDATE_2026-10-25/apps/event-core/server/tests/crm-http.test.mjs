@@ -601,14 +601,34 @@ test('record workspace exposes scoped related-record sections',async()=>{
   resolvePrincipal:async()=>principal,
   leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
   taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
-  recordRelationRepository:{async listForRecord(p,objectKey,recordId){calls.push([p.userId,objectKey,recordId]);return [{key:'main_contact',relatedObject:'contacts',items:[{id:contactId,name:'Client'}]}];}}
+  recordRelationRepository:{async listForRecord(p,objectKey,recordId,options){calls.push([p.userId,objectKey,recordId,options]);return [{key:'main_contact',relatedObject:'contacts',items:[{id:contactId,name:'Client'}]}];}}
  });
  const response=await handler({method:'GET',url:`/api/crm/records/leads/${leadId}/relations`});
  assert.equal(response.status,200);
  assert.equal(response.body.items[0].relatedObject,'contacts');
- assert.deepEqual(calls,[[agentId,'leads',leadId]]);
+ assert.deepEqual(calls,[[agentId,'leads',leadId,{limit:100}]]);
+ const limited=await handler({method:'GET',url:`/api/crm/records/leads/${leadId}/relations?limit=5`});
+ assert.equal(limited.status,200);
+ assert.deepEqual(calls[1],[agentId,'leads',leadId,{limit:5}]);
+ assert.equal((await handler({method:'GET',url:`/api/crm/records/leads/${leadId}/relations?limit=500`})).status,400);
  assert.equal((await handler({method:'POST',url:`/api/crm/records/leads/${leadId}/relations`})).status,405);
  assert.equal((await handler({method:'GET',url:`/api/crm/records/leads/${leadId}/relations?extra=1`})).status,400);
+});
+
+test('deal lifecycle endpoint validates and forwards bounded query plans',async()=>{
+ const calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  dealLifecycleRepository:{async list(p,id,options){calls.push([p.userId,id,options]);return [{id:'event-1'}];}}
+ });
+ const dealId='11111111-1111-4111-8111-111111111111';
+ const response=await handler({method:'GET',url:`/api/crm/deals/${dealId}/lifecycle?sinceDays=90&limit=120`});
+ assert.equal(response.status,200);
+ assert.deepEqual(calls,[[agentId,dealId,{sinceDays:90,limit:120}]]);
+ assert.equal((await handler({method:'GET',url:`/api/crm/deals/${dealId}/lifecycle?sinceDays=0`})).status,400);
+ assert.equal((await handler({method:'GET',url:`/api/crm/deals/${dealId}/lifecycle?unknown=1`})).status,400);
 });
 
 test('record relation endpoints validate mutations and delegate scoped access', async()=>{
