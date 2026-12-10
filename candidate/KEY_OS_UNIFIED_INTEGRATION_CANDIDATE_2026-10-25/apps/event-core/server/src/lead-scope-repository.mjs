@@ -36,22 +36,27 @@ const FILTER_COLUMN = Object.freeze({
   responsible_user_id: 'l.responsible_user_id'
 });
 const SORT_COLUMN = Object.freeze({
-  received: 'l.received_at',
-  contact_name: 'c.name',
-  status: 'l.status',
-  source: 'l.source',
-  owner: 'l.responsible_user_id',
-  next_action_at: 'l.next_action_at'
+  received: 'filtered.received_at',
+  contact_name: 'filtered.contact_name',
+  status: 'filtered.status',
+  source: 'filtered.source',
+  owner: 'filtered.responsible_user_id',
+  next_action_at: 'filtered.next_action_at'
+});
+const GROUP_COLUMN = Object.freeze({
+  status: "COALESCE(l.status::text, '')",
+  source: "COALESCE(NULLIF(BTRIM(l.source), ''), '')",
+  owner: "COALESCE(l.responsible_user_id::text, '')"
 });
 const VALID_FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
 const VALID_FILTER_LOGICS = new Set(['and','or']);
 const LEAD_STATUSES = new Set(['all','new','in_progress','qualified','closed','unassigned','active','paused','inactive_exchange','completed']);
 function validateListOptions(options = {}) {
-  const { limit = 50, offset = 0, before = null, filters = [], filterLogic = 'and', sorts = [{field:'received',direction:'desc'}], customColumns = [], status = 'all' } = options;
+  const { limit = 50, offset = 0, before = null, filters = [], filterLogic = 'and', sorts = [{field:'received',direction:'desc'}], customColumns = [], status = 'all', groupBy = 'none' } = options;
   if (!Number.isInteger(limit) || limit < 1 || limit > 100 ||
       !Number.isInteger(offset) || offset < 0 || offset > 10000 ||
       !Array.isArray(filters) || filters.length > 8 ||
-      !VALID_FILTER_LOGICS.has(filterLogic) ||
+      !VALID_FILTER_LOGICS.has(filterLogic) || !['none','status','source','owner'].includes(groupBy) ||
       !Array.isArray(sorts) || sorts.length < 1 || sorts.length > 3 || !Array.isArray(customColumns) || customColumns.length > 30 || customColumns.some(key => typeof key !== 'string' || !/^custom:[a-z][a-z0-9_]{1,62}$/.test(key)) || new Set(customColumns).size !== customColumns.length || !LEAD_STATUSES.has(status)) throw denied();
   if (before !== null && (!validCursor(before, 'leadId') || offset !== 0 || sorts.length !== 1 || sorts[0]?.field !== 'received' || sorts[0]?.direction !== 'desc')) throw denied();
   for (const filter of filters) {
@@ -68,7 +73,7 @@ function validateListOptions(options = {}) {
         !(Object.hasOwn(SORT_COLUMN, sort.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(sort.field || '')) || !['asc','desc'].includes(sort.direction)) throw denied();
   }
   if (new Set(sorts.map(item => item.field)).size !== sorts.length) throw denied();
-  return { limit, offset, filters, filterLogic, sorts, customColumns, status };
+  return { limit, offset, filters, filterLogic, sorts, customColumns, status, groupBy };
 }
 function buildLeadListQuery(principal, role, options = {}) {
   if (role === 'manager') validateManagerPrincipal(principal); else validatePrincipal(principal);
@@ -79,7 +84,7 @@ function buildLeadListQuery(principal, role, options = {}) {
     values.push(principal.userId);
     clauses.push(`l.responsible_user_id = $${values.length}::uuid`);
   }
-  const { filters, filterLogic, sorts, limit, offset, before, status } = normalized;
+  const { filters, filterLogic, sorts, limit, offset, before, status, groupBy } = normalized;
   if (status === 'unassigned') clauses.push('l.responsible_user_id IS NULL');
   else if (status !== 'all') {
     values.push(status);
@@ -119,14 +124,15 @@ function buildLeadListQuery(principal, role, options = {}) {
   }
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
   const countValues = [...values];
-  const order = sorts.map(item => {
+  const order = groupBy === 'none' ? [] : ['filtered.group_key ASC'];
+  order.push(...sorts.map(item => {
     if (!item.field.startsWith('custom:')) return `${SORT_COLUMN[item.field]} ${item.direction.toUpperCase()} NULLS LAST`;
     values.push(item.field.slice('custom:'.length), role);
     const fieldParam = `$${values.length - 1}`;
     const roleParam = `$${values.length}`;
     return `(SELECT v.value #>> '{}' FROM key_object_metadata o JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false JOIN key_custom_field_values v ON v.object_metadata_id=o.id AND v.field_metadata_id=f.id AND v.record_id=l.lead_id WHERE o.object_key='leads' AND o.is_active=true AND f.field_key=${fieldParam} AND (${roleParam} <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false') AND (${roleParam} <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false') LIMIT 1) ${item.direction.toUpperCase()} NULLS LAST`;
-  });
-  order.push('l.received_at DESC','l.lead_id DESC');
+  }));
+  order.push('filtered.received_at DESC','filtered.lead_id DESC');
   const customColumnKeys = customColumns.map(key => key.slice('custom:'.length));
   let customFieldsSql = "'{}'::jsonb AS custom_fields";
   if (customColumnKeys.length) {
@@ -149,6 +155,7 @@ function buildLeadListQuery(principal, role, options = {}) {
                    l.qualification_status, l.next_action, l.next_action_at,
                    l.responsible_user_id, l.assignment_version,
                    c.name AS contact_name, c.phone AS contact_phone, c.email AS contact_email,
+                   ${groupBy === 'none' ? "NULL::text AS group_key, NULL::integer AS group_count" : `${GROUP_COLUMN[groupBy]} AS group_key, COUNT(*) OVER (PARTITION BY ${GROUP_COLUMN[groupBy]})::integer AS group_count`},
                    ${customFieldsSql}
             FROM key_leads AS l
             JOIN key_contacts AS c ON c.id = l.contact_id
