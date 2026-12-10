@@ -190,3 +190,13 @@ test('rejects oversized audit payload before inserting outbox row', async () => 
   );
   assert.equal(client.calls.some(call => call.sql.includes('INSERT INTO key_workflow_trigger_outbox')), false);
 });
+
+test('appendAuditOccurrence rejects numeric source IDs rather than coercing them', async () => {
+  await assert.rejects(
+    createWorkflowTriggerOutboxRepository().appendAuditOccurrence({
+      auditEvent: { ...auditRow, id: 42 },
+      transactionClient: fakeClient()
+    }),
+    e => e.code === 'invalid_workflow_outbox_audit_event_id'
+  );
+});
