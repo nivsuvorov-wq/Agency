@@ -124,7 +124,7 @@ agent_activity AS (
  LEFT JOIN interaction_activity ia ON ia.actor_id=u.id
  LEFT JOIN response_activity ra ON ra.actor_id=u.id
  LEFT JOIN task_activity ta ON ta.agent_id=u.id
- WHERE u.role='agent' AND u.active=true
+ WHERE u.role='agent'
    AND (ia.actor_id IS NOT NULL OR ra.actor_id IS NOT NULL OR ta.agent_id IS NOT NULL)
 )
 SELECT
