@@ -1,0 +1,76 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { compileFilterGroup } from '../src/crm-filter-group-sql.mjs';
+
+const fields = { status: 'r.status', source: 'r.source', title: 'r.title' };
+const context = { fields, objectKey: 'tasks', recordIdExpression: 'r.id', role: 'agent', values: ['agent-id'] };
+
+test('compiles nested AND/OR groups with parentheses and bound values', () => {
+  const result = compileFilterGroup({
+    operator: 'or',
+    filters: [{ field: 'status', op: 'eq', value: 'qualified' }],
+    groups: [{
+      operator: 'and',
+      filters: [
+        { field: 'source', op: 'eq', value: 'avito' },
+        { field: 'title', op: 'contains', value: 'покупка' }
+      ],
+      groups: []
+    }]
+  }, context);
+  assert.match(result.sql, /^\(r\.status::text=\$2 OR \(r\.source::text=\$3 AND COALESCE\(r\.title::text,''\) ILIKE '%' \|\| \$4 \|\| '%'\)\)$/);
+  assert.deepEqual(result.values, ['agent-id','qualified','avito','покупка']);
+  assert.doesNotMatch(result.sql, /qualified|avito|покупка/);
+});
+
+test('always keeps caller-owned record scope outside the filter expression', () => {
+  const result = compileFilterGroup({
+    operator: 'or',
+    filters: [{ field: 'status', op: 'eq', value: 'x' }],
+    groups: []
+  }, { ...context, values: ['trusted-user-id'] });
+  const fullWhere = "l.responsible_user_id=$1::uuid AND " + result.sql;
+  assert.match(fullWhere, /^l\.responsible_user_id=\$1::uuid AND \(/);
+  assert.deepEqual(result.values, ['trusted-user-id','x']);
+});
+
+test('compiles custom fields with active metadata and role visibility checks', () => {
+  const result = compileFilterGroup({
+    operator: 'and',
+    filters: [{ field: 'custom:budget', op: 'eq', value: '10000000' }],
+    groups: []
+  }, context);
+  assert.match(result.sql, /key_object_metadata/);
+  assert.match(result.sql, /f\.is_active=true/);
+  assert.match(result.sql, /agentVisible/);
+  assert.match(result.sql, /f\.field_key=\$2/);
+  assert.deepEqual(result.values, ['agent-id','budget','agent','10000000']);
+});
+
+test('rejects unknown object and unsafe record identifier expression', () => {
+  const tree = { operator:'and', filters:[], groups:[] };
+  assert.throws(() => compileFilterGroup(tree, { ...context, objectKey:'users' }), /context_required/);
+  assert.throws(() => compileFilterGroup(tree, { ...context, recordIdExpression:'r.id; DROP TABLE key_users' }), /context_required/);
+});
+
+test('rejects fields not in the server-owned allowlist', () => {
+  assert.throws(() => compileFilterGroup({
+    operator:'and',
+    filters:[{field:'status; DROP TABLE key_users',op:'eq',value:'x'}],
+    groups:[]
+  }, context), /invalid_filter_field/);
+});
+
+test('supports empty and not_empty predicates', () => {
+  const result = compileFilterGroup({
+    operator:'and',
+    filters:[
+      {field:'status',op:'empty'},
+      {field:'custom:budget',op:'not_empty'}
+    ],
+    groups:[]
+  }, context);
+  assert.match(result.sql, /NULLIF\(BTRIM\(r\.status::text\),' '\) IS NULL|NULLIF\(BTRIM\(r\.status::text\),' '\) IS NULL/);
+  assert.match(result.sql, /NOT EXISTS/);
+  assert.deepEqual(result.values, ['agent-id','budget','agent']);
+});
