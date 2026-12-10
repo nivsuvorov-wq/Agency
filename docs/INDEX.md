@@ -72,3 +72,5 @@
 18. [Workflow Trigger Dispatch Engine](architecture/KEY_OS_WORKFLOW_TRIGGER_DISPATCH_ENGINE_DRAFT_2026-12-10.md) — transactional event capture, trigger matching, activation/version resolution, execution creation and reuse of the existing job queue; draft без runtime.
 
 19. [Контракт Workflow Trigger Outbox](architecture/KEY_OS_WORKFLOW_TRIGGER_OUTBOX_CONTRACT_DRAFT_2026-12-10.md) — атомарная фиксация trigger occurrence и handoff в существующую очередь; pure contract, без persistence/runtime.
+
+20. [Матрица покрытия Workflow Trigger Producers](architecture/KEY_OS_WORKFLOW_TRIGGER_PRODUCER_COVERAGE_MATRIX_DRAFT_2026-12-10.md) — найденные Event Core producers для пяти trigger types, transaction/idempotency semantics и gaps; source audit, без Outbox wiring.
