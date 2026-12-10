@@ -14,7 +14,7 @@ export function createCrmCalendarEventRepository(pool){
    const a=iso(from,'from'),b=iso(to,'to');if(Date.parse(b)<=Date.parse(a)||Date.parse(b)-Date.parse(a)>42*86400000)throw invalid('invalid_calendar_range');
    if(principal.role==='agent'&&assigneeId)throw denied();
    if(assigneeId&&!UUID.test(assigneeId))throw invalid('invalid_assignee');
-   const scope=principal.role==='manager'?'($4::uuid IS NULL OR e.created_by=$4::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$4::uuid))':'(l.responsible_user_id=$3::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$3::uuid) OR e.created_by=$3::uuid)';
+   const scope=principal.role==='manager'?'($4::uuid IS NULL OR e.created_by=$4::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$4::uuid))':'(l.responsible_user_id=$3::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$3::uuid))';
    const r=await pool.query(`SELECT 'calendar_event'::text AS event_type,e.id,e.lead_id,e.contact_id,e.title,e.description,e.starts_at,e.ends_at,e.status,e.location,e.created_by,e.version,
       COALESCE(c.name,'') AS contact_name,COALESCE(u.display_name,'') AS creator_name,
       COALESCE((SELECT jsonb_agg(jsonb_build_object('user_id',au.id,'name',au.display_name,'response',x.response) ORDER BY au.display_name)
