@@ -177,3 +177,26 @@ test('widget aggregation compares source response and conversion by source and c
  assert.equal(row.completed_lead_conversion.current,10);
  assert.equal(row.completed_lead_conversion.previous,5);
 });
+
+test('source comparison preserves period-only sources and null rates for empty cohorts',async()=>{
+ const deps=sources();
+ deps.marketingAnalyticsRepository.getMarketingAnalytics=async(_principal,range)=>({
+  summary:{},
+  sources:range.from==='2026-01-01'
+   ?[{source:'Avito',channel:'web',leads:0,leads_with_first_response:0,leads_with_booking:0,leads_with_completed_deal:0,average_first_response_hours:null}]
+   :[{source:'Partner',channel:'referral',leads:8,leads_with_first_response:4,leads_with_booking:2,leads_with_completed_deal:1,average_first_response_hours:3}],
+  campaigns:[],spendRows:[]
+ });
+ const result=await createCrmWidgetAggregationRepository(deps).getDashboard(manager,{...period,compare:'previous'});
+ const currentOnly=result.sourceComparison.find(row=>row.source==='Avito');
+ const previousOnly=result.sourceComparison.find(row=>row.source==='Partner');
+ assert.equal(currentOnly.leads.current,0);
+ assert.equal(currentOnly.leads.previous,0);
+ assert.equal(currentOnly.first_response_rate.current,null);
+ assert.equal(currentOnly.booking_conversion.current,null);
+ assert.equal(previousOnly.leads.current,0);
+ assert.equal(previousOnly.leads.previous,8);
+ assert.equal(previousOnly.first_response_rate.current,null);
+ assert.equal(previousOnly.first_response_rate.previous,50);
+ assert.equal(previousOnly.completed_lead_conversion.previous,12.5);
+});
