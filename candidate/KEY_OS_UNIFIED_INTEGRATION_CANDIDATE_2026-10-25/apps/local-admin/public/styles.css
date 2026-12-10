@@ -350,3 +350,16 @@
 .crm-pin-column[aria-pressed="true"]{background:#eef0ff;border-color:#cdd1fb;color:#4f58b8}
 .crm-data-table th[style*="position:sticky"]{box-shadow:1px 0 0 #e7eaf0}
 .crm-data-table td[style*="position:sticky"]{box-shadow:1px 0 0 #edf0f5}
+
+
+/* Shared list-view controls for contacts, tasks, and deals */
+.crm-object-view-toolbar{display:flex;flex-direction:column;gap:10px;padding:12px 0;border-bottom:1px solid #e8ebf1;margin-bottom:12px}
+.crm-object-view-toolbar>select{max-width:100%;min-height:36px;border:1px solid #dfe3eb;border-radius:8px;padding:6px 9px;background:#fff;color:#263247}
+.crm-object-view-toolbar .crm-view-config{margin:0}
+.crm-object-view-toolbar .crm-filter-builder{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.crm-object-view-toolbar .crm-filter-builder select,.crm-object-view-toolbar .crm-filter-builder input{min-width:0;max-width:100%;flex:1 1 110px}
+.crm-object-view-toolbar .crm-active-filters{display:flex;flex-wrap:wrap;gap:6px}
+.crm-object-view-toolbar .crm-active-filters>span{display:inline-flex;align-items:center;gap:6px}
+.crm-object-list .crm-table-wrap{max-width:100%;overflow:auto}
+.crm-object-list .crm-data-table{min-width:560px}
+.crm-object-list .crm-data-table td{white-space:nowrap}
