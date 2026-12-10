@@ -141,3 +141,15 @@ test('list API supports keyset pagination and rejects invalid query parameters',
   assert.equal(badCursor.status, 400);
   assert.equal(badCursor.body.error, 'invalid_cursor');
 });
+
+
+test('Local Admin workspace exposes nested filter groups and relation existence predicates', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /data-crm-object-filter-group-add/);
+  assert.match(app, /data-crm-object-nested-filter-add/);
+  assert.match(app, /crmObjectNestedFilterLogic/);
+  assert.match(app, /has_related/);
+  assert.match(app, /not_related/);
+  assert.match(app, /nestedFilterGroup/);
+  assert.match(app, /filterGroups/);
+});
