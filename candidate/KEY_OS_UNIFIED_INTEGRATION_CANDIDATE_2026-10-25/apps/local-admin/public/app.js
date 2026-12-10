@@ -585,22 +585,14 @@ function scheduleCrmGlobalSearch(value) {
   }, 250);
 }
 async function openCrmGlobalSearchResult(kind, id, leadId) {
+  const searchQuery = crmState.globalSearch.query.trim();
   crmState.globalSearch.open = false;
   crmState.globalSearch.query = '';
   crmState.globalSearch.items = [];
   const input = document.getElementById('crmGlobalSearchInput');
   if (input) input.value = '';
   updateCrmGlobalSearchPanel();
-  if (kind === 'lead') {
-    crmState.workspaceTab = 'records';
-    crmState.selectedLeadId = id;
-    crmState.recordTab = 'details';
-    crmState.editingLeadDetails = false;
-    crmState.timeline = { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false };
-    crmState.relations = { leadId: null, item: null, loading: false, error: '' };
-    renderCrmWorkspace();
-    return;
-  }
+  if (kind === 'lead') { await openCrmRelatedLead(id); return; }
   if (['contact','task','deal'].includes(kind)) {
     const objectKey = kind === 'contact' ? 'contacts' : kind === 'task' ? 'tasks' : 'deals';
     crmState.workspaceTab = 'objects';
@@ -611,6 +603,8 @@ async function openCrmGlobalSearchResult(kind, id, leadId) {
   if (['developer','project','property'].includes(kind)) {
     const catalogKind = kind === 'developer' ? 'developers' : kind === 'project' ? 'projects' : 'properties';
     crmState.workspaceTab = 'catalog';
+    crmState.catalog.query = searchQuery;
+    crmState.catalog.status = '';
     renderCrmWorkspace();
     await loadRealEstateCatalog(catalogKind);
     crmState.catalog.selectedId = id;
