@@ -144,6 +144,8 @@ test('record scope sorts by a related contact field using a correlated stable ex
   assert.match(calls[1].sql,/key_record_relations rr/);
   assert.match(calls[1].sql,/key_relation_metadata rm/);
   assert.match(calls[1].sql,/key_contacts x/);
+  assert.match(calls[1].sql,/rr.source_record_id=r.id/);
+  assert.match(calls[1].sql,/rr.target_record_id=r.id/);
   assert.match(calls[1].sql,/MIN\(related_value\)/);
   assert.match(calls[1].sql,/ORDER BY \(SELECT MIN/);
   assert.deepEqual(calls[1].values,[userId,'main_contact','tasks',50,0]);
@@ -154,14 +156,14 @@ test('record scope groups by a related lead field with its own parameter list', 
   const repository=createCrmRecordScopeRepository({async query(sql,values){
     calls.push({sql,values});
     if(/COUNT\(DISTINCT/.test(sql))return {rows:[{total_count:2}]};
-    if(/GROUP BY 1/.test(sql))return {rows:[{group_key:'qualified',group_count:2}]};
+    if(/GROUP BY 1/.test(sql))return {rows:[{group_key:'avito',group_count:2}]};
     return {rows:[{id:'task-1'}]};
   }});
   const result=await repository.list(principal,'tasks',{
     groupBy:'relation:lead_history.source',
     customColumns:[]
   });
-  assert.equal(result.groups[0].key,'qualified');
+  assert.equal(result.groups[0].key,'avito');
   assert.match(calls[2].sql,/key_leads x/);
   assert.match(calls[2].sql,/GROUP BY 1/);
   assert.deepEqual(calls[2].values,[userId,'lead_history','tasks']);
