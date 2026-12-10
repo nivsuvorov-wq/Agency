@@ -200,3 +200,20 @@ test('appendAuditOccurrence rejects numeric source IDs rather than coercing them
     e => e.code === 'invalid_workflow_outbox_audit_event_id'
   );
 });
+
+test('fails closed on an unsupported persisted outbox event schema version', async () => {
+  const tx = { release() {}, async query(sql) {
+    if (sql.includes('FOR UPDATE SKIP LOCKED')) return { rowCount: 1, rows: [{
+      id: '22222222-2222-4222-8222-222222222222', source_event_id: '42',
+      event_schema_version: 2, event_type: 'lead.created.manual', entity_type: 'lead',
+      entity_id: auditRow.entity_id, occurred_at: auditRow.occurred_at,
+      payload: auditRow.after_state, event_fingerprint: 'a'.repeat(64)
+    }] };
+    throw new Error('unexpected_sql');
+  }};
+  let enqueueCalled = false;
+  await assert.rejects(createWorkflowTriggerOutboxRepository().enqueuePending({
+    transactionClient: tx, queueRepository: { enqueue: async () => { enqueueCalled = true; } }
+  }), e => e.code === 'unsupported_workflow_outbox_event_schema_version');
+  assert.equal(enqueueCalled, false);
+});
