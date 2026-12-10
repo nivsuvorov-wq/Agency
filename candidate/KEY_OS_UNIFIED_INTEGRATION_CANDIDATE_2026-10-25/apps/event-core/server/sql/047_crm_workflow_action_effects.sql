@@ -114,6 +114,31 @@ CREATE TRIGGER key_crm_workflow_action_effects_no_truncate
 BEFORE TRUNCATE ON key_crm_workflow_action_effects
 FOR EACH STATEMENT EXECUTE FUNCTION key_crm_workflow_action_effects_reject_truncate();
 
+CREATE OR REPLACE FUNCTION key_crm_workflow_action_step_completion_guard()
+RETURNS trigger LANGUAGE plpgsql AS $
+DECLARE
+  effect_status text;
+BEGIN
+  IF NEW.operation='action' AND NEW.status='completed' AND OLD.status IS DISTINCT FROM NEW.status THEN
+    SELECT status INTO effect_status
+    FROM key_crm_workflow_action_effects
+    WHERE execution_id=NEW.execution_id AND step_id=NEW.step_id
+      AND effect_key=NEW.effect_key;
+    IF effect_status IS DISTINCT FROM 'succeeded' THEN
+      RAISE EXCEPTION 'action step cannot complete without a succeeded durable effect'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS key_crm_workflow_action_step_completion_guard_trg
+  ON key_crm_workflow_execution_steps;
+CREATE TRIGGER key_crm_workflow_action_step_completion_guard_trg
+BEFORE UPDATE OF status ON key_crm_workflow_execution_steps
+FOR EACH ROW EXECUTE FUNCTION key_crm_workflow_action_step_completion_guard();
+
 COMMENT ON TABLE key_crm_workflow_action_effects IS
   'Append-only request identity and revisioned provider outcome ledger. Unknown outcomes require explicit evidence-based reconciliation; no provider calls occur here.';
 COMMIT;
