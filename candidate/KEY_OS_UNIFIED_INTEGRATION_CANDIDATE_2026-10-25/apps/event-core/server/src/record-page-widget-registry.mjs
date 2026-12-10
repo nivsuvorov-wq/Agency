@@ -18,6 +18,11 @@ export function isRecordPageWidgetSupported(widgetKey, objectKey) {
   return Boolean(widget && widget.objects.includes(objectKey));
 }
 
+export function isRecordPageWidgetRoleAllowed(widgetKey, objectKey, role) {
+  const widget = WIDGETS.find(item => item.key === widgetKey);
+  return Boolean(widget && widget.objects.includes(objectKey) && widget.roles.includes(role));
+}
+
 export function listRecordPageWidgetCatalog(objectKey) {
   if (!OBJECTS.includes(objectKey)) return [];
   return WIDGETS.filter(widget => widget.objects.includes(objectKey)).map(widget => ({
