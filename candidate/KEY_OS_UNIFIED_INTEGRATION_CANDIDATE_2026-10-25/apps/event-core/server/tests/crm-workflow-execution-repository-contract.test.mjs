@@ -133,7 +133,10 @@ test('rejects expired, reassigned and mismatched execution leases', () => {
 });
 
 test('builds a step key only for a node in the pinned compiled plan', () => {
-  const key = buildWorkflowRepositoryStepKey({ execution: execution(), stepId: 'action-1' });
+  const rawExecution = execution();
+  const key = buildWorkflowRepositoryStepKey({ execution: rawExecution, stepId: 'action-1' });
+  const normalizedExecution = buildWorkflowExecutionCreateCommand({ execution: rawExecution }).execution;
+  assert.equal(buildWorkflowRepositoryStepKey({ execution: normalizedExecution, stepId: 'action-1' }), key);
   assert.match(key, /^[a-f0-9]{64}$/);
   assert.throws(() => buildWorkflowRepositoryStepKey({
     execution: execution(), stepId: 'unknown-node'
