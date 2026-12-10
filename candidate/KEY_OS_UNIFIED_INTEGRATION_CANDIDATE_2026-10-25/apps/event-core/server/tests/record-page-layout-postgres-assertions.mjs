@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createRecordPageLayoutRepository } from '../src/record-page-layout-repository.mjs';
+import { createRecordPageWidgetConfigRepository } from '../src/record-page-widget-config-repository.mjs';
 
 export async function assertRecordPageLayouts(client,pool){
   await client.query(await readFile(new URL('../sql/037_object_page_layouts.sql',import.meta.url),'utf8'));
+  await client.query(await readFile(new URL('../sql/038_object_page_widget_configs.sql',import.meta.url),'utf8'));
   const user=await client.query(`INSERT INTO key_users(email,display_name,role)
     VALUES($1,'Page Layout Manager','manager') RETURNING id`,[`page-layout-${randomUUID()}@example.test`]);
   const manager={userId:user.rows[0].id,role:'manager',active:true};
@@ -23,4 +25,17 @@ export async function assertRecordPageLayouts(client,pool){
   await assert.rejects(repository.upsert(agent,'contacts',layout),error=>error?.status===403);
   const count=await client.query('SELECT count(*)::int AS count FROM key_object_page_layouts');
   assert.equal(count.rows[0].count,1);
+  const configs=createRecordPageWidgetConfigRepository(pool);
+  const defaults=await configs.get(agent,'deals','lifecycle');
+  assert.equal(defaults.version,0);
+  assert.equal(defaults.config.periodDays,30);
+  const savedConfig=await configs.upsert(manager,'deals','lifecycle',{periodDays:90,metrics:['conversion']});
+  assert.equal(savedConfig.version,1);
+  assert.deepEqual(savedConfig.config,{periodDays:90,metrics:['conversion']});
+  const loadedConfig=await configs.get(agent,'deals','lifecycle');
+  assert.equal(loadedConfig.version,1);
+  assert.deepEqual(loadedConfig.config,{periodDays:90,metrics:['conversion']});
+  await assert.rejects(configs.upsert(agent,'deals','lifecycle',{periodDays:30}),error=>error?.status===403);
+  const configCount=await client.query('SELECT count(*)::int AS count FROM key_object_page_widget_configs');
+  assert.equal(configCount.rows[0].count,1);
 }
