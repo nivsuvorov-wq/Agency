@@ -131,7 +131,7 @@ export function createWorkflowActionEffectRepository(pool) {
           row.provider_key !== request.providerKey || row.operation_key !== request.operationKey ||
           row.provider_supports_idempotency !== request.providerSupportsIdempotency ||
           row.request_fingerprint !== request.requestFingerprint ||
-          JSON.stringify(row.request_payload) !== JSON.stringify(request.requestPayload)) {
+          row.request_fingerprint !== request.requestFingerprint) {
         throw invalid('workflow_action_effect_idempotency_conflict');
       }
       if (!inserted.rowCount) return mapEffect(row, Number(context.execution.revision), false);
@@ -199,6 +199,11 @@ export function createWorkflowActionEffectRepository(pool) {
         throw invalid('workflow_action_effect_reconciliation_evidence_required');
       }
       if (!['succeeded','failed','not_executed'].includes(input.resolution)) throw invalid('invalid_workflow_action_effect_resolution');
+      if (input.responsePayload !== undefined && (!input.responsePayload || typeof input.responsePayload !== 'object' || Array.isArray(input.responsePayload))) throw invalid('invalid_action_effect_response');
+      if (input.responsePayload !== undefined && Buffer.byteLength(JSON.stringify(input.responsePayload), 'utf8') > 32768) throw invalid('action_effect_response_too_large');
+      if (input.providerReference !== undefined && (typeof input.providerReference !== 'string' || input.providerReference.length > 255)) throw invalid('invalid_provider_reference');
+      if (input.errorCode !== undefined && (typeof input.errorCode !== 'string' || !/^[a-z][a-z0-9_.-]{0,119}$/.test(input.errorCode))) throw invalid('invalid_action_effect_error_code');
+      if (input.resolution === 'failed' && input.errorCode === undefined) throw invalid('reconciliation_error_code_required');
       const actor = await db.query(
         `SELECT id FROM key_users WHERE id=$1::uuid AND active=true FOR SHARE`,
         [input.actorId]
