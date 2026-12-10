@@ -412,7 +412,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (path === '/api/crm/contacts') return fail(method === 'GET' ? 404 : 405, method === 'GET' ? 'not_found' : 'method_not_allowed');
       if (path === '/api/crm/leads' && method === 'GET') {
         const allowedKeys = new Set(['limit','before','offset','viewId']);
-        if ([...url.searchParams.keys()].some(key => !allowedKeys.has(key))) return fail(400, 'invalid_query');
+        if ([...url.searchParams.keys()].some(key => !allowedKeys.has(key)) || new Set([...url.searchParams.keys()]).size !== url.searchParams.size) return fail(400, 'invalid_query');
         const limit = parseLimit(url.searchParams.get('limit'));
         const viewId = url.searchParams.get('viewId');
         const before = parseCursor(url.searchParams.get('before'), 'lead');
