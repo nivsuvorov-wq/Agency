@@ -835,3 +835,13 @@ Implemented the first persistence/contract slice:
 Completed: the execution repository now authorizes a successor job only through an exact durable wake receipt, with receipt-row locking and the existing queue lease/revision fence preserved. Consumed receipts remain valid only for the exact same queue delivery across retry attempts; cancelled/mismatched receipts are rejected.
 
 Remaining in order: implement atomic `scheduleWake` (waiting state + PostgreSQL-derived schedule + existing queue enqueue + receipt + predecessor attempt completion), then atomic `resumeWake` (consume receipt + waiting-step reactivation + execution queued/revision/audit), then static review of duplicate delivery and rollback paths. Do not register `crm.workflow.execute.v1` until these operations and all terminal/blocked paths have one completion owner. Migration 052 remains unapplied; tests/Actions remain disabled.
+
+
+### Durable wake scheduling/resume implementation (2026-12-12)
+
+Implemented in `crm-workflow-execution-repository.mjs`:
+- `scheduleWake`: validates a running `minEventAgeMinutes` condition against canonical audit evidence and PostgreSQL time; creates generation-scoped successor job in the existing queue; inserts its wake receipt; moves step/execution to waiting; atomically finalizes the predecessor job and attempt.
+- `resumeWake`: validates and consumes the exact successor receipt; reactivates only the waiting step tagged with that generation; moves execution to queued and returns a refreshed lease.
+- Lease authorization now supports initial delivery or exact receipt-authorized successor delivery. Consumed receipts authorize only the same queue row across lease retries.
+
+Remaining before workflow handler registration: handler orchestration and transaction wrapper that commits before returning `{ queueJobCompleted: true }`; trigger identity validation; matched/not-matched/unknown condition handling; safe terminal/failure paths; and static source review of rollback/replay cases. Migration 052 remains unapplied. No tests or Actions were run.
