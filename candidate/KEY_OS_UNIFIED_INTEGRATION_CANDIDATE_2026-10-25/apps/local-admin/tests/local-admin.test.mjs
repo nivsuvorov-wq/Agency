@@ -297,3 +297,14 @@ test('Local Admin marketing analytics calculates cost per lead, booking and comp
   assert.match(app, /валюты не конвертируются/);
   assert.match(app, /При нулевом знаменателе стоимость не рассчитывается/);
 });
+
+test('Local Admin shows spend attribution reconciliation without automatic source normalization', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /report\?\.spendReconciliation/);
+  assert.match(app, /Контроль атрибуции расходов/);
+  assert.match(app, /Точное совпадение источника и кампании/);
+  assert.match(app, /Совпадение источника и канала/);
+  assert.match(app, /Не сопоставлено/);
+  assert.match(app, /без автоматического переименования/);
+  assert.match(app, /Частичное совпадение не считается полной атрибуцией/);
+});
