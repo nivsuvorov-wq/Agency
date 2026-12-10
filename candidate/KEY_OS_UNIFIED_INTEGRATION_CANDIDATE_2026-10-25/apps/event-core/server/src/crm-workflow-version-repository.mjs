@@ -129,8 +129,10 @@ export function createWorkflowVersionRepository(pool) {
         return Object.freeze({ created: false, ...mapVersionRow(row) });
       }
 
-      const currentRevision = Number(workflow.rows[0].version_revision);
-      if (!Number.isSafeInteger(currentRevision) || currentRevision !== command.expectedRevision) {
+      let currentRevision;
+      try { currentRevision = BigInt(workflow.rows[0].version_revision); }
+      catch { throw invalid('workflow_version_revision_unreadable'); }
+      if (currentRevision !== BigInt(command.expectedRevision)) {
         throw invalid('workflow_version_revision_conflict');
       }
 
