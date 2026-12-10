@@ -37,7 +37,7 @@ Unknown lifecycle, caller-authority, execution and legacy-enabled fields are rej
 1. locks the canonical workflow row;
 2. resolves the workflow-scoped idempotency key before revision comparison;
 3. returns the original decision for an exact replay, or rejects a changed request fingerprint;
-4. requires an active trusted actor for a new decision;
+4. checks that the supplied actor UUID maps to an active user row for a new decision; this is identity/lifecycle integrity, not authentication or action-capability authorization. A future route/service must derive the ID from the trusted server principal and enforce the approved D-05 capability policy before calling this repository;
 5. for activation, loads and verifies the immutable version artifact and confirms workflow ownership;
 6. initializes/locks the activation projection;
 7. compares the expected activation revision;
@@ -79,6 +79,7 @@ The assertions are wired into the guarded disposable PostgreSQL acceptance suite
 ## 8. Explicit non-goals
 
 This implementation does not:
+- authenticate callers or decide D-05 role/action capabilities; the caller must supply a trusted principal-derived actor ID after authorization;
 - edit workflow drafts or synchronize editor revisions;
 - auto-activate a newly created version;
 - read or migrate legacy `enabled` state;
