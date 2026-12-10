@@ -49,7 +49,13 @@ const verifier = (resolver = resolveKey(), opts = {}) => createWorkflowActionRec
 const sign = (claims, keyId = 'mail-key-v2') =>
   signWorkflowActionReconciliationEvidence(claims, {
     keyId, keyVersion: 'kms-version-2',
-    sign: async ({ message }) => cryptoSign(null, message, privateKey)
+    sign: async ({ algorithm, keyId: requestedKeyId, keyVersion, purpose, message }) => {
+      assert.equal(algorithm, 'ed25519');
+      assert.equal(requestedKeyId, keyId);
+      assert.equal(keyVersion, 'kms-version-2');
+      assert.equal(purpose, 'workflow_action_reconciliation_evidence');
+      return cryptoSign(null, message, privateKey);
+    }
   });
 
 test('Ed25519 provenance verifies with public-only key resolution and exact execution pins', async () => {
