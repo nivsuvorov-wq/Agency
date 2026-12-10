@@ -430,7 +430,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const filters = [...(definition?.filters || [])];
         const requestedGroupBy = url.searchParams.get('groupBy') || 'none';
         const groupBy = definition?.groupBy || requestedGroupBy;
-        if (!['none','status','source','owner'].includes(groupBy)) return fail(400, 'invalid_query');
+        if (!(['none','status','source','owner'].includes(groupBy) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(groupBy))) return fail(400, 'invalid_query');
         const options = { limit, offset, before, filters, status: definition?.status || 'all',
           filterLogic: definition?.filterLogic || 'and', sorts: definition?.sorts || [{field:'received',direction:'desc'}],
           groupBy, customColumns: (definition?.columns || []).filter(column => typeof column === 'string' && column.startsWith('custom:') ) };
