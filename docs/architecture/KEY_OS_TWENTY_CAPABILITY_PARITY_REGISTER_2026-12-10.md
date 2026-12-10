@@ -1,0 +1,137 @@
+# KEY OS — Twenty capability parity register
+
+**Дата:** 2026-12-10  
+**Статус:** INTERNAL / WORKING REGISTER  
+**Рабочая ветка:** `feature/key-os-twenty-workspace-foundation`  
+**Источник Twenty:** `nivsuvorov-wq/Agency-twenty`, ветка `c--fix-relation-table-widget-filtering`, snapshot commit `1ca276b12198f7c5c00dfce471c5391eb543cf88`.
+
+## 1. Назначение
+
+Этот реестр фиксирует не перечень функций «когда-нибудь», а соответствие между конкретными механизмами Twenty и текущими компонентами KEY OS. Twenty используется как источник проверенных инженерных решений и UX-паттернов. KEY OS сохраняет собственную модель данных, бизнес-правила агентства, авторизацию и runtime.
+
+Не переносить код механически. Для каждой возможности обязательны:
+1. источник в Twenty (конкретные файлы и поведение);
+2. существующий компонент KEY OS;
+3. выявленный разрыв;
+4. адаптация под одно агентство и real-estate домен;
+5. серверные инварианты и acceptance tests;
+6. проверка лицензии и зависимостей до копирования исходников.
+
+## 2. Подтверждённая карта возможностей
+
+| Область | Twenty: подтверждённый механизм | KEY OS: найденная основа | Оценка |
+|---|---|---|---|
+| Views | Views, ViewFields, ViewFilters, ViewFilterGroups, ViewSorts, ViewGroups; отдельные CRUD операции и frontend hooks | `crm-saved-view-repository.mjs`, `022_crm_saved_views.sql`; сохраняются table/kanban/calendar (с ограничениями по объектам), columns, pinnedColumns, sorts, flat filters, один filterLogic, groupBy | Частично покрыто |
+| Nested filters | Рекурсивные filter groups с AND/OR и вложенными группами; URL schema рекурсивна | В сохранённом определении только плоский массив filters + один общий AND/OR; SQL scope repository также принимает только flat filters | Существенный разрыв |
+| Sorting | Несколько ViewSorts с позициями; отдельное хранение и обновление | До 3 sorts в JSON definition | Базовая функциональность есть; порядок/перестановка и UX отдельно не подтверждены |
+| Columns | ViewFields и ViewFieldGroups; видимые/скрытые поля и группы | columns и pinnedColumns в JSON; сервер возвращает custom_fields, но полноценный общий view-field model не подтверждён | Частично покрыто |
+| Grouping | ViewGroups, позиции групп, side effects и управление группами | Один groupBy в saved definition; scope repository агрегирует группы по одному полю | Базовая группировка есть |
+| Object metadata | Metadata-driven objects, fields, relations, indexes, search metadata; миграционный pipeline создаёт workspace schema | `object-field-metadata-repository.mjs`, metadata SQL и custom-field values; статические доменные таблицы остаются каноническими | Частично покрыто; не переносить динамический DDL без отдельного решения |
+| Relations | Relation metadata; физический FK для MANY_TO_ONE, обратная ONE_TO_MANY сторона; отдельные relation UI flows | Специализированные таблицы и repositories: leads, contacts, deals, catalog, buyer matching, relation scope | Сохранять доменную модель KEY OS; заимствовать UI/validation patterns |
+| Permissions | Role, object-level, field-level; row-level predicates/groups. В исследованном исходнике RLS помечен Enterprise и entitlement-gated | Собственный trusted principal, role checks и scoped repositories; агент/руководитель; field visibility для custom fields | Не копировать RLS как зависимость; сохранить собственную серверную авторизацию |
+| Record UI | Общий object-record UI: table/kanban/calendar; Page Layout и widgets | Event Core backend содержит CRM repositories и API; в текущем candidate tree отдельный полноценный Twenty-style React object-record frontend не подтверждён | Требует отдельного frontend этапа |
+| Calendar / tasks | Отдельные calendar/task модули, views и event-related workflows | KEY OS calendar repository, calendar events, tasks, reminders, notifications | Собственная реализация уже специализирована; сравнивать точечно |
+| Background automation | Twenty worker/queue stack с Redis/BullMQ в Compose | PostgreSQL durable job queue, scheduler, allowlisted handlers | Разные инфраструктурные решения; сохранять PostgreSQL-first, переносить идеи жизненного цикла/UX, а не стек очереди |
+
+## 3. Источники в Twenty, просмотренные для этого сравнения
+
+- `docs/architecture/01-system-overview.md` — monorepo, server/frontend/engine/modules и worker.
+- `docs/architecture/03-records-fields-and-relations.md` — metadata-driven schema, field types, relations, indexes и search.
+- `docs/architecture/05-permissions-and-record-ui.md` — role/object/field/row-level permissions, object-record index и page layouts.
+- `packages/twenty-front/src/modules/views/schemas/urlRecursiveFilterGroupSchema.ts` — рекурсивная структура filter group: operator, filters, groups.
+- `packages/twenty-front/src/modules/views/graphql/fragments/viewFilterFragment.ts` — filter связан с field metadata, operand, value, group, position и relation target.
+- `packages/twenty-front/src/modules/views/graphql/fragments/viewFilterGroupFragment.ts` — parent group, logical operator, position, view.
+- `packages/twenty-front/src/modules/views/hooks/useApplyCurrentViewFilterGroupsToCurrentRecordFilterGroups.ts` и соседние hooks — применение сохранённых filter groups к активному record query.
+- `packages/twenty-front/src/modules/views/graphql/mutations/createViewFilterGroup.ts`, `updateViewFilterGroup.ts`, `deleteViewFilterGroup.ts` — отдельный lifecycle filter groups.
+
+Эти файлы подтверждают структуру механизма, но не означают, что весь Twenty view engine уже перенесён или запущен в KEY OS.
+
+## 4. Приоритетный разрыв: вложенные фильтры
+
+### Текущее состояние KEY OS
+
+В `crm-saved-view-repository.mjs` definition допускает:
+- до 8 плоских фильтров;
+- один общий `filterLogic: and | or`;
+- операции `eq`, `contains`, `empty`, `not_empty`;
+- до 3 сортировок;
+- список columns и pinnedColumns;
+- один groupBy.
+
+В `crm-record-scope-repository.mjs` параметры `filters` и `filterLogic` валидируются отдельно, после чего flat filter clauses объединяются одним логическим оператором. Это не эквивалентно рекурсивным группам Twenty.
+
+Пример выражения, которое плоский фильтр KEY OS сейчас не может однозначно представить:
+
+```text
+(status = "qualified" AND (source = "avito" OR source = "cian"))
+OR
+(status = "in_progress" AND responsible_user_id = current_user)
+```
+
+### Целевой контракт KEY OS
+
+Добавить обратно совместимое поле `filterGroups` в saved view definition:
+
+```json
+{
+  "filterGroups": {
+    "operator": "OR",
+    "filters": [
+      {"field":"status","op":"eq","value":"qualified"}
+    ],
+    "groups": [
+      {
+        "operator":"AND",
+        "filters":[
+          {"field":"source","op":"eq","value":"avito"},
+          {"field":"responsible_user_id","op":"eq","value":"current_user"}
+        ],
+        "groups":[]
+      }
+    ]
+  }
+}
+```
+
+Контрактные ограничения для первой версии:
+- root и вложенная группа используют только AND/OR;
+- максимум 4 уровня вложенности;
+- максимум 32 filter nodes на всё дерево;
+- максимум 16 групп;
+- пустые группы отклоняются, если они не являются root;
+- разрешены только поля из server-side allowlist конкретного objectKey и активные custom fields, доступные текущей роли;
+- значения параметров передаются bind parameters; field names/SQL expressions берутся только из серверной allowlist;
+- scope пользователя/агента всегда остаётся внешним обязательным AND и не может быть переопределён фильтром клиента;
+- старые `filters` + `filterLogic` продолжают работать; при сохранении старого payload не требуется миграция данных;
+- если одновременно присутствуют legacy filters и filterGroups, API должен применять одно явно определённое правило нормализации, не объединять их неявно.
+
+### Порядок реализации
+
+1. Реализовать чистый валидатор/нормализатор recursive filter tree и unit tests.
+2. Добавить SQL compiler в `crm-record-scope-repository.mjs`, который компилирует только allowlisted поля и bind parameters.
+3. Подключить `filterGroups` к saved view loading в `crm-http.mjs` для object-record endpoints.
+4. Для leads отдельно проследить legacy list path и добавить поддержку только после проверки всех вариантов agent/manager scope; не обходить `leadRepository` и его ownership predicates.
+5. Добавить PostgreSQL acceptance: вложенные AND/OR, глубина/лимиты, custom-field visibility, SQL injection attempts, agent scope remains AND, manager scope, legacy compatibility.
+6. После backend acceptance перенести UX-паттерны Twenty: добавление/удаление групп, изменение AND/OR, перемещение условий и сохранение view.
+
+## 5. Принцип безопасности и доменной адаптации
+
+- Никогда не переносить row-level access control из UI. KEY OS access scope вычисляется сервером независимо от фильтров.
+- Не считать Enterprise RLS Twenty доступным в Community/self-hosted варианте: исследованный код помечает соответствующие row-level permission services как Enterprise и проверяет entitlement.
+- Не переносить workspace-per-tenant schema: текущее owner-решение KEY OS — одно агентство; канонические business tables и trusted principal остаются собственными.
+- Не превращать custom fields в замену отдельным сущностям недвижимости, собственников, покупателей, подборов, бронирований, сделок и комиссий.
+- Для связей с собственной историей/атрибутами использовать отдельные доменные сущности, а не универсальный relation field без проверки кардинальности.
+
+## 6. Следующий implementation slice
+
+**Рекомендуемый следующий slice:** recursive filter-group contract + SQL compiler для `contacts`, `tasks` и `deals`, затем подключение к saved views. Leads подключать отдельным шагом после проверки legacy query path и scope invariants.
+
+**Acceptance gate:** все старые saved views читаются без изменения; новые nested filters дают ожидаемую логику; ни одна комбинация фильтров не расширяет доступ к чужим записям; SQL identifiers не берутся из client payload; PostgreSQL acceptance проходит на disposable schema.
+
+## 7. Что этот документ не утверждает
+
+- Что Twenty полностью runtime-tested или что его лицензия разрешает любой способ распространения KEY OS.
+- Что KEY OS уже поддерживает recursive filter groups.
+- Что все упомянутые возможности Twenty включены в любой edition или self-hosted конфигурации.
+- Что текущие PostgreSQL migrations или deployment разрешены.
+- Что acceptance tests пройдены: это следующий обязательный gate.
