@@ -1863,6 +1863,7 @@ try {
 
   await createSchema(workflowVersionSchema);
   await client.query(await sql('../sql/001_init.sql'));
+  await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
   await client.query(await sql('../sql/005_crm_audit_events.sql'));
   await client.query(await sql('../sql/006_audit_append_only.sql'));
   await client.query(await sql('../sql/032_crm_workflow_engine.sql'));
