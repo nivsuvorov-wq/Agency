@@ -224,3 +224,31 @@ test('legacy lead saved views do not accept related sorting before their query p
     definition:{sorts:[{field:'relation:main_contact.name',direction:'asc'}]}
   }),/invalid_saved_view_sorts/);
 });
+
+
+test('record workspace projects selected related fields without duplicating base records', async () => {
+  const calls=[];
+  const repository=createCrmRecordScopeRepository({async query(sql,values){
+    calls.push({sql,values});
+    return /COUNT\\(DISTINCT/.test(sql)
+      ? {rows:[{total_count:1}]}
+      : {rows:[{id:'task-1',related_fields:{'relation:main_contact.name':'Client'}}]};
+  }});
+  const result=await repository.list(principal,'tasks',{
+    relatedColumns:['relation:main_contact.name'],customColumns:[]
+  });
+  assert.equal(result.items[0].related_fields['relation:main_contact.name'],'Client');
+  assert.match(calls[1].sql,/AS related_fields/);
+  assert.match(calls[1].sql,/jsonb_build_object/);
+  assert.match(calls[1].sql,/key_contacts x/);
+  assert.match(calls[1].sql,/rr\.source_record_id=r\.id/);
+  assert.match(calls[1].sql,/rr\.target_record_id=r\.id/);
+  assert.deepEqual(calls[1].values,[userId,'relation:main_contact.name','main_contact','tasks',50,0]);
+});
+
+test('record workspace rejects unsupported related display columns before querying', async () => {
+  const repository=createCrmRecordScopeRepository({async query(){throw new Error('must_not_query');}});
+  await assert.rejects(repository.list(principal,'tasks',{
+    relatedColumns:['relation:main_contact.password_hash'],customColumns:[]
+  }),{status:400});
+});
