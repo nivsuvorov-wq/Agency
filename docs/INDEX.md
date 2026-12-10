@@ -66,3 +66,4 @@
 
 13. [Контракт Workflow Execution Repository](architecture/KEY_OS_WORKFLOW_EXECUTION_REPOSITORY_CONTRACT_DRAFT_2026-12-10.md) — границы repository, атомарное создание execution и queue job, idempotency, lease fencing; pure contract, без persistence.
 14. [Проект модели хранения Workflow Execution](architecture/KEY_OS_WORKFLOW_EXECUTION_PERSISTENCE_DESIGN_DRAFT_2026-12-10.md) — логическая модель immutable versions, executions, steps и execution history; проект без DDL и миграций.
+15. [Контракт Workflow Version Repository](architecture/KEY_OS_WORKFLOW_VERSION_REPOSITORY_CONTRACT_DRAFT_2026-12-10.md) — создание immutable graph/plan snapshots, fingerprint integrity, version numbering, optimistic concurrency и границы activation; draft без persistence.
