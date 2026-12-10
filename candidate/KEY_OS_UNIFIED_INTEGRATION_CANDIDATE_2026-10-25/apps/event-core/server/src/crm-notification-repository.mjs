@@ -3,6 +3,15 @@ const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=()=>Object.assign(new Error('invalid_notification'),{status:400});
 function validate(p){if(!p||p.active!==true||!UUID.test(p.userId||'')||!['agent','manager'].includes(p.role))throw denied();}
 function currentMonth(){const d=new Date();return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-01';}
+function isBehindPlan(metric,target,actual,now=new Date()){
+ if(actual===null||actual===undefined)return false;
+ const goal=Number(target),fact=Number(actual);
+ if(!Number.isFinite(goal)||!Number.isFinite(fact)||goal<=0)return false;
+ if(metric==='average_first_response_hours')return fact>goal;
+ const daysInMonth=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,0)).getUTCDate();
+ const elapsed=Math.min(daysInMonth,now.getUTCDate());
+ return fact<(goal*elapsed/daysInMonth);
+}
 export function createCrmNotificationRepository(pool,{agentKpiRepository=null,operationsRepository=null}={}){
  if(!pool||typeof pool.query!=='function')throw new TypeError('query_capable_pool_required');
  return Object.freeze({
@@ -72,9 +81,9 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
     ])if(Number(s[field]||0)>0)items.push({notification_key:kind+':'+new Date().toISOString().slice(0,10),kind,created_at:overview.generatedAt,title,subject:String(s[field]),message,entity_id:null,entity_type:'operations'});
     if(agentKpiRepository){
      const rows=await agentKpiRepository.getPerformance(principal,{periodMonth:currentMonth()});
-     for(const row of rows)for(const metric of row.metrics||[])if(metric.achieved===false){
+     for(const row of rows)for(const metric of row.metrics||[])if(isBehindPlan(metric.metric,metric.target,metric.actual)){
       const key='kpi-below:'+currentMonth()+':'+row.agent_id+':'+metric.metric;
-      items.push({notification_key:key,kind:'kpi_below_target',created_at:overview.generatedAt,title:'Отклонение от плана KPI',subject:row.agent_name,message:metric.metric+': факт '+metric.actual+', цель '+metric.target,entity_id:row.agent_id,entity_type:'agent'});
+      items.push({notification_key:key,kind:'kpi_below_target',created_at:overview.generatedAt,title:'Отклонение от плана KPI',subject:row.agent_name,message:metric.metric==='average_first_response_hours'?'Среднее время ответа: факт '+metric.actual+' ч, цель не более '+metric.target+' ч':'Темп ниже плана: факт '+metric.actual+', ориентир на сегодня '+(metric.target*Math.min(new Date().getUTCDate(),new Date(Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth()+1,0)).getUTCDate())/new Date(Date.UTC(new Date().getUTCFullYear(),new Date().getUTCMonth()+1,0)).getUTCDate()).toFixed(1)+' из '+metric.target,entity_id:row.agent_id,entity_type:'agent'});
      }
     }
    }
