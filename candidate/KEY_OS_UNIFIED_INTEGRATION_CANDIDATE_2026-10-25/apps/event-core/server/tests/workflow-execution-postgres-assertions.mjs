@@ -87,15 +87,18 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   const versionRepository = createWorkflowVersionRepository(pool);
   const activationRepository = createWorkflowActivationRepository(pool, versionRepository);
   const backgroundJobRepository = createBackgroundJobRepository(pool);
-  const repository = createWorkflowExecutionRepository(pool, {
-    workflowVersionRepository: versionRepository,
-    backgroundJobRepository
-  });
   const providerRegistry = createWorkflowActionProviderRegistry({
-    schemaVersion: 1, revision: 1, providers: [{
+    schemaVersion: 1, revision: 1,
+    providers: [{
       providerKey: 'internal.notifications', enabled: true, idempotency: 'native',
       operations: [{ operationKey: 'notify_manager', reconciliationMode: 'lookup_by_idempotency_key', notFoundIsAuthoritative: false }]
-    }]
+    }],
+    actionBindings: [{ actionType: 'notify_manager', providerKey: 'internal.notifications', operationKey: 'notify_manager' }]
+  });
+  const repository = createWorkflowExecutionRepository(pool, {
+    workflowVersionRepository: versionRepository,
+    backgroundJobRepository,
+    providerRegistry
   });
   const actionEffectRepository = createWorkflowActionEffectRepository(pool, { providerRegistry });
   const transactionClient = { query: client.query.bind(client) };
@@ -123,6 +126,12 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   assert.equal(created.status, 'queued');
   assert.equal(created.workflowVersionId, first.workflowVersionId);
   assert.equal(created.triggerOccurrenceId, `audit_event:${source.sourceEventId}`);
+  assert.equal(created.providerRegistryRevision, 1);
+  assert.equal(created.providerRegistryFingerprint, providerRegistry.fingerprint);
+  assert.equal(created.providerRegistrySnapshot.fingerprint, providerRegistry.fingerprint);
+  assert.deepEqual(created.providerRegistrySnapshot.executionBindings['action-1'], {
+    actionType: 'notify_manager', providerKey: 'internal.notifications', operationKey: 'notify_manager'
+  });
   const seededSteps = await client.query(
     'SELECT step_id,step_order,operation,effect_key,status FROM key_crm_workflow_execution_steps ' +
     'WHERE execution_id=$1::uuid ORDER BY step_order',
