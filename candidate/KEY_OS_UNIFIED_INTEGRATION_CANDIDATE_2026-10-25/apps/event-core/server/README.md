@@ -370,3 +370,8 @@ Record Workspace supports selected relation display columns using the `relatedCo
 
 
 Saved-view relation columns are restored by the record-list endpoint from the persisted `columns` definition and projected through the same scoped relation expression as ad-hoc `relatedColumns`. Saved-view validation accepts only scalar fields that map to exactly one canonical adapter, rejects ambiguous fields such as `status` or `created_at`, and caps custom and related columns independently at 30 each. The relation-column response remains in `related_fields`, keyed by the complete relation path. This is still a backend contract; table rendering and labels belong to the frontend workspace layer.
+
+
+## Record Workspace column catalog
+
+The authenticated record workspace exposes `GET /api/crm/records/:objectKey/columns`. It returns the available native fields, active custom fields visible to the caller's role, and active relation-backed fields for the canonical related-record adapters. Each column descriptor includes its stable key, display label, data type, kind (`native`, `custom`, or `relation`), and supported workspace capabilities (`sortable`, `groupable`, `filterable`). Relation descriptors use `relation:<key>.<field>`; ambiguous related fields are omitted to match the current query compiler's allowlist. This endpoint describes selectable columns only; the record-list repository remains responsible for validating every selected field and enforcing row/field visibility during data projection.
