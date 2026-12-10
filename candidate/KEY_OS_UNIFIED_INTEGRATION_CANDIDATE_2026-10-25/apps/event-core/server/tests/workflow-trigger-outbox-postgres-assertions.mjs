@@ -36,6 +36,33 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
     assert.equal(duplicate.outbox.id, first.outbox.id);
 
     const queue = createBackgroundJobRepository(pool);
+
+    // Hold the first transaction's row lock while a second transaction tries
+    // to claim the same pending batch. SKIP LOCKED must keep the second relay
+    // from double-enqueueing the occurrence.
+    await client.query('SAVEPOINT outbox_concurrent_claim');
+    const firstClaim = await outbox.enqueuePending({
+      transactionClient, queueRepository: queue, limit: 10
+    });
+    assert.equal(firstClaim.enqueued, 1);
+    const contenderClient = await pool.connect();
+    try {
+      await contenderClient.query('BEGIN');
+      const contenderTx = { query: contenderClient.query.bind(contenderClient), release() {} };
+      const secondClaim = await outbox.enqueuePending({
+        transactionClient: contenderTx, queueRepository: queue, limit: 10
+      });
+      assert.equal(secondClaim.scanned, 0,
+        'a concurrent relay must skip the outbox row locked by the first transaction');
+      await contenderClient.query('COMMIT');
+    } catch (error) {
+      await contenderClient.query('ROLLBACK').catch(() => {});
+      throw error;
+    } finally {
+      contenderClient.release();
+    }
+    await client.query('ROLLBACK TO SAVEPOINT outbox_concurrent_claim');
+
     await client.query('SAVEPOINT outbox_queue_handoff_rollback');
     await assert.rejects(
       outbox.enqueuePending({
