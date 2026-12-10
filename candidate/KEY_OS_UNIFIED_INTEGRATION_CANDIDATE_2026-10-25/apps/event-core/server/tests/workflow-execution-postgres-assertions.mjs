@@ -158,6 +158,12 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   lease = { ...lease, expectedRevision: triggerStep.executionRevision };
 
   await client.query('BEGIN');
+  const blockedSuccessor = await repository.claimNextStep({ lease, transactionClient });
+  assert.equal(blockedSuccessor.step, null);
+  assert.equal(blockedSuccessor.blocked, true);
+  await client.query('COMMIT');
+
+  await client.query('BEGIN');
   const triggerDone = await repository.transitionStep({
     lease, stepId: 'trigger-1', toStatus: 'completed',
     expectedStepRevision: triggerStep.step.revision, transactionClient
@@ -282,6 +288,10 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
       'DELETE FROM key_crm_workflow_execution_steps WHERE execution_id=$1::uuid AND step_id=$2',
       [created.executionId, 'action-1']
     ),
+    error => error?.code === '55000'
+  );
+  await assert.rejects(
+    client.query('TRUNCATE key_crm_workflow_execution_steps'),
     error => error?.code === '55000'
   );
 
