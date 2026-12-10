@@ -71,6 +71,13 @@ export function createWorkflowVersionRepository(pool) {
       if (!input || typeof input !== 'object' || Array.isArray(input)) {
         throw invalid('invalid_workflow_version_create_input');
       }
+      const allowed = new Set([
+        'workflowId', 'workflowVersionId', 'graph', 'expectedRevision',
+        'idempotencyKey', 'actorId', 'transactionClient'
+      ]);
+      if (Object.keys(input).some(key => !allowed.has(key))) {
+        throw invalid('unsupported_workflow_version_repository_input');
+      }
       const transactionClient = assertQueryable(
         input.transactionClient,
         'workflow_version_transaction_client_required'
@@ -86,6 +93,12 @@ export function createWorkflowVersionRepository(pool) {
         idempotencyKey: input.idempotencyKey
       });
       const fingerprint = requestFingerprint({ workflowId, actorId, artifact: command.artifact });
+
+      const actor = await transactionClient.query(
+        `SELECT id FROM key_users WHERE id = $1::uuid AND active = true`,
+        [actorId]
+      );
+      if (!actor.rowCount) throw invalid('workflow_version_actor_not_active');
 
       const workflow = await transactionClient.query(
         `SELECT id, version_revision
