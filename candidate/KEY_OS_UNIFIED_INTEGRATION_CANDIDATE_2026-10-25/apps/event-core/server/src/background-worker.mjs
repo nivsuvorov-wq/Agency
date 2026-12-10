@@ -73,7 +73,7 @@ async function execute(job) {
   heartbeat.unref?.();
 
   try {
-    await registered.handle(job.payload, {
+    const outcome = await registered.handle(job.payload, {
       jobId: job.id,
       workerId,
       idempotencyKey: job.idempotency_key,
@@ -81,10 +81,14 @@ async function execute(job) {
       attempt: job.attempts,
       attemptNumber: job.attempts
     });
-    const completed = await repository.complete({ jobId: job.id, workerId });
-    if (!completed) {
-      // Lease was lost. Another worker may be executing this job; never overwrite it.
-      process.stderr.write(JSON.stringify({ event: 'job_lease_lost_before_completion', jobId: job.id }) + '\\n');
+    // Specialized handlers may atomically complete their queue job together with
+    // their domain aggregate. They must opt in only after that transaction commits.
+    if (outcome?.queueJobCompleted !== true) {
+      const completed = await repository.complete({ jobId: job.id, workerId });
+      if (!completed) {
+        // Lease was lost. Another worker may be executing this job; never overwrite it.
+        process.stderr.write(JSON.stringify({ event: 'job_lease_lost_before_completion', jobId: job.id }) + '\\n');
+      }
     }
   } catch (error) {
     const code = typeof error?.code === 'string' && /^[a-z][a-z0-9_.-]{0,119}$/.test(error.code)
