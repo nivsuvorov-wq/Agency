@@ -125,6 +125,6 @@ test('manager scope remains mandatory AND when nested filters use OR', async () 
     },
     filters: [], customColumns: []
   });
-  assert.match(calls[0].sql, /u\\.id=\\$1::uuid AND u\\.role='manager' AND u\\.active=true\\) AND \\(\\(/);
+  assert.match(calls[0].sql, /u\.id=\$1::uuid AND u\.role='manager' AND u\.active=true\) AND \(\(/);
   assert.deepEqual(calls[0].values, [userId, 'Иван', '@example']);
 });
