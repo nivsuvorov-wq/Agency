@@ -74,6 +74,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   const actionEffectsMigration = await readFile(new URL('../sql/047_crm_workflow_action_effects.sql', import.meta.url), 'utf8');
   const actionEffectRegistryMigration = await readFile(new URL('../sql/048_crm_workflow_action_effect_registry_pin.sql', import.meta.url), 'utf8');
   const executionProviderRegistryMigration = await readFile(new URL('../sql/049_crm_workflow_execution_provider_registry_snapshot.sql', import.meta.url), 'utf8');
+  const reconciliationProvenanceMigration = await readFile(new URL('../sql/050_crm_workflow_action_effect_reconciliation_provenance.sql', import.meta.url), 'utf8');
   await client.query(migration);
   await client.query(migration);
   await client.query(stepsMigration);
@@ -86,6 +87,8 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query(actionEffectRegistryMigration);
   await client.query(executionProviderRegistryMigration);
   await client.query(executionProviderRegistryMigration);
+  await client.query(reconciliationProvenanceMigration);
+  await client.query(reconciliationProvenanceMigration);
 
   const versionRepository = createWorkflowVersionRepository(pool);
   const activationRepository = createWorkflowActivationRepository(pool, versionRepository);
@@ -94,7 +97,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     schemaVersion: 1, revision: 1,
     providers: [{
       providerKey: 'internal.notifications', enabled: true, idempotency: 'native',
-      operations: [{ operationKey: 'notify_manager', reconciliationMode: 'lookup_by_idempotency_key', notFoundIsAuthoritative: false }]
+      operations: [{ operationKey: 'notify_manager', reconciliationMode: 'lookup_by_idempotency_key', notFoundIsAuthoritative: true }]
     }],
     actionBindings: [{ actionType: 'notify_manager', providerKey: 'internal.notifications', operationKey: 'notify_manager' }]
   });
@@ -103,7 +106,24 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     backgroundJobRepository,
     providerRegistry
   });
-  const actionEffectRepository = createWorkflowActionEffectRepository(pool);
+  const actionEffectRepository = createWorkflowActionEffectRepository(pool, {
+    // Test-only trusted verifier. Production wiring must use a server-held signature verifier.
+    reconciliationEvidenceVerifier: async ({ provenance, effect, execution, requestedResolution }) => ({
+      verified: provenance.signature === 'acceptance-verifier-approved',
+      outcome: requestedResolution,
+      effectKey: effect.effectKey,
+      providerKey: effect.providerKey,
+      operationKey: effect.operationKey,
+      registryRevision: execution.registryRevision,
+      registryFingerprint: execution.registryFingerprint,
+      adapterKey: 'acceptance.provider-lookup',
+      adapterVersion: '1.0.0',
+      adapterContractFingerprint: 'a'.repeat(64),
+      lookupKeyFingerprint: 'b'.repeat(64),
+      evidenceDigest: 'c'.repeat(64),
+      observedAt: '2026-12-11T00:00:00.000Z'
+    })
+  });
   const transactionClient = { query: client.query.bind(client) };
 
   await client.query('BEGIN');
@@ -323,11 +343,13 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query('BEGIN');
   const reconciled = await actionEffectRepository.resolveUnknown({
     lease, effectKey: preparedEffect.effectKey, resolution: 'not_executed',
-    evidence: 'Provider lookup confirmed no matching request was accepted.',
+    evidenceProvenance: { signature: 'acceptance-verifier-approved', lookup: 'idempotency_key_absent' },
     actorId, transactionClient
   });
   assert.equal(reconciled.status, 'prepared');
   assert.ok(reconciled.resolvedBy);
+  assert.equal(reconciled.resolutionProvenance.verified, true);
+  assert.equal(reconciled.resolutionProvenance.effectKey, preparedEffect.effectKey);
   await client.query('COMMIT');
   lease = { ...lease, expectedRevision: reconciled.executionRevision };
 
