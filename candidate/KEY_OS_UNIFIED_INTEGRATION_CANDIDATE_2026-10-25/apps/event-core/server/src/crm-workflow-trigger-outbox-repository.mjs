@@ -45,7 +45,7 @@ export function createWorkflowTriggerOutboxRepository() {
 
       const audit = await transactionClient.query(
         `SELECT id::text AS id, event_type, entity_type, entity_id::text AS entity_id,
-                occurred_at, after_state
+                to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS occurred_at, after_state
          FROM key_audit_events
          WHERE id = $1::bigint`,
         [id]
