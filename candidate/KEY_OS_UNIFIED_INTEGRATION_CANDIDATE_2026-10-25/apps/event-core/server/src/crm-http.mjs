@@ -203,17 +203,18 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           return item ? json(200,{item}) : fail(404,'not_found');
         }
         const keys = [...url.searchParams.keys()];
-        if (keys.some(key => !['limit','offset','filters','filterLogic','filterGroups','sorts','viewId','customColumns','groupBy'].includes(key)) || new Set(keys).size !== keys.length) return fail(400,'invalid_query');
+        if (keys.some(key => !['limit','offset','filters','filterLogic','filterGroups','sorts','viewId','customColumns','relatedColumns','groupBy'].includes(key)) || new Set(keys).size !== keys.length) return fail(400,'invalid_query');
         const limit = parseLimit(url.searchParams.get('limit'));
         const offsetRaw = url.searchParams.get('offset');
         const offset = offsetRaw === null ? 0 : (/^\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
         if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 10000) return fail(400,'invalid_query');
-        let filters=[],filterGroups=null,sorts=null,customColumns=[],filterLogic=url.searchParams.get('filterLogic') || 'and',groupBy=url.searchParams.get('groupBy') || 'none';
+        let filters=[],filterGroups=null,sorts=null,customColumns=[],relatedColumns=[],filterLogic=url.searchParams.get('filterLogic') || 'and',groupBy=url.searchParams.get('groupBy') || 'none';
         try {
           if(url.searchParams.has('filters')) filters=JSON.parse(url.searchParams.get('filters'));
           if(url.searchParams.has('filterGroups')) filterGroups=JSON.parse(url.searchParams.get('filterGroups'));
           if(url.searchParams.has('sorts')) sorts=JSON.parse(url.searchParams.get('sorts'));
           if(url.searchParams.has('customColumns')) customColumns=JSON.parse(url.searchParams.get('customColumns'));
+          if(url.searchParams.has('relatedColumns')) relatedColumns=JSON.parse(url.searchParams.get('relatedColumns'));
         } catch { return fail(400,'invalid_query'); }
         const viewId=url.searchParams.get('viewId');
         if(viewId){
@@ -225,10 +226,11 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           sorts=view.definition.sorts || null;
           filterLogic=view.definition.filterLogic || 'and';
           customColumns=(view.definition.columns || []).filter(key=>/^custom:[a-z][a-z0-9_]{1,62}$/.test(key));
+          relatedColumns=(view.definition.columns || []).filter(key=>/^relation:[a-z][a-z0-9_]{1,62}\\.[a-z][a-z0-9_]{1,62}$/.test(key));
           groupBy=view.definition.groupBy || 'none';
           if(/^custom:[a-z][a-z0-9_]{1,62}$/.test(groupBy) && !customColumns.includes(groupBy)) customColumns.push(groupBy);
         }
-        const result=await crmRecordScopeRepository.list(principal,objectKey,{limit,offset,filters,filterLogic,filterGroups,sorts,customColumns,groupBy});
+        const result=await crmRecordScopeRepository.list(principal,objectKey,{limit,offset,filters,filterLogic,filterGroups,sorts,customColumns,relatedColumns,groupBy});
         return json(200,{items:result.items,total:result.total,groups:result.groups||[],groupBy,limit,offset});
       }
       if (path === '/api/crm/me') {
