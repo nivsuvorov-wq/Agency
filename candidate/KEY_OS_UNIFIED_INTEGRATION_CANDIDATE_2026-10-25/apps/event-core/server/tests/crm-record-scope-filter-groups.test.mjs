@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCrmRecordScopeRepository } from '../src/crm-record-scope-repository.mjs';
+import { createCrmSavedViewRepository } from '../src/crm-saved-view-repository.mjs';
+
+const userId = 'a8b0d1e2-1234-4234-9234-123456789abc';
+const principal = { userId, role: 'agent', active: true };
+const nested = {
+  operator: 'or',
+  filters: [{ field: 'status', op: 'eq', value: 'qualified' }],
+  groups: [{
+    operator: 'and',
+    filters: [
+      { field: 'source', op: 'eq', value: 'avito' },
+      { field: 'status', op: 'not_empty' }
+    ],
+    groups: []
+  }]
+};
+
+test('record scope applies nested filters while keeping ownership scope as mandatory AND', async () => {
+  const calls = [];
+  const repository = createCrmRecordScopeRepository({
+    async query(sql, values) {
+      calls.push({ sql, values });
+      if (/COUNT\(DISTINCT/.test(sql)) return { rows: [{ total_count: 2 }] };
+      return { rows: [{ id: 'c1' }, { id: 'c2' }] };
+    }
+  });
+  const result = await repository.list(principal, 'contacts', {
+    filterGroups: nested, filters: [], customColumns: []
+  });
+  assert.equal(result.total, 2);
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].sql, /responsible_user_id=\$1::uuid/);
+  assert.match(calls[0].sql, /AND \(\(r\.status::text=\$2 OR \(r\.source::text=\$3 AND NULLIF/);
+  assert.deepEqual(calls[0].values, [userId, 'qualified', 'avito']);
+  assert.match(calls[1].sql, /responsible_user_id=\$1::uuid/);
+});
+
+test('record scope rejects combining recursive and legacy filter payloads', async () => {
+  const repository = createCrmRecordScopeRepository({ async query() { throw new Error('must_not_query'); } });
+  await assert.rejects(repository.list(principal, 'contacts', {
+    filters: [{ field: 'name', op: 'eq', value: 'x' }],
+    filterGroups: nested
+  }), { status: 400 });
+});
+
+test('saved views persist normalized recursive filters and keep legacy fields empty', async () => {
+  let inserted;
+  const repository = createCrmSavedViewRepository({
+    async query(sql, values) {
+      inserted = { sql, values };
+      return { rows: [{
+        id: 'b8b0d1e2-1234-4234-9234-123456789abc',
+        name: 'Qualified from portals',
+        visibility: 'personal',
+        object_key: 'contacts',
+        definition: JSON.parse(values[5]),
+        owner_user_id: userId,
+        created_at: new Date(0),
+        updated_at: new Date(0)
+      }] };
+    }
+  });
+  const view = await repository.create(principal, {
+    name: 'Qualified from portals',
+    objectKey: 'contacts',
+    definition: {
+      view: 'table',
+      filters: [],
+      filterGroups: nested,
+      columns: ['name','phone'],
+      sorts: [{ field: 'name', direction: 'asc' }]
+    }
+  });
+  assert.equal(view.definition.filterGroups.operator, 'or');
+  assert.equal(view.definition.filterGroups.groups[0].operator, 'and');
+  assert.deepEqual(view.definition.filters, []);
+  assert.match(inserted.sql, /INSERT INTO key_crm_saved_views/);
+});
+
+test('saved views reject mixed legacy and recursive filter modes', async () => {
+  const repository = createCrmSavedViewRepository({ async query() { throw new Error('must_not_query'); } });
+  await assert.rejects(repository.create(principal, {
+    name: 'Invalid mixed view',
+    objectKey: 'contacts',
+    definition: {
+      filters: [{ field: 'name', op: 'eq', value: 'x' }],
+      filterGroups: nested
+    }
+  }), /saved_view_filter_modes_are_mutually_exclusive/);
+});
+
+test('saved views reject recursive fields outside the object allowlist', async () => {
+  const repository = createCrmSavedViewRepository({ async query() { throw new Error('must_not_query'); } });
+  await assert.rejects(repository.create(principal, {
+    name: 'Invalid field view',
+    objectKey: 'contacts',
+    definition: {
+      filterGroups: {
+        operator: 'and',
+        filters: [{ field: 'source', op: 'eq', value: 'avito' }],
+        groups: []
+      }
+    }
+  }), /invalid_filter_field/);
+});
