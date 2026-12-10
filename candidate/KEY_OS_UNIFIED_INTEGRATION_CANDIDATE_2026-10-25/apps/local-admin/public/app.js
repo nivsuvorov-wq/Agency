@@ -1468,6 +1468,34 @@ async function loadCrmWorkspace() {
 }
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 document.addEventListener('click', async event => {
+  const pageLayoutControl=event.target.closest('[data-page-layout-action]');
+  if(pageLayoutControl){
+    const state=crmState.recordBrowser,action=pageLayoutControl.dataset.pageLayoutAction;
+    if(crmState.user?.role!=='manager')return;
+    if(!state.pageLayoutDraft)state.pageLayoutDraft=cloneKeyOsPageLayout(state.pageLayout||{sections:KEY_OS_RECORD_PAGE_LAYOUTS[state.objectKey]||[]});
+    state.pageLayoutDraft.sections.forEach((section,index)=>{const input=document.querySelector('[data-page-layout-label="'+index+'"]');if(input)section.label=input.value.trim().slice(0,80)||section.label;});
+    const sectionIndex=Number(pageLayoutControl.dataset.section),widgetIndex=Number(pageLayoutControl.dataset.widget);
+    const swap=(items,a,b)=>{if(a>=0&&b>=0&&a<items.length&&b<items.length)[items[a],items[b]]=[items[b],items[a]];};
+    if(action==='edit'){state.pageLayoutDraft=cloneKeyOsPageLayout(state.pageLayout||{sections:KEY_OS_RECORD_PAGE_LAYOUTS[state.objectKey]||[]});state.pageLayoutEditing=true;}
+    else if(action==='add-section'){const n=state.pageLayoutDraft.sections.length+1;state.pageLayoutDraft.sections.push({key:'section_'+n,label:'Новая секция '+n,widgets:[]});}
+    else if(action==='remove-section'){state.pageLayoutDraft.sections.splice(sectionIndex,1);}
+    else if(action==='up-section')swap(state.pageLayoutDraft.sections,sectionIndex,sectionIndex-1);
+    else if(action==='down-section')swap(state.pageLayoutDraft.sections,sectionIndex,sectionIndex+1);
+    else if(action==='add-widget'){
+      const section=state.pageLayoutDraft.sections[sectionIndex];if(section){const used=section.widgets.map(item=>item.key);const next=KEY_OS_PAGE_LAYOUT_WIDGETS.find(key=>!used.includes(key));if(next)section.widgets.push({key:next,roles:['manager','agent']});else toast('Все доступные виджеты уже добавлены в эту секцию.');}
+    }else if(action==='remove-widget'){state.pageLayoutDraft.sections[sectionIndex]?.widgets.splice(widgetIndex,1);}
+    else if(action==='up-widget'){const section=state.pageLayoutDraft.sections[sectionIndex];if(section)swap(section.widgets,widgetIndex,widgetIndex-1);}
+    else if(action==='down-widget'){const section=state.pageLayoutDraft.sections[sectionIndex];if(section)swap(section.widgets,widgetIndex,widgetIndex+1);}
+    else if(action==='toggle-role'){
+      const widget=state.pageLayoutDraft.sections[sectionIndex]?.widgets[widgetIndex];if(widget){const role=pageLayoutControl.dataset.role;if(widget.roles.includes(role)){if(widget.roles.length===1){toast('У виджета должна оставаться хотя бы одна роль.','error');return;}widget.roles=widget.roles.filter(item=>item!==role);}else widget.roles.push(role);}
+    }else if(action==='reset'){state.pageLayoutDraft=cloneKeyOsPageLayout({sections:KEY_OS_RECORD_PAGE_LAYOUTS[state.objectKey]||[]});}
+    else if(action==='cancel'){state.pageLayoutDraft=null;state.pageLayoutEditing=false;}
+    else if(action==='save'){
+      try{const response=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(state.objectKey)+'/page-layout',{method:'PUT',body:{layout:state.pageLayoutDraft}});state.pageLayout=response.item?.layout||state.pageLayoutDraft;state.pageLayoutDraft=null;state.pageLayoutEditing=false;toast('Конфигурация карточки сохранена.');}
+      catch(error){toast(error.message,'error');}
+    }
+    renderCrmWorkspace();return;
+  }
   const globalSearchResult = event.target.closest('[data-global-search-kind]');
   if (globalSearchResult) { await openCrmGlobalSearchResult(globalSearchResult.dataset.globalSearchKind, globalSearchResult.dataset.globalSearchId, globalSearchResult.dataset.globalSearchLeadId, globalSearchResult.dataset.globalSearchTitle); return; }
   if (event.target.closest('[data-global-search-clear]')) { crmState.globalSearch.open = false; crmState.globalSearch.query = ''; crmState.globalSearch.items = []; const input = document.getElementById('crmGlobalSearchInput'); if (input) input.value = ''; updateCrmGlobalSearchPanel(); return; }
