@@ -247,3 +247,12 @@ The Local Admin review table now shows how many aggregated report rows contain e
 
 ### Candidate classification increment
 Local Admin now classifies marketing-directory review candidates into: (1) technical spelling variants detected by case/whitespace normalization, (2) spend entries with no exact source/channel or UTM match, and (3) partial spend matches. Exact matches remain visible as matched evidence. The UI explicitly states that semantic equivalence is not inferred. No canonical identity, alias, or mapping is created, and no source or historical analytics is rewritten. Owner review remains required before any persistent directory model is introduced.
+
+
+## Marketing Directory Review Workflow — specification draft
+
+**Статус:** `SPECIFICATION_ONLY / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY`.
+
+Added `docs/architecture/KEY_OS_MARKETING_DIRECTORY_REVIEW_WORKFLOW_DRAFT_2026-12-10.md`. It defines candidate classes, a proposed review state machine (`pending`, `needs_information`, `approved`, `rejected`), decision evidence, correction semantics, optimistic concurrency, idempotency, proposed audit events, and future Local Admin interface behavior.
+
+This is deliberately a contract/specification only. No browser-side pseudo-approval, local persistence, schema migration, review write endpoint, permission grant, or production route was added. The existing Event Core audit ledger/append-only trigger is a useful base, but audit ownership/retention hardening remains open; trusted auth, protected route wiring and the role/action matrix are also incomplete. The review UI must remain read-only until these dependencies and the owner decisions in the draft are resolved.
