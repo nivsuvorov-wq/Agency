@@ -118,6 +118,8 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
       registryFingerprint: execution.registryFingerprint,
       adapterKey: 'acceptance.provider-lookup',
       adapterVersion: '1.0.0',
+      lookupMode: 'lookup_by_idempotency_key',
+      lookupKeyType: 'idempotency_key',
       adapterContractFingerprint: 'a'.repeat(64),
       lookupKeyFingerprint: 'b'.repeat(64),
       evidenceDigest: 'c'.repeat(64),
