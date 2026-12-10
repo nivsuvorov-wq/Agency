@@ -183,3 +183,35 @@ test('create propagates PostgreSQL write errors and rolls back the transaction',
   assert.ok(calls.some(call => call.sql === 'ROLLBACK'));
   assert.ok(!calls.some(call => call.sql === 'COMMIT'));
 });
+
+
+test('update returns null and rolls back when the workflow does not exist', async () => {
+  const { pool, calls } = createPool();
+  const client = {
+    async query(sql, values = []) {
+      const normalized = sql.replace(/\\s+/g, ' ').trim();
+      calls.push({ sql: normalized, values });
+      if (normalized === 'BEGIN' || normalized === 'ROLLBACK') return { rowCount: 0, rows: [] };
+      if (normalized.startsWith('SELECT * FROM key_crm_workflows')) return { rowCount: 0, rows: [] };
+      throw new Error('unexpected_sql: ' + normalized);
+    },
+    release() {}
+  };
+  pool.connect = async () => client;
+  const result = await createCrmWorkflowEngineRepository(pool).update(principal, workflowId, validInput());
+  assert.equal(result, null);
+  assert.ok(calls.some(call => call.sql === 'ROLLBACK'));
+  assert.ok(!calls.some(call => call.sql === 'COMMIT'));
+});
+
+test('update rolls back when its audit write fails', async () => {
+  const { pool, calls } = createPool({ failOnAudit: true, beforeVersion: 3 });
+  await assert.rejects(
+    createCrmWorkflowEngineRepository(pool).update(principal, workflowId, validInput()),
+    error => error.message === 'audit_write_failed'
+  );
+  assert.ok(calls.some(call => call.sql.startsWith('UPDATE key_crm_workflows')));
+  assert.ok(calls.some(call => call.sql.startsWith('INSERT INTO key_audit_events')));
+  assert.ok(calls.some(call => call.sql === 'ROLLBACK'));
+  assert.ok(!calls.some(call => call.sql === 'COMMIT'));
+});
