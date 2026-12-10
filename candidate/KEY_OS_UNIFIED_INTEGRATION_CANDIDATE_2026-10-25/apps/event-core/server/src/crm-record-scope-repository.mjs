@@ -4,7 +4,7 @@ const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
 const SORT_DIRECTIONS = new Set(['asc','desc']);
 const FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
 const CUSTOM_FIELD_KEY = /^custom:[a-z][a-z0-9_]{1,62}$/;
-const RELATED_SORT_FIELD = /^relation:([a-z][a-z0-9_]{1,62})\\.([a-z][a-z0-9_]{1,62})$/;
+const RELATED_SORT_FIELD = /^relation:([a-z][a-z0-9_]{1,62})\.([a-z][a-z0-9_]{1,62})$/;
 const RELATED_SORT_OBJECTS = Object.freeze({
   contacts:{table:'key_contacts',id:'id',fields:{name:'name',phone:'phone',email:'email',created_at:'created_at'},scope:"EXISTS(SELECT 1 FROM key_leads sl WHERE sl.contact_id=x.id AND sl.responsible_user_id=$1::uuid)"},
   tasks:{table:'key_tasks',id:'id',fields:{title:'title',description:'description',status:'status',priority:'priority',due_at:'due_at',created_at:'created_at'},scope:"(x.assigned_to=$1::uuid OR EXISTS(SELECT 1 FROM key_leads sl WHERE sl.lead_id=x.lead_id AND sl.responsible_user_id=$1::uuid))"},
