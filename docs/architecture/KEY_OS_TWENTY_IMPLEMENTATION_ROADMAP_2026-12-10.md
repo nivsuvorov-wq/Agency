@@ -669,3 +669,13 @@ Next: define a separate durable action-effect request/outcome ledger with provid
 - The required ordering is prepare effect -> commit dispatching intent -> build authorization -> one adapter call -> persist outcome with refreshed lease/revision. A crash after provider acceptance and before outcome persistence remains unknown and requires signed reconciliation.
 - Added unit-test source for stale lease, adapter drift, payload mutation, binding mismatch, idempotency drift and result semantics; extended provider registry test source for execution-adapter pinning. Tests not run.
 - No concrete provider adapters, credentials, worker orchestration, network calls, retry scheduler, production migration, deployment or exactly-once guarantee.
+## Topnlab Domain and Integration Research (2026-12-11)
+
+**Статус:** PUBLIC_REPOSITORY_RESEARCH_CAPTURED / DOMAIN_MAPPING_PENDING / NO_PRODUCT_CODE_COPIED.
+
+- Added `docs/research/TOPNLAB_DOMAIN_AND_INTEGRATION_RESEARCH_2026-12-11.md` with evidence-based notes from public GitHub integrations and Topnlab API documentation extracts.
+- Research covers CRM entity families (realty, orders, configurable service requests), custom fields, stages/statuses, parent/child relations, users/departments, activity logs, notes, telephony, webhooks, feeds, reports and integration constraints.
+- Explicitly distinguishes Topnlab's own MLS publication projection from cross-agency comparable inventory; a public integration repo documents that get-entities-from-mls is not a cross-agency listing search endpoint.
+- Captures practical reliability lessons: webhook deduplication, asynchronous intake, bounded batch sizes/rate limits, malformed-response handling, import/archive safety, and the risk of treating transport ambiguity as definitive failure.
+- Maps findings to KEY OS domains and identifies gaps for deliberate product discovery. This is a research artifact, not a claim that KEY OS already implements these business capabilities.
+- No Topnlab proprietary source code was found or copied; no credentials or private data were accessed. External API contracts are third-party integration evidence and must be revalidated against current vendor documentation before implementation.
