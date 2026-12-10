@@ -231,6 +231,9 @@ test('Local Admin record page uses widget runtime lifecycle and retry contracts'
   assert.match(app, /function createKeyOsWidgetDataSourceRuntime/);
   assert.match(app, /function createKeyOsWidgetQueryEngine/);
   assert.match(app, /keyOsWidgetQueryEngine\.plan\(\{sections:activeLayout\},state\.widgetConfigs\)/);
+  assert.match(app, /analytics\/widgets/);
+  assert.match(app, /Эффективность источников/);
+  assert.match(app, /sourceRows/);
   assert.match(app, /sinceDays:String\(query\.sinceDays\|\|365\)/);
   assert.match(app, /limit:String\(query\.limit\|\|100\)/);
   assert.match(app, /cacheKey\(source,context,query\)/);
