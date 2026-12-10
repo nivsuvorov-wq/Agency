@@ -9,6 +9,7 @@ const FILTER_FIELDS = new Set(['status','source','property','interest','contact_
 const FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
 const COLUMNS = new Set(['contact','phone','email','source','owner','status','received','property','interest']);
 const GROUPS = new Set(['none','status','source','owner']);
+const isValidGroup = value => GROUPS.has(value) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(value || '');
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
 const invalid = code => Object.assign(new Error(code || 'invalid_saved_view'), { status: 422 });
 
@@ -44,7 +45,7 @@ function normalizeDefinition(input) {
     new Set(sorts.map(item => item.field)).size !== sorts.length) throw invalid('invalid_saved_view_sorts');
   if (!Array.isArray(columns) || columns.length < 1 || columns.length > COLUMNS.size + 50 ||
       columns.some(column => !(COLUMNS.has(column) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(column || ''))) || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
-  if (!GROUPS.has(groupBy)) throw invalid('invalid_saved_view_grouping');
+  if (!isValidGroup(groupBy)) throw invalid('invalid_saved_view_grouping');
   return { view, status, sort, sorts, filters, filterLogic, columns, groupBy };
 }
 function mapView(row) {
