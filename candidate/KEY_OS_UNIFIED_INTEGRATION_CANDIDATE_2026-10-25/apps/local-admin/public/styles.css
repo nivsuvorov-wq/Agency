@@ -475,3 +475,15 @@
 .crm-funnel-track{height:10px;border-radius:999px;background:#edf0f5;overflow:hidden}
 .crm-funnel-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#6872d8,#8b93ed);min-width:0}
 @media(max-width:680px){.crm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.crm-funnel{padding:14px}.crm-funnel-label{font-size:10px}}
+
+
+/* Twenty-style drag-and-drop Page Layout editor */
+.crm-page-layout-section{position:relative;min-width:0;padding:12px;margin:12px 0;border:1px solid #e5e8ef;border-radius:10px;background:#fbfcfe}
+.crm-page-layout-section.is-dragging,.crm-page-layout-widget.is-dragging{opacity:.45;border-style:dashed}
+.crm-page-layout-drag-handle{cursor:grab;user-select:none;touch-action:pan-y}
+.crm-page-layout-drag-handle:active{cursor:grabbing}
+.crm-page-layout-drag-handle:focus-visible{outline:2px solid #7b86c8;outline-offset:3px;border-radius:4px}
+.crm-page-layout-widget{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:10px;border:1px solid #e8ebf1;border-radius:8px;background:#fff}
+.crm-page-layout-widget>.crm-page-layout-drag-handle{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.crm-page-layout-roles{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:600px){.crm-page-layout-widget{align-items:flex-start}.crm-page-layout-widget>div{display:flex;flex-wrap:wrap;gap:5px}}
