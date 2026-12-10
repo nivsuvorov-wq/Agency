@@ -24,7 +24,8 @@ function requestFingerprint(command) {
     command.workflowId,
     command.operation,
     command.workflowVersionId ?? '',
-    command.actorId
+    command.actorId,
+    String(command.expectedRevision)
   ].join(':'), 'utf8').digest('hex');
 }
 
