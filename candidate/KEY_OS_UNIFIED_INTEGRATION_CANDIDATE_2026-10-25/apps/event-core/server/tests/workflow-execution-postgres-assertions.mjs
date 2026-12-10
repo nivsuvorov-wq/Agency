@@ -284,9 +284,6 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     repository.transitionExecution({ lease, toStatus: 'completed', transactionClient }),
     error => error?.code === 'workflow_execution_lease_lost'
   );
-  const currentLease = {
-    ...lease, workerId: 'workflow-worker-02', attemptNumber: lease.attemptNumber + 1
-  };
   await client.query('BEGIN');
   const executionDone = await repository.transitionExecution({
     lease: currentLease, toStatus: 'completed', transactionClient
