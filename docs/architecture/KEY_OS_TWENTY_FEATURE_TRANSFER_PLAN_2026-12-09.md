@@ -263,3 +263,11 @@ The first server-query slice was extended after the initial UI note: saved lead 
 - Contact, task, and deal saved-view definitions now persist and validate `groupBy`. The Local Admin object tables expose grouping selectors for suitable standard fields and visible custom fields, render grouped sections with aggregate counts, and support collapsing/expanding each section. Group configuration is restored when a saved view is applied.
 - Current page rows are displayed within their respective groups while each group count reflects the complete filtered/access-scoped result set. Groups with no rows on the current page are omitted from the current page rendering; the existing bounded list page size remains unchanged.
 - No database migration was needed. Tests were not run; no migrations or deployment were performed.
+
+
+### Follow-up — task Kanban and calendar saved views (2026-12-10)
+
+- Object saved views now accept `table`, `kanban`, or `calendar` for the `tasks` object only. Contacts and deals remain table views; unsupported object/view combinations are rejected server-side.
+- Local Admin adds a task view-mode selector. Kanban lanes reflect the canonical Event Core task states `open`, `completed`, and `cancelled`; cards open the canonical task record. Agents can complete/cancel open tasks with the existing named status command or drag an open card into a terminal lane. No reopen or cross-transition is exposed; the server's task policy remains authoritative. Manager view is read-only.
+- The task calendar renders a Monday-first six-week month grid using task `due_at`, supports previous/next/today navigation, and opens the corresponding task record. Both non-table views request up to 100 records; when more exist, the UI explicitly discloses that the board/calendar is showing only the loaded subset. Date navigation is local to the loaded result set; a dedicated month-bounded server calendar query remains a future refinement.
+- The selected view mode is persisted with the saved view and restored when applied. No database migration was needed. Tests were not run; no migrations or deployment were performed.
