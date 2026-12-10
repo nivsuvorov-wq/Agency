@@ -35,7 +35,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, calendarRepository = null, calendarEventRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, objectRelationMetadataRepository = null, crmSavedViewRepository = null, calendarRepository = null, calendarEventRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -48,7 +48,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     const path = url.pathname;
     const isCrmPath = path === '/api/crm/me' || path === '/api/crm/agents' || path === '/api/crm/leads' || path.startsWith('/api/crm/leads/') ||
       path === '/api/crm/tasks' || path.startsWith('/api/crm/tasks/') || path === '/api/crm/records' || path.startsWith('/api/crm/records/') ||
-      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/deals/') || (path === '/api/crm/analytics/sales' || path === '/api/crm/analytics/marketing' || path.startsWith('/api/crm/kpi/')) || path.startsWith('/api/crm/operations/') || path === '/api/crm/notifications' || path.startsWith('/api/crm/notifications/') || path.startsWith('/api/crm/automation/') || path.startsWith('/api/crm/marketing/') || path.startsWith('/api/crm/finance/') || path.startsWith('/api/crm/catalog/') || path === '/api/crm/saved-views' || (path === '/api/crm/calendar' || path.startsWith('/api/crm/calendar/')) || path === '/api/crm/search' || path === '/api/crm/attachments' || path.startsWith('/api/crm/attachments/') || path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/') || path.endsWith('/timeline');
+      path === '/api/crm/contacts' || path.startsWith('/api/crm/contacts/') || path.startsWith('/api/crm/deals/') || (path === '/api/crm/analytics/sales' || path === '/api/crm/analytics/marketing' || path.startsWith('/api/crm/kpi/')) || path.startsWith('/api/crm/operations/') || path === '/api/crm/notifications' || path.startsWith('/api/crm/notifications/') || path.startsWith('/api/crm/automation/') || path.startsWith('/api/crm/marketing/') || path.startsWith('/api/crm/finance/') || path.startsWith('/api/crm/catalog/') || path === '/api/crm/saved-views' || (path === '/api/crm/calendar' || path.startsWith('/api/crm/calendar/')) || path === '/api/crm/search' || path === '/api/crm/attachments' || path.startsWith('/api/crm/attachments/') || path === '/api/crm/metadata/objects' || path.startsWith('/api/crm/metadata/objects/') || path === '/api/crm/metadata/relations' || path.startsWith('/api/crm/metadata/relations/') || path.endsWith('/timeline');
     if (!isCrmPath) return fail(404, 'not_found');
 
     let principal;
@@ -275,6 +275,44 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           return removed ? json(200, { removed: true }) : fail(404, 'not_found');
         }
         return fail(405, 'method_not_allowed');
+      }
+      if (path === '/api/crm/metadata/relations') {
+        if (!objectRelationMetadataRepository) return fail(404,'not_found');
+        if (method !== 'GET') return fail(405,'method_not_allowed');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => key !== 'objectKey') || new Set(keys).size !== keys.length) return fail(400,'invalid_query');
+        if (principal.role !== 'manager') return fail(403,'forbidden');
+        const objectKey = url.searchParams.get('objectKey');
+        const items = await objectRelationMetadataRepository.list(principal,objectKey || null);
+        return json(200,{items});
+      }
+      const relationCreateMatch = path.match(/^\\/api\\/crm\\/metadata\\/objects\\/([a-z][a-z0-9_]{1,62})\\/relations$/);
+      if (relationCreateMatch) {
+        if (!objectRelationMetadataRepository) return fail(404,'not_found');
+        if (method !== 'POST') return fail(405,'method_not_allowed');
+        if (url.search) return fail(400,'invalid_query');
+        if (principal.role !== 'manager') return fail(403,'forbidden');
+        if (typeof verifyMutationRequest !== 'function') return fail(403,'mutation_protection_not_configured');
+        let allowed = false;
+        try { allowed = await verifyMutationRequest(request,principal) === true; }
+        catch(error) { if (error?.status === 503) throw error; }
+        if (!allowed) return fail(403,'mutation_request_rejected');
+        const item = await objectRelationMetadataRepository.create(principal,relationCreateMatch[1],request?.body);
+        return item ? json(201,{item}) : fail(404,'not_found');
+      }
+      const relationDeleteMatch = path.match(/^\\/api\\/crm\\/metadata\\/relations\\/([0-9a-f-]{36})$/i);
+      if (relationDeleteMatch) {
+        if (!objectRelationMetadataRepository) return fail(404,'not_found');
+        if (method !== 'DELETE') return fail(405,'method_not_allowed');
+        if (url.search) return fail(400,'invalid_query');
+        if (principal.role !== 'manager') return fail(403,'forbidden');
+        if (typeof verifyMutationRequest !== 'function') return fail(403,'mutation_protection_not_configured');
+        let allowed = false;
+        try { allowed = await verifyMutationRequest(request,principal) === true; }
+        catch(error) { if (error?.status === 503) throw error; }
+        if (!allowed) return fail(403,'mutation_request_rejected');
+        const removed = await objectRelationMetadataRepository.deactivate(principal,relationDeleteMatch[1]);
+        return removed ? json(200,{removed:true}) : fail(404,'not_found');
       }
       const metadataBulkValuesMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/records\/values$/);
       if (metadataBulkValuesMatch) {
@@ -1332,7 +1370,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, calendarRepository = null, globalSearchRepository = null, salesAnalyticsRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, objectRelationMetadataRepository = null, crmSavedViewRepository = null, calendarRepository = null, globalSearchRepository = null, salesAnalyticsRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
   return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, timelineRepository, dealScopeRepository, leadRelationsRepository, assignmentRuntime, manualLeadRepository, leadDetailsCommandRepository, employeeDirectoryRepository, objectFieldMetadataRepository, crmSavedViewRepository, calendarRepository, calendarEventRepository, globalSearchRepository, salesAnalyticsRepository, authorizeAction, verifyMutationRequest });
 }
@@ -1870,7 +1908,7 @@ export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, le
 }
 
 /** Convenience constructor that wires the existing trusted-session contract. */
-export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, calendarRepository = null, globalSearchRepository = null, salesAnalyticsRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createAuthenticatedCrmHttpHandler({ resolveSession, loadUser, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, objectRelationMetadataRepository = null, crmSavedViewRepository = null, calendarRepository = null, globalSearchRepository = null, salesAnalyticsRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   const resolvePrincipal = createPrincipalResolver({ resolveSession, loadUser });
   return createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository, crmRepository, timelineRepository, dealScopeRepository, leadRelationsRepository, assignmentRuntime, manualLeadRepository, leadDetailsCommandRepository, employeeDirectoryRepository, objectFieldMetadataRepository, crmSavedViewRepository, calendarRepository, globalSearchRepository, salesAnalyticsRepository, authorizeAction, verifyMutationRequest });
 }
