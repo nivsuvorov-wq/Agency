@@ -428,11 +428,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           definition = view.definition || {};
         }
         const filters = [...(definition?.filters || [])];
-        if (definition?.status && definition.status !== 'all') {
-          if (definition.status === 'unassigned') filters.push({field:'responsible_user_id',op:'empty'});
-          else filters.push({field:'status',op:'eq',value:definition.status});
-        }
-        const options = { limit, offset, before, filters, filterLogic: definition?.filterLogic || 'and',
+        const options = { limit, offset, before, filters, status: definition?.status || 'all',
+          filterLogic: definition?.filterLogic || 'and',
           sorts: definition?.sorts || [{field:'received',direction:'desc'}] };
         const result = principal.role === 'manager'
           ? await leadRepository.listAllLeadsForManager(principal, options)
