@@ -20,9 +20,9 @@
 |---|---|---|
 | Data tables | Reusable record tables, column definitions, row actions, responsive horizontal scrolling | First lead table view added in this branch; generic reusable component still planned |
 | Filters | Search, field filters, status filters, compound conditions | Lead search and status filter added; advanced filter builder planned |
-| Sorting | Multi-column sorting, stable ordering | Single-field sort selector added for leads; multi-sort planned |
+| Sorting | Multi-column sorting, stable ordering | Event Core accepts up to three ordered sort keys; Local Admin now exposes primary plus secondary/tertiary standard-field criteria for saved lead views. Custom-field sort execution exists server-side but is not yet exposed in the UI and currently compares stored JSON text. |
 | Grouping | Group records by status, assignee, source, date | Kanban status grouping added; configurable table grouping planned |
-| Views | Named/saved views with mode, filters and sorting | Browser-local saved lead views added; server-synced personal/team views planned |
+| Views | Named/saved views with mode, filters and sorting | Persistent personal/team saved lead views are supported by Event Core; Local Admin loads, applies, edits, duplicates and deletes them. Full visual builder polish and broader entity support remain. |
 | Kanban | Configurable columns, cards, counts, drag/drop, quick actions | Read-only board retained; canonical status/stage model drafted in `KEY_OS_LEAD_LIFECYCLE_PROPOSAL_2026-12-09.md` and D-INT-06 marked PROPOSED; drag/drop remains blocked pending owner approval and legacy-value inventory |
 | Calendar | Month/week/day calendar, task/event cards, due-date navigation | Agent task agenda view added; full month/week calendar and manager scope planned |
 | Record pages | Record header, details, tabs, related panels, contextual actions | Lead record panel has Details / Actions / History / Relations tabs; generic record renderer planned |
@@ -190,3 +190,8 @@ The lead list query now supports custom fields in the ordered sort list. Each cu
 The lead list read model also returns a `custom_fields` JSON object containing only custom fields selected in the saved view's `columns` definition and visible to the requesting role. The HTTP lead-list route passes those selected custom columns to the scoped repository. Standard field filters now use bound SQL placeholders consistently in the same query builder.
 
 Scope remains intentionally limited to the lead list. The response data is available for the UI, but visible custom-column rendering and the reusable view configuration interface are still outstanding. Grouping remains definition-only; custom sort is text-based over the stored JSON value. No tests were run, no migrations were applied, and no deployment was performed.
+
+
+### Follow-up — multi-column sort controls in saved lead views (2026-12-10)
+
+Local Admin now exposes ordered multi-column sorting for lead views: one primary sort plus up to two additional criteria, each with ascending/descending direction. The selected sort list is persisted in the saved-view definition and restored when the view is applied. The existing Event Core lead query already accepts up to three sort keys and applies them after SQL scope predicates; this UI change connects to that existing contract rather than duplicating query logic. The controls currently expose standard lead fields only. Custom-field sorting remains server-side and is not exposed until type-aware ordering is defined. Tests were not run; no migration or deployment was performed.
