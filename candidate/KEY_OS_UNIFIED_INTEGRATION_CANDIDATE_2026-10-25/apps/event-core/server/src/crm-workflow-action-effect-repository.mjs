@@ -267,6 +267,8 @@ export function createWorkflowActionEffectRepository(pool, { reconciliationEvide
           verifiedProvenance.verified !== true || verifiedProvenance.outcome !== input.resolution ||
           verifiedProvenance.providerKey !== row.provider_key || verifiedProvenance.operationKey !== row.operation_key ||
           verifiedProvenance.effectKey !== row.effect_key ||
+          verifiedProvenance.lookupMode !== pinnedOperation.reconciliationMode ||
+          verifiedProvenance.lookupKeyType !== (pinnedOperation.reconciliationMode === 'lookup_by_idempotency_key' ? 'idempotency_key' : 'provider_reference') ||
           verifiedProvenance.registryRevision !== Number(snapshot.revision) ||
           verifiedProvenance.registryFingerprint !== snapshot.fingerprint ||
           typeof verifiedProvenance.adapterKey !== 'string' || typeof verifiedProvenance.adapterVersion !== 'string' ||
