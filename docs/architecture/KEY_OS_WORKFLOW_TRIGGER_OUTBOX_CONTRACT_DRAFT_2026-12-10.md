@@ -38,7 +38,7 @@ Outbox не должен автоматически копировать все 
 - immutable event envelope: occurrence identity, source audit event ID, schema version, event type, entity identity, occurred-at, payload snapshot, fingerprint;
 - delivery metadata: enqueue timestamp, linked queue job ID, delivery marker.
 
-Append-only audit ledger не изменяется. Для outbox delivery metadata допускается отдельное ограниченное mutable состояние; immutable payload не должен редактироваться после insert. Физическая модель реализована в additive DDL. Immutable event columns защищены DB trigger; delivery state допускает только `pending -> enqueued`. Retention/deletion policy остаётся owner-gated; DDL не вводит произвольную вечную retention policy и не добавляет cleanup.
+Append-only audit ledger не изменяется. Для outbox delivery metadata допускается отдельное ограниченное mutable состояние; immutable payload не должен редактироваться после insert. Физическая модель реализована в additive DDL. Immutable event columns защищены DB trigger; delivery state допускает только `pending -> enqueued`. DELETE/TRUNCATE заблокированы DB trigger до утверждения retention/cleanup policy; конкретный срок хранения и автоматическая очистка не определены и остаются owner-gated.
 
 ## 4. Dispatch transaction
 
@@ -122,7 +122,7 @@ Outbox отвечает только за атомарную передачу с
 
 - Пять текущих registered producer paths покрыты; будущие import/provider/standalone task paths требуют отдельного producer contract до подключения.
 - Текущие payloads используют минимальные audit after_state; новые поля допускаются только после privacy/size review.
-- Retention/deletion policy и возможные дополнительные персональные/контактные поля остаются owner decisions.
+- Retention duration/cleanup schedule и возможные дополнительные персональные/контактные поля остаются owner decisions; до утверждения DELETE/TRUNCATE заблокированы.
 - Outbox row/event retention и operational cleanup policy.
 - Физическая таблица уже разделяет immutable event columns и delivery metadata; дальнейшие schema-version compatibility rules требуют отдельного review.
 - Queue payload ограничен 32 KiB; превышение fail-closed.
