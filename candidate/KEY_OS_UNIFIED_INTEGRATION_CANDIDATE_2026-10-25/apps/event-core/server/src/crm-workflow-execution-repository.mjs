@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { normalizeWorkflowTriggerOccurrence, buildWorkflowTriggerDispatchCommand } from './crm-workflow-trigger-dispatch-contract.mjs';
 import { createBackgroundJobRepository } from './background-job-repository.mjs';
+import { validateWorkflowWakeReceiptMatch } from './crm-workflow-wake-receipt-contract.mjs';
 import { resolveWorkflowActionBinding } from './crm-workflow-action-provider-registry.mjs';
 import {
   WORKFLOW_EXECUTION_JOB_TYPE,
@@ -104,8 +105,24 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       [lease.executionId, lease.executionKey]
     );
     const execution = executionResult.rows[0];
-    if (!execution || execution.initial_job_id !== lease.jobId) {
-      throw invalid('workflow_execution_lease_execution_mismatch');
+    if (!execution) throw invalid('workflow_execution_lease_execution_mismatch');
+    if (execution.initial_job_id !== lease.jobId) {
+      // Successor deliveries are authorized only by the durable receipt bound
+      // to this exact queue row. Payload identity by itself is never authority.
+      const receiptResult = await db.query(
+        `SELECT execution_id, wake_generation, queue_job_id, plan_fingerprint, status
+         FROM key_crm_workflow_execution_wake_receipts
+         WHERE execution_id=$1::uuid AND queue_job_id=$2::uuid
+         FOR UPDATE`,
+        [execution.id, lease.jobId]
+      );
+      const receipt = receiptResult.rows[0];
+      const authorization = validateWorkflowWakeReceiptMatch({
+        receipt, job, execution
+      });
+      if (!authorization.valid) {
+        throw invalid('workflow_execution_lease_execution_mismatch');
+      }
     }
     if (Number(execution.revision) !== lease.expectedRevision) {
       throw invalid('workflow_execution_stale_revision');
