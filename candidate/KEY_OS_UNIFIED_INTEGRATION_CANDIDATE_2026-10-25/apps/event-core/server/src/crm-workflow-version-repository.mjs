@@ -22,11 +22,12 @@ function assertQueryable(value, code) {
   return value;
 }
 
-function requestFingerprint({ workflowId, workflowVersionId, actorId, artifact }) {
+function requestFingerprint({ workflowId, workflowVersionId, actorId, expectedRevision, artifact }) {
   const value = [
     workflowId,
     workflowVersionId,
     actorId,
+    String(expectedRevision),
     artifact.graphFingerprint,
     artifact.planFingerprint,
     artifact.compilerVersion,
@@ -93,7 +94,7 @@ export function createWorkflowVersionRepository(pool) {
         expectedRevision: input.expectedRevision,
         idempotencyKey: input.idempotencyKey
       });
-      const fingerprint = requestFingerprint({ workflowId, workflowVersionId, actorId, artifact: command.artifact });
+      const fingerprint = requestFingerprint({ workflowId, workflowVersionId, actorId, expectedRevision: command.expectedRevision, artifact: command.artifact });
 
       const workflow = await transactionClient.query(
         `SELECT id, version_revision
