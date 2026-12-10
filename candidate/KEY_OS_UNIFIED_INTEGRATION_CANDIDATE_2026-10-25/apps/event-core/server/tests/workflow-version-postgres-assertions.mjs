@@ -142,6 +142,17 @@ export async function assertWorkflowVersionRepository(client, pool, actorId) {
   assert.equal(absent, null, 'rolled-back immutable version must not remain visible');
   await client.query('ROLLBACK');
 
+  // Recreate a clean workflow outside the rollback-only assertion transaction.
+  await client.query(
+    `INSERT INTO key_crm_workflows
+       (id, name, trigger_event_type, action_type, notification_title,
+        notification_message, created_by, updated_by, idempotency_key)
+     VALUES ($1::uuid, 'Concurrent Version Test', 'lead.created.manual',
+             'notify_manager', 'New lead', 'A lead was created',
+             $2::uuid, $2::uuid, $3)`,
+    [workflowId, actorId, `concurrent-workflow-${randomUUID()}`]
+  );
+
   // Two writers with the same expected revision must serialize on the
   // workflow row: one commits version 3, the other observes a stale revision.
   const firstWriter = await pool.connect();
@@ -154,18 +165,18 @@ export async function assertWorkflowVersionRepository(client, pool, actorId) {
       ...firstInput,
       workflowVersionId: concurrentVersionId,
       graph: graph('Concurrent winner'),
-      expectedRevision: 2,
+      expectedRevision: 0,
       idempotencyKey: `concurrent-winner-${randomUUID()}`,
       transactionClient: firstWriter
     });
-    assert.equal(winner.versionNumber, 3);
+    assert.equal(winner.versionNumber, 1);
 
     await secondWriter.query('BEGIN');
     competingWrite = repository.createVersion({
       ...firstInput,
       workflowVersionId: randomUUID(),
       graph: graph('Concurrent stale writer'),
-      expectedRevision: 2,
+      expectedRevision: 0,
       idempotencyKey: `concurrent-loser-${randomUUID()}`,
       transactionClient: secondWriter
     });
