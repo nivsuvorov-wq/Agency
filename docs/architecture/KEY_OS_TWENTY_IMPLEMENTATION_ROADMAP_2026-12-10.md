@@ -321,3 +321,10 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Added a focused `node:test` suite for the existing Event Core workflow repository, using a deterministic mock transaction-capable PostgreSQL pool.
 - Coverage exercises legacy persistence payload shape and trimming, `requestId` propagation as the idempotency key, identical-request replay, conflicting idempotency-key reuse (`409`), update version increment plus audit write, and rejection of unsupported actions before opening a transaction.
 - The suite is a contract/regression test, not a substitute for PostgreSQL integration tests. It has not been executed in this environment; CI runner availability remains unresolved. `INTERNAL_ONLY`.
+
+## Workflow Automation Engine — transaction and idempotency hardening
+
+- Fixed the idempotent-create edge case where a conflict followed by a missing lookup row previously caused an uncontrolled TypeError. The repository now returns an explicit `workflow_idempotency_record_missing` conflict (`409`) and rolls back.
+- Added repository regression cases for missing idempotency lookup results, audit-write failure rollback on create/update, PostgreSQL write-error propagation with rollback, and update of a nonexistent workflow.
+- These are deterministic transaction-mock tests. They do not replace PostgreSQL concurrency/integration acceptance, and they have not been executed in this environment.
+- Existing API/persistence contract remains unchanged except for the newly explicit conflict response in the previously crashing missing-record edge case. No migration, route, permission, worker, scheduler, or production behavior was introduced. `INTERNAL_ONLY`.
