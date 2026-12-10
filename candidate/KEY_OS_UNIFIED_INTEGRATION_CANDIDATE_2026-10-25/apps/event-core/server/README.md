@@ -364,3 +364,6 @@ Related-field predicates extend the relation filter syntax to `relation:<key>.<f
 
 
 Record Workspace sorting and grouping also accept relation paths in the form `relation:<key>.<field>`. The query uses correlated scalar expressions across forward and inverse links, so related rows do not duplicate the base record. For one-to-many links, the current deterministic value is `MIN(related_value)`. The first increment permits only related field names that map to exactly one canonical adapter; ambiguous field names are rejected because relation keys are scoped to object pairs. Related custom fields and multi-hop traversal are not supported yet.
+
+
+Record Workspace supports selected relation display columns using the `relatedColumns` list query parameter (or saved-view `columns`). The server returns projected values separately in each row's `related_fields` object, keyed by the full `relation:<key>.<field>` path. Only canonical, unambiguous scalar fields are accepted; native record fields and custom fields remain separate. This is the backend data contract only: frontend table rendering, human-readable column labels and record-page widgets are not implemented by this change.
