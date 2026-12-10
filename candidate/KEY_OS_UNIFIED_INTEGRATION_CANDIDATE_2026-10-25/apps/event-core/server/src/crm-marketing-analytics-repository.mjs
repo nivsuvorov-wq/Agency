@@ -51,10 +51,28 @@ outcomes AS (
    count(d.id) FILTER(WHERE d.status='completed')::int AS completed_deals,
    count(d.id) FILTER(WHERE d.status='cancelled')::int AS cancelled_bookings,
    min(d.booked_at) AS first_booked_at,
-   EXTRACT(EPOCH FROM (min(d.booked_at)-c.received_at))/3600.0 AS lead_to_booking_hours,
-   avg(EXTRACT(EPOCH FROM (d.completed_at-d.booked_at))/3600.0) FILTER(WHERE d.status='completed' AND d.completed_at IS NOT NULL AND d.completed_at>=d.booked_at) AS booking_to_completion_hours
+   EXTRACT(EPOCH FROM (min(d.booked_at)-c.received_at))/3600.0 AS lead_to_booking_hours
  FROM cohort c LEFT JOIN deal_state d ON d.lead_id=c.lead_id
  GROUP BY c.lead_id,c.received_at
+),
+deal_completion_timing AS (
+ SELECT d.lead_id,EXTRACT(EPOCH FROM (d.completed_at-d.booked_at))/3600.0 AS duration_hours
+ FROM deal_state d
+ WHERE d.status='completed' AND d.completed_at IS NOT NULL AND d.completed_at>=d.booked_at
+),
+source_completion_timing AS (
+ SELECT c.source,c.channel,
+   round(avg(t.duration_hours)::numeric,1) AS average_booking_to_completion_hours,
+   round(percentile_cont(0.5) WITHIN GROUP (ORDER BY t.duration_hours)::numeric,1) AS median_booking_to_completion_hours
+ FROM cohort c JOIN deal_completion_timing t ON t.lead_id=c.lead_id
+ GROUP BY c.source,c.channel
+),
+campaign_completion_timing AS (
+ SELECT c.utm_source,c.utm_medium,c.utm_campaign,
+   round(avg(t.duration_hours)::numeric,1) AS average_booking_to_completion_hours,
+   round(percentile_cont(0.5) WITHIN GROUP (ORDER BY t.duration_hours)::numeric,1) AS median_booking_to_completion_hours
+ FROM cohort c JOIN deal_completion_timing t ON t.lead_id=c.lead_id
+ GROUP BY c.utm_source,c.utm_medium,c.utm_campaign
 ),
 first_responses AS (
  SELECT DISTINCT ON (i.lead_id)
@@ -79,14 +97,15 @@ source_rows AS (
    round(COALESCE(sum(o.completed_deals),0)::numeric/NULLIF(sum(o.bookings),0)*100,1) AS booking_completion_rate_percent,
    round(avg(o.lead_to_booking_hours) FILTER(WHERE o.first_booked_at IS NOT NULL)::numeric,1) AS average_lead_to_booking_hours,
    round(percentile_cont(0.5) WITHIN GROUP (ORDER BY o.lead_to_booking_hours) FILTER(WHERE o.first_booked_at IS NOT NULL)::numeric,1) AS median_lead_to_booking_hours,
-   round(avg(o.booking_to_completion_hours) FILTER(WHERE o.booking_to_completion_hours IS NOT NULL)::numeric,1) AS average_booking_to_completion_hours,
-   round(percentile_cont(0.5) WITHIN GROUP (ORDER BY o.booking_to_completion_hours) FILTER(WHERE o.booking_to_completion_hours IS NOT NULL)::numeric,1) AS median_booking_to_completion_hours,
+   sct.average_booking_to_completion_hours,
+   sct.median_booking_to_completion_hours,
    count(fr.lead_id)::int AS leads_with_first_response,
    round(avg(EXTRACT(EPOCH FROM (fr.occurred_at-fr.received_at))/3600)::numeric,1) AS average_first_response_hours,
    round(percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (fr.occurred_at-fr.received_at))/3600)::numeric,1) AS median_first_response_hours
  FROM cohort c JOIN outcomes o USING(lead_id)
  LEFT JOIN first_responses fr ON fr.lead_id=c.lead_id
- GROUP BY c.source,c.channel
+ LEFT JOIN source_completion_timing sct ON sct.source=c.source AND sct.channel=c.channel
+ GROUP BY c.source,c.channel,sct.average_booking_to_completion_hours,sct.median_booking_to_completion_hours
 ),
 campaign_rows AS (
  SELECT c.utm_source,c.utm_medium,c.utm_campaign,
@@ -101,11 +120,12 @@ campaign_rows AS (
    round(COALESCE(sum(o.completed_deals),0)::numeric/NULLIF(sum(o.bookings),0)*100,1) AS booking_completion_rate_percent,
    round(avg(o.lead_to_booking_hours) FILTER(WHERE o.first_booked_at IS NOT NULL)::numeric,1) AS average_lead_to_booking_hours,
    round(percentile_cont(0.5) WITHIN GROUP (ORDER BY o.lead_to_booking_hours) FILTER(WHERE o.first_booked_at IS NOT NULL)::numeric,1) AS median_lead_to_booking_hours,
-   round(avg(o.booking_to_completion_hours) FILTER(WHERE o.booking_to_completion_hours IS NOT NULL)::numeric,1) AS average_booking_to_completion_hours,
-   round(percentile_cont(0.5) WITHIN GROUP (ORDER BY o.booking_to_completion_hours) FILTER(WHERE o.booking_to_completion_hours IS NOT NULL)::numeric,1) AS median_booking_to_completion_hours
+   cct.average_booking_to_completion_hours,
+   cct.median_booking_to_completion_hours
  FROM cohort c JOIN outcomes o USING(lead_id)
+ LEFT JOIN campaign_completion_timing cct ON cct.utm_source IS NOT DISTINCT FROM c.utm_source AND cct.utm_medium IS NOT DISTINCT FROM c.utm_medium AND cct.utm_campaign IS NOT DISTINCT FROM c.utm_campaign
  WHERE c.utm_source IS NOT NULL OR c.utm_medium IS NOT NULL OR c.utm_campaign IS NOT NULL
- GROUP BY c.utm_source,c.utm_medium,c.utm_campaign
+ GROUP BY c.utm_source,c.utm_medium,c.utm_campaign,cct.average_booking_to_completion_hours,cct.median_booking_to_completion_hours
 ),
 summary AS (
  SELECT count(*)::int AS leads,
