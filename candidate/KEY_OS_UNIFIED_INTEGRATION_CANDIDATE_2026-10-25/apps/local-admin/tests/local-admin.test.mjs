@@ -171,6 +171,15 @@ test('Local Admin record pages use role-aware per-object layout sections', async
   assert.match(app, /roles:\['manager'\]/);
   assert.match(app, /roles:\['manager','agent'\]/);
   assert.match(app, /key:'process',label:'Процесс сделки'/);
+  assert.match(app, /renderKeyOsPageLayoutEditor/);
+  assert.match(app, /data-page-layout-action="add-section"/);
+  assert.match(app, /data-page-layout-action="add-widget"/);
+  assert.match(app, /data-page-layout-action="toggle-role"/);
+  assert.match(app, /data-page-layout-action="up-section"/);
+  assert.match(app, /data-page-layout-action="save"/);
+  assert.match(app, /method:'PUT',body:\{layout:state\.pageLayoutDraft\}/);
+  assert.match(app, /KEY_OS_PAGE_LAYOUT_WIDGETS/);
+  assert.match(app, /flatMap\(item=>item\.widgets\.map/);
 });
 
 test('Local Admin record pages load and render scoped related-record sections', async () => {
