@@ -412,3 +412,16 @@
 .crm-task-calendar-day>button{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:5px;padding:4px 5px;background:var(--surface-subtle,#f1f3f5);color:inherit;text-align:left;font-size:11px;cursor:pointer}
 .crm-task-calendar-day>small{font-size:10px;color:var(--muted,#667085)}
 @media(max-width:900px){.crm-task-kanban{grid-template-columns:repeat(3,minmax(260px,1fr))}.crm-task-calendar-grid{grid-template-columns:repeat(7,minmax(112px,1fr))}}
+
+
+/* Unified calendar event types and day/week/month modes */
+.crm-calendar-view{display:flex;align-items:center;gap:7px;color:var(--muted,#667085);font-size:12px}
+.crm-calendar-view select{min-width:110px;border:1px solid var(--border,#d0d5dd);border-radius:8px;padding:8px;background:var(--panel,#fff);color:inherit}
+.crm-calendar-event{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:4px 6px}
+.crm-calendar-event-kind{font-size:9px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted,#667085)}
+.crm-calendar-event-interaction{border-left:3px solid var(--accent,#64748b)}
+.crm-calendar-event-deal{border-left:3px solid var(--success,#16a34a)}
+.crm-calendar-event-task{border-left:3px solid var(--info,#2563eb)}
+.crm-calendar-days-day{grid-template-columns:minmax(0,1fr)!important}
+.crm-calendar-days-day .crm-calendar-cell{min-height:320px}
+@media(max-width:900px){.crm-calendar-toolbar{flex-wrap:wrap}.crm-calendar-view{margin-left:auto}}
