@@ -436,13 +436,19 @@ export function createFinanceRepository(pool, {
                  WHEN movement_type='commission_refund' THEN -amount
                  ELSE 0 END) FILTER (WHERE reconciliation_status='reconciled'), 0), 0)
                  * $2::numeric / 100 AS earned,
-               COALESCE(sum(amount) FILTER (WHERE movement_type='agent_payout'), 0) AS paid
+               COALESCE(sum(amount) FILTER (WHERE movement_type='agent_payout'), 0) AS paid,
+               (GREATEST(COALESCE(sum(CASE
+                 WHEN movement_type='commission_receipt' THEN amount
+                 WHEN movement_type='commission_refund' THEN -amount
+                 ELSE 0 END) FILTER (WHERE reconciliation_status='reconciled'), 0), 0)
+                 * $2::numeric / 100
+                 - COALESCE(sum(amount) FILTER (WHERE movement_type='agent_payout'), 0)) >= $4::numeric AS within_limit
              FROM key_finance_movements
              WHERE deal_id=$1 AND currency=$3`,
-            [dealId, agentAllocation.rate_percent, moneyCurrency]
+            [dealId, agentAllocation.rate_percent, moneyCurrency, amount]
           );
           const row = capacity.rows[0];
-          if (!row || row.earned - row.paid < amount) throw invalid('agent_payout_exceeds_available');
+          if (!row || row.within_limit !== true) throw invalid('agent_payout_exceeds_available');
         }
         const inserted = await client.query(
           `INSERT INTO key_finance_movements
