@@ -67,8 +67,11 @@ async function createSourceEvent(client, actorId) {
 
 export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   const migration = await readFile(new URL('../sql/043_crm_workflow_executions.sql', import.meta.url), 'utf8');
+  const stepsMigration = await readFile(new URL('../sql/044_crm_workflow_execution_steps.sql', import.meta.url), 'utf8');
   await client.query(migration);
   await client.query(migration);
+  await client.query(stepsMigration);
+  await client.query(stepsMigration);
 
   const versionRepository = createWorkflowVersionRepository(pool);
   const activationRepository = createWorkflowActivationRepository(pool, versionRepository);
@@ -102,12 +105,167 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   assert.equal(created.status, 'queued');
   assert.equal(created.workflowVersionId, first.workflowVersionId);
   assert.equal(created.triggerOccurrenceId, `audit_event:${source.sourceEventId}`);
+  const stepSeeds = await client.query(
+    `SELECT count(*)::int AS total, count(DISTINCT effect_key)::int AS distinct_keys
+     FROM key_crm_workflow_execution_steps WHERE execution_id=$1::uuid`,
+    [created.executionId]
+  );
+  assert.equal(stepSeeds.rows[0].total, 3);
+  assert.equal(stepSeeds.rows[0].distinct_keys, 3);
   const jobCount = await client.query(
     `SELECT count(*)::int AS n FROM key_background_jobs
      WHERE job_type='crm.workflow.execute.v1' AND idempotency_key=$1`,
     [created.executionKey]
   );
   assert.equal(jobCount.rows[0].n, 1);
+  await client.query('COMMIT');
+
+  // Claim the existing queue job and use its attempt number as a fencing generation.
+  const claimedJobs = await backgroundJobRepository.claim({
+    workerId: 'workflow-worker-01', limit: 50, leaseSeconds: 120
+  });
+  const claimedJob = claimedJobs.find(job => job.id === created.initialJobId);
+  assert.ok(claimedJob);
+  let lease = {
+    jobId: claimedJob.id,
+    workerId: 'workflow-worker-01',
+    attemptNumber: claimedJob.attempts,
+    executionId: created.executionId,
+    executionKey: created.executionKey,
+    expectedRevision: 0
+  };
+
+  await client.query('BEGIN');
+  const triggerStep = await repository.claimNextStep({ lease, transactionClient });
+  assert.equal(triggerStep.step.stepId, 'trigger-1');
+  assert.equal(triggerStep.executionRevision, 1);
+  await client.query('COMMIT');
+  lease = { ...lease, expectedRevision: 1 };
+
+  await client.query('BEGIN');
+  const triggerDone = await repository.transitionStep({
+    lease, stepId: 'trigger-1', toStatus: 'completed',
+    expectedStepRevision: triggerStep.step.revision, transactionClient
+  });
+  assert.equal(triggerDone.status, 'completed');
+  await client.query('COMMIT');
+
+  await client.query('BEGIN');
+  const conditionStep = await repository.claimNextStep({ lease, transactionClient });
+  assert.equal(conditionStep.step.stepId, 'condition-1');
+  await client.query('COMMIT');
+  await client.query('BEGIN');
+  const conditionDone = await repository.transitionStep({
+    lease, stepId: 'condition-1', toStatus: 'completed',
+    expectedStepRevision: conditionStep.step.revision,
+    result: { matched: true }, transactionClient
+  });
+  assert.equal(conditionDone.status, 'completed');
+  await client.query('COMMIT');
+
+  await assert.rejects(
+    repository.transitionExecution({ lease, toStatus: 'completed', transactionClient }),
+    error => error?.code === 'workflow_execution_steps_incomplete'
+  );
+
+  await assert.rejects(
+    client.query(
+      `UPDATE key_crm_workflow_executions
+       SET status='completed',revision=revision+1,finished_at=now()
+       WHERE id=$1::uuid`,
+      [created.executionId]
+    ),
+    error => error?.code === '23514'
+  );
+
+  // PostgreSQL itself must reject a direct status write that bypasses the repository.
+  await assert.rejects(
+    client.query(
+      `UPDATE key_crm_workflow_executions
+       SET status='completed',revision=revision+1,finished_at=now()
+       WHERE id=$1::uuid`,
+      [created.executionId]
+    ),
+    error => error?.code === '23514'
+  );
+
+  await client.query('BEGIN');
+  const actionStep = await repository.claimNextStep({ lease, transactionClient });
+  assert.equal(actionStep.step.stepId, 'action-1');
+  await client.query('COMMIT');
+
+  await assert.rejects(
+    client.query(
+      `UPDATE key_crm_workflow_execution_steps
+       SET status='completed',revision=revision+1,finished_at=now()
+       WHERE execution_id=$1::uuid AND step_id='action-1'`,
+      [created.executionId]
+    ),
+    error => error?.code === '23514'
+  );
+  await assert.rejects(
+    repository.transitionStep({
+      lease, stepId: 'action-1', toStatus: 'completed',
+      expectedStepRevision: actionStep.step.revision, transactionClient
+    }),
+    error => error?.code === 'workflow_action_effect_not_succeeded'
+  );
+  await client.query('BEGIN');
+  await client.query('BEGIN');
+  const actionDone = await repository.transitionStep({
+    lease, stepId: 'action-1', toStatus: 'completed',
+    expectedStepRevision: actionStep.step.revision,
+    result: { recorded: true }, transactionClient
+  });
+  assert.equal(actionDone.status, 'completed');
+  await client.query('COMMIT');
+
+  await assert.rejects(
+    client.query(
+      'DELETE FROM key_crm_workflow_execution_steps WHERE execution_id=$1::uuid AND step_id=$2',
+      [created.executionId, 'action-1']
+    ),
+    error => error?.code === '55000'
+  );
+
+  // A reclaimed queue lease fences out the stale worker, even if it knows the execution ID.
+  await client.query('BEGIN');
+  await client.query(
+    `UPDATE key_background_jobs
+     SET attempts=attempts+1,locked_by='workflow-worker-02',
+         locked_until=now()+interval '2 minutes',heartbeat_at=now()
+     WHERE id=$1::uuid`,
+    [lease.jobId]
+  );
+  await client.query(
+    `INSERT INTO key_background_job_attempts(job_id,attempt_number,worker_id)
+     VALUES($1::uuid,$2,'workflow-worker-02')`,
+    [lease.jobId, lease.attemptNumber + 1]
+  );
+  await client.query('COMMIT');
+  await assert.rejects(
+    repository.transitionExecution({ lease, toStatus: 'completed', transactionClient }),
+    error => error?.code === 'workflow_execution_lease_lost'
+  );
+  const currentLease = {
+    ...lease, workerId: 'workflow-worker-02',
+    attemptNumber: lease.attemptNumber + 1
+  };
+  await client.query('BEGIN');
+  const completed = await repository.transitionExecution({
+    lease: currentLease, toStatus: 'completed', transactionClient
+  });
+  assert.equal(completed.status, 'completed');
+  assert.equal(completed.revision, 2);
+  const completedQueue = await client.query(
+    `SELECT j.status,a.outcome
+     FROM key_background_jobs j
+     JOIN key_background_job_attempts a ON a.job_id=j.id AND a.attempt_number=$2
+     WHERE j.id=$1::uuid`,
+    [lease.jobId, currentLease.attemptNumber]
+  );
+  assert.equal(completedQueue.rows[0].status, 'succeeded');
+  assert.equal(completedQueue.rows[0].outcome, 'succeeded');
   await client.query('COMMIT');
 
   await client.query('BEGIN');
