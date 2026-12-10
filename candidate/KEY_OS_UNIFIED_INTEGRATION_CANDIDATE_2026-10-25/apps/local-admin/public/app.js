@@ -464,7 +464,7 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false,pushUrl=false}
     else if(selectedRecordId) {
       try { await loadCrmObjectRecord(objectKey,selectedRecordId,{pushUrl}); }
       catch { /* Scoped record endpoint controls whether a deep-linked record is visible. */ }
-    }
+    } else if(pushUrl) writeCrmObjectUrlState();
   }catch(error){state.error=error.message;}
   finally{state.loading=false;renderCrmWorkspace();}
 }
