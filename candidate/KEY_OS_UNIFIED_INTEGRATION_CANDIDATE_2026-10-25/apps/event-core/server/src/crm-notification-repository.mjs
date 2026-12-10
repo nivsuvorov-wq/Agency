@@ -18,7 +18,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
   async list(principal,{limit=50}={}){
    validate(principal);if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid();
    const actor=principal.userId,manager=principal.role==='manager';
-   const [assignments,taskChanges,taskReassignments,tasks,due,receipts]=await Promise.all([
+   const [assignments,taskChanges,taskReassignments,tasks,due,workflowNotifications,receipts]=await Promise.all([
     pool.query(`
      SELECT 'lead-assigned:'||a.id::text AS notification_key,
        CASE WHEN a.event_type='lead.reassigned' THEN 'lead_reassigned' ELSE 'lead_assigned' END AS kind,
@@ -81,9 +81,18 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
        AND ($2::boolean=true OR t.assigned_to=$1::uuid)
      ORDER BY t.due_at ASC LIMIT $3
     `,[actor,manager,limit]),
+    pool.query(`
+     SELECT 'workflow:'||n.id::text AS notification_key,'workflow_notification' AS kind,
+       n.created_at,'Автоматизация: '||w.name AS title,n.title AS subject,n.message,
+       n.entity_id,n.entity_type
+     FROM key_crm_workflow_notifications n
+     JOIN key_crm_workflows w ON w.id=n.workflow_id
+     WHERE n.recipient_id=$1::uuid AND n.created_at>=now()-interval '30 days'
+     ORDER BY n.created_at DESC LIMIT $2
+    `,[actor,limit]),
     pool.query('SELECT notification_key FROM key_notification_receipts WHERE actor_id=$1::uuid',[actor])
    ]);
-   const items=[...assignments.rows,...taskChanges.rows,...taskReassignments.rows,...tasks.rows,...due.rows];
+   const items=[...assignments.rows,...taskChanges.rows,...taskReassignments.rows,...tasks.rows,...due.rows,...workflowNotifications.rows];
    if(manager&&operationsRepository){
     const overview=await operationsRepository.getManagerOverview(principal);
     const s=overview.signals||{};
