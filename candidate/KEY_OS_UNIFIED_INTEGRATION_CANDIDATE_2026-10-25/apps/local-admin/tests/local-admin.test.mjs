@@ -298,6 +298,17 @@ test('Local Admin marketing analytics calculates cost per lead, booking and comp
   assert.match(app, /При нулевом знаменателе стоимость не рассчитывается/);
 });
 
+test('Local Admin flags only case and whitespace variants for manual marketing directory review', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /Кандидаты на проверку справочника/);
+  assert.match(app, /toLocaleLowerCase\('ru-RU'\)/);
+  assert.match(app, /replace\(\/\\\\s\+\/g,' '\)/);
+  assert.match(app, /Проверить вручную/);
+  assert.match(app, /не подтверждённые aliases/);
+  assert.match(app, /значения не объединяются, не переименовываются/);
+  assert.match(app, /Технических вариантов написания не обнаружено/);
+});
+
 test('Local Admin shows spend attribution reconciliation without automatic source normalization', async () => {
   const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
   assert.match(app, /report\?\.spendReconciliation/);
