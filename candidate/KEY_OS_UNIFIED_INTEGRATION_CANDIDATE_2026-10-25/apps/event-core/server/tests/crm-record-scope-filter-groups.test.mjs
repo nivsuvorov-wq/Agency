@@ -253,3 +253,35 @@ test('record workspace rejects unsupported related display columns before queryi
     relatedColumns:['relation:main_contact.password_hash'],customColumns:[]
   }),{status:400});
 });
+
+
+test('saved views accept only unambiguous canonical relation display columns', async () => {
+  let definition;
+  const repository=createCrmSavedViewRepository({async query(sql,values){
+    definition=JSON.parse(values[5]);
+    return {rows:[{id:'b8b0d1e2-1234-4234-9234-123456789abc',name:'Related columns',
+      visibility:'personal',object_key:'tasks',definition,owner_user_id:userId,
+      created_at:new Date(0),updated_at:new Date(0)}]};
+  }});
+  const view=await repository.create(principal,{
+    name:'Related columns',objectKey:'tasks',
+    definition:{columns:['title','relation:main_contact.name','relation:lead_history.source']}
+  });
+  assert.deepEqual(view.definition.columns,['title','relation:main_contact.name','relation:lead_history.source']);
+});
+
+test('saved views reject ambiguous or unsupported relation display columns', async () => {
+  const repository=createCrmSavedViewRepository({async query(){throw new Error('must_not_query');}});
+  await assert.rejects(repository.create(principal,{
+    name:'Ambiguous relation column',objectKey:'tasks',
+    definition:{columns:['title','relation:lead_history.status']}
+  }),/invalid_saved_view_columns/);
+  await assert.rejects(repository.create(principal,{
+    name:'Ambiguous timestamp column',objectKey:'tasks',
+    definition:{columns:['title','relation:lead_history.created_at']}
+  }),/invalid_saved_view_columns/);
+  await assert.rejects(repository.create(principal,{
+    name:'Unknown relation column',objectKey:'tasks',
+    definition:{columns:['title','relation:main_contact.password_hash']}
+  }),/invalid_saved_view_columns/);
+});
