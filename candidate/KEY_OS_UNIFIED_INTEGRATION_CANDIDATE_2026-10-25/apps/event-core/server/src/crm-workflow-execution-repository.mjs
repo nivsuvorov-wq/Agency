@@ -546,7 +546,34 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
          FROM key_crm_workflow_executions WHERE id=$1::uuid`,
         [executionId]
       );
-      return result.rows[0] ? mapExecution(result.rows[0], false) : null;
+      if (!result.rows[0]) return null;
+      const steps = await db.query(
+        `SELECT id,step_id,step_order,operation,config,next_step_id,effect_key,
+                status,revision,result,error_code,created_at,started_at,finished_at
+         FROM key_crm_workflow_execution_steps
+         WHERE execution_id=$1::uuid
+         ORDER BY step_order ASC`,
+        [executionId]
+      );
+      return Object.freeze({
+        ...mapExecution(result.rows[0], false),
+        steps: Object.freeze(steps.rows.map(step => Object.freeze({
+          id: step.id,
+          stepId: step.step_id,
+          stepOrder: step.step_order,
+          operation: step.operation,
+          config: step.config,
+          nextStepId: step.next_step_id,
+          effectKey: step.effect_key,
+          status: step.status,
+          revision: Number(step.revision),
+          result: step.result,
+          errorCode: step.error_code,
+          createdAt: step.created_at,
+          startedAt: step.started_at,
+          finishedAt: step.finished_at
+        })))
+      });
     }
   };
 }
