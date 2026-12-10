@@ -108,3 +108,24 @@ test('enforces total group and filter limits', () => {
 test('requires a server-provided field allowlist', () => {
   assert.throws(() => normalizeFilterGroup({ operator: 'and', filters: [], groups: [] }), /filter_group_field_allowlist_required/);
 });
+
+test('accepts relation existence operators only for relation field keys', () => {
+  const result = normalizeFilterGroup({
+    operator:'and',
+    filters:[{field:'relation:main_contact',op:'has_related'},{field:'relation:lead_history',op:'not_related'}],
+    groups:[]
+  },{allowedFields});
+  assert.deepEqual(result.filters,[
+    {field:'relation:main_contact',op:'has_related'},
+    {field:'relation:lead_history',op:'not_related'}
+  ]);
+});
+
+test('rejects relation operators on ordinary fields and value-bearing relation predicates', () => {
+  assert.throws(()=>normalizeFilterGroup({
+    operator:'and',filters:[{field:'status',op:'has_related'}],groups:[]
+  },{allowedFields}),/invalid_relation_filter/);
+  assert.throws(()=>normalizeFilterGroup({
+    operator:'and',filters:[{field:'relation:main_contact',op:'has_related',value:'x'}],groups:[]
+  },{allowedFields}),/invalid_relation_filter/);
+});
