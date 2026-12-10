@@ -188,11 +188,12 @@ test('saved views accept relation-aware sorts and grouping for canonical related
   const view=await repository.create(principal,{
     name:'Related view',objectKey:'tasks',
     definition:{
-      columns:['title','status'],
+      columns:['title','status','relation:main_contact.name'],
       sorts:[{field:'relation:main_contact.name',direction:'asc'}],
       groupBy:'relation:lead_history.source'
     }
   });
+  assert.equal(view.definition.columns[2],'relation:main_contact.name');
   assert.equal(view.definition.sorts[0].field,'relation:main_contact.name');
   assert.equal(view.definition.groupBy,'relation:lead_history.source');
 });
