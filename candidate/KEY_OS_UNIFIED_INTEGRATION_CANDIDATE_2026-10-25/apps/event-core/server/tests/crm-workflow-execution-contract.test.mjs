@@ -125,3 +125,18 @@ test('waiting and retry steps can resume, but terminal steps cannot', () => {
   assert.equal(validateWorkflowStepTransition({ from: 'retry_wait', to: 'pending' }).valid, true);
   assert.equal(validateWorkflowStepTransition({ from: 'failed', to: 'pending' }).valid, false);
 });
+
+
+test('rejects a plan pinned to a different trigger occurrence type', () => {
+  const input = executionInput();
+  input.triggerEventType = 'task.created';
+  assert.throws(() => normalizeWorkflowExecution(input), error =>
+    error.validation.errors.some(issue => issue.code === 'trigger_type_mismatch'));
+});
+
+test('rejects unsupported compiled plan fields', () => {
+  const input = executionInput();
+  input.plan.debug = true;
+  assert.throws(() => normalizeWorkflowExecution(input), error =>
+    error.validation.errors.some(issue => issue.code === 'unsupported_compiled_plan_field'));
+});
