@@ -65,7 +65,7 @@ export function createCrmWorkflowEngineRepository(pool){
     await client.query('BEGIN');
     const before=await client.query('SELECT * FROM key_crm_workflows WHERE id=$1::uuid FOR UPDATE',[id]);
     if(!before.rowCount){await client.query('ROLLBACK');return null;}
-    const r=await client.query(`UPDATE key_crm_workflows SET name=$2,trigger_event_type=$3,action_type=$4,notification_title=$5,notification_message=$6,enabled=$7,version=version+1,updated_by=$8::uuid,updated_at=now()
+    const r=await client.query(`UPDATE key_crm_workflows SET name=$2,trigger_event_type=$3,action_type=$4,notification_title=$5,notification_message=$6,conditions=$7::jsonb,enabled=$8,version=version+1,updated_by=$9::uuid,updated_at=now()
       WHERE id=$1::uuid RETURNING id,name,trigger_event_type,action_type,notification_title,notification_message,conditions,enabled,version,created_at,updated_at`,
      [id,input.name.trim(),input.triggerEventType,input.actionType,input.notificationTitle.trim(),input.notificationMessage.trim(),JSON.stringify(normalizeConditions(input.conditions)),input.enabled,principal.userId]);
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id)
