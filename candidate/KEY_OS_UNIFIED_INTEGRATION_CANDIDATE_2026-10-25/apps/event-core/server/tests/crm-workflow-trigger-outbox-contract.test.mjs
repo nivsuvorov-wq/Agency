@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {
   buildWorkflowTriggerOutboxEvent,
   buildWorkflowTriggerOutboxDispatchCommand,
   WORKFLOW_TRIGGER_OUTBOX_JOB_TYPE
 } from '../src/crm-workflow-trigger-outbox-contract.mjs';
+import { WORKFLOW_TRIGGER_REGISTRY } from '../src/crm-workflow-definition-contract.mjs';
 
 const ROW_ID = '22222222-2222-4222-8222-222222222222';
 const eventInput = (overrides = {}) => ({
@@ -73,4 +75,21 @@ test('does not expose caller-controlled queue type or idempotency key', () => {
   const command = buildWorkflowTriggerOutboxDispatchCommand({ outboxRowId: ROW_ID, event: buildWorkflowTriggerOutboxEvent(eventInput()) });
   assert.equal(command.queue.jobType, 'crm.workflow.trigger.dispatch.v1');
   assert.equal(command.queue.idempotencyKey, 'workflow-trigger:audit_event:42');
+});
+
+test('PostgreSQL Outbox event allowlist mirrors the canonical trigger registry', async () => {
+  const migration = await readFile(new URL('../sql/040_workflow_trigger_outbox.sql', import.meta.url), 'utf8');
+  const allowlist = migration.match(/event_type IN \(([\s\S]*?)\)\s*,\s*entity_type/s)?.[1];
+  assert.ok(allowlist, 'migration must declare a database-level event type allowlist');
+  const databaseTypes = [...allowlist.matchAll(/'([^']+)'/g)].map(match => match[1]).sort();
+  const registryTypes = WORKFLOW_TRIGGER_REGISTRY.filter(item => item.enabled).map(item => item.id).sort();
+  assert.deepEqual(databaseTypes, registryTypes,
+    'database allowlist and enabled canonical trigger registry must remain identical');
+  for (const trigger of WORKFLOW_TRIGGER_REGISTRY.filter(item => item.enabled)) {
+    const allowedPair = trigger.entityTypes.some(entityType =>
+      migration.includes("event_type = '" + trigger.id + "' AND entity_type = '" + entityType + "'") ||
+      (entityType === 'lead' && migration.includes("'" + trigger.id + "'"))
+    );
+    assert.ok(allowedPair, 'database event/entity pairing must include ' + trigger.id);
+  }
 });
