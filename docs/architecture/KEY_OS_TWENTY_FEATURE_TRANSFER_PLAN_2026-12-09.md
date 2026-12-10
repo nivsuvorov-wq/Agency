@@ -246,3 +246,11 @@ The first server-query slice was extended after the initial UI note: saved lead 
 - Local Admin loads active custom-field definitions from the existing metadata endpoint, applies the field's role visibility setting, and exposes available custom fields in column, filter, and sort controls. Values are rendered from the server-projected custom-field map.
 - Saved views for contacts/tasks/deals now accept custom field keys in columns, filters, and sorts, preserving those choices when saved and reapplied. This remains standard-field plus custom-field functionality; custom-field grouping and drag/pin behavior are still follow-up work.
 - No migration was required. Tests were not run; no migrations or deployment were performed.
+
+
+### Follow-up — reorder and pinned columns for contact, task, and deal views (2026-12-10)
+
+- The existing object-list tables for contacts, tasks, and deals now render draggable column headers. Drag-and-drop updates the shared column order in the record-browser state; pinned columns remain in the leading segment.
+- Up to three selected columns can be pinned to the left from the existing column chooser. Pin/unpin changes update the same `pinnedColumns` configuration already persisted by the saved-view repository; applying a saved view restores its pinned columns and places them first.
+- Pinned cells and headers use sticky positioning with a fixed 180px width per pinned column and cumulative left offsets. The limit of three pinned columns bounds the offset calculation. This matches the current lead-table approach; dynamic column-width measurement remains a future refinement.
+- No database migration or API change was needed. Tests were not run; no migrations or deployment were performed.
