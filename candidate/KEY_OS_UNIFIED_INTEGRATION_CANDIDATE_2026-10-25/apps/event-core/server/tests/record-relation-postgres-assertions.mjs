@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createRecordRelationRepository } from '../src/record-relation-repository.mjs';
+import { createObjectRelationMetadataRepository } from '../src/object-relation-metadata-repository.mjs';
 
 export async function assertRecordRelations(client,pool){
  const managerResult=await client.query(`INSERT INTO key_users(email,display_name,role)
@@ -13,14 +14,11 @@ export async function assertRecordRelations(client,pool){
  await client.query(await (await import('node:fs/promises')).readFile(new URL('../sql/021_custom_field_values.sql',import.meta.url),'utf8'));
  await client.query(await (await import('node:fs/promises')).readFile(new URL('../sql/022_object_relation_metadata.sql',import.meta.url),'utf8'));
  await client.query(await (await import('node:fs/promises')).readFile(new URL('../sql/023_record_relations.sql',import.meta.url),'utf8'));
- const relationMetadata=await client.query(`INSERT INTO key_relation_metadata
-  (relation_key,source_object_metadata_id,target_object_metadata_id,source_field_metadata_id,relation_type,label)
-  SELECT 'primary_contact',s.id,t.id,f.id,'many_to_one','Primary contact'
-  FROM key_object_metadata s,key_object_metadata t,key_field_metadata f
-  WHERE s.object_key='leads' AND t.object_key='contacts'
-    AND f.object_metadata_id=s.id AND f.field_key='status'
-  RETURNING id`);
- const relationId=relationMetadata.rows[0].id;
+ const metadataRepository=createObjectRelationMetadataRepository(pool);
+ const relationMetadata=await metadataRepository.create(manager,'leads',{
+  key:'main_contact',label:'Main contact',targetObjectKey:'contacts',type:'many_to_one'
+ });
+ const relationId=relationMetadata.id;
  const sourceId=randomUUID(),targetId=randomUUID(),secondTargetId=randomUUID();
  const contact=await client.query(`INSERT INTO key_contacts(id,name,phone,email)
   VALUES($1,'Relation Contact','+79991112233',$2) RETURNING id`,[targetId,`relation-contact-${randomUUID()}@example.test`]);
