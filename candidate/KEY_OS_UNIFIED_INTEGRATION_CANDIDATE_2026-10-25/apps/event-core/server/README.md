@@ -325,3 +325,13 @@ At delivery, the handler re-reads the canonical event and attendee. It only pers
 Migration `036_calendar_reminder_notifications.sql` creates durable in-app reminder records. Email, push, SMS and messenger delivery are not included. No live migration or deployment has been performed.
 
 PostgreSQL acceptance assertions were added for event creation, 24h/1h scheduling, idempotent delivery, rescheduling, stale jobs, declined attendees and cancellation. The suite is wired into the existing PostgreSQL 16 acceptance runner but has not yet been executed.
+
+
+## Metadata-driven object platform — relation metadata slice
+
+Migrations `020_object_field_metadata.sql` and `021_custom_field_values.sql` provide the initial object/field registry and custom-field value store. Migration `022_object_relation_metadata.sql` adds logical relation definitions between registered objects. `src/object-relation-metadata-repository.mjs` creates source/inverse relation field metadata atomically, lists active relations, and deactivates the relation together with its metadata fields. The manager-only HTTP contract is exposed by the framework-neutral CRM handler:
+- `GET /api/crm/metadata/relations?objectKey=...`
+- `POST /api/crm/metadata/objects/:objectKey/relations`
+- `DELETE /api/crm/metadata/relations/:relationId`
+
+This is metadata registration only. It does not yet persist relation values between records, perform relation-aware joins, add relation filters, or render relation widgets. The handler requires explicit repository injection and is not by itself proof that the active server runtime mounts these routes. The disposable PostgreSQL acceptance runner now includes relation metadata assertions; it has not been executed as part of this change. Apply no migration to production.
