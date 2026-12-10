@@ -30,7 +30,8 @@ export function createWorkflowActionEffectRepository(pool, { providerRegistry } 
       throw invalid('workflow_execution_lease_lost');
     }
     const executionResult = await db.query(
-      `SELECT id,execution_key,status,revision,created_by,initial_job_id
+      `SELECT id,execution_key,status,revision,created_by,initial_job_id,
+              provider_registry_revision,provider_registry_fingerprint,provider_registry_snapshot
        FROM key_crm_workflow_executions
        WHERE id=$1::uuid AND execution_key=$2 FOR UPDATE`,
       [lease.executionId, lease.executionKey]
@@ -44,7 +45,7 @@ export function createWorkflowActionEffectRepository(pool, { providerRegistry } 
 
   async function lockActionStep(db, executionId, stepId, effectKey) {
     const result = await db.query(
-      `SELECT id,step_id,operation,status,effect_key
+      `SELECT id,step_id,operation,config,status,effect_key
        FROM key_crm_workflow_execution_steps
        WHERE execution_id=$1::uuid AND step_id=$2 FOR UPDATE`,
       [executionId, stepId]
@@ -118,8 +119,21 @@ export function createWorkflowActionEffectRepository(pool, { providerRegistry } 
       const db = assertQueryable(input?.transactionClient);
       const context = await lockContext(db, input);
       if (!input.request || typeof input.request !== 'object' || Array.isArray(input.request)) throw invalid('invalid_action_effect_request');
+      const registrySnapshot = context.execution.provider_registry_snapshot;
+      if (!registrySnapshot || Number(context.execution.provider_registry_revision) !== Number(registrySnapshot.revision) ||
+          context.execution.provider_registry_fingerprint !== registrySnapshot.fingerprint) {
+        throw invalid('workflow_execution_provider_registry_snapshot_invalid');
+      }
+      const step = await lockActionStep(
+        db, context.execution.id, input.request.stepId, input.request.effectKey
+      );
+      const binding = registrySnapshot.executionBindings?.[step.step_id];
+      if (!binding || binding.actionType !== step.config?.actionType ||
+          binding.providerKey !== input.request.providerKey || binding.operationKey !== input.request.operationKey) {
+        throw invalid('workflow_action_provider_binding_mismatch');
+      }
       const providerOperation = resolveWorkflowActionProviderOperation(
-        providerRegistry, input.request.providerKey, input.request.operationKey
+        registrySnapshot, binding.providerKey, binding.operationKey
       );
       const trustedCapability = providerOperation.idempotencySupported;
       if (input.request.providerSupportsIdempotency !== undefined &&
@@ -130,7 +144,6 @@ export function createWorkflowActionEffectRepository(pool, { providerRegistry } 
         ...input.request,
         providerSupportsIdempotency: trustedCapability
       });
-      const step = await lockActionStep(db, context.execution.id, request.stepId, request.effectKey);
       const inserted = await db.query(
         `INSERT INTO key_crm_workflow_action_effects
            (execution_id,step_id,effect_key,provider_key,operation_key,
