@@ -283,7 +283,7 @@ async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
     if(kind==='properties'&&!state.projects.length){const r=await crmRequest('/api/crm/catalog/projects?limit=100');state.projects=Array.isArray(r.items)?r.items:[];}
     state.selectedId=state[kind][0]?.id||null;
   } catch(error){state.error=error.message;}
-  finally{state.loading=false;state.saving=false;renderCrmWorkspace();}
+  state.loading=false;state.saving=false;renderCrmWorkspace();
 }
 function renderRealEstateCatalogPanel(){
  const state=crmState.catalog,kind=state.kind,manager=crmState.user?.role==='manager',items=state[kind]||[];
