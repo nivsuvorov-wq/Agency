@@ -55,9 +55,9 @@ export function normalizeWorkflowGraph(input) {
 
   const graph = {
     schemaVersion: 1,
-    nodes: input.nodes.map(canonicalNode).sort((a, b) => a.id.localeCompare(b.id)),
+    nodes: input.nodes.map(canonicalNode).sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
     edges: input.edges.map(edge => ({ id: edge.id, from: edge.from, to: edge.to }))
-      .sort((a, b) => a.id.localeCompare(b.id))
+      .sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
   };
   const graphFingerprint = fingerprint(graph);
   return deepFreeze({ graph: deepFreeze(graph), fingerprint: graphFingerprint });
