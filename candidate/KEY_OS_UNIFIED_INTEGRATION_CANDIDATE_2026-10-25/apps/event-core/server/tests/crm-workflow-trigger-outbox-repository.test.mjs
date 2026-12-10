@@ -61,8 +61,8 @@ test('idempotent duplicate returns existing row only when fingerprint matches', 
   client.calls.length = 0;
   client.query = async (sql, params) => {
     client.calls.push({ sql, params });
-    if (sql.includes('FROM key_audit_events')) return { rowCount: 1, rows: [auditRow] };
     if (sql.includes('INSERT INTO key_workflow_trigger_outbox')) return { rowCount: 0, rows: [] };
+    if (sql.includes('FROM key_audit_events')) return { rowCount: 1, rows: [auditRow] };
     if (sql.includes('FROM key_workflow_trigger_outbox')) return { rowCount: 1, rows: [{ ...client.existing, event_fingerprint: fingerprint }] };
     throw new Error('unexpected_sql');
   };
