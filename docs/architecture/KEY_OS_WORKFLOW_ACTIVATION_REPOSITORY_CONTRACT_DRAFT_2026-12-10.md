@@ -58,7 +58,7 @@ This list is a set of independently active workflows for one event type; it does
 
 Migration: `042_crm_workflow_activation.sql`.
 
-Activation history rejects UPDATE, DELETE and TRUNCATE at the database trigger layer. The current projection is intentionally mutable and is updated only inside the repository transaction. Each new decision writes `workflow.version.activated` or `workflow.version.deactivated` to `key_audit_events`.
+Activation history rejects UPDATE, DELETE and TRUNCATE at the database trigger layer. The current projection is intentionally mutable for repository updates, but database triggers reject DELETE and TRUNCATE so a current-state row cannot be silently erased. Trigger-scoped lookup returns records shaped exactly for the pure Dispatch Planner and fails instead of silently truncating when its bound is exceeded. Each new decision writes `workflow.version.activated` or `workflow.version.deactivated` to `key_audit_events`.
 
 ## 7. Acceptance coverage
 
@@ -69,7 +69,7 @@ PostgreSQL assertions cover:
 - stale activation revision;
 - missing and cross-workflow version rejection;
 - current-state projection;
-- append-only event enforcement;
+- append-only event enforcement and projection delete/truncate protection;
 - audit atomicity;
 - rollback of event, projection and audit together;
 - competing activations at the same expected revision.
