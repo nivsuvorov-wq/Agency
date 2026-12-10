@@ -1,0 +1,210 @@
+# KEY OS — Marketing Attribution Engine
+
+**Status:** DRAFT / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY  
+**Date:** 2026-12-10
+
+## 1. Purpose
+
+The Marketing Attribution Engine is a deterministic read/compute layer. It consumes raw lead and UTM observations, approved directory mappings (when they exist), the existing spend ledger and approved outcome facts. It must explain what matched, what did not, which rule/version was used and what each metric measures.
+
+It is not a fuzzy matching engine. It must never mutate raw leads, UTM metadata, booking/deal lifecycle history or the existing spend ledger.
+
+## 2. Current baseline and limitations
+
+Current Event Core Marketing Analytics already:
+- groups lead cohorts by raw lead source/channel and UTM source/medium/campaign;
+- evaluates lead, booking and completed-deal outcomes and timing;
+- groups append-only spend entries by spend date, source, channel, campaign and currency;
+- exposes period unit-cost proxies (CPL, cost per booking, cost per completed deal);
+- exposes spend reconciliation states based on exact source/channel and exact UTM tuple comparisons.
+
+These comparisons are diagnostic conventions. They do not prove that a particular spend entry caused or is individually attributable to particular leads/deals. Spend-date totals and lead-received-date cohorts use different event clocks. A partial text match is not complete attribution. Current data does not establish a validated spend-to-lead or spend-to-revenue allocation key.
+
+## 3. Logical engine stages
+
+1. Input snapshot: select report period, cohort definition, spend window, currency scope and data cutoff.
+2. Raw dimension extraction: preserve exact lead fields, UTM values, spend labels, provenance and null/empty distinctions.
+3. Directory resolution: if an approved mapping version is selected, resolve exact aliases in their own namespace and valid-time interval. Otherwise leave dimensions raw/unmapped.
+4. Cross-domain attribution: apply only an explicitly approved attribution-rule version defining joins between namespaces and domains. Aliases alone never join spend to leads.
+5. Outcome enrichment: attach booking/completion outcomes using existing canonical CRM relations and documented cohort semantics.
+6. Spend reconciliation: report exact, partial, unmatched and ambiguous groups with explicit evidence and denominators.
+7. Metric calculation: compute only metrics whose numerator, denominator, cohort, time basis and currency are defined.
+8. Reconciliation and diagnostics: prove raw totals equal resolved + unresolved + ambiguous totals; expose coverage and exclusions.
+9. Report manifest: return rule versions, mapping version, query window, data cutoff, cohort basis and calculation definitions for reproducibility.
+
+The engine should be deterministic for a fixed input snapshot and version set.
+
+## 4. Input and output contract
+
+### Request
+
+A future report request may specify:
+- period: inclusive start and exclusive end, with timezone explicitly declared;
+- cohort basis: lead_received_at, spend_date, booking_date or another explicitly supported event clock;
+- spend window, separately declared when different from the lead cohort window;
+- mapping version: explicit immutable snapshot or raw_only;
+- attribution-rule version: explicit approved rule or none;
+- effective-time policy: as_known_then or corrected_history, only after owner selection;
+- data_as_of: immutable cutoff for late-arriving facts;
+- currency scope: one currency or an explicitly approved conversion policy;
+- dimensions and grouping levels from a server-side allowlist.
+
+The client cannot supply SQL, table/column names, actor identity, role, arbitrary join expressions or unapproved rule definitions.
+
+### Response
+
+Return:
+- report manifest and version identifiers;
+- raw and resolved dimensions side by side;
+- resolution status: resolved, unmapped, ambiguous, not_applicable;
+- attribution status: attributed, partial, unmatched, ambiguous, not_applicable;
+- source evidence counts and separately labelled lead/booking/deal counts;
+- metric values plus definitions, units and denominator counts;
+- currency per amount and unit-cost result;
+- exclusions, null-denominator reasons and data-quality warnings;
+- raw/resolved reconciliation totals.
+
+Do not expose contact PII or unnecessary row-level client data in aggregate reports.
+
+## 5. Resolution contract
+
+For each field:
+1. derive its namespace from a trusted schema/provider contract;
+2. retain the exact raw value;
+3. apply the selected immutable mapping version and valid-time policy;
+4. resolve only one approved exact alias within that namespace;
+5. leave zero matches unresolved;
+6. mark multiple or conflicting matches ambiguous;
+7. never fall back silently to lowercasing, trimming, fuzzy matching or cross-namespace equality.
+
+Technical normalization may generate review candidates only. It is not a production resolver unless separately approved.
+
+Every resolved row/group carries mapping version and resolution status. A report without an approved mapping version explicitly identifies itself as raw-value reporting.
+
+## 6. Attribution contract
+
+A cross-domain rule must explicitly identify:
+- source and target domains (for example, spend entry to campaign cohort);
+- namespaces and fields on each side;
+- join cardinality and uniqueness requirements;
+- required and optional dimensions;
+- treatment of missing, empty and conflicting values;
+- provider/account/property scope where relevant;
+- event-time/effective-time policy;
+- allocation policy when one spend group can match multiple cohorts;
+- currency and tax/agency-fee treatment where applicable;
+- rule version, approval reference and effective interval.
+
+A spend row matching several cohorts cannot be duplicated into each cohort as if the full amount belonged to all of them. Until an approved allocation policy exists, report it as shared/unallocated or period-level spend; do not allocate by guess, equal split or lead count.
+
+A partial match must not be promoted to attributed. An exact string match is evidence of matching keys under the current rule, not proof of causal marketing impact.
+
+## 7. Metric catalogue and definitions
+
+Every metric publishes numerator, denominator, cohort basis, event clock, unit and null behavior.
+
+| Metric | Proposed definition | Preconditions / limits |
+|---|---|---|
+| Leads | Distinct leads received in selected lead cohort | State cohort timestamp and data cutoff |
+| Booked leads | Distinct cohort leads with at least one qualifying booking | Booking definition and observation window explicit |
+| Completed leads | Distinct cohort leads with a qualifying completed outcome | Do not confuse with completed booking count |
+| Spend | Sum of ledger amounts in selected spend-date window | Group by currency; no implicit FX |
+| Period CPL | Spend in spend-date window / leads in selected lead cohort | Period efficiency proxy only; not cohort-attributed CAC |
+| Period cost per booking | Spend in spend-date window / bookings attributed by declared cohort rule | If cohort linkage is not proven, label as period proxy |
+| Period cost per completed deal | Spend in spend-date window / completed outcomes in declared cohort | Not true CAC without spend-to-deal attribution |
+| Attributed CPL/CPB/CPD | Attributed spend / corresponding cohort outcome | Requires approved attribution and allocation rule |
+| CAC | Approved acquisition cost attributable to a defined acquired customer/deal / defined acquired customers/deals | Owner must define cost scope, customer/deal identity, period and allocation; current proxy is not CAC |
+| Revenue | Recognized agency revenue under an approved accounting source and event definition | Gross property price is not agency revenue |
+| ROAS | Attributed advertising revenue / attributed advertising spend | Requires reliable revenue and spend attribution; distinguish gross revenue from agency commission |
+| ROMI | (Incremental attributable marketing contribution − marketing investment) / marketing investment | Requires approved contribution margin, baseline/causal method and cost scope; not derivable from current fields |
+
+Zero denominator returns null with a reason, never zero or division by one. Negative/credit spend entries must follow an approved ledger policy and remain traceable. Rates use distinct-lead denominators unless explicitly labelled otherwise. Booking counts and lead counts must not be interchanged.
+
+## 8. Cohorts, observation windows and censoring
+
+- A lead cohort is keyed by lead receipt time; a spend cohort is keyed by spend date. They are separate unless a rule links them.
+- Booking and completion outcomes use explicit observation windows and event cutoffs.
+- Recently received leads have less time to convert. Report cohort maturity or censoring; do not treat not-yet-converted leads as failures.
+- Late-arriving spend, UTM corrections and lifecycle events use a declared data_as_of cutoff.
+- Compare periods only when cohort definitions, observation windows, currency scope and maturity are comparable.
+- Do not silently use the latest deal state to rewrite an earlier period without a stated event-time rule.
+
+## 9. Currency and financial controls
+
+- Keep currencies separate by default.
+- Any FX conversion requires approved provider, rate timestamp/date, base currency, rounding and missing-rate behavior.
+- Do not aggregate nominal amounts across currencies.
+- Define whether spend is gross/net of VAT, refunds, agency fees and platform credits before financial ROI metrics.
+- Revenue source must represent agency-recognized revenue/commission, not property transaction value unless owner explicitly chooses and labels otherwise.
+- No ROI/ROAS/ROMI output while revenue and attribution policies are unapproved.
+
+## 10. Quality, coverage and reconciliation
+
+Required diagnostics:
+- raw group totals;
+- resolved totals;
+- unmapped totals;
+- ambiguous totals;
+- exact/partial/unmatched spend groups;
+- spend amount by currency and attribution status;
+- missing source/UTM fields;
+- duplicate/colliding mapping candidates;
+- rows excluded by invalid or conflicting rules;
+- report-data freshness and cutoff.
+
+Acceptance invariant for each additive fact domain:
+raw_total = resolved_total + unmapped_total + ambiguous_total
+with intentionally excluded/not_applicable rows separately explained. Lead, booking, deal and spend totals reconcile independently; never add unlike measures together.
+
+For spend allocation, allocated + unallocated amounts must equal eligible ledger spend per currency and report window. Allocation cannot duplicate money.
+
+## 11. Security and ownership
+
+- Event Core is the only future canonical backend, query and persistence owner.
+- Local Admin is a client and must not compute authoritative attribution or write mappings.
+- Protected routes remain unavailable until trusted principal, role/action authorization, resource scope, CSRF/Origin controls and security tests are complete.
+- The server selects approved rule/mapping versions; client input is validated against allowlists.
+- No arbitrary query construction from user-provided dimensions.
+- Aggregate response respects employee access scope and avoids leaking restricted lead/contact data.
+- Any future mapping write and audit append must be atomic, versioned and idempotent.
+- No production data migration, deployment or external marketing-platform integration is authorized by this draft.
+
+## 12. Performance and caching
+
+- Cache keys include period bounds, timezone, cohort basis, spend window, data cutoff, mapping version, attribution-rule version, currency policy and all query dimensions.
+- Invalidate or version caches when source facts, mapping versions or attribution rules change.
+- Use bounded query windows, allowlisted dimensions, server-side pagination/aggregation and SQL-level limits.
+- Do not fetch unbounded raw event histories for dashboard widgets.
+- A cache hit must never cross authorization scope or report-version boundaries.
+
+## 13. Owner decisions required
+
+1. Which source/UTM/spend namespaces exist, and what is their exact field ownership?
+2. Which spend fields map to which lead/UTM fields, if any?
+3. What is the approved campaign identity and join cardinality?
+4. Is spend attribution one-to-one, many-to-one, shared or allocated? What allocation policy is acceptable?
+5. Which event clock defines each report and each period comparison?
+6. What observation window and maturity rule define conversion?
+7. Do historical reports use as-known-then or corrected-history?
+8. What counts as an acquired customer/deal for CAC?
+9. What is agency revenue: commission, net commission, fee, or another recognized amount?
+10. Which costs belong in CPL/CAC/ROMI (platform spend only, agency fees, staff costs, VAT, refunds)?
+11. What currency conversion source and policy are approved?
+12. Who approves attribution rules, historical restatements and financial metric definitions?
+13. What freshness and late-arrival policy applies?
+
+Until these decisions are approved, retain current raw cohort and period-proxy reports. Do not claim campaign-level CAC, ROI, ROAS or ROMI.
+
+## 14. Implementation sequence after approval
+
+1. Freeze namespace, campaign identity and attribution policy.
+2. Build synthetic fixtures covering exact, partial, unmatched, ambiguous, multi-cohort and multi-currency cases.
+3. Implement a pure deterministic resolver with explicit mapping/rule versions; no DB writes.
+4. Implement read-only Event Core query contracts and bounded SQL aggregation.
+5. Prove reconciliation invariants and historical reproducibility.
+6. Add protected routes only after auth/RBAC/CSRF/audit gates close.
+7. Add Local Admin visualizations as a presentation of server-computed aggregates.
+8. Execute full tests and CI; only then consider a separately approved synthetic pilot.
+9. Any real-data migration, financial reporting enablement or production deployment requires a new owner decision.
+
+**Current implementation status:** conceptual engine contract only. No engine code, schema, migrations, attribution writes, new financial metrics, permissions or production behavior have been added.
