@@ -113,3 +113,14 @@ test('create command rejects invalid expected revision and idempotency key', () 
     ...input(), expectedRevision: 1, idempotencyKey: ''
   }), error => error.code === 'invalid_workflow_version_idempotency_key');
 });
+
+test('artifact builder rejects caller-supplied lifecycle and storage fields', () => {
+  assert.throws(() => buildWorkflowVersionArtifact({ ...input(), activated: true }),
+    error => error.code === 'unsupported_workflow_version_artifact_input');
+});
+
+test('create command rejects unrecognized lifecycle fields', () => {
+  assert.throws(() => buildWorkflowVersionCreateCommand({
+    ...input(), expectedRevision: 1, idempotencyKey: 'request-1', status: 'active'
+  }), error => error.code === 'unsupported_workflow_version_create_field');
+});
