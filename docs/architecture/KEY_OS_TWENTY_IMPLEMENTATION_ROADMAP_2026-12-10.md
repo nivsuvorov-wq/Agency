@@ -625,3 +625,5 @@ Next: define a separate durable action-effect request/outcome ledger with provid
 - `resolution_provenance` on the effect is a latest-proof pointer, not the full immutable history. It can change only while the effect is `unknown`, after a new receipt has been inserted atomically.
 - Migration 051 preserves every proof as an append-only receipt and the database trigger requires each replacement pointer to match a receipt for the exact effect/key/signature digest.
 - Acceptance assertions now include two separate unknown -> not_executed cycles, two durable receipts and a subsequent third dispatch using the same stable idempotency key. This source has not been executed.
+
+- The latest-proof pointer cannot be cleared. It can be replaced only during a subsequent unknown-outcome reconciliation after a distinct append-only receipt is inserted; dispatch/outcome updates preserve the pointer.
