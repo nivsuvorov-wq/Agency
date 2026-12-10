@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { normalizeWorkflowTriggerOccurrence, buildWorkflowTriggerDispatchCommand } from './crm-workflow-trigger-dispatch-contract.mjs';
 import { createBackgroundJobRepository } from './background-job-repository.mjs';
 import { validateWorkflowWakeReceiptMatch } from './crm-workflow-wake-receipt-contract.mjs';
+import { evaluateWorkflowCondition } from './crm-workflow-condition-evaluator.mjs';
+import { buildWorkflowWakeReceiptIdentity } from './crm-workflow-wake-receipt-contract.mjs';
 import { resolveWorkflowActionBinding } from './crm-workflow-action-provider-registry.mjs';
 import {
   WORKFLOW_EXECUTION_JOB_TYPE,
@@ -127,7 +129,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
     if (Number(execution.revision) !== lease.expectedRevision) {
       throw invalid('workflow_execution_stale_revision');
     }
-    return { lease, job, execution };
+    return { lease, job, execution, wakeReceipt: execution.initial_job_id === lease.jobId ? null : receiptResult.rows[0] };
   }
 
   async function assertLeaseStillLive(db, lease) {
@@ -517,6 +519,165 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
           effectKey: updated.rows[0].effect_key,
           finishedAt: updated.rows[0].finished_at
         })
+      });
+    },
+
+    /**
+     * Atomically parks a running min-event-age condition and schedules its exact
+     * successor delivery in the existing queue. Caller owns the transaction.
+     * The caller may return the worker completion marker only after COMMIT.
+     */
+    async scheduleWake(input) {
+      if (!input || typeof input !== 'object' || Array.isArray(input)) throw invalid('invalid_workflow_wake_schedule_input');
+      const allowed = new Set(['lease','stepId','expectedStepRevision','transactionClient']);
+      if (Object.keys(input).some(key => !allowed.has(key))) throw invalid('unsupported_workflow_wake_schedule_field');
+      const db = assertQueryable(input.transactionClient, 'workflow_execution_transaction_client_required');
+      if (typeof input.stepId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(input.stepId)) {
+        throw invalid('invalid_workflow_step_id');
+      }
+      if (!Number.isSafeInteger(input.expectedStepRevision) || input.expectedStepRevision < 0) {
+        throw invalid('invalid_workflow_step_revision');
+      }
+      const { lease, execution } = await lockCurrentLease(db, input.lease);
+      if (execution.status !== 'running') throw invalid('workflow_execution_not_running');
+      const selected = await db.query(
+        `SELECT id,step_id,operation,config,status,revision,effect_key
+         FROM key_crm_workflow_execution_steps
+         WHERE execution_id=$1::uuid AND step_id=$2
+         FOR UPDATE`,
+        [execution.id, input.stepId]
+      );
+      if (!selected.rowCount) throw invalid('workflow_step_not_found');
+      const step = selected.rows[0];
+      if (step.operation !== 'condition' || step.status !== 'running') {
+        throw invalid('workflow_wake_requires_running_condition');
+      }
+      if (Number(step.revision) !== input.expectedStepRevision) throw invalid('workflow_step_stale_revision');
+      const conditions = step.config?.conditions;
+      if (!conditions || typeof conditions !== 'object' || Array.isArray(conditions) ||
+          Object.keys(conditions).length !== 1 || !Number.isInteger(conditions.minEventAgeMinutes)) {
+        throw invalid('workflow_wake_requires_min_event_age_condition');
+      }
+      const event = await db.query(
+        `SELECT occurred_at, clock_timestamp() AS evaluated_at,
+                GREATEST(clock_timestamp(),
+                  occurred_at + ($2::int * interval '1 minute')) AS scheduled_at
+         FROM key_audit_events WHERE id=$1::bigint`,
+        [execution.source_event_id, conditions.minEventAgeMinutes]
+      );
+      if (!event.rowCount) throw invalid('workflow_trigger_source_event_not_found');
+      const occurredAt = event.rows[0].occurred_at.toISOString();
+      const evaluatedAt = event.rows[0].evaluated_at.toISOString();
+      const condition = evaluateWorkflowCondition({
+        conditions, sourceSnapshot: execution.source_snapshot,
+        occurredAt, evaluatedAt
+      });
+      if (condition.outcome !== 'not_ready') {
+        throw invalid(condition.outcome === 'unknown'
+          ? 'workflow_condition_evidence_unknown'
+          : 'workflow_wake_not_required');
+      }
+      if (Number(step.revision) >= Number.MAX_SAFE_INTEGER ||
+          Number(execution.revision) >= Number.MAX_SAFE_INTEGER) {
+        throw invalid('workflow_execution_revision_overflow');
+      }
+      const generationResult = await db.query(
+        `SELECT COALESCE(MAX(wake_generation),0)+1 AS next_generation
+         FROM key_crm_workflow_execution_wake_receipts
+         WHERE execution_id=$1::uuid`,
+        [execution.id]
+      );
+      const wakeGeneration = Number(generationResult.rows[0].next_generation);
+      if (!Number.isSafeInteger(wakeGeneration) || wakeGeneration < 1) {
+        throw invalid('workflow_wake_generation_overflow');
+      }
+      const identity = buildWorkflowWakeReceiptIdentity({
+        executionId: execution.id,
+        executionKey: execution.execution_key,
+        wakeGeneration,
+        planFingerprint: execution.plan_fingerprint
+      });
+      const scheduledAt = event.rows[0].scheduled_at;
+      const queued = await queue.enqueue({
+        jobType: WORKFLOW_EXECUTION_JOB_TYPE,
+        payload: {
+          ...identity.payload,
+          workflowVersionId: String(execution.workflow_version_id)
+        },
+        payloadVersion: 1,
+        priority: 0,
+        maxAttempts: 5,
+        runAt: scheduledAt,
+        idempotencyKey: identity.idempotencyKey,
+        correlationId: null,
+        queryable: db
+      });
+      if (!queued?.created || !queued?.job?.id) throw invalid('workflow_wake_queue_handoff_conflict');
+      await db.query(
+        `INSERT INTO key_crm_workflow_execution_wake_receipts
+           (execution_id,wake_generation,queue_job_id,plan_fingerprint,scheduled_at)
+         VALUES ($1::uuid,$2,$3::uuid,$4,$5)`,
+        [execution.id, wakeGeneration, queued.job.id, execution.plan_fingerprint, scheduledAt]
+      );
+      const updatedStep = await db.query(
+        `UPDATE key_crm_workflow_execution_steps
+         SET status='waiting',revision=revision+1,
+             result=$3::jsonb,finished_at=NULL,error_code=NULL
+         WHERE id=$1::uuid AND status='running' AND revision=$2
+         RETURNING step_id,revision`,
+        [step.id, input.expectedStepRevision, JSON.stringify({
+          outcome: 'not_ready', condition: 'minEventAgeMinutes',
+          wakeGeneration, scheduledAt: scheduledAt.toISOString()
+        })]
+      );
+      if (!updatedStep.rowCount) throw invalid('workflow_step_stale_revision');
+      const updatedExecution = await db.query(
+        `UPDATE key_crm_workflow_executions
+         SET status='waiting',revision=revision+1
+         WHERE id=$1::uuid AND status='running' AND revision=$2
+         RETURNING revision`,
+        [execution.id, Number(execution.revision)]
+      );
+      if (!updatedExecution.rowCount) throw invalid('workflow_execution_stale_revision');
+      await assertLeaseStillLive(db, lease);
+      const completedJob = await db.query(
+        `UPDATE key_background_jobs
+         SET status='succeeded',locked_by=NULL,locked_until=NULL,heartbeat_at=NULL,
+             finished_at=now(),last_error_code=NULL
+         WHERE id=$1::uuid AND job_type=$2 AND status='running'
+           AND locked_by=$3 AND attempts=$4 AND locked_until > clock_timestamp()
+         RETURNING id,attempts`,
+        [lease.jobId, WORKFLOW_EXECUTION_JOB_TYPE, lease.workerId, lease.attemptNumber]
+      );
+      if (!completedJob.rowCount) throw invalid('workflow_execution_lease_lost');
+      const completedAttempt = await db.query(
+        `UPDATE key_background_job_attempts
+         SET finished_at=now(),outcome='succeeded',
+             duration_ms=GREATEST(0,(extract(epoch from (now()-started_at))*1000)::int)
+         WHERE job_id=$1::uuid AND attempt_number=$2 AND worker_id=$3 AND finished_at IS NULL
+         RETURNING job_id`,
+        [lease.jobId, completedJob.rows[0].attempts, lease.workerId]
+      );
+      if (!completedAttempt.rowCount) throw invalid('workflow_execution_attempt_missing');
+      await appendExecutionAudit(db, execution, 'workflow.execution.waiting', {
+        revision: Number(updatedExecution.rows[0].revision),
+        stepId: step.step_id,
+        stepRevision: Number(updatedStep.rows[0].revision),
+        wakeGeneration,
+        successorJobId: queued.job.id,
+        scheduledAt: scheduledAt.toISOString(),
+        leaseAttempt: lease.attemptNumber
+      }, execution.id);
+      return Object.freeze({
+        scheduled: true,
+        executionId: execution.id,
+        executionRevision: Number(updatedExecution.rows[0].revision),
+        stepId: step.step_id,
+        stepRevision: Number(updatedStep.rows[0].revision),
+        wakeGeneration,
+        successorJobId: queued.job.id,
+        scheduledAt: scheduledAt.toISOString(),
+        predecessorQueueJobFinalized: true
       });
     },
 
