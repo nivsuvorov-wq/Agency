@@ -11,8 +11,9 @@ const fixedNow = Date.parse('2026-12-11T12:00:00.000Z');
 const keyRecord = (status = 'active', overrides = {}) => ({
   publicKey, keyVersion: 'kms-version-2', status, ...overrides
 });
-const resolveKey = (status = 'active', overrides = {}) => async ({ keyId, purpose }) => {
+const resolveKey = (status = 'active', overrides = {}) => async ({ keyId, keyVersion, purpose }) => {
   assert.equal(keyId, 'mail-key-v2');
+  assert.equal(keyVersion, 'kms-version-2');
   assert.equal(purpose, 'workflow_action_reconciliation_evidence');
   return keyRecord(status, overrides);
 };
@@ -21,7 +22,7 @@ const operation = {
   notFoundIsAuthoritative: true,
   reconciliationAdapter: {
     adapterKey: 'trusted.mail-lookup', adapterVersion: '2.1.0',
-    contractFingerprint: 'a'.repeat(64), signingKeyId: 'mail-key-v2'
+    contractFingerprint: 'a'.repeat(64), signingKeyId: 'mail-key-v2', signingKeyVersion: 'kms-version-2'
   }
 };
 const effect = {
@@ -47,7 +48,8 @@ const verifier = (resolver = resolveKey(), opts = {}) => createWorkflowActionRec
 });
 const sign = (claims, keyId = 'mail-key-v2') =>
   signWorkflowActionReconciliationEvidence(claims, {
-    keyId, sign: async ({ message }) => cryptoSign(null, message, privateKey)
+    keyId, keyVersion: 'kms-version-2',
+    sign: async ({ message }) => cryptoSign(null, message, privateKey)
   });
 
 test('Ed25519 provenance verifies with public-only key resolution and exact execution pins', async () => {
