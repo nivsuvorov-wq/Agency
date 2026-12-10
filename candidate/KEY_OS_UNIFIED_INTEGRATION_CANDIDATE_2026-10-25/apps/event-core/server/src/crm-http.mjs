@@ -237,6 +237,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           relatedColumns=(view.definition.columns || []).filter(key=>/^relation:[a-z][a-z0-9_]{1,62}\.[a-z][a-z0-9_]{1,62}$/.test(key));
           groupBy=view.definition.groupBy || 'none';
           if(/^custom:[a-z][a-z0-9_]{1,62}$/.test(groupBy) && !customColumns.includes(groupBy)) customColumns.push(groupBy);
+          if(/^relation:[a-z][a-z0-9_]{1,62}\.[a-z][a-z0-9_]{1,62}$/.test(groupBy) && !relatedColumns.includes(groupBy)) relatedColumns.push(groupBy);
         }
         const result=await crmRecordScopeRepository.list(principal,objectKey,{limit,offset,filters,filterLogic,filterGroups,sorts,customColumns,relatedColumns,groupBy});
         return json(200,{items:result.items,total:result.total,groups:result.groups||[],groupBy,limit,offset});
