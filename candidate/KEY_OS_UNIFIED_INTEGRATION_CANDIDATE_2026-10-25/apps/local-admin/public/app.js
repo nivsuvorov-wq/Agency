@@ -360,13 +360,15 @@ function visibleCrmLeads() {
   const items = crmState.leads.filter(lead => {
     const haystack = [lead.interest, lead.property, lead.contact_name, lead.contact_phone, lead.contact_email, lead.source, lead.status, lead.lead_id].join(' ').toLocaleLowerCase('ru');
     const fieldValue = field => String(lead[field] ?? '').toLocaleLowerCase('ru');
-    const filtersMatch = crmState.leadFilters.every(filter => {
+    const filterResults = crmState.leadFilters.map(filter => {
       const value = filter.field.startsWith('custom:') ? customValueForLead(lead,filter.field.slice(7)).toLocaleLowerCase('ru') : fieldValue(filter.field), expected = String(filter.value || '').toLocaleLowerCase('ru');
       if (filter.op === 'empty') return !value.trim();
       if (filter.op === 'not_empty') return !!value.trim();
       if (filter.op === 'eq') return value === expected;
       return value.includes(expected);
     });
+    const filtersMatch = crmState.leadFilterLogic === 'or' ? filterResults.some(Boolean) : filterResults.every(Boolean);
+    if (crmState.serverViewActive) return !query || haystack.includes(query);
     return (crmState.leadStatus === 'all' || lead.status === crmState.leadStatus) && (!query || haystack.includes(query)) && filtersMatch;
   });
   const sorters = {
@@ -375,7 +377,7 @@ function visibleCrmLeads() {
     name_asc: (a, b) => String(a.contact_name || '').localeCompare(String(b.contact_name || ''), 'ru'),
     name_desc: (a, b) => String(b.contact_name || '').localeCompare(String(a.contact_name || ''), 'ru')
   };
-  return items.sort(sorters[crmState.leadSort] || sorters.received_desc);
+  return crmState.serverViewActive ? items : items.sort(sorters[crmState.leadSort] || sorters.received_desc);
 }
 function crmStatusLabel(status) {
   return ({ unassigned: 'Не назначен', active: 'В работе', paused: 'Приостановлен', inactive_exchange: 'Биржа', closed: 'Закрыт', completed: 'Завершён', new: 'Новый' })[status] || status || 'Без статуса';
@@ -1202,7 +1204,7 @@ function renderCrmWorkspace() {
     '<select id="crmLeadSort" aria-label="Сортировка"><option value="received_desc" ' + (crmState.leadSort === 'received_desc' ? 'selected' : '') + '>Сначала новые</option><option value="received_asc" ' + (crmState.leadSort === 'received_asc' ? 'selected' : '') + '>Сначала старые</option><option value="name_asc" ' + (crmState.leadSort === 'name_asc' ? 'selected' : '') + '>Имя А–Я</option><option value="name_desc" ' + (crmState.leadSort === 'name_desc' ? 'selected' : '') + '>Имя Я–А</option></select>' +
     '<select id="crmLeadGroup" aria-label="Группировка"><option value="none" ' + (crmState.leadGroupBy === 'none' ? 'selected' : '') + '>Без группировки</option><option value="status" ' + (crmState.leadGroupBy === 'status' ? 'selected' : '') + '>Группировать: статус</option><option value="source" ' + (crmState.leadGroupBy === 'source' ? 'selected' : '') + '>Группировать: источник</option><option value="owner" ' + (crmState.leadGroupBy === 'owner' ? 'selected' : '') + '>Группировать: ответственный</option></select>' +
     '<details class="crm-view-config"><summary>Колонки</summary><div class="crm-view-config-options">' + Object.entries({contact:'Клиент',phone:'Телефон',email:'Email',source:'Источник',owner:'Ответственный',status:'Статус',received:'Дата получения',property:'Объект',interest:'Интерес', ...Object.fromEntries(customLeadFields.map(field => ['custom:' + field.key,field.label]))}).map(([key,label]) => '<label><input type="checkbox" data-crm-column="' + key + '" ' + (crmState.leadColumns.includes(key) ? 'checked' : '') + '> ' + esc(label) + '</label>').join('') + '</div></details>' +
-    '<div class="crm-filter-builder"><select id="crmFilterField" aria-label="Поле фильтра"><option value="status">Статус</option><option value="source">Источник</option><option value="property">Объект</option><option value="interest">Интерес</option><option value="contact_name">Имя контакта</option><option value="responsible_user_id">Ответственный ID</option>' + customLeadFields.map(field => '<option value="custom:' + esc(field.key) + '">' + esc(field.label) + '</option>').join('') + '</select><select id="crmFilterOp" aria-label="Условие"><option value="contains">Содержит</option><option value="eq">Равно</option><option value="empty">Пусто</option><option value="not_empty">Не пусто</option></select><input id="crmFilterValue" maxlength="120" placeholder="Значение фильтра"><button type="button" class="outline-button" data-crm-filter-add ' + (crmState.leadFilters.length >= 8 ? 'disabled' : '') + '>Добавить фильтр</button></div>' +
+    '<div class="crm-filter-builder"><select id="crmFilterLogic" aria-label="Логика фильтров"><option value="and" ' + (crmState.leadFilterLogic === 'and' ? 'selected' : '') + '>Все условия (AND)</option><option value="or" ' + (crmState.leadFilterLogic === 'or' ? 'selected' : '') + '>Любое условие (OR)</option></select><select id="crmFilterField" aria-label="Поле фильтра"><option value="status">Статус</option><option value="source">Источник</option><option value="property">Объект</option><option value="interest">Интерес</option><option value="contact_name">Имя контакта</option><option value="responsible_user_id">Ответственный ID</option>' + customLeadFields.map(field => '<option value="custom:' + esc(field.key) + '">' + esc(field.label) + '</option>').join('') + '</select><select id="crmFilterOp" aria-label="Условие"><option value="contains">Содержит</option><option value="eq">Равно</option><option value="empty">Пусто</option><option value="not_empty">Не пусто</option></select><input id="crmFilterValue" maxlength="120" placeholder="Значение фильтра"><button type="button" class="outline-button" data-crm-filter-add ' + (crmState.leadFilters.length >= 8 ? 'disabled' : '') + '>Добавить фильтр</button></div>' +
     (crmState.leadFilters.length ? '<div class="crm-active-filters">' + crmState.leadFilters.map((filter,index) => '<span>' + esc(filter.field) + ' · ' + esc(filter.op) + (filter.value ? ' · ' + esc(filter.value) : '') + ' <button type="button" data-crm-filter-remove="' + index + '" aria-label="Удалить фильтр">×</button></span>').join('') + '</div>' : '') +
     '<div class="crm-view-switch"><button type="button" data-crm-view="table" class="' + (crmState.leadView === 'table' ? 'active' : '') + '">Таблица</button><button type="button" data-crm-view="kanban" class="' + (crmState.leadView === 'kanban' ? 'active' : '') + '">Канбан</button>' + '<button type="button" data-crm-view="calendar" class="' + (crmState.leadView === 'calendar' ? 'active' : '') + '">Календарь</button>' + '</div>' +
     '<select id="crmSavedLeadViews" aria-label="Сохранённые представления"><option value="">Сохранённые представления</option>' + crmState.savedLeadViews.map(view => '<option value="' + esc(view.id) + '" ' + (crmState.selectedSavedViewId === view.id ? 'selected' : '') + '>' + (view.visibility === 'shared' ? 'Команда · ' : 'Личное · ') + esc(view.name) + '</option>').join('') + '</select>' +
@@ -1221,6 +1223,16 @@ function renderCrmWorkspace() {
   if (due) due.value = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
   updateCrmGlobalSearchPanel();
 }
+async function loadCrmLeads(viewId = '') {
+  const params = new URLSearchParams({ limit: '50' });
+  if (viewId) params.set('viewId', viewId);
+  const response = await crmRequest('/api/crm/leads?' + params.toString());
+  crmState.leads = Array.isArray(response.items) ? response.items : [];
+  if (!crmState.leads.some(item => item.lead_id === crmState.selectedLeadId)) {
+    crmState.selectedLeadId = crmState.leads[0]?.lead_id || null;
+  }
+  renderCrmWorkspace();
+}
 async function loadCrmWorkspace() {
   if (crmState.loading) return;
   crmState.loading = true; crmState.error = '';
@@ -1232,8 +1244,7 @@ async function loadCrmWorkspace() {
     if (!['agent', 'manager'].includes(crmState.user?.role)) {
       crmState.leads = []; crmState.tasks = [];
     } else {
-      const leads = await crmRequest('/api/crm/leads?limit=50');
-      crmState.leads = Array.isArray(leads.items) ? leads.items : [];
+      await loadCrmLeads(crmState.serverViewActive ? crmState.selectedSavedViewId : '');
       if (crmState.user.role === 'manager') {
         const agents = await crmRequest('/api/crm/agents?limit=100');
         crmState.agents = Array.isArray(agents.items) ? agents.items : [];
@@ -1393,8 +1404,9 @@ document.addEventListener('change', event => {
     if (!next.length) { event.target.checked = true; toast('Нужна хотя бы одна колонка.', 'error'); return; }
     crmState.leadColumns = next; renderCrmWorkspace();
   }
-  if (event.target.id === 'crmLeadStatusFilter') { crmState.leadStatus = event.target.value; renderCrmWorkspace(); }
-  if (event.target.id === 'crmLeadSort') { crmState.leadSort = event.target.value; renderCrmWorkspace(); }
+  if (event.target.id === 'crmFilterLogic') { crmState.leadFilterLogic = event.target.value; crmState.serverViewActive = false; crmState.selectedSavedViewId = ''; renderCrmWorkspace(); }
+  if (event.target.id === 'crmLeadStatusFilter') { crmState.leadStatus = event.target.value; crmState.serverViewActive = false; crmState.selectedSavedViewId = ''; renderCrmWorkspace(); }
+  if (event.target.id === 'crmLeadSort') { crmState.leadSort = event.target.value; crmState.serverViewActive = false; crmState.selectedSavedViewId = ''; renderCrmWorkspace(); }
   if (event.target.id === 'crmCalendarAssignee') { crmState.calendar.assigneeId = event.target.value; loadCrmCalendar(); }
   if (event.target.id === 'crmSavedLeadViews') { crmState.selectedSavedViewId = event.target.value; applySavedLeadView(event.target.value); }
 });
@@ -1408,10 +1420,11 @@ document.addEventListener('click', event => {
     const value = document.getElementById('crmFilterValue')?.value || '';
     if (!['empty','not_empty'].includes(op) && !value.trim()) { toast('Укажи значение фильтра.', 'error'); return; }
     crmState.leadFilters.push({ field, op, value: ['empty','not_empty'].includes(op) ? '' : value.trim() });
+    crmState.serverViewActive = false; crmState.selectedSavedViewId = '';
     renderCrmWorkspace(); return;
   }
   const removeFilter = event.target.closest('[data-crm-filter-remove]');
-  if (removeFilter) { crmState.leadFilters.splice(Number(removeFilter.dataset.crmFilterRemove),1); renderCrmWorkspace(); return; }
+  if (removeFilter) { crmState.leadFilters.splice(Number(removeFilter.dataset.crmFilterRemove),1); crmState.serverViewActive = false; crmState.selectedSavedViewId = ''; renderCrmWorkspace(); return; }
 });
 document.addEventListener('change', async event => {
   if(event.target.matches('[data-catalog-status]')){crmState.catalog.status=event.target.value;loadRealEstateCatalog();return;}
