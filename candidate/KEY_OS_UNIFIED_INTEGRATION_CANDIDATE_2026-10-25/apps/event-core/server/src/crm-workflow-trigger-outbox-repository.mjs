@@ -102,9 +102,7 @@ export function createWorkflowTriggerOutboxRepository() {
      * the persisted immutable audit row; no second source of event data exists.
      */
     async appendAuditOccurrence({ auditEvent, transactionClient }) {
-      if (!transactionClient || typeof transactionClient.query !== 'function') {
-        throw invalid('workflow_outbox_transaction_client_required');
-      }
+      assertTransactionClient(transactionClient);
       if (!auditEvent || typeof auditEvent !== 'object') throw invalid('invalid_workflow_outbox_audit_event');
       const id = normalizeAuditId(String(auditEvent.id ?? ''));
       const event = buildWorkflowTriggerOutboxEvent({
@@ -154,9 +152,7 @@ export function createWorkflowTriggerOutboxRepository() {
      * both this method and queueRepository.enqueue().
      */
     async enqueuePending({ transactionClient, queueRepository, limit = 20 }) {
-      if (!transactionClient || typeof transactionClient.query !== 'function') {
-        throw invalid('workflow_outbox_transaction_client_required');
-      }
+      assertTransactionClient(transactionClient);
       if (!queueRepository || typeof queueRepository.enqueue !== 'function') {
         throw invalid('workflow_outbox_queue_repository_required');
       }
