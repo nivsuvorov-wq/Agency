@@ -74,12 +74,12 @@ export async function assertWorkflowActivationRepository(client, pool, actorId) 
   assert.equal(activated.created, true);
   assert.equal(activated.operation, 'activate');
   assert.equal(activated.activationRevision, 1);
-  assert.equal(activated.activeWorkflowVersionId, firstVersionId);
+  assert.equal(activated.resultingActiveWorkflowVersionId, firstVersionId);
 
   const replay = await activationRepository.setActivation(firstInput);
   assert.equal(replay.created, false);
   assert.equal(replay.activationEventId, activated.activationEventId);
-  assert.equal(replay.activeWorkflowVersionId, firstVersionId);
+  assert.equal(replay.resultingActiveWorkflowVersionId, firstVersionId);
 
   await assert.rejects(
     activationRepository.setActivation({ ...firstInput, workflowVersionId: secondVersionId }),
@@ -104,7 +104,7 @@ export async function assertWorkflowActivationRepository(client, pool, actorId) 
     idempotencyKey: `switch-${randomUUID()}`
   });
   assert.equal(switched.activationRevision, 2);
-  assert.equal(switched.activeWorkflowVersionId, secondVersionId);
+  assert.equal(switched.resultingActiveWorkflowVersionId, secondVersionId);
 
   const current = await activationRepository.getActivationState({ workflowId, queryable: transactionClient });
   assert.equal(current.activationRevision, 2);
@@ -119,7 +119,7 @@ export async function assertWorkflowActivationRepository(client, pool, actorId) 
     transactionClient
   });
   assert.equal(deactivated.activationRevision, 3);
-  assert.equal(deactivated.activeWorkflowVersionId, null);
+  assert.equal(deactivated.resultingActiveWorkflowVersionId, null);
   const inactive = await activationRepository.getActivationState({ workflowId, queryable: transactionClient });
   assert.equal(inactive.activationRevision, 3);
   assert.equal(inactive.activeWorkflowVersionId, null);
