@@ -123,10 +123,10 @@ test('unknown key ids, missing public keys and absent adapter pins fail closed',
     provenance: await sign(payload()), effect, execution, operation, requestedResolution: 'not_executed'
   }), error => error.code === 'workflow_action_reconciliation_signing_key_revoked_or_unavailable');
   await assert.rejects(verifier(async () => ({ status: 'active' }))({
-    provenance: sign(payload()), effect, execution, operation, requestedResolution: 'not_executed'
+    provenance: await sign(payload()), effect, execution, operation, requestedResolution: 'not_executed'
   }), error => error.code === 'workflow_action_reconciliation_verification_key_material_missing');
   await assert.rejects(verifier()({
-    provenance: sign(payload()), effect, execution, operation: { ...operation, reconciliationAdapter: null },
+    provenance: await sign(payload()), effect, execution, operation: { ...operation, reconciliationAdapter: null },
     requestedResolution: 'not_executed'
   }), error => error.code === 'workflow_action_reconciliation_adapter_pin_mismatch');
 });
