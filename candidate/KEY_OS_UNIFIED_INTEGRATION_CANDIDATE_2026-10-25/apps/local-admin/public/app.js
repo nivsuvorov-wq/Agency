@@ -1476,7 +1476,7 @@ document.addEventListener('click', async event => {
   const calendarNav = event.target.closest('[data-crm-calendar-nav]');
   if (calendarNav) {
     const state = crmState.calendar;
-    if (calendarNav.dataset.crmCalendarNav === 'today') state.selectedDate = crmCalendarDateKey(new Date());
+    if (calendarNav.dataset.crmCalendarNav === 'today') { state.selectedDate = crmCalendarDateKey(new Date()); if(state.view==='month')state.month=state.selectedDate.slice(0,7)+'-01'; }
     else if (state.view === 'month') {
       const current = state.month.split('-').map(Number);
       const next = new Date(current[0], current[1] - 1 + (calendarNav.dataset.crmCalendarNav === 'next' ? 1 : -1), 1);
