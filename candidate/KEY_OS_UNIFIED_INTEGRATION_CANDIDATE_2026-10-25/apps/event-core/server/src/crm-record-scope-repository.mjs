@@ -121,7 +121,7 @@ export function createCrmRecordScopeRepository(pool) {
       }));
       const customResult = await pool.query(`SELECT f.field_key,f.label,f.field_type
         FROM key_object_metadata o
-        JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false
+        JOIN key_field_metadata f ON f.object_metadata_id=o.id AND f.is_active=true AND f.is_system=false AND f.field_type<>'relation'
         WHERE o.object_key=$1 AND o.is_active=true
           AND ($2::text <> 'agent' OR f.settings->>'agentVisible' IS DISTINCT FROM 'false')
           AND ($2::text <> 'manager' OR f.settings->>'managerVisible' IS DISTINCT FROM 'false')
