@@ -278,3 +278,12 @@ test('Local Admin renders the end-of-period pipeline stage distribution', async 
   assert.match(app, /stageTotal\?\(/);
   assert.match(app, /stageRows\|\|/);
 });
+
+test('sales analytics requests and renders previous-period comparisons',async()=>{
+  const source=await readFile(path.join(root,'public','app.js'),'utf8');
+  assert.match(source,/compare:'previous'/);
+  assert.match(source,/report\?\.comparison\?\.metrics/);
+  assert.match(source,/Динамика к предыдущему периоду/);
+  assert.match(source,/Предыдущий период/);
+  assert.match(source,/deltaPercent/);
+});
