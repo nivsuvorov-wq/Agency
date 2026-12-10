@@ -428,3 +428,16 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Added 13 node:test scenarios for deterministic fingerprints, canonical ordering, deep immutability, input non-mutation, snapshot integrity, invalid graphs, optimistic revision/idempotency validation and rejection of lifecycle fields.
 - Tests are added but have not been executed. No PostgreSQL persistence, migrations, activation policy, routes, UI, worker or runtime behavior added.
 - Status: `PURE_CONTRACT_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / NO_PERSISTENCE / INTERNAL_ONLY`.
+
+## Workflow Activation Contract — version selection and race boundaries (2026-12-10)
+
+- Added `KEY_OS_WORKFLOW_ACTIVATION_CONTRACT_DRAFT_2026-12-10.md`.
+- Separates immutable version snapshots, append-only activation decisions, deterministic version resolution and execution creation pinned to one immutable version.
+- Activation is not a mutable `active` field on a version. Current activation is a projection of decision history; its scope/cardinality remain owner decisions.
+- Defines server-side command boundary, trusted actor provenance, idempotency/revision semantics, transaction locking, audit atomicity and safe typed non-selection outcomes.
+- Defines the critical race boundary: activation and trigger resolution must serialize through the same scope/revision; execution pins the selected version in the same transaction as execution + queue enqueue. Workers and retries never re-resolve the current active version.
+- Separates activation from deactivation/cancellation of queued or in-flight executions; no implicit cancellation is permitted.
+- Reuses existing Event Core, queue and scheduler foundations; no second queue/scheduler and no assumption that a workflow worker is already registered.
+- Explicitly leaves activation scope/cardinality, publish/approval, permissions, effective-time scheduling, rollback, emergency stop, replay semantics, cache staleness and legacy enabled cutover to owner decisions.
+- No SQL, migrations, activation repository, route, UI, worker, queue registration or runtime behavior added. Tests are specified but not implemented at this document-only stage.
+- Status: `CONTRACT_DRAFT / OWNER_POLICY_REQUIRED / NO_RUNTIME / INTERNAL_ONLY`.
