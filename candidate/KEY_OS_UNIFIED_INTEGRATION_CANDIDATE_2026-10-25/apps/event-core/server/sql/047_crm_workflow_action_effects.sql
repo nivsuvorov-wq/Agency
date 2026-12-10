@@ -78,6 +78,10 @@ BEGIN
       RAISE EXCEPTION 'invalid workflow action effect state transition'
         USING ERRCODE = '23514';
     END IF;
+    IF NEW.revision <> OLD.revision + 1 THEN
+      RAISE EXCEPTION 'workflow action effect revision must advance exactly once'
+        USING ERRCODE = '23514';
+    END IF;
     IF NEW.attempt_count < OLD.attempt_count OR
        NEW.attempt_count > OLD.attempt_count + 1 THEN
       RAISE EXCEPTION 'invalid workflow action effect attempt counter'
@@ -119,13 +123,18 @@ RETURNS trigger LANGUAGE plpgsql AS $
 DECLARE
   effect_status text;
 BEGIN
-  IF NEW.operation='action' AND NEW.status='completed' AND OLD.status IS DISTINCT FROM NEW.status THEN
+  IF NEW.operation='action' AND NEW.status IN ('completed','failed','skipped','cancelled')
+     AND OLD.status IS DISTINCT FROM NEW.status THEN
     SELECT status INTO effect_status
     FROM key_crm_workflow_action_effects
     WHERE execution_id=NEW.execution_id AND step_id=NEW.step_id
       AND effect_key=NEW.effect_key;
-    IF effect_status IS DISTINCT FROM 'succeeded' THEN
+    IF NEW.status='completed' AND effect_status IS DISTINCT FROM 'succeeded' THEN
       RAISE EXCEPTION 'action step cannot complete without a succeeded durable effect'
+        USING ERRCODE = '23514';
+    END IF;
+    IF effect_status IN ('dispatching','unknown') THEN
+      RAISE EXCEPTION 'action step cannot become terminal while provider outcome is uncertain'
         USING ERRCODE = '23514';
     END IF;
   END IF;
