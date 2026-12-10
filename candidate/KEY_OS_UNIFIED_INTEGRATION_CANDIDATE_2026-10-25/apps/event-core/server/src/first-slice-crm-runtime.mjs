@@ -12,6 +12,7 @@ import { createDealScopeRepository } from './deal-scope-repository.mjs';
 import { createLeadRelationsScopeRepository } from './lead-relations-scope-repository.mjs';
 import { createObjectFieldMetadataRepository } from './object-field-metadata-repository.mjs';
 import { createRecordPageLayoutRepository } from './record-page-layout-repository.mjs';
+import { createRecordPageWidgetConfigRepository } from './record-page-widget-config-repository.mjs';
 import { createObjectRelationMetadataRepository } from './object-relation-metadata-repository.mjs';
 import { createRecordRelationRepository } from './record-relation-repository.mjs';
 import { createCrmSavedViewRepository } from './crm-saved-view-repository.mjs';
@@ -80,6 +81,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
   const leadRelationsRepository = createLeadRelationsScopeRepository(pool);
   const objectFieldMetadataRepository = createObjectFieldMetadataRepository(pool);
   const recordPageLayoutRepository = createRecordPageLayoutRepository(pool);
+  const recordPageWidgetConfigRepository = createRecordPageWidgetConfigRepository(pool);
   const objectRelationMetadataRepository = createObjectRelationMetadataRepository(pool);
   const recordRelationRepository = createRecordRelationRepository(pool);
   const crmSavedViewRepository = createCrmSavedViewRepository(pool);
@@ -168,6 +170,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
     leadRelationsRepository,
     objectFieldMetadataRepository,
     recordPageLayoutRepository,
+    recordPageWidgetConfigRepository,
     objectRelationMetadataRepository,
     recordRelationRepository,
     crmSavedViewRepository,
