@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, sign as cryptoSign, verify as cryptoVerify } from 'node:crypto';
 
 function invalid(code) { const error = new TypeError(code); error.code = code; return error; }
 
@@ -11,12 +11,6 @@ function canonical(value) {
       .map(key => `${JSON.stringify(key)}:${canonical(value[key])}`).join(',')}}`;
   }
   throw invalid('invalid_reconciliation_evidence_value');
-}
-
-function keyBytes(value) {
-  if (Buffer.isBuffer(value) || value instanceof Uint8Array) return Buffer.from(value);
-  if (typeof value === 'string' && value.length >= 43) return Buffer.from(value, 'base64url');
-  throw invalid('reconciliation_evidence_signing_key_invalid');
 }
 
 function unsignedEnvelope(envelope) {
@@ -34,46 +28,28 @@ function parseTime(value, code) {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /**
- * Key records are trusted server configuration:
- * { material, status: active|verify_only|revoked, notBefore?, notAfter?, revokedAt? }.
- * Retired verify_only keys validate historical proofs; revoked keys never validate.
+ * Verification-only KMS boundary. resolveVerificationKey returns public key
+ * material and lifecycle metadata; this process must never receive private keys.
+ * { publicKey, status: active|verify_only|revoked, keyVersion?, notBefore?, notAfter?, revokedAt? }
  */
 export function createWorkflowActionReconciliationEvidenceVerifier({
-  signingKeys, now = () => Date.now(), maxEvidenceAgeMs = 5 * 60_000, clockSkewMs = 30_000
+  resolveVerificationKey, now = () => Date.now(),
+  maxEvidenceAgeMs = 5 * 60_000, clockSkewMs = 30_000
 }) {
-  if (!signingKeys || typeof signingKeys !== 'object' || Array.isArray(signingKeys) ||
+  if (typeof resolveVerificationKey !== 'function' ||
       !Number.isSafeInteger(maxEvidenceAgeMs) || maxEvidenceAgeMs < 1_000 ||
       !Number.isSafeInteger(clockSkewMs) || clockSkewMs < 0) {
-    throw invalid('reconciliation_evidence_signing_keys_required');
+    throw invalid('reconciliation_verification_key_resolver_required');
   }
-  const keys = new Map();
-  for (const [keyId, record] of Object.entries(signingKeys)) {
-    if (!/^[A-Za-z0-9_.-]{1,80}$/.test(keyId) || !record || typeof record !== 'object' || Array.isArray(record) ||
-        !['active','verify_only','revoked'].includes(record.status)) {
-      throw invalid('reconciliation_evidence_key_record_invalid');
-    }
-    const material = keyBytes(record.material);
-    if (material.length < 32) throw invalid('reconciliation_evidence_signing_key_too_short');
-    const notBefore = record.notBefore === undefined ? null : parseTime(record.notBefore, 'reconciliation_evidence_key_validity_invalid');
-    const notAfter = record.notAfter === undefined ? null : parseTime(record.notAfter, 'reconciliation_evidence_key_validity_invalid');
-    const revokedAt = record.revokedAt === undefined ? null : parseTime(record.revokedAt, 'reconciliation_evidence_key_validity_invalid');
-    if (notBefore !== null && notAfter !== null && notAfter <= notBefore) {
-      throw invalid('reconciliation_evidence_key_validity_invalid');
-    }
-    keys.set(keyId, Object.freeze({
-      material,
-      status: record.status,
-      notBefore, notAfter, revokedAt
-    }));
-  }
-  if (!keys.size) throw invalid('reconciliation_evidence_signing_keys_required');
 
   return async function verifyWorkflowActionReconciliationEvidence({
     provenance, effect, execution, operation, requestedResolution
   }) {
     if (!provenance || typeof provenance !== 'object' || Array.isArray(provenance) ||
-        !provenance.signature || provenance.signature.algorithm !== 'hmac-sha256' ||
-        typeof provenance.signature.keyId !== 'string' || typeof provenance.signature.value !== 'string') {
+        !provenance.signature || provenance.signature.algorithm !== 'ed25519' ||
+        typeof provenance.signature.keyId !== 'string' ||
+        typeof provenance.signature.value !== 'string' ||
+        !/^[a-f0-9]{128}$/.test(provenance.signature.value)) {
       throw invalid('workflow_action_reconciliation_signature_required');
     }
     const pin = operation?.reconciliationAdapter;
@@ -83,20 +59,30 @@ export function createWorkflowActionReconciliationEvidenceVerifier({
         provenance.signature.keyId !== pin.signingKeyId) {
       throw invalid('workflow_action_reconciliation_adapter_pin_mismatch');
     }
-    const keyRecord = keys.get(pin.signingKeyId);
-    if (!keyRecord || keyRecord.status === 'revoked') throw invalid('workflow_action_reconciliation_signing_key_revoked_or_unavailable');
+
     const currentTime = now();
-    if ((keyRecord.notBefore !== null && currentTime < keyRecord.notBefore) ||
-        (keyRecord.notAfter !== null && currentTime >= keyRecord.notAfter) ||
-        (keyRecord.revokedAt !== null && currentTime >= keyRecord.revokedAt)) {
+    const keyRecord = await resolveVerificationKey({
+      keyId: pin.signingKeyId,
+      purpose: 'workflow_action_reconciliation_evidence',
+      at: new Date(currentTime).toISOString()
+    });
+    if (!keyRecord || !['active','verify_only'].includes(keyRecord.status)) {
+      throw invalid('workflow_action_reconciliation_signing_key_revoked_or_unavailable');
+    }
+    const notBefore = keyRecord.notBefore === undefined ? null : parseTime(keyRecord.notBefore, 'reconciliation_verification_key_validity_invalid');
+    const notAfter = keyRecord.notAfter === undefined ? null : parseTime(keyRecord.notAfter, 'reconciliation_verification_key_validity_invalid');
+    const revokedAt = keyRecord.revokedAt === undefined ? null : parseTime(keyRecord.revokedAt, 'reconciliation_verification_key_validity_invalid');
+    if ((notBefore !== null && notAfter !== null && notAfter <= notBefore) ||
+        (notBefore !== null && currentTime < notBefore) ||
+        (notAfter !== null && currentTime >= notAfter) ||
+        (revokedAt !== null && currentTime >= revokedAt)) {
       throw invalid('workflow_action_reconciliation_signing_key_outside_validity');
     }
-    const supplied = Buffer.from(provenance.signature.value, 'hex');
-    if (supplied.length !== 32 || provenance.signature.value !== provenance.signature.value.toLowerCase()) {
-      throw invalid('workflow_action_reconciliation_signature_invalid');
-    }
-    const expected = createHmac('sha256', keyRecord.material).update(canonical(unsignedEnvelope(provenance))).digest();
-    if (!timingSafeEqual(supplied, expected)) throw invalid('workflow_action_reconciliation_signature_invalid');
+    if (!keyRecord.publicKey) throw invalid('workflow_action_reconciliation_verification_key_material_missing');
+
+    const signature = Buffer.from(provenance.signature.value, 'hex');
+    const validSignature = cryptoVerify(null, Buffer.from(canonical(unsignedEnvelope(provenance))), keyRecord.publicKey, signature);
+    if (!validSignature) throw invalid('workflow_action_reconciliation_signature_invalid');
 
     const issuedAt = parseTime(provenance.issuedAt, 'workflow_action_reconciliation_issued_at_invalid');
     const expiresAt = parseTime(provenance.expiresAt, 'workflow_action_reconciliation_expires_at_invalid');
@@ -133,42 +119,29 @@ export function createWorkflowActionReconciliationEvidenceVerifier({
       throw invalid('workflow_action_reconciliation_outcome_not_proven');
     }
     return Object.freeze({
-      verified: true,
-      outcome: requestedResolution,
-      effectKey: effect.effectKey,
-      providerKey: effect.providerKey,
-      operationKey: effect.operationKey,
-      lookupMode: provenance.lookupMode,
-      lookupKeyType: provenance.lookupKeyType,
-      registryRevision: execution.registryRevision,
-      registryFingerprint: execution.registryFingerprint,
-      adapterKey: pin.adapterKey,
-      adapterVersion: pin.adapterVersion,
+      verified: true, outcome: requestedResolution,
+      effectKey: effect.effectKey, providerKey: effect.providerKey, operationKey: effect.operationKey,
+      lookupMode: provenance.lookupMode, lookupKeyType: provenance.lookupKeyType,
+      registryRevision: execution.registryRevision, registryFingerprint: execution.registryFingerprint,
+      adapterKey: pin.adapterKey, adapterVersion: pin.adapterVersion,
       adapterContractFingerprint: pin.contractFingerprint,
       lookupKeyFingerprint: provenance.lookupKeyFingerprint,
-      evidenceDigest: provenance.evidenceDigest,
-      observedAt: provenance.observedAt,
-      evidenceId: provenance.evidenceId,
-      issuedAt: provenance.issuedAt,
-      expiresAt: provenance.expiresAt,
-      signatureDigest: createHash('sha256').update(supplied).digest('hex'),
-      signingKeyId: pin.signingKeyId,
-      signatureAlgorithm: 'hmac-sha256'
+      evidenceDigest: provenance.evidenceDigest, observedAt: provenance.observedAt,
+      evidenceId: provenance.evidenceId, issuedAt: provenance.issuedAt, expiresAt: provenance.expiresAt,
+      signatureDigest: createHash('sha256').update(signature).digest('hex'),
+      signingKeyId: pin.signingKeyId, signatureAlgorithm: 'ed25519',
+      signingKeyVersion: keyRecord.keyVersion ?? null
     });
   };
 }
 
-/** Trusted adapter-side helper; signing keys must remain in server-side adapter code. */
-export function signWorkflowActionReconciliationEvidence(payload, { keyId, keyRecord }) {
-  if (!keyRecord || typeof keyRecord !== 'object' || keyRecord.status !== 'active') {
-    throw invalid('reconciliation_evidence_signing_key_not_active');
-  }
-  const bytes = keyBytes(keyRecord.material);
-  if (bytes.length < 32 || typeof keyId !== 'string' || !/^[A-Za-z0-9_.-]{1,80}$/.test(keyId)) {
-    throw invalid('reconciliation_evidence_signing_key_invalid');
+/** Trusted signer-side helper. The private key must be held only by the signing service/KMS. */
+export function signWorkflowActionReconciliationEvidence(payload, { keyId, privateKey }) {
+  if (!privateKey || typeof keyId !== 'string' || !/^[A-Za-z0-9_.-]{1,80}$/.test(keyId)) {
+    throw invalid('reconciliation_evidence_private_signing_key_required');
   }
   const unsigned = { ...payload };
   delete unsigned.signature;
-  const signature = createHmac('sha256', bytes).update(canonical(unsigned)).digest('hex');
-  return Object.freeze({ ...unsigned, signature: Object.freeze({ algorithm: 'hmac-sha256', keyId, value: signature }) });
+  const signature = cryptoSign(null, Buffer.from(canonical(unsigned)), privateKey).toString('hex');
+  return Object.freeze({ ...unsigned, signature: Object.freeze({ algorithm: 'ed25519', keyId, value: signature }) });
 }
