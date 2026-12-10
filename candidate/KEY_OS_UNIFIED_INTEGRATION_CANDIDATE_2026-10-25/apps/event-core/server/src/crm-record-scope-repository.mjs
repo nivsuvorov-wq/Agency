@@ -145,12 +145,12 @@ export function createCrmRecordScopeRepository(pool) {
         const forward=row.source_object_key===objectKey;
         const relatedObject=forward?row.target_object_key:row.source_object_key;
         const spec=RELATED_SORT_OBJECTS[relatedObject];
-        if(!spec || (forward?!row.source_field_active:!row.inverse_field_active)) continue;
+        if(!spec || (forward?row.source_field_active!==true:row.inverse_field_active===false)) continue;
         for(const [field] of Object.entries(spec.fields)){
           if(Object.values(RELATED_SORT_OBJECTS).filter(candidate=>Object.hasOwn(candidate.fields,field)).length!==1) continue;
           related.push({
             key:'relation:'+row.relation_key+'.'+field,
-            label:(forward?row.label:(row.inverse_label || row.label))+' · '+(RELATED_COLUMN_LABELS[relatedObject]?.[field] || field),
+            label:(forward?row.label:(row.inverse_label || row.relation_key))+' · '+(RELATED_COLUMN_LABELS[relatedObject]?.[field] || field),
             type:field==='created_at'||field.endsWith('_at')?'datetime':
               ['status','priority','channel','direction','outcome'].includes(field)?'select':'text',
             kind:'relation',relationKey:row.relation_key,relatedObject,
