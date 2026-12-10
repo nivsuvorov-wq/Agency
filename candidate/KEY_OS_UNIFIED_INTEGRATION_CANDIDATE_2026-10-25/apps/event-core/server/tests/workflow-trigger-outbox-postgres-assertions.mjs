@@ -75,6 +75,7 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
       [first.outbox.id]
     );
     assert.equal(state.rows[0].event_schema_version, 1);
+    assert.equal(state.rows[0].event_schema_version, 1);
     assert.equal(state.rows[0].delivery_status, 'enqueued');
     assert.ok(state.rows[0].queue_job_id);
     assert.ok(state.rows[0].enqueued_at);
@@ -101,6 +102,19 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
     );
     await client.query('ROLLBACK TO SAVEPOINT outbox_terminal_delivery');
 
+    await client.query('SAVEPOINT outbox_no_delete');
+    await assert.rejects(
+      client.query('DELETE FROM key_workflow_trigger_outbox WHERE id=$1::uuid', [first.outbox.id]),
+      error => error?.code === '55000'
+    );
+    await client.query('ROLLBACK TO SAVEPOINT outbox_no_delete');
+
+    await client.query('SAVEPOINT outbox_no_truncate');
+    await assert.rejects(
+      client.query('TRUNCATE key_workflow_trigger_outbox'),
+      error => error?.code === '55000'
+    );
+    await client.query('ROLLBACK TO SAVEPOINT outbox_no_truncate');
   } finally {
     await client.query('ROLLBACK').catch(() => {});
   }
