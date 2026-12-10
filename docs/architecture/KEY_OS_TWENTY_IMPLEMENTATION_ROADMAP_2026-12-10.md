@@ -213,3 +213,19 @@ Local Admin Marketing Analytics расширен тремя периодными
 Расходы группируются по дате расхода за выбранный период; знаменатели — результаты лидов, полученных в этом же периоде и наблюдаемых до конца периода. Поэтому это period efficiency proxies, а не строгая атрибуция конкретным лидам или когортный CAC. Валюты не конвертируются и отображаются отдельными значениями. При нулевом знаменателе unit cost не рассчитывается. ROI/ROAS не выводится: подтверждённая выручка агентства и правила атрибуции затрат к ней не утверждены.
 
 Добавлен Local Admin contract test на все три unit-cost показателя и защиту от искусственного деления на 1 при нулевом знаменателе. Тест добавлен, но не запускался. Runtime/CI acceptance остаётся pending.
+
+## Marketing Attribution Intelligence — reconciliation foundation
+
+**Статус:** `SOURCE_IMPLEMENTED / ACCEPTANCE_PENDING`.
+
+Marketing Analytics now returns `spendReconciliation` for each source/channel/campaign/currency spend group in the selected spend-date period. Each row exposes exact source+channel lead count, exact UTM source+medium+campaign lead count, and one explicit status:
+- `exact_source_channel_and_utm_campaign`;
+- `source_channel_only`;
+- `utm_campaign_only`;
+- `unmatched`.
+
+Local Admin displays this reconciliation separately from unit-cost calculations. A partial match is not promoted to full campaign attribution. No case-folding, fuzzy matching, alias creation, source merging, or inferred campaign mapping is performed. This deliberately exposes data-quality gaps without silently changing attribution semantics.
+
+The existing source/channel values, raw UTM fields and append-only spend ledger remain unchanged. A canonical source/channel taxonomy and alias-management workflow are still an owner decision: labels, canonical identities, uniqueness scope, conflict resolution and historical remapping must be agreed before creating persistent mapping records. No schema migration was added.
+
+Repository and Local Admin contract tests cover the query contract, match statuses and UI disclosure. Tests are added but remain unexecuted; runtime and CI acceptance remain pending.
