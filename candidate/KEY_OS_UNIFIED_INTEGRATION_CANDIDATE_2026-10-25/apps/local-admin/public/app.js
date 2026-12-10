@@ -538,7 +538,8 @@ function renderCrmCalendar() {
     const date = new Date(range.start); date.setDate(range.start.getDate() + index);
     const key = crmCalendarDateKey(date), tasks = byDay.get(key) || [];
     const outside = state.view === 'month' && date.getMonth() !== month - 1;
-    const events = tasks.slice(0, 3).map(task => {
+    const visibleEvents = state.view === 'day' ? tasks : tasks.slice(0, 3);
+    const events = visibleEvents.map(task => {
       const startsAt = task.starts_at || task.due_at;
       const time = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(new Date(startsAt));
       const eventLabel = ({task:'Задача',interaction:'Взаимодействие',deal:'Бронирование'}[task.event_type] || 'Событие');
@@ -546,7 +547,7 @@ function renderCrmCalendar() {
       const openAction = task.event_type === 'task' ? ' data-crm-calendar-task="' + esc(task.id) + '"' : ' data-crm-open="' + esc(task.lead_id) + '"';
       return '<button type="button" class="crm-calendar-event crm-calendar-event-' + esc(task.event_type || 'task') + '"' + openAction + ' title="' + esc((task.contact_name ? task.contact_name + ' · ' : '') + (task.title || eventLabel)) + '">' + content + '</button>';
     }).join('');
-    return '<section class="crm-calendar-cell ' + (outside ? 'is-outside' : '') + (key === crmCalendarDateKey(new Date()) ? ' is-today' : '') + '"><header><span>' + date.getDate() + '</span><small>' + tasks.length + '</small></header><div class="crm-calendar-cell-events">' + events + (tasks.length > 3 ? '<small class="crm-calendar-more">+' + (tasks.length - 3) + ' ещё</small>' : '') + '</div></section>';
+    return '<section class="crm-calendar-cell ' + (outside ? 'is-outside' : '') + (key === crmCalendarDateKey(new Date()) ? ' is-today' : '') + '"><header><button type="button" class="crm-calendar-date-open" data-crm-calendar-date="' + key + '" aria-label="Открыть события за ' + key + '">' + date.getDate() + '</button><small>' + tasks.length + '</small></header><div class="crm-calendar-cell-events">' + events + (state.view !== 'day' && tasks.length > 3 ? '<small class="crm-calendar-more">+' + (tasks.length - 3) + ' ещё · откройте день</small>' : '') + '</div></section>';
   }).join('');
   const weekdays = state.view === 'day' ? '' : ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(day => '<div class="crm-calendar-weekday">' + day + '</div>').join('');
   const assigneeFilter = manager ? '<label class="crm-calendar-assignee">Ответственный<select id="crmCalendarAssignee"><option value="">Все сотрудники</option>' + crmState.agents.map(agent => '<option value="' + esc(agent.id) + '" ' + (state.assigneeId === agent.id ? 'selected' : '') + '>' + esc(agent.display_name || agent.email) + '</option>').join('') + '</select></label>' : '';
@@ -1472,6 +1473,14 @@ document.addEventListener('click', async event => {
     crmState.editingLeadDetails = !crmState.editingLeadDetails;
     renderCrmWorkspace();
     return;
+  }
+  const calendarDate = event.target.closest('[data-crm-calendar-date]');
+  if (calendarDate) {
+    const state = crmState.calendar;
+    state.selectedDate = calendarDate.dataset.crmCalendarDate;
+    state.month = state.selectedDate.slice(0,7) + '-01';
+    state.view = 'day';
+    loadCrmCalendar(); return;
   }
   const calendarNav = event.target.closest('[data-crm-calendar-nav]');
   if (calendarNav) {
