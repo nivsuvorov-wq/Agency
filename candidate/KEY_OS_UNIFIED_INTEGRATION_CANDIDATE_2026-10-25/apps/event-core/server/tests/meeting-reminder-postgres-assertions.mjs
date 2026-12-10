@@ -13,21 +13,21 @@ export async function assertMeetingReminderEngine(client,pool){
 
   const suffix=randomUUID();
   const manager=(await client.query(
-    \`INSERT INTO key_users(email,display_name,role) VALUES($1,'Reminder Manager','manager') RETURNING id\`,
+    `INSERT INTO key_users(email,display_name,role) VALUES($1,'Reminder Manager','manager') RETURNING id`,
     ['reminder-manager-'+suffix+'@example.test']
   )).rows[0].id;
   const agent=(await client.query(
-    \`INSERT INTO key_users(email,display_name,role) VALUES($1,'Reminder Agent','agent') RETURNING id\`,
+    `INSERT INTO key_users(email,display_name,role) VALUES($1,'Reminder Agent','agent') RETURNING id`,
     ['reminder-agent-'+suffix+'@example.test']
   )).rows[0].id;
   const contact=(await client.query(
-    \`INSERT INTO key_contacts(name,phone,email) VALUES('Reminder Contact',$1,$2) RETURNING id\`,
+    `INSERT INTO key_contacts(name,phone,email) VALUES('Reminder Contact',$1,$2) RETURNING id`,
     ['+7 999 '+suffix.slice(0,6), 'reminder-contact-'+suffix+'@example.test']
   )).rows[0].id;
   const leadId=randomUUID();
   await client.query(
-    \`INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at)
-     VALUES($1,$2,'meeting-reminder-test',$3,now())\`,
+    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at)
+     VALUES($1,$2,'meeting-reminder-test',$3,now())`,
     [leadId,contact,'meeting-reminder-'+suffix]
   );
 
@@ -43,9 +43,9 @@ export async function assertMeetingReminderEngine(client,pool){
   });
 
   const initialJobs=await client.query(
-    \`SELECT id,payload,run_at,idempotency_key FROM key_background_jobs
+    `SELECT id,payload,run_at,idempotency_key FROM key_background_jobs
      WHERE job_type='calendar.meeting_reminder.v1' AND payload->>'eventId'=$1
-     ORDER BY (payload->>'reminderOffsetHours')::int DESC,payload->>'recipientId'\`,
+     ORDER BY (payload->>'reminderOffsetHours')::int DESC,payload->>'recipientId'`,
     [event.id]
   );
   assert.equal(initialJobs.rowCount,4,'creator and attendee each receive 24h and 1h jobs');
@@ -75,9 +75,9 @@ export async function assertMeetingReminderEngine(client,pool){
     'old reminder job must become a no-op after meeting reschedule');
 
   const movedJobs=await client.query(
-    \`SELECT payload FROM key_background_jobs
+    `SELECT payload FROM key_background_jobs
      WHERE job_type='calendar.meeting_reminder.v1' AND payload->>'eventId'=$1
-       AND payload->>'eventVersion'='2' AND payload->>'recipientId'=$2\`,
+       AND payload->>'eventVersion'='2' AND payload->>'recipientId'=$2`,
     [event.id,agent]
   );
   assert.equal(movedJobs.rowCount,2,'reschedule creates fresh 24h and 1h jobs');
@@ -96,17 +96,17 @@ export async function assertMeetingReminderEngine(client,pool){
   });
   assert.equal(cancelled.status,'cancelled');
   const cancelledJob=await client.query(
-    \`SELECT payload FROM key_background_jobs
+    `SELECT payload FROM key_background_jobs
      WHERE job_type='calendar.meeting_reminder.v1' AND payload->>'eventId'=$1
-       AND payload->>'eventVersion'='3' AND payload->>'recipientId'=$2 LIMIT 1\`,
+       AND payload->>'eventVersion'='3' AND payload->>'recipientId'=$2 LIMIT 1`,
     [event.id,manager]
   );
   assert.equal(cancelledJob.rowCount,0,'cancelled meeting must not schedule new reminders');
 
   const currentJobs=await client.query(
-    \`SELECT payload FROM key_background_jobs
+    `SELECT payload FROM key_background_jobs
      WHERE job_type='calendar.meeting_reminder.v1' AND payload->>'eventId'=$1
-       AND payload->>'eventVersion'='2' AND payload->>'recipientId'=$2\`,
+       AND payload->>'eventVersion'='2' AND payload->>'recipientId'=$2`,
     [event.id,manager]
   );
   assert.ok(currentJobs.rowCount>0);
@@ -114,8 +114,8 @@ export async function assertMeetingReminderEngine(client,pool){
     'pending reminders for a cancelled event must become no-ops');
 
   const audit=await client.query(
-    \`SELECT count(*)::int AS n FROM key_calendar_reminder_notifications
-     WHERE entity_id=$1 AND actor_id=$2\`,[event.id,agent]
+    `SELECT count(*)::int AS n FROM key_calendar_reminder_notifications
+     WHERE entity_id=$1 AND actor_id=$2`,[event.id,agent]
   );
   assert.equal(audit.rows[0].n,2,'only the delivered pre-move and post-move reminders are retained');
   console.log('PASS: meeting reminder enqueue on create/reschedule, 24h/1h timing, idempotent delivery, stale-version fencing, declined attendee suppression and cancellation');
