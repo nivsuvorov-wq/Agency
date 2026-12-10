@@ -285,3 +285,14 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 При проверке текущих Event Core repositories зафиксировано важное ограничение: существующий Marketing Analytics SQL применяет trimming и empty-to-null при извлечении lead source/channel и UTM полей. Поэтому текущая выдача не является byte-for-byte raw observation. Будущий resolver не должен заявлять сохранение точного raw значения без отдельного extraction contract и тестов. Существующие period cost metrics остаются прокси, не attributed CAC.
 
 Никакой planner/compiler/cache/route/schema/migration/test/runtime behavior не добавлено. Event Core остаётся единственным query owner; Local Admin — presentation client. Требуются решения владельца по namespace, campaign identity, allocation, cohort maturity, revenue, FX и historical policy.
+
+
+## Workflow Automation Engine — architecture and gap analysis
+
+**Статус:** `SPECIFICATION_ONLY / OWNER_DECISIONS_REQUIRED / INTERNAL_ONLY`.
+
+Добавлен `docs/architecture/KEY_OS_WORKFLOW_AUTOMATION_ENGINE_DRAFT_2026-12-10.md`. Подтверждено текущее разделение: CRM Workflow Engine (ограниченные event-triggered notifications), SLA policy preview (read-only), generic Background Job Queue (leases/retry/recovery) и Job Scheduler (schedule-to-job materialization). Предложено объединять их через Event Core, а не создавать параллельные queue, scheduler, audit или notification subsystems.
+
+Зафиксированы gaps: workflow processing вызывается явным API scan, а не автоматическим event dispatcher; action catalog ограничен уведомлениями; conditions плоские; deferred age condition не имеет durable waiting continuation; run statuses ограничены completed/skipped; immutable historical definition snapshots не подтверждены; generic worker не имеет зарегистрированного workflow handler; fine-grained workflow/action permissions требуют отдельного решения.
+
+Спецификация определяет typed graph, immutable activation versions, trigger/condition/action registries, run/step lifecycle, delay/retry/dead-letter semantics, authorization, Local Admin builder boundary и synthetic acceptance matrix. Никаких runtime изменений, миграций, новых permissions/routes, visual builder или workflow handler не добавлено. Существующие реализации не менялись.
