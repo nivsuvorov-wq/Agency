@@ -1821,7 +1821,7 @@ async function loadCrmWorkspace() {
       const requestedObjectState=readCrmObjectUrlState();
       if(requestedObjectState.objectKey) {
         crmState.workspaceTab='objects';
-        await loadCrmObjectRecords(requestedObjectState.objectKey,{preserveView:true});
+        await loadCrmObjectRecords(requestedObjectState.objectKey);
       }
   } catch (error) {
     crmState.error = error.message;
@@ -1838,7 +1838,7 @@ window.addEventListener('popstate', () => {
   const objectUrlState=readCrmObjectUrlState();
   if(objectUrlState.objectKey) {
     crmState.workspaceTab='objects';
-    loadCrmObjectRecords(objectUrlState.objectKey,{preserveView:true}).then(()=>{
+    loadCrmObjectRecords(objectUrlState.objectKey).then(()=>{
       const current=readCrmObjectUrlState();
       if(current.objectKey===objectUrlState.objectKey&&current.recordId&&!crmState.recordBrowser.detail) {
         return loadCrmObjectRecord(current.objectKey,current.recordId);
