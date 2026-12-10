@@ -217,6 +217,16 @@ test('Local Admin record page uses widget runtime lifecycle and retry contracts'
   assert.match(app, /method:'PUT',body:\{config\}/);
   assert.match(app, /definition\.config\?\.fields/);
   assert.match(app, /crm-widget-config-field/);
+  assert.match(app, /typeof view==='function'\?view\(config,instance\):view/);
+  assert.match(app, /crm-widget-density-/);
+  assert.match(app, /config\.showEmpty/);
+  assert.match(app, /config\.layout==='list'\?'list':'grouped'/);
+  assert.match(app, /state\.contactLeads\.slice\(0,Number\(config\.limit\)\|\|10\)/);
+  assert.match(app, /state\.relationSections\.filter\(section=>config\.showEmpty===true\|\|section\.items\?\.length\)/);
+  assert.match(app, /state\.lifecycleEvents\.filter\(item=>!item\.created_at\|\|new Date\(item\.created_at\)\.getTime\(\)>=cutoff\)/);
+  assert.match(app, /metrics\.includes\('time_in_stage'\)/);
+  assert.match(app, /metrics\.includes\('conversion'\)/);
+
   assert.match(app, /widgetStates\.relations=\{status:'error'/);
   assert.match(app, /widgetStates\.contact_leads=\{status:crmState\.recordBrowser\.contactLeads\.length\?'ready':'empty'\}/);
   assert.match(app, /status:\['summary','standard_edit','custom_edit'\]\.includes\(widget\.key\)\?'ready':'loading'/);
