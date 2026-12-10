@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 function invalid(code) { const error = new TypeError(code); error.code = code; return error; }
 
@@ -67,8 +67,13 @@ export function createWorkflowActionReconciliationEvidenceVerifier({ signingKeys
     const expectedLookupType = operation.reconciliationMode === 'lookup_by_idempotency_key'
       ? 'idempotency_key' : operation.reconciliationMode === 'lookup_by_provider_reference'
         ? 'provider_reference' : null;
+    const lookupValue = expectedLookupType === 'idempotency_key'
+      ? effect.providerIdempotencyKey : effect.providerReference;
+    const expectedLookupFingerprint = typeof lookupValue === 'string'
+      ? createHash('sha256').update(lookupValue).digest('hex') : null;
     if (!expectedLookupType || provenance.lookupMode !== operation.reconciliationMode ||
         provenance.lookupKeyType !== expectedLookupType ||
+        !expectedLookupFingerprint || provenance.lookupKeyFingerprint !== expectedLookupFingerprint ||
         provenance.providerKey !== effect.providerKey || provenance.operationKey !== effect.operationKey ||
         provenance.effectKey !== effect.effectKey || provenance.outcome !== requestedResolution ||
         provenance.registryRevision !== execution.registryRevision ||
