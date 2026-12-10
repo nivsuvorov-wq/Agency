@@ -33,6 +33,12 @@ export async function assertRecordRelations(client,pool){
  const listed=await repository.list(manager,relationId,sourceId);
  assert.equal(listed.length,1);
  assert.equal(listed[0].id,created.id);
+ const workspaceSections=await repository.listForRecord(manager,'leads',sourceId);
+ assert.equal(workspaceSections.length,1);
+ assert.equal(workspaceSections[0].relatedObject,'contacts');
+ assert.equal(workspaceSections[0].items[0].name,'Relation Contact');
+ await assert.rejects(repository.listForRecord(agent,'leads',sourceId),error=>error?.status===403,
+  'record workspace must not reveal sections for an inaccessible anchor record');
  const reverse=await repository.list(manager,relationId,targetId,'reverse');
  assert.equal(reverse.length,1,'inverse traversal returns the linked source record');
  assert.equal(reverse[0].sourceRecordId,sourceId);
