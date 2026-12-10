@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createWorkflowVersionRepository } from '../src/crm-workflow-version-repository.mjs';
 import { createWorkflowActivationRepository } from '../src/crm-workflow-activation-repository.mjs';
+import { buildWorkflowTriggerDispatchCommand } from '../src/crm-workflow-trigger-dispatch-contract.mjs';
 
 function graph(message = 'A lead was created') {
   return {
@@ -117,6 +118,24 @@ export async function assertWorkflowActivationRepository(client, pool, actorId) 
   assert.equal(matching[0].workflowId, workflowId);
   assert.equal(matching[0].workflowVersionId, secondVersionId);
   assert.equal(matching[0].workflowVersion, 2);
+  assert.deepEqual(Object.keys(matching[0]).sort(), [
+    'artifact', 'status', 'workflowId', 'workflowVersion', 'workflowVersionId'
+  ]);
+  const planned = buildWorkflowTriggerDispatchCommand({
+    occurrence: {
+      sourceKind: 'audit_event',
+      sourceEventId: '9001',
+      eventType: 'lead.created.manual',
+      entityType: 'lead',
+      entityId: randomUUID(),
+      occurredAt: new Date().toISOString(),
+      afterState: { status: 'new' }
+    },
+    activationResolution: matching[0],
+    executionId: randomUUID()
+  });
+  assert.equal(planned.dispatchable, true);
+  assert.equal(planned.execution.workflowVersionId, secondVersionId);
 
   const deactivated = await activationRepository.setActivation({
     workflowId,
