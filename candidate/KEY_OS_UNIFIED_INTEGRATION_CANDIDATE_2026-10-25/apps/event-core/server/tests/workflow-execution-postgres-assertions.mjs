@@ -25,22 +25,22 @@ const graph = () => ({
 async function createActivatedWorkflow(client, actorId, versionRepository, activationRepository) {
   const workflowId = randomUUID();
   await client.query(
-    \`INSERT INTO key_crm_workflows
+    `INSERT INTO key_crm_workflows
        (id,name,trigger_event_type,action_type,notification_title,notification_message,
         created_by,updated_by,idempotency_key)
      VALUES ($1,'Execution acceptance','lead.created.manual','notify_manager',
-             'New lead','A lead was created',$2,$2,$3)\`,
-    [workflowId, actorId, \`workflow-\${randomUUID()}\`]
+             'New lead','A lead was created',$2,$2,$3)`,
+    [workflowId, actorId, `workflow-${randomUUID()}`]
   );
   const transactionClient = { query: client.query.bind(client) };
   const workflowVersionId = randomUUID();
   const version = await versionRepository.createVersion({
     workflowId, workflowVersionId, graph: graph(), expectedRevision: 0,
-    idempotencyKey: \`version-\${randomUUID()}\`, actorId, transactionClient
+    idempotencyKey: `version-${randomUUID()}`, actorId, transactionClient
   });
   await activationRepository.setActivation({
     workflowId, operation: 'activate', workflowVersionId,
-    expectedRevision: 0, idempotencyKey: \`activate-\${randomUUID()}\`,
+    expectedRevision: 0, idempotencyKey: `activate-${randomUUID()}`,
     actorId, transactionClient
   });
   return { workflowId, workflowVersionId: version.artifact.workflowVersionId };
@@ -49,12 +49,12 @@ async function createActivatedWorkflow(client, actorId, versionRepository, activ
 async function createSourceEvent(client, actorId) {
   const entityId = randomUUID();
   const result = await client.query(
-    \`INSERT INTO key_audit_events
+    `INSERT INTO key_audit_events
        (actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
      VALUES ($1,'lead.created.manual','lead',$2::uuid,'{}'::jsonb,
              '{"source":"Avito"}'::jsonb,$3,now())
-     RETURNING id, occurred_at\`,
-    [actorId, entityId, \`source-\${randomUUID()}\`]
+     RETURNING id, occurred_at`,
+    [actorId, entityId, `source-${randomUUID()}`]
   );
   return {
     sourceEventId: String(result.rows[0].id),
@@ -101,10 +101,10 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   assert.equal(created.created, true);
   assert.equal(created.status, 'queued');
   assert.equal(created.workflowVersionId, first.workflowVersionId);
-  assert.equal(created.triggerOccurrenceId, \`audit_event:\${source.sourceEventId}\`);
+  assert.equal(created.triggerOccurrenceId, `audit_event:${source.sourceEventId}`);
   const jobCount = await client.query(
-    \`SELECT count(*)::int AS n FROM key_background_jobs
-     WHERE job_type='crm.workflow.execute.v1' AND idempotency_key=$1\`,
+    `SELECT count(*)::int AS n FROM key_background_jobs
+     WHERE job_type='crm.workflow.execute.v1' AND idempotency_key=$1`,
     [created.executionKey]
   );
   assert.equal(jobCount.rows[0].n, 1);
@@ -154,9 +154,9 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   });
   await client.query('ROLLBACK');
   const afterRollback = await client.query(
-    \`SELECT
+    `SELECT
        (SELECT count(*)::int FROM key_crm_workflow_executions WHERE id=$1::uuid) AS executions,
-       (SELECT count(*)::int FROM key_background_jobs WHERE job_type='crm.workflow.execute.v1' AND idempotency_key=$2) AS jobs\`,
+       (SELECT count(*)::int FROM key_background_jobs WHERE job_type='crm.workflow.execute.v1' AND idempotency_key=$2) AS jobs`,
     [rolledBack.executionId, rolledBack.executionKey]
   );
   assert.equal(afterRollback.rows[0].executions, 0);
