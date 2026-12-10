@@ -395,13 +395,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(200,{items});
       }
       const metadataValuesMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/records\/([0-9a-f-]{36})\/values$/i);
-      const metadataWidgetConfigMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/widgets\/([a-z][a-z0-9_]{1,62})\/config$/);
+      const metadataWidgetConfigMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/widgets\/([a-z][a-z0-9_]{1,62})(?:\/instances\/([a-z0-9-]{8,64}))?\/config$/);
       if (metadataWidgetConfigMatch) {
         if (!recordPageWidgetConfigRepository) return fail(404,'not_found');
-        const [,objectKey,widgetKey]=metadataWidgetConfigMatch;
+        const [,objectKey,widgetKey,pathInstanceId]=metadataWidgetConfigMatch;
+        const instanceId=pathInstanceId||widgetKey;
         if (url.search) return fail(400,'invalid_query');
         if (method==='GET') {
-          const item=await recordPageWidgetConfigRepository.get(principal,objectKey,widgetKey);
+          const item=await recordPageWidgetConfigRepository.get(principal,objectKey,widgetKey,instanceId);
           return json(200,{item});
         }
         if (method!=='PUT') return fail(405,'method_not_allowed');
@@ -413,7 +414,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if(!mutationAllowed)return fail(403,'mutation_request_rejected');
         const body=request?.body;
         if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>k!=='config')||!body.config||typeof body.config!=='object'||Array.isArray(body.config))return fail(400,'invalid_widget_config');
-        const item=await recordPageWidgetConfigRepository.upsert(principal,objectKey,widgetKey,body.config);
+        const item=await recordPageWidgetConfigRepository.upsert(principal,objectKey,widgetKey,body.config,instanceId);
         return item?json(200,{item}):fail(404,'not_found');
       }
       const metadataPageLayoutMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/page-layout$/);
