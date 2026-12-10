@@ -26,10 +26,9 @@ export function createMeetingReminderHandler(pool){
     const event=result.rows[0];
     const kind=payload.reminderOffsetHours===24?'meeting_reminder_24h':'meeting_reminder_1h';
     const notificationKey=`meeting-reminder:${event.id}:v${event.version}:${payload.recipientId}:${payload.reminderOffsetHours}h`;
-    const when=payload.reminderOffsetHours===24?'через 24 часа':'через 1 час';
     const title=payload.reminderOffsetHours===24?'Напоминание о встрече — за 24 часа':'Напоминание о встрече — за 1 час';
     const subject=[event.contact_name,event.title].filter(Boolean).join(' · ');
-    const message='Встреча начнётся '+when+'.'+(event.location?' Место: '+event.location+'.':'');
+    const message='Встреча запланирована на '+new Date(event.starts_at).toISOString()+'.'+(event.location?' Место: '+event.location+'.':'');
     const inserted=await pool.query(
       `INSERT INTO key_calendar_reminder_notifications
         (actor_id,notification_key,kind,title,subject,message,entity_id,event_version,reminder_offset_hours)
