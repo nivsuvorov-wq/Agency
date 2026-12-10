@@ -169,7 +169,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   // An expired lease cannot write, even before a takeover increments attempts.
   await client.query('BEGIN');
   await client.query(
-    'UPDATE key_background_jobs SET locked_until=now()-interval \\'1 second\\' WHERE id=$1::uuid',
+    'UPDATE key_background_jobs SET locked_until=now()-interval \'1 second\' WHERE id=$1::uuid',
     [lease.jobId]
   );
   await client.query('COMMIT');
@@ -182,7 +182,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   );
   await client.query('BEGIN');
   await client.query(
-    'UPDATE key_background_jobs SET locked_until=now()+interval \\'2 minutes\\' WHERE id=$1::uuid',
+    'UPDATE key_background_jobs SET locked_until=now()+interval \'2 minutes\' WHERE id=$1::uuid',
     [lease.jobId]
   );
   await client.query('COMMIT');
@@ -226,7 +226,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   );
   await assert.rejects(
     client.query(
-      'UPDATE key_crm_workflow_executions SET status=\\'completed\\',revision=revision+1,finished_at=now() WHERE id=$1::uuid',
+      'UPDATE key_crm_workflow_executions SET status=\'completed\',revision=revision+1,finished_at=now() WHERE id=$1::uuid',
       [created.executionId]
     ),
     error => error?.code === '23514'
@@ -258,7 +258,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query('BEGIN');
   await client.query(
     'UPDATE key_background_jobs SET attempts=attempts+1,locked_by=$2,' +
-    'locked_until=now()+interval \\'2 minutes\\',heartbeat_at=now() WHERE id=$1::uuid',
+    'locked_until=now()+interval \'2 minutes\',heartbeat_at=now() WHERE id=$1::uuid',
     [lease.jobId, 'workflow-worker-02']
   );
   await client.query(
@@ -290,8 +290,8 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   assert.ok(loaded.steps.every(step => step.status === 'completed'));
   await assert.rejects(
     client.query(
-      'UPDATE key_crm_workflow_execution_steps SET config=\\'{}\\'::jsonb ' +
-      'WHERE execution_id=$1::uuid AND step_id=\\'action-1\\'',
+      'UPDATE key_crm_workflow_execution_steps SET config=\'{}\'::jsonb ' +
+      'WHERE execution_id=$1::uuid AND step_id=\'action-1\'',
       [created.executionId]
     ),
     error => error?.code === '55000'
