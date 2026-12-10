@@ -83,7 +83,7 @@ Outbox отвечает только за атомарную передачу с
 - migration `apps/event-core/server/sql/040_workflow_trigger_outbox.sql`;
 - `crm-workflow-trigger-outbox-repository.mjs` с `appendAuditOccurrence()` и bounded `enqueuePending()`;
 - immutable event payload/fingerprint/source identity and explicit `event_schema_version=1`, FK на audit event, unique source occurrence, отдельные delivery metadata;
-- repository требует checked-out transaction client (`query` + `release`), а relay fail-closed проверяет persisted schema version и queue payload size;
+- repository requires an explicit transaction queryable and fails closed on missing transaction client; it re-reads the canonical audit row by ID and formats its timestamp in UTC in SQL before fingerprinting; relay checks persisted schema version and queue payload size;
 - DB trigger запрещает изменение immutable event columns и переход `enqueued` назад; retention/delete policy не закрепляется до решения владельца.
 - queue handoff использует существующий `background-job-repository.enqueue()` с тем же transaction client; outbox marker и queue job атомарны.
 
@@ -113,7 +113,7 @@ Outbox отвечает только за атомарную передачу с
 ## 9. Открытые решения и следующие этапы
 
 1. Запустить Node unit tests и guarded PostgreSQL 16 acceptance; текущие GitHub Actions runner allocation failures не дают test evidence.
-2. Добавить producer-specific PostgreSQL assertions для всех пяти trigger types и всех rollback/idempotency paths.
+2. Выполнить уже добавленные producer-specific PostgreSQL assertions для всех пяти trigger types; расширить только недостающие rollback/idempotency cases по результатам запуска.
 3. Утвердить retention/deletion, per-entity ordering и worker service identity.
 4. Подключать bounded dispatcher только после acceptance и проверки worker/service identity; activation resolver и execution остаются отдельно заблокированы.
 7. Только после утверждения Activation policy и historical compiler compatibility подключать workflow resolution и execution worker.
@@ -143,4 +143,4 @@ Outbox отвечает только за атомарную передачу с
 - Интеграционные тесты используют PostgreSQL и проверяют concurrent dispatch/crash rollback.
 - Никакие activation/execution semantics не выводятся из этого outbox contract.
 
-**Статус реализации:** SQL migration + repository + producer wiring + unit/PG acceptance assertions added; canonical audit row is re-read by ID and UTC timestamp is normalized in SQL before fingerprinting; tests and PostgreSQL acceptance not run; migration not applied outside guarded test harness; no dispatcher schedule/worker, activation resolution, execution creation, deployment or production acceptance.
+**Статус реализации:** SQL migration + repository + producer wiring + unit/PG acceptance assertions added; canonical audit row is re-read by ID and UTC timestamp is formatted in SQL before fingerprinting; tests and PostgreSQL acceptance not run; migration not applied outside guarded test harness; no dispatcher schedule/worker, activation resolution, execution creation, deployment or production acceptance.
