@@ -69,8 +69,12 @@ A handler must not be registered as a success-shaped placeholder: doing so would
 - Production KMS/vendor integration, provider network calls, deployment or migration execution.
 - Broad real-estate domain expansion before the workflow map is reviewed.
 
+## Applied bounded corrections (2026-12-12)
+
+- Worker handler context now includes both `workerId` and `attemptNumber`, retaining the existing `attempt` alias for compatibility. These values come from the actual worker claim, never from the job payload.
+- `getExecution` now selects `provider_registry_revision`, `provider_registry_fingerprint` and `provider_registry_snapshot`, matching the fields already consumed by `mapExecution`.
+- Generic worker completion now supports an explicit `{ queueJobCompleted: true }` handler result. A specialized handler may return it only after committing a transaction that atomically completed its queue row and attempt. Existing handlers retain generic completion because they return no such marker.
+
 ## Current conclusion
 
-The worker-registration gap is real, but a safe registration is not a one-line handler addition. The current generic worker always completes jobs after handlers return, while the workflow repository's terminal completion already updates the queue job atomically. In addition, the worker context omits the required worker identity, the execution read projection omits the pinned registry snapshot fields, and action adapters are absent.
-
-Therefore this cycle records the integration contract and exact blockers rather than adding a handler that could falsely complete jobs or perform unsafe retries. The next implementation slice is limited to resolving these contract mismatches; provider dispatch remains separately gated.
+The worker-registration gap remains real, but a safe registration is not a one-line handler addition. The first contract mismatches have been corrected. The remaining gates are: define runtime semantics for compiled non-action operations; implement a handler that owns queue completion consistently; and supply a reviewed provider adapter plus trusted configuration before action dispatch. No placeholder handler was registered, so no workflow can be falsely reported as operational.
