@@ -515,3 +515,20 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Added pure contract tests and PostgreSQL acceptance assertions for activation, switching, deactivation, replay/conflict, stale revisions, wrong/missing version, audit atomicity, append-only enforcement, rollback and concurrent writers. Wired the suite into guarded disposable PostgreSQL acceptance.
 - Acceptance tests are added but have not been executed. No production migration, legacy enabled bridge, dispatcher or execution worker is enabled.
 - Status: `SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_ADDED / ACCEPTANCE_PENDING / NO_LEGACY_BRIDGE / NO_DISPATCH_RUNTIME / INTERNAL_ONLY`.
+
+
+## Workflow Execution — durable create and queue handoff
+
+**Статус:** SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_PENDING / WORKER_NOT_ENABLED / INTERNAL_ONLY.
+
+После trigger outbox, immutable workflow versions и activation projection добавлен первый persistence slice исполнения:
+- Migration 043 создаёт durable execution identity с FK на workflow/version, source audit event и initial queue job.
+- Event Core execution repository revalidates the canonical audit event and active immutable version under an activation-state lock, then persists execution and enqueues the existing queue job through the same transaction client.
+- Execution ID and logical execution key are deterministic for workflow + immutable version + trigger occurrence. Replays resolve to the same execution and queue job; changed source/version/plan/job identity fails closed.
+- The pinned compiled plan and source snapshot are stored on the execution row; queue payload remains a small pointer envelope.
+- Execution identity/plan/provenance cannot be updated; execution rows cannot be deleted or truncated.
+- Disposable-schema PostgreSQL assertions were added for migration idempotency, create/replay, queue cardinality, independent workflow identity for one occurrence, source mismatch and transaction rollback. The suite is wired into the common PostgreSQL acceptance runner.
+
+No workflow worker/handler, step executor, retry scheduler, automatic dispatch loop, API route or UI is enabled. No migration has been applied to production. JavaScript syntax parsing and SQL delimiter checks passed; real Node/PostgreSQL acceptance remains pending because the current environment has no attached repository runtime/PostgreSQL instance. GitHub Actions runner provisioning has not produced job steps/logs, so CI does not yet certify this increment.
+
+Next: implement lease-fenced execution and step state transitions against the existing queue lease generation, add step persistence and action idempotency, then register a deliberately disabled worker handler only after PostgreSQL concurrency acceptance and service-identity/capability decisions.
