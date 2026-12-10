@@ -134,7 +134,6 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
       [first.outbox.id]
     );
     assert.equal(state.rows[0].event_schema_version, 1);
-    assert.equal(state.rows[0].event_schema_version, 1);
     assert.equal(state.rows[0].delivery_status, 'enqueued');
     assert.ok(state.rows[0].queue_job_id);
     assert.ok(state.rows[0].enqueued_at);
@@ -171,27 +170,41 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
     );
     await client.query('ROLLBACK TO SAVEPOINT outbox_terminal_delivery');
 
+    const invalidTypeAudit = await client.query(
+      `INSERT INTO key_audit_events
+         (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
+       VALUES ($1::uuid, 'lead.created.manual', 'lead', $2::uuid,
+               '{}'::jsonb, '{}'::jsonb, $3, now())
+       RETURNING id::text AS id, entity_id, occurred_at`,
+      [actorId, randomUUID(), `outbox-invalid-type-${randomUUID()}`]
+    );
     await client.query('SAVEPOINT outbox_event_type_allowlist');
     await assert.rejects(
       client.query(
         `INSERT INTO key_workflow_trigger_outbox
            (source_event_id, event_type, entity_type, entity_id, occurred_at, payload, event_fingerprint)
-         SELECT id, 'lead.deleted', 'lead', entity_id, occurred_at, '{}'::jsonb, repeat('a', 64)
-         FROM key_audit_events WHERE id=$1::bigint`,
-        [audit.rows[0].id]
+         SELECT $1::bigint, 'lead.deleted', 'lead', $2::uuid, now(), '{}'::jsonb, repeat('a', 64)`,
+        [invalidTypeAudit.rows[0].id, invalidTypeAudit.rows[0].entity_id]
       ),
       error => error?.code === '23514'
     );
     await client.query('ROLLBACK TO SAVEPOINT outbox_event_type_allowlist');
 
+    const invalidEntityAudit = await client.query(
+      `INSERT INTO key_audit_events
+         (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
+       VALUES ($1::uuid, 'lead.created.manual', 'lead', $2::uuid,
+               '{}'::jsonb, '{}'::jsonb, $3, now())
+       RETURNING id::text AS id, entity_id`,
+      [actorId, randomUUID(), `outbox-invalid-entity-${randomUUID()}`]
+    );
     await client.query('SAVEPOINT outbox_entity_pairing');
     await assert.rejects(
       client.query(
         `INSERT INTO key_workflow_trigger_outbox
            (source_event_id, event_type, entity_type, entity_id, occurred_at, payload, event_fingerprint)
-         SELECT id, 'lead.created.manual', 'interaction', entity_id, occurred_at, '{}'::jsonb, repeat('b', 64)
-         FROM key_audit_events WHERE id=$1::bigint`,
-        [audit.rows[0].id]
+         SELECT $1::bigint, 'lead.created.manual', 'interaction', $2::uuid, now(), '{}'::jsonb, repeat('b', 64)`,
+        [invalidEntityAudit.rows[0].id, invalidEntityAudit.rows[0].entity_id]
       ),
       error => error?.code === '23514'
     );
