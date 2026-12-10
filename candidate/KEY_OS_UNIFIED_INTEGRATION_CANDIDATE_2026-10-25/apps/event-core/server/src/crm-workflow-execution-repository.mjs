@@ -53,10 +53,10 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       const allowed = new Set(['workflowId','occurrence','transactionClient','priority','maxAttempts']);
       if (Object.keys(input).some(key => !allowed.has(key))) throw invalid('unsupported_workflow_execution_create_field');
       const db = assertQueryable(input.transactionClient, 'workflow_execution_transaction_client_required');
-      const workflowId = input.workflowId;
-      if (typeof workflowId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workflowId)) {
+      if (typeof input.workflowId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.workflowId)) {
         throw invalid('invalid_workflow_id');
       }
+      const workflowId = input.workflowId.toLowerCase();
       const requested = normalizeWorkflowTriggerOccurrence(input.occurrence);
 
       // Read the canonical audit row; never trust a caller-provided event snapshot.
