@@ -31,7 +31,7 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
     const outbox = createWorkflowTriggerOutboxRepository();
     const first = await outbox.appendAuditOccurrence({ auditEvent: audit.rows[0], transactionClient });
     assert.equal(first.created, true);
-    const duplicate = await outbox.appendAuditOccurrence({ auditEvent: audit.rows[0], transactionClient: client });
+    const duplicate = await outbox.appendAuditOccurrence({ auditEvent: audit.rows[0], transactionClient });
     assert.equal(duplicate.created, false);
     assert.equal(duplicate.outbox.id, first.outbox.id);
 
@@ -39,7 +39,7 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
     await client.query('SAVEPOINT outbox_queue_handoff_rollback');
     await assert.rejects(
       outbox.enqueuePending({
-        transactionClient: client,
+        transactionClient,
         queueRepository: {
           async enqueue(args) {
             await queue.enqueue(args);
@@ -65,7 +65,7 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
     );
     assert.equal(queueAfterRollback.rows[0].n, 0,
       'failed handoff must not leave a queue job committed');
-    const handoff = await outbox.enqueuePending({ transactionClient: client, queueRepository: queue, limit: 10 });
+    const handoff = await outbox.enqueuePending({ transactionClient, queueRepository: queue, limit: 10 });
     assert.equal(handoff.enqueued, 1);
     assert.equal(handoff.deliveries[0].queueCreated, true);
 
