@@ -264,6 +264,8 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 // Authenticated Event Core workspace. This path never reads or writes demo JSON data.
 const crmState = { user: null, leads: [], tasks: [], globalSearch: { query: '', items: [], loading: false, error: '', open: false, activeIndex: 0 }, calendar: { month: new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-01', view: 'month', selectedDate: crmCalendarDateKey(new Date()), from: '', to: '', items: [], loading: false, error: '', assigneeId: '', eventTypes: ['task','interaction','deal','calendar_event'], truncated: false }, agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadSorts: [{ field: 'received', direction: 'desc' }], leadFilters: [], leadFilterLogic: 'and', serverViewActive: false, leadViewDefaults: {personalViewId:null,teamViewId:null}, defaultLeadViewActive: false, leadOffset: 0, leadTotal: 0, leadColumns: ['contact','phone','source','owner','status','received'], leadPinnedColumns: [], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', leadWorkspaceCache: null, recordBrowserCache: {}, analyticsTab: 'sales', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, kpi: { periodMonth: new Date().toISOString().slice(0,7)+'-01', agents: [], plans: [], performance: [], loading: false, error: '', saving: false, idempotencyKey: null }, operations: { overview: null, loading: false, error: '' }, workflowAutomation: { policies: [], preview: null, workflows: [], loading: false, saving: false, running: false, error: '', lastRun: null }, notifications: { items: [], loading: false, error: '', open: false }, marketingAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, finance: { from: '', to: '', rangeDays: 30, report: null, deals: [], unreconciled: [], expenses: [], compensation: [], compensationPayouts: [], compensationSummary: [], compensationTotals: [], loading: false, error: '', saving: false }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', loading: false, error: '', selectedId: null }, recordBrowser: { objectKey: 'contacts', items: [], total: 0, groups: [], groupBy: 'none', viewMode: 'table', calendarMonth: new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0'), collapsedGroups: {}, selectedId: null, detail: null, relationSections: [], pageLayout: null, widgetCatalog: [], widgetStates: {}, widgetConfigs: {}, pageLayoutDraft: null, pageLayoutEditing: false, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, loading: false, error: '', views: [], selectedViewId: '', viewDefaults: {personalViewId:null,teamViewId:null}, defaultViewActive:false, customFields: [], columns: ['name','phone','email','created_at'], pinnedColumns: [], filters: [], filterLogic: 'and', nestedFilterGroup: null, sorts: [{field:'created_at',direction:'desc'}], columnCatalog: [] }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
 
+let crmObjectRecordsLoadSequence = 0;
+let crmObjectRecordLoadSequence = 0;
 const CRM_CATALOG_LABELS = Object.freeze({developers:'Застройщики',projects:'Жилые комплексы',properties:'Квартиры и объекты'});
 async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
   if (!CRM_CATALOG_LABELS[kind]) return;
@@ -437,6 +439,8 @@ function restoreCrmObjectWorkspaceState(state,snapshot){
 async function loadCrmObjectRecords(objectKey,{preserveView=false,pushUrl=false}={}) {
   if (!CRM_OBJECT_LABELS[objectKey]) return;
   const state=crmState.recordBrowser,previousObjectKey=state.objectKey,requestedAtEntry=readCrmObjectUrlState();
+  const loadSequence=++crmObjectRecordsLoadSequence;
+  const isCurrentLoad=()=>loadSequence===crmObjectRecordsLoadSequence&&state.objectKey===objectKey&&crmState.workspaceTab==='objects';
   if(crmState.workspaceTab==='records')crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
   if(previousObjectKey&&CRM_OBJECT_LABELS[previousObjectKey]&&crmState.workspaceTab==='objects'){
     crmState.recordBrowserCache[previousObjectKey]=snapshotCrmObjectWorkspaceState(state);
@@ -455,15 +459,15 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false,pushUrl=false}
   renderCrmWorkspace();
   try {
     if(objectKey==='deals'){
-      try{const inventory=await crmRequest('/api/crm/catalog/properties?limit=100&status=available');state.bookingProperties=Array.isArray(inventory.items)?inventory.items:[];}
+      try{const inventory=await crmRequest('/api/crm/catalog/properties?limit=100&status=available');if(!isCurrentLoad())return;state.bookingProperties=Array.isArray(inventory.items)?inventory.items:[];}
       catch(error){state.error='Каталог объектов недоступен: '+error.message;}
     }
     if(CRM_OBJECT_VIEW_FIELDS[objectKey]){
-      const catalog=await crmRequest('/api/crm/records/'+encodeURIComponent(objectKey)+'/columns');state.columnCatalog=Array.isArray(catalog.columns)?catalog.columns:[];
-      try{const metadata=await crmRequest('/api/crm/metadata/objects');const object=metadata.items?.find(item=>item.key===objectKey||item.objectKey===objectKey||item.object_key===objectKey);state.customFields=(object?.fields||[]).filter(field=>field.active!==false&&!field.system&&field.type!=='relation'&&field.settings?.[crmState.user?.role==='manager'?'managerVisible':'agentVisible']!==false&&field.settings?.[crmState.user?.role==='manager'?'managerVisible':'agentVisible']!=='false');}catch{state.customFields=[];}
-      const saved=await crmRequest('/api/crm/saved-views?objectKey='+encodeURIComponent(objectKey));
+      const catalog=await crmRequest('/api/crm/records/'+encodeURIComponent(objectKey)+'/columns');if(!isCurrentLoad())return;state.columnCatalog=Array.isArray(catalog.columns)?catalog.columns:[];
+      try{const metadata=await crmRequest('/api/crm/metadata/objects');if(!isCurrentLoad())return;const object=metadata.items?.find(item=>item.key===objectKey||item.objectKey===objectKey||item.object_key===objectKey);state.customFields=(object?.fields||[]).filter(field=>field.active!==false&&!field.system&&field.type!=='relation'&&field.settings?.[crmState.user?.role==='manager'?'managerVisible':'agentVisible']!==false&&field.settings?.[crmState.user?.role==='manager'?'managerVisible':'agentVisible']!=='false');}catch{state.customFields=[];}
+      const saved=await crmRequest('/api/crm/saved-views?objectKey='+encodeURIComponent(objectKey));if(!isCurrentLoad())return;
       state.views=Array.isArray(saved.items)?saved.items:[];
-      state.viewDefaults=await crmRequest('/api/crm/saved-views?defaults=1&objectKey='+encodeURIComponent(objectKey));
+      state.viewDefaults=await crmRequest('/api/crm/saved-views?defaults=1&objectKey='+encodeURIComponent(objectKey));if(!isCurrentLoad())return;
       const requested=readCrmObjectUrlState();
       if(requested.objectKey===objectKey&&requested.viewId) {
         const requestedView=state.views.find(item=>item.id===requested.viewId&&item.objectKey===objectKey);
@@ -506,7 +510,7 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false,pushUrl=false}
       if(state.groupBy.startsWith('relation:')&&!relatedColumns.includes(state.groupBy))relatedColumns.push(state.groupBy);
       if(relatedColumns.length)params.set('relatedColumns',JSON.stringify(relatedColumns));
     }
-    const response=await crmRequest('/api/crm/records/'+encodeURIComponent(objectKey)+'?'+params.toString());
+    const response=await crmRequest('/api/crm/records/'+encodeURIComponent(objectKey)+'?'+params.toString());if(!isCurrentLoad())return;
     state.items=Array.isArray(response.items)?response.items:[];
     state.total=Number(response.total||state.items.length);state.groups=Array.isArray(response.groups)?response.groups:[];
     const requestedRecord=readCrmObjectUrlState();
@@ -519,22 +523,24 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false,pushUrl=false}
       catch { /* Scoped record endpoint controls whether a deep-linked record is visible. */ }
     } else if(pushUrl) writeCrmObjectUrlState();
   }catch(error){state.error=error.message;}
-  finally{state.loading=false;renderCrmWorkspace();}
+  finally{if(isCurrentLoad()){state.loading=false;renderCrmWorkspace();}}
 }
 async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[],pushUrl=false}={}) {
   const state=crmState.recordBrowser;
+  const loadSequence=++crmObjectRecordLoadSequence;
+  const isCurrentLoad=()=>loadSequence===crmObjectRecordLoadSequence&&state.objectKey===objectKey&&state.selectedId===recordId&&crmState.workspaceTab==='objects';
   state.objectKey=objectKey;state.selectedId=recordId;state.detail=null;state.values=[];state.relationSections=[];
   writeCrmObjectUrlState({replace:!pushUrl});
   state.pageLayout=null;state.pageLayoutDraft=null;state.pageLayoutEditing=false;state.contactLeads=[];state.lifecycleEvents=[];
   state.lifecycleLoading=objectKey==='deals';state.error='';
   try{
-    const response=await crmRequest('/api/crm/records/'+encodeURIComponent(objectKey)+'/'+encodeURIComponent(recordId));
+    const response=await crmRequest('/api/crm/records/'+encodeURIComponent(objectKey)+'/'+encodeURIComponent(recordId));if(!isCurrentLoad())return;
     state.detail=response.item||null;
     const context={objectKey,recordId,role:crmState.user?.role};
     const [layoutResult,catalogResult]=await Promise.allSettled([
       crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/page-layout'),
       crmRequest('/api/crm/metadata/page-widgets?objectKey='+encodeURIComponent(objectKey))
-    ]);
+    ]);if(!isCurrentLoad())return;
     state.pageLayout=layoutResult.status==='fulfilled'?layoutResult.value.item?.layout||null:null;
     state.widgetCatalog=catalogResult.status==='fulfilled'&&Array.isArray(catalogResult.value.items)?catalogResult.value.items:[];
     state.widgetStates=Object.fromEntries(state.widgetCatalog.map(widget=>[widget.key,{status:['summary','standard_edit','custom_edit'].includes(widget.key)?'ready':'loading'}]));
@@ -544,12 +550,12 @@ async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[],p
       const instanceId=instance.instanceId||instance.key,definition=state.widgetCatalog.find(widget=>widget.key===instance.key);
       try{const result=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/widgets/'+encodeURIComponent(instance.key)+'/instances/'+encodeURIComponent(instanceId)+'/config');return [instanceId,result.item?.config||definition?.config?.defaults||{}];}
       catch{return [instanceId,definition?.config?.defaults||{}];}
-    }));
+    }));if(!isCurrentLoad())return;
     state.widgetConfigs=Object.fromEntries(configEntries);
     const sources=['relations','lifecycle','custom_fields','contact_leads'];
     const queryPlan=keyOsWidgetQueryEngine.plan({sections:activeLayout},state.widgetConfigs);
     state.widgetQueryPlan=queryPlan;
-    const results=await Promise.all(sources.map(async source=>[source,await keyOsWidgetDataSources.load(source,context,{force:forceWidgetSources.includes(source),query:queryPlan[source]})]));
+    const results=await Promise.all(sources.map(async source=>[source,await keyOsWidgetDataSources.load(source,context,{force:forceWidgetSources.includes(source),query:queryPlan[source]})]));if(!isCurrentLoad())return;
     for(const [source,result] of results){
       const definition=KEY_OS_WIDGET_DATA_SOURCES[source],data=result.data||[];
       state[definition.stateKey]=data;
@@ -560,8 +566,8 @@ async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[],p
     if(state.widgetStates.linked_lead)state.widgetStates.linked_lead={status:state.detail?.lead_id?'ready':'empty'};
     const failed=results.filter(([,result])=>result.status==='error');
     if(failed.length)state.error=failed.map(([source,result])=>source+': '+result.message).join(' · ');
-  }catch(error){state.error=error.message;state.detail=null;}
-  renderCrmWorkspace();
+  }catch(error){if(!isCurrentLoad())return;state.error=error.message;state.detail=null;}
+  if(isCurrentLoad())renderCrmWorkspace();
 }
 async function openCrmRelatedLead(leadId) {
   try {
