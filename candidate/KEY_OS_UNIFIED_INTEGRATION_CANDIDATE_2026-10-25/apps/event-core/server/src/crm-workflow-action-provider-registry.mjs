@@ -40,6 +40,10 @@ export function createWorkflowActionProviderRegistry(input) {
   }
 
   const providers = {};
+  const actionBindingsInput = input.actionBindings ?? [];
+  if (!Array.isArray(actionBindingsInput) || actionBindingsInput.length > 200) {
+    throw invalid('invalid_workflow_action_bindings');
+  }
   for (const provider of input.providers) {
     if (!provider || typeof provider !== 'object' || Array.isArray(provider) ||
         typeof provider.providerKey !== 'string' || !PROVIDER_KEY.test(provider.providerKey) ||
@@ -80,16 +84,34 @@ export function createWorkflowActionProviderRegistry(input) {
     };
   }
 
+  const actionBindings = {};
+  for (const binding of actionBindingsInput) {
+    if (!binding || typeof binding !== 'object' || Array.isArray(binding) ||
+        typeof binding.actionType !== 'string' || !OPERATION_KEY.test(binding.actionType) ||
+        typeof binding.providerKey !== 'string' || !PROVIDER_KEY.test(binding.providerKey) ||
+        typeof binding.operationKey !== 'string' || !OPERATION_KEY.test(binding.operationKey)) {
+      throw invalid('invalid_workflow_action_binding');
+    }
+    if (Object.hasOwn(actionBindings, binding.actionType)) throw invalid('duplicate_workflow_action_binding');
+    const provider = providers[binding.providerKey];
+    if (!provider || !provider.enabled || !provider.operations[binding.operationKey]) {
+      throw invalid('workflow_action_binding_target_unavailable');
+    }
+    actionBindings[binding.actionType] = { actionType: binding.actionType, providerKey: binding.providerKey, operationKey: binding.operationKey };
+  }
+
   const fingerprint = createHash('sha256').update(canonical({
     schemaVersion: input.schemaVersion,
     revision: input.revision,
-    providers
+    providers,
+    actionBindings
   })).digest('hex');
   return freeze({
     schemaVersion: 1,
     revision: input.revision,
     fingerprint,
-    providers
+    providers,
+    actionBindings
   });
 }
 
@@ -184,4 +206,16 @@ export function normalizeWorkflowActionReconciliationResult({ capability, result
     providerReference: result.providerReference ?? null,
     errorCode: result.errorCode ?? null
   });
+}
+
+
+/** Resolve the trusted provider operation assigned to a compiled action type. */
+export function resolveWorkflowActionBinding(registry, actionType) {
+  if (!registry || registry.schemaVersion !== 1 || typeof registry.actionBindings !== 'object') {
+    throw invalid('workflow_action_provider_registry_required');
+  }
+  const binding = registry.actionBindings[actionType];
+  if (!binding) throw invalid('workflow_action_type_not_registered');
+  const capability = resolveWorkflowActionProviderOperation(registry, binding.providerKey, binding.operationKey);
+  return freeze({ ...binding, ...capability });
 }
