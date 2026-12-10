@@ -212,3 +212,16 @@ Earned compensation is the configured percentage of reconciled commission receip
 - `GET /api/crm/finance/agent-compensation/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` — manager-only monthly accrual/payout report (maximum 366-day date window) plus lifetime agent payable balances grouped by agent and currency. Monthly earnings use reconciled commission receipts/refunds in the movement month; payouts are assigned to their declared compensation month. Lifetime outstanding is reconciled net commission share less all registered payouts, including payouts awaiting reconciliation. Negative balances represent advances. No cross-currency aggregation.
 
 - `GET /api/crm/finance/agent-compensation/summary?from=YYYY-MM-DD&to=YYYY-MM-DD` — manager-only monthly accrual/payout report (maximum 366-day date window) plus lifetime agent payable balances grouped by agent and currency. Monthly earnings use reconciled commission receipts/refunds in the movement month; payouts are assigned to their declared compensation month. Lifetime outstanding is reconciled net commission share less all registered payouts, including payouts awaiting reconciliation. Negative balances represent advances. No cross-currency aggregation.
+
+## Sales analytics — agent activity metrics
+
+The manager-only `GET /api/crm/analytics/sales?from=YYYY-MM-DD&to=YYYY-MM-DD` report also returns `agentActivity` rows derived from canonical CRM events:
+
+- first outbound response count and average/median elapsed hours from lead receipt to its first outbound interaction;
+- outbound interactions and meeting-channel interactions;
+- tasks completed during the selected period;
+- current overdue open-task backlog (a point-in-time count, not a period flow).
+
+First-response attribution belongs to the actor who recorded the first outbound interaction for the lead. Completed-task counts use the task assignee and completion update timestamp. The report retains historical agent identities for the selected period, including currently inactive agents.
+
+These are operational measures, not a composite performance score. They depend on accurate interaction/task recording; meeting count is not proof of meeting quality or attendance. The overdue backlog is intentionally current as of report execution and is not constrained to tasks created in the selected period. No plan attainment, quality score, or unrecorded phone/messenger activity is inferred.
