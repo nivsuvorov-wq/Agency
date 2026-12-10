@@ -366,11 +366,13 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   assert.equal(reconciled.resolutionProvenance.effectKey, preparedEffect.effectKey);
   assert.ok(reconciled.resolutionProvenance.evidenceId);
   const receiptRows = await client.query(
-    'SELECT evidence_id,effect_id,signing_key_id,signature_digest FROM key_crm_workflow_reconciliation_evidence_receipts WHERE effect_id=$1::uuid',
+    'SELECT evidence_id,effect_id,signing_key_id,signature_algorithm,signing_key_version,signature_digest FROM key_crm_workflow_reconciliation_evidence_receipts WHERE effect_id=$1::uuid',
     [preparedEffect.id]
   );
   assert.equal(receiptRows.rowCount, 1);
   assert.equal(receiptRows.rows[0].signing_key_id, 'acceptance-key-v1');
+  assert.equal(receiptRows.rows[0].signature_algorithm, 'ed25519');
+  assert.equal(receiptRows.rows[0].signing_key_version, 'acceptance-kms-v1');
   await assert.rejects(
     client.query('UPDATE key_crm_workflow_reconciliation_evidence_receipts SET signing_key_id=$2 WHERE evidence_id=$1::uuid',
       [receiptRows.rows[0].evidence_id, 'tampered-key']),
