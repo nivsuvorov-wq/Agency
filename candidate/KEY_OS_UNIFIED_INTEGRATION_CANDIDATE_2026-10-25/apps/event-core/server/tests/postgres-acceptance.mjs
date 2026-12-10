@@ -10,6 +10,7 @@ import { assertEmployeeMfaState } from './mfa-postgres-assertions.mjs';
 import { assertFirstManagerBootstrap } from './first-manager-bootstrap-postgres-assertions.mjs';
 import { assertBackgroundJobQueue } from './background-job-postgres-assertions.mjs';
 import { assertWorkflowTriggerOutbox } from './workflow-trigger-outbox-postgres-assertions.mjs';
+import { assertWorkflowVersionRepository } from './workflow-version-postgres-assertions.mjs';
 import { assertJobScheduler } from './job-scheduler-postgres-assertions.mjs';
 import { assertMeetingReminderEngine } from './meeting-reminder-postgres-assertions.mjs';
 import { assertObjectRelationMetadata } from './object-relation-metadata-postgres-assertions.mjs';
@@ -49,6 +50,7 @@ const relationalMismatchSchema = `${root}_relational_mismatch`;
 const bootstrapSchema = `${root}_bootstrap`;
 const queueSchema = `${root}_queue`;
 const outboxSchema = `${root}_outbox`;
+const workflowVersionSchema = `${root}_workflow_versions`;
 const schedulerSchema = `${root}_scheduler`;
 const createdSchemas = [];
 const concurrentPool = new Pool({
@@ -1858,6 +1860,21 @@ try {
     [outboxActor, `outbox-actor-${randomUUID()}@example.test`]
   );
   await assertWorkflowTriggerOutbox(client, scopedPool(outboxSchema), outboxActor);
+
+  await createSchema(workflowVersionSchema);
+  await client.query(await sql('../sql/001_init.sql'));
+  await client.query(await sql('../sql/005_crm_audit_events.sql'));
+  await client.query(await sql('../sql/006_audit_append_only.sql'));
+  await client.query(await sql('../sql/032_crm_workflow_engine.sql'));
+  const workflowVersionActor = randomUUID();
+  await client.query(
+    `INSERT INTO key_users (id, email, display_name, role)
+     VALUES ($1, $2, 'Workflow Version Actor', 'manager')`,
+    [workflowVersionActor, `workflow-version-actor-${randomUUID()}@example.test`]
+  );
+  await assertWorkflowVersionRepository(
+    client, scopedPool(workflowVersionSchema), workflowVersionActor
+  );
 
   await createSchema(schedulerSchema);
   await assertJobScheduler(client, scopedPool(schedulerSchema));
