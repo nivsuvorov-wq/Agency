@@ -354,3 +354,10 @@ The effect row's `resolution_provenance` is the latest verified receipt pointer,
 
 
 The latest-proof pointer is non-clearable. It may be replaced only during a subsequent `unknown` reconciliation and only when the replacement has its own matching immutable receipt; ordinary dispatch/outcome transitions preserve it.
+
+
+## Asymmetric KMS verification boundary (2026-12-11)
+
+The earlier HMAC implementation is superseded. Reconciliation evidence now uses Ed25519. The signer requires a private key and is intended to run only in a dedicated signing service/KMS boundary. Event Core's verifier accepts only `reconciliationVerificationKeyResolver({keyId,purpose,at})`, which returns a public key plus lifecycle status and immutable `keyVersion`. The verifier never receives private material and cannot mint signatures. Active and verify-only public keys can validate within their validity bounds; revoked keys fail closed. Key ID remains pinned in the immutable provider registry; the resolved key version and signature algorithm are persisted in the append-only receipt ledger and audit event.
+
+This is an abstract integration boundary, not a live vendor KMS connection. Key catalogue administration, private-key custody, signer authorization, administrative rotation/revocation audit, backup and recovery remain external responsibilities. Acceptance uses an ephemeral Ed25519 key pair and injects only its public key into Event Core. Tests and Actions were not run.
