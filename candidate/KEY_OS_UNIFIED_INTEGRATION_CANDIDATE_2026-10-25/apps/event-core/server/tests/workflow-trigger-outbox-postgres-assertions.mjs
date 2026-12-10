@@ -149,6 +149,16 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
     );
     await client.query('ROLLBACK TO SAVEPOINT outbox_immutable_payload');
 
+    await client.query('SAVEPOINT outbox_immutable_schema_version');
+    await assert.rejects(
+      client.query(
+        `UPDATE key_workflow_trigger_outbox SET event_schema_version=2 WHERE id=$1::uuid`,
+        [first.outbox.id]
+      ),
+      error => error?.code === '55000'
+    );
+    await client.query('ROLLBACK TO SAVEPOINT outbox_immutable_schema_version');
+
     await client.query('SAVEPOINT outbox_terminal_delivery');
     await assert.rejects(
       client.query(
