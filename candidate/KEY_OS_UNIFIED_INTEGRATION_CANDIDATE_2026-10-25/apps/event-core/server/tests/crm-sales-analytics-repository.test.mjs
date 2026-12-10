@@ -11,7 +11,7 @@ test('sales analytics returns first-response summary from the canonical lead coh
   return {rows:[{
    summary:{leads_received:10,leads_with_booking:2,bookings:2,leads_completed:1,completed_deals:1,cancelled_bookings:0,active_bookings:1},
    response_summary:{leads_with_first_response:7,average_first_response_hours:2.4,median_first_response_hours:1.1},
-   agents:[],stage_counts:[],stage_bottlenecks:[{stage:'registration',active_deals:4,average_age_hours:80,median_age_hours:48,max_age_hours:170,deals_older_than_24h:3,deals_older_than_72h:2,deals_older_than_7d:1}],stage_durations:[],stage_transitions:[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:4,transition_rate_percent:60}],agent_activity:[]
+   agents:[],stage_counts:[],stage_bottlenecks:[{stage:'registration',active_deals:4,average_age_hours:80,median_age_hours:48,max_age_hours:170,deals_older_than_24h:3,deals_older_than_72h:2,deals_older_than_7d:1}],stage_durations:[],stage_transitions:[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:0,transition_rate_percent:60},{stage:'documents_preparation',to_stage:null,entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:4,transition_rate_percent:null}],agent_activity:[]
   }]};
  }};
  const result=await createCrmSalesAnalyticsRepository(pool).getSalesAnalytics(manager,{from:'2026-01-01',to:'2026-01-31'});
@@ -29,7 +29,7 @@ test('sales analytics returns first-response summary from the canonical lead coh
  assert.match(queryText,/from_stage NOT IN \('completed','cancelled'\)/);
  assert.match(queryText,/next_created_at IS NULL/);
  assert.match(queryText,/NULLIF\(s\.entered_deals,0\)/);
- assert.deepEqual(result.stageTransitions,[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:4,transition_rate_percent:60}]);
+ assert.deepEqual(result.stageTransitions,[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:0,transition_rate_percent:60},{stage:'documents_preparation',to_stage:null,entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:4,transition_rate_percent:null}]);
  assert.match(queryText,/current_status NOT IN \('completed','cancelled'\)/);
  assert.deepEqual(result.stageBottlenecks,[{stage:'registration',active_deals:4,average_age_hours:80,median_age_hours:48,max_age_hours:170,deals_older_than_24h:3,deals_older_than_72h:2,deals_older_than_7d:1}]);
 });
