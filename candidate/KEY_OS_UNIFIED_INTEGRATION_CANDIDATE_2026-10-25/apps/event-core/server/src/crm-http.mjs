@@ -190,7 +190,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const items=await recordRelationRepository.listForRecord(principal,objectKey,recordId);
         return json(200,{items});
       }
-      const recordColumnsMatch=path.match(/^\\/api\\/crm\\/records\\/([a-z][a-z0-9_]{1,62})\\/columns$/);
+      const recordColumnsMatch=path.match(/^\/api\/crm\/records\/([a-z][a-z0-9_]{1,62})\/columns$/);
       if(recordColumnsMatch){
         if(method!=='GET')return fail(405,'method_not_allowed');
         if(url.search)return fail(400,'invalid_query');
