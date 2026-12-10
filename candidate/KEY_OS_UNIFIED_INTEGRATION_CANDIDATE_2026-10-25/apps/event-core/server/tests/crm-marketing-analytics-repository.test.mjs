@@ -9,7 +9,7 @@ test('marketing analytics groups first-response metrics by canonical source and 
  let captured;
  const pool={async query(sql,params){captured={sql,params};return {rows:[{
   summary:{leads:3,utm_attributed_leads:1,leads_with_booking:1,bookings:1,completed_deals:0,cancelled_bookings:0},
-  sources:[{source:'Avito',channel:'web',leads:2,leads_with_booking:1,bookings:1,completed_deals:0,cancelled_bookings:0,leads_with_first_response:1,average_first_response_hours:1.5,median_first_response_hours:1.5}],
+  sources:[{source:'Avito',channel:'web',leads:2,leads_with_booking:1,leads_with_completed_deal:0,bookings:1,completed_deals:0,cancelled_bookings:0,leads_with_first_response:1,average_first_response_hours:1.5,median_first_response_hours:1.5}],
   campaigns:[],spend_rows:[]
  }]};}};
  const result=await createCrmMarketingAnalyticsRepository(pool).getMarketingAnalytics(manager,period);
@@ -19,6 +19,7 @@ test('marketing analytics groups first-response metrics by canonical source and 
  assert.match(captured.sql,/GROUP BY c\.source,c\.channel/);
  assert.deepEqual(captured.params,[period.from,period.to]);
  assert.equal(result.sources[0].leads_with_first_response,1);
+ assert.equal(result.sources[0].leads_with_completed_deal,0);
  assert.equal(result.sources[0].average_first_response_hours,1.5);
  assert.equal(result.sources[0].median_first_response_hours,1.5);
 });
