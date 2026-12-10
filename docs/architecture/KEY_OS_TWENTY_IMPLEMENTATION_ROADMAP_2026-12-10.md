@@ -417,3 +417,14 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Records legacy coexistence requirements; legacy integer workflow version is not treated as an immutable graph version, and no synthetic graph/plan backfill is permitted.
 - No SQL, migration, repository I/O, route, UI, activation implementation, worker or runtime behavior added. Owner decisions and PostgreSQL acceptance remain required.
 - Status: `CONTRACT_DRAFT / OWNER_DECISIONS_REQUIRED / NO_PERSISTENCE / INTERNAL_ONLY`.
+
+## Workflow Version Repository — pure immutable artifact foundation (2026-12-10)
+
+- Added pure `crm-workflow-version-contract.mjs`, built on the existing Graph Normalizer and Compiler.
+- `buildWorkflowVersionArtifact()` creates a canonical graph + compiled-plan artifact with linked graph/plan fingerprints and compiler/registry compatibility metadata. Version number allocation remains repository-owned and transactional.
+- `normalizeWorkflowVersionArtifact()` rebuilds from graph and rejects tampered fingerprints, changed compiled plans, mismatched compiler/registry metadata and unsupported fields.
+- `buildWorkflowVersionCreateCommand()` requires an expected editing revision and idempotency key and returns a declarative transaction sequence. It does not allocate version numbers or perform I/O.
+- Unknown lifecycle/storage fields are rejected so callers cannot smuggle an unapproved activation status into the pure contract.
+- Added 12 node:test scenarios for deterministic fingerprints, canonical ordering, deep immutability, input non-mutation, snapshot integrity, invalid graphs, optimistic revision/idempotency validation and rejection of lifecycle fields.
+- Tests are added but have not been executed. No PostgreSQL persistence, migrations, activation policy, routes, UI, worker or runtime behavior added.
+- Status: `PURE_CONTRACT_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / NO_PERSISTENCE / INTERNAL_ONLY`.
