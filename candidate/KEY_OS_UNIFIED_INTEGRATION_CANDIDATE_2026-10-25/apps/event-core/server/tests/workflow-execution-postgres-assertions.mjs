@@ -144,6 +144,50 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   assert.notEqual(secondExecution.executionKey, created.executionKey);
   await client.query('COMMIT');
 
+  // Concurrent delivery of one occurrence must converge on one execution and one queue job.
+  const concurrentSource = await createSourceEvent(client, actorId);
+  const concurrentOccurrence = {
+    ...occurrence,
+    sourceEventId: concurrentSource.sourceEventId,
+    entityId: concurrentSource.entityId,
+    occurredAt: concurrentSource.occurredAt
+  };
+  const connectionA = await pool.connect();
+  const connectionB = await pool.connect();
+  try {
+    await Promise.all([connectionA.query('BEGIN'), connectionB.query('BEGIN')]);
+    const [concurrentA, concurrentB] = await Promise.all([
+      repository.createExecutionAndEnqueue({
+        workflowId: first.workflowId, occurrence: concurrentOccurrence,
+        transactionClient: connectionA
+      }),
+      repository.createExecutionAndEnqueue({
+        workflowId: first.workflowId, occurrence: concurrentOccurrence,
+        transactionClient: connectionB
+      })
+    ]);
+    await Promise.all([connectionA.query('COMMIT'), connectionB.query('COMMIT')]);
+    assert.equal(concurrentA.executionId, concurrentB.executionId);
+    assert.equal([concurrentA.created, concurrentB.created].filter(Boolean).length, 1);
+    const concurrentCounts = await client.query(
+      \`SELECT
+         (SELECT count(*)::int FROM key_crm_workflow_executions WHERE execution_key=$1) AS executions,
+         (SELECT count(*)::int FROM key_background_jobs WHERE job_type='crm.workflow.execute.v1' AND idempotency_key=$1) AS jobs\`,
+      [concurrentA.executionKey]
+    );
+    assert.equal(concurrentCounts.rows[0].executions, 1);
+    assert.equal(concurrentCounts.rows[0].jobs, 1);
+  } catch (error) {
+    await Promise.all([
+      connectionA.query('ROLLBACK').catch(() => {}),
+      connectionB.query('ROLLBACK').catch(() => {})
+    ]);
+    throw error;
+  } finally {
+    connectionA.release();
+    connectionB.release();
+  }
+
   // Queue and execution inserts are one caller-owned transaction: rollback leaves neither.
   const rollbackSource = await createSourceEvent(client, actorId);
   const rollbackOccurrence = { ...occurrence, sourceEventId: rollbackSource.sourceEventId,
