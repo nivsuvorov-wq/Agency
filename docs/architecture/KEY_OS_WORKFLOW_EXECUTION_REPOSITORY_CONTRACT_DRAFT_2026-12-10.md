@@ -257,3 +257,24 @@ PostgreSQL helper покрывает повторное применение mig
 
 
 **Clarification:** Sections 2–12 record the original design constraints. Section 13 supersedes their NO-PERSISTENCE statements only for the implemented create + initial queue handoff slice. Worker/step execution, lease-fenced transitions, retries, service identity and production use remain out of scope.
+
+## 14. Durable step persistence and lease-fenced transitions (2026-12-10)
+
+Implemented on the follow-up branch:
+- Migration 046 creates immutable step identity rows from the pinned compiled plan, with stable order, operation/config/next pointer, deterministic effect key, mutable state/revision/result/error and terminal timestamps.
+- Migration 046 adds a database-level guard: an execution cannot transition to completed while any persisted step is not completed or skipped.
+- Execution creation materializes all plan steps in the same transaction as the execution row and initial queue job.
+- claimNextStep locks the current queue lease and execution, then selects only the first pending step whose predecessors are completed/skipped. It starts the execution on the first claim.
+- transitionStep validates the allowed state graph, expected step revision and current queue lease before writing state plus canonical audit in the same caller-owned transaction.
+- transitionExecution validates execution revision and queue lease; completion checks all step rows, then marks the execution and the matching queue job/attempt succeeded atomically.
+- Lease fencing uses queue job ID, worker ID, attempt number, execution ID/key, live expiry and expected execution revision. A stale worker after takeover is rejected.
+- Step identity/config/effect key are immutable in PostgreSQL; step rows cannot be deleted or truncated.
+
+The disposable-schema acceptance helper covers migration idempotency, ordered trigger/condition/action claims, step transitions, execution completion guard at repository and direct-SQL boundaries, stale lease rejection after takeover, queue attempt completion, execution replay, concurrency and transaction rollback.
+
+**Explicit boundary:** this increment persists step state and effect identity only. It does not execute action handlers, call providers, implement retries/resumption, register a worker, or claim exactly-once external effects. The durable action-effect request/outcome ledger and provider idempotency contract remain the next separate increment.
+
+**Verification:** JavaScript syntax parsing passed for execution repository, both execution contracts, PostgreSQL helper and common acceptance runner. SQL dollar delimiters for migrations 043–045 were checked. Real Node/PostgreSQL acceptance has not run in this environment; CI runner allocation remains unverified. No production migration or runtime activation occurred.
+
+Status: STEP_PERSISTENCE_AND_LEASE_FENCED_TRANSITIONS_SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_PENDING / NO_WORKER / INTERNAL_ONLY.
+
