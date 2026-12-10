@@ -281,7 +281,7 @@ export function createWorkflowActionEffectRepository(pool, { reconciliationVerif
           !/^[a-f0-9]{64}$/.test(verifiedProvenance.evidenceDigest ?? '') ||
           typeof verifiedProvenance.observedAt !== 'string' || Number.isNaN(Date.parse(verifiedProvenance.observedAt)) ||
           typeof verifiedProvenance.signingKeyId !== 'string' || verifiedProvenance.signatureAlgorithm !== 'ed25519' ||
-          (verifiedProvenance.signingKeyVersion !== null && typeof verifiedProvenance.signingKeyVersion !== 'string')) {
+          typeof verifiedProvenance.signingKeyVersion !== 'string' || !/^[A-Za-z0-9_.:+-]{1,128}$/.test(verifiedProvenance.signingKeyVersion)) {
         throw invalid('workflow_action_effect_reconciliation_provenance_invalid');
       }
       if (input.resolution === 'not_executed' && pinnedOperation.notFoundIsAuthoritative !== true) {
