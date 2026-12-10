@@ -13,15 +13,15 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
     pool.query(`
      SELECT 'lead-assigned:'||a.id::text AS notification_key,
        CASE WHEN a.event_type='lead.reassigned' THEN 'lead_reassigned' ELSE 'lead_assigned' END AS kind,
-       a.occurred_at AS created_at,'Заявка назначена' AS title,
+       a.occurred_at AS created_at,
+       CASE WHEN a.after_state->>'responsibleUserId'=$1 THEN 'Заявка назначена' ELSE 'Заявка передана другому агенту' END AS title,
        COALESCE(c.name,'') AS subject,
-       CASE WHEN a.event_type='lead.reassigned' THEN 'Руководитель переназначил вам заявку' ELSE 'Руководитель назначил вам новую заявку' END AS message,
+       CASE WHEN a.after_state->>'responsibleUserId'=$1 THEN 'Руководитель назначил вам новую заявку' ELSE 'Руководитель переназначил заявку другому агенту' END AS message,
        l.lead_id AS entity_id,'lead' AS entity_type
      FROM key_audit_events a JOIN key_leads l ON l.lead_id=a.entity_id
      LEFT JOIN key_contacts c ON c.id=l.contact_id
      WHERE a.entity_type='lead' AND a.event_type IN ('lead.assigned','lead.reassigned')
-       AND l.responsible_user_id=$1::uuid
-       AND a.after_state->>'responsibleUserId'=$1
+       AND (a.after_state->>'responsibleUserId'=$1 OR a.before_state->>'responsibleUserId'=$1)
        AND a.occurred_at>=now()-interval '30 days'
      ORDER BY a.occurred_at DESC LIMIT $2
     `,[actor,limit]),
