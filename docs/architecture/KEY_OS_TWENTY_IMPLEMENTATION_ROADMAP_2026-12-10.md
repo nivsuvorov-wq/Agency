@@ -441,3 +441,11 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Explicitly leaves activation scope/cardinality, publish/approval, permissions, effective-time scheduling, rollback, emergency stop, replay semantics, cache staleness and legacy enabled cutover to owner decisions.
 - No SQL, migrations, activation repository, route, UI, worker, queue registration or runtime behavior added. Tests are specified but not implemented at this document-only stage.
 - Status: `CONTRACT_DRAFT / OWNER_POLICY_REQUIRED / NO_RUNTIME / INTERNAL_ONLY`.
+
+### Additional compatibility gate — historical workflow compiler and registry
+
+- Code inspection found that current `normalizeWorkflowVersionArtifact()` rebuilds graph and plan using the currently loaded validator/compiler and registries.
+- The current version artifact stores `registryFingerprint` but not the complete historical registry manifest or an immutable compiler build reference.
+- Consequently, current re-compilation is not sufficient proof that an old immutable version remains verifiable after registry/compiler changes. A formerly valid trigger/action/condition may no longer be accepted by the current registry.
+- Added explicit gates to the Version Repository and Activation contracts: persist/reference immutable registry/compiler artifacts, verify stored graph/plan fingerprints independently, support versioned historical readers/adapters, and fail closed when historical compatibility artifacts are unavailable. Never silently recompile a pinned version with the latest compiler.
+- This is a compatibility blocker before activation/runtime, not a reason to mutate historical snapshots.
