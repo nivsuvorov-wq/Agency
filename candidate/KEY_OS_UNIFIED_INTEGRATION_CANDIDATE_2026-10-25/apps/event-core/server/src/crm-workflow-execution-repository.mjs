@@ -440,6 +440,9 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       if (!selected.rowCount) throw invalid('workflow_step_not_found');
       const step = selected.rows[0];
       if (Number(step.revision) !== input.expectedStepRevision) throw invalid('workflow_step_stale_revision');
+      if (step.status === 'pending' && input.toStatus === 'running') {
+        throw invalid('workflow_step_must_be_claimed_in_order');
+      }
       const validation = validateWorkflowStepTransition({
         from: step.status,
         to: input.toStatus,
