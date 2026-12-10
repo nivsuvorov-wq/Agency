@@ -79,7 +79,7 @@ BEGIN
   RAISE EXCEPTION 'workflow trigger outbox rows cannot be deleted'
     USING ERRCODE = '55000';
 END;
-$;
+$
 
 DROP TRIGGER IF EXISTS key_workflow_trigger_outbox_no_delete_trg
   ON key_workflow_trigger_outbox;
