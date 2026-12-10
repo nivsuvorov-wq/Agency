@@ -395,7 +395,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(200,{items});
       }
       const metadataValuesMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/records\/([0-9a-f-]{36})\/values$/i);
-      const metadataWidgetConfigMatch = path.match(/^\\/api\\/crm\\/metadata\\/objects\\/([a-z][a-z0-9_]{1,62})\\/widgets\\/([a-z][a-z0-9_]{1,62})\\/config$/);
+      const metadataWidgetConfigMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/widgets\/([a-z][a-z0-9_]{1,62})\/config$/);
       if (metadataWidgetConfigMatch) {
         if (!recordPageWidgetConfigRepository) return fail(404,'not_found');
         const [,objectKey,widgetKey]=metadataWidgetConfigMatch;
