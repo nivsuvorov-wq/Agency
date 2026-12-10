@@ -13,7 +13,7 @@ function deterministicUuid(hex) {
   bytes[6] = (bytes[6] & 0x0f) | 0x50;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
   const value = bytes.toString('hex');
-  return \`\${value.slice(0,8)}-\${value.slice(8,12)}-\${value.slice(12,16)}-\${value.slice(16,20)}-\${value.slice(20)}\`;
+  return `${value.slice(0,8)}-${value.slice(8,12)}-${value.slice(12,16)}-${value.slice(16,20)}-${value.slice(20)}`;
 }
 function mapExecution(row, created) {
   return Object.freeze({
@@ -61,8 +61,8 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
 
       // Read the canonical audit row; never trust a caller-provided event snapshot.
       const source = await db.query(
-        \`SELECT id, actor_id, event_type, entity_type, entity_id, after_state, occurred_at
-         FROM key_audit_events WHERE id=$1::bigint FOR SHARE\`,
+        `SELECT id, actor_id, event_type, entity_type, entity_id, after_state, occurred_at
+         FROM key_audit_events WHERE id=$1::bigint FOR SHARE`,
         [requested.sourceEventId]
       );
       if (!source.rowCount) throw invalid('workflow_trigger_source_event_not_found');
@@ -85,10 +85,10 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       // Lock the current activation projection. An activation switch cannot race
       // between version selection and the durable execution insert.
       const active = await db.query(
-        \`SELECT s.active_workflow_version_id, s.activation_revision
+        `SELECT s.active_workflow_version_id, s.activation_revision
          FROM key_crm_workflow_activation_state s
          WHERE s.workflow_id=$1::uuid
-         FOR SHARE\`,
+         FOR SHARE`,
         [workflowId]
       );
       if (!active.rowCount || !active.rows[0].active_workflow_version_id) {
@@ -111,7 +111,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
         occurrence,
         activationResolution: resolution,
         executionId: deterministicUuid(createHash('sha256').update(
-          \`\${workflowId}\\0\${activation.active_workflow_version_id}\\0\${occurrence.occurrenceId}\`, 'utf8'
+          `${workflowId}\\0${activation.active_workflow_version_id}\\0${occurrence.occurrenceId}`, 'utf8'
         ).digest('hex'))
       });
       if (!provisional.dispatchable) throw invalid('workflow_trigger_not_dispatchable');
@@ -136,7 +136,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       if (!queued?.job?.id) throw invalid('workflow_execution_queue_handoff_failed');
 
       const inserted = await db.query(
-        \`INSERT INTO key_crm_workflow_executions
+        `INSERT INTO key_crm_workflow_executions
            (id, execution_key, workflow_id, workflow_version_id, workflow_version,
             source_event_id, trigger_occurrence_id, trigger_event_type,
             activation_revision, plan, plan_fingerprint, source_snapshot,
@@ -147,7 +147,7 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
          RETURNING id, execution_key, workflow_id, workflow_version_id, workflow_version,
                    source_event_id, trigger_occurrence_id, trigger_event_type,
                    activation_revision, plan, plan_fingerprint, source_snapshot,
-                   status, revision, initial_job_id, created_at\`,
+                   status, revision, initial_job_id, created_at`,
         [
           execution.executionId, execution.executionKey, workflowId, execution.workflowVersionId,
           execution.workflowVersion, occurrence.sourceEventId, occurrence.occurrenceId,
@@ -158,10 +158,10 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       );
       if (inserted.rowCount) {
         await db.query(
-          \`INSERT INTO key_audit_events
+          `INSERT INTO key_audit_events
              (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
            VALUES ($1::uuid,'workflow.execution.queued','workflow_execution',$2::uuid,
-                   '{}'::jsonb,$3::jsonb,$4,now())\`,
+                   '{}'::jsonb,$3::jsonb,$4,now())`,
           [event.actor_id, execution.executionId, JSON.stringify({
             workflowId, workflowVersionId: execution.workflowVersionId,
             triggerOccurrenceId: occurrence.occurrenceId,
@@ -176,12 +176,12 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       // A concurrent/replayed dispatch must resolve to the exact same durable
       // execution and queue job. A mismatched activation or queue payload fails closed.
       const prior = await db.query(
-        \`SELECT id, execution_key, workflow_id, workflow_version_id, workflow_version,
+        `SELECT id, execution_key, workflow_id, workflow_version_id, workflow_version,
                 source_event_id, trigger_occurrence_id, trigger_event_type,
                 activation_revision, plan, plan_fingerprint, source_snapshot,
                 status, revision, initial_job_id, created_at
          FROM key_crm_workflow_executions
-         WHERE execution_key=$1 FOR UPDATE\`,
+         WHERE execution_key=$1 FOR UPDATE`,
         [execution.executionKey]
       );
       const row = prior.rows[0];
@@ -198,11 +198,11 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
     async getExecution({ executionId, queryable = pool }) {
       const db = assertQueryable(queryable, 'workflow_execution_queryable_required');
       const result = await db.query(
-        \`SELECT id, execution_key, workflow_id, workflow_version_id, workflow_version,
+        `SELECT id, execution_key, workflow_id, workflow_version_id, workflow_version,
                 source_event_id, trigger_occurrence_id, trigger_event_type,
                 activation_revision, plan, plan_fingerprint, source_snapshot,
                 status, revision, initial_job_id, created_at
-         FROM key_crm_workflow_executions WHERE id=$1::uuid\`,
+         FROM key_crm_workflow_executions WHERE id=$1::uuid`,
         [executionId]
       );
       return result.rows[0] ? mapExecution(result.rows[0], false) : null;
