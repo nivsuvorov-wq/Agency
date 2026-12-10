@@ -1,3 +1,4 @@
+import { normalizeFilterGroup } from './crm-filter-group.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const VIEW_TYPES = new Set(['table','kanban','calendar']);
 const STATUSES = new Set(['all','new','in_progress','qualified','closed','unassigned','active','paused','inactive_exchange','completed']);
@@ -26,9 +27,11 @@ function normalizeDefinition(input, objectKey = 'leads') {
   if (objectKey !== 'leads') {
     const config = OBJECT_VIEW_CONFIG[objectKey];
     if (!config || !input || typeof input !== 'object' || Array.isArray(input) ||
-        Object.keys(input).some(key => !['view','filters','filterLogic','columns','pinnedColumns','sorts','groupBy'].includes(key))) throw invalid();
+        Object.keys(input).some(key => !['view','filters','filterLogic','filterGroups','columns','pinnedColumns','sorts','groupBy'].includes(key))) throw invalid();
     const columns = input.columns == null ? config.columns : input.columns;
     const filters = input.filters == null ? [] : input.filters;
+    const filterGroups = input.filterGroups == null ? null : normalizeFilterGroup(input.filterGroups, { allowedFields: new Set(config.filters) });
+    if (filterGroups != null && filters.length > 0) throw invalid('saved_view_filter_modes_are_mutually_exclusive');
     const sorts = input.sorts == null ? [{field:config.sorts[0],direction:'desc'}] : input.sorts;
     const filterLogic = input.filterLogic == null ? 'and' : input.filterLogic;
     const pinnedColumns = input.pinnedColumns == null ? [] : input.pinnedColumns;
@@ -41,7 +44,7 @@ function normalizeDefinition(input, objectKey = 'leads') {
     if (!Array.isArray(sorts) || !sorts.length || sorts.length > 3 || sorts.some(item => !item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['field','direction'].includes(key)) || !(config.sorts.includes(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sorts.map(item => item.field)).size !== sorts.length) throw invalid('invalid_saved_view_sorts');
     if (!Array.isArray(pinnedColumns) || pinnedColumns.length > 3 || pinnedColumns.some(key => !columns.includes(key)) || new Set(pinnedColumns).size !== pinnedColumns.length) throw invalid('invalid_saved_view_pinned_columns');
     if (!(groupBy === 'none' || config.columns.includes(groupBy) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(groupBy || ''))) throw invalid('invalid_saved_view_grouping');
-    return { view, filters, filterLogic, columns, pinnedColumns, sorts, groupBy };
+    return { view, filters, filterLogic, ...(filterGroups == null ? {} : { filterGroups }), columns, pinnedColumns, sorts, groupBy };
   }
   if (!input || typeof input !== 'object' || Array.isArray(input) ||
       Object.keys(input).some(key => !['view','status','sort','sorts','filters','filterLogic','columns','pinnedColumns','groupBy','calendarView','calendarEventTypes'].includes(key))) throw invalid();
