@@ -35,7 +35,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, recordPageLayoutRepository = null, recordPageWidgetConfigRepository = null, objectRelationMetadataRepository = null, recordRelationRepository = null, crmSavedViewRepository = null, calendarRepository = null, calendarEventRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, recordPageLayoutRepository = null, recordPageWidgetConfigRepository = null, objectRelationMetadataRepository = null, recordRelationRepository = null, crmSavedViewRepository = null, calendarRepository = null, calendarEventRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, widgetAggregationRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -1166,6 +1166,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if(keys.some(key=>key!=='periodMonth')||new Set(keys).size!==keys.length||!url.searchParams.has('periodMonth'))return fail(400,'invalid_query');
         if(!agentKpiRepository)return fail(404,'not_found');
         return json(200,{items:await agentKpiRepository.getPerformance(principal,{periodMonth:url.searchParams.get('periodMonth')})});
+      }
+      if (path === '/api/crm/analytics/widgets') {
+        if(method!=='GET')return fail(405,'method_not_allowed');
+        const keys=[...url.searchParams.keys()];
+        if(keys.some(key=>!['from','to'].includes(key))||new Set(keys).size!==keys.length||!url.searchParams.has('from')||!url.searchParams.has('to'))return fail(400,'invalid_query');
+        if(!widgetAggregationRepository||typeof widgetAggregationRepository.getDashboard!=='function')return fail(404,'not_found');
+        const dashboard=await widgetAggregationRepository.getDashboard(principal,{from:url.searchParams.get('from'),to:url.searchParams.get('to')});
+        return json(200,{dashboard});
       }
       if (path === '/api/crm/analytics/sales') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
