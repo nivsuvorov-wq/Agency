@@ -61,6 +61,7 @@ first_responses AS (
 source_rows AS (
  SELECT c.source,c.channel,count(*)::int AS leads,
    count(*) FILTER(WHERE o.bookings>0)::int AS leads_with_booking,
+   count(*) FILTER(WHERE o.completed_deals>0)::int AS leads_with_completed_deal,
    COALESCE(sum(o.bookings),0)::int AS bookings,
    COALESCE(sum(o.completed_deals),0)::int AS completed_deals,
    COALESCE(sum(o.cancelled_bookings),0)::int AS cancelled_bookings,
