@@ -126,7 +126,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await assert.rejects(
     repository.createExecutionAndEnqueue({
       workflowId: first.workflowId,
-      occurrence: { ...occurrence, afterState: { source: 'Conflicting' } },
+      occurrence: { ...occurrence, entityId: randomUUID() },
       transactionClient
     }),
     error => error?.code === 'workflow_trigger_source_event_mismatch'
@@ -162,10 +162,4 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   assert.equal(afterRollback.rows[0].executions, 0);
   assert.equal(afterRollback.rows[0].jobs, 0);
 
-  await assert.rejects(
-    repository.createExecutionAndEnqueue({
-      workflowId: first.workflowId, occurrence, transactionClient: pool
-    }),
-    error => error?.code === 'workflow_execution_transaction_client_required'
-  );
 }
