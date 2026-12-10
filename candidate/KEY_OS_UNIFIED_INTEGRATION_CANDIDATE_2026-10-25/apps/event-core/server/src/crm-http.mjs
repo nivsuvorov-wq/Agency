@@ -1228,7 +1228,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.leadId!=='string'||typeof body.title!=='string'||typeof body.startsAt!=='string'||typeof body.endsAt!=='string')return fail(400,'invalid_calendar_event_payload');
         const item=await calendarEventRepository.create(principal,body);return json(201,{item});
       }
-      const calendarEventMatch=path.match(/^\\/api\\/crm\\/calendar\\/events\\/([0-9a-f-]{36})$/i);
+      const calendarEventMatch=path.match(/^\/api\/crm\/calendar\/events\/([0-9a-f-]{36})$/i);
       if(calendarEventMatch&&method==='PATCH'){
         if(!calendarEventRepository)return fail(404,'not_found');
         if(url.search)return fail(400,'invalid_query');
