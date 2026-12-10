@@ -113,9 +113,10 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     providerRegistry
   });
   const acceptanceSigningKey = Buffer.from('key-os-acceptance-signing-key-material-32-bytes-minimum');
+  const acceptanceSigningKeyRecord = { material: acceptanceSigningKey, status: 'active' };
   const actionEffectRepository = createWorkflowActionEffectRepository(pool, {
     // Test-only key. Production keys must come from a secret manager, never source control.
-    reconciliationEvidenceSigningKeys: { 'acceptance-key-v1': { material: acceptanceSigningKey, status: 'active' } }
+    reconciliationEvidenceSigningKeys: { 'acceptance-key-v1': acceptanceSigningKeyRecord }
   });
   const transactionClient = { query: client.query.bind(client) };
 
@@ -355,7 +356,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
       outcome: 'not_executed',
       evidenceDigest: 'c'.repeat(64),
       observedAt: '2026-12-11T00:00:00.000Z'
-    }, { keyId: 'acceptance-key-v1', key: acceptanceSigningKey }),
+    }, { keyId: 'acceptance-key-v1', keyRecord: acceptanceSigningKeyRecord }),
     actorId, transactionClient
   });
   assert.equal(reconciled.status, 'prepared');
