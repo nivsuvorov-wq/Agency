@@ -78,5 +78,30 @@ export function createCrmCalendarEventRepository(pool){
     await client.query('COMMIT');return upd.rows[0];
    }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
   }
+
+  async respond(principal,eventId,input){
+   principalOk(principal);
+   if(!UUID.test(eventId||'')||!input||typeof input!=='object'||Array.isArray(input)||
+      Object.keys(input).some(k=>!['response','requestId'].includes(k))||
+      !['accepted','declined'].includes(input.response)||
+      typeof input.requestId!=='string'||!input.requestId.trim()||input.requestId.length>200)throw invalid('invalid_calendar_event_response');
+   const client=await pool.connect();try{await client.query('BEGIN');
+    const event=await client.query(`SELECT id,status FROM key_calendar_events WHERE id=$1::uuid FOR UPDATE`,[eventId]);
+    if(!event.rowCount)throw notFound();
+    if(event.rows[0].status!=='scheduled')throw Object.assign(new Error('calendar_event_not_respondable'),{status:409});
+    const attendee=await client.query(`SELECT response FROM key_calendar_event_attendees WHERE event_id=$1::uuid AND user_id=$2::uuid FOR UPDATE`,[eventId,principal.userId]);
+    if(!attendee.rowCount)throw denied();
+    const previous=attendee.rows[0].response;
+    if(previous!==input.response){
+     await client.query(`UPDATE key_calendar_event_attendees SET response=$3 WHERE event_id=$1::uuid AND user_id=$2::uuid`,[eventId,principal.userId,input.response]);
+     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id)
+       VALUES($1::uuid,'calendar_event.responded','calendar_event',$2::uuid,$3::jsonb,$4::jsonb,$5)`,
+       [principal.userId,eventId,JSON.stringify({response:previous}),JSON.stringify({response:input.response}),input.requestId]);
+    }
+    await client.query('COMMIT');
+    return {eventId,userId:principal.userId,response:input.response,changed:previous!==input.response};
+   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
+  },
+
  });
 }
