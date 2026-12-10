@@ -178,7 +178,9 @@ test('Local Admin record pages use role-aware per-object layout sections', async
   assert.match(app, /data-page-layout-action="up-section"/);
   assert.match(app, /data-page-layout-action="save"/);
   assert.match(app, /method:'PUT',body:\{layout:state\.pageLayoutDraft\}/);
-  assert.match(app, /KEY_OS_PAGE_LAYOUT_WIDGETS/);
+  assert.match(app, /widgetCatalog/);
+  assert.match(app, /metadata\/page-widgets\?objectKey=/);
+  assert.match(app, /state\.widgetCatalog\|\|\[\]/);
   assert.match(app, /flatMap\(item=>item\.widgets\.map/);
 });
 
