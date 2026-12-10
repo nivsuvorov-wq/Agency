@@ -253,7 +253,7 @@ function applySavedCrmObjectView(viewId, reload = true) {
   state.filters=Array.isArray(definition.filters)?definition.filters.slice(0,8):[];
   state.filterLogic=definition.filterLogic==='or'?'or':'and';
   state.sorts=Array.isArray(definition.sorts)&&definition.sorts.length?definition.sorts.slice(0,3):[{field:CRM_OBJECT_VIEW_FIELDS[state.objectKey].sorts[0],direction:'desc'}];
-  state.groupBy=CRM_OBJECT_VIEW_FIELDS[state.objectKey].groupFields.includes(definition.groupBy)?definition.groupBy:(/^custom:[a-z][a-z0-9_]{1,62}$/.test(definition.groupBy||'')?definition.groupBy:'none');
+  state.groupBy=CRM_OBJECT_VIEW_FIELDS[state.objectKey].groupFields.includes(definition.groupBy)?definition.groupBy:(/^custom:[a-z][a-z0-9_]{1,62}$/.test(definition.groupBy||'')&&state.customFields.some(field=>'custom:'+field.key===definition.groupBy)?definition.groupBy:'none');
   if(reload) loadCrmObjectRecords(state.objectKey,{preserveView:true});
   else renderCrmWorkspace();
 }
