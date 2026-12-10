@@ -233,6 +233,20 @@ export async function assertWorkflowActivationRepository(client, pool, actorId) 
   );
   await client.query('ROLLBACK TO SAVEPOINT activation_history_immutable_truncate');
 
+  await client.query('SAVEPOINT activation_state_no_delete');
+  await assert.rejects(
+    client.query(`DELETE FROM key_crm_workflow_activation_state WHERE workflow_id=$1::uuid`, [workflowId]),
+    error => error?.code === '55000'
+  );
+  await client.query('ROLLBACK TO SAVEPOINT activation_state_no_delete');
+
+  await client.query('SAVEPOINT activation_state_no_truncate');
+  await assert.rejects(
+    client.query('TRUNCATE key_crm_workflow_activation_state'),
+    error => error?.code === '55000'
+  );
+  await client.query('ROLLBACK TO SAVEPOINT activation_state_no_truncate');
+
   await client.query('SAVEPOINT activation_atomic_rollback');
   await activationRepository.setActivation({
     workflowId,
