@@ -461,3 +461,14 @@
 .crm-custom-fields-layout-list{display:grid;gap:6px}
 .crm-custom-fields-layout-list>.crm-object-detail-field{grid-template-columns:minmax(110px,1fr) minmax(0,2fr);align-items:center}
 .crm-custom-fields-layout-list>.crm-custom-record-section{display:contents}
+
+
+/* Aggregated analytics funnel */
+.crm-funnel{display:grid;gap:15px;padding:18px 20px}
+.crm-funnel-row{display:grid;gap:7px;min-width:0}
+.crm-funnel-label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:11px;color:#465064}
+.crm-funnel-label strong{font-weight:650;overflow-wrap:anywhere}
+.crm-funnel-label span{color:#697386;font-variant-numeric:tabular-nums;white-space:nowrap}
+.crm-funnel-track{height:10px;border-radius:999px;background:#edf0f5;overflow:hidden}
+.crm-funnel-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#6872d8,#8b93ed);min-width:0}
+@media(max-width:680px){.crm-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.crm-funnel{padding:14px}.crm-funnel-label{font-size:10px}}
