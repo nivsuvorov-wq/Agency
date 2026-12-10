@@ -287,3 +287,13 @@ test('sales analytics requests and renders previous-period comparisons',async()=
   assert.match(source,/Предыдущий период/);
   assert.match(source,/deltaPercent/);
 });
+
+test('Local Admin marketing analytics calculates cost per lead, booking and completed deal without zero-denominator distortion', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /const unitCosts=denominator=>costs\.length&&Number\(denominator\)>0/);
+  assert.match(app, /cpl=unitCosts\(item\.leads\),cpb=unitCosts\(item\.bookings\),costPerCompleted=unitCosts\(item\.completed_deals\)/);
+  assert.match(app, /Стоимость брони/);
+  assert.match(app, /Стоимость завершённой сделки/);
+  assert.match(app, /валюты не конвертируются/);
+  assert.match(app, /При нулевом знаменателе стоимость не рассчитывается/);
+});
