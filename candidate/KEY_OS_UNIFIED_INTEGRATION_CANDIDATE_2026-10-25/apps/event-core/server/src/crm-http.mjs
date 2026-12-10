@@ -1110,7 +1110,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (keys.some(key => !['q','limit'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
         const query = url.searchParams.get('q');
         const limitRaw = url.searchParams.get('limit');
-        const limit = limitRaw === null ? 50 : (/^\\d{1,2}$/.test(limitRaw) ? Number(limitRaw) : NaN);
+        const limit = limitRaw === null ? 50 : (/^\d{1,2}$/.test(limitRaw) ? Number(limitRaw) : NaN);
         if (!query || !Number.isInteger(limit) || limit < 1 || limit > 60) return fail(400, 'invalid_query');
         const items = await globalSearchRepository.search(principal, query, { limit });
         return json(200, { items, query: query.trim(), limit });
