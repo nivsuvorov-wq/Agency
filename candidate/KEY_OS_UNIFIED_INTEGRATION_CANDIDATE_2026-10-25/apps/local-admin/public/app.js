@@ -1881,6 +1881,7 @@ async function loadCrmWorkspace() {
       if(requestedObjectState.objectKey) {
         crmState.workspaceTab='objects';
         await loadCrmObjectRecords(requestedObjectState.objectKey);
+        if(requestedObjectState.recordId) await loadCrmObjectRecord(requestedObjectState.objectKey, requestedObjectState.recordId, {pushUrl:false});
       }
   } catch (error) {
     crmState.error = error.message;
