@@ -116,16 +116,16 @@ Outbox отвечает только за атомарную передачу с
 2. Выполнить уже добавленные producer-specific PostgreSQL assertions для всех пяти trigger types; расширить только недостающие rollback/idempotency cases по результатам запуска.
 3. Утвердить retention/deletion, per-entity ordering и worker service identity.
 4. Подключать bounded dispatcher только после acceptance и проверки worker/service identity; activation resolver и execution остаются отдельно заблокированы.
-7. Только после утверждения Activation policy и historical compiler compatibility подключать workflow resolution и execution worker.
+5. Только после утверждения Activation policy и historical compiler compatibility подключать workflow resolution и execution worker.
 
 ## 10. Открытые решения и gates
 
-- Какие конкретно producer commands публикуют каждый trigger type и что считается occurrence.
-- Должны ли события сохранять full after-state или только минимальный allowlisted snapshot.
-- Допустимые персональные/контактные данные в payload и сроки хранения.
+- Пять текущих registered producer paths покрыты; будущие import/provider/standalone task paths требуют отдельного producer contract до подключения.
+- Текущие payloads используют минимальные audit after_state; новые поля допускаются только после privacy/size review.
+- Retention/deletion policy и возможные дополнительные персональные/контактные поля остаются owner decisions.
 - Outbox row/event retention и operational cleanup policy.
-- Физическое разделение immutable event и mutable delivery metadata.
-- Максимальный размер snapshot с учётом 32 KiB queue payload.
+- Физическая таблица уже разделяет immutable event columns и delivery metadata; дальнейшие schema-version compatibility rules требуют отдельного review.
+- Queue payload ограничен 32 KiB; превышение fail-closed.
 - Порядок событий для одного entity: требуется ли per-entity ordering или допускается concurrent processing.
 - Права DB role и audit/security policy для технического dispatcher.
 - Recovery/monitoring и dead-letter policy для нарушенных данных.
