@@ -82,7 +82,8 @@ Outbox отвечает только за атомарную передачу с
 Добавлены:
 - migration `apps/event-core/server/sql/040_workflow_trigger_outbox.sql`;
 - `crm-workflow-trigger-outbox-repository.mjs` с `appendAuditOccurrence()` и bounded `enqueuePending()`;
-- immutable event payload/fingerprint/source identity, FK на audit event, unique source occurrence, отдельные delivery metadata;
+- immutable event payload/fingerprint/source identity and explicit `event_schema_version=1`, FK на audit event, unique source occurrence, отдельные delivery metadata;
+- repository требует checked-out transaction client (`query` + `release`), а relay fail-closed проверяет persisted schema version и queue payload size;
 - DB trigger запрещает изменение immutable event columns и переход `enqueued` назад; retention/delete policy не закрепляется до решения владельца.
 - queue handoff использует существующий `background-job-repository.enqueue()` с тем же transaction client; outbox marker и queue job атомарны.
 
