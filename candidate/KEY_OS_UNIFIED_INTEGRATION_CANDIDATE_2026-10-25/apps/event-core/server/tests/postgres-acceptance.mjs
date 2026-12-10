@@ -1589,6 +1589,8 @@ try {
   await client.query(await sql('../sql/018_employee_mfa_state.sql'));
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
+  await client.query(await sql('../sql/020_background_job_queue.sql'));
+  await client.query(await sql('../sql/040_workflow_trigger_outbox.sql'));
   await assertObjectRelationMetadata(client,scopedPool(freshSchema));
   await assertRecordRelations(client,scopedPool(freshSchema));
   await assertRecordPageLayouts(client,scopedPool(freshSchema));
