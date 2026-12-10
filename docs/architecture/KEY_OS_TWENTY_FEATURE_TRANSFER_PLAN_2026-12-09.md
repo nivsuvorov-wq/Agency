@@ -281,3 +281,11 @@ The first server-query slice was extended after the initial UI note: saved lead 
 - The existing calendar UI now displays task, interaction and confirmed booking events with distinct labels. Task events open their task record; interaction and booking events open the associated lead. Manager agent filter is retained.
 - Added day, week and month modes. The server request is bounded to 1, 7 or 42 calendar days respectively; navigation moves by day, week or month and Today aligns the selected period. Month/week remain Monday-first.
 - No migration was required. Static source/contract inspection only; tests were not run. No migrations or deployment were performed.
+
+
+### Follow-up — calendar day drill-down (2026-12-10)
+
+- Month/week date headings now open the selected date in day mode, using the same bounded server calendar endpoint and the current manager assignee filter.
+- Day mode lists every event returned for that date instead of applying the month/week three-event preview. Month/week retain the compact preview and explicitly direct users to open the day when additional events exist.
+- This is a presentation/navigation refinement only: no new event store, endpoint, permissions, schema or migration. The existing 500-event server cap remains authoritative.
+- No tests run; no migration or deployment performed.
