@@ -161,6 +161,32 @@ export async function assertWorkflowTriggerOutbox(client, pool, actorId) {
     );
     await client.query('ROLLBACK TO SAVEPOINT outbox_terminal_delivery');
 
+    await client.query('SAVEPOINT outbox_event_type_allowlist');
+    await assert.rejects(
+      client.query(
+        `INSERT INTO key_workflow_trigger_outbox
+           (source_event_id, event_type, entity_type, entity_id, occurred_at, payload, event_fingerprint)
+         SELECT id, 'lead.deleted', 'lead', entity_id, occurred_at, '{}'::jsonb, repeat('a', 64)
+         FROM key_audit_events WHERE id=$1::bigint`,
+        [audit.rows[0].id]
+      ),
+      error => error?.code === '23514'
+    );
+    await client.query('ROLLBACK TO SAVEPOINT outbox_event_type_allowlist');
+
+    await client.query('SAVEPOINT outbox_entity_pairing');
+    await assert.rejects(
+      client.query(
+        `INSERT INTO key_workflow_trigger_outbox
+           (source_event_id, event_type, entity_type, entity_id, occurred_at, payload, event_fingerprint)
+         SELECT id, 'lead.created.manual', 'interaction', entity_id, occurred_at, '{}'::jsonb, repeat('b', 64)
+         FROM key_audit_events WHERE id=$1::bigint`,
+        [audit.rows[0].id]
+      ),
+      error => error?.code === '23514'
+    );
+    await client.query('ROLLBACK TO SAVEPOINT outbox_entity_pairing');
+
     await client.query('SAVEPOINT outbox_no_delete');
     await assert.rejects(
       client.query('DELETE FROM key_workflow_trigger_outbox WHERE id=$1::uuid', [first.outbox.id]),
