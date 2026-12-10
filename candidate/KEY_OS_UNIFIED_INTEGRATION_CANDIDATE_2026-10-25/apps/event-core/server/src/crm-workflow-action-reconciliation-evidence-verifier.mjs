@@ -24,19 +24,43 @@ function unsignedEnvelope(envelope) {
   return payload;
 }
 
+function parseTime(value, code) {
+  if (typeof value !== 'string') throw invalid(code);
+  const parsed = Date.parse(value);
+  if (!Number.isFinite(parsed)) throw invalid(code);
+  return parsed;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 /**
- * Creates a fail-closed HMAC-SHA256 verifier. Signing keys are supplied only by trusted
- * server composition; no key material or verification callback is accepted from a request.
+ * Key records are trusted server configuration:
+ * { material, status: active|verify_only|revoked, notBefore?, notAfter?, revokedAt? }.
+ * Retired verify_only keys validate historical proofs; revoked keys never validate.
  */
-export function createWorkflowActionReconciliationEvidenceVerifier({ signingKeys }) {
-  if (!signingKeys || typeof signingKeys !== 'object' || Array.isArray(signingKeys)) {
+export function createWorkflowActionReconciliationEvidenceVerifier({
+  signingKeys, now = () => Date.now(), maxEvidenceAgeMs = 5 * 60_000, clockSkewMs = 30_000
+}) {
+  if (!signingKeys || typeof signingKeys !== 'object' || Array.isArray(signingKeys) ||
+      !Number.isSafeInteger(maxEvidenceAgeMs) || maxEvidenceAgeMs < 1_000 ||
+      !Number.isSafeInteger(clockSkewMs) || clockSkewMs < 0) {
     throw invalid('reconciliation_evidence_signing_keys_required');
   }
   const keys = new Map();
-  for (const [keyId, value] of Object.entries(signingKeys)) {
-    const bytes = keyBytes(value);
-    if (bytes.length < 32) throw invalid('reconciliation_evidence_signing_key_too_short');
-    keys.set(keyId, bytes);
+  for (const [keyId, record] of Object.entries(signingKeys)) {
+    if (!/^[A-Za-z0-9_.-]{1,80}$/.test(keyId) || !record || typeof record !== 'object' || Array.isArray(record) ||
+        !['active','verify_only','revoked'].includes(record.status)) {
+      throw invalid('reconciliation_evidence_key_record_invalid');
+    }
+    const material = keyBytes(record.material);
+    if (material.length < 32) throw invalid('reconciliation_evidence_signing_key_too_short');
+    keys.set(keyId, Object.freeze({
+      material,
+      status: record.status,
+      notBefore: record.notBefore === undefined ? null : parseTime(record.notBefore, 'reconciliation_evidence_key_validity_invalid'),
+      notAfter: record.notAfter === undefined ? null : parseTime(record.notAfter, 'reconciliation_evidence_key_validity_invalid'),
+      revokedAt: record.revokedAt === undefined ? null : parseTime(record.revokedAt, 'reconciliation_evidence_key_validity_invalid')
+    }));
   }
   if (!keys.size) throw invalid('reconciliation_evidence_signing_keys_required');
 
@@ -55,14 +79,28 @@ export function createWorkflowActionReconciliationEvidenceVerifier({ signingKeys
         provenance.signature.keyId !== pin.signingKeyId) {
       throw invalid('workflow_action_reconciliation_adapter_pin_mismatch');
     }
-    const key = keys.get(pin.signingKeyId);
-    if (!key) throw invalid('workflow_action_reconciliation_signing_key_unavailable');
+    const keyRecord = keys.get(pin.signingKeyId);
+    if (!keyRecord || keyRecord.status === 'revoked') throw invalid('workflow_action_reconciliation_signing_key_revoked_or_unavailable');
+    const currentTime = now();
+    if ((keyRecord.notBefore !== null && currentTime < keyRecord.notBefore) ||
+        (keyRecord.notAfter !== null && currentTime >= keyRecord.notAfter) ||
+        (keyRecord.revokedAt !== null && currentTime >= keyRecord.revokedAt)) {
+      throw invalid('workflow_action_reconciliation_signing_key_outside_validity');
+    }
     const supplied = Buffer.from(provenance.signature.value, 'hex');
     if (supplied.length !== 32 || provenance.signature.value !== provenance.signature.value.toLowerCase()) {
       throw invalid('workflow_action_reconciliation_signature_invalid');
     }
-    const expected = createHmac('sha256', key).update(canonical(unsignedEnvelope(provenance))).digest();
+    const expected = createHmac('sha256', keyRecord.material).update(canonical(unsignedEnvelope(provenance))).digest();
     if (!timingSafeEqual(supplied, expected)) throw invalid('workflow_action_reconciliation_signature_invalid');
+
+    const issuedAt = parseTime(provenance.issuedAt, 'workflow_action_reconciliation_issued_at_invalid');
+    const expiresAt = parseTime(provenance.expiresAt, 'workflow_action_reconciliation_expires_at_invalid');
+    if (!UUID.test(provenance.evidenceId ?? '') || expiresAt <= issuedAt ||
+        issuedAt > currentTime + clockSkewMs || expiresAt <= currentTime ||
+        currentTime - issuedAt > maxEvidenceAgeMs || expiresAt - issuedAt > maxEvidenceAgeMs) {
+      throw invalid('workflow_action_reconciliation_evidence_expired_or_replayed_window');
+    }
 
     const expectedLookupType = operation.reconciliationMode === 'lookup_by_idempotency_key'
       ? 'idempotency_key' : operation.reconciliationMode === 'lookup_by_provider_reference'
@@ -106,16 +144,20 @@ export function createWorkflowActionReconciliationEvidenceVerifier({ signingKeys
       lookupKeyFingerprint: provenance.lookupKeyFingerprint,
       evidenceDigest: provenance.evidenceDigest,
       observedAt: provenance.observedAt,
+      evidenceId: provenance.evidenceId,
+      issuedAt: provenance.issuedAt,
+      expiresAt: provenance.expiresAt,
+      signatureDigest: createHash('sha256').update(supplied).digest('hex'),
       signingKeyId: pin.signingKeyId,
       signatureAlgorithm: 'hmac-sha256'
     });
   };
 }
 
-/** Helper for trusted adapter-side signing; keep signing keys inside server-side adapter code. */
+/** Trusted adapter-side helper; signing keys must remain in server-side adapter code. */
 export function signWorkflowActionReconciliationEvidence(payload, { keyId, key }) {
   const bytes = keyBytes(key);
-  if (bytes.length < 32 || typeof keyId !== 'string' || !keyId) {
+  if (bytes.length < 32 || typeof keyId !== 'string' || !/^[A-Za-z0-9_.-]{1,80}$/.test(keyId)) {
     throw invalid('reconciliation_evidence_signing_key_invalid');
   }
   const unsigned = { ...payload };
