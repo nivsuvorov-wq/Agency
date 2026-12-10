@@ -33,7 +33,7 @@ export function createRecordPageWidgetConfigRepository(pool){
    const normalized=normalizeRecordPageWidgetConfig(widgetKey,objectKey,config);
    const result=await pool.query(`INSERT INTO key_object_page_widget_configs(object_metadata_id,widget_key,instance_id,config,updated_by)
     SELECT id,$2,$3,$4::jsonb,$5::uuid FROM key_object_metadata
-    WHERE object_key=$1 AND is_active=true AND $6::integer=0
+    WHERE object_key=$1 AND is_active=true AND ($6::integer=0 OR EXISTS (SELECT 1 FROM key_object_page_widget_configs current WHERE current.object_metadata_id=key_object_metadata.id AND current.instance_id=$3 AND current.version=$6))
     ON CONFLICT(object_metadata_id,instance_id) DO UPDATE SET config=EXCLUDED.config,
       version=key_object_page_widget_configs.version+1,updated_by=EXCLUDED.updated_by,updated_at=now()
     WHERE key_object_page_widget_configs.version=$6
