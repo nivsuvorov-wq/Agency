@@ -45,14 +45,15 @@ const SORT_COLUMN = Object.freeze({
 });
 const VALID_FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
 const VALID_FILTER_LOGICS = new Set(['and','or']);
+const LEAD_STATUSES = new Set(['all','new','in_progress','qualified','closed','unassigned','active','paused','inactive_exchange','completed']);
 function validateListOptions(options = {}) {
-  const { limit = 50, offset = 0, before = null, filters = [], filterLogic = 'and', sorts = [{field:'received',direction:'desc'}] } = options;
+  const { limit = 50, offset = 0, before = null, filters = [], filterLogic = 'and', sorts = [{field:'received',direction:'desc'}], status = 'all' } = options;
   if (!Number.isInteger(limit) || limit < 1 || limit > 100 ||
       !Number.isInteger(offset) || offset < 0 || offset > 10000 ||
       (before !== null && (!validCursor(before, 'leadId') || offset !== 0 || sorts.length !== 1 || sorts[0]?.field !== 'received' || sorts[0]?.direction !== 'desc')) ||
       !Array.isArray(filters) || filters.length > 8 ||
       !VALID_FILTER_LOGICS.has(filterLogic) ||
-      !Array.isArray(sorts) || sorts.length < 1 || sorts.length > 3) throw denied();
+      !Array.isArray(sorts) || sorts.length < 1 || sorts.length > 3 || !LEAD_STATUSES.has(status)) throw denied();
   for (const filter of filters) {
     if (!filter || typeof filter !== 'object' || Array.isArray(filter) ||
         Object.keys(filter).some(key => !['field','op','value'].includes(key)) ||
@@ -67,7 +68,7 @@ function validateListOptions(options = {}) {
         !Object.hasOwn(SORT_COLUMN, sort.field) || !['asc','desc'].includes(sort.direction)) throw denied();
   }
   if (new Set(sorts.map(item => item.field)).size !== sorts.length) throw denied();
-  return { limit, offset, filters, filterLogic, sorts };
+  return { limit, offset, filters, filterLogic, sorts, status };
 }
 function buildLeadListQuery(principal, role, options = {}) {
   if (role === 'manager') validateManagerPrincipal(principal); else validatePrincipal(principal);
@@ -78,7 +79,12 @@ function buildLeadListQuery(principal, role, options = {}) {
     values.push(principal.userId);
     clauses.push(`l.responsible_user_id = $${values.length}::uuid`);
   }
-  const { filters, filterLogic, sorts, limit, offset, before } = normalized;
+  const { filters, filterLogic, sorts, limit, offset, before, status } = normalized;
+  if (status === 'unassigned') clauses.push('l.responsible_user_id IS NULL');
+  else if (status !== 'all') {
+    values.push(status);
+    clauses.push(`l.status::text = ${values.length}`);
+  }
   const filterClauses = filters.map(filter => {
     const column = FILTER_COLUMN[filter.field];
     if (filter.op === 'empty') return `(${column} IS NULL OR BTRIM(${column}::text) = '')`;
