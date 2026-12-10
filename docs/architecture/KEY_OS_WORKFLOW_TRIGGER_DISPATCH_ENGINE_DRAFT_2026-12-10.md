@@ -1,0 +1,256 @@
+# KEY OS — Workflow Trigger Dispatch Engine (Draft)
+
+**Дата:** 2026-12-10  
+**Статус:** DISPATCH ARCHITECTURE DRAFT / OWNER REVIEW REQUIRED / NO RUNTIME  
+**Рабочая ветка:** `feature/key-os-twenty-workspace-foundation`
+
+## 1. Purpose and boundaries
+
+Trigger Dispatch connects committed Event Core domain changes to eligible immutable workflow versions and creates durable workflow executions.
+
+Its responsibilities end at **execution creation + durable queue enqueue**. It does not execute workflow actions. Action execution belongs to the Workflow Execution Worker and step engine, which remain separate.
+
+Event Core is the only canonical owner. Local Admin is not a dispatcher and cannot submit authoritative trigger occurrences, choose workflow versions, or enqueue workflow executions.
+
+The existing Background Job Queue and Scheduler are reused. Do not introduce a second queue, scheduler, or generic event bus.
+
+## 2. Verified current behavior
+
+### 2.1 Trigger registry
+
+The current `crm-workflow-definition-contract.mjs` defines five enabled triggers, all with source `audit_event`:
+
+| Trigger | Entity type |
+|---|---|
+| `lead.created.manual` | `lead` |
+| `lead.assigned` | `lead` |
+| `lead.reassigned` | `lead` |
+| `interaction.recorded` | `interaction` |
+| `task.created` | `task` |
+
+This registry is the current allowlist. It is not proof that every listed event is emitted on every relevant write path. Each event producer must be verified and covered by transaction-level tests before automatic dispatch is enabled.
+
+### 2.2 Audit event source
+
+Migration `005_crm_audit_events.sql` defines `key_audit_events` with:
+- BIGSERIAL event ID;
+- required human `actor_id` FK;
+- event type;
+- entity type and UUID entity ID;
+- before/after JSONB snapshots;
+- request ID and occurred-at timestamp.
+
+The manual lead repository writes `lead.created.manual` in the same PostgreSQL transaction as the lead creation. That is a useful atomicity precedent, but it does not prove that every registered trigger producer follows the same rule.
+
+Audit event IDs are BIGINT and must remain decimal strings in JavaScript contracts when values can exceed Number's safe integer range.
+
+### 2.3 Legacy workflow processor
+
+The current legacy repository:
+- selects enabled mutable `key_crm_workflows`;
+- scans `key_audit_events` by trigger type and workflow creation timestamp;
+- uses legacy unique `(workflow_id, source_event_id)` runs for deduplication;
+- is invoked explicitly through `POST /api/crm/automation/run`;
+- creates notifications directly inside its processing transaction;
+- has only `completed/skipped` run states;
+- uses `Date.now()` for `minEventAgeMinutes` and leaves too-young events deferred without a durable continuation.
+
+This is not an event-driven dispatcher and must not be silently repurposed as the new immutable-version execution engine. Legacy history and semantics remain separate until an approved cutover.
+
+### 2.4 Queue
+
+The existing Background Job Queue supports durable enqueue, idempotency, bounded claims, leases and retries. Its `enqueue()` accepts a transaction-scoped queryable. A new dispatch integration should compose this queue rather than duplicate queue persistence or lease management.
+
+No workflow dispatch job handler or automatic event consumer was found in the inspected runtime. Do not describe automatic dispatch as already wired.
+
+## 3. Target pipeline
+
+Logical flow:
+
+1. **Domain command** changes a CRM entity in Event Core.
+2. **Audit/outbox append** records a supported trigger occurrence in the same transaction as the domain mutation.
+3. **Dispatch delivery** makes a bounded, idempotent queue job available using the existing queue.
+4. **Occurrence normalization** validates source identity, registered event type, entity type, timestamp and bounded event snapshot.
+5. **Trigger registry match** resolves only the registered trigger descriptor.
+6. **Workflow candidate lookup** finds workflows whose immutable activation scope can match the trigger type.
+7. **Activation resolver** applies the approved activation policy and returns zero, one or an explicitly routed set of immutable version IDs. Ambiguity is a fail-closed result.
+8. **Execution create** pins the exact immutable version, plan fingerprint and trigger occurrence.
+9. **Queue enqueue** creates the first execution job in the same transaction as execution creation.
+10. **Dispatch acknowledgement** completes only after durable downstream outcomes are committed.
+
+Dispatch does not execute action nodes, send notifications, or create arbitrary CRM mutations.
+
+## 4. Transactional event capture: do not poll a bare BIGSERIAL watermark
+
+A naive poller that remembers `MAX(key_audit_events.id)` and later scans `id > last_seen_id` can miss committed events.
+
+Reason: PostgreSQL sequence values are allocated before transaction commit. Transaction A can allocate ID 100 and remain open; transaction B can allocate ID 101 and commit first. A poller can observe 101, advance its watermark, and later miss A when it commits ID 100.
+
+Therefore:
+- do not use a bare BIGSERIAL high-watermark as proof that all lower IDs are committed and processed;
+- do not assume event ID order equals commit order;
+- do not assume occurred_at is a safe cursor without a tie-breaker and commit-visibility design.
+
+Preferred design: a **transactional trigger outbox/inbox record** written in the same transaction as the CRM mutation and audit event. It records source event identity and dispatch state, and is delivered to the existing queue using a transaction-scoped enqueue operation. The outbox is event-capture reliability state, not a second job queue.
+
+Alternative bounded anti-join polling of unprocessed audit events may be evaluated only if it uses durable per-event processing state, handles late commits, has bounded retention/recovery, and is proven under concurrent transaction tests. A cursor alone is insufficient.
+
+Whether to extend `key_audit_events` with delivery metadata or add a dedicated outbox table is an implementation/DDL decision requiring review. Do not mutate the append-only audit ledger to track mutable dispatch state.
+
+## 5. Trigger occurrence contract
+
+The new pure `crm-workflow-trigger-dispatch-contract.mjs` defines the current audit occurrence envelope:
+- `sourceKind = audit_event`;
+- BIGINT `sourceEventId` represented as a positive decimal string;
+- `eventType` from enabled trigger registry;
+- `entityType` constrained by the selected trigger descriptor;
+- UUID `entityId`;
+- normalized `occurredAt`;
+- optional plain-record `afterState` snapshot.
+
+Occurrence identity is source-scoped: `audit_event:<sourceEventId>`. The occurrence key is deterministic from source kind + source ID, not event payload, event timestamp, queue job ID, worker attempt, or current workflow version.
+
+The normalizer is not a trusted event producer. It validates data after Event Core loads it from canonical persistence. HTTP clients and Local Admin must never be allowed to submit this envelope as proof that a CRM event occurred.
+
+The event snapshot must be minimized and redacted. Do not copy contact PII, credentials, full lead records, or unrestricted audit JSON into queue payloads.
+
+## 6. Candidate lookup and version resolution
+
+For one normalized occurrence:
+- match trigger type exactly against the enabled registry;
+- constrain entity type using registry metadata;
+- query only candidate workflows in Event Core;
+- apply activation policy in the authoritative activation repository;
+- verify immutable version belongs to candidate workflow;
+- verify historical compiler/registry compatibility artifacts are available;
+- verify the immutable plan's first trigger operation matches the occurrence type;
+- never fall back to latest mutable workflow definition or legacy `enabled` flag.
+
+Outcomes must be explicit:
+- no eligible workflow/version: no execution, record a durable no-match outcome if required for observability;
+- one eligible version: create one execution;
+- multiple candidates: resolve only under an approved deterministic activation/routing policy;
+- ambiguous, disabled, incompatible or denied: fail closed and do not enqueue execution.
+
+No candidate lookup may trust workflow IDs or version IDs supplied by the event payload.
+
+## 7. Idempotency and replay
+
+Keep distinct identity layers:
+
+- **Occurrence identity:** source kind + source event ID.
+- **Dispatch identity:** occurrence identity + dispatch policy/replay generation where approved.
+- **Execution identity:** immutable workflow ID + immutable workflow version ID + occurrence identity + approved replay generation.
+- **Queue job identity:** existing queue job type + deterministic idempotency key.
+- **Step effect identity:** execution key + plan step ID + operation version.
+
+A retry of the same dispatch must not create another logical execution. Unique constraints in Event Core persistence and queue idempotency are both required; application checks alone are insufficient.
+
+Replay is not implicitly enabled. Replaying an occurrence after activation changes could intentionally create a new execution under a new version, but that is a separate owner decision. Do not append a replay generation automatically or weaken uniqueness to make retries pass.
+
+## 8. Ordering, concurrency and backpressure
+
+- Dispatch is at-least-once delivery with idempotent persistence, not assumed exactly-once processing.
+- Queue claims use the existing lease/fencing model; dispatch handlers must not invent their own worker lock.
+- Event capture and queue enqueue must be atomic or bridged by a durable outbox relay with retry/reconciliation.
+- Per-occurrence dispatch should use a deterministic idempotency key.
+- Candidate lookup must be bounded and indexed by trigger type/activation scope.
+- Queue batch size, max concurrency, retry backoff, dead-letter policy and alert thresholds require operational configuration and owner review.
+- A single slow or malformed occurrence must not block unrelated events indefinitely.
+- Preserve event occurrence time separately from dispatch/processing time.
+- If ordering between events for the same entity is required, define a per-entity ordering key and concurrency policy. Do not infer strict ordering from BIGSERIAL ID alone.
+
+## 9. Delayed conditions and scheduler composition
+
+Current `minEventAgeMinutes` is not a durable wait: legacy processing skips the event for now and does not create a continuation.
+
+The new engine must express delay/wait as durable execution state and a scheduled continuation using the existing Job Scheduler + Background Job Queue. Trigger Dispatch should create the execution and its initial job; it must not sleep in a worker or poll repeatedly.
+
+The precise semantics of event-age conditions, whether age is measured from occurred-at or received-at, maximum delay and behavior after deactivation remain owner/product decisions. Do not translate the legacy condition into a runtime wait without an explicit contract.
+
+## 10. Failure and recovery contract
+
+Typed outcomes should distinguish:
+- invalid or unsupported source event;
+- unsupported/disabled trigger;
+- entity type mismatch;
+- no active version;
+- ambiguous activation;
+- incompatible historical plan;
+- duplicate occurrence/dispatch;
+- idempotency conflict;
+- transient repository/queue failure;
+- permanent validation/policy failure.
+
+Transient failures retry through the existing queue. Permanent failures become terminal/dead-letter according to the existing queue policy and create safe diagnostics. Do not swallow failures after marking an occurrence delivered.
+
+Outbox reconciliation must detect:
+- committed source event with no dispatch record;
+- pending outbox older than operational threshold;
+- outbox marked delivered but no durable queue/dispatch outcome;
+- duplicate queue attempts for one dispatch identity;
+- execution persisted without its initial queue job (should be impossible if transaction contract holds).
+
+Raw exceptions and CRM payloads must not be copied into operational logs.
+
+## 11. Legacy coexistence
+
+- Keep `key_crm_workflows`, `key_crm_workflow_runs`, and legacy notifications behavior unchanged during the new engine foundation.
+- Do not dual-run legacy and new automation against real records without an explicit duplicate-side-effect prevention plan.
+- Do not backfill old audit events into new executions by default.
+- Do not treat legacy integer workflow version as immutable version ID.
+- Cutover requires shadow comparison on synthetic data, per-trigger producer coverage, idempotency proof, execution/queue atomicity, authorization, monitoring and owner approval.
+
+## 12. Acceptance matrix
+
+Pure contract tests:
+- all five currently registered trigger descriptors normalize;
+- unknown/disabled trigger is rejected;
+- entity type mismatch is rejected;
+- BIGINT ID remains decimal string and unsafe Number is rejected;
+- occurrence key is stable and independent of event payload;
+- malformed timestamps/UUIDs/snapshots/unknown fields are rejected;
+- input is not mutated and output is deeply frozen.
+
+PostgreSQL integration tests:
+- each domain mutation and trigger outbox row commit atomically;
+- rollback leaves neither business mutation nor dispatchable outbox row;
+- concurrent commits with out-of-order BIGSERIAL allocation are not missed;
+- outbox relay retry does not enqueue duplicate logical dispatch;
+- queue enqueue and outbox state transition are atomic or safely reconcilable;
+- multiple workers cannot create duplicate executions for one occurrence/version/replay identity;
+- activation change racing with trigger dispatch produces one linearized pinned version;
+- execution creation and initial queue enqueue commit atomically;
+- retry uses pinned version and does not re-resolve activation;
+- event payload minimization/redaction is enforced;
+- per-entity ordering behavior matches the approved contract.
+
+Mocks alone cannot prove commit visibility, sequence ordering, transaction atomicity, row locking or queue uniqueness.
+
+## 13. Owner decisions required
+
+1. Confirm trigger sources and whether audit events are the long-term source or only the current first slice.
+2. Decide dedicated transactional outbox vs another proven delivery design.
+3. Define event snapshot allowlist and PII/redaction policy.
+4. Approve activation scope/cardinality and deterministic multi-match routing, if any.
+5. Define replay/backfill semantics and replay generation.
+6. Define per-entity ordering requirements.
+7. Define delay/age condition semantics and scheduler policy.
+8. Define dispatch retry/dead-letter thresholds, observability and retention.
+9. Approve service identity and execution audit model.
+10. Approve exact DDL, indexes, grants and migration/rollback sequence.
+11. Approve legacy coexistence and cutover policy.
+
+## 14. Explicit non-goals
+
+This draft does not:
+- create an outbox table or migration;
+- change audit event schema or CRM write transactions;
+- register a queue job handler;
+- add an event poller or dispatcher worker;
+- resolve real activation state;
+- create workflow executions or send action side effects;
+- change legacy manual processing;
+- enable automatic or production workflow execution.
+
+**Status:** `DISPATCH_CONTRACT_DRAFT / PURE_OCCURRENCE_CONTRACT_IMPLEMENTED / TESTS_ADDED / NO_RUNTIME / INTERNAL_ONLY`.
