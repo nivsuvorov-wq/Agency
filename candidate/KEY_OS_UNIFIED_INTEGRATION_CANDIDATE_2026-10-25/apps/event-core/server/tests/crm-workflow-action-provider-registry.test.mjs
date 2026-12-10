@@ -199,3 +199,38 @@ test('action type bindings are trusted, unique and included in registry fingerpr
     ]
   }), error => error.code === 'duplicate_workflow_action_binding');
 });
+
+
+test('execution adapter identity is immutable, validated and included in registry fingerprint', () => {
+  const definition = {
+    schemaVersion: 1, revision: 7,
+    providers: [{
+      providerKey: 'crm.internal', enabled: true, idempotency: 'native',
+      operations: [{
+        operationKey: 'create_lead', reconciliationMode: 'lookup_by_idempotency_key',
+        notFoundIsAuthoritative: false,
+        executionAdapter: {
+          adapterKey: 'crm.lead-writer', adapterVersion: '2.1.0',
+          contractFingerprint: 'd'.repeat(64)
+        }
+      }]
+    }]
+  };
+  const first = createWorkflowActionProviderRegistry(definition);
+  const second = createWorkflowActionProviderRegistry({
+    ...definition,
+    providers: [{ ...definition.providers[0], operations: [{
+      ...definition.providers[0].operations[0],
+      executionAdapter: { ...definition.providers[0].operations[0].executionAdapter, adapterVersion: '2.2.0' }
+    }] }]
+  });
+  assert.equal(first.providers['crm.internal'].operations.create_lead.executionAdapter.adapterKey, 'crm.lead-writer');
+  assert.notEqual(first.fingerprint, second.fingerprint);
+  assert.throws(() => createWorkflowActionProviderRegistry({
+    ...definition,
+    providers: [{ ...definition.providers[0], operations: [{
+      ...definition.providers[0].operations[0],
+      executionAdapter: { ...definition.providers[0].operations[0].executionAdapter, contractFingerprint: 'invalid' }
+    }] }]
+  }), error => error.code === 'invalid_workflow_action_execution_adapter_pin');
+});
