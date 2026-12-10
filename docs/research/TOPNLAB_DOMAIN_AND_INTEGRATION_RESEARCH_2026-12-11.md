@@ -132,6 +132,10 @@ This table is a research mapping, not a statement that all listed KEY OS modules
 9. Multi-tenancy and data isolation: agency-level boundaries, staff membership, cross-branch visibility and partner-sharing consent.
 10. Data migration: identity resolution, duplicate merging, field mapping, attachment transfer, history preservation and rollback.
 
+## Reference governance: what not to do
+
+Topnlab and Twenty are not parallel product tracks. Twenty is consulted for engineering patterns; Topnlab is consulted for real-estate operating-domain evidence. KEY OS remains the only product authority. Do not copy entire subsystems or add a feature simply because a reference product has it. Every finding must map to a concrete agency workflow and an identified KEY OS gap, or be recorded as no action. This research is time-boxed and must not interrupt the current reliability work on workflow execution.
+
 ## Recommended next sequence
 
 1. Create a KEY OS capability matrix: supported / partial / absent / unknown for each domain row above.
