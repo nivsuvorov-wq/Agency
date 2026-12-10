@@ -577,7 +577,7 @@ Next: define a separate durable action-effect request/outcome ledger with provid
 
 - The trusted provider registry now includes an explicit action-type binding map. Each compiled action type resolves to one provider key and operation key; ambiguous or caller-selected provider routing is rejected.
 - Execution creation requires the trusted registry, resolves every action step against its actionType, and persists the complete registry snapshot, revision, fingerprint and per-step provider binding snapshot.
-- Migration 049 adds immutable registry snapshot provenance to `key_crm_workflow_executions`; the database guard prevents later mutation. Existing legacy executions may retain NULL pins; new execution creation requires a complete pin.
+- Migration 049 adds immutable registry snapshot provenance to `key_crm_workflow_executions`; the database guard prevents later mutation. Existing legacy executions may retain NULL pins; new execution creation requires a complete pin. PostgreSQL acceptance applies migration 049 twice and asserts both persisted provenance and direct-SQL immutability.
 - Action Effect Repository now reads provider capabilities and the action binding from the execution's pinned snapshot, not from the process's current registry configuration. It rejects a request whose provider/operation differs from the binding for that exact action step.
 - PostgreSQL acceptance assertions now check execution snapshot identity and exact action-step binding. No tests were run.
 - No provider adapter, network call, worker, executor, retry scheduler, or production migration is enabled.
