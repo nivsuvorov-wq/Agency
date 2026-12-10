@@ -85,7 +85,7 @@ function relatedValueExpression(field, objectKey, principal, values) {
 }
 function isSupportedRelatedSortField(field) {
   const match=field.match(RELATED_SORT_FIELD);
-  return Boolean(match && Object.values(RELATED_SORT_OBJECTS).some(spec=>Object.hasOwn(spec.fields,match[2])));
+  return Boolean(match && Object.values(RELATED_SORT_OBJECTS).filter(spec=>Object.hasOwn(spec.fields,match[2])).length===1);
 }
 function validate(principal) {
   if (!principal || principal.active !== true || !['agent','manager'].includes(principal.role) || !UUID.test(principal.userId || '')) throw denied();
