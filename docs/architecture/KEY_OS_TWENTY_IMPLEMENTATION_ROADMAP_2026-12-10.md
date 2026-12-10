@@ -460,3 +460,12 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Added 16 node:test scenarios covering all core validation and identity behavior, BIGINT overflow/precision, timestamps, entity mismatch, snapshot JSON safety, deep clone/freeze and deterministic key.
 - Trigger contract does not resolve activation, query workflows, enqueue jobs or create executions. No outbox, migration, worker, runtime or legacy behavior changed. Tests are added but not executed.
 - Status: `PURE_OCCURRENCE_CONTRACT_IMPLEMENTED / DISPATCH_ARCHITECTURE_DRAFT / TESTS_ADDED / NO_RUNTIME / INTERNAL_ONLY`.
+
+
+### Workflow Trigger Outbox — pure contract foundation (2026-12-10)
+- Добавлен `crm-workflow-trigger-outbox-contract.mjs`: canonical occurrence normalization, stable SHA-256 event fingerprint, deterministic queue job type/idempotency key, fingerprint verification, 32 KiB payload guard and declarative same-transaction handoff steps.
+- Добавлены 12 contract test cases; tests not run.
+- Исправлен предыдущий Trigger Dispatch Contract: ISO timestamp regex и literal escaped-newline corruption в test source.
+- Подтверждено: `key_audit_events` append-only; existing queue repository `enqueue()` accepts transaction-scoped queryable and validates idempotent payload equality. Outbox queue job + delivery marker must commit in same transaction.
+- No producer instrumentation, SQL migration, DB repository, dispatcher worker, activation resolution, execution creation or deployment. Producer inventory, payload privacy/size, retention, ordering and DB enforcement remain gates.
+- Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
