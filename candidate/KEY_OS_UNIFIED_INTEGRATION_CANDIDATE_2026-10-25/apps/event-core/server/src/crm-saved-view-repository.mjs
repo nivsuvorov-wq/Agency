@@ -6,7 +6,7 @@ const SORTS = new Set(['received_desc','received_asc','name_asc','name_desc']);
 const SORT_FIELDS = new Set(['received','contact_name','status','source','owner','next_action_at']);
 const SORT_DIRECTIONS = new Set(['asc','desc']);
 const RELATED_SORT_FIELD = /^relation:([a-z][a-z0-9_]{1,62})\.([a-z][a-z0-9_]{1,62})$/;
-const RELATED_SORT_FIELDS = new Set(['name','phone','email','created_at','title','description','status','priority','due_at','booked_at','project_ref','property_ref','booking_agent_id','occurred_at','channel','direction','outcome','source','property','interest','received_at','responsible_user_id']);
+const RELATED_SORT_FIELDS = new Set(['name','phone','email','title','description','priority','due_at','booked_at','project_ref','property_ref','booking_agent_id','occurred_at','channel','direction','outcome','source','property','interest','received_at','responsible_user_id']);
 const isRelatedSort = value => RELATED_SORT_FIELD.test(value || '') && RELATED_SORT_FIELDS.has(value.split('.').at(-1));
 const FILTER_LOGICS = new Set(['and','or']);
 const FILTER_FIELDS = new Set(['status','source','property','interest','contact_name','responsible_user_id']);
