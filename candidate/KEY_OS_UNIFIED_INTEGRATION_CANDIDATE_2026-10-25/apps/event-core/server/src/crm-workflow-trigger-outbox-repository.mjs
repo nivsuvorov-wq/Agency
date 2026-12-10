@@ -122,7 +122,7 @@ export function createWorkflowTriggerOutboxRepository() {
       const pending = await transactionClient.query(
         `SELECT id::text AS id, source_event_id::text AS source_event_id,
                 event_type, entity_type, entity_id::text AS entity_id,
-                occurred_at::text AS occurred_at, payload, event_fingerprint
+                to_char(occurred_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS occurred_at, payload, event_fingerprint
          FROM key_workflow_trigger_outbox
          WHERE delivery_status = 'pending'
          ORDER BY created_at ASC, id ASC
