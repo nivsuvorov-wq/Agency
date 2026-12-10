@@ -101,3 +101,46 @@ test('relation filter compiler uses only static canonical object adapters', () =
     operator:'and',filters:[{field:'relation:x); DROP TABLE key_users;--',op:'has_related'}],groups:[]
   },context),/invalid_filter_field/);
 });
+
+test('compiles related-field comparisons against the correct canonical object', () => {
+  const result=compileFilterGroup({
+    operator:'and',
+    filters:[{field:'relation:main_contact.email',op:'contains',value:'@example.com'}],
+    groups:[]
+  },context);
+  assert.match(result.sql,/key_contacts x/);
+  assert.match(result.sql,/x\.email::text/);
+  assert.match(result.sql,/rm\.relation_key=\$2/);
+  assert.match(result.sql,/so\.object_key=\$3/);
+  assert.match(result.sql,/sl\.responsible_user_id=\$1::uuid/);
+  assert.deepEqual(result.values,['agent-id','main_contact','tasks','%@example.com%']);
+  assert.doesNotMatch(result.sql,/main_contact|@example\.com/);
+});
+
+test('compiles related-field equality only against object adapters exposing that field', () => {
+  const result=compileFilterGroup({
+    operator:'and',
+    filters:[{field:'relation:lead_history.status',op:'eq',value:'qualified'}],
+    groups:[]
+  },context);
+  assert.match(result.sql,/key_tasks x/);
+  assert.match(result.sql,/key_leads x/);
+  assert.match(result.sql,/x\.status::text=\$4/);
+  assert.match(result.sql,/x\.status::text=\$5/);
+  assert.deepEqual(result.values,['agent-id','lead_history','tasks','qualified','qualified']);
+});
+
+test('compiles empty checks on related fields without binding a value', () => {
+  const result=compileFilterGroup({
+    operator:'and',filters:[{field:'relation:main_contact.phone',op:'empty'}],groups:[]
+  },context);
+  assert.match(result.sql,/NULLIF\(BTRIM\(x\.phone::text\),''\) IS NULL/);
+  assert.deepEqual(result.values,['agent-id','main_contact','tasks']);
+});
+
+test('manager related-field predicates retain active-manager validation', () => {
+  const result=compileFilterGroup({
+    operator:'and',filters:[{field:'relation:main_contact.email',op:'eq',value:'a@example.com'}],groups:[]
+  },{...context,role:'manager'});
+  assert.match(result.sql,/key_users u WHERE u\.id=\$1::uuid AND u\.role='manager' AND u\.active=true/);
+});
