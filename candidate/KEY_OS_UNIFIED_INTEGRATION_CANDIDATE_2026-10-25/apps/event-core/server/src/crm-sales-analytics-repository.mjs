@@ -84,6 +84,42 @@ stage_spans AS (
  CROSS JOIN bounds b
  WHERE e.created_at < b.until_at
 ),
+stage_transition_events AS (
+ SELECT e.deal_id,e.to_status AS from_stage,e.created_at,
+        LEAD(e.to_status) OVER (PARTITION BY e.deal_id ORDER BY e.sequence_no) AS to_stage,
+        LEAD(e.created_at) OVER (PARTITION BY e.deal_id ORDER BY e.sequence_no) AS next_created_at
+ FROM key_deal_lifecycle_events e
+ JOIN cohort_deals d ON d.id=e.deal_id
+ CROSS JOIN bounds b
+ WHERE e.created_at < b.until_at
+),
+stage_entry_cohort AS (
+ SELECT e.deal_id,e.from_stage,e.to_stage,e.next_created_at
+ FROM stage_transition_events e CROSS JOIN bounds b
+ WHERE e.created_at >= b.from_at
+   AND e.from_stage NOT IN ('completed','cancelled')
+),
+stage_entry_summary AS (
+ SELECT from_stage AS stage,count(DISTINCT deal_id)::int AS entered_deals,
+        count(DISTINCT deal_id) FILTER (WHERE next_created_at IS NOT NULL)::int AS transitioned_deals,
+        count(DISTINCT deal_id) FILTER (WHERE next_created_at IS NULL)::int AS not_advanced_by_period_end
+ FROM stage_entry_cohort
+ GROUP BY from_stage
+),
+stage_transition_pairs AS (
+ SELECT from_stage AS stage,to_stage,count(DISTINCT deal_id)::int AS transitioned_deals
+ FROM stage_entry_cohort
+ WHERE next_created_at IS NOT NULL
+ GROUP BY from_stage,to_stage
+),
+stage_transitions AS (
+ SELECT s.stage,p.to_stage,s.entered_deals,
+        COALESCE(p.transitioned_deals,0)::int AS transitioned_deals,
+        s.not_advanced_by_period_end,
+        round(COALESCE(p.transitioned_deals,0)::numeric/NULLIF(s.entered_deals,0)*100,1) AS transition_rate_percent
+ FROM stage_entry_summary s
+ LEFT JOIN stage_transition_pairs p ON p.stage=s.stage
+),
 durations AS (
  SELECT stage,count(*)::int AS samples,round(avg(duration_hours)::numeric,1) AS average_hours,
         round(percentile_cont(0.5) WITHIN GROUP (ORDER BY duration_hours)::numeric,1) AS median_hours
@@ -158,6 +194,7 @@ SELECT
  COALESCE((SELECT json_agg(stage_counts ORDER BY deals DESC,stage) FROM stage_counts),'[]'::json) AS stage_counts,
  COALESCE((SELECT json_agg(stage_bottlenecks ORDER BY active_deals DESC,average_age_hours DESC,stage) FROM stage_bottlenecks),'[]'::json) AS stage_bottlenecks,
  COALESCE((SELECT json_agg(durations ORDER BY average_hours DESC,stage) FROM durations),'[]'::json) AS stage_durations,
+ COALESCE((SELECT json_agg(stage_transitions ORDER BY entered_deals DESC,stage,to_stage NULLS LAST) FROM stage_transitions),'[]'::json) AS stage_transitions,
  COALESCE((SELECT json_agg(agent_activity ORDER BY first_responses DESC,outbound_interactions DESC,agent_name) FROM agent_activity),'[]'::json) AS agent_activity
 `;
 export function createCrmSalesAnalyticsRepository(pool){
@@ -179,6 +216,7 @@ export function createCrmSalesAnalyticsRepository(pool){
     stageCounts:Array.isArray(row.stage_counts)?row.stage_counts:[],
     stageBottlenecks:Array.isArray(row.stage_bottlenecks)?row.stage_bottlenecks:[],
     stageDurations:Array.isArray(row.stage_durations)?row.stage_durations:[],
+    stageTransitions:Array.isArray(row.stage_transitions)?row.stage_transitions:[],
     agentActivity:Array.isArray(row.agent_activity)?row.agent_activity:[]
    });
   }
