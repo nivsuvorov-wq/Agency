@@ -36,7 +36,7 @@
 | Permissions | Role capabilities + record-level SQL scope + field/action policy | Existing trusted principal and scoped repositories retained; expanded permission matrix planned |
 | Navigation | Workspace navigation, module switcher, breadcrumbs, quick create, command palette | Current workspace shell retained; modular navigation and command palette planned |
 | Import/export | CSV import, mapping, preview, deduplication, export permissions/audit | Not started |
-| Files | Secure file attachments, metadata, access control, retention | Architecture contract drafted in `KEY_OS_FILES_AND_ATTACHMENTS_ARCHITECTURE_2026-12-10.md`; runtime blocked pending private storage provider, scanning and retention decisions |
+| Files | Secure file attachments, metadata, access control, retention | Foundation added: migration 034 metadata/audit schema and disabled-by-default private S3-compatible adapter; scoped repository, scan pipeline, HTTP routes and UI pending |
 | Communication | Email/calendar integrations and communication logging | OSS integration patterns only; provider adapters planned separately |
 | Analytics | Saved operational dashboards, funnel, SLA, manager workload | Existing operational/finance read models retained; CRM dashboards planned |
 
