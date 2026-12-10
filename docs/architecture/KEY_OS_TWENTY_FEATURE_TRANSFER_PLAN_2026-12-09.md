@@ -307,3 +307,12 @@ The first server-query slice was extended after the initial UI note: saved lead 
 - Extended the Local Admin loopback proxy allowlist and calendar UI with meeting creation, attendee selection, edit, date/time and status updates. Calendar filters and saved views now include the meeting event type.
 - Meeting history remains separate from immutable interaction records. No reminder delivery or background scheduler is claimed; participant response workflow is not yet exposed.
 - Migration 035 is not applied. Tests intentionally not run; no deployment or end-to-end verification.
+
+
+## Scheduled meeting attendee responses (2026-12-10)
+- Reused the existing `key_calendar_event_attendees.response` field and its `pending/accepted/declined` constraint; no schema migration or new response store.
+- Added a scoped Event Core response command. Only a user already present in the event attendee list can respond; managers do not receive an override. Responses are accepted only while the meeting is scheduled.
+- Response changes lock the event and attendee rows in one transaction and append an audit event. Repeating the same response is idempotent and does not create duplicate audit entries.
+- Added mutation-protected POST `/api/crm/calendar/events/:id/response` and an exact loopback proxy allowlist entry.
+- Local Admin displays the current user's response and offers «Участвую» / «Не смогу» controls on scheduled meetings.
+- No reminder scheduler, email/push delivery, tests, migration application, or deployment. Static source inspection only; runtime behavior remains unverified.
