@@ -81,13 +81,14 @@ function mapView(row) {
 export function createCrmSavedViewRepository(pool) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('query_capable_pool_required');
   return Object.freeze({
-    async list(principal) {
+    async list(principal, objectKey = null) {
       validatePrincipal(principal);
+      if (objectKey != null && !SAVED_OBJECTS.has(objectKey)) throw invalid('invalid_saved_view_object');
       const result = await pool.query(`SELECT id,name,visibility,object_key,definition,owner_user_id,created_at,updated_at
         FROM key_crm_saved_views
-        WHERE owner_user_id=$1::uuid OR visibility='shared'
+        WHERE (owner_user_id=$1::uuid OR visibility='shared') AND ($2::text IS NULL OR object_key=$2)
         ORDER BY CASE WHEN visibility='shared' THEN 0 ELSE 1 END, name ASC, updated_at DESC
-        LIMIT 100`, [principal.userId]);
+        LIMIT 100`, [principal.userId,objectKey]);
       return result.rows.map(mapView);
     },
     async get(principal, viewId) {
