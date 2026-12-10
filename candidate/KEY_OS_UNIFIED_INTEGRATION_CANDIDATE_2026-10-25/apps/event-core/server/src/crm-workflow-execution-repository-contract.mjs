@@ -127,7 +127,21 @@ export function validateWorkflowExecutionLeaseFence({ lease, currentJob, now }) 
 
 /** Stable step-effect key derived from the pinned execution and plan node. */
 export function buildWorkflowRepositoryStepKey({ execution, stepId, operationVersion = 1 }) {
-  const normalized = normalizeWorkflowExecution(execution);
+  const executionInput = execution?.schemaVersion === 1 && execution?.executionKey
+    ? {
+        executionId: execution.executionId,
+        workflowId: execution.workflowId,
+        workflowVersionId: execution.workflowVersionId,
+        workflowVersion: execution.workflowVersion,
+        triggerOccurrenceId: execution.triggerOccurrenceId,
+        triggerEventType: execution.triggerEventType,
+        plan: execution.plan
+      }
+    : execution;
+  const normalized = normalizeWorkflowExecution(executionInput);
+  if (execution?.executionKey && execution.executionKey !== normalized.executionKey) {
+    throw invalid('workflow_execution_key_mismatch');
+  }
   if (!normalized.plan.steps.some(step => step.stepId === stepId)) {
     throw invalid('workflow_step_not_in_pinned_plan', [{ code: 'unknown_step_id', path: 'stepId' }]);
   }
