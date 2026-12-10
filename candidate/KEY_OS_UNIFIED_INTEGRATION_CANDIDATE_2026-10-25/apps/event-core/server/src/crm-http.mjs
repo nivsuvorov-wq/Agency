@@ -211,11 +211,17 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!crmSavedViewRepository) return fail(404, 'not_found');
         if (url.search && !['GET','DELETE','PATCH'].includes(method)) return fail(400, 'invalid_query');
         if (method === 'GET') {
-          if (url.searchParams.size === 0) return json(200, { items: await crmSavedViewRepository.list(principal) });
+          const keys = [...url.searchParams.keys()];
+          if (keys.some(key => !['id','objectKey'].includes(key)) || new Set(keys).size !== keys.length) return fail(400,'invalid_query');
           const id = url.searchParams.get('id');
-          if (!id || url.searchParams.size !== 1) return fail(400, 'invalid_saved_view_id');
-          const item = await crmSavedViewRepository.get(principal, id);
-          return item ? json(200, { item }) : fail(404, 'not_found');
+          const objectKey = url.searchParams.get('objectKey');
+          if (id) {
+            if (keys.length !== 1) return fail(400,'invalid_saved_view_id');
+            const item = await crmSavedViewRepository.get(principal,id);
+            return item ? json(200,{item}) : fail(404,'not_found');
+          }
+          if (objectKey && !['leads','contacts','tasks','deals'].includes(objectKey)) return fail(400,'invalid_query');
+          return json(200,{items:await crmSavedViewRepository.list(principal,objectKey || null)});
         }
         if (method === 'POST') {
           if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
