@@ -6,6 +6,7 @@ import { createWorkflowVersionRepository } from '../src/crm-workflow-version-rep
 import { createWorkflowActivationRepository } from '../src/crm-workflow-activation-repository.mjs';
 import { createWorkflowExecutionRepository } from '../src/crm-workflow-execution-repository.mjs';
 import { createWorkflowActionEffectRepository } from '../src/crm-workflow-action-effect-repository.mjs';
+import { createWorkflowActionProviderRegistry } from '../src/crm-workflow-action-provider-registry.mjs';
 import { createBackgroundJobRepository } from '../src/background-job-repository.mjs';
 
 const graph = () => ({
@@ -87,9 +88,13 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     workflowVersionRepository: versionRepository,
     backgroundJobRepository
   });
-  const actionEffectRepository = createWorkflowActionEffectRepository(pool, {
-    providerCapabilities: { 'internal.notifications': true }
+  const providerRegistry = createWorkflowActionProviderRegistry({
+    schemaVersion: 1, revision: 1, providers: [{
+      providerKey: 'internal.notifications', enabled: true, idempotency: 'native',
+      operations: [{ operationKey: 'notify_manager', reconciliationMode: 'lookup_by_idempotency_key', notFoundIsAuthoritative: false }]
+    }]
   });
+  const actionEffectRepository = createWorkflowActionEffectRepository(pool, { providerRegistry });
   const transactionClient = { query: client.query.bind(client) };
 
   await client.query('BEGIN');
