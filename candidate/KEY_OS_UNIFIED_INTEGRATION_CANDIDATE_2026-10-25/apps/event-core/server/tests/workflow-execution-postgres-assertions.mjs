@@ -154,6 +154,13 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query('COMMIT');
   lease = { ...lease, expectedRevision: triggerStep.executionRevision };
 
+  // A later pending step stays blocked while its predecessor is still running.
+  await client.query('BEGIN');
+  const blockedByTrigger = await repository.claimNextStep({ lease, transactionClient });
+  assert.equal(blockedByTrigger.step, null);
+  assert.equal(blockedByTrigger.blocked, true);
+  await client.query('COMMIT');
+
   await client.query('BEGIN');
   const triggerDone = await repository.transitionStep({
     lease, stepId: 'trigger-1', toStatus: 'completed',
@@ -190,6 +197,14 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await assert.rejects(
     repository.transitionExecution({ lease, toStatus: 'completed', transactionClient }),
     error => error?.code === 'workflow_execution_steps_incomplete'
+  );
+  // PostgreSQL rejects an illegal direct transition, not just repository calls.
+  await assert.rejects(
+    client.query(
+      "UPDATE key_crm_workflow_execution_steps SET status='completed',revision=revision+1,finished_at=now() WHERE execution_id=$1::uuid AND step_id='action-1'",
+      [created.executionId]
+    ),
+    error => error?.code === '23514'
   );
   await assert.rejects(
     client.query(
@@ -242,12 +257,18 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     ...lease, workerId: 'workflow-worker-02', attemptNumber: lease.attemptNumber + 1
   };
   await client.query('BEGIN');
+  assert.equal(await backgroundJobRepository.complete({
+    jobId: lease.jobId, workerId: lease.workerId
+  }), false);
   const executionDone = await repository.transitionExecution({
     lease: currentLease, toStatus: 'completed', transactionClient
   });
   assert.equal(executionDone.status, 'completed');
   assert.equal(executionDone.revision, currentLease.expectedRevision + 1);
   await client.query('COMMIT');
+  assert.equal(await backgroundJobRepository.complete({
+    jobId: lease.jobId, workerId: currentLease.workerId
+  }), true);
 
   const loaded = await repository.getExecution({ executionId: created.executionId, queryable: pool });
   assert.equal(loaded.executionKey, created.executionKey);
@@ -357,5 +378,10 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   );
   assert.equal(afterRollback.rows[0].executions, 0);
   assert.equal(afterRollback.rows[0].jobs, 0);
+  const rolledBackSteps = await client.query(
+    'SELECT count(*)::int AS n FROM key_crm_workflow_execution_steps WHERE execution_id=$1::uuid',
+    [rolledBack.executionId]
+  );
+  assert.equal(rolledBackSteps.rows[0].n, 0);
 
 }
