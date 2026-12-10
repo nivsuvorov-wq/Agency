@@ -834,7 +834,10 @@ async function removeSavedLeadView(id) {
       crmState.serverViewActive = false;
       crmState.defaultLeadViewActive = false;
       crmState.leadViewDefaults = await crmRequest('/api/crm/saved-views?defaults=1&objectKey=leads').catch(() => ({personalViewId:null,teamViewId:null}));
+      restoreCrmWorkspaceUrlState();
       writeCrmWorkspaceUrlState({ replace: true });
+      if (crmState.serverViewActive) await loadCrmLeads(crmState.selectedSavedViewId);
+      else await loadCrmLeads();
     }
     toast('Представление удалено.'); renderCrmWorkspace();
   } catch(error) { toast(error.message, 'error'); }
@@ -901,6 +904,9 @@ function restoreCrmWorkspaceUrlState() {
   const { viewId, recordId } = readCrmWorkspaceUrlState();
   const savedView = viewId && crmState.savedLeadViews.find(item => item.id === viewId && item.objectKey === 'leads');
   crmState.selectedLeadId = recordId || null;
+  crmState.selectedSavedViewId = '';
+  crmState.defaultLeadViewActive = false;
+  crmState.serverViewActive = false;
   if (savedView) {
     crmState.serverViewActive = true;
     applySavedLeadView(savedView.id, { load: false });
