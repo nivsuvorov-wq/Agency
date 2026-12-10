@@ -505,3 +505,13 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Added PostgreSQL acceptance assertions and wired them into the guarded disposable PostgreSQL suite: migration idempotency, create/replay/conflict, stale revision, read/list integrity, append-only DB triggers, audit count, rollback atomicity and competing writers with the same expected revision.
 - No production migration was applied. No activation policy/resolver, execution persistence, dispatcher worker or action runtime was enabled. Acceptance assertions are added but have not been executed.
 - Status: `SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_ADDED / ACCEPTANCE_PENDING / NO_ACTIVATION / NO_RUNTIME / INTERNAL_ONLY`.
+
+
+### Workflow Activation Repository — version-pinned activation history (2026-12-10)
+- Added migration `042_crm_workflow_activation.sql`: mutable current activation projection plus append-only per-workflow activation decision history. Composite foreign keys bind selected versions to the same workflow. The legacy `key_crm_workflows.enabled` flag is untouched.
+- Added strict pure activation command contract; only explicit activate/deactivate operations, immutable version reference, expected activation revision, idempotency key and trusted actor are accepted.
+- Added transactional `crm-workflow-activation-repository.mjs`: workflow-row lock, exact idempotency replay, active actor check, immutable version artifact verification, activation projection lock, optimistic revision, append-only activation event, projection update and canonical audit append in one caller-owned transaction.
+- Added bounded active-version lookup by trigger type. It returns one pinned immutable version per independently active workflow and revalidates each artifact against the currently installed compiler/registry.
+- Added pure contract tests and PostgreSQL acceptance assertions for activation, switching, deactivation, replay/conflict, stale revisions, wrong/missing version, audit atomicity, append-only enforcement, rollback and concurrent writers. Wired the suite into guarded disposable PostgreSQL acceptance.
+- Acceptance tests are added but have not been executed. No production migration, legacy enabled bridge, dispatcher or execution worker is enabled.
+- Status: `SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_ADDED / ACCEPTANCE_PENDING / NO_LEGACY_BRIDGE / NO_DISPATCH_RUNTIME / INTERNAL_ONLY`.
