@@ -146,3 +146,10 @@ OR
 - A local isolated Node test run against scratch copies of the validator, SQL compiler and record-scope repository passed **19/19 tests** (6 compiler, 10 normalizer, 3 record-scope). This did not execute the saved-view repository tests or PostgreSQL acceptance and is not a full repository test run.
 - GitHub Actions for the current PR head continue to report failures. The latest source-tree workflow run completed in approximately five seconds; job-step retrieval returned no steps and the job-log endpoint returned no log artifact. Therefore the available GitHub evidence does not identify a code-level failure or prove that test commands actually ran.
 - Do not mark the recursive-filter feature production-ready until the complete `npm test` suite and guarded PostgreSQL 16 acceptance run successfully on an actual runner.
+
+### Follow-up test review
+
+- Static review found and corrected malformed regular expressions in the manager-scope test mock/assertion; the task-scope assertion was de-duplicated. The test file now contains six record-scope/saved-view cases, six SQL compiler cases, and ten normalizer cases (22 total).
+- The earlier 19/19 isolated test result predates the additional manager-scope case and these regex corrections. The current 22-case set has **not** been executed end-to-end in this environment.
+- GitHub Actions check runs for the latest reviewed source commit failed within roughly 2–4 seconds of starting. Each failed check had one annotation, but the available connector returned no step summaries and no downloadable job logs (404). This is consistent with a failure before normal step execution, but the exact runner/setup cause is not available; do not attribute it to the source code without the annotation/log detail.
+- Next validation must obtain the GitHub check-run annotation or a working runner log, then execute the complete server unit suite and guarded PostgreSQL 16 acceptance. No migrations or deployment are authorized by this checkpoint.
