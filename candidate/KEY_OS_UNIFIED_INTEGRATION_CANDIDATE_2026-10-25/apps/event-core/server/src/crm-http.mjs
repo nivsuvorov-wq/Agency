@@ -35,7 +35,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, crmSavedViewRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -809,6 +809,48 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           return json(200,{item:await notificationRepository.markRead(principal,body.notificationKey)});
         }
         return fail(405,'method_not_allowed');
+      }
+      if (path === '/api/crm/automation/workflows') {
+        if (!workflowEngineRepository) return fail(404,'not_found');
+        if (method === 'GET') {
+          if (url.search) return fail(400,'invalid_query');
+          return json(200,{items:await workflowEngineRepository.list(principal)});
+        }
+        if (method !== 'POST') return fail(405,'method_not_allowed');
+        if (url.search) return fail(400,'invalid_query');
+        if (typeof verifyMutationRequest !== 'function') return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        return json(201,{item:await workflowEngineRepository.create(principal,request?.body)});
+      }
+      const workflowMatch=path.match(/^\/api\/crm\/automation\/workflows\/([0-9a-f-]{36})$/i);
+      if(workflowMatch){
+        if(!workflowEngineRepository)return fail(404,'not_found');
+        if(method!=='PUT')return fail(405,'method_not_allowed');
+        if(url.search)return fail(400,'invalid_query');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        const item=await workflowEngineRepository.update(principal,workflowMatch[1],request?.body);
+        return item?json(200,{item}):fail(404,'not_found');
+      }
+      if(path==='/api/crm/automation/run'){
+        if(!workflowEngineRepository)return fail(404,'not_found');
+        if(method!=='POST')return fail(405,'method_not_allowed');
+        if(url.search)return fail(400,'invalid_query');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!allowed)return fail(403,'mutation_request_rejected');
+        const body=request?.body||{};
+        if(typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>k!=='limit'))return fail(400,'invalid_body');
+        const limit=body.limit===undefined?100:body.limit;
+        if(!Number.isInteger(limit)||limit<1||limit>200)return fail(400,'invalid_limit');
+        return json(200,{result:await workflowEngineRepository.process(principal,{limit})});
+      }
+      if(path==='/api/crm/automation/notifications'){
+        if(method!=='GET'||url.search)return fail(405,'method_not_allowed');
+        if(!workflowEngineRepository)return fail(404,'not_found');
+        return json(200,{items:await workflowEngineRepository.listNotifications(principal,{limit:100})});
       }
       if (path === '/api/crm/automation/policies') {
         if (!workflowAutomationRepository) return fail(404,'not_found');
