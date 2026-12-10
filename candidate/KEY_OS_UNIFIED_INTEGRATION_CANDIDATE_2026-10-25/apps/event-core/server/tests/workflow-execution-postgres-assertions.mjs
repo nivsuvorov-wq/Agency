@@ -97,6 +97,10 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     afterState: { source: 'Avito' }
   };
 
+  await assert.rejects(
+    repository.createExecutionAndEnqueue({ workflowId: first.workflowId, occurrence, transactionClient: pool }),
+    error => error?.code === 'workflow_execution_transaction_required'
+  );
   await client.query('BEGIN');
   const created = await repository.createExecutionAndEnqueue({
     workflowId: first.workflowId, occurrence, transactionClient
@@ -160,6 +164,11 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   };
 
   await assert.rejects(
+    repository.claimNextStep({ lease, transactionClient: pool }),
+    error => error?.code === 'workflow_execution_transaction_required'
+  );
+  await client.query('BEGIN');
+  await assert.rejects(
     repository.transitionStep({
       lease, stepId: 'action-1', toStatus: 'running',
       expectedStepRevision: 0, transactionClient
@@ -181,6 +190,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     [lease.jobId]
   );
   await client.query('COMMIT');
+  await client.query('BEGIN');
   await assert.rejects(
     repository.transitionStep({
       lease, stepId: 'trigger-1', toStatus: 'completed',
@@ -188,6 +198,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     }),
     error => error?.code === 'workflow_execution_lease_lost'
   );
+  await client.query('ROLLBACK');
   await client.query('BEGIN');
   await client.query(
     'UPDATE key_background_jobs SET locked_until=now()+interval \'2 minutes\' WHERE id=$1::uuid',
@@ -204,6 +215,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query('COMMIT');
   lease = { ...lease, expectedRevision: triggerDone.executionRevision };
 
+  await client.query('BEGIN');
   await assert.rejects(
     repository.transitionStep({
       lease, stepId: 'trigger-1', toStatus: 'completed',
@@ -211,6 +223,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     }),
     error => error?.code === 'workflow_step_stale_revision'
   );
+  await client.query('ROLLBACK');
 
   await client.query('BEGIN');
   const conditionStep = await repository.claimNextStep({ lease, transactionClient });
@@ -228,10 +241,12 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query('COMMIT');
   lease = { ...lease, expectedRevision: conditionDone.executionRevision };
 
+  await client.query('BEGIN');
   await assert.rejects(
     repository.transitionExecution({ lease, toStatus: 'completed', transactionClient }),
     error => error?.code === 'workflow_execution_steps_incomplete'
   );
+  await client.query('ROLLBACK');
   await assert.rejects(
     client.query(
       'UPDATE key_crm_workflow_executions SET status=\'completed\',revision=revision+1,finished_at=now() WHERE id=$1::uuid',
@@ -280,10 +295,12 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     ...lease, workerId: 'workflow-worker-02', attemptNumber: reclaimedJob.attempts
   };
 
+  await client.query('BEGIN');
   await assert.rejects(
     repository.transitionExecution({ lease, toStatus: 'completed', transactionClient }),
     error => error?.code === 'workflow_execution_lease_lost'
   );
+  await client.query('ROLLBACK');
   await client.query('BEGIN');
   const executionDone = await repository.transitionExecution({
     lease: currentLease, toStatus: 'completed', transactionClient
@@ -323,6 +340,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   );
 
 
+  await client.query('BEGIN');
   await assert.rejects(
     repository.createExecutionAndEnqueue({
       workflowId: first.workflowId,
@@ -331,6 +349,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
     }),
     error => error?.code === 'workflow_trigger_source_event_mismatch'
   );
+  await client.query('ROLLBACK');
 
   // A second workflow may independently process the same source occurrence.
   await client.query('BEGIN');
