@@ -209,8 +209,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (path === '/api/crm/saved-views') {
         if (!crmSavedViewRepository) return fail(404, 'not_found');
-        if (url.search && !['DELETE','PATCH'].includes(method)) return fail(400, 'invalid_query');
-        if (method === 'GET') return json(200, { items: await crmSavedViewRepository.list(principal) });
+        if (url.search && !['GET','DELETE','PATCH'].includes(method)) return fail(400, 'invalid_query');
+        if (method === 'GET') {
+          if (url.searchParams.size === 0) return json(200, { items: await crmSavedViewRepository.list(principal) });
+          const id = url.searchParams.get('id');
+          if (!id || url.searchParams.size !== 1) return fail(400, 'invalid_saved_view_id');
+          const item = await crmSavedViewRepository.get(principal, id);
+          return item ? json(200, { item }) : fail(404, 'not_found');
+        }
         if (method === 'POST') {
           if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
           let mutationAllowed = false;
@@ -405,14 +411,39 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (path === '/api/crm/contacts') return fail(method === 'GET' ? 404 : 405, method === 'GET' ? 'not_found' : 'method_not_allowed');
       if (path === '/api/crm/leads' && method === 'GET') {
+        const allowedKeys = new Set(['limit','before','offset','viewId']);
+        if ([...url.searchParams.keys()].some(key => !allowedKeys.has(key))) return fail(400, 'invalid_query');
         const limit = parseLimit(url.searchParams.get('limit'));
-        const beforeToken = url.searchParams.get('before');
-        const before = parseCursor(beforeToken, 'lead');
-        if (!Number.isInteger(limit) || limit < 1 || limit > 100 || before === undefined) return fail(400, 'invalid_query');
-        const items = principal.role === 'manager'
-          ? await leadRepository.listAllLeadsForManager(principal, { limit, before })
-          : await leadRepository.listAssignedLeads(principal, { limit, before });
-        return json(200, { items });
+        const viewId = url.searchParams.get('viewId');
+        const before = parseCursor(url.searchParams.get('before'), 'lead');
+        const offsetRaw = url.searchParams.get('offset');
+        const offset = offsetRaw === null ? 0 : (/^\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100 || before === undefined ||
+            !Number.isInteger(offset) || offset < 0 || offset > 10000 || (before && (viewId || offset))) return fail(400, 'invalid_query');
+        let definition = null;
+        if (viewId) {
+          if (!crmSavedViewRepository) return fail(404, 'not_found');
+          const view = await crmSavedViewRepository.get(principal, viewId);
+          if (!view || view.objectKey !== 'leads') return fail(404, 'not_found');
+          definition = view.definition || {};
+        }
+        const filters = [...(definition?.filters || [])];
+        if (definition?.status && definition.status !== 'all') {
+          if (definition.status === 'unassigned') filters.push({field:'responsible_user_id',op:'empty'});
+          else filters.push({field:'status',op:'eq',value:definition.status});
+        }
+        const options = { limit, offset, before, filters, filterLogic: definition?.filterLogic || 'and',
+          sorts: definition?.sorts || [{field:'received',direction:'desc'}] };
+        const result = principal.role === 'manager'
+          ? await leadRepository.listAllLeadsForManager(principal, options)
+          : await leadRepository.listAssignedLeads(principal, options);
+        const items = result.items || result;
+        const total = Number.isInteger(result.total) ? result.total : items.length;
+        const last = items[items.length - 1];
+        const nextBefore = !viewId && items.length === limit && last
+          ? `${new Date(last.received_at).toISOString()}|${last.lead_id}`
+          : null;
+        return json(200, { items, total, limit, offset, nextBefore });
       }
       const assignmentMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/assignment$/);
       if (assignmentMatch) {
