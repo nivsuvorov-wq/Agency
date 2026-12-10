@@ -32,6 +32,7 @@ const effect = {
 const execution = { id: 'execution-123', registryRevision: 7, registryFingerprint: 'd'.repeat(64) };
 const payload = (overrides = {}) => ({
   evidenceId: randomUUID(),
+  executionId: execution.id,
   issuedAt: new Date(fixedNow - 1000).toISOString(),
   expiresAt: new Date(fixedNow + 60_000).toISOString(),
   effectKey: effect.effectKey, providerKey: effect.providerKey, operationKey: effect.operationKey,
@@ -151,4 +152,12 @@ test('unknown key ids, missing public keys and absent adapter pins fail closed',
     provenance: await sign(payload()), effect, execution, operation: { ...operation, reconciliationAdapter: null },
     requestedResolution: 'not_executed'
   }), error => error.code === 'workflow_action_reconciliation_adapter_pin_mismatch');
+});
+
+test('signed evidence cannot be replayed across execution identities', async () => {
+  const provenance = await sign(payload());
+  await assert.rejects(verifier()({
+    provenance, effect, execution: { ...execution, id: 'execution-456' }, operation,
+    requestedResolution: 'not_executed'
+  }), error => error.code === 'workflow_action_reconciliation_signed_claim_mismatch');
 });
