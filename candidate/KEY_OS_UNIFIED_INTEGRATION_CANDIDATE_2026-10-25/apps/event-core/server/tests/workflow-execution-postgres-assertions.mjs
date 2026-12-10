@@ -387,6 +387,60 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   lease = { ...lease, expectedRevision: redispatch.executionRevision };
 
   await client.query('BEGIN');
+  const secondUnknown = await actionEffectRepository.recordOutcome({
+    lease, effectKey: preparedEffect.effectKey,
+    outcome: { outcome: 'unknown', errorCode: 'provider_timeout_again' },
+    transactionClient
+  });
+  assert.equal(secondUnknown.status, 'unknown');
+  await client.query('COMMIT');
+  lease = { ...lease, expectedRevision: secondUnknown.executionRevision };
+
+  await client.query('BEGIN');
+  const secondReconciled = await actionEffectRepository.resolveUnknown({
+    lease, effectKey: preparedEffect.effectKey, resolution: 'not_executed',
+    evidenceProvenance: signWorkflowActionReconciliationEvidence({
+      evidenceId: randomUUID(),
+      issuedAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      effectKey: preparedEffect.effectKey,
+      providerKey: preparedEffect.providerKey,
+      operationKey: preparedEffect.operationKey,
+      registryRevision: preparedEffect.providerRegistryRevision,
+      registryFingerprint: preparedEffect.providerRegistryFingerprint,
+      adapterKey: 'acceptance.provider-lookup',
+      adapterVersion: '1.0.0',
+      adapterContractFingerprint: 'a'.repeat(64),
+      lookupMode: 'lookup_by_idempotency_key',
+      lookupKeyType: 'idempotency_key',
+      lookupKeyFingerprint: createHash('sha256').update(preparedEffect.providerIdempotencyKey).digest('hex'),
+      lookupResult: 'not_found',
+      outcome: 'not_executed',
+      evidenceDigest: 'd'.repeat(64),
+      observedAt: new Date().toISOString()
+    }, { keyId: 'acceptance-key-v1', key: acceptanceSigningKey }),
+    actorId, transactionClient
+  });
+  assert.equal(secondReconciled.status, 'prepared');
+  await client.query('COMMIT');
+  lease = { ...lease, expectedRevision: secondReconciled.executionRevision };
+
+  const allReceipts = await pool.query(
+    'SELECT count(*)::int AS n FROM key_crm_workflow_reconciliation_evidence_receipts WHERE effect_id=$1::uuid',
+    [preparedEffect.id]
+  );
+  assert.equal(allReceipts.rows[0].n, 2);
+
+  await client.query('BEGIN');
+  const thirdDispatch = await actionEffectRepository.beginDispatch({
+    lease, effectKey: preparedEffect.effectKey, transactionClient
+  });
+  assert.equal(thirdDispatch.status, 'dispatching');
+  assert.equal(thirdDispatch.attemptCount, 3);
+  await client.query('COMMIT');
+  lease = { ...lease, expectedRevision: thirdDispatch.executionRevision };
+
+  await client.query('BEGIN');
   const succeededEffect = await actionEffectRepository.recordOutcome({
     lease, effectKey: preparedEffect.effectKey,
     outcome: { outcome: 'succeeded', providerReference: 'notification-accepted-1',
