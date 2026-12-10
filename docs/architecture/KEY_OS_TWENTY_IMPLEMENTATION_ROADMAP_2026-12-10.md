@@ -306,3 +306,12 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 В текущем increment усилена иммутабельность реестров: вложенные массивы (в частности `entityTypes`) также глубоко заморожены; добавлена проверка уникальности ID при построении каждого реестра. Добавлены тесты вложенной иммутабельности и уникальности идентификаторов.
 
 Это пока pure foundation, не подключённый к workflow repository/runtime. Нет immutable snapshot persistence, graph execution, новых actions/triggers, API routes, migrations, permissions или worker registrations. Тесты добавлены, но не запускались; GitHub Actions run для этого push не обнаружен. Следующий безопасный шаг — адаптер между legacy repository contract и typed v1 contract, после проверки совместимости и отдельного тестирования; не менять persisted/API shape без явного migration plan.
+
+## Workflow Automation Engine — shared definition registry integration
+
+- Event Core workflow repository now derives trigger and action allowlists from the pure crm-workflow-definition-contract.mjs registries instead of maintaining duplicate identifier sets.
+- The repository delegates flat condition normalization to the shared contract normalizer. Legacy repository-facing validation errors are translated at the adapter boundary; requestId remains separately validated and is not part of the business definition.
+- Repository validation also invokes normalizeWorkflowDefinition after legacy command-shape checks, so the typed v1 contract is now an enforced validation boundary while legacy SQL persistence and API payload shape remain unchanged.
+- Added focused tests for the shared condition normalizer and supported legacy flat condition shape.
+- Scope is limited to validation reuse: no schema/migration, route, permission, workflow graph, queue handler, automatic event consumer, or runtime side-effect changes.
+- Tests have been added but not executed; CI status and runtime acceptance remain unverified. INTERNAL_ONLY.
