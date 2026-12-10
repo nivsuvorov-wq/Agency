@@ -722,3 +722,27 @@ KEY OS uses two specialized agents operating under one product authority. They a
 - Before implementation, inspect the current branch and reuse existing Event Core, queue, execution and repository contracts. No duplicate queues, event buses or parallel CRM cores.
 - Update this roadmap when ownership, scope, dependencies or decisions change. Do not claim runtime completion based on a proposal or contract alone.
 - Current operational constraint remains: do not run GitHub Actions or tests while billing limits are unresolved; clearly label unverified changes.
+
+## First Two-Agent Audit Cycle — Findings and Next Gates (2026-12-11)
+
+### Twenty Integration Architect — engineering findings
+- KEY OS already has a hybrid metadata-driven CRM foundation: fixed relational business aggregates plus object/field metadata, custom-field values, logical relations, saved views, record-page layouts and widget configuration.
+- Do not port Twenty wholesale or replace fixed domain aggregates with a generic object store.
+- The workflow action dispatch contract's expected execution/step/effect/lease fields appear compatible with the inspected repository mapping functions, subject to refreshed lease and execution revisions after each mutation.
+- The existing background worker registers only `system.noop.v1` and `calendar.meeting_reminder.v1`; `crm.workflow.execute.v1` is not registered there. The action executor contract performs no I/O and does not invoke providers. Therefore workflow runtime execution/provider dispatch is not operational.
+- Next bounded technical task: design and implement the existing workflow job handler against the existing queue and repositories, preserving lease fencing, revision refresh and unknown-outcome behavior. No second queue or worker framework.
+- Evidence: `docs/research/KEY_OS_TWENTY_ENGINEERING_AUDIT_2026-12-11.md`.
+
+### Topnlab Domain Architect — domain findings
+- Existing KEY OS capabilities already include contacts/leads, assignment history, developers/projects/properties, buyer requirements/shortlists, canonical bookings, deal lifecycle, interactions/tasks/calendar, metadata relations and workflow foundations.
+- The property catalogue is owned inventory, not proof of MLS syndication or partner inventory.
+- Dedicated MLS/publication projection, external inventory feed sync, separate service-request aggregate, Topnlab-style call-record sync and department hierarchy were not surfaced in the reviewed tree/search; these remain unknown/likely gaps, not proven absences.
+- Next bounded domain task: map end-to-end agency workflows and explicitly separate lead vs service request vs call; own inventory vs publication projection vs partner inventory; pipeline stage vs business status vs archive state. No schema/code until review.
+- Evidence: `docs/research/KEY_OS_TOPNLAB_DOMAIN_CAPABILITY_AUDIT_2026-12-11.md` and `docs/research/TOPNLAB_DOMAIN_AND_INTEGRATION_RESEARCH_2026-12-11.md`.
+
+### Central integration decision
+1. Keep the two streams separate at research/design level and maintain one canonical KEY OS product model.
+2. Prioritize completing the existing workflow execution runtime boundary before adding broad real-estate feature surface; the worker registration gap is a concrete engineering blocker.
+3. In parallel, complete the bounded agency workflow map. Only then approve any new domain aggregate or integration.
+4. Assign one implementation owner per overlapping module/schema/API. No parallel writes to the same files or shared branch.
+5. No tests or GitHub Actions were run because the current billing restriction remains in force. Static inspection is not runtime verification.
