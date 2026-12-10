@@ -80,6 +80,20 @@ test('tampered claims, different lookup keys and registry snapshots are rejected
     error => error.code === 'workflow_action_reconciliation_signed_claim_mismatch');
 });
 
+test('key version is pinned by registry and must match the KMS resolver result', async () => {
+  const provenance = await sign(payload());
+  await assert.rejects(verifier()({
+    provenance, effect, execution,
+    operation: { ...operation, reconciliationAdapter: {
+      ...operation.reconciliationAdapter, signingKeyVersion: 'kms-version-3'
+    } },
+    requestedResolution: 'not_executed'
+  }), error => error.code === 'workflow_action_reconciliation_adapter_pin_mismatch');
+  await assert.rejects(verifier(async () => keyRecord('active', { keyVersion: 'kms-version-3' }))({
+    provenance, effect, execution, operation, requestedResolution: 'not_executed'
+  }), error => error.code === 'workflow_action_reconciliation_signing_key_outside_validity');
+});
+
 test('not-executed requires signed not-found and authoritative absence', async () => {
   const wrongResult = await sign(payload({ lookupResult: 'unknown' }));
   await assert.rejects(verifier()({ provenance: wrongResult, effect, execution, operation, requestedResolution: 'not_executed' }),
