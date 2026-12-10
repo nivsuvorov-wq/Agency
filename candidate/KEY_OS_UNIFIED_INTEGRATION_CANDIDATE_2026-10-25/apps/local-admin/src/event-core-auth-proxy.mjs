@@ -8,12 +8,13 @@ const CRM_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 const CRM_ROUTES = [
   { pattern: new RegExp('^/api/crm/me$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/agents$'), methods: new Set(['GET']), query: new Set(['limit']) },
-  { pattern: new RegExp('^/api/crm/leads,
+  { pattern: new RegExp('^/api/crm/leads$'), methods: new Set(['GET','POST']), query: new Set(['limit','before','offset','viewId']) },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/assignment$'), methods: new Set(['GET','POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/interactions$'), methods: new Set(['POST']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/saved-views$'), methods: new Set(['GET','POST','PATCH','DELETE']), query: new Set(['id']) },
   { pattern: new RegExp('^/api/crm/calendar$'), methods: new Set(['GET']), query: new Set(['from','to','assigneeId']) },
-  { pattern: new RegExp('^/api/crm/search
+  { pattern: new RegExp('^/api/crm/search$'), methods: new Set(['GET']), query: new Set(['q','limit']) },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')/status$'), methods: new Set(['PATCH']), query: new Set() },
   { pattern: new RegExp('^/api/crm/automation/policies$'), methods: new Set(['GET','PUT']), query: new Set() },
@@ -23,7 +24,7 @@ const CRM_ROUTES = [
   { pattern: new RegExp('^/api/crm/automation/run$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/automation/notifications$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/notifications$'), methods: new Set(['GET','POST']), query: new Set(['limit']) }
-];
+];;
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 const SAFE_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
