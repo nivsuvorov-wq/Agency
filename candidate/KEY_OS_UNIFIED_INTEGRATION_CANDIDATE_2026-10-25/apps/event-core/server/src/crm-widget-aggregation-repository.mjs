@@ -54,7 +54,9 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
     const existing=agentRows.get(activity.agent_id)||{};
     agentRows.set(activity.agent_id,{
      ...existing,...activity,agent_id:activity.agent_id,
-     agent_name:existing.agent_name||activity.agent_name
+     agent_name:existing.agent_name||activity.agent_name,
+     bookings:numeric(existing.bookings),completed:numeric(existing.completed),
+     cancelled:numeric(existing.cancelled),active:numeric(existing.active)
     });
    }
    const agents=[...agentRows.values()].sort((a,b)=>
