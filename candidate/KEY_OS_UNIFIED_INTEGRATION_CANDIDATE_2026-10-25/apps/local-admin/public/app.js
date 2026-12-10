@@ -268,7 +268,7 @@ async function saveCrmObjectView(update = false) {
     const shared=window.confirm(visibility==='shared'?'Оставить представление общим? Нажми «Отмена», чтобы сделать личным.':'Сделать представление общим для команды?');
     visibility=shared?'shared':'personal';
   }
-  const definition={view:'table',columns:state.columns,pinnedColumns:state.pinnedColumns,filters:state.filters,filterLogic:state.filterLogic,sorts:state.sorts,groupBy:'none'};
+  const definition={view:'table',columns:state.columns,pinnedColumns:state.pinnedColumns,filters:state.filters,filterLogic:state.filterLogic,sorts:state.sorts};
   try{
     const response=await crmRequest(update?'/api/crm/saved-views?id='+encodeURIComponent(current.id):'/api/crm/saved-views',{
       method:update?'PATCH':'POST',
