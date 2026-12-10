@@ -34,7 +34,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
      FROM key_audit_events a JOIN key_tasks t ON t.id=a.entity_id
      LEFT JOIN key_users u ON u.id=a.actor_id
      WHERE a.entity_type='task' AND a.event_type='task.status_changed'
-       AND t.assigned_to<>a.actor_id AND a.occurred_at>=now()-interval '30 days'
+       AND u.role='agent' AND a.occurred_at>=now()-interval '30 days'
      ORDER BY a.occurred_at DESC LIMIT $1
     `,[limit]):Promise.resolve({rows:[]}),
     pool.query(`
