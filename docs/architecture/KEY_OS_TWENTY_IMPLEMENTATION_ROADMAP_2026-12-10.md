@@ -627,3 +627,14 @@ Next: define a separate durable action-effect request/outcome ledger with provid
 - Acceptance assertions now include two separate unknown -> not_executed cycles, two durable receipts and a subsequent third dispatch using the same stable idempotency key. This source has not been executed.
 
 - The latest-proof pointer cannot be cleared. It can be replaced only during a subsequent unknown-outcome reconciliation after a distinct append-only receipt is inserted; dispatch/outcome updates preserve the pointer.
+
+
+## Asymmetric Key Management Boundary (2026-12-11)
+
+- Replaced symmetric HMAC reconciliation proofs with Ed25519 signatures. The signer uses a private key; Event Core's verifier receives only public key material through the injected `reconciliationVerificationKeyResolver({keyId,purpose,at})` boundary. The verifier cannot sign or obtain private material.
+- Resolver returns public key, lifecycle status (`active`, `verify_only`, `revoked`), immutable key version and optional validity/revocation bounds. Verification permits active/verify_only keys within validity; revoked/expired/not-yet-valid keys fail closed. Adapter registry continues pinning the immutable key ID; key version is recorded from the resolver result.
+- Signing helper now requires an explicit private key and emits Ed25519 signatures. The test fixture generates an ephemeral Ed25519 pair; only its public key is injected into the repository verifier. No private key is stored in source or passed to the verifier.
+- Action Effect Repository now requires a public-key resolver, writes algorithm and key version to append-only receipts, and includes key identity/version in audit metadata. Receipt trigger binds exact effect, key ID, algorithm, key version and signature digest.
+- Migration 050 now constrains `signatureAlgorithm=ed25519`. Migration 051 stores algorithm and KMS key version in each immutable receipt. The key catalogue, private-key custody, rotation/revocation API and audit of administrative KMS operations remain external service responsibilities; this increment defines the boundary, not a vendor integration.
+- Unit and PostgreSQL acceptance sources were updated for asymmetric signing/public-only verification, verify-only history and revoked-key rejection. Tests and Actions were not run.
+- Status: `ED25519_SIGNING_SOURCE_IMPLEMENTED / PUBLIC_ONLY_VERIFIER_BOUNDARY / KMS_PROVIDER_ABSTRACTED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
