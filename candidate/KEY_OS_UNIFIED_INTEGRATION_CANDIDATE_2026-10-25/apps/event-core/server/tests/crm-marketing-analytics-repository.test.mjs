@@ -8,9 +8,9 @@ const period={from:'2026-01-01',to:'2026-01-31'};
 test('marketing analytics groups first-response metrics by canonical source and channel',async()=>{
  let captured;
  const pool={async query(sql,params){captured={sql,params};return {rows:[{
-  summary:{leads:3,utm_attributed_leads:1,leads_with_booking:1,bookings:1,completed_deals:0,cancelled_bookings:1,leads_with_cancelled_booking:1,booking_cancellation_rate_percent:50,booking_completion_rate_percent:50},
+  summary:{leads:3,utm_attributed_leads:1,leads_with_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,leads_with_cancelled_booking:1,booking_cancellation_rate_percent:50,booking_completion_rate_percent:50},
   sources:[{source:'Avito',channel:'web',leads:2,leads_with_booking:1,leads_with_completed_deal:0,leads_with_cancelled_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,average_lead_to_booking_hours:18,median_lead_to_booking_hours:18,average_booking_to_completion_hours:72,median_booking_to_completion_hours:72,leads_with_first_response:1,average_first_response_hours:1.5,median_first_response_hours:1.5}],
-  campaigns:[],spend_rows:[]
+  campaigns:[{utm_source:'avito',utm_medium:'cpc',utm_campaign:'winter',leads:2,leads_with_booking:1,leads_with_completed_deal:1,leads_with_cancelled_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,booking_cancellation_rate_percent:50,booking_completion_rate_percent:50,average_lead_to_booking_hours:18,median_lead_to_booking_hours:18,average_booking_to_completion_hours:72,median_booking_to_completion_hours:72}],spend_rows:[]
  }]};}};
  const result=await createCrmMarketingAnalyticsRepository(pool).getMarketingAnalytics(manager,period);
  assert.match(captured.sql,/first_responses AS/);
@@ -35,6 +35,9 @@ test('marketing analytics groups first-response metrics by canonical source and 
  assert.equal(result.summary.booking_cancellation_rate_percent,50);
  assert.equal(result.summary.booking_completion_rate_percent,50);
  assert.equal(result.summary.leads_with_cancelled_booking,1);
+ assert.equal(result.campaigns[0].utm_campaign,'winter');
+ assert.equal(result.campaigns[0].booking_cancellation_rate_percent,50);
+ assert.equal(result.campaigns[0].median_booking_to_completion_hours,72);
  assert.match(captured.sql,/booking_cancellation_rate_percent/);
  assert.match(captured.sql,/booking_completion_rate_percent/);
 });
