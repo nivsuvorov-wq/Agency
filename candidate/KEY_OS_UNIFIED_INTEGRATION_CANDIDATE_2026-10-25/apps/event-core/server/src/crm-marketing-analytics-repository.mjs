@@ -147,7 +147,32 @@ SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
    FROM key_marketing_spend_entries CROSS JOIN bounds
    WHERE spend_date >= $1::date AND spend_date <= $2::date
    GROUP BY source,channel,campaign,currency
- ) spend_rows),'[]'::json) AS spend_rows
+ ) spend_rows),'[]'::json) AS spend_rows,
+ COALESCE((SELECT json_agg(reconciliation ORDER BY total_spend DESC,source,channel,campaign,currency) FROM (
+   SELECT spend.source,spend.channel,spend.campaign,spend.currency,
+          spend.total_spend,spend.entries,
+          COALESCE(source_match.leads,0)::int AS source_channel_leads,
+          COALESCE(campaign_match.leads,0)::int AS utm_campaign_leads,
+          CASE
+            WHEN COALESCE(source_match.leads,0)>0 AND COALESCE(campaign_match.leads,0)>0 THEN 'exact_source_channel_and_utm_campaign'
+            WHEN COALESCE(source_match.leads,0)>0 THEN 'source_channel_only'
+            WHEN COALESCE(campaign_match.leads,0)>0 THEN 'utm_campaign_only'
+            ELSE 'unmatched'
+          END AS match_status
+   FROM (
+     SELECT source,channel,campaign,currency,
+            sum(amount)::numeric(18,2)::text AS total_spend,count(*)::int AS entries
+     FROM key_marketing_spend_entries CROSS JOIN bounds
+     WHERE spend_date >= $1::date AND spend_date <= $2::date
+     GROUP BY source,channel,campaign,currency
+   ) spend
+   LEFT JOIN source_rows source_match
+     ON source_match.source=spend.source AND source_match.channel=spend.channel
+   LEFT JOIN campaign_rows campaign_match
+     ON campaign_match.utm_source=spend.source
+    AND campaign_match.utm_medium=spend.channel
+    AND campaign_match.utm_campaign=spend.campaign
+ ) reconciliation),'[]'::json) AS spend_reconciliation
 `;
 export function createCrmMarketingAnalyticsRepository(pool){
  if(!pool||typeof pool.query!=='function')throw new TypeError('query_capable_pool_required');
@@ -165,7 +190,8 @@ export function createCrmMarketingAnalyticsRepository(pool){
     summary:row.summary||{leads:0,utm_attributed_leads:0,leads_with_booking:0,bookings:0,completed_deals:0,cancelled_bookings:0,leads_with_cancelled_booking:0,booking_cancellation_rate_percent:null,booking_completion_rate_percent:null},
     sources:Array.isArray(row.sources)?row.sources:[],
     campaigns:Array.isArray(row.campaigns)?row.campaigns:[],
-    spendRows:Array.isArray(row.spend_rows)?row.spend_rows:[]
+    spendRows:Array.isArray(row.spend_rows)?row.spend_rows:[],
+    spendReconciliation:Array.isArray(row.spend_reconciliation)?row.spend_reconciliation:[]
    });
   }
  });
