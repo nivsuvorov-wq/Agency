@@ -2731,8 +2731,6 @@ document.addEventListener('change', event => {
   }
   const updateFilterOperators=(fieldId,opId)=>{const field=document.getElementById(fieldId)?.value,descriptor=state.columnCatalog.find(column=>column.key===field);const isRelationPredicate=/^relation:[a-z][a-z0-9_]{1,62}$/.test(field||'');const operators=isRelationPredicate?['has_related','not_related']:(Array.isArray(descriptor?.filterOperators)?descriptor.filterOperators:['contains','eq','empty','not_empty']);const labels={contains:'Содержит',eq:'Равно',empty:'Пусто',not_empty:'Не пусто',has_related:'Есть связанная запись',not_related:'Нет связанной записи'};const select=document.getElementById(opId);if(select){const current=operators.includes(select.value)?select.value:operators[0];select.innerHTML=operators.map(op=>'<option value="'+op+'">'+labels[op]+'</option>').join('');select.value=current;}};
   if(event.target.id==='crmObjectFilterField')updateFilterOperators('crmObjectFilterField','crmObjectFilterOp');
-  if(event.target.id==='crmObjectNestedFilterField')updateFilterOperators('crmObjectNestedFilterField','crmObjectNestedFilterOp');
-  if(event.target.id==='crmObjectNestedFilterLogic'&&state.nestedFilterGroup){state.nestedFilterGroup.operator=event.target.value==='or'?'or':'and';clearCrmObjectViewSelection();loadCrmObjectRecords(key,{preserveView:true});}
   if(event.target.id==='crmObjectFilterLogic'){state.filterLogic=event.target.value==='or'?'or':'and';clearCrmObjectViewSelection();loadCrmObjectRecords(key,{preserveView:true});}
   if(event.target.id==='crmObjectGroupBy'){state.groupBy=event.target.value||'none';state.collapsedGroups={};clearCrmObjectViewSelection();loadCrmObjectRecords(key,{preserveView:true});}
   if(event.target.id==='crmObjectViewMode'&&key==='tasks'){state.viewMode=['table','kanban','calendar'].includes(event.target.value)?event.target.value:'table';clearCrmObjectViewSelection();loadCrmObjectRecords(key,{preserveView:true});}
@@ -2830,6 +2828,16 @@ document.addEventListener('click', event => {
 });
 
 document.addEventListener('change',event=>{
+  const groupField=event.target.closest('[data-crm-filter-group-field]');
+  if(groupField){
+    const container=groupField.closest('[data-crm-filter-group-path]'),field=groupField.value,descriptor=crmState.recordBrowser.columnCatalog.find(column=>column.key===field);
+    const relationPredicate=/^relation:[a-z][a-z0-9_]{1,62}$/.test(field||'');
+    const operators=relationPredicate?['has_related','not_related']:(Array.isArray(descriptor?.filterOperators)?descriptor.filterOperators:['contains','eq','empty','not_empty']);
+    const labels={contains:'Содержит',eq:'Равно',empty:'Пусто',not_empty:'Не пусто',has_related:'Есть связанная запись',not_related:'Нет связанной записи'};
+    const select=container?.querySelector('[data-crm-filter-group-op]');
+    if(select){const current=operators.includes(select.value)?select.value:operators[0];select.innerHTML=operators.map(op=>'<option value="'+op+'">'+labels[op]+'</option>').join('');select.value=current;}
+    return;
+  }
   const logic=event.target.closest('[data-crm-filter-group-logic]');
   if(!logic)return;
   const state=crmState.recordBrowser;
