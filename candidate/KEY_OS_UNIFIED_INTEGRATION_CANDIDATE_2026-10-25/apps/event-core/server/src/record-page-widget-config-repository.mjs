@@ -25,17 +25,19 @@ export function createRecordPageWidgetConfigRepository(pool){
    if(!result.rows[0])return {objectKey,widgetKey,instanceId,config:definition.defaults,version:0,updatedAt:null,fields:definition.fields};
    return {objectKey,widgetKey,instanceId,config:normalizeRecordPageWidgetConfig(widgetKey,objectKey,result.rows[0].config),version:result.rows[0].version,updatedAt:result.rows[0].updated_at,fields:definition.fields};
   },
-  async upsert(principal,objectKey,widgetKey,config,instanceId=widgetKey){
+  async upsert(principal,objectKey,widgetKey,config,instanceId=widgetKey,expectedVersion){
    validate(principal,true);
    if(!OBJECTS.has(objectKey))throw invalid('invalid_object_key');
    if(!validInstanceId(instanceId))throw invalid('invalid_widget_instance_id');
+   if(!Number.isSafeInteger(expectedVersion)||expectedVersion<0)throw invalid('invalid_widget_config_version');
    const normalized=normalizeRecordPageWidgetConfig(widgetKey,objectKey,config);
    const result=await pool.query(`INSERT INTO key_object_page_widget_configs(object_metadata_id,widget_key,instance_id,config,updated_by)
     SELECT id,$2,$3,$4::jsonb,$5::uuid FROM key_object_metadata
-    WHERE object_key=$1 AND is_active=true
+    WHERE object_key=$1 AND is_active=true AND $6::integer=0
     ON CONFLICT(object_metadata_id,instance_id) DO UPDATE SET config=EXCLUDED.config,
       version=key_object_page_widget_configs.version+1,updated_by=EXCLUDED.updated_by,updated_at=now()
-    RETURNING config,version,updated_at`,[objectKey,widgetKey,instanceId,JSON.stringify(normalized),principal.userId]);
+    WHERE key_object_page_widget_configs.version=$6
+    RETURNING config,version,updated_at`,[objectKey,widgetKey,instanceId,JSON.stringify(normalized),principal.userId,expectedVersion]);
    const row=result.rows[0];
    return row?{objectKey,widgetKey,instanceId,config:row.config,version:row.version,updatedAt:row.updated_at}:null;
   }
