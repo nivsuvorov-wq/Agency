@@ -164,3 +164,6 @@ The lead-list API now loads an accessible saved view by ID and executes its supp
 - the local-admin Event Core proxy allowlist includes the view query parameters and saved-view read/write route.
 
 Current supported query fields are standard lead/contact fields only. Custom-field filtering, arbitrary object types, grouped result presentation, and the reusable view-builder UI remain incomplete. Unsupported custom-field filters fail explicitly rather than being silently ignored. This is still a code candidate in the feature branch; no tests, migrations, deployment, or runtime validation were performed.
+
+
+Implementation note (same slice, 2026-12-10): total counts are preserved even when offset pagination returns an empty page, using a count query with the same authorization and filter predicates. Cursor pagination is restricted to the default received-date ordering so custom sort orders cannot be combined with an incompatible cursor. The API rejects duplicate/unknown query parameters. These changes remain untested by instruction.
