@@ -315,3 +315,9 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Added focused tests for the shared condition normalizer and supported legacy flat condition shape.
 - Scope is limited to validation reuse: no schema/migration, route, permission, workflow graph, queue handler, automatic event consumer, or runtime side-effect changes.
 - Tests have been added but not executed; CI status and runtime acceptance remain unverified. INTERNAL_ONLY.
+
+## Workflow repository compatibility tests
+
+- Added a focused `node:test` suite for the existing Event Core workflow repository, using a deterministic mock transaction-capable PostgreSQL pool.
+- Coverage exercises legacy persistence payload shape and trimming, `requestId` propagation as the idempotency key, identical-request replay, conflicting idempotency-key reuse (`409`), update version increment plus audit write, and rejection of unsupported actions before opening a transaction.
+- The suite is a contract/regression test, not a substitute for PostgreSQL integration tests. It has not been executed in this environment; CI runner availability remains unresolved. `INTERNAL_ONLY`.
