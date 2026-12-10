@@ -181,3 +181,12 @@ Remaining gaps in the Twenty-style view system include: custom-field sorting, re
 ### UI connection update — saved lead views (2026-12-10)
 
 The Local Admin workspace now applies a selected saved lead view through `GET /api/crm/leads?viewId=...`, rather than treating that selected view as a purely browser-local filter. It keeps server ordering, displays the server total, and supports loading subsequent 50-record pages. The view toolbar exposes AND/OR logic for the standard-field filter group, and newly saved/edited views are immediately reloaded from the server. Custom-field filtering is intentionally not offered in saved-view filters until the Event Core query can join and authorize the metadata-value store; custom-field columns remain a separate display capability. The current UI still exposes one primary sort selector; the backend definition/query contract accepts up to three sort keys, so secondary/tertiary sort controls remain a UI gap.
+
+
+### Follow-up — custom-field sorting and selected columns for lead views (2026-12-10)
+
+The lead list query now supports custom fields in the ordered sort list. Each custom sort resolves the field through active, non-system metadata on the active `leads` object and applies the agent/manager visibility setting. The saved-view definition validator now accepts custom-field sort keys as well as custom-field filters.
+
+The lead list read model also returns a `custom_fields` JSON object containing only custom fields selected in the saved view's `columns` definition and visible to the requesting role. The HTTP lead-list route passes those selected custom columns to the scoped repository. Standard field filters now use bound SQL placeholders consistently in the same query builder.
+
+Scope remains intentionally limited to the lead list. The response data is available for the UI, but visible custom-column rendering and the reusable view configuration interface are still outstanding. Grouping remains definition-only; custom sort is text-based over the stored JSON value. No tests were run, no migrations were applied, and no deployment was performed.
