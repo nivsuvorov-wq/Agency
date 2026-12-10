@@ -25,6 +25,8 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
    });
    return Object.freeze({
     period:{from:sales.from,to:sales.to},
+    summary:{...summary,utm_attributed_leads:numeric(marketingSummary.utm_attributed_leads)},
+    agentActivity:sales.agentActivity||[],
     metrics:[
      {key:'leads_received',label:'Получено лидов',value:leads,unit:'count'},
      {key:'bookings',label:'Бронирования',value:bookings,unit:'count'},
