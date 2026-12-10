@@ -207,6 +207,10 @@ test('Local Admin record page uses widget runtime lifecycle and retry contracts'
   assert.match(app, /status==='empty'/);
   assert.match(app, /data-widget-action="refresh"/);
   assert.match(app, /data-widget-action="save-config"/);
+  assert.match(app, /data-widget-instance=/);
+  assert.match(app, /instanceId:globalThis\.crypto\?\.randomUUID/);
+  assert.match(app, /widget\.instanceId\|\|widget\.key/);
+  assert.match(app, /\/instances\/.*\/config/);
   assert.match(app, /metadata\/objects\/.*\/widgets\/.*\/config/);
   assert.match(app, /widgetConfigs=Object\.fromEntries\(configEntries\)/);
   assert.match(app, /method:'PUT',body:\{config\}/);
