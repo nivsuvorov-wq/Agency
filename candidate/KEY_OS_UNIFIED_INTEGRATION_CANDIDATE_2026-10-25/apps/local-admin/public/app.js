@@ -429,6 +429,12 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false}={}) {
       try{const metadata=await crmRequest('/api/crm/metadata/objects');const object=metadata.items?.find(item=>item.key===objectKey||item.objectKey===objectKey||item.object_key===objectKey);state.customFields=(object?.fields||[]).filter(field=>field.active!==false&&!field.system&&field.type!=='relation'&&field.settings?.[crmState.user?.role==='manager'?'managerVisible':'agentVisible']!==false&&field.settings?.[crmState.user?.role==='manager'?'managerVisible':'agentVisible']!=='false');}catch{state.customFields=[];}
       const saved=await crmRequest('/api/crm/saved-views?objectKey='+encodeURIComponent(objectKey));
       state.views=Array.isArray(saved.items)?saved.items:[];
+      const requested=readCrmObjectUrlState();
+      if(requested.objectKey===objectKey&&requested.viewId) {
+        const requestedView=state.views.find(item=>item.id===requested.viewId&&item.objectKey===objectKey);
+        if(requestedView)applySavedCrmObjectView(requestedView.id,false);
+        else {state.selectedViewId='';writeCrmObjectUrlState({replace:true});}
+      }
     }
     const params=new URLSearchParams({limit:state.viewMode==='table'?'50':'100'});
     if(state.selectedViewId)params.set('viewId',state.selectedViewId);
@@ -450,14 +456,22 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false}={}) {
     const response=await crmRequest('/api/crm/records/'+encodeURIComponent(objectKey)+'?'+params.toString());
     state.items=Array.isArray(response.items)?response.items:[];
     state.total=Number(response.total||state.items.length);state.groups=Array.isArray(response.groups)?response.groups:[];
+    const requestedRecord=readCrmObjectUrlState();
     const first=state.items[0];
-    if(first)await loadCrmObjectRecord(objectKey,first.id);
+    const selectedRecordId=requestedRecord.objectKey===objectKey?requestedRecord.recordId:'';
+    const selectedRecord=selectedRecordId&&state.items.some(item=>item.id===selectedRecordId)?selectedRecordId:first?.id;
+    if(selectedRecord)await loadCrmObjectRecord(objectKey,selectedRecord);
+    else if(selectedRecordId) {
+      try { await loadCrmObjectRecord(objectKey,selectedRecordId); }
+      catch { /* Scoped record endpoint controls whether a deep-linked record is visible. */ }
+    }
   }catch(error){state.error=error.message;}
   finally{state.loading=false;renderCrmWorkspace();}
 }
 async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[]}={}) {
   const state=crmState.recordBrowser;
   state.objectKey=objectKey;state.selectedId=recordId;state.detail=null;state.values=[];state.relationSections=[];
+  writeCrmObjectUrlState({replace:true});
   state.pageLayout=null;state.pageLayoutDraft=null;state.pageLayoutEditing=false;state.contactLeads=[];state.lifecycleEvents=[];
   state.lifecycleLoading=objectKey==='deals';state.error='';
   try{
@@ -832,6 +846,28 @@ function writeCrmWorkspaceUrlState({ replace = false } = {}) {
 function readCrmWorkspaceUrlState() {
   const params = new URLSearchParams(window.location.search);
   return { viewId: params.get('crmView') || '', recordId: params.get('crmRecord') || '' };
+}
+function writeCrmObjectUrlState({replace=false}={}) {
+  const state=crmState.recordBrowser,url=new URL(window.location.href);
+  if(crmState.workspaceTab==='objects'&&CRM_OBJECT_LABELS[state.objectKey]) {
+    url.searchParams.set('crmObject',state.objectKey);
+    if(state.selectedViewId)url.searchParams.set('crmObjectView',state.selectedViewId);
+    else url.searchParams.delete('crmObjectView');
+    if(state.selectedId)url.searchParams.set('crmObjectRecord',state.selectedId);
+    else url.searchParams.delete('crmObjectRecord');
+  } else {
+    url.searchParams.delete('crmObject');
+    url.searchParams.delete('crmObjectView');
+    url.searchParams.delete('crmObjectRecord');
+  }
+  const next=url.pathname+url.search+url.hash;
+  if(replace)window.history.replaceState(window.history.state,'',next);
+  else window.history.pushState(window.history.state,'',next);
+}
+function readCrmObjectUrlState() {
+  const params=new URLSearchParams(window.location.search);
+  const objectKey=params.get('crmObject')||'';
+  return {objectKey:CRM_OBJECT_LABELS[objectKey]?objectKey:'',viewId:params.get('crmObjectView')||'',recordId:params.get('crmObjectRecord')||''};
 }
 function restoreCrmWorkspaceUrlState() {
   const { viewId, recordId } = readCrmWorkspaceUrlState();
@@ -1789,6 +1825,18 @@ async function loadCrmWorkspace() {
 window.addEventListener('keyos:authenticated', loadCrmWorkspace);
 window.addEventListener('popstate', () => {
   if (!['agent', 'manager'].includes(crmState.user?.role)) return;
+  const objectUrlState=readCrmObjectUrlState();
+  if(objectUrlState.objectKey) {
+    crmState.workspaceTab='objects';
+    loadCrmObjectRecords(objectUrlState.objectKey,{preserveView:true}).then(()=>{
+      const current=readCrmObjectUrlState();
+      if(current.objectKey===objectUrlState.objectKey&&current.recordId&&!crmState.recordBrowser.detail) {
+        return loadCrmObjectRecord(current.objectKey,current.recordId);
+      }
+    }).catch(error=>{crmState.recordBrowser.error=error.message;renderCrmWorkspace();});
+    return;
+  }
+  crmState.workspaceTab='records';
   restoreCrmWorkspaceUrlState();
   loadCrmLeads(crmState.serverViewActive ? crmState.selectedSavedViewId : '')
     .then(async () => {
@@ -1883,7 +1931,7 @@ document.addEventListener('click', async event => {
   const relatedObject = event.target.closest('[data-crm-related-object]');
   if (relatedObject) { openCrmRelatedObject(relatedObject.dataset.crmRelatedObject,relatedObject.dataset.crmRelatedId); return; }
   const objectTab = event.target.closest('[data-crm-object-tab]');
-  if (objectTab) { loadCrmObjectRecords(objectTab.dataset.crmObjectTab); return; }
+  if (objectTab) { crmState.workspaceTab='objects';loadCrmObjectRecords(objectTab.dataset.crmObjectTab).then(()=>writeCrmObjectUrlState());return; }
   const objectRecord = event.target.closest('[data-crm-object-record]');
   if (objectRecord) { loadCrmObjectRecord(crmState.recordBrowser.objectKey,objectRecord.dataset.crmObjectRecord); return; }
   if (event.target.closest('[data-crm-metadata-toggle]')) {
@@ -2598,7 +2646,7 @@ document.addEventListener('dragend',()=>{crmDraggedTaskCard='';});
 document.addEventListener('change', event => {
   const state=crmState.recordBrowser, key=state.objectKey, config=CRM_OBJECT_VIEW_FIELDS[key];
   if(!config)return;
-  if(event.target.id==='crmObjectSavedViews'){if(event.target.value)applySavedCrmObjectView(event.target.value);else{state.selectedViewId='';loadCrmObjectRecords(key);}}
+  if(event.target.id==='crmObjectSavedViews'){if(event.target.value){applySavedCrmObjectView(event.target.value);writeCrmObjectUrlState();}else{state.selectedViewId='';writeCrmObjectUrlState();loadCrmObjectRecords(key);}}
   if(event.target.matches('[data-crm-object-column]')){
     const column=event.target.dataset.crmObjectColumn;
     const next=event.target.checked?[...state.columns,column]:state.columns.filter(item=>item!==column);
