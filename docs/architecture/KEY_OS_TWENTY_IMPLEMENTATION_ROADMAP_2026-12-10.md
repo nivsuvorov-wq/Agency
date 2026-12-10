@@ -657,3 +657,15 @@ Next: define a separate durable action-effect request/outcome ledger with provid
 - Tightened signed reconciliation evidence: the signed envelope must now carry the exact `executionId` and verifier compares it with the durable execution identity. Cross-execution evidence replay is rejected before resolution. Unit-test source includes this case.
 - This remains a contract, not a connected KMS control plane. It does not authenticate identities, execute KMS mutations, persist admin audit events, rotate keys automatically or implement backup/restore. Those require a concrete KMS adapter, trusted identity provider and durable audit sink.
 - No tests or Actions were run. No provider adapters, external calls, executor, worker, automatic reconciler, retry scheduler, production migration or deployment were enabled.
+
+## Action Executor Contract (2026-12-11)
+
+**Статус:** DISPATCH_AUTHORIZATION_CONTRACT_SOURCE_IMPLEMENTED / PROVIDER_EXECUTION_NOT_CONNECTED / ACCEPTANCE_PENDING / INTERNAL_ONLY.
+
+- Added a pure dispatch authorization contract. It only creates a provider command after the Action Effect has been durably transitioned to `dispatching`; it does not call a provider.
+- Provider operations may pin an `executionAdapter` identity (adapter key, version and contract fingerprint). These fields are included in the immutable Provider Registry fingerprint and execution snapshot.
+- Dispatch authorization checks execution ID/key/status/revision, queue lease generation, running action step, effect status/attempt count, step-to-provider binding, registry revision/fingerprint, adapter identity, recomputed request fingerprint and stable idempotency key.
+- Result normalization distinguishes `succeeded`, `failed` and `unknown`. Ambiguous transport outcomes remain unknown; they cannot claim provider reference/response. No automatic retry is introduced.
+- The required ordering is prepare effect -> commit dispatching intent -> build authorization -> one adapter call -> persist outcome with refreshed lease/revision. A crash after provider acceptance and before outcome persistence remains unknown and requires signed reconciliation.
+- Added unit-test source for stale lease, adapter drift, payload mutation, binding mismatch, idempotency drift and result semantics; extended provider registry test source for execution-adapter pinning. Tests not run.
+- No concrete provider adapters, credentials, worker orchestration, network calls, retry scheduler, production migration, deployment or exactly-once guarantee.
