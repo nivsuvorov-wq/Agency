@@ -298,3 +298,12 @@ The first server-query slice was extended after the initial UI note: saved lead 
 - Saved-view validation accepts only the three known event types and three calendar modes; old saved views default to month and all event types.
 - No new tables, endpoints, permissions, migrations, or background processing.
 - No tests run; no migration or deployment performed.
+
+ 
+## Scheduled calendar meetings (2026-12-10)
+- Added migration `035_crm_calendar_events.sql` for scheduled meeting records linked to canonical leads and contacts, with start/end time, title, description, location, lifecycle status, optimistic version and employee attendees.
+- Added Event Core calendar event repository and composed it into the canonical CRM runtime. Reads are scoped to current lead ownership or explicit meeting attendance; managers may filter by attendee. Creation validates the lead/contact and active participants in one transaction. Updates lock the event and reject stale versions.
+- Added mutation-protected POST `/api/crm/calendar/events` and PATCH `/api/crm/calendar/events/:id`. Calendar read model now includes scheduled meetings alongside existing tasks/interactions/bookings.
+- Extended the Local Admin loopback proxy allowlist and calendar UI with meeting creation, attendee selection, edit, date/time and status updates. Calendar filters and saved views now include the meeting event type.
+- Meeting history remains separate from immutable interaction records. No reminder delivery or background scheduler is claimed; participant response workflow is not yet exposed.
+- Migration 035 is not applied. Tests intentionally not run; no deployment or end-to-end verification.
