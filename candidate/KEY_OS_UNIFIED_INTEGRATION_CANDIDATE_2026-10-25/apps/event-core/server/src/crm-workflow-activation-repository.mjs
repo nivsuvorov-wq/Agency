@@ -133,6 +133,8 @@ export function createWorkflowActivationRepository(pool, workflowVersionReposito
         return Object.freeze({ created: false, ...mapActivationEvent(row) });
       }
 
+      // Identity/lifecycle integrity only: the caller must derive actorId from
+      // a trusted server principal and enforce the approved action capability.
       const actor = await transactionClient.query(
         `SELECT id FROM key_users WHERE id=$1::uuid AND active=true FOR SHARE`,
         [command.actorId]
