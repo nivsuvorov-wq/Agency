@@ -160,3 +160,7 @@ OR
 - Entering a related generic object preserves the current lead workspace snapshot; opening a related lead preserves the active generic-object snapshot. Returning through the existing URL/popstate restoration path can therefore restore the prior workspace context without adding localStorage or a second persistence layer.
 - Generic-object snapshots continue to preserve selected record, saved-view identity, view mode, columns, filters, nested filter groups, sorts, grouping, collapsed groups and calendar month.
 - Static source inspection confirms the snapshot/restore call sites. Tests, GitHub Actions and browser runtime checks were not run per owner instruction.
+
+## Global search accessibility state binding (2026-12-11)
+- Corrected `updateCrmGlobalSearchPanel()` to read `open`, `items` and `activeIndex` from `crmState.globalSearch`, matching the renderer and keyboard-navigation handlers. Previously the panel referenced the unrelated top-level application `state`, so `aria-expanded` and `aria-activedescendant` could diverge from the actual search results.
+- Static source inspection only; no tests, Actions or browser runtime checks were run.
