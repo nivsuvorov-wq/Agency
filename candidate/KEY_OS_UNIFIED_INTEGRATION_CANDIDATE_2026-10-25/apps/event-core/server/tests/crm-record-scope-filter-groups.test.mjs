@@ -11,8 +11,8 @@ const nested = {
   groups: [{
     operator: 'and',
     filters: [
-      { field: 'source', op: 'eq', value: 'avito' },
-      { field: 'status', op: 'not_empty' }
+      { field: 'title', op: 'contains', value: 'покупка' },
+      { field: 'description', op: 'not_empty' }
     ],
     groups: []
   }]
@@ -27,20 +27,20 @@ test('record scope applies nested filters while keeping ownership scope as manda
       return { rows: [{ id: 'c1' }, { id: 'c2' }] };
     }
   });
-  const result = await repository.list(principal, 'contacts', {
+  const result = await repository.list(principal, 'tasks', {
     filterGroups: nested, filters: [], customColumns: []
   });
   assert.equal(result.total, 2);
   assert.equal(calls.length, 2);
   assert.match(calls[0].sql, /responsible_user_id=\$1::uuid/);
   assert.match(calls[0].sql, /AND \(\(r\.status::text=\$2 OR \(r\.source::text=\$3 AND NULLIF/);
-  assert.deepEqual(calls[0].values, [userId, 'qualified', 'avito']);
+  assert.deepEqual(calls[0].values, [userId, 'qualified', 'покупка']);
   assert.match(calls[1].sql, /responsible_user_id=\$1::uuid/);
 });
 
 test('record scope rejects combining recursive and legacy filter payloads', async () => {
   const repository = createCrmRecordScopeRepository({ async query() { throw new Error('must_not_query'); } });
-  await assert.rejects(repository.list(principal, 'contacts', {
+  await assert.rejects(repository.list(principal, 'tasks', {
     filters: [{ field: 'name', op: 'eq', value: 'x' }],
     filterGroups: nested
   }), { status: 400 });
@@ -65,13 +65,13 @@ test('saved views persist normalized recursive filters and keep legacy fields em
   });
   const view = await repository.create(principal, {
     name: 'Qualified from portals',
-    objectKey: 'contacts',
+    objectKey: 'tasks',
     definition: {
       view: 'table',
       filters: [],
       filterGroups: nested,
-      columns: ['name','phone'],
-      sorts: [{ field: 'name', direction: 'asc' }]
+      columns: ['title','description'],
+      sorts: [{ field: 'title', direction: 'asc' }]
     }
   });
   assert.equal(view.definition.filterGroups.operator, 'or');
@@ -84,9 +84,9 @@ test('saved views reject mixed legacy and recursive filter modes', async () => {
   const repository = createCrmSavedViewRepository({ async query() { throw new Error('must_not_query'); } });
   await assert.rejects(repository.create(principal, {
     name: 'Invalid mixed view',
-    objectKey: 'contacts',
+    objectKey: 'tasks',
     definition: {
-      filters: [{ field: 'name', op: 'eq', value: 'x' }],
+      filters: [{ field: 'title', op: 'eq', value: 'x' }],
       filterGroups: nested
     }
   }), /saved_view_filter_modes_are_mutually_exclusive/);
@@ -96,7 +96,7 @@ test('saved views reject recursive fields outside the object allowlist', async (
   const repository = createCrmSavedViewRepository({ async query() { throw new Error('must_not_query'); } });
   await assert.rejects(repository.create(principal, {
     name: 'Invalid field view',
-    objectKey: 'contacts',
+    objectKey: 'tasks',
     definition: {
       filterGroups: {
         operator: 'and',
