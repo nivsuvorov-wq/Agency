@@ -495,3 +495,13 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Status: `SOURCE_IMPLEMENTED / TESTS_ADDED / ACCEPTANCE_PENDING / INTERNAL_ONLY`.
 
 - CI observation for the latest source-tree check suite: GitHub Actions created jobs but all inspected jobs report `runner_id=0` and fail within seconds before any step executes. This is runner allocation/infrastructure failure, not a test result. Unit tests and PostgreSQL acceptance remain unexecuted; no green CI evidence.
+
+
+### Workflow Version Repository — immutable PostgreSQL persistence (2026-12-10)
+- Added additive migration `041_crm_workflow_versions.sql`: immutable version snapshot table, graph/plan JSONB, graph/plan fingerprints, compiler and registry metadata, creator, idempotency/request fingerprints, unique workflow/version numbering and workflow-scoped idempotency. Added separate `key_crm_workflows.version_revision`; legacy mutable `version` column is untouched.
+- Database triggers reject UPDATE, DELETE and TRUNCATE of version snapshots. Activation state is intentionally not stored on immutable version rows.
+- Added `crm-workflow-version-repository.mjs`: transaction-client-only create path; active actor check; parent workflow row lock; idempotency replay before revision compare; safe BIGINT revision comparison; sequential version allocation; immutable snapshot insert; revision bump; canonical audit append in the same caller-owned transaction.
+- Added bounded read methods by immutable version ID and version list. Reads rebuild and verify the graph/plan using the installed compiler/registry; they fail closed on incompatibility. Historical compiler/registry adapter storage remains a required future compatibility layer.
+- Added PostgreSQL acceptance assertions and wired them into the guarded disposable PostgreSQL suite: migration idempotency, create/replay/conflict, stale revision, read/list integrity, append-only DB triggers, audit count, rollback atomicity and competing writers with the same expected revision.
+- No production migration was applied. No activation policy/resolver, execution persistence, dispatcher worker or action runtime was enabled. Acceptance assertions are added but have not been executed.
+- Status: `SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_ADDED / ACCEPTANCE_PENDING / NO_ACTIVATION / NO_RUNTIME / INTERNAL_ONLY`.
