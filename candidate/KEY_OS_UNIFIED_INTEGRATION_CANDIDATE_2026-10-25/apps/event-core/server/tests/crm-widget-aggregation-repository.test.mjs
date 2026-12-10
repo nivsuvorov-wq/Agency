@@ -92,3 +92,23 @@ test('widget aggregation validates dates before deriving comparison boundaries',
  await assert.rejects(()=>repo.getDashboard(manager,{...period,compare:'custom'}),{status:400});
  assert.equal(deps.calls.length,0);
 });
+
+test('widget aggregation includes active agents who have not booked a deal yet',async()=>{
+ const deps=sources();
+ deps.salesAnalyticsRepository.getSalesAnalytics=async()=>({
+  summary:{leads_received:12,leads_with_booking:1,bookings:1},
+  agents:[{agent_id:'agent-booked',agent_name:'Booked Agent',bookings:1}],
+  agentActivity:[
+   {agent_id:'agent-booked',agent_name:'Booked Agent',outbound_interactions:4},
+   {agent_id:'agent-active-only',agent_name:'Active Agent',outbound_interactions:17,first_responses:6}
+  ],
+  stageCounts:[],stageDurations:[]
+ });
+ const result=await createCrmWidgetAggregationRepository(deps).getDashboard(manager,period);
+ assert.equal(result.agents.length,2);
+ const activeOnly=result.agents.find(agent=>agent.agent_id==='agent-active-only');
+ assert.ok(activeOnly);
+ assert.equal(activeOnly.bookings,undefined);
+ assert.equal(activeOnly.outbound_interactions,17);
+ assert.equal(activeOnly.first_responses,6);
+});
