@@ -328,3 +328,11 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 - Added repository regression cases for missing idempotency lookup results, audit-write failure rollback on create/update, PostgreSQL write-error propagation with rollback, and update of a nonexistent workflow.
 - These are deterministic transaction-mock tests. They do not replace PostgreSQL concurrency/integration acceptance, and they have not been executed in this environment.
 - Existing API/persistence contract remains unchanged except for the newly explicit conflict response in the previously crashing missing-record edge case. No migration, route, permission, worker, scheduler, or production behavior was introduced. `INTERNAL_ONLY`.
+
+## Workflow Automation Engine — HTTP error and idempotency contract
+
+- Added `docs/architecture/KEY_OS_WORKFLOW_API_ERROR_CONTRACT_DRAFT_2026-12-10.md`, documenting the source-backed Event Core workflow endpoint success/error envelope, auth/request-integrity boundary, transaction guarantees and remaining acceptance requirements.
+- Workflow create now returns HTTP `201` for a new definition and `200` for an identical idempotent replay; response body remains `{ item }`. Conflicting reuse continues to return `409`; repository validation errors retain their explicit `400` codes; unexpected failures remain masked as `503 crm_temporarily_unavailable`.
+- Added HTTP contract tests for create/replay status, validation/conflict/authorization/dependency mapping, missing/rejected request-integrity verification, update-not-found and unsupported methods.
+- Fixed an escaped-whitespace regular expression in the update transaction mock so its SQL normalization matches the create mock.
+- No new route, permission, persistence schema, migration, workflow action, scheduler or production behavior. Tests are added but have not been executed; GitHub Actions runner startup remains unverified. `INTERNAL_ONLY`.
