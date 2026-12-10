@@ -1,0 +1,129 @@
+# KEY OS — Workflow Trigger Outbox Contract
+
+**Дата:** 2026-12-10  
+**Статус:** ARCHITECTURE / PURE CONTRACT DRAFT / INTERNAL_ONLY  
+**Рабочая ветка:** `feature/key-os-twenty-workspace-foundation`
+
+## 1. Назначение и границы
+
+Документ определяет безопасный контракт доставки событий Event Core в существующую durable background queue для дальнейшего Workflow Trigger Dispatch. Это не утверждение, что текущие CRM-команды уже публикуют все нужные события.
+
+Единственный canonical write owner — Event Core и его PostgreSQL repositories. Local Admin остаётся клиентом. Новый queue, scheduler, audit ledger или независимый CRM backend не создаются.
+
+## 2. Подтверждённое текущее состояние
+
+- `key_audit_events` — append-only журнал чувствительных CRM-изменений; `id` — PostgreSQL `bigserial`, actor — обязательный `key_users.id`.
+- Audit event вставляется в транзакциях конкретных CRM-команд, но не доказано, что все пять workflow trigger types публикуются каждым соответствующим producer.
+- Audit ledger запрещает UPDATE/DELETE/TRUNCATE триггерами. Его нельзя использовать как mutable delivery-state table.
+- `key_background_jobs` уже предоставляет durable queue и unique `(job_type,idempotency_key)`. `createBackgroundJobRepository().enqueue()` принимает transaction-scoped `queryable`, поэтому queue row можно создать через тот же PostgreSQL transaction client.
+- Queue payload ограничен 32 KiB. Повторный enqueue с тем же ключом сравнивает payload и payload version, несовпадение приводит к idempotency conflict.
+- Существующий workflow engine пока обрабатывает audit events отдельным явным manager API вызовом; автоматическая event subscription не подтверждена.
+
+## 3. Целевой transaction boundary
+
+### 3.1 Producer transaction
+
+В одной транзакции конкретной CRM-команды должны фиксироваться:
+1. canonical domain mutation;
+2. соответствующая append-only audit event;
+3. immutable workflow outbox event (только если событие явно включено в producer contract).
+
+Если любой шаг завершается ошибкой, откатываются все три записи. Нельзя восстанавливать событие позже сканированием максимального audit ID: sequence IDs выделяются до commit и не задают commit order.
+
+Outbox не должен автоматически копировать все audit events. Producer allowlist и event semantics должны быть проверены по каждому trigger type, включая точный момент occurrence, entity identity и минимальный immutable payload.
+
+### 3.2 Outbox data separation
+
+Логически разделяются:
+- immutable event envelope: occurrence identity, source audit event ID, event type, entity identity, occurred-at, payload snapshot, fingerprint;
+- delivery metadata: enqueue timestamp, linked queue job ID, delivery marker.
+
+Append-only audit ledger не изменяется. Для outbox delivery metadata допускается отдельное ограниченное mutable состояние; immutable payload не должен редактироваться после insert. Точная физическая модель и DB enforcement остаются отдельным решением/DDL этапом.
+
+## 4. Dispatch transaction
+
+Dispatcher выбирает ограниченную порцию pending outbox rows с row locking и `FOR UPDATE SKIP LOCKED`. Для каждой строки в одной транзакции:
+1. блокирует и повторно читает outbox row;
+2. проверяет immutable event fingerprint;
+3. формирует детерминированный queue job;
+4. вызывает существующий background-job repository с тем же transaction queryable;
+5. проверяет payload/version при idempotent conflict;
+6. фиксирует delivery marker и queue job ID;
+7. commit.
+
+Queue insertion и delivery marker должны commit/rollback вместе. Не создавать отдельный lease subsystem для outbox: краткая row lock + транзакция достаточно для enqueue handoff. Если транзакция падает, row остаётся pending и будет повторно подобрана.
+
+## 5. Idempotency and identity
+
+- Occurrence identity: `audit_event:<decimal-bigint-id>`; BIGINT остаётся decimal string в JavaScript.
+- Event fingerprint: SHA-256 от canonical JSON occurrence; ключи JSON сортируются рекурсивно.
+- Queue job type: `crm.workflow.trigger.dispatch.v1`.
+- Queue idempotency key: `workflow-trigger:<occurrenceId>`.
+- Queue payload содержит schema version, occurrence ID, fingerprint и immutable occurrence snapshot.
+- Повторная доставка того же occurrence и того же payload безопасна; тот же idempotency key с другим payload — hard conflict, не overwrite.
+- Не использовать queue job ID, worker attempt, wall-clock timestamp или порядок sequence ID как occurrence identity.
+
+## 6. Failure semantics
+
+| Сбой | Требуемое поведение |
+|---|---|
+| Domain/audit/outbox insert fails | Вся producer transaction rollback |
+| Queue enqueue fails | Dispatcher transaction rollback; outbox остаётся pending |
+| Duplicate queue key, identical payload | Считать handoff идемпотентным; закрепить существующий queue job ID |
+| Duplicate queue key, different payload | Conflict; не менять существующую job |
+| Dispatcher process crashes before commit | Transaction rollback; row будет доступна повторно |
+| Dispatcher crashes after commit | Outbox уже отмечен; durable queue job остаётся |
+| Queue worker fails later | Повтор/terminal handling выполняет существующая queue policy |
+
+Outbox отвечает только за атомарную передачу события в очередь. Он не подтверждает, что workflow найден, активирован или успешно исполнен.
+
+## 7. Pure contract implementation
+
+Добавлен `crm-workflow-trigger-outbox-contract.mjs`:
+- нормализует event через Trigger Dispatch Contract;
+- вычисляет стабильный event fingerprint;
+- строит детерминированную queue job identity;
+- проверяет повторную целостность fingerprint;
+- формирует declarative transaction steps для использования существующего queue repository;
+- отклоняет queue payload больше 32 KiB.
+
+Это pure contract. Он не пишет в PostgreSQL, не выбирает outbox rows, не меняет migrations и не создаёт queue jobs.
+
+В предыдущем Trigger Dispatch Contract также исправлена ISO timestamp regex и восстановлен корректный исходный текст тестов: в двух тестовых файлах ранее присутствовали ошибочные буквальные escape-последовательности.
+
+## 8. Безопасная последовательность дальнейшей реализации
+
+1. Инвентаризировать producer каждого trigger type и доказать точные transaction boundaries.
+2. Утвердить минимальные payload fields и privacy/data-minimization rules.
+3. Согласовать outbox physical schema, immutable payload enforcement и retention.
+4. Добавить PostgreSQL migration и repository с transactional integration tests.
+5. Добавить bounded dispatcher, который использует существующий queue repository и тот же transaction client.
+6. Проверить crash/retry/concurrency/idempotency сценарии на PostgreSQL.
+7. Только после утверждения Activation policy и historical compiler compatibility подключать workflow resolution и execution worker.
+
+## 9. Открытые решения и gates
+
+- Какие конкретно producer commands публикуют каждый trigger type и что считается occurrence.
+- Должны ли события сохранять full after-state или только минимальный allowlisted snapshot.
+- Допустимые персональные/контактные данные в payload и сроки хранения.
+- Outbox row/event retention и operational cleanup policy.
+- Физическое разделение immutable event и mutable delivery metadata.
+- Максимальный размер snapshot с учётом 32 KiB queue payload.
+- Порядок событий для одного entity: требуется ли per-entity ordering или допускается concurrent processing.
+- Права DB role и audit/security policy для технического dispatcher.
+- Recovery/monitoring и dead-letter policy для нарушенных данных.
+
+## 10. Acceptance criteria
+
+- Producer mutation, audit event и outbox event атомарны.
+- Ни одно событие не теряется из-за commit-order/sequence-ID race.
+- Два dispatcher workers не создают разные queue jobs для одного occurrence.
+- Queue job и delivery marker атомарны.
+- Повтор идентичного события безопасен; fingerprint mismatch останавливает доставку.
+- Queue payload всегда укладывается в установленный лимит.
+- Append-only audit ledger не мутируется.
+- Нет второй очереди или второго scheduler.
+- Интеграционные тесты используют PostgreSQL и проверяют concurrent dispatch/crash rollback.
+- Никакие activation/execution semantics не выводятся из этого outbox contract.
+
+**Статус реализации:** pure source + tests added; tests not run; no SQL migration, persistence, runtime wiring, worker, deployment or production acceptance.
