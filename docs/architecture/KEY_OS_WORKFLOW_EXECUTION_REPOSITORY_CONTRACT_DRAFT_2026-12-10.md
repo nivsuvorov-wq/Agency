@@ -373,3 +373,11 @@ Each provider operation's `reconciliationAdapter` descriptor pins both `signingK
 - Signing-key lifecycle administration is represented by a pure command contract. It requires two distinct principals, a reason, unique change ID, expected prior status and an incident ID for revocation. Allowed transitions are pending -> active/revoked, active -> verify_only/revoked and verify_only -> revoked; revoked is terminal.
 - KMS mutation remains outside Event Core. A KMS adapter must execute commands with compare-and-set semantics and return exact key ID/version, target status, public-key fingerprint and change timestamp. Private key material must never cross into Event Core.
 - Administrative audit persistence, trusted identity authentication, live KMS integration, automated rotation, backup and recovery remain unimplemented release gates. The command contract alone does not mean a key operation has occurred.
+
+## Action Executor Contract addendum (2026-12-11)
+
+- A provider call is authorized only from a durable `dispatching` Action Effect, after the dispatch-intent transaction has committed.
+- The pure command builder checks current execution revision and queue fence, action step/effect identity, pinned registry revision/fingerprint, action binding, pinned adapter key/version/contract fingerprint, immutable request fingerprint and stable idempotency key.
+- Provider operation definitions may pin `executionAdapter`; these fields participate in the Provider Registry fingerprint and are copied into each execution snapshot.
+- Adapter outcomes normalize to `succeeded`, `failed` or `unknown`. Ambiguous transport outcomes remain unknown and require signed reconciliation. The contract does not invoke adapters, persist outcomes or schedule retries.
+- The adapter call must occur outside the database transaction after dispatch intent commit. Outcome persistence uses a fresh lease and execution revision. Exactly-once is not claimed.
