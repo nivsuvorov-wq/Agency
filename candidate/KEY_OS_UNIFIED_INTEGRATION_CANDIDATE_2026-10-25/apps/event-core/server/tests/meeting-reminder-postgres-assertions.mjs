@@ -22,7 +22,7 @@ export async function assertMeetingReminderEngine(client,pool){
   )).rows[0].id;
   const contact=(await client.query(
     `INSERT INTO key_contacts(name,phone,email) VALUES('Reminder Contact',$1,$2) RETURNING id`,
-    ['+7 999 '+suffix.slice(0,6), 'reminder-contact-'+suffix+'@example.test']
+    ['+7 999 '+String(Date.now()).slice(-7), 'reminder-contact-'+suffix+'@example.test']
   )).rows[0].id;
   const leadId=randomUUID();
   await client.query(
