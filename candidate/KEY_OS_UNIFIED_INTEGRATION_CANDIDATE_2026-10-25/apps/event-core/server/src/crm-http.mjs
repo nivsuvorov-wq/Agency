@@ -35,7 +35,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, recordPageLayoutRepository = null, objectRelationMetadataRepository = null, recordRelationRepository = null, crmSavedViewRepository = null, calendarRepository = null, calendarEventRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, recordPageLayoutRepository = null, recordPageWidgetConfigRepository = null, objectRelationMetadataRepository = null, recordRelationRepository = null, crmSavedViewRepository = null, calendarRepository = null, calendarEventRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -395,6 +395,27 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(200,{items});
       }
       const metadataValuesMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/records\/([0-9a-f-]{36})\/values$/i);
+      const metadataWidgetConfigMatch = path.match(/^\\/api\\/crm\\/metadata\\/objects\\/([a-z][a-z0-9_]{1,62})\\/widgets\\/([a-z][a-z0-9_]{1,62})\\/config$/);
+      if (metadataWidgetConfigMatch) {
+        if (!recordPageWidgetConfigRepository) return fail(404,'not_found');
+        const [,objectKey,widgetKey]=metadataWidgetConfigMatch;
+        if (url.search) return fail(400,'invalid_query');
+        if (method==='GET') {
+          const item=await recordPageWidgetConfigRepository.get(principal,objectKey,widgetKey);
+          return json(200,{item});
+        }
+        if (method!=='PUT') return fail(405,'method_not_allowed');
+        if (principal.role!=='manager') return fail(403,'forbidden');
+        if (typeof verifyMutationRequest!=='function') return fail(403,'mutation_protection_not_configured');
+        let mutationAllowed=false;
+        try { mutationAllowed=await verifyMutationRequest(request,principal)===true; }
+        catch(error) { if(error?.status===503)throw error; }
+        if(!mutationAllowed)return fail(403,'mutation_request_rejected');
+        const body=request?.body;
+        if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>k!=='config')||!body.config||typeof body.config!=='object'||Array.isArray(body.config))return fail(400,'invalid_widget_config');
+        const item=await recordPageWidgetConfigRepository.upsert(principal,objectKey,widgetKey,body.config);
+        return item?json(200,{item}):fail(404,'not_found');
+      }
       const metadataPageLayoutMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/page-layout$/);
       const metadataFieldsMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/fields$/);
       const metadataFieldPresentationMatch = path.match(/^\/api\/crm\/metadata\/objects\/([a-z][a-z0-9_]{1,62})\/fields\/([a-z][a-z0-9_]{1,62})$/);
