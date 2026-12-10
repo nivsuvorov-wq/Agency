@@ -2,7 +2,7 @@
 
 **Дата:** 2026-12-10  
 **Статус:** WORKING IMPLEMENTATION ROADMAP  
-**Рабочая ветка:** `feature/key-os-twenty-workspace-foundation`  
+**Рабочая ветка:** `feature/key-os-workflow-step-persistence`  
 **Источник:** `nivsuvorov-wq/Agency-twenty`, branch `c--fix-relation-table-widget-filtering`, audited snapshot `1ca276b12198f7c5c00dfce471c5391eb543cf88`.
 
 ## 1. Стратегия владельца
@@ -531,4 +531,18 @@ The contract explicitly distinguishes current period unit-cost proxies from attr
 
 No workflow worker/handler, step executor, retry scheduler, automatic dispatch loop, API route or UI is enabled. No migration has been applied to production. JavaScript syntax parsing and SQL delimiter checks passed; real Node/PostgreSQL acceptance remains pending because the current environment has no attached repository runtime/PostgreSQL instance. GitHub Actions runner provisioning has not produced job steps/logs, so CI does not yet certify this increment.
 
-Next: implement lease-fenced execution and step state transitions against the existing queue lease generation, add step persistence and action idempotency, then register a deliberately disabled worker handler only after PostgreSQL concurrency acceptance and service-identity/capability decisions.
+Next: add durable action-effect intent/outcome ledger and provider idempotency/reconciliation; then define interrupted-step recovery and retry/dead-letter scheduling. Worker registration remains blocked until real PostgreSQL concurrency acceptance and service-identity/capability decisions.
+
+
+### Workflow Execution — ordered step persistence and lease-fenced transitions
+
+Статус: SOURCE_IMPLEMENTED / POSTGRES_ACCEPTANCE_PENDING / NO_ACTION_RUNTIME / NO_WORKER / INTERNAL_ONLY.
+
+- Migration 044 adds immutable ordered step identity rows seeded from the pinned compiled plan in the same transaction as execution + initial queue handoff.
+- Each step stores its operation/config snapshot, next-step pointer, deterministic effect key, status/revision/result/error and lifecycle timestamps. Identity is immutable; DB triggers enforce state transition and revision rules and reject DELETE/TRUNCATE.
+- Execution state updates are revision-fenced. A database completion guard prevents execution completion while any step remains outside completed/skipped.
+- Repository methods claim only the next pending step whose predecessors are completed/skipped; transitionStep and transitionExecution require current queue lease and expected execution/step revisions.
+- Lease fence binds job ID/type, worker ID, queue attempt generation, lease expiry and execution identity from queue payload. Queue row → execution row → step row is the enforced lock order. Lease is rechecked using database clock immediately before writes.
+- Audit events for execution/step transitions are appended in the same caller-owned transaction.
+- PostgreSQL acceptance helper applies migration 044 twice and asserts ordered lifecycle, expired lease rejection, stale revision, incomplete-execution guard, stale-worker rejection after takeover and immutable step rows. Static JS syntax and SQL delimiter checks pass; real Node/PostgreSQL acceptance is still pending.
+- No worker, action adapter, retry scheduler, step recovery or production migration is enabled. A running step after worker loss is blocked for explicit reconciliation; effect_key is only a future idempotency identity, not an exactly-once guarantee.
