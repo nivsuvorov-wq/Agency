@@ -809,3 +809,11 @@ KEY OS uses two specialized agents operating under one product authority. They a
 - Also specified trigger-step validation, `not_matched` skip semantics, `unknown` fail-closed behavior and the action-adapter gate.
 - **Decision:** do not register the workflow handler until the atomic wait/resume operation exists. This is safer than a partially functional handler that can strand executions or falsely report queue completion.
 - No production code, migration, tests, Actions or deployment were changed/run in this increment.
+
+
+### Wake receipt authorization dependency (2026-12-12)
+
+- Further inspection found `lockCurrentLease` accepts only `initial_job_id`; a valid successor queue job would be rejected even if its payload and worker lease were correct.
+- Successor delivery therefore requires a durable execution-bound wake receipt. The original initial job remains immutable; only an active receipt matching execution ID/key, generation, plan fingerprint and exact queue job ID may authorize a resumed lease.
+- Receipt consumption, waiting-step reactivation, execution revision update and queue attempt ownership must be atomic. Payload-only authorization is explicitly rejected.
+- Handler registration remains blocked until this repository fence and the wake transaction are implemented.
