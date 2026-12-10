@@ -947,7 +947,15 @@ function applySavedLeadView(id, { load = true, isDefault = false } = {}) {
   if (load) loadCrmLeads(id).catch(error => { crmState.error = error.message; renderCrmWorkspace(); toast(error.message, 'error'); });
 }
 function snapshotCrmHistoryUiState(){
-  const state={workspaceTab:crmState.workspaceTab||'records',lead:null,object:null,viewport:{...crmWorkspaceViewportCache}};
+  const state={
+    workspaceTab:crmState.workspaceTab||'records',lead:null,object:null,viewport:{...crmWorkspaceViewportCache},
+    analyticsTab:crmState.analyticsTab,catalog:{kind:crmState.catalog.kind,query:crmState.catalog.query,status:crmState.catalog.status,selectedId:crmState.catalog.selectedId},
+    finance:{from:crmState.finance.from,to:crmState.finance.to,rangeDays:crmState.finance.rangeDays},
+    salesAnalytics:{from:crmState.salesAnalytics.from,to:crmState.salesAnalytics.to,rangeDays:crmState.salesAnalytics.rangeDays},
+    marketingAnalytics:{from:crmState.marketingAnalytics.from,to:crmState.marketingAnalytics.to,rangeDays:crmState.marketingAnalytics.rangeDays},
+    metadata:{selectedObjectKey:crmState.metadata.selectedObjectKey,selectedObjectRecordId:crmState.metadata.selectedObjectRecordId},
+    notificationsOpen:!!crmState.notifications.open
+  };
   if(!crmState.serverViewActive&&!crmState.defaultLeadViewActive)state.lead=snapshotCrmLeadWorkspaceState();
   if(CRM_OBJECT_LABELS[crmState.recordBrowser.objectKey])state.object={...snapshotCrmObjectWorkspaceState(crmState.recordBrowser),objectKey:crmState.recordBrowser.objectKey,selectedId:crmState.recordBrowser.selectedId||null};
   return state;
@@ -962,8 +970,31 @@ function restoreCrmHistoryUiState(snapshot){
     crmState.recordBrowserCache[snapshot.object.objectKey]=snapshot.object;
   }
   if(snapshot.viewport&&typeof snapshot.viewport==='object')crmWorkspaceViewportCache=Object.assign(Object.create(null),snapshot.viewport);
+  if(snapshot.catalog&&typeof snapshot.catalog==='object'){
+    if(CRM_CATALOG_LABELS[snapshot.catalog.kind])crmState.catalog.kind=snapshot.catalog.kind;
+    crmState.catalog.query=String(snapshot.catalog.query||'');crmState.catalog.status=String(snapshot.catalog.status||'');
+    crmState.catalog.selectedId=snapshot.catalog.selectedId||null;
+  }
+  if(['sales','marketing'].includes(snapshot.analyticsTab))crmState.analyticsTab=snapshot.analyticsTab;
+  for(const key of ['finance','salesAnalytics','marketingAnalytics']){
+    const saved=snapshot[key],target=crmState[key];
+    if(saved&&target){target.from=String(saved.from||'');target.to=String(saved.to||'');if(Number.isFinite(saved.rangeDays))target.rangeDays=saved.rangeDays;}
+  }
+  if(snapshot.metadata&&typeof snapshot.metadata==='object'){
+    if(typeof snapshot.metadata.selectedObjectKey==='string')crmState.metadata.selectedObjectKey=snapshot.metadata.selectedObjectKey;
+    crmState.metadata.selectedObjectRecordId=snapshot.metadata.selectedObjectRecordId||'';
+  }
+  crmState.notifications.open=!!snapshot.notificationsOpen;
   if(['records','objects','analytics','finance','metadata','catalog'].includes(snapshot.workspaceTab))crmState.workspaceTab=snapshot.workspaceTab;
   return true;
+}
+function pushCrmSectionHistoryState(section){
+  if(!['analytics','finance','catalog','metadata','records','objects'].includes(section))return;
+  persistCrmHistoryUiState();
+  const url=new URL(window.location.href);
+  url.searchParams.set('crmSection',section);
+  const current=window.history.state&&typeof window.history.state==='object'?window.history.state:{};
+  window.history.pushState({...current,crmUiState:snapshotCrmHistoryUiState()},'',url.pathname+url.search+url.hash);
 }
 function persistCrmHistoryUiState(){
   if(!window.history?.replaceState)return;
@@ -2032,6 +2063,20 @@ window.addEventListener('popstate', () => {
   if(historyUiState){restoreCrmHistoryUiState(historyUiState);if(historyUiState.lead)crmState.leadWorkspaceCache=historyUiState.lead;}
   else if(!crmState.serverViewActive&&!crmState.defaultLeadViewActive)crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
   const route=readCrmUrlState();
+  const historySection=new URLSearchParams(window.location.search).get('crmSection')||historyUiState?.workspaceTab||'';
+  if(!route.workspace&&['analytics','finance','catalog','metadata'].includes(historySection)){
+    crmState.workspaceTab=historySection;
+    renderCrmWorkspace();
+    if(historySection==='analytics'){
+      if(crmState.analyticsTab==='marketing')loadCrmMarketingAnalytics(crmState.marketingAnalytics.rangeDays);
+      else loadCrmSalesAnalytics(crmState.salesAnalytics.rangeDays);
+      loadCrmKpi();loadCrmOperations();if(crmState.user?.role==='manager')loadCrmWorkflowAutomation();
+    }else if(historySection==='finance')loadCrmFinanceOverview(crmState.finance.rangeDays);
+    else if(historySection==='catalog')loadRealEstateCatalog(crmState.catalog.kind);
+    else if(historySection==='metadata'&&!crmState.metadata.loaded)loadObjectMetadata();
+    if(crmState.notifications.open)loadCrmNotifications();
+    return;
+  }
   if(route.workspace==='objects'&&route.objectKey){
     crmState.workspaceTab='objects';
     const historyObjectState=historyUiState?.object?.objectKey===route.objectKey?historyUiState.object:null;
@@ -2091,11 +2136,11 @@ document.addEventListener('click', async event => {
   const globalSearchResult = event.target.closest('[data-global-search-kind]');
   if (globalSearchResult) { await openCrmGlobalSearchResult(globalSearchResult.dataset.globalSearchKind, globalSearchResult.dataset.globalSearchId, globalSearchResult.dataset.globalSearchLeadId, globalSearchResult.dataset.globalSearchTitle); return; }
   if (event.target.closest('[data-global-search-clear]')) { crmState.globalSearch.open = false; crmState.globalSearch.query = ''; crmState.globalSearch.items = []; const input = document.getElementById('crmGlobalSearchInput'); if (input) input.value = ''; updateCrmGlobalSearchPanel(); return; }
-  if(event.target.closest('[data-crm-analytics-toggle]')){crmState.workspaceTab=crmState.workspaceTab==='analytics'?'records':'analytics';renderCrmWorkspace();if(crmState.workspaceTab==='analytics'){if(crmState.analyticsTab==='marketing'&&!crmState.marketingAnalytics.report)loadCrmMarketingAnalytics();else if(crmState.analyticsTab==='sales'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();loadCrmKpi();loadCrmOperations();if(crmState.user?.role==='manager')loadCrmWorkflowAutomation();}return;}
-  const financeToggle=event.target.closest('[data-crm-finance-toggle]');if(financeToggle){crmState.workspaceTab=crmState.workspaceTab==='finance'?'records':'finance';renderCrmWorkspace();if(crmState.workspaceTab==='finance'&&!crmState.finance.report)loadCrmFinanceOverview();return;}
+  if(event.target.closest('[data-crm-analytics-toggle]')){const next=crmState.workspaceTab==='analytics'?'records':'analytics';pushCrmSectionHistoryState(next);crmState.workspaceTab=next;renderCrmWorkspace();if(crmState.workspaceTab==='analytics'){if(crmState.analyticsTab==='marketing'&&!crmState.marketingAnalytics.report)loadCrmMarketingAnalytics();else if(crmState.analyticsTab==='sales'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();loadCrmKpi();loadCrmOperations();if(crmState.user?.role==='manager')loadCrmWorkflowAutomation();}return;}
+  const financeToggle=event.target.closest('[data-crm-finance-toggle]');if(financeToggle){const next=crmState.workspaceTab==='finance'?'records':'finance';pushCrmSectionHistoryState(next);crmState.workspaceTab=next;renderCrmWorkspace();if(crmState.workspaceTab==='finance'&&!crmState.finance.report)loadCrmFinanceOverview();return;}
   const financeRange=event.target.closest('[data-finance-range]');if(financeRange){loadCrmFinanceOverview(Number(financeRange.dataset.financeRange));return;}
   if(event.target.closest('[data-finance-refresh]')){loadCrmFinanceOverview();return;}
-  const analyticsKind=event.target.closest('[data-analytics-kind]');if(analyticsKind){crmState.analyticsTab=analyticsKind.dataset.analyticsKind;renderCrmWorkspace();if(crmState.analyticsTab==='sales')loadCrmKpi();if(crmState.analyticsTab==='marketing'&&!crmState.marketingAnalytics.report)loadCrmMarketingAnalytics();if(crmState.analyticsTab==='sales'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();loadCrmOperations();if(crmState.user?.role==='manager')loadCrmWorkflowAutomation();return;}
+  const analyticsKind=event.target.closest('[data-analytics-kind]');if(analyticsKind){persistCrmHistoryUiState();const analyticsUrl=new URL(window.location.href);analyticsUrl.searchParams.set('crmSection','analytics');window.history.pushState({...window.history.state,crmUiState:snapshotCrmHistoryUiState()},'',analyticsUrl.pathname+analyticsUrl.search+analyticsUrl.hash);crmState.analyticsTab=analyticsKind.dataset.analyticsKind;renderCrmWorkspace();if(crmState.analyticsTab==='sales')loadCrmKpi();if(crmState.analyticsTab==='marketing'&&!crmState.marketingAnalytics.report)loadCrmMarketingAnalytics();if(crmState.analyticsTab==='sales'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();loadCrmOperations();if(crmState.user?.role==='manager')loadCrmWorkflowAutomation();return;}
   const marketingRange=event.target.closest('[data-marketing-range]');if(marketingRange){loadCrmMarketingAnalytics(Number(marketingRange.dataset.marketingRange));return;}
   if(event.target.closest('[data-marketing-refresh]')){loadCrmMarketingAnalytics();return;}
   if(event.target.closest('[data-notifications-toggle]')){crmState.notifications.open=!crmState.notifications.open;renderCrmWorkspace();if(crmState.notifications.open)loadCrmNotifications();return;}
@@ -2119,8 +2164,8 @@ document.addEventListener('click', async event => {
   if(event.target.closest('[data-kpi-refresh]')){loadCrmKpi();return;}
   const salesRange=event.target.closest('[data-sales-range]');if(salesRange){loadCrmSalesAnalytics(Number(salesRange.dataset.salesRange));return;}
   if(event.target.closest('[data-sales-refresh]')){loadCrmSalesAnalytics();return;}
-  if(event.target.closest('[data-crm-catalog-toggle]')){crmState.workspaceTab=crmState.workspaceTab==='catalog'?'records':'catalog';renderCrmWorkspace();if(crmState.workspaceTab==='catalog'&&!crmState.catalog[crmState.catalog.kind].length)loadRealEstateCatalog();return;}
-  const catalogTab=event.target.closest('[data-catalog-kind]');if(catalogTab){loadRealEstateCatalog(catalogTab.dataset.catalogKind);return;}
+  if(event.target.closest('[data-crm-catalog-toggle]')){const next=crmState.workspaceTab==='catalog'?'records':'catalog';pushCrmSectionHistoryState(next);crmState.workspaceTab=next;renderCrmWorkspace();if(crmState.workspaceTab==='catalog'&&!crmState.catalog[crmState.catalog.kind].length)loadRealEstateCatalog();return;}
+  const catalogTab=event.target.closest('[data-catalog-kind]');if(catalogTab){persistCrmHistoryUiState();const catalogUrl=new URL(window.location.href);catalogUrl.searchParams.set('crmSection','catalog');window.history.pushState({...window.history.state,crmUiState:snapshotCrmHistoryUiState()},'',catalogUrl.pathname+catalogUrl.search+catalogUrl.hash);loadRealEstateCatalog(catalogTab.dataset.catalogKind);return;}
   const catalogRecord=event.target.closest('[data-catalog-record]');if(catalogRecord){crmState.catalog.selectedId=catalogRecord.dataset.catalogRecord;renderCrmWorkspace();return;}
   if(event.target.closest('[data-catalog-refresh]')){loadRealEstateCatalog();return;}
   if (event.target.closest('[data-crm-objects-toggle]')) {
@@ -2148,7 +2193,7 @@ document.addEventListener('click', async event => {
   const objectRecord = event.target.closest('[data-crm-object-record]');
   if (objectRecord) { loadCrmObjectRecord(crmState.recordBrowser.objectKey,objectRecord.dataset.crmObjectRecord,{pushUrl:true}); return; }
   if (event.target.closest('[data-crm-metadata-toggle]')) {
-    crmState.workspaceTab = crmState.workspaceTab === 'metadata' ? 'records' : 'metadata';
+    const next=crmState.workspaceTab==='metadata'?'records':'metadata';pushCrmSectionHistoryState(next);crmState.workspaceTab=next;
     renderCrmWorkspace();
     if (crmState.workspaceTab === 'metadata' && !crmState.metadata.loaded) loadObjectMetadata();
     return;
