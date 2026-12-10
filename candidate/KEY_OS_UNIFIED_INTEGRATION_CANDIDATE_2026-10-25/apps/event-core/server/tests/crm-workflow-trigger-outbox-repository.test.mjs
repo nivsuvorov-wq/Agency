@@ -17,10 +17,10 @@ function fakeClient({ audit = auditRow, existing = null, insertRow = null } = {}
     release() {},
     async query(sql, params) {
       calls.push({ sql, params });
-      if (sql.includes('FROM key_audit_events')) return { rowCount: audit ? 1 : 0, rows: audit ? [audit] : [] };
       if (sql.includes('INSERT INTO key_workflow_trigger_outbox')) {
         return insertRow ? { rowCount: 1, rows: [insertRow] } : { rowCount: 0, rows: [] };
       }
+      if (sql.includes('FROM key_audit_events')) return { rowCount: audit ? 1 : 0, rows: audit ? [audit] : [] };
       if (sql.includes('FROM key_workflow_trigger_outbox')) return { rowCount: existing ? 1 : 0, rows: existing ? [existing] : [] };
       throw new Error('unexpected_sql');
     }
@@ -57,7 +57,7 @@ test('idempotent duplicate returns existing row only when fingerprint matches', 
   const eventClient = fakeClient();
   const repo = createWorkflowTriggerOutboxRepository();
   const seed = await repo.appendFromAuditEvent({ auditEventId: auditRow.id, transactionClient: eventClient });
-  const fingerprint = eventClient.calls.find(x => x.sql.includes('INSERT INTO key_workflow_trigger_outbox')).params[6];
+  const fingerprint = eventClient.calls.find(x => x.sql.includes('INSERT INTO key_workflow_trigger_outbox')).params[5];
   client.calls.length = 0;
   client.query = async (sql, params) => {
     client.calls.push({ sql, params });
