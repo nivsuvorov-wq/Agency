@@ -435,3 +435,14 @@
 .crm-calendar-types label{display:inline-flex;align-items:center;gap:4px;color:#566176;font-size:10px;white-space:nowrap}
 .crm-calendar-types input{accent-color:#6873bd}
 @media(max-width:760px){.crm-calendar-types{width:100%;justify-content:flex-start}.crm-calendar-types legend{width:auto}}
+
+.crm-calendar-create{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;align-items:end;padding:14px;margin:12px 0 16px;background:#fff;border:1px solid var(--line);border-radius:10px}
+.crm-calendar-create>strong{grid-column:1/-1;font-size:13px}
+.crm-calendar-create label{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:600;min-width:0}
+.crm-calendar-create input,.crm-calendar-create select,.crm-calendar-create textarea{width:100%;min-width:0;padding:8px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);font:inherit}
+.crm-calendar-create select[multiple]{min-height:76px}
+.crm-calendar-create-times{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.crm-calendar-create button{justify-self:start}
+.crm-calendar-event-calendar_event{border-left:3px solid #8a75c8}
+@media(max-width:900px){.crm-calendar-create{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.crm-calendar-create{grid-template-columns:1fr}.crm-calendar-create-times{grid-template-columns:1fr 1fr}}
