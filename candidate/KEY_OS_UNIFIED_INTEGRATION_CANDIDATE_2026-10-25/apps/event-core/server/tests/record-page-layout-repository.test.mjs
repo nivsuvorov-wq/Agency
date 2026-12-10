@@ -35,6 +35,7 @@ test('record page layout repository rejects agents, unknown widgets and unsafe r
  await assert.rejects(()=>repository.upsert(agent,'contacts',layout),{status:403});
  await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'arbitrary_html',roles:['manager']}]}]}),{status:422});
  await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',roles:['owner']}]}]}),{status:422});
+ await assert.rejects(()=>repository.upsert(manager,'contacts',{sections:[{key:'overview',label:'Обзор',widgets:[{key:'custom_fields',roles:['agent']}]}]}),{status:422});
  await assert.rejects(()=>repository.get(agent,'unknown'),{status:422});
 });
 
