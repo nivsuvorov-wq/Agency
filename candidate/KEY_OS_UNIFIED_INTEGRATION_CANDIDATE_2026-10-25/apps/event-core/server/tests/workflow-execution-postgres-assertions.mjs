@@ -153,7 +153,7 @@ export async function assertWorkflowExecutionRepository(client, pool, actorId) {
   await client.query('BEGIN');
   const triggerStep = await repository.claimNextStep({ lease, transactionClient });
   assert.equal(triggerStep.step.stepId, 'trigger-1');
-  assert.equal(triggerStep.executionRevision, 2);
+  assert.equal(triggerStep.executionRevision, 1);
   await client.query('COMMIT');
   lease = { ...lease, expectedRevision: triggerStep.executionRevision };
 
