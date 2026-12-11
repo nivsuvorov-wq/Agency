@@ -24,7 +24,10 @@ function text(value,name,max,{required=false}={}){
 function status(value){if(typeof value!=='string'||!STATUSES.includes(value))throw invalid('invalid_status');return value;}
 function signedTimestamp(value){
  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value))throw invalid('invalid_signed_at');
- const parsed=new Date(value);if(Number.isNaN(parsed.getTime()))throw invalid('invalid_signed_at');return parsed.toISOString();
+ const parsed=new Date(value);
+ const datePart=value.slice(0,10),calendarDate=new Date(datePart+'T00:00:00.000Z');
+ if(Number.isNaN(parsed.getTime())||Number.isNaN(calendarDate.getTime())||calendarDate.toISOString().slice(0,10)!==datePart)throw invalid('invalid_signed_at');
+ return parsed.toISOString();
 }
 const SELECT=`SELECT e.id,e.deal_id,e.actor_id,e.from_status,e.to_status,e.note,e.evidence_attachment_id,e.signed_at,e.created_at,
                       u.display_name AS actor_name
@@ -72,6 +75,12 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
      if(event.deal_id!==dealId||event.to_status!==toStatus||(event.note??null)!==note||
         (event.evidence_attachment_id??null)!==evidenceAttachmentId||
         (event.signed_at?new Date(event.signed_at).toISOString():null)!==signedAt)throw conflict('idempotency_key_reused_with_different_payload');
+     await assertDealScope(client,principal,dealId,{lock:true});
+     if(event.to_status==='contract_signed'){
+      if(principal.role!=='manager'||typeof authorizeConfirmSigned!=='function')throw denied();
+      let allowed=false;try{allowed=await authorizeConfirmSigned({principal,dealId})===true;}catch{allowed=false;}
+      if(!allowed)throw denied();
+     }
      await client.query('COMMIT');return {duplicate:true,event};
     }
     const deal=await assertDealScope(client,principal,dealId,{lock:true});
