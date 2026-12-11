@@ -5,6 +5,8 @@
 **Рабочая ветка:** `feature/key-os-workflow-steps-integrated` (интеграционный follow-on к `feature/key-os-twenty-workspace-foundation`)  
 **Источник:** `nivsuvorov-wq/Agency-twenty`, branch `c--fix-relation-table-widget-filtering`, audited snapshot `1ca276b12198f7c5c00dfce471c5391eb543cf88`.
 
+> **Program-level roadmap notice (2026-12-12):** This file has grown into a chronological implementation/design log and is no longer the authoritative priority sequence. The controlling program roadmap is [KEY OS Donor Implementation Master Roadmap](KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md). Use it to decide what to implement next and which workstreams are frozen/deferred. This file remains a detailed historical/technical reference; older proposed sequences and speculative workflow-runtime sections must not override the master roadmap or later owner decisions.
+
 ## 1. Стратегия владельца
 
 Цель — перенести в KEY OS все полезные платформенные технологии и UX-механизмы Twenty, а не остановиться на точечной CRM-функциональности. Twenty является источником инженерных решений и reference implementation; KEY OS остаётся продуктом для одного агентства недвижимости со своей канонической доменной моделью, правилами доступа и Event Core.
