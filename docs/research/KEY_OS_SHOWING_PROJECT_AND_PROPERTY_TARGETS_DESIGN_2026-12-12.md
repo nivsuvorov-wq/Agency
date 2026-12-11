@@ -201,3 +201,71 @@ Static source trace after the reservation-boundary correction:
 ### Verification boundary
 
 This is static source inspection only. No migration or runtime changes were made in this audit pass. No tests, CI, PostgreSQL, browser or deployment acceptance were run. The existing reservation-boundary source correction remains separate and committed.
+
+## 13. Typed showing target API and persistence contract — proposed, not owner-approved
+
+### 13.1 Canonical event model
+
+Keep `key_calendar_events` as the sole appointment aggregate. A showing may reference a set of inventory targets. Use a discriminated union at the API boundary:
+
+```json
+{
+  "inventoryItems": [
+    { "type": "project", "projectId": "<uuid>" },
+    { "type": "property", "propertyId": "<uuid>" }
+  ]
+}
+```
+
+- `project` is an explicit ЖК-level target; it is not equivalent to an empty property list.
+- `property` identifies one specific unit. The server derives its canonical project_id from key_properties; clients must not supply a second projectId that could disagree.
+- One event may contain multiple targets, preserving the existing multiple-property capability and allowing a visit route across projects.
+- Proposed deduplication: each project target appears once; each property target appears once; a project target and property targets from that same project cannot coexist in one event because the project target already represents the whole ЖК. Targets from different projects may coexist.
+- Proposed maximum: 20 targets, matching the existing propertyIds[] bound. This is a conservative compatibility cap, not a measured platform limit.
+- Preserve current targetless-showing backend behavior during migration: omitted/empty targets remain possible unless product explicitly chooses to require a target. UI should make intentional targetless scheduling explicit rather than silently treating it as a ЖК visit.
+- `inventoryItems` and legacy `propertyIds` must be mutually exclusive in one request. During compatibility window, propertyIds maps to property targets. A PATCH with inventoryItems replaces the complete target set; omission preserves it.
+
+### 13.2 Persistence proposal (migration 066; not implemented)
+
+Create `key_calendar_event_inventory_items` with `event_id`, `project_id NOT NULL`, nullable `property_id`, `linked_by`, `position`, and `created_at`.
+
+- FK event_id to key_calendar_events; project_id to key_projects; linked_by to key_users.
+- Composite FK `(property_id, project_id)` to canonical `key_properties(id, project_id)` so a property cannot be attached to the wrong project. For a project target property_id is NULL.
+- Partial unique `(event_id, property_id)` where property_id IS NOT NULL; partial unique `(event_id, project_id)` where property_id IS NULL.
+- Stable `position` preserves the order chosen by the agent.
+- Check/trigger restricts targets to showing events only.
+- Backfill all existing `key_calendar_event_properties` rows by joining property to project. Keep the old table during the compatibility period; do not dual-write indefinitely. Switch all Event Core reads/writes in one coordinated source change, then decide separately when legacy table can be retired.
+- No inventory status predicate, reservation lock, booking side effect or schedule-overlap enforcement belongs in this target relation.
+
+### 13.3 API and read projection
+
+- POST `/api/crm/calendar/events`: accept either `inventoryItems` or legacy `propertyIds`, never both. Validate every referenced project/property exists; reject duplicate and mixed project/property targets for the same project. Only eventPurpose=showing may carry targets.
+- PATCH `/api/crm/calendar/events/:id`: same mutually exclusive fields; inventoryItems is full replacement, omitted means unchanged. Preserve existing expectedVersion optimistic concurrency, authorization, audit and transaction boundary.
+- GET/list and create/update response: retain legacy `properties` projection for existing UI during rollout and add ordered `inventoryItems` with `type`, `projectId`, `projectName`, and nullable `propertyId` plus property descriptors/status. Consumers must use type, not infer project-only from an empty properties array.
+- Catalog: reuse existing `/api/crm/catalog/projects` and `/api/crm/catalog/properties`; no parallel catalog endpoint or donor runtime dependency.
+- UI picker: mode selector 'ЖК целиком' / 'Конкретные квартиры'; project mode selects one or more projects, property mode continues current multi-property picker. Show selected targets as typed chips; do not filter out unavailable properties as though KEY OS guarantees bookability. Availability is an informational status with source/freshness caveat.
+
+### 13.4 Feedback and attendance
+
+- Do not add a new project-feedback table in this slice.
+- Attendance remains the existing event-level contract: held, buyer_no_show, other_not_held.
+- Overall reaction remains the existing showing-linked interaction outcome. It can describe a project-only visit; do not manufacture a property ID to force per-property feedback.
+- Per-property feedback remains unchanged and is available only for property targets. Existing completed/held/ended guard, responsible-agent scope, idempotency, correction reason, audit and outbox remain authoritative.
+- Current overall interaction endpoint requires nextTask and commits interaction plus task atomically. Proposed product behavior: preserve this requirement in the target-model slice; separately consider an explicit optional-task mode only if owner approves and after checking donor parity. Do not silently relax the HTTP contract.
+
+### 13.5 Rollout and acceptance
+
+1. Approve this API and mixed-target rule.
+2. Implement migration 066 with backfill and constraints; no destructive alteration to migration 057.
+3. Update repository read/write projection and HTTP allowlists in one coordinated change; preserve propertyIds compatibility for existing clients.
+4. Update Local Admin picker and edit flow to use typed inventoryItems, while displaying legacy properties until all consumers are migrated.
+5. Update audit before/after snapshots to include typed inventoryItems; keep actor, request ID, version and idempotency behavior.
+6. Author unit/contract fixtures for legacy propertyIds mapping, project-only, multiple units, multiple projects, duplicate IDs, mixed target collision, non-showing rejection, unknown IDs, project/property FK mismatch, PATCH replace/omit semantics and audit projection.
+7. Run no CI. PostgreSQL migration/FK/trigger acceptance and browser acceptance remain separate NOT_RUN gates until an explicitly approved environment exists.
+
+### 13.6 Decisions still required
+
+- Owner approval of the typed `inventoryItems` contract and the rule that a project target cannot coexist with unit targets from that same project in one event.
+- Whether a showing must have at least one target or targetless appointments remain allowed. Proposed default: preserve targetless backend compatibility; UI labels it as a generic showing without a selected ЖК/unit.
+- Whether selecting multiple project targets in one event is valid for real-world workflows. Proposed default: allow, matching current multi-property/multi-project behavior.
+- Whether overall reaction should ever be recordable without a next task. Proposed default for this implementation: no change; retain mandatory nextTask.
