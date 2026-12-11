@@ -41,11 +41,13 @@ export function createCrmCalendarEventRepository(pool){
  }
  if(!pool||typeof pool.connect!=='function')throw new TypeError('transaction_capable_pool_required');
  return Object.freeze({
-  async list(principal,{from,to,assigneeId=null}={}){
+  async list(principal,{from,to,assigneeId=null,limit=100,after=null}={}){
    principalOk(principal);
    const a=iso(from,'from'),b=iso(to,'to');if(Date.parse(b)<=Date.parse(a)||Date.parse(b)-Date.parse(a)>42*86400000)throw invalid('invalid_calendar_range');
    if(principal.role==='agent'&&assigneeId)throw denied();
    if(assigneeId&&!UUID.test(assigneeId))throw invalid('invalid_assignee');
+   if(!Number.isInteger(limit)||limit<1||limit>201)throw invalid('invalid_calendar_limit');
+   if(after&&(!Number.isFinite(Date.parse(after.startsAt))||after.eventType!=='calendar_event'||!UUID.test(after.id||'')))throw invalid('invalid_calendar_cursor');
    const scope=principal.role==='manager'
     ? '($4::uuid IS NULL OR (e.event_purpose=\'showing\' AND e.responsible_agent_id=$4::uuid) OR (e.event_purpose=\'meeting\' AND (e.created_by=$4::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$4::uuid))))'
     : '(l.responsible_user_id=$3::uuid OR e.responsible_agent_id=$3::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$3::uuid))';
@@ -61,7 +63,8 @@ export function createCrmCalendarEventRepository(pool){
      LEFT JOIN key_contacts c ON c.id=e.contact_id LEFT JOIN key_users u ON u.id=e.created_by
      LEFT JOIN key_users ru ON ru.id=e.responsible_agent_id
      WHERE e.starts_at >= $1::timestamptz AND e.starts_at < $2::timestamptz AND ${scope}
-     ORDER BY e.starts_at,e.id LIMIT 500`,[a,b,principal.userId,assigneeId]);
+       AND ($5::timestamptz IS NULL OR (e.starts_at,'calendar_event'::text,e.id) > ($5::timestamptz,$6::text,$7::uuid))
+     ORDER BY e.starts_at,'calendar_event'::text,e.id LIMIT $8`,[a,b,principal.userId,assigneeId,after?.startsAt||null,after?.eventType||null,after?.id||null,limit]);
    return r.rows;
   },
   async create(principal,input){
