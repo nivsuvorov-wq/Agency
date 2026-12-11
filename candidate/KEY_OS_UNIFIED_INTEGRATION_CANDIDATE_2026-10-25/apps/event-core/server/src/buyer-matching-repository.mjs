@@ -262,6 +262,9 @@ export function createBuyerMatchingRepository(pool){
          COUNT(*) AS applicable_count,
          COUNT(*) FILTER (WHERE criterion_status IN ('match','mismatch')) AS evaluated_count,
          COUNT(*) FILTER (WHERE criterion_status='match') AS matched_count,
+         COUNT(*) FILTER (WHERE criterion_status='mismatch') AS mismatched_count,
+         COUNT(*) FILTER (WHERE criterion_status='unknown') AS unknown_count,
+         COUNT(*) FILTER (WHERE criterion_status='unsupported') AS unsupported_count,
          COUNT(*) FILTER (WHERE importance='required') AS required_count,
          COUNT(*) FILTER (WHERE importance='required' AND criterion_status='mismatch') AS required_mismatch_count,
          COUNT(*) FILTER (WHERE importance='required' AND criterion_status IN ('unknown','unsupported')) AS required_unknown_count,
@@ -274,6 +277,9 @@ export function createBuyerMatchingRepository(pool){
          COALESCE(m.applicable_count,0) AS applicable_count,
          COALESCE(m.evaluated_count,0) AS evaluated_count,
          COALESCE(m.matched_count,0) AS matched_count,
+         COALESCE(m.mismatched_count,0) AS mismatched_count,
+         COALESCE(m.unknown_count,0) AS unknown_count,
+         COALESCE(m.unsupported_count,0) AS unsupported_count,
          CASE WHEN COALESCE(m.preferred_evaluated_count,0)=0 THEN NULL
               ELSE round(100.0*m.preferred_matched_count/m.preferred_evaluated_count)::int END AS preference_score,
          CASE WHEN COALESCE(m.applicable_count,0)=0 THEN 0
@@ -307,7 +313,20 @@ export function createBuyerMatchingRepository(pool){
     const ranked=result.rows.map(property=>{
      const explanation=explainBuyerPropertyMatch(r,property);
      const matchingV2=evaluateBuyerPropertyMatchV2(r,property);
-     return {...property,...explanation,matchingV2,matched_criteria:explanation.matchedCount,total_criteria:explanation.evaluatedCount,match_score:explanation.score};
+     const matchingV2SqlMetrics={
+      disposition:property.disposition,
+      requiredCriteriaPassed:property.required_criteria_passed,
+      matchedCount:Number(property.matched_count),
+      mismatchedCount:Number(property.mismatched_count),
+      unknownCount:Number(property.unknown_count),
+      unsupportedCount:Number(property.unsupported_count),
+      evaluatedCount:Number(property.evaluated_count),
+      applicableCount:Number(property.applicable_count),
+      coveragePercent:Number(property.coverage_percent),
+      preferenceScore:property.preference_score==null?null:Number(property.preference_score),
+      dataConfidence:property.data_confidence
+     };
+     return {...property,...explanation,matchingV2,matchingV2SqlMetrics,matched_criteria:explanation.matchedCount,total_criteria:explanation.evaluatedCount,match_score:explanation.score};
     }); // SQL owns canonical ordering; do not reorder the limited page in JavaScript.
     const items=ranked.slice(0,limit);
     await client.query('COMMIT');return {requirement:r,matching:{contractVersion:'buyer-matching-v2',scoreVersion:'buyer-fit-v2',status:'ready',searchableCriteriaCount,unsupportedCriteria,warnings:r.districts?.length?['Район проверяется только как текстовая подсказка; принадлежность не подтверждена.']:[]},items};
