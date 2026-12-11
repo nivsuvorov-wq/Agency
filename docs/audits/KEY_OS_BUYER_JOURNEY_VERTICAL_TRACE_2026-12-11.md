@@ -211,3 +211,21 @@ This is a static path/method/query trace only. It does not prove browser behavio
 - No lockfiles changed.
 - No PR opened.
 - All findings are static source observations, not production readiness claims.
+
+
+## 9. Catalogue pagination implementation progress (2026-12-11)
+
+Implemented on `feature/key-os-phase2-won-milestone-ui` in the canonical candidate source:
+- Event Core catalogue repository now exposes a filtered `count` operation using the same query, project and status predicates as the list query; count values remain parameterized.
+- Event Core catalogue GET now returns `{ items, total, limit, offset }` and executes list/count against the same normalized filter options.
+- Local Admin BFF catalogue allowlist now admits the already-supported `offset` and `projectId` parameters; unknown and duplicate query keys remain rejected by the existing proxy validation.
+- Local Admin catalogue browser now requests 50-row pages, shows total/page navigation, resets to the first page when search/status/project filters change, and exposes a project filter for properties.
+- Added repository count, Event Core response-contract and BFF query-forwarding tests. These tests are authored but not executed under the current January verification freeze.
+
+Still open in the same catalogue slice:
+- Buyer matching's manual property selector, deal booking selector and calendar property selector still request their initial bounded result set (100 rows). They need their own search/page interaction or a shared scoped picker before claiming that every buyer-journey selection surface is unbounded.
+- Project filter's option list is currently loaded with the existing 100-project request; very large project directories need their own paging/search treatment.
+- Browser back/forward currently restores catalogue kind/query/selected record; page and project filter persistence need to be added and accepted.
+- No runtime, browser, test runner, GitHub Actions, PostgreSQL, migration or deployment was run.
+
+This is source implementation progress, not acceptance or production readiness.
