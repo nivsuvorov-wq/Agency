@@ -141,13 +141,13 @@ A responsible-agent reassignment is allowed only before appointment start. Once 
 
 ## 7. Implementation order
 
-1. Confirm this matrix and whether manager calendar view is global for all agency records.
-2. Add purpose/responsible agent/attendance result and interaction FK with DB checks/indexes.
-3. Add repository-level resource checks, allowed transitions, versioned full-state audit and reminder-safe updates.
-4. Add named action checks in HTTP adapter and verify actual policy registration.
-5. Extend linked interaction+task command with event-based authorization exception.
-6. Update calendar UI to expose purpose, responsible agent, attendance result and manager-only correction reason.
-7. Only then add first operational analytics. Inventory association remains a later slice.
+1. Confirmed design matrix and global manager calendar behavior are implemented in the branch.
+2. Migration 054 adds purpose/responsible agent/attendance and composite interaction FK.
+3. Calendar repository enforces resource scope, event-time accountability, transitions, versioned audit and reminder-safe attendee updates.
+4. Named action checks are registered in `authz.mjs` and enforced by the HTTP adapter.
+5. Existing interaction+task command accepts event-linked reaction with lead→event locking and held-showing authorization.
+6. Calendar UI remains deferred until the server contract is reviewed and migration is deployed.
+7. Operational analytics remain deferred until data capture coverage is measured. Inventory association remains a separate later slice.
 
 ## 8. Explicit non-goals and verification
 
