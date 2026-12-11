@@ -1030,11 +1030,11 @@ test('canonical deal booking route is manager-only, mutation-protected and valid
     projectId: '22222222-2222-4222-8222-222222222222',
     propertyId: '33333333-3333-4333-8333-333333333333'
   };
-  const makeHandler = ({ role = manager, mutation = true, repository = null } = {}) => createCrmHttpHandler({
+  const makeHandler = ({ role = manager, mutation = true, verify = true, repository = null } = {}) => createCrmHttpHandler({
     resolvePrincipal: async () => role,
     leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
     taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
-    verifyMutationRequest: async () => mutation,
+    verifyMutationRequest: verify ? async () => mutation : undefined,
     dealCommandRepository: repository || {
       async createDeal(command) {
         calls.push(command);
@@ -1053,6 +1053,11 @@ test('canonical deal booking route is manager-only, mutation-protected and valid
   assert.equal(csrfRejected.status, 403);
   assert.equal(csrfRejected.body.error, 'mutation_request_rejected');
 
+  const noVerifier = makeHandler({ verify: false });
+  const unconfiguredGuard = await noVerifier({ method: 'POST', url, body: bookingBody });
+  assert.equal(unconfiguredGuard.status, 403);
+  assert.equal(unconfiguredGuard.body.error, 'mutation_protection_not_configured');
+
   const malformedHandler = makeHandler();
   const malformed = await malformedHandler({
     method: 'POST', url, body: { ...bookingBody, unexpectedIdentity: agentId }
@@ -1070,6 +1075,12 @@ test('canonical deal booking route is manager-only, mutation-protected and valid
   assert.equal(valid.status, 201);
   assert.equal(valid.body.item.dealId, 'deal-http-1');
   assert.equal(calls.length, 1);
+
+  const conflictHandler = makeHandler({
+    repository: { async createDeal() { throw Object.assign(new Error('property_already_reserved'), { status: 409, code: 'KEY_CRM_CONFLICT' }); } }
+  });
+  const conflict = await conflictHandler({ method: 'POST', url, body: bookingBody });
+  assert.equal(conflict.status, 409);
   assert.deepEqual(calls[0], {
     actorId: manager.userId,
     leadId,
