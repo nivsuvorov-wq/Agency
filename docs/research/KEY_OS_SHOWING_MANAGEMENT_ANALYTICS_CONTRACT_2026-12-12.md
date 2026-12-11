@@ -145,3 +145,77 @@ Static source files inspected:
 - `sql/035_crm_calendar_events.sql`
 
 No tests, Actions, runtime, production DB, deployment or provider calls were performed. This is a source-based design proposal, not verification of deployed database state.
+
+
+## 9. Existing KEY OS analytics — source audit (2026-12-12)
+
+**Conclusion: extend the existing analytics workspace; do not create a separate showing dashboard or parallel BI repository.** The current branch already contains a manager-facing analytics stack and Local Admin panels.
+
+### Existing capabilities found
+
+1. **Sales Analytics** — `crm-sales-analytics-repository.mjs`, exposed as `GET /api/crm/analytics/sales` and consumed by the Local Admin Sales Analytics panel:
+   - lead cohort by `received_at`;
+   - leads with bookings, booking count, completed/cancelled/active bookings;
+   - booking lifecycle stage distribution and bottlenecks (average/median/max age and aging buckets);
+   - lifecycle stage duration and stage-transition rates;
+   - first outbound response count and average/median response time;
+   - agent outbound interactions, legacy `meetings_logged`, completed tasks and overdue open tasks;
+   - booking outcomes by immutable `booking_agent_id`.
+
+2. **Widget Aggregation / management dashboard** — `crm-widget-aggregation-repository.mjs`, exposed as `GET /api/crm/analytics/widgets`:
+   - composes Sales Analytics and Marketing Analytics instead of duplicating their SQL;
+   - normalized metric cards and a simple lead → leads with booking → completed leads funnel;
+   - source/campaign rows, agent activity/outcomes, stage counts/durations/transitions;
+   - optional equal-length previous-period comparison with null-safe rates and deltas.
+   - This funnel is not the full buyer journey: it does not yet include qualification or held showing.
+
+3. **Marketing Analytics** — `crm-marketing-analytics-repository.mjs`, exposed as `GET /api/crm/analytics/marketing`:
+   - lead source/channel and UTM campaign cohorts;
+   - booking and completed-deal outcomes, cancellation/completion rates;
+   - first response times by source;
+   - recorded marketing spend and source/campaign reconciliation;
+   - spend per lead/booking/completed deal where currency and matched denominators are available. This is not a complete profit/ROMI model.
+
+4. **Agent KPI plans and actuals** — `agent-kpi-repository.mjs`, exposed through `/api/crm/kpi/*` and the Local Admin “Планы и KPI агентов” panel:
+   - immutable monthly plan versions and actual-vs-target calculation;
+   - supported metrics include leads, first responses, average response time, `meetings_logged`, bookings, completed deals and completed tasks.
+   - UI label for `meetings_logged` is “Встречи”, but source calculation is outbound interactions with `channel='meeting'`; it is not a calendar showing and must not be renamed or repurposed.
+
+5. **Operations and finance** — manager operations overview, finance read model and finance UI are also present as separate existing contours. They should remain separate domain views, not be duplicated inside a showing report.
+
+### What changed after showing migrations 054/055
+
+The earlier sections 4–5 describe the original pre-implementation data gaps. The current branch now has source-level fields and links for:
+- event purpose (`meeting|showing`);
+- event-time responsible agent;
+- attendance result (`held|buyer_no_show|other_not_held`);
+- interaction → calendar event link;
+- task → calendar event link for the no-show recontact task and held-showing follow-up.
+
+Therefore the first operational showing indicators can now be derived inside the existing Sales Analytics / widget aggregation read model, without a new showing aggregate:
+- distinct showing appointments by schedule state and attendance result;
+- past completed showings awaiting attendance result;
+- buyer no-shows and other-not-held, separately;
+- held showings;
+- event-linked follow-up/recontact task coverage and overdue status.
+
+These are still **source-derived candidate indicators**, not implemented report fields. Migrations 054/055 are not applied, so no database or deployed-data coverage is verified. Existing events default to `meeting`; do not backfill historical showings by guessing.
+
+### Remaining limitations before trustworthy extended metrics
+
+- Qualification timestamp: no verified canonical timestamp/source for the combined qualification process was established; qualification → showing cycle time remains blocked.
+- Inventory attribution: no typed event → project/property association is implemented; project/property reporting remains blocked.
+- Booking attribution: deal is linked to lead and inventory, not directly to a showing event. A lead-level cohort association may later be reported as observational, not as direct or causal showing conversion.
+- Buyer confirmation: no client RSVP channel; confirmation coverage remains unavailable.
+- Event-time responsible agent exists in the showing extension, so showing workload/outcomes can be grouped by that field after migration deployment and coverage verification. Do not use current lead owner or event creator.
+- Existing agent KPI metric catalogue and immutable historical plans still contain `meetings_logged`; do not silently change its meaning. A new held-showing KPI would require a separately versioned metric and baseline decision.
+
+### Recommended integration, not a new analytics product
+
+1. First add operational showing measures to the existing Sales Analytics report contract and its current dashboard composition: held / no-show / other-not-held / unresolved / cancelled, plus event-linked next-step coverage.
+2. Keep the existing date filter, manager authorization, previous-period comparison and Local Admin analytics navigation.
+3. Add denominators and coverage counts; distinguish appointment-period counts from event-cohort conversion.
+4. Only later consider lead-level held-showing → booking cohort conversion after a documented observation window and same-lead rule. Clearly label it observational.
+5. Defer qualification cycle time, inventory effectiveness, buyer confirmation and showing-specific agent KPI until their source data exists and is deployed.
+
+No new code, schema, API or UI was added during this audit. Static source inspection only; no tests, Actions, browser/runtime checks, migration execution, database access or deployment.
