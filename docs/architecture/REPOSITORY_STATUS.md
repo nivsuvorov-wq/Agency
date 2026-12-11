@@ -550,3 +550,13 @@ Static trace: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CON
 - Runtime currently injects active-agent-only recipient policy; Issue #48's owner-decision comment and later open issue/decision-reconciliation comments conflict. Formal gate status remains unresolved.
 - Lead details and assignment both rely on missing lead version; preserve legacy `responsible_id` under Issue #45.
 - See `KEY_OS_LEAD_ASSIGNMENT_CANONICAL_SCHEMA_RECONCILIATION_2026-12-11.md`.
+
+
+### 12.10 Correction — Lead Assignment migration 017 is canonical
+
+- Canonical migration `017_lead_assignment.sql` already adds lead `assignment_version`, assignment history tables and idempotency receipts.
+- PostgreSQL acceptance applies 017 twice and calls the transactional assignment acceptance function. This source coverage is not a test result; the harness has not been run.
+- No new migration for lead version/history/idempotency is required.
+- Lead Lifecycle must reuse `key_leads.assignment_version`.
+- Remaining gates: Issue #48 decision record, missing assignment HTTP/BFF/UI path, security/release gates, receipt retention, task-history relational consistency review.
+- Corrected review: `KEY_OS_LEAD_ASSIGNMENT_MIGRATION_017_REVIEW_2026-12-11.md`.
