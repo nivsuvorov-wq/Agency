@@ -190,3 +190,23 @@ The new proposal `docs/research/KEY_OS_BUYER_FINANCIAL_QUALIFICATION_DESIGN_2026
 Source inspection confirms candidate migration 024 already stores buyer search requirements: `budget_min/max`, `payment_methods`, `mortgage_preferred`, `desired_move_in`, `notes`. The current model is useful but incomplete for provenance and financing readiness. A preference flag must not be interpreted as application/approval. The schema also has lead-level qualification fields, but financial readiness must not be placed in `qualification_status` or `disqualification_reason`.
 
 Proposed default: no new table, aggregate, enum, score or migration. Capture the minimum relevant buyer-stated facts through existing requirement fields and interaction/audit context, mark unknowns explicitly, and defer any structured extension until a concrete operating need, privacy/access policy and owner approval exist. No implementation authorized.
+
+
+## 15. Owner clarification — КЭВ is a distinct key sales-funnel stage (2026-12-12)
+
+The owner explicitly corrected the proposed eight-stage funnel: **КЭВ is a key, distinct stage of the sales funnel**, not a synonym for generic qualification and not a detail to be hidden inside a qualification form.
+
+The authoritative company journey in `docs/strategy/source/Выжимка_KEY.md` orders the buyer path as:
+
+`Lead → Contact → Qualification → КЭВ / задача клиента → финансовая квалификация → подбор новостроек → презентация ЖК → презентация квартиры → показ/экскурсия → возражения → сравнение → переговоры/условия → бронирование → ипотека/одобрение → договор с застройщиком → контроль сделки → ожидание/новости строительства → приёмка → ключи → постпродажный сервис → рекомендации/повторное обращение`.
+
+This confirms three separate concepts in the active buyer journey:
+- **Qualification** establishes whether the request fits KEY's service scope and captures enough initial context; it is not the КЭВ stage.
+- **КЭВ / client task** is an explicit, key sales stage and must have its own purpose, agent actions, completion evidence and next-step criteria in the eventual Client Journey contract.
+- **Financial qualification** is a subsequent distinct discovery stage; it must not be merged into КЭВ or used as a budget-based rejection gate.
+
+The earlier proposed eight-stage dictionary `new → first_contact → qualification → property_selection → presentation → decision → booking → contract` is therefore **withdrawn as incomplete** and must not be treated as the canonical funnel or implemented. It omitted КЭВ and financial qualification as distinct stages and compressed several source-journey milestones without owner approval.
+
+Next design task: specify the stage contracts from the source journey, starting with Qualification → КЭВ → Financial qualification. For КЭВ define objective, entry conditions, agent conversation/actions, client-confirmed outcome, CRM evidence, exit criteria, exceptions/revisit conditions, linked skills and measurable quality. Do not invent the expansion of the acronym or a scoring formula; use the owner's terminology and existing Academy source material. Only after the owner reviews the complete stage map may a canonical CRM stage dictionary be finalized.
+
+This clarification approves the **distinct-stage principle for КЭВ**, not a final enum, stage count, exact transition graph, CRM fields, KPI formula, migration, API/UI mutation or automation. Existing lead lifecycle implementation gates remain in force. No code/schema changes are authorized by this clarification.
