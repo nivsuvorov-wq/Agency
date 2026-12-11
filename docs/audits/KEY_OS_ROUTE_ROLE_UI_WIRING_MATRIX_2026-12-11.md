@@ -1,0 +1,136 @@
+# KEY OS — route × role × UI wiring audit
+
+**Date:** 2026-12-11  
+**Repository:** `nivsuvorov-wq/Agency`  
+**Branch:** `feature/key-os-phase2-won-milestone-ui`  
+**Status:** STATICALLY_TRACED / ACCEPTANCE_NOT_RUN  
+**Scope:** current-branch `crm-http.mjs`, `authz.mjs`, `first-slice-crm-runtime.mjs`, selected repositories and Local Admin `public/app.js`. No test, CI, browser or PostgreSQL execution.
+
+## 1. Executive findings
+
+1. The authenticated CRM HTTP handler is composed and mounted in the active Event Core runtime. Local Admin uses a same-origin `crmRequest()` wrapper with `credentials: 'same-origin'`, a CSRF token for non-GET requests and JSON response handling.
+2. The security model has two distinct layers: named action authorization (role capability) and SQL/repository record scope. Both must be traced for each write.
+3. Task status transition composition passes `statusTransitionPolicy: async () => true`. This is **not by itself a bypass**: the task repository independently enforces the hard-coded agent-only `open → completed/cancelled` transition graph and current task assignee predicate under `FOR UPDATE`. Keep the explicit callback, but do not mistake it for the actual policy.
+4. A concrete Local Admin rendering defect exists in the showing creation form: the manager-only responsible-agent conditional is embedded literally inside the HTML string rather than evaluated as JavaScript. The form will render raw `+ (manager ? ...)` text and will not produce the manager assignment selector. This is a source-confirmed UI defect; browser acceptance was not run.
+5. The role set contains `agent`, `manager`, `admin`, and `operations`, but the first-slice action policy has no capabilities for `admin` or `operations`. Most domain repositories accept only agent/manager. These roles fail closed in many paths, but their intended product permissions are not defined by the reviewed policy.
+6. Matching, shortlist, calendar, attendance, property feedback, deal lifecycle, finance, catalogue, metadata, saved views and attachments all have HTTP route families. This audit confirms static dispatch and selected repository enforcement, not end-to-end user acceptance.
+
+## 2. Role model and policy
+
+### Named action policy (source: `src/authz.mjs`)
+
+| Action | Agent | Manager | Admin | Operations |
+|---|---:|---:|---:|---:|
+| `lead.read.assigned` | yes | no | no | no |
+| `lead.read.agency` | no | yes | no | no |
+| `lead.create` / `lead.create_from_existing_contact` | no | yes | no | no |
+| `lead.update.details`, `lead.assign`, `lead.reassign` | no | yes | no | no |
+| `interaction.record_and_followup` | yes | no | no | no |
+| `calendar.event.create/update/complete/cancel` | yes | yes | no | no |
+| `calendar.event.assign` | no | yes | no | no |
+| `calendar.event.attendance.record` | yes | yes | no | no |
+| `calendar.event.attendance.correct` | no | yes | no | no |
+| `calendar.event.recontact_task.create` | yes | no | no | no |
+| `task.status.complete/cancel` | yes | no | no | no |
+| `deal.contract.confirm_signed` | no | yes | no | no |
+| `finance.*` listed first-slice actions | no | yes | no | no |
+
+The named action map is not the whole access model. Repositories separately enforce record ownership, assignment, state and field visibility. Some routes also use explicit role checks before calling the named action authorizer.
+
+## 3. Route and repository matrix
+
+| User journey / API family | UI source path | HTTP guard | Repository scope / invariant | Static disposition |
+|---|---|---|---|---|
+| Current user `GET /me` | workspace bootstrap | trusted principal required | server session resolves active user | WIRED |
+| Leads list/detail | Local Admin CRM workspace | manager uses agency list; all other roles sent to assigned list | lead repository requires agent for assigned scope, manager for agency scope | AGENT/MANAGER paths; admin/operations fail closed in repository |
+| Lead create/contact search | lead creation UI | manager + mutation integrity + named create action | manual lead repository validates identity/idempotency | WIRED for manager |
+| Lead assignment/reassignment | lead assignment UI | mutation integrity; manager-only assignment runtime and target agent validation | assignment transaction and task handoff/version checks | WIRED; runtime concurrency NOT_ACCEPTED |
+| Lead timeline / relations | lead record page | authenticated route | scoped timeline/relations repositories | SOURCE_PRESENT; verify every related record scope |
+| Buyer requirements / matching | buyer record page | GET/PUT routes; mutation integrity for save | buyer matching locks lead; manager or responsible agent; canonical requirement and shortlist operations | WIRED at source; browser and SQL acceptance NOT_RUN |
+| Shortlist add/update | buyer record page | mutation integrity | matching repository checks lead scope and selected property identity/state semantics | SOURCE_PRESENT; owner-approved transition matrix still governs |
+| Interactions + follow-up | lead record page | mutation integrity + `interaction.record_and_followup` | assigned lead pre-read plus repository repeats ownership under row lock; interaction and next task atomic | AGENT-only by action policy; nextTask currently mandatory |
+| Calendar list | calendar UI | authenticated route; agent cannot supply manager assignee filter | calendar repository scopes agent/manager data | SOURCE_PRESENT |
+| Calendar event create/update/complete/cancel | calendar UI | CSRF/mutation integrity + named action; assignment and transition actions checked separately | event repository validates responsible agent, dates, version, status and concrete showing lots | SOURCE_PRESENT; browser acceptance NOT_RUN |
+| Calendar attendance | calendar UI | mutation integrity + attendance action; manager correction action required | repository checks event status/end and correction reason | SOURCE_PRESENT |
+| Per-property feedback | calendar UI | mutation integrity + `interaction.record_and_followup` | feedback repository accepts only active responsible agent; completed/held/ended showing; property must be linked; history/idempotency | AGENT/responsible-agent path only; matches repository policy |
+| Task read/status | task list and calendar | read via assigned task methods; status mutation requires named task action | repository only agent; reads assignee OR current lead owner; writes only current task assignee under row lock; hard-coded open→completed/cancelled | SOURCE_PRESENT; status callback true is redundant, graph remains authoritative |
+| Real-estate catalogue | catalog/property picker | GET authenticated; create/update manager-only + mutation integrity | repository validates agent/manager; writes are manager-only at HTTP | SOURCE_PRESENT; source freshness absent |
+| Deal creation | lead deal action | manager-only + mutation integrity | createDeal authorizer manager and booking agent must equal current lead responsible agent | SOURCE_PRESENT; no inventory reservation side effect |
+| Deal lifecycle / signed milestone | deal record page | mutation integrity; signed evidence payload validated | repository checks lead/deal scope; contract_signed is manager-only via injected callback; transition graph in repository | SOURCE_PRESENT; signed-evidence attachment and lifecycle acceptance open |
+| Finance | finance workspace | manager-only + named finance actions + mutation integrity on writes | finance repositories enforce manager and accounting validations | SOURCE_PRESENT; reconcile with CFO Cockpit still open |
+| Analytics / KPI / operations | dashboards | authenticated route; role-specific scope expected in repositories | multiple read-model repositories | SOURCE_PRESENT; metric and role-scope acceptance open |
+| Saved views | record browser | mutation integrity on writes; repository validates agent/manager, personal/team ownership | personal/shared view ownership rules in repository | SOURCE_PRESENT; UI acceptance open |
+| Metadata/custom fields/relations | record pages / settings | manager for schema/config; agent custom field values only for leads | object-field repo validates active agent/manager and assigned lead scope; relation repo enforces relation and record scopes | SOURCE_PRESENT; broad matrix and object-by-object acceptance open |
+| Attachments | record pages | mutation integrity for upload/review/complete/delete; read uses parent scope | attachment repo checks lead/contact/deal/property parent access; writes to property attachments manager-only; scanner required for completion | PARTIAL; storage defaults disabled, scanner/storage config and browser acceptance open |
+| Workflow automation | automation settings | route and repository paths exist | repository composition does not prove producer→dispatcher→worker→effect | NOT_OPERATIONALLY_ACCEPTED |
+
+## 4. Confirmed UI wiring and defect
+
+### Same-origin CRM request wrapper
+
+Local Admin `crmRequest()`:
+- uses `fetch(path, { credentials: 'same-origin', cache: 'no-store' })`;
+- adds `x-csrf-token` for every non-GET request;
+- refuses mutations if the auth runtime has no CSRF token;
+- maps 401/403/503 errors to user-facing messages.
+
+This confirms a UI-to-HTTP request wrapper, not an external BFF/proxy layer. The active Event Core server mounts the CRM handler directly.
+
+### Showing creation form defect
+
+In `apps/local-admin/public/app.js`, `renderCrmCalendar()` constructs `createForm`. The string contains this literal fragment:
+
+```js
+... +propertyPicker+'</div> + (manager ? '<label>Ответственный агент...
+```
+
+The manager conditional is inside the quoted HTML string. JavaScript therefore does not evaluate it. The form will display the conditional source text and will not render the manager-only responsible-agent selector. This contradicts the intended manager create flow and the backend's `responsibleAgentId` support.
+
+**Disposition:** P1 UI defect. Correct the string concatenation in a separate implementation change, then do browser acceptance when an approved browser environment is available. Do not silently change assignment semantics.
+
+### Showing edit form
+
+The dedicated edit modal is present and:
+- preloads linked properties;
+- supports multiple properties across projects;
+- caps selection at 20;
+- rejects empty selection;
+- sends `expectedVersion` and request ID;
+- is only offered for scheduled, not-yet-started showings.
+
+Its static path reaches `PATCH /api/crm/calendar/events/:id`. Browser acceptance remains NOT_RUN.
+
+## 5. Specific role-scope observations
+
+- `admin` and `operations` are valid principal roles, but there is no first-slice action policy for them. Do not grant them manager access by inference. Decide whether to define capabilities or keep them intentionally denied in this MVP.
+- Lead detail/list dispatch sends any non-manager to agent methods; repository rejects admin/operations. This is fail-closed but implicit. A clear route-level denial would improve clarity.
+- Task repository itself is agent-only. Manager/admin/operations cannot use assigned task reads or status mutations through these methods.
+- Catalogue GET is available to active agent/manager; writes are manager-only.
+- Per-property feedback repository is explicitly agent-only and responsible-agent-only; manager is not allowed to submit feedback merely because manager can manage calendar events.
+- Generic metadata record-value writes allow only agent leads or manager-supported objects, with SQL ownership checks. Agents cannot write custom values on contacts/tasks/deals.
+- Deal lifecycle permits agent/manager read and transitions subject to scope; `contract_signed` requires manager-specific authorization.
+- No role should inherit another role's permissions implicitly.
+
+## 6. Open checks before claiming full buyer journey
+
+1. Route matrix must be completed for all HTTP branches, including less-used settings/analytics/notification/attachment paths.
+2. Reconcile all Local Admin controls and network paths against these routes; current code has at least one confirmed rendering defect.
+3. Verify lead assignment and task handoff together with real PostgreSQL concurrency acceptance.
+4. Verify showing completion → attendance → overall interaction/next task → per-property feedback as a full buyer journey.
+5. Verify booking evidence → signed milestone → finance ledger and attachments.
+6. Confirm admin/operations product policy; do not infer permissions.
+7. Confirm catalog import/source provenance and `last_confirmed_at`; current `updated_at` is not a developer confirmation timestamp.
+
+## 7. Acceptance boundary
+
+Inspected source:
+- `crm-http.mjs`: `cecc871419edb29c2d40a892471c4c13aee14c93`
+- `authz.mjs`: current branch source inspected; action policy and principal roles read
+- `first-slice-crm-runtime.mjs`: `159b82f3a8dc46e4f16caac1b4a9e96deae5d73c`
+- `task-scope-repository.mjs`: `e5378364fd7cff677066da76ece7d2cdbaee6bd1`
+- `object-field-metadata-repository.mjs`: `b6a6e725cb5697c4673895ffc60e8e2d425ab99e`
+- `buyer-matching-repository.mjs`: `0df9f6e01b89e136d6aaec6e7d6aa10a57fb16fa`
+- `crm-showing-feedback-repository.mjs`: `dc7856c7abac688eb121cdf28b1bc2a00994de80`
+- `apps/local-admin/public/app.js`: `c8c41dfc86f18e87b9b8ff2db2a1a65c6e659204`
+
+**Not performed:** tests, CI, PostgreSQL, browser, deployment or production acceptance. No source code was changed in this audit. Product remains INTERNAL_ONLY.
