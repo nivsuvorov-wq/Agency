@@ -101,3 +101,10 @@ test('deal creation writes an identifier-only audit event and confirmed deals ar
   assert.match(migration, /ERRCODE = '55000'/i);
   assert.doesNotMatch(migration, /NEW\.contact_id\s*\).*name|NEW\.notes|NEW\.phone|NEW\.email/i);
 });
+
+
+test('attachment scanning migration keeps unscanned files unavailable', async () => {
+  const migration = await readSql('../sql/058_crm_attachment_scanning_state.sql');
+  assert.match(migration, /'pending','quarantined','scanning','available','rejected','deleted'/);
+  assert.match(migration, /WHERE state = 'scanning'/i);
+});
