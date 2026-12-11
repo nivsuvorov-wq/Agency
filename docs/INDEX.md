@@ -29,6 +29,9 @@
 
 1. [Технический статус и инвентаризация](architecture/REPOSITORY_STATUS.md).
 2. [Реестр архитектурных решений](decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md).
+3. [Аудит готовности пользовательских сценариев](audits/KEY_OS_USER_SCENARIO_READINESS_AUDIT_2026-12-11.md) — актуальная карта UI → BFF → Event Core и release gates.
+4. [Аудит trusted proxy и login rate limiting](audits/KEY_OS_TRUSTED_PROXY_AND_LOGIN_RATE_LIMITING_GAP_2026-12-11.md) — блокер многопользовательского reverse-proxy topology.
+5. [Контракт runtime-конфигурации](operations/KEY_OS_RUNTIME_CONFIGURATION_CONTRACT_2026-12-11.md) — обязательные env-переменные и зависимости без секретных значений.
 3. [MVP readiness и code-health аудит](audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md).
 4. [Архитектура](architecture/).
 5. [Черновик процесса согласования маркетингового справочника](architecture/KEY_OS_MARKETING_DIRECTORY_REVIEW_WORKFLOW_DRAFT_2026-12-10.md) — спецификация без утверждённых полномочий и write path.
