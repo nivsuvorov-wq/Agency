@@ -74,4 +74,4 @@ Local Admin `app.js` blob `8ca61339c6191f00d9f8b06a0220d2b6efcf5f20`, `renderCrm
 
 ### Attachment projection hardening — 2026-12-12
 
-Updated `crm-attachment-repository.mjs` blob `5804a083739d8691b0a0efe1fa964d850577adc9`: agent list projection retains the fields used by the deal panel, including review status/note, while excluding `reviewed_by`, `reviewed_at`, `uploaded_by` and `verified_at`. Manager projection is unchanged. Added `crm-attachment-repository.test.mjs` with role-specific projection, parent-scope SQL and unsupported-role assertions. Test source is authored but NOT_RUN.
+Updated `crm-attachment-repository.mjs` blob `5804a083739d8691b0a0efe1fa964d850577adc9`: agent list projection retains the fields used by the deal panel, including review status/note, while excluding `reviewed_by`, `reviewed_at`, `uploaded_by` and `verified_at`. Manager projection is unchanged. Added `crm-attachment-repository.test.mjs` with role-specific projection, parent-scope SQL and unsupported-role assertions. Test source blob `2cca03298309549c3960145e4de8d14a20e514ed` is authored but NOT_RUN.
