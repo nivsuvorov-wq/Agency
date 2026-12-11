@@ -18,7 +18,7 @@ However, **the current repository does not yet demonstrate an integrated, usable
 - The authenticated CRM workspace in `app.js` contains role-aware UI implementations for lead management, generic CRM records, catalogue, buyer matching, calendar/showings, deal booking/lifecycle, analytics, KPI, operations, finance, marketing, automation, notifications and attachment review. This is source-level UI coverage. BFF route patterns now cover the finance endpoints used by the client as well as the previously added management endpoints; no section has been browser-accepted in this audit.
 - The authenticated panel copy in `index.html` was updated to say that the CRM workspace is loading; the actual event listener in `app.js` starts it after authentication.
 
-Consequently, a successful login is not evidence that an agent can complete the sales journey. The client-to-Event-Core integration exists in source, but route coverage, database migrations, runtime configuration, role-based browser flows and end-to-end acceptance remain unverified. The principal remaining gap is route-by-route contract verification and integration acceptance, not absence of a CRM interface.
+Consequently, a successful login is not evidence that an agent can complete the sales journey. The client-to-Event-Core integration exists in source, but route coverage, database migrations, runtime configuration, role-based browser flows and end-to-end acceptance remain unverified. The principal remaining gap is completing the UI-to-handler trace for every client call and then performing integration acceptance, not absence of a CRM interface.
 
 **The next development priority must be the integrated user-facing vertical slice, not further expansion of the capability registry or another architecture abstraction.**
 
@@ -87,7 +87,7 @@ The Local Admin manifest still identifies the active storage as local JSON and m
 - Without Event Core proxy configuration: the local JSON demo API is active.
 - With Event Core proxy configuration: the demo API is disabled and only explicit auth/CRM proxy routes are forwarded.
 
-The browser application checks `/api/runtime` and calls the legacy demo endpoints only in local-demo mode. With the Event Core proxy enabled, it waits for the authentication event and then starts `loadCrmWorkspace()`. The authenticated panel's future-phase copy is stale. Treat the CRM UI as implemented source that still needs selective route completion and runtime/browser acceptance.
+The browser application checks `/api/runtime` and calls the legacy demo endpoints only in local-demo mode. With the Event Core proxy enabled, it waits for the authentication event and then starts `loadCrmWorkspace()`. The authenticated panel copy now correctly says that the CRM workspace is loading. Treat the CRM UI as implemented source that still needs route-by-route contract verification and runtime/browser acceptance.
 
 ### 4.3 The BFF allowlist is narrower than the Event Core API
 
@@ -95,7 +95,9 @@ The proxy currently includes explicit routes for the core agent sales journey: l
 
 The finance route family has now been added explicitly: overview, deals, unreconciled movements, expenses and expense payments, agent compensation and summary, commission allocations and payouts, commission bases, receipts and reconciliation. The allowlist now includes the known finance endpoints used by `app.js`; remaining route completeness still requires a full UI-to-handler trace and runtime acceptance.
 
-Do not solve this by opening a broad `/api/crm/*` proxy wildcard. Every finance route is constrained by path, method and query-key allowlist; all mutations still require the BFF CSRF token. Event Core independently enforces manager role, finance action authorization, mutation verification and payload validation. A proxy test covering six read routes and seven mutation routes was added, but was not run.
+The same trace found two saved-view defects: the client uses `PUT /api/crm/saved-views?defaults=1&objectKey=...` and `DELETE /api/crm/saved-views?id=...`, while the BFF had omitted `PUT` and rejected all mutation query strings. The proxy now permits query parameters only for these two saved-view mutation methods, validates them against the route's `id/objectKey/defaults` allowlist, and supports the client's bodyless `DELETE` request.
+
+Do not solve this by opening a broad `/api/crm/*` proxy wildcard. Every finance route is constrained by path, method and query-key allowlist; all mutations still require the BFF CSRF token. Event Core independently enforces manager role, finance action authorization, mutation verification and payload validation. Proxy tests now cover the six finance read routes, seven finance mutations, saved-view default assignment and bodyless deletion, invalid query parameters, unsupported methods and missing CSRF. These tests were authored but not run.
 
 ### 4.4 Agent and manager workspaces exist in source but are not yet acceptance-proven
 
