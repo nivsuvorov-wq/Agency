@@ -71,3 +71,10 @@ test('PostgreSQL fixture compares the complete SQL metric projection with the JS
     assert.ok(postgresAssertions.includes(`'${field}'`), 'missing parity assertion for ' + field);
   }
 });
+
+test('PostgreSQL fixtures include mixed required mismatch and unsupported criteria', async () => {
+  const postgresAssertions = await readFile(new URL('./buyer-matching-v2-postgres-assertions.mjs', import.meta.url), 'utf8');
+  assert.ok(postgresAssertions.includes('mixedRequiredCombinationVerified'));
+  assert.ok(postgresAssertions.includes('mismatchedCount > 0 && item.matchingV2.unsupportedCount > 0'));
+  assert.ok(postgresAssertions.includes("disposition === 'needs_review' && item.matchingV2.unsupportedCount > 0"));
+});
