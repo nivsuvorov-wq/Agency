@@ -929,7 +929,6 @@ function renderCrmCalendar() {
       const showingResultLabel = ({held:'Показ состоялся',buyer_no_show:'Клиент не пришёл',other_not_held:'Показ не состоялся'}[task.attendance_result] || '');
       const propertyLabel = Array.isArray(task.properties) ? task.properties.map(property => [property.project_name, property.unit_number, property.building, property.section].filter(Boolean).join(' · ')).join('; ') : '';
       const propertyAvailability = Array.isArray(task.properties) ? task.properties.map(property => property.status) : [];
-      const unavailableStatuses = new Set(['reserved', 'sold', 'off_market']);
       const needsAvailabilityReview = task.event_type === 'calendar_event' && task.event_purpose === 'showing' && task.status === 'scheduled' && propertyAvailability.some(status => status !== 'available');
       const availabilityReviewLabel = needsAvailabilityReview
         ? 'Проверьте доступность объекта перед показом: ' + propertyAvailability.map(status => ({ reserved: 'забронирован', sold: 'продан', off_market: 'снят с продажи', available: '' }[status] || 'статус неизвестен')).filter(Boolean).join(', ')
