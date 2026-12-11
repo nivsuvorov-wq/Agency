@@ -998,8 +998,7 @@ test('catalogue route returns filtered total alongside the requested page', asyn
     leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
     taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
     realEstateCatalogRepository: {
-      async list(p, kind, options) { calls.push(['list', p.role, kind, options]); return [{ id: 'property-51' }]; },
-      async count(p, kind, options) { calls.push(['count', p.role, kind, options]); return 126; }
+      async listPage(p, kind, options) { calls.push(['page', p.role, kind, options]); return { items: [{ id: 'property-51' }], total: 126 }; }
     }
   });
 
@@ -1016,7 +1015,6 @@ test('catalogue route returns filtered total alongside the requested page', asyn
     offset: 50
   });
   assert.deepEqual(calls, [
-    ['list', 'agent', 'properties', { limit: 50, offset: 50, query: '', projectId, status: 'available' }],
-    ['count', 'agent', 'properties', { limit: 50, offset: 50, query: '', projectId, status: 'available' }]
+    ['page', 'agent', 'properties', { limit: 50, offset: 50, query: '', projectId, status: 'available' }]
   ]);
 });
