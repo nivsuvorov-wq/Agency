@@ -109,7 +109,7 @@ export async function assertBuyerMatchingV2Migration(client) {
   const fixture = [
     { id: randomUUID(), unit: 'MATCH-100', city: 'Воронеж', price: 7000000 },
     { id: randomUUID(), unit: 'MATCH-0', city: 'Воронеж', price: 9000000 },
-    { id: randomUUID(), unit: 'MATCH-UNKNOWN', city: 'Воронеж', price: 7000000, currency: null },
+    { id: randomUUID(), unit: 'MATCH-UNKNOWN', city: 'Воронеж', price: 7000000, currency: 'USD' },
     { id: randomUUID(), unit: 'MATCH-NEAR', city: 'Липецк', price: 6000000 }
   ];
   for (const item of fixture) {
