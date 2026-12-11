@@ -1053,7 +1053,7 @@ function restoreCrmHistoryUiState(snapshot){
     crmState.metadata.selectedObjectRecordId=snapshot.metadata.selectedObjectRecordId||'';
   }
   crmState.notifications.open=!!snapshot.notificationsOpen;
-  if(['records','objects','analytics','finance','metadata','catalog'].includes(snapshot.workspaceTab))crmState.workspaceTab=snapshot.workspaceTab;
+  if(['records','objects','analytics','finance','metadata','catalog','documents'].includes(snapshot.workspaceTab))crmState.workspaceTab=snapshot.workspaceTab;
   return true;
 }
 function readCrmSectionUrlState(){
@@ -1066,7 +1066,7 @@ function readCrmSectionUrlState(){
   const metadataObject=params.get('crmMetadataObject')||'';
   const safeDays=value=>{const n=Number(value);return Number.isInteger(n)&&n>=1&&n<=366?n:null;};
   return {
-    section:['analytics','finance','catalog','metadata'].includes(section)?section:'',
+    section:['analytics','finance','catalog','metadata','documents'].includes(section)?section:'',
     analyticsTab:['sales','marketing'].includes(analyticsTab)?analyticsTab:'',
     catalogKind:CRM_CATALOG_LABELS[catalogKind]?catalogKind:'',
     catalogQuery:catalogQuery.slice(0,200),
@@ -1080,7 +1080,7 @@ function readCrmSectionUrlState(){
 function writeCrmSectionUrlState(url,section){
   const params=url.searchParams;
   ['crmSection','crmAnalyticsTab','crmCatalogKind','crmCatalogQuery','crmCatalogRecord','crmFinanceDays','crmSalesDays','crmMarketingDays','crmMetadataObject'].forEach(key=>params.delete(key));
-  if(!['analytics','finance','catalog','metadata'].includes(section))return;
+  if(!['analytics','finance','catalog','metadata','documents'].includes(section))return;
   params.set('crmSection',section);
   if(section==='analytics'){
     params.set('crmAnalyticsTab',crmState.analyticsTab);
@@ -1125,7 +1125,7 @@ function restoreCrmSectionUrlState(){
   return true;
 }
 function pushCrmSectionHistoryState(section){
-  if(!['analytics','finance','catalog','metadata','records','objects'].includes(section))return;
+  if(!['analytics','finance','catalog','metadata','records','objects','documents'].includes(section))return;
   persistCrmHistoryUiState();
   const url=new URL(window.location.href);
   ['crmWorkspace','crmEntity','crmSavedView','crmSelectedRecord','crmObject','crmObjectView','crmObjectRecord','crmView','crmRecord','crmRecordTab'].forEach(key=>url.searchParams.delete(key));
@@ -2422,7 +2422,7 @@ document.addEventListener('click', async event => {
       toast(decision==='approved'?'Документ одобрен':decision==='rejected'?'Документ отклонён':'Документ возвращён на исправление');
       await loadCrmAttachmentReviewQueue();
     }catch(error){crmState.attachmentReview.error=error.message;toast('Не удалось сохранить решение: '+error.message,'error');renderCrmWorkspace();}
-    finally{crmState.attachmentReview.busyId=null;}
+    finally{crmState.attachmentReview.busyId=null;renderCrmWorkspace();}
     return;
   }
   const attachmentDownloadButton=event.target.closest('[data-attachment-download]');
