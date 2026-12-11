@@ -297,3 +297,7 @@ Migration 062 was chosen because this repository already contains multiple dupli
 The Event Core PostgreSQL acceptance harness now contains a dedicated buyer-matching v2 migration assertion path. It creates an isolated schema, applies the required prerequisite SQL assets (001, 003, 005, 020 metadata, 023 catalogue, 024 buyer matching), creates a legacy requirement row, applies 062, and asserts legacy explicitness defaults, criterion-importance JSON object semantics and invalid-shape rejection.
 
 This is **test source wiring only**. The PostgreSQL acceptance command has not been run, and migration 062 has not been applied to any persistent environment. The general migration-sequencing/production-runner gap remains unchanged.
+
+### 7.2 Migration 062 constraint refinement
+
+Migration 062 now constrains `criterion_importance` to a JSON object whose values are only `required`, `preferred` or `informational`, in addition to the object-shape check. The PostgreSQL assertion helper now covers both invalid JSON shape and invalid enum value rejection. This helper remains wired but NOT_RUN.
