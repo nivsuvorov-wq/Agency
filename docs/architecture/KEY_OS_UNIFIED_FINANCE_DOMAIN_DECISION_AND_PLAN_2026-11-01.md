@@ -218,3 +218,19 @@ CRM и Finance — bounded contexts, а не дублирующие прилож
 - [CFO data-source decision draft (superseded)](../finance/CFO_COCKPIT_DATA_SOURCE_DECISION_DRAFT_v0.1.md)
 - [Repository status](REPOSITORY_STATUS.md)
 - [MVP readiness audit](../audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md)
+
+
+## 12. Current working-branch status reconciliation (2026-12-12)
+
+The November 1 sections above are a historical baseline, not a statement of the current feature branch. A later source audit on `feature/key-os-workflow-steps-integrated` confirms that the branch now contains:
+- Finance persistence migrations and canonical Finance tables.
+- `finance-repository.mjs` write commands for commission basis, agent allocation, expenses, receipts/refunds, payouts and reconciliation.
+- `finance-read-model.mjs` read-only overview/deal-finance queries using repeatable-read snapshots and injected authorization policies.
+- Finance HTTP routes and a Local Admin finance workspace.
+- Explicit manager + `finance.read` authorization for the general finance overview, with narrower deal-finance policy and write-specific finance actions.
+
+This is source-level implementation on an internal feature branch, **not proof of deployed availability or accepted end-to-end operation**. Do not rewrite the historical November baseline; use this section for current branch status.
+
+The current overview still has important limits: no opening cash balance, no verified cash balance, unreconciled movements are not bank-confirmed, commission basis totals are an all-deals snapshot rather than period-filtered revenue, and this is not statutory P&L/tax/accounting. Finance remains a separate bounded context and must not be joined into general Sales/Marketing Widget Aggregation without an explicit permission-preserving design.
+
+See `docs/research/KEY_OS_MANAGEMENT_ANALYTICS_INTEGRATION_AUDIT_2026-12-12.md` for cross-domain cohort, attribution, KPI and ROMI boundaries.
