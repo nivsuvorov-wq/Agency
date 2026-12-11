@@ -930,3 +930,12 @@ P1 UI gaps: returned `report.limitations` are not rendered; list loads are cappe
 See [KEY_OS_METADATA_WRITE_CONTRACT_TRACE_2026-12-12.md](../security/KEY_OS_METADATA_WRITE_CONTRACT_TRACE_2026-12-12.md). Custom field creation/presentation, record custom values, page layout and widget config payloads were statically matched to Event Core route/repository validators. Layout/widget configuration use optimistic versions; record-value writes are transactional with field type/visibility and assigned-lead scope checks.
 
 Open: `is_ui_editable` metadata is not enforced in the inspected write/UI path; custom-value PATCH lacks expectedVersion/idempotency and concurrent edits are last-write-wins; custom-field create retry has no duplicate-success behavior; multi-select/JSON inputs are raw text. No tests/CI/DB/migration/browser/deployment acceptance was performed.
+
+
+## 32. Requirement refresh and stale shortlist presentation trace — 2026-12-11
+
+`buyer-matching-repository.mjs` recomputes suggestions from the current canonical requirement row on request. Requirement `save()` and `suggest()` serialize on the lead row lock; Local Admin refreshes both the read model and suggestions after a successful requirement save. There is no persisted suggestion snapshot/cache in the reviewed path.
+
+Existing non-removed shortlist items are intentionally retained and excluded from fresh suggestions. The shortlist read model includes `property_status`, and Local Admin renders it as raw text. If an object's status changes from `available`, the item remains visible in the shortlist; `updateItem()` blocks a transition to `interested` unless the property is currently available. No dedicated stale/unavailable warning is rendered. The UI also states that catalogue verification date is not stored, so match coverage/confidence must not be interpreted as freshness.
+
+No automatic removal or decision rewrite was made. Add a non-destructive availability label as the next UI hardening step; obtain product approval for transition semantics. Source-only trace; tests/CI/PostgreSQL/browser acceptance remain **NOT_RUN**.
