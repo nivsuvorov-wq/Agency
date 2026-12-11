@@ -570,3 +570,13 @@ Additional edge correction: whitespace-only city is excluded from searchable cri
 **Coverage authored:** PostgreSQL repository fixture for valid presentation, paused requirement rejection and reserved property rejection; static source guard. **NOT_RUN**. No PostgreSQL/runtime/HTTP acceptance claim.
 
 **Residual product decision:** the allowlisted statuses still have no enforced transition graph. The proposed transition matrix and whether presentation must create an interaction record require explicit owner approval. Do not silently invent or claim the graph.
+
+## 27.8 Buyer journey showing evidence and feedback enforcement — 2026-12-11
+
+**Finding:** shortlist status `presented` was an unqualified manual dropdown update; calendar showing attendance and property associations existed separately. The interaction command accepted a linked calendar event after checking only lead/contact identity and actor role, relying on UI gating for completed/held/responsible-agent constraints.
+
+**Fixes:** `buyer-matching-repository.mjs` now requires a same-lead, same-property completed showing with `attendance_result='held'` before `presented`; current availability is not required for this historical state. `crm-repository.mjs` now enforces showing purpose, completed/held state, ended time window and responsible-agent identity before recording linked feedback. Local Admin explains the presentation evidence requirement.
+
+**Coverage authored:** CRM repository unit cases for accepted held showing and rejected meeting/scheduled/no-show/wrong-agent events; Buyer Matching static source guard. **NOT_RUN**. Positive PG integration fixture for calendar + shortlist remains outstanding.
+
+**Residual:** showing event properties are not constrained to existing shortlist entries; one feedback outcome applies to an entire event, so per-property reactions are not represented; `interested` remains manually settable and the full transition graph is not implemented. These require explicit product decisions.
