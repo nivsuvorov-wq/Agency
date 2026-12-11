@@ -32,7 +32,7 @@ function fixture({ verdict = 'clean', scannerError = null } = {}) {
         row.state = 'rejected'; row.scan_result = 'infected';
         return { rowCount: 1, rows: [{ id: attachmentId, state: row.state, scan_result: row.scan_result, scanned_at: new Date().toISOString() }] };
       }
-      if (sql.includes("SET state='available'")) {
+      if (sql.includes("state='available'")) {
         row.state = 'available'; row.storage_key = values[1]; row.sha256_hex = values[2]; row.scan_result = 'clean';
         return { rowCount: 1, rows: [{ id: attachmentId, state: row.state, byte_size: row.byte_size, sha256_hex: row.sha256_hex, scan_result: row.scan_result, scanned_at: new Date().toISOString() }] };
       }
