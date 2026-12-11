@@ -384,3 +384,8 @@ Newly confirmed safety findings:
 - Idempotency is mixed. Several foundational files are one-time scripts; 025 and 009 add unguarded named constraints. A runner must record unique IDs/checksums and must not blindly rerun files.
 
 No production migration runner, schema manifest or verified applied-version history exists in the inspected Event Core package. Do not rename files, apply SQL or design a production runner until the full graph and deployment history are validated and owner-approved.
+
+
+### 14.1 PostgreSQL acceptance coverage refinement
+
+The main PostgreSQL acceptance harness and its imported assertion modules statically reference **47 of 65 numbered SQL scripts**. It creates separate schemas for fresh CRM, legacy migration, queue, outbox, workflow version/activation/execution, scheduler and attachment-scan scenarios; it does not apply all 65 scripts as one canonical fresh-install chain. 18 numbered scripts are not explicitly referenced by that harness. Ten migrations (010 and 011–019) are applied twice in the main fresh-schema scenario, providing source-level repeat-path coverage for that subset. This is not a substitute for running the tests or validating a full ordered manifest.
