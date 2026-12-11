@@ -7,7 +7,7 @@ const agentId = '22222222-2222-4222-8222-222222222222';
 const leadId = '33333333-3333-4333-8333-333333333333';
 const propertyId = '44444444-4444-4444-8444-444444444444';
 
-function fixture({ propertyStatus = 'available', projectStatus = 'active', propertyRows = 1 } = {}) {
+function fixture({ propertyStatus = 'available', propertyRows = 1, overlapRows = 0 } = {}) {
   const calls = [];
   const client = {
     async query(sql, params = []) {
@@ -52,7 +52,7 @@ for (const status of ['reserved', 'sold', 'off_market']) {
     const repository = createCrmCalendarEventRepository(f.pool);
     await assert.rejects(
       repository.create(principal, command),
-      error => error.status === 409 && error.code === 'KEY_CRM_CONFLICT' && error.message === 'property_not_available'
+      error => error.status === 409 && error.code === 'KEY_CRM_CONFLICT' && error.message === 'showing_time_slot_conflict'
     );
     assert.equal(f.calls.some(call => call.sql.includes('INSERT INTO key_calendar_events')), false);
     assert.equal(f.calls.some(call => call.sql.includes('FOR UPDATE OF p,pr')), true);
@@ -60,14 +60,15 @@ for (const status of ['reserved', 'sold', 'off_market']) {
   });
 }
 
-test('showing creation rejects a project that is not bookable', async () => {
-  const f = fixture({ propertyStatus: 'available', projectStatus: 'paused' });
+test('showing creation rejects an overlapping scheduled showing for the same property', async () => {
+  const f = fixture({ overlapRows: 1 });
   const repository = createCrmCalendarEventRepository(f.pool);
   await assert.rejects(
     repository.create(principal, command),
-    error => error.status === 409 && error.code === 'KEY_CRM_CONFLICT' && error.message === 'project_not_bookable'
+    error => error.status === 409 && error.code === 'KEY_CRM_CONFLICT' && error.message === 'showing_time_slot_conflict'
   );
   assert.equal(f.calls.some(call => call.sql.includes('INSERT INTO key_calendar_events')), false);
+  assert.equal(f.calls.some(call => call.sql.includes("e.starts_at < $3::timestamptz AND e.ends_at > $2::timestamptz")), true);
   assert.equal(f.calls.at(-1).sql, 'ROLLBACK');
 });
 
