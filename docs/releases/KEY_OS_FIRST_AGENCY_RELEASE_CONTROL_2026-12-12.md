@@ -403,3 +403,23 @@ No tests, CI, PostgreSQL, browser or deployment acceptance were run.
 8. **Monthly compensation statement is not a rolling balance.** Monthly `earned` is grouped by the month in which commission receipts/refunds were recorded; monthly `paid_total` is grouped by the explicitly selected compensation month. Therefore a payout in a later month for commission earned earlier can make the earlier month show unpaid balance and the later month show negative `net_due`. The all-time totals query is separate. Before using this as payroll approval, define whether the monthly view should be a cash-period report, accrual-period report, or rolling carry-forward statement. Current UI calls it `Помесячная ведомость`; do not present its `net_due` as a final payable balance without that policy.
 
 Local Admin finance UI source SHA: `fbb423b01e77fb36eaa535d7fcdc1b42e0a75dbf`.
+
+## 19. Owner-approved Finance policies and enforcement — 2026-12-12
+
+Owner decisions:
+- A commission receipt must not be recorded unless the deal has an existing commission basis that is explicitly confirmed and contains documentary evidence references.
+- Commission refunds are deferred; they are not part of the first agency release workflow.
+- No per-deal Finance panel is required. Finance remains a separate manager workspace.
+
+Implementation:
+- `finance-repository.mjs` now reads the commission basis `FOR SHARE` and rejects commission receipt/refund commands unless a basis exists, `expected_commission_confirmed=true`, expected amount is present and at least one evidence reference exists. Currency must match the confirmed basis.
+- Local Admin only offers deals with `commission_confirmed=true` in the commission receipt selector. If none qualify, it explains that the basis must first be recorded and confirmed with a document.
+- The server-side repository check is authoritative; UI filtering is only a usability layer.
+- No refund form or route was added. No per-deal finance route/panel was added. The existing unused `getDealFinance()` read-model capability is intentionally not wired into the UI.
+
+Source SHAs:
+- Finance repository: `09cd2d0e243cc5064441e7a59227fff6a9680fd1`.
+- Local Admin UI: `11d65b480fe770ad605d4594d7b91264245b64dd`.
+- Unit fixture: `c8bd2d7482b8c1e095dee41d12a5d8bb96856db9`.
+
+Fixture adds a negative case for receipt without a confirmed basis. AUTHORED / NOT_RUN. No CI, tests, PostgreSQL, browser or deployment acceptance were run.
