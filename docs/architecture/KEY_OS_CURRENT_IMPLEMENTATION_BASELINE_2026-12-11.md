@@ -457,3 +457,15 @@ Detailed source evidence and repair sequence: `docs/architecture/KEY_OS_BOOKING_
 **Critical acceptance-harness finding:** `tests/postgres-acceptance.mjs` invokes the canonical deal fixture but its fresh-schema sequence omits migrations 025 (canonical booking inventory fields/audit trigger), 026 (lifecycle event table/seed/append-only guards) and 061 (developer handoff statuses). The fixture itself then attempts `documents_preparation → contract_preparation`, which current lifecycle graph rejects; the current graph requires document request/receipt and developer handoff first. This makes the deal PostgreSQL acceptance path invalid as currently authored. It is a test/harness defect, not proof production booking is broken.
 
 Required repair: apply migrations in dependency order, correct the fixture to traverse the approved handoff graph, then add booking concurrency/rollback and Event Core HTTP acceptance. **Do not weaken the lifecycle graph to fit the stale fixture.** No production code, SQL, tests or workflows were changed; no tests were run.
+
+
+## 19. Calendar, showings and reminder acceptance audit
+
+Detailed source evidence and repair plan: `docs/architecture/KEY_OS_CALENDAR_SHOWINGS_AND_REMINDERS_ACCEPTANCE_AUDIT_2026-12-11.md`.
+
+- Calendar event, showing, attendance, attendee response and recontact routes are present in UI/BFF/Event Core. Calendar events remain the canonical aggregate; tasks/interactions are linked by explicit FK, not duplicated into a second activity store.
+- Event repository has transactional create/update, lead scope, active-user attendee validation, responsible-agent rules, optimistic versioning, showing freeze/terminal rules, attendance correction reason and downstream-use guard, audit and reminder enqueue. No-show recontact task is event-linked, serializes by event, requires completed `buyer_no_show`, ended showing and responsible agent, and enforces one active task per event.
+- Worker explicitly registers `calendar.meeting_reminder.v1`; reminders are version-fenced and deduplicated.
+- **P1 acceptance defect:** reminder PostgreSQL helper applies only 020/035/036 before using current calendar repository. It omits 054 (columns used by repository), 057 (property junction queried on every create/update), and 023 (catalogue table `key_properties` required by 057). Migration 055 is also absent for recontact task constraints. The calendar reminder PG scenario is **INVALID_AS_CURRENTLY_WIRED**.
+- Correction to migration map: `crm-calendar-event-properties.test.mjs` and `timeline-calendar-event-projection.test.mjs` are static source-text assertions, not transactional or HTTP tests. No focused showing/recontact repository or HTTP tests found.
+- Required order: add 023 before 057, 035 before 054, 054 before 057, and 055 before recontact acceptance; then add repository/HTTP/concurrency/rollback coverage. No tests were run.
