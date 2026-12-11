@@ -253,12 +253,58 @@ export async function assertCanonicalDealEntity(client, pool) {
       'each recorded developer confirmation has exactly one canonical deal audit');
   }
 
-  const propertyState = await client.query(
+  const propertyStateAfterDealCreate = await client.query(
     'SELECT status FROM key_properties WHERE id=$1::uuid',
     [property.rows[0].id]
   );
-  assert.equal(propertyState.rows[0].status, 'available',
+  assert.equal(propertyStateAfterDealCreate.rows[0].status, 'available',
     'recording a developer confirmation must not change catalogue availability');
+
+  // Simulate the catalogue reflecting a status update from the developer.
+  // Subsequent agency deal cancellation/completion must leave that source-owned
+  // status untouched.
+  await client.query(
+    "UPDATE key_properties SET status='reserved',updated_at=now() WHERE id=$1::uuid",
+    [property.rows[0].id]
+  );
+
+  const cancelledPropertyDeal = await lifecycle.transition(agentPrincipal, propertyConfirmations[0].dealId, {
+    idempotencyKey: 'deal-property-cancelled-no-inventory-change',
+    toStatus: 'cancelled'
+  });
+  assert.equal(cancelledPropertyDeal.event.to_status, 'cancelled');
+
+  const completionDealId = propertyConfirmations[1].dealId;
+  const completionSteps = [
+    ['documents_requested','deal-property-complete-documents-requested'],
+    ['documents_received','deal-property-complete-documents-received'],
+    ['documents_handed_to_developer','deal-property-complete-handoff'],
+    ['contract_preparation','deal-property-complete-contract-preparation']
+  ];
+  for (const [toStatus,idempotencyKey] of completionSteps) {
+    await lifecycle.transition(agentPrincipal, completionDealId, { toStatus, idempotencyKey });
+  }
+  await lifecycle.transition(managerPrincipal, completionDealId, {
+    toStatus: 'contract_signed',
+    idempotencyKey: 'deal-property-complete-contract-signed',
+    signedAt: new Date().toISOString()
+  });
+  await lifecycle.transition(agentPrincipal, completionDealId, {
+    toStatus: 'registration',
+    idempotencyKey: 'deal-property-complete-registration'
+  });
+  const completedPropertyDeal = await lifecycle.transition(agentPrincipal, completionDealId, {
+    toStatus: 'completed',
+    idempotencyKey: 'deal-property-complete-terminal'
+  });
+  assert.equal(completedPropertyDeal.event.to_status, 'completed');
+
+  const propertyStateAfterLifecycle = await client.query(
+    'SELECT status FROM key_properties WHERE id=$1::uuid',
+    [property.rows[0].id]
+  );
+  assert.equal(propertyStateAfterLifecycle.rows[0].status, 'reserved',
+    'deal cancellation/completion must not release or mark developer inventory sold');
 
   const propertyBookingAudit = await client.query(
     "SELECT count(*)::int AS n FROM key_audit_events WHERE event_type='property.reserved_by_booking' AND entity_type='property' AND entity_id=$1::uuid",
