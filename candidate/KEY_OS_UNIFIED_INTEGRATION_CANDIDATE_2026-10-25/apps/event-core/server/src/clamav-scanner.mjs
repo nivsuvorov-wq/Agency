@@ -41,6 +41,7 @@ export function createClamAvScanner({ host, port = 3310, timeoutMs = DEFAULT_TIM
         responseReject = reject;
       });
       let settled = false;
+      responsePromise.catch(() => {});
       const fail = error => {
         if (settled) return;
         settled = true;
@@ -52,6 +53,7 @@ export function createClamAvScanner({ host, port = 3310, timeoutMs = DEFAULT_TIM
         fail(error);
       });
       socket.on('error', error => fail(error));
+      socket.on('close', () => { if (!settled) fail(new Error('clamav_connection_closed')); });
       socket.on('data', chunk => {
         response += chunk.toString('utf8');
         if (response.length > 4096) {
