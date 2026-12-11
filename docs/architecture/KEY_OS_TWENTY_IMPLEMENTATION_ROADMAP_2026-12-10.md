@@ -960,3 +960,10 @@ The proposed eight-stage dictionary remains unapproved. Close-reason taxonomy, q
 This is a vocabulary/business-semantics approval only. It does not authorize schema changes, migration, lifecycle mutation APIs, UI transitions, Kanban drag/drop, automated closure or exchange automation. Unreachable remains commercially open in manager-controlled exchange; do-not-contact is a hard contact restriction and never exchange-eligible; duplicate is administrative; cancelled booking is not automatically lost; signed contract alone determines won.
 
 Still open: approval of the eight-stage sales dictionary, qualification outcome/reason semantics, work-state persistence versus derivation, contact restriction and reopen/correction behavior, D-INT-04/D-INT-05 permissions, agency timezone/exchange details, and read-only legacy inventory. D-INT-06 remains PARTIALLY APPROVED. No tests, Actions, production DB query, migration or runtime changes were performed for this decision.
+
+
+## Product decision update — qualification contract (2026-12-12)
+
+**Research proposal, not owner-approved:** reuse existing `qualification_status` and `disqualification_reason`; proposed outcomes `pending / qualified / disqualified`. Qualification means service-scope fit, not purchase likelihood or sales stage. Proposed controlled reasons: `outside_service_area`, `unsupported_property_type`, `unsupported_transaction_type`, `below_minimum_budget` (conditional on an explicit agency policy), `other_service_scope_mismatch` (explanation and manager review). Lack of current inventory, buyer refusal, unreachable, pause, duplicate, invalid contact and do-not-contact must not be encoded as disqualification reasons.
+
+No new entity/field is proposed. Qualification does not auto-close a lead, move its sales stage, change work state or assignment. Keep lifecycle implementation blocked pending owner approval, service-scope policy confirmation and read-only legacy inventory. No migration or runtime changes.
