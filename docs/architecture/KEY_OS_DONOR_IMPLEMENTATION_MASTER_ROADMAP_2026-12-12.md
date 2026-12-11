@@ -1079,3 +1079,9 @@ Event Core now rejects showing creation without a concrete `propertyIds[]` targe
 Fixtures added for empty create, empty PATCH, and search-by-ЖК. Fixtures AUTHORED / NOT_RUN. No CI or tests run; PostgreSQL/browser/deployment acceptance NOT_RUN. Legacy targetless showing records are not auto-repaired; editing one requires adding a concrete lot.
 
 **UI follow-up:** all-status/informational picker behavior is scoped to calendar showings; booking and buyer-shortlist pickers retain their available-only filter. Calendar event edit remains prompt-based and cannot attach/replace lots. Backend protects target invariant, but legacy targetless events cannot yet be repaired in the current UI; a dedicated edit form/picker remains a follow-up before operational rollout.
+
+### 6Z.37 — Dedicated multi-lot showing editor implemented — 2026-12-11
+
+Local Admin now opens a dedicated editor for scheduled showings, initializes current lots, groups selected/search results by ЖК, supports adding/removing cross-project alternatives, and submits full `propertyIds[]` with optimistic version/request ID. It refuses targetless save and refuses opening once showing is terminal or its start time has passed. Event Core performs atomic target validation/replacement and before/after audit in the same transaction. Generic meeting edit remains separate. Booking and buyer-shortlist pickers retain available-only behavior; informational all-status search is calendar-showing-only.
+
+Added a fixture for audited multi-lot PATCH replacement. Fixture AUTHORED / NOT_RUN. CI/tests not run; PostgreSQL/browser/deployment acceptance NOT_RUN.
