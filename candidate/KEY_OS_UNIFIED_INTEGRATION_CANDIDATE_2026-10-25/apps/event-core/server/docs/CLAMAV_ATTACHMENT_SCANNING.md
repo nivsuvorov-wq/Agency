@@ -41,7 +41,7 @@ If `CLAMAV_HOST` is absent, the scanner is not configured and completion fails c
 
 ## Remaining integration gates
 
-- Provision and verify private S3-compatible storage, including SDK client, bucket policy, encryption, upload signing and object retention. The current active server composition still defaults attachment storage to disabled; this change does not enable uploads in production.
+- Provision and verify private S3-compatible storage, including SDK client, bucket policy, encryption, upload signing and object retention. Configure bucket CORS for the exact Local Admin HTTPS origin only, allowing the signed `PUT` request and `Content-Type` header; do not use wildcard origins. The current active server composition still defaults attachment storage to disabled; this change does not enable uploads in production.
 - Verify the deployed clamd version and configure the daemon limits above.
 - Operational recovery now resets abandoned `scanning` rows to retryable `quarantined` state after a configurable timeout. This recovery runs in the existing background worker and never marks a file clean. Deletion tombstones are committed before storage deletion, so failed cleanup does not restore access.
 - Failed storage cleanup and orphaned-object deletion still require the production S3 adapter to be wired into a dedicated reconciliation pass.
