@@ -351,3 +351,11 @@ Additional fixture authored: multi-lot PATCH replacement returns the selected lo
 - Save uses the existing PATCH path; property relation synchronization and before/after audit remain in Event Core. It does not reserve or change developer inventory.
 - Completed/cancelled or already-started showings are not offered for editing in the calendar UI, consistent with the server freeze rules.
 - Source inspection only. No browser interaction, tests, CI, or PostgreSQL acceptance executed.
+
+### 15.3 Re-audit and status-label refinement — 2026-12-11
+
+Section 15.1's statement that calendar editing remained prompt-only is historical and is superseded by 15.2. Re-fetch of current branch confirms the dedicated editor, click-handler routing, calendar `properties[]` projection, existing-property initialization, multi-ЖК picker, API PATCH, optimistic version check, and transactional before/after property-ID audit are present. The separate meeting prompt editor remains intentionally unchanged.
+
+Inventory labels in the showing picker now render localized, explicitly catalog-qualified values (`В продаже (по данным каталога)`, `Забронирован (по данным каталога)`, `Продан (по данным каталога)`, `Снят с продажи (по данным каталога)`); unknown values fail closed to `Статус неизвестен`. This is informational only and does not imply a booking guarantee or freshness SLA.
+
+Static source trace only. Existing multi-lot PATCH/audit fixture is AUTHORED / NOT_RUN. No CI, tests, PostgreSQL, browser, or deployment acceptance.
