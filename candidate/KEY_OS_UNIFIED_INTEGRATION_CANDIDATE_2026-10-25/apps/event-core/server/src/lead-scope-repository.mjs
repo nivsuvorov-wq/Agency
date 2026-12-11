@@ -51,6 +51,11 @@ const GROUP_COLUMN = Object.freeze({
 const VALID_FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
 const VALID_FILTER_LOGICS = new Set(['and','or']);
 const LEAD_STATUSES = new Set(['all','new','in_progress','qualified','closed','unassigned','active','paused','inactive_exchange','completed']);
+export const LEAD_QUERY_CAPABILITIES = Object.freeze({
+  filters: Object.freeze(Object.keys(FILTER_COLUMN)),
+  sorts: Object.freeze(Object.keys(SORT_COLUMN)),
+  groupBy: Object.freeze(Object.keys(GROUP_COLUMN))
+});
 function validateListOptions(options = {}) {
   const { limit = 50, offset = 0, before = null, filters = [], filterLogic = 'and', sorts = [{field:'received',direction:'desc'}], customColumns = [], status = 'all', groupBy = 'none' } = options;
   if (!Number.isInteger(limit) || limit < 1 || limit > 100 ||
