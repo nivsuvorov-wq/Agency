@@ -1099,3 +1099,9 @@ Static audit identified an unreachable state transition: showing details freeze 
 Added status-only completion fixture (AUTHORED / NOT_RUN). Exact runtime grants for manager/responsible agent still need explicit permission-policy verification. No CI/tests/PostgreSQL/browser/deployment acceptance.
 
 UI parity: calendar showing picker now enforces the existing maximum of 20 lots on both create and edit, with immediate feedback.
+
+### 6Z.39 — Calendar showing action authorization — source verified
+
+Closed the open authorization audit item by tracing active composition end to end: `server.mjs` → `createEmployeeLoginRuntime` → `createFirstSliceActionAuthorizer` → `KEY_OS_FIRST_SLICE_ACTION_POLICY` → `createFirstSliceCrmRuntime` → `createCrmHttpHandler`. Confirmed agent and manager can create/update/complete/cancel/record attendance; only manager can assign responsible agent and correct attendance; admin has none of these first-slice calendar capabilities. These are named role capabilities only; repository SQL still scopes record access and agent showing mutations to the responsible agent. The PATCH route requires mutation integrity plus update and transition-specific permissions.
+
+Extended authz fixture for this matrix (AUTHORED / NOT_RUN). Source-level question resolved; no tests/CI/runtime/browser acceptance.
