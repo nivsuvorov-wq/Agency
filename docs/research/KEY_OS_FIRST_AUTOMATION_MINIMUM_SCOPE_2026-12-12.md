@@ -1,7 +1,7 @@
 # KEY OS — first automation: minimum useful scope
 
 Date: 2026-12-12  
-Status: source audit and implementation decision; no code or schema changes in this document.
+Status: implemented narrow inbox projection; static review only, no tests or runtime verification.
 
 ## Decision
 
@@ -83,14 +83,23 @@ No automatic task creation, lead reassignment, client message, email, or manager
 6. Manager visibility must follow the existing notification inbox contract, not leak records beyond manager scope.
 7. Query result is bounded and deterministic; include elapsed time and reference timestamp.
 
-## Implementation boundary
+## Implementation checkpoint
 
-The next code change, if approved by the implementation plan, should be limited to:
-- inspect and preserve exact manager/agent scope in `crm-notification-repository.mjs`;
-- add the first-response derived query using the policy threshold;
-- merge results into the existing inbox projection;
-- reuse existing read receipts;
-- add focused unit/SQL acceptance assertions later when test execution is authorized.
+Implemented in `crm-notification-repository.mjs`:
+- Added a bounded query using the existing enabled `first_response` policy and its current threshold.
+- Includes only assigned leads with no outbound interaction after the lead's current policy threshold has elapsed.
+- Agents see only leads currently assigned to them; managers see team-wide candidates under the existing manager inbox scope.
+- Projects a stable notification key from lead ID + threshold + policy update timestamp, and reuses the existing per-user read receipt table.
+- Uses the threshold-crossing timestamp as the notification's `created_at`; message displays elapsed minutes.
+- Merges the projection into the existing inbox list; no new notification persistence or domain table was introduced.
+
+Static follow-up review confirmed the query is included in the Promise result destructuring and merged into the returned items. This is not SQL/runtime verification.
+
+## Remaining verification
+
+- Add focused unit and PostgreSQL acceptance assertions when test execution is authorized.
+- Confirm the deployed schema has `key_crm_workflow_policies.updated_at` and that the policy seed exists (source indicates this contract, but no DB was queried).
+- Validate inbox UI presentation of the new `first_response_sla` kind when UI rendering is next addressed.
 
 Do not modify:
 - workflow definition schema or action registry;
@@ -101,4 +110,4 @@ Do not modify:
 
 ## Verification
 
-Static source review only. No tests, GitHub Actions, database migration, runtime, deployment or production access were used.
+Static source review only. No tests, GitHub Actions, database migration, runtime, deployment or production access were used. The code change is committed on the PR branch and is not operationally verified.
