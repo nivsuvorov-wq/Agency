@@ -1554,3 +1554,16 @@ Detailed design: `docs/research/KEY_OS_DEAL_SIGNED_CONTRACT_CONFIRMATION_DESIGN_
 5. Run unit and PostgreSQL acceptance, then browser acceptance. None has been run for this checkpoint.
 
 **Status:** backend source implementation in progress; migration not applied; attachment scan and UI gates remain open; no production readiness claimed. AI review remains deferred until real usage demonstrates a concrete workload or error problem.
+
+## Signed-contract outcome and minimum V1 reconciliation (2026-12-11)
+
+- Reconciled the existing attachment endpoints: list, upload intent, upload completion, download and deletion are already exposed by Event Core. No duplicate attachment API or document workspace is needed.
+- The upload completion path verifies object size and sets `quarantined`; it does not calculate/store the SHA-256 digest or run a trusted malware scanner. The schema only permits `available` when SHA-256, `scan_result='clean'` and `scanned_at` are present. No source worker/adapter was found that establishes those values. Thus normal manager download/review is blocked until the existing attachment security gate is completed.
+- The Local Admin deal page still has no attachment list/upload/download controls and no manager signing-confirmation form. Add these inside the existing deal page after the technical scan gate exists; do not build a second document workspace.
+- Added signed-contract evidence to the existing append-only lifecycle event (migration 056), manager-only action permission, same-deal available-attachment validation, signed date, idempotency comparison and retention guard. Source implementation remains unverified; migration unapplied.
+- **Sales outcome correction implemented in source:** `won_deals` / `leads_won` and per-agent `won` now derive from the presence of the manager-confirmed `contract_signed` event by period end. `completed_deals` remains a separate later operational lifecycle state. A later registration/completion does not erase the signed-contract milestone. No new status or aggregate.
+- Added focused source-level test assertions for the SQL milestone and zero-row fallback. Tests were not run.
+- AI/OCR/LLM review remains deferred. V1 is manual manager review; AI is reconsidered only if real usage demonstrates a concrete problem.
+- **Next bounded work:** (1) verify or implement the smallest trusted attachment malware-scan/hash path; (2) add the minimal upload/list/download and manager confirmation UI in the existing deal page; (3) run unit/PostgreSQL/browser acceptance. Do not expand lifecycle cancellation/amendment policy, generic workflows or AI document review in this slice.
+
+**Verification:** source fetched back from GitHub and statically inspected; no tests, Actions, PostgreSQL, browser, migration or deployment run. PR #151 remains draft/open and is not production-ready.
