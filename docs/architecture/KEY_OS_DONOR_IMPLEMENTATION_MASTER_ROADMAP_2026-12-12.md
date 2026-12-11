@@ -432,7 +432,7 @@ Implementation candidate on the integration branch:
 
 - Added bounded actual-content validation for PDF, PNG, JPEG, UTF-8 text, DOCX and XLSX. The declared MIME type and filename extension must match the detected signature.
 - DOCX/XLSX are checked as ZIP/OOXML packages: central directory and local header consistency, supported compression methods, no encryption, safe entry paths, unique names, CRC/size verification, required content-types and main document/workbook parts, no DTD/entity declarations, maximum entry count, 100 MiB total expansion, 200x compression ratio and 10 MiB required XML parts.
-- The validator collects no more than 50 MiB, validates OOXML before malware scanning, then ClamAV independently streams the same bytes and computes SHA-256. The two hashes and byte counts must agree before the final private object is promoted.
+- The validator collects no more than 50 MiB, validates OOXML before malware scanning, then ClamAV independently streams the same bytes and computes SHA-256. The two hashes and byte counts must agree before the final private object is promoted. HEAD/GET ETags must match, and the S3 copy uses `CopySourceIfMatch` to bind promotion to the exact validated object.
 - Added stale-scan recovery to the existing background worker. Claims older than the configurable threshold return to retryable quarantine with append-only audit evidence. The recovery safely skips if the attachment migration is not installed yet.
 - Changed deletion ordering: commit the metadata tombstone and audit first, then attempt private object deletion. A failed cleanup cannot leave a deleted record downloadable.
 - Added unit/source-contract and PostgreSQL acceptance coverage for content validation, scan recovery, migration gating and audit evidence.
@@ -445,5 +445,5 @@ Implementation candidate on the integration branch:
 - Added migration 059 with separate `review_status`, reviewer identity/time/note and a pending-review partial index. Malware scan state remains independent.
 - A clean ClamAV result moves the attachment to `available` and `review_status='pending'`. Managers can query the review queue and approve, reject or request corrections; every decision is append-only audited.
 - Deal lifecycle transition to `contract_signed` now requires an available, clean, SHA-256 verified and manager-approved deal attachment.
-- Local Admin has a manager review workspace with open-document, approve, reject and return-for-correction actions. Agent-side upload/list/download controls and AI document analysis remain outstanding.
+- Local Admin has a manager review workspace with open-document, approve, reject and return-for-correction actions, plus deal-page upload/list/download and status controls for agents/managers. AI document analysis remains outstanding and is explicitly shown as not connected.
 - PostgreSQL acceptance fixture now applies migrations 034, 058 and 059 and exercises the review status; the suite remains unexecuted pending a working CI runner.
