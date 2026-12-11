@@ -1155,3 +1155,17 @@ Static review only; tests/Actions/runtime/DB/deployment not run.
 - `other_not_held` remains excluded from automatic recontact. No new aggregate, workflow graph, queue, scheduler or outbound messaging.
 - Evidence: `docs/research/KEY_OS_BUYER_NO_SHOW_RECONTACT_MINIMUM_SLICE_2026-12-12.md`.
 - Static review only; migration 055 not applied; no tests, Actions, runtime, DB or deployment validation. The due-date UI is now wired to the existing calendar and Inbox. Static source review only; no browser interaction, JS runtime check, tests, Actions or deployment.
+
+
+### Showing workflow integrity audit — correction path closed (2026-12-12)
+
+Static review of the current branch traced the full implemented path across calendar events, attendance capture, linked held-showing interaction + next task, buyer-no-show recontact task, notification projection, task reads and existing KPI/analytics.
+
+- Found and corrected one UI gap: managers can now reopen an existing attendance result from the calendar, choose a corrected result and must provide a non-empty correction reason. Event Core already enforces manager-only correction and writes before/after values plus reason to audit. Agents can only record an unresolved result for their own event-time responsible showing.
+- Confirmed no-show recontact applies only to `buyer_no_show`; `other_not_held` does not create that task. One non-cancelled event-linked task suppresses the reminder; cancelling the task makes the reminder eligible again. The task is owned by the event-time responsible agent and creates no fake interaction.
+- Confirmed held-showing reaction remains one event-linked interaction with one next task in the existing transaction. Generic meetings and unresolved/no-show showings are not counted as held-showing metrics.
+- Migrations 054/055 preserve existing events as generic meetings, enforce event/lead/contact identity and prevent multiple active event-linked follow-up tasks per event. Migrations have not been applied.
+- Existing `meetings_logged` in sales analytics and agent KPI plans still counts outbound interactions with `channel='meeting'`. It is not reinterpreted as a showing count. No new showing KPI is added without an approved attribution/reporting contract.
+- No new aggregate, workflow engine, scheduler, queue, notification store or analytics layer was justified.
+
+Evidence: `docs/research/KEY_OS_BUYER_NO_SHOW_RECONTACT_MINIMUM_SLICE_2026-12-12.md`. Static source review only; no tests, Actions, browser/runtime checks, migration execution, DB access or deployment.
