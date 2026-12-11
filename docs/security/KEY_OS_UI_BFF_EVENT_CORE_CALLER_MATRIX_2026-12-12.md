@@ -10,11 +10,11 @@
 This pass enumerated Local Admin CRM request call sites in:
 
 - \`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js\`
-  - source SHA: \`a7461fd8f06150096c36c814623e885009e70962\`
+  - source SHA: \`8ca61339c6191f00d9f8b06a0220d2b6efcf5f20\`
 - \`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs\`
   - source SHA: \`00e69b68d811fb84f73c10e2ab1357f09357e111\`
 - \`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs\`
-  - source SHA: \`cecc871419edb29c2d40a892471c4c13aee14c93\`
+  - source SHA: \`216501d596fa83437c1c23485cc6a6e909500b93\`
 - \`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/http-server.mjs\`
   - source SHA: \`80e2128bd6c7d41a4f5137c27ae7aa783d4afe0a\`
 
