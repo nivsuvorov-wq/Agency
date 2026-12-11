@@ -6,6 +6,7 @@ import {
 import { CRM_RECORD_QUERY_FIELDS } from './crm-record-scope-repository.mjs';
 import { LEAD_QUERY_CAPABILITIES } from './lead-scope-repository.mjs';
 import { RECORD_PAGE_WIDGET_OBJECTS } from './record-page-widget-registry.mjs';
+import { FILTER_GROUP_LIMITS, FILTER_GROUP_LOGICAL_OPERATORS, FILTER_GROUP_FILTER_OPERATORS } from './crm-filter-group.mjs';
 
 const STATUS = new Set(['current', 'partial', 'planned', 'unsupported', 'conditional']);
 
@@ -32,8 +33,8 @@ const leadSavedViews = {
   extensions: {
     customFields: { columns: true, filters: true, sorts: true, groupBy: true },
     relatedFields: { columns: false, filters: false, sorts: true, groupBy: false },
-    nestedFilterGroups: false,
-    filterModes: ['flat']
+    filterModes: ['flat'],
+    limits: { maxFlatFilters: 8, maxSorts: 3, maxPinnedColumns: 3 }
   }
 };
 
@@ -51,9 +52,10 @@ const genericSavedView = objectKey => {
     },
     extensions: {
       customFields: { columns: true, filters: true, sorts: true, groupBy: true },
-      relatedFields: { columns: true, filters: false, sorts: true, groupBy: true },
-      nestedFilterGroups: true,
-      filterModes: ['flat', 'nested']
+      relatedFields: { columns: true, filters: 'nested_only', sorts: true, groupBy: true },
+      filterModes: ['flat', 'nested'],
+      nestedFilterGroups: { logicalOperators: list(FILTER_GROUP_LOGICAL_OPERATORS), filterOperators: list(FILTER_GROUP_FILTER_OPERATORS), limits: { ...FILTER_GROUP_LIMITS } },
+      limits: { maxFlatFilters: 8, maxSorts: 3, maxPinnedColumns: 3 }
     }
   };
 };
@@ -89,8 +91,9 @@ const leadQuery = {
     groupBy: list(LEAD_QUERY_CAPABILITIES.groupBy)
   },
   operators: ['eq', 'contains', 'empty', 'not_empty'],
+  filterModes: ['flat'],
   extensions: {
-    customFields: { filters: true, sorts: true, groupBy: true },
+    customFields: { columns: true, filters: true, sorts: true, groupBy: true },
     relatedFields: { filters: false, sorts: false, groupBy: false }
   }
 };
@@ -231,11 +234,13 @@ export function validateObjectCapabilityRegistryV2() {
     for (const [key, capability] of [['query', capabilities.query], ['savedViews', capabilities.savedViews], ['recordPage', capabilities.recordPage]]) {
       if (!capability || !STATUS.has(capability.status)) errors.push(`invalid_contract_status:${objectKey}:${key}`);
     }
-    if (capabilities.query.status === 'current') {
+    if (capabilities.query.status === 'current' || capabilities.query.status === 'partial') {
       for (const fieldGroup of ['columns', 'filters', 'sorts', 'groupBy']) {
         if (!Array.isArray(capabilities.query.fields?.[fieldGroup])) errors.push(`invalid_query_fields:${objectKey}:${fieldGroup}`);
       }
     }
+    if (capabilities.query.filterModes && (!Array.isArray(capabilities.query.filterModes) || capabilities.query.filterModes.some(mode => !['flat', 'nested'].includes(mode)))) errors.push(`invalid_query_filter_modes:${objectKey}`);
+    if (capabilities.query.filterModes?.includes('nested') && !capabilities.query.nestedFilterGroups) errors.push(`missing_nested_query_contract:${objectKey}`);
     if (capabilities.savedViews.status === 'current') {
       for (const fieldGroup of ['columns', 'filters', 'sorts', 'groupBy']) {
         if (!Array.isArray(capabilities.savedViews.fields?.[fieldGroup])) errors.push(`invalid_saved_view_fields:${objectKey}:${fieldGroup}`);
