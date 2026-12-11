@@ -1104,7 +1104,7 @@ function pushCrmCatalogUrlState(){
 }
 function syncCrmSectionUrlState(){
   const section=crmState.workspaceTab;
-  if(!['analytics','finance','catalog','metadata'].includes(section))return;
+  if(!['analytics','finance','catalog','metadata','documents'].includes(section))return;
   const url=new URL(window.location.href);
   writeCrmSectionUrlState(url,section);
   const current=window.history.state&&typeof window.history.state==='object'?window.history.state:{};
