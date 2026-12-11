@@ -545,3 +545,7 @@ The evaluator test suite now covers city normalization edge cases, mixed require
 ### 27.4 Real repository SQL ordering fixture
 
 The repository now preserves SQL order after LIMIT; JavaScript only enriches returned candidates with evaluator explanations. PostgreSQL acceptance setup seeds four catalog properties across Voronezh and Lipetsk projects, invokes the real repository suggestion method, and asserts canonical result order, dispositions and scores. Wired in the isolated buyer-matching schema, NOT_RUN. No runtime acceptance is claimed.
+
+### 27.5 Complete metric parity and query-plan risk
+
+PostgreSQL acceptance fixture now compares production JS evaluator output against the real repository SQL response across the full ranking metric projection, not only order/disposition/score. The fixture and static metric-coverage guard are wired but NOT_RUN. Query plan remains an open risk: available inventory candidates are evaluated and globally sorted before LIMIT; current indexes have not been validated against representative-volume EXPLAIN/ANALYZE. No new indexes were added without measured evidence.
