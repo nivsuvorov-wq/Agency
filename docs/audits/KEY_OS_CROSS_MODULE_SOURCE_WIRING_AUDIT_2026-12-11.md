@@ -179,6 +179,6 @@ The audit trail records the agency employee who entered the CRM record. It is no
 
 A second inventory-boundary violation was found after deal creation was corrected: `deal-lifecycle-repository.mjs` changed `reserved` properties to `sold` on completion and back to `available` on cancellation, and gated terminal transitions on the property status. Removed all of these side effects. Agency deal lifecycle no longer writes catalogue status/history.
 
-The authored PostgreSQL fixture now simulates a developer-owned `reserved` status and verifies it remains unchanged after cancellation and completion. Fixture AUTHORED_NOT_RUN. Source commit `9bb0d8115543c178a58344cf8475959d33af34c6`; lifecycle source SHA `c61bab1099eec02ef84ad0cdc56550dc20a212d4`; fixture SHA `ec348fb136770264da86d1f516f6e403120e2ea4`.
+The authored PostgreSQL fixture now simulates a developer-owned `reserved` status and verifies it remains unchanged after cancellation and completion. Fixture AUTHORED_NOT_RUN. Source commit `9bb0d8115543c178a58344cf8475959d33af34c6`; lifecycle source SHA `34e41be11b948b99648176732bc85c729b064379`; fixture SHA `ec348fb136770264da86d1f516f6e403120e2ea4`.
 
 This correction does not change lifecycle transition rules, manager-only contract-signed permission, attachment evidence behavior, or deal audit semantics. Runtime/PostgreSQL/browser acceptance NOT_RUN.
