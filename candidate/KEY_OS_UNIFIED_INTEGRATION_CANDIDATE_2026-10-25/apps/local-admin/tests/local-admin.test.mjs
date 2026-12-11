@@ -351,3 +351,12 @@ test('Local Admin lets managers reassign leads and explicitly hands off all open
   assert.match(app, /newAssigneeId: targetAgentId/);
   assert.match(app, /reason: reason\.trim\(\)/);
 });
+
+
+test('SLA preview candidates link directly to their lead or task records', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /data-crm-related-lead="'\+esc\(x\.entity_id\)\+'"/);
+  assert.match(app, /data-crm-related-object="tasks" data-crm-related-id="'\+esc\(x\.entity_id\)\+'"/);
+  assert.match(app, /const relatedLead = event\.target\.closest\('\[data-crm-related-lead\]'\)/);
+  assert.match(app, /const relatedObject = event\.target\.closest\('\[data-crm-related-object\]'\)/);
+});
