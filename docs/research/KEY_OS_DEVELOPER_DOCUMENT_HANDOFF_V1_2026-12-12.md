@@ -26,7 +26,7 @@ booking_confirmed
   → completed
 ```
 
-The previous `documents_preparation` state remains readable and has a compatibility path for deals already in progress. Existing mortgage and contract preparation transitions remain available for historical/in-flight deals.
+The previous `documents_preparation` state remains readable. Deals already at that state continue by entering the explicit request/receipt/handoff sequence. Existing deals already at `contract_preparation` or later are unaffected. A deal at `mortgage_approval` proceeds to handoff before developer contract preparation.
 
 ## Operational rules
 
@@ -46,7 +46,7 @@ Migration `061_deal_developer_document_handoff.sql` extends the allowed status v
 
 1. An agent can record requested, received and handed-over milestones on an accessible deal.
 2. Every milestone is appended once with actor, timestamp and note; retries with the same idempotency key remain idempotent.
-3. The normal path requires handoff before developer contract preparation; the optional mortgage step can occur before handoff.
+3. Every path to new developer contract preparation requires a recorded handoff; mortgage approval is optional and, when present, occurs before handoff.
 4. Existing in-flight deals using `documents_preparation` can continue without data rewriting.
 5. The manager-only `contract_signed` rule and optional evidence semantics remain unchanged.
 6. Unit tests, migration/schema tests and PostgreSQL acceptance pass before merge or deployment.
