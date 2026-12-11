@@ -295,17 +295,25 @@ test('runtime booking policy permits only the lead current responsible agent as 
     bookedAt: '2026-12-11T12:00:00.000Z'
   });
 
-  const denied = await runtime.handleCrmRequest({
-    method: 'POST', url, body: command(otherAgentId)
-  });
-  assert.equal(denied.status, 403);
-  assert.equal(calls.some(call => call.sql.includes('INSERT INTO key_deals')), false,
-    'a manager cannot book on behalf of an agent who is not currently responsible for the lead');
+  await withServer({ crmHandler: runtime.handleCrmRequest }, async baseUrl => {
+    const denied = await fetch(baseUrl + url, {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json', 'x-csrf-token': 'csrf-test' },
+      body: JSON.stringify(command(otherAgentId))
+    });
+    assert.equal(denied.status, 403);
+    assert.equal(calls.some(call => call.sql.includes('INSERT INTO key_deals')), false,
+      'a manager cannot book on behalf of an agent who is not currently responsible for the lead');
 
-  const accepted = await runtime.handleCrmRequest({
-    method: 'POST', url, body: command(assignedAgentId)
+    const accepted = await fetch(baseUrl + url, {
+      method: 'POST',
+      headers: { origin, 'content-type': 'application/json', 'x-csrf-token': 'csrf-test' },
+      body: JSON.stringify(command(assignedAgentId))
+    });
+    assert.equal(accepted.status, 201);
+    const payload = await accepted.json();
+    assert.equal(payload.item.bookingAgentId, assignedAgentId);
   });
-  assert.equal(accepted.status, 201);
   const insert = calls.find(call => call.sql.includes('INSERT INTO key_deals'));
   assert.ok(insert);
   assert.equal(insert.values[2], assignedAgentId);
