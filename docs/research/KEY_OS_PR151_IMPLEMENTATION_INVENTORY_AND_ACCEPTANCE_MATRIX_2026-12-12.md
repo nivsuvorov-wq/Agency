@@ -392,3 +392,17 @@ Regression fixtures were updated in commit `e378fc6939211ac76623fdc7ba9437626e7e
 - **SOURCE_PRESENT:** same-property appointment overlap rejection removed; no unapproved logistics policy is enforced.
 - **AUTHORED / NOT_RUN:** status-independent and unknown-ID regression fixtures updated.
 - **NOT_RUN:** Node tests, PostgreSQL race acceptance, browser acceptance, deployment and CI (CI prohibited).
+
+
+## End-to-end showing workflow audit — 2026-12-11
+
+- **SOURCE_PRESENT:** multiple property targets per showing through propertyIds[]; backend permits an empty list.
+- **SOURCE_PRESENT:** attendance outcome held | buyer_no_show | other_not_held after completed/ended showing.
+- **SOURCE_PRESENT:** overall showing-linked interaction outcome interested | considering | not_interested | wants_another_showing, coupled to an atomic follow-up task.
+- **SOURCE_PRESENT:** per-property versioned reaction history, reasoned corrections, idempotency, audit and workflow outbox.
+- **UI GAP:** calendar creation exposes only the multiple-property picker; no explicit project-only target.
+- **SCHEMA/API GAP:** no typed project target; targetless event is not a project visit.
+- **CONTRACT QUESTION:** whether the overall post-showing interaction should continue requiring a follow-up task.
+- **NOT REQUIRED BY CURRENT EVIDENCE:** separate project-feedback subsystem; project-only visit can use event-level interaction outcome.
+- **NOT IMPLEMENTED:** typed project/property target union and migration 066.
+- **NOT_RUN:** tests, PostgreSQL, browser, deployment and CI (CI prohibited).
