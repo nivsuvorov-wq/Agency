@@ -48,7 +48,7 @@ This document does not grant additional roles or change existing policy. It does
 
 | ID | Decision | Current safe behavior / gap | Required owner answer |
 |---|---|---|---|
-| FIELD-01 | Should agent see attachment review notes and reviewer identity? | Current list projection includes these fields for agents. | Choose: manager-only review metadata, or shared visibility for agents who can access the parent record. |
+| FIELD-01 | Attachment review note visibility | The deal attachment panel explicitly renders `review_note` to any user who can access that deal; the manager review queue itself is manager-only. This indicates the note is intended as actionable feedback to the deal team. | Preserve note visibility to authorized deal users unless owner explicitly changes the feedback model. Reviewer identity/timestamp are not rendered in the deal panel and should remain out of agent UI unless separately approved. |
 | FIELD-02 | Should agents see attachments linked to any property? | Current property-parent read checks property existence only; it is not restricted to the agent's assigned lead/deal/project. | Choose: all active catalogue-property files are shared collateral, or restrict to properties/projects connected to the agent's work. |
 | FIELD-03 | Should the historical booking agent retain deal/attachment read access after lead reassignment? | Current deal scope follows current lead owner; booking agent is stored and displayed but does not independently grant access. | Choose: current owner only, current owner + booking agent, or manager-only historical access. |
 | FIELD-04 | Should managers have a dedicated contact-detail endpoint? | Managers can access contact data via agency-scoped lead/generic-record paths; the dedicated contact detail method is agent-scoped. | Choose whether the existing manager paths are sufficient or a dedicated endpoint is required for UX/API consistency. |
@@ -56,7 +56,7 @@ This document does not grant additional roles or change existing policy. It does
 
 ## 6. Implementation recommendations after decisions
 
-1. If FIELD-01 is manager-only, split attachment list projection by role and ensure the UI does not rely on hidden review fields for agent workflows.
+1. Keep the manager review queue manager-only. Keep the manager's review note visible to authorized deal users as actionable feedback; do not expose reviewer identity/timestamp in the agent UI without an explicit requirement.
 2. If FIELD-02 is restricted, add the approved project/property relationship predicate inside `authorizeParent` and cover direct list/download paths, not only UI filtering.
 3. If FIELD-03 grants historical booking-agent access, encode it as an explicit repository predicate and test reassignment before/after; do not broaden access based only on a client-supplied booking agent ID.
 4. If FIELD-04 requires a manager endpoint, add a manager-scoped read route/action with a minimal projection; otherwise document the existing agency-scoped record path as canonical.
@@ -66,3 +66,7 @@ This document does not grant additional roles or change existing policy. It does
 
 Static source review only. No tests were run. No CI, PostgreSQL, migration, browser, deployment or runtime authorization acceptance was performed. This classification is not a security certification.
 
+
+### UI evidence for FIELD-01
+
+Local Admin `app.js` blob `8ca61339c6191f00d9f8b06a0220d2b6efcf5f20`, `renderCrmDealAttachmentsPanel` (around lines 765–772), renders `item.review_note` in the deal attachment panel. The separate manager review panel (around lines 2240+) captures the note. This is direct UI evidence that the note is intended to communicate the manager's requested changes/decision to users who can access the deal. The API still returns reviewer identity and timestamp; those fields are not displayed in the agent deal panel.
