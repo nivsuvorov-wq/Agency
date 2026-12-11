@@ -32,6 +32,7 @@ test('per-property feedback is wired through migration, runtime, HTTP and Local 
  assert.match(ui,/correctionReason/);
  assert.match(workflow,/calendar_event\.property_feedback_recorded/);
  assert.match(workflow,/calendar_event\.property_feedback_corrected/);
+ assert.match(calendarEvents,/has_property_feedback/);
 });
 
 test('property feedback does not fan out event-level outcome into every property',async()=>{
