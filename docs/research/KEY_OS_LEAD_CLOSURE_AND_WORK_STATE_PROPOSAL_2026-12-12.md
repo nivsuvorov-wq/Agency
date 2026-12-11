@@ -1,7 +1,7 @@
 # KEY OS — commercial closure and operational work-state proposal
 
 **Date:** 2026-12-12  
-**Status:** RESEARCH / PROPOSED — owner approval required  
+**Status:** RESEARCH / PARTIALLY APPROVED — close-reason taxonomy approved by owner on 2026-12-12; implementation gates remain open  
 **Scope:** distinguish commercial closure, qualification, contact restrictions and operational work state before any lifecycle schema or mutation is implemented.
 
 ## 1. Evidence reviewed
@@ -72,7 +72,7 @@ Important boundaries:
 - `no_matching_inventory` should only be terminal if the buyer declines waiting or alternative criteria; otherwise pause/open with a follow-up.
 - A signed contract determines `won`; any later aftercare, handover or commission collection is tracked outside the active sales lead outcome.
 
-This list is a proposal, not an approved enum. The owner should be able to remove, combine or rename reasons before implementation.
+**Owner decision (2026-12-12):** the nine reason keys above are approved as the canonical design baseline for further specification. This approval fixes the vocabulary for design; it does not authorize schema constraints, migration, API mutations, UI controls, automatic closure or production mapping. Any later change to a key requires an explicit decision-record update.
 
 ## 5. Qualification outcome — keep separate
 
@@ -124,7 +124,7 @@ Unknown or contradictory rows must be quarantined for manual review, not silentl
 ## 8. Open decisions and implementation gates
 
 1. Owner approval of the eight-stage sales dictionary remains separate and pending.
-2. Owner approval of commercial outcome values and the close-reason taxonomy is required.
+2. Commercial outcome values `open / won / lost` and the nine-key close-reason taxonomy in §4 are approved as the design baseline. Exact transition authorization, evidence requirements, permissions, field mapping and implementation remain gated.
 3. Owner approval of qualification outcomes and mandatory reason rules is required.
 4. Owner approval of contact-restriction behavior and its interaction with closure/reopening is required.
 5. Owner approval of work-state values and which states are derived versus persisted is required.
@@ -132,4 +132,4 @@ Unknown or contradictory rows must be quarantined for manual review, not silentl
 7. D-INT-04/D-INT-05 permission and assignment decisions remain gates.
 8. Read-only legacy inventory has not been run against the production database.
 
-Until these gates close: no lifecycle mutation, migration, Kanban drag/drop, automatic stage progression, exchange automation or production-data mapping. This document records research only.
+Until the remaining gates close: no lifecycle mutation, migration, Kanban drag/drop, automatic stage progression, exchange automation or production-data mapping. This document records a partial owner approval of the commercial outcome and close-reason vocabulary only.
