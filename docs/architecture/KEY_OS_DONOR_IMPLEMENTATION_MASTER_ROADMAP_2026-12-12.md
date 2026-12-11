@@ -1,15 +1,19 @@
 # KEY OS — donor implementation master roadmap (Twenty + Topnlab)
 
 **Status:** owner-review baseline; strategic sequencing proposal, not deployment approval.  
-**Product:** KEY OS only. Twenty and Topnlab are reference donors, not embedded runtimes or parallel products.  
+**Product:** KEY OS only. Twenty is the primary platform/CRM architecture donor; Topnlab is the real-estate domain donor. Neither is embedded as a runtime or built as a parallel product.  
 **Branch baseline:** `feature/key-os-workflow-steps-integrated`, PR #151. All source-presence claims below are static-review claims unless an acceptance gate explicitly says otherwise.
 
 ## 1. Executive decision
 
-The audits show that KEY OS already contains a substantial CRM foundation. The next phase must not be another architecture rewrite or a feature-by-feature clone of either donor. It must be a controlled completion and validation program:
+The agreed development strategy is donor-first: use Twenty as the primary source of platform architecture and proven CRM behavior, use Topnlab for real-estate domain behavior, and make KEY OS the single integrated product. This is not a reference-only relationship. For every capability, inspect the donor's actual implementation, compare it with KEY OS migrations/API/repositories/UI, then retain, adapt or replace the corresponding KEY OS implementation. Existing good KEY OS code stays; missing or weaker mechanisms are transferred as compatible behavior and schema migrations rather than reinvented.
 
-1. **Stabilize what already exists** — prove that the CRM foundations work end to end before adding more capability.
-2. **Finish the agency's actual sales workflow** — inquiry, qualification, showing, booking and signed contract, reusing current domain records.
+The repository's existing licensing decision remains binding: do not copy AGPL-covered Twenty source into the closed KEY OS codebase or add a Twenty runtime/package dependency. Transfer architecture, data contracts, interaction patterns and behavior through independently implemented compatible code and migrations. This is a legal boundary on source reuse, not a reason to reduce Twenty to a passive inspiration/reference.
+
+The next phase must not be another architecture rewrite or a feature-by-feature clone of either donor. It must be a controlled donor-transfer and completion program:
+
+1. **Transfer and stabilize the platform foundation** — compare each CRM capability against Twenty's actual implementation, preserve existing KEY OS foundations and close only proven transfer gaps.
+2. **Finish the agency's actual sales workflow** — inquiry, qualification, showing, booking and signed contract, reusing current domain records and adapting Topnlab domain distinctions.
 3. **Close only high-value gaps** — secure files, data import/export and selected property publication / provider integrations when their real source and business rules are approved.
 4. **Improve management and team operations** — permission matrix, team structure and configurable reporting only after actual use and metrics are stable.
 5. **Keep speculative infrastructure frozen** — especially a generic workflow engine, AI document review, broad service-case model, telephony platform and app marketplace.
@@ -18,7 +22,7 @@ This roadmap replaces the fragmented sequence of donor-specific task lists as th
 
 ## 2. What the donor audits actually taught us
 
-### Twenty — borrow the mature CRM interaction model, not the whole platform
+### Twenty — primary platform donor for KEY OS
 
 | Finding | What it means for KEY OS | Decision |
 |---|---|---|
@@ -95,8 +99,8 @@ Exit gate:
    - Test object access, record scope, field visibility/editability and named actions on the server.
    - Confirm audit trail distinguishes machine events, human notes and customer interactions.
 5. **Tasks, calendar and timeline**
-   - Verify assignment, due dates, event attendance, linked interactions, reminders and follow-up tasks.
-   - Keep one calendar, one task aggregate and one interaction/timeline model.
+   - Use Twenty's Activity/Task/Calendar/Timeline patterns as the donor baseline: reusable target relations, unified activity loading, event composition, pagination and record-linked history.
+   - Transfer missing behavior into existing KEY OS records; keep one calendar, one task aggregate and one interaction/timeline model. Do not create a second generic activity store.
 
 Exit gate:
 - Full server unit suite and PostgreSQL acceptance pass on a supported runner.
@@ -271,3 +275,31 @@ This roadmap synthesizes:
 - Existing agency workflow, showing, metric and signed-contract documents.
 
 Evidence is static source/documentation review. No fresh full test suite, GitHub Actions, PostgreSQL migration, browser acceptance, provider integration or production deployment was run while writing this plan. PR #151 must not be represented as production-ready.
+
+
+## 6D. Owner-authorized donor-first implementation checkpoint — multi-property showings
+
+**Strategy correction:** this roadmap now records the owner's explicit decision that Twenty is the primary platform/CRM donor, not merely a passive reference. Donor implementation is the default development method: inspect Twenty's concrete source, map it to KEY OS, and adapt missing behavior through KEY OS code and migrations. The existing prohibition on copying AGPL-covered source or embedding Twenty remains in force.
+
+**Twenty source snapshot reviewed:** `twentyhq/twenty@2742dd438930cf0ebd5e4e971b8d23e93f57dd7c`.
+Reviewed Activity/Task/Calendar/Timeline implementation paths include:
+- `packages/twenty-front/src/modules/activities/tasks/components/TaskGroups.tsx`
+- `packages/twenty-front/src/modules/activities/tasks/components/TaskRow.tsx`
+- `packages/twenty-front/src/modules/activities/tasks/hooks/useTasks.ts`
+- `packages/twenty-front/src/modules/activities/calendar/components/CalendarEventComposerFields.tsx`
+- `packages/twenty-front/src/modules/activities/timeline-activities/components/TimelineCard.tsx`
+- `packages/twenty-server/src/engine/core-modules/calendar/timeline-calendar-event.service.ts`
+
+**Confirmed KEY OS gap:** the existing calendar event was linked to one lead/contact and attendees, but had no canonical relation to one or more property records. The existing catalogue already owns `key_projects` and `key_properties`; the event composer did not allow selecting several properties. This prevented one client showing from accurately representing a route across multiple apartments or ЖК.
+
+**Implemented in PR #151 source (static, not runtime-verified):**
+- Added migration `057_calendar_event_properties.sql`, a junction table from existing calendar events to canonical properties, with a database guard that only showing events may have property links.
+- Extended the existing calendar-event repository to read, create, update and audit multiple property links transactionally. No `key_showings` aggregate or duplicate property catalogue was created.
+- Extended the existing property catalogue list projection with the project name.
+- Extended the existing calendar HTTP create contract to accept `propertyIds`.
+- Extended the Local Admin calendar composer with multi-select property targets and displayed selected property labels on calendar events.
+- Added source-contract test `crm-calendar-event-properties.test.mjs`.
+
+**Verification boundary:** source files were written to the branch and read back through GitHub. No test, GitHub Actions, PostgreSQL migration, browser or runtime execution was performed; Actions remain blocked by usage limits. Migration 057 has not been applied to any database.
+
+**Next donor-transfer slice:** compare Twenty's Timeline/Activity target model and unified timeline loading with KEY OS's current lead timeline projection. Identify whether calendar events and property targets are fully represented in the existing lead history. Reuse existing interaction/audit/calendar records; do not introduce a second event store or a generic activity aggregate. Keep the approved lead ownership and manager/agent scope boundaries unchanged.
