@@ -1,12 +1,19 @@
 import { normalizeFilterGroup, FILTER_GROUP_LIMITS, FILTER_GROUP_LOGICAL_OPERATORS, FILTER_GROUP_FILTER_OPERATORS } from './crm-filter-group.mjs';
+export const CRM_SAVED_VIEW_LIMITS = Object.freeze({ maxFlatFilters: 8, maxSorts: 3, maxPinnedColumns: 3, maxCustomColumns: 30, maxRelatedColumns: 30, maxLeadCustomColumns: 50, maxFilterValueLength: 120 });
+
 export const LEAD_SAVED_VIEW_CAPABILITIES = Object.freeze({
   columns: Object.freeze(['contact','phone','source','owner','status','received','property','interest']),
   filters: Object.freeze(['status','source','property','interest','contact_name','responsible_user_id']),
   sorts: Object.freeze(['received','contact_name','status','source','owner','next_action_at']),
   groupBy: Object.freeze(['status','source','owner']),
-  views: Object.freeze(['table','kanban','calendar'])
+  views: Object.freeze(['table','kanban','calendar']),
+  filterModes: Object.freeze(['flat']),
+  extensions: Object.freeze({
+    customFields: Object.freeze({ columns: true, filters: true, sorts: true, groupBy: true }),
+    relatedFields: Object.freeze({ columns: false, filters: false, sorts: false, groupBy: false })
+  }),
+  limits: Object.freeze({ maxFlatFilters: CRM_SAVED_VIEW_LIMITS.maxFlatFilters, maxSorts: CRM_SAVED_VIEW_LIMITS.maxSorts, maxPinnedColumns: CRM_SAVED_VIEW_LIMITS.maxPinnedColumns, maxCustomColumns: CRM_SAVED_VIEW_LIMITS.maxLeadCustomColumns, maxFilterValueLength: CRM_SAVED_VIEW_LIMITS.maxFilterValueLength })
 });
-export const CRM_SAVED_VIEW_LIMITS = Object.freeze({ maxFlatFilters: 8, maxSorts: 3, maxPinnedColumns: 3, maxCustomColumns: 30, maxRelatedColumns: 30, maxLeadCustomColumns: 50, maxFilterValueLength: 120 });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const VIEW_TYPES = new Set(LEAD_SAVED_VIEW_CAPABILITIES.views);
 const STATUSES = new Set(['all','new','in_progress','qualified','closed','unassigned','active','paused','inactive_exchange','completed']);
