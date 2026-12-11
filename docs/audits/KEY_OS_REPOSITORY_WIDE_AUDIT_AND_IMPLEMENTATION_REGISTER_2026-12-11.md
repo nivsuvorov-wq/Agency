@@ -3,7 +3,7 @@
 **Audit snapshot:** 2026-12-11  
 **Repository:** `nivsuvorov-wq/Agency`  
 **Audited ref:** `feature/key-os-phase2-won-milestone-ui`  
-**Source commit before latest register update:** `2e31cd6d6507680907b932d98109c54f0ab94df5`  
+**Source commit before this register update:** `7bd558a515ea08f3e1e0872a419874311d72a843`  
 **Status:** BASELINE INVENTORY COMPLETE; DEEP SOURCE/BEHAVIOUR AUDIT IN PROGRESS  
 **Release status:** INTERNAL_ONLY. No production approval.
 
@@ -620,3 +620,14 @@ Additional edge correction: whitespace-only city is excluded from searchable cri
 **Residual gaps:** no dedicated per-property feedback history UI; latest reaction is a read-model projection only. The status transition graph remains unapproved/unimplemented. No automatic shortlist progression or task fan-out. A full integrated PostgreSQL fixture covering calendar event, per-property feedback and buyer shortlist is still required and has not been executed.
 
 **Status:** SOURCE_PRESENT / NOT_RUNTIME_VERIFIED / INTERNAL_ONLY.
+
+
+## 27.12 Per-property feedback version history — source implementation
+
+**Source change:** the existing per-showing feedback GET projection now includes all immutable versions for each linked property, newest-first, including reaction, notes, timestamp, actor ID and correction rationale. Local Admin displays the history in a collapsed per-property section. New corrections append versions; no historical row is rewritten.
+
+**Authorization boundary:** the existing endpoint continues to require the responsible agent for the showing. This change does not broaden history access to managers or other agents; a team-wide history view would require a separately reviewed authorization contract.
+
+**Coverage authored:** static source guard for SQL aggregation/UI history; integrated PostgreSQL fixture now exercises `repository.list()` after an initial save and correction, asserting two versions in newest-first order and the correction reason. **NOT_RUN**. No DB migration/runtime/browser/Actions acceptance.
+
+**Residual:** the calendar showing panel exposes history for that showing. Buyer shortlist shows only the latest reaction across showings; a unified cross-showing buyer feedback timeline is not yet available. Product remains INTERNAL_ONLY.
