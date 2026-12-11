@@ -32,3 +32,19 @@ test('rejects unsafe recovery limits and stale windows', async () => {
   await assert.rejects(recovery.recoverStaleScans({ limit: 0 }), /invalid_recovery_limit/);
   await assert.rejects(recovery.recoverStaleScans({ staleAfterSeconds: 1 }), /invalid_scan_stale_after_seconds/);
 });
+
+
+test('skips safely when CRM attachment migrations are not installed yet', async () => {
+  const calls = [];
+  const client = {
+    async query(sql) {
+      calls.push(sql);
+      if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rowCount: 0, rows: [] };
+      return { rowCount: 1, rows: [{ relation: null }] };
+    },
+    release() {}
+  };
+  const result = await createAttachmentScanRecovery({ connect: async () => client }).recoverStaleScans();
+  assert.deepEqual(result, { recovered: 0, skipped: true });
+  assert.equal(calls.some(sql => sql.includes('WITH stale AS')), false);
+});
