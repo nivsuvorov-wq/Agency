@@ -20,6 +20,7 @@ import { assertObjectRelationMetadata } from './object-relation-metadata-postgre
 import { assertRecordRelations } from './record-relation-postgres-assertions.mjs';
 import { assertRecordPageLayouts } from './record-page-layout-postgres-assertions.mjs';
 import { assertBuyerMatchingV2Migration } from './buyer-matching-v2-postgres-assertions.mjs';
+import { assertCrmShowingFeedback } from './crm-showing-feedback-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -60,6 +61,7 @@ const workflowExecutionSchema = `${root}_workflow_execution`;
 const schedulerSchema = `${root}_scheduler`;
 const attachmentScanSchema = `${root}_attachment_scan`;
 const buyerMatchingSchema = `${root}_buyer_matching_v2`;
+const showingFeedbackSchema = `${root}_showing_feedback`;
 const createdSchemas = [];
 const concurrentPool = new Pool({
   connectionString,
@@ -2016,6 +2018,25 @@ try {
   await createSchema(buyerMatchingSchema);
   await assertBuyerMatchingV2Migration(client);
   console.log('PASS: buyer matching v2 migration constraints and seeded SQL repository ranking fixtures');
+
+  await createSchema(showingFeedbackSchema);
+  await client.query(await sql('../sql/001_init.sql'));
+  await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
+  await client.query(await sql('../sql/005_crm_audit_events.sql'));
+  await client.query(await sql('../sql/006_audit_append_only.sql'));
+  await client.query(await sql('../sql/020_background_job_queue.sql'));
+  await client.query(await sql('../sql/020_object_field_metadata.sql'));
+  await client.query(await sql('../sql/023_real_estate_catalog.sql'));
+  await client.query(await sql('../sql/024_buyer_matching.sql'));
+  await client.query(await sql('../sql/035_crm_calendar_events.sql'));
+  await client.query(await sql('../sql/040_workflow_trigger_outbox.sql'));
+  await client.query(await sql('../sql/054_crm_showing_integrity.sql'));
+  await client.query(await sql('../sql/057_calendar_event_properties.sql'));
+  await client.query(await sql('../sql/062_buyer_matching_v2_requirement_metadata.sql'));
+  await client.query(await sql('../sql/063_calendar_event_property_feedback.sql'));
+  await client.query(await sql('../sql/064_workflow_outbox_property_feedback_events.sql'));
+  const showingFeedbackResult = await assertCrmShowingFeedback(client, scopedPool(showingFeedbackSchema));
+  console.log('PASS: integrated per-property showing feedback, corrections, idempotency, append-only history and workflow outbox', showingFeedbackResult);
 
   console.log('PostgreSQL acceptance: PASS (including workflow trigger outbox, immutable workflow versions, activation, execution handoff and buyer matching v2 metadata)');
 } catch (error) {
