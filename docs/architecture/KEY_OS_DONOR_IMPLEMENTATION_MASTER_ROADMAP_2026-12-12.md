@@ -1233,3 +1233,7 @@ Findings:
 No source implementation was changed. Next work is policy discovery only: define the agency's exact document pack, who checks it, what “received” means, how developer handoff is evidenced, and whether a developer acknowledgement is needed. Do not add a checklist or block transitions until those rules are approved. Static only; no tests/CI/PostgreSQL/browser/deployment acceptance.
 
 See First Agency Release Control section 21.
+
+### Follow-up UI data-quality correction — 2026-12-12
+
+Local Admin now leaves the actual contract-signing date blank until the manager enters it, rather than silently pre-filling the current time. Lifecycle history displays both the actual signed date (signed_at) and the separate time the agency recorded the milestone (created_at). This preserves the distinction between the underlying event and its later CRM entry. Source SHA: bcf9766a8907c87a1ecb15cc6ed0741aca84c10a. Static source verification only; browser acceptance NOT_RUN. No tests or CI run.
