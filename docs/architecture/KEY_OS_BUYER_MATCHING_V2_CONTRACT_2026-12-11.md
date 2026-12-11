@@ -281,3 +281,26 @@ Until confirmed, use safe defaults in this contract and expose policy explicitly
 **Code implementation:** not started.  
 **Tests/runtime acceptance:** not run.  
 **Product status:** INTERNAL_ONLY.
+
+
+## 16. Source implementation checkpoint — 2026-12-11
+
+The first implementation slice is now present in source:
+
+- Added pure `buyer-matching-v2-evaluator.mjs`.
+- Added evaluator unit tests for preferred score vs coverage, required mismatch, unknown required evidence, legacy default property type, explicit unsupported property type, district text hints, unsupported payment/mortgage/move-in fields, non-RUB price and deterministic comparator.
+- Added additive migration `062_buyer_matching_v2_requirement_metadata.sql`: `property_type_explicit` and `criterion_importance`. Existing rows default to `property_type_explicit=false`; no historical intent is guessed.
+- Repository validates the new explicitness and criterion-importance payload, evaluates candidates with v2, returns a versioned `matching` envelope and ranks the full eligible result set before slicing to the requested limit. This removes the prior incorrect SQL pre-LIMIT truncation.
+- Local Admin exposes an explicit confirmation checkbox for property type, importance selectors for city/district/budget/rooms/area, v2 disposition, preference score, coverage, confidence and per-criterion evidence.
+- District text matches are now only `unknown` with `text_hint` evidence; they are not treated as confirmed matches by v2.
+- Existing v1 fields remain in the item response for compatibility.
+
+### Important limitations — do not call this complete
+
+1. **Unbounded candidate read:** to guarantee that v2's canonical comparator runs before limit, the current source fetches all eligible inventory rows and sorts them in application memory. This is correct for ranking semantics but may be expensive for a large inventory. A database-side implementation proven equivalent to the pure comparator, with suitable indexes and tests, is required before production-scale use.
+2. **Migration application:** migration 062 is only a SQL asset. There is no verified general-purpose Event Core production migration runner, and the PostgreSQL acceptance harness does not yet apply the buyer matching migrations in its fresh-schema path.
+3. **No runtime verification:** evaluator tests are authored but not executed. No PostgreSQL, HTTP integration, browser or Actions acceptance was run.
+4. **No structured geography/property type:** the catalogue still lacks canonical district IDs and property type/payment/mortgage/availability attributes. V2 correctly surfaces these as unknown/unsupported, not matches.
+5. **Shortlist transition policy:** status transition graph remains unimplemented pending product policy confirmation.
+
+**Status:** partial source implementation; not runtime-accepted; not production-ready.
