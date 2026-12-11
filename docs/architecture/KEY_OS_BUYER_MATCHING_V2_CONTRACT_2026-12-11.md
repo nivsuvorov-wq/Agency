@@ -581,3 +581,7 @@ Product decision required: reject unavailable property at scheduling/relink, and
 ## 16.24 Calendar warning for stale showing availability — 2026-12-11
 
 The Local Admin calendar now displays a warning on scheduled showings when one or more linked properties are not explicitly `available`; known reserved/sold/off-market statuses are labelled and unknown/missing status also warns. This is intentionally non-destructive: no event cancellation, attendance mutation, or feedback deletion. The warning supports agent revalidation but is not a transactional guard at scheduling/relink time. Browser acceptance NOT_RUN; CI not launched.
+
+## 16.25 Transactional inventory validation for scheduled showings — 2026-12-11
+
+Event Core validates property and project availability under row locks before creating a showing. For scheduled-showing relinks and date/window/status reschedules it revalidates the new or existing linked property set inside the event transaction. Property must be `available`; project must be `active` or `completed`, aligned with canonical deal booking. Locks are acquired in stable `(project_id, property_id)` order to reduce deadlock risk and serialize with canonical booking/status updates. Unavailable inventory/project returns 409. This is prospective protection only; previously scheduled showings are not auto-cancelled and remain subject to the calendar revalidation warning. Regression fixture authored NOT_RUN; CI/PostgreSQL/browser acceptance NOT_RUN.
