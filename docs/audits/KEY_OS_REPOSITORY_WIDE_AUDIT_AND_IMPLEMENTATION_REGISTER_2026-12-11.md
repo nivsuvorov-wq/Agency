@@ -315,3 +315,15 @@ Newly recorded:
 
 Next P0: validate inferred dependency edges against full SQL bodies, migration references in code/docs and actual environment history (when access is available); then produce a canonical unique-ID manifest proposal. Do not implement or execute a runner yet. No tests/PostgreSQL/Actions were run.
 
+
+
+## 18. PostgreSQL acceptance coverage cross-check
+
+Inspected `postgres-acceptance.mjs` plus its imported PostgreSQL assertion modules. Together they explicitly reference 47 of 65 numbered SQL scripts. The harness creates separate isolated schemas for fresh CRM, legacy migrations, queue, outbox, workflow version/activation/execution, scheduler and attachment scan. It does not apply every migration in one canonical sequence.
+
+18 numbered files are not explicitly referenced by this harness: 022 saved views, 023 real-estate catalogue, 024 buyer matching, 025 canonical booking inventory, 026 deal lifecycle, 027 marketing spend, 028 commission allocations, 029 KPI plans, 030 notification receipts, 031 workflow policies, 033 workflow conditions, 044 saved-view defaults, 052 workflow wake receipts, 053 step claim fencing, 054 showing integrity, 055 showing recontact tasks, 057 calendar event properties and 061 developer document handoff. This does not rule out unit/static tests elsewhere; it only records absence from this PostgreSQL harness's SQL application path.
+
+The main fresh-schema path deliberately applies 010 and 011–019 twice. Dedicated PostgreSQL paths cover 002/007 rollback and phone normalization, 004 responsible-user mapping, 009 relational mismatch preflight, 040/041/042/043/045–051 workflow persistence and effects, 056/060 contract evidence, 058/059 attachment scanning/review, 035/036 calendar reminders, 037–039 record-page configuration.
+
+**Audit conclusion:** PostgreSQL coverage is meaningful and broad, not absent; remaining weakness is lack of a single complete migration-chain acceptance scenario and explicit SQL application coverage for 18 numbered migrations. Static source only; tests not run.
+
