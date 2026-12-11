@@ -378,3 +378,14 @@ Follow-up source trace found a missed producer: `manual-lead-repository.mjs` als
 This does not make all domain audit events triggers; booking, deal lifecycle, catalogue, buyer matching, marketing spend, KPI and generic task status remain outside the enabled registry.
 
 **Important job-type correction:** outbox dispatch enqueues `crm.workflow.trigger.dispatch.v1`; execution repository later enqueues `crm.workflow.execute.v1`. The worker registers neither. The runtime gap is therefore two missing worker stages, in addition to the missing outbox dispatcher loop. The dedicated workflow runtime audit has been corrected accordingly.
+
+
+## 22. Finance HTTP integration audit — current route status and missing acceptance layer
+
+Created `docs/architecture/KEY_OS_FINANCE_UI_BFF_EVENT_CORE_CONTRACT_AUDIT_2026-12-11.md`.
+
+Correction: Finance routes are **already present** in the current BFF allowlist (overview, deals, unreconciled movements, expenses/payments, agent compensation/summary, allocations/payouts, commission bases, movements/reconciliation). The authenticated Local Admin Finance UI paths match these explicit routes. BFF tests exercise six reads and seven mutations, including method/query/CSRF rejection. Do not re-add or broaden this allowlist.
+
+Event Core route handlers include manager checks, strict query/body validation, CSRF/Origin verification and named action checks on every Finance mutation. `authz.mjs` contains manager-only Finance action keys. Runtime composition injects `finance.read` policies into the read model and named write policies into the Finance repository; both recheck the active DB actor and fail closed. Finance repository/read-model unit tests and PostgreSQL assertion source exist.
+
+**New P1 test gap:** no Finance-specific route test was found in `crm-http.test.mjs`, and `first-slice-crm-runtime.test.mjs` has no composed Finance route or actual Node HTTP scenario. Proxy tests use a mocked upstream; Finance unit/PG tests bypass HTTP. Add manager/agent read denial, CSRF/action denial before writes, composed runtime policy wiring and actual HTTP boundary acceptance. This is not a discovered authorization bypass; runtime acceptance remains unverified.
