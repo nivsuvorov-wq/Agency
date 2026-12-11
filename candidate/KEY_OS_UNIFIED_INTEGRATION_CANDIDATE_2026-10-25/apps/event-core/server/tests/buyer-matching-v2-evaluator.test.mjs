@@ -133,6 +133,8 @@ test('city normalization collapses whitespace and treats Russian ё as е', () =
   assert.equal(result.requiredCriteriaPassed, true);
   const yo = evaluateBuyerPropertyMatchV2({ city: 'Семёнов', criterion_importance: { city: 'required' } }, { city: 'Семенов' });
   assert.equal(yo.criteria[0].status, 'match');
+  const upperYo = evaluateBuyerPropertyMatchV2({ city: 'Ёлкино', criterion_importance: { city: 'required' } }, { city: 'елкино' });
+  assert.equal(upperYo.criteria[0].status, 'match');
 });
 
 test('mixed required mismatch and unknown remains near_match and never passes', () => {
