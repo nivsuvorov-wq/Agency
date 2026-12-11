@@ -21,6 +21,10 @@ BEGIN
     ALTER TABLE key_calendar_events ADD CONSTRAINT key_calendar_events_showing_agent_ck
       CHECK (event_purpose <> 'showing' OR responsible_agent_id IS NOT NULL);
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='key_calendar_events_meeting_no_agent_ck' AND conrelid='key_calendar_events'::regclass) THEN
+    ALTER TABLE key_calendar_events ADD CONSTRAINT key_calendar_events_meeting_no_agent_ck
+      CHECK (event_purpose <> 'meeting' OR responsible_agent_id IS NULL);
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='key_calendar_events_attendance_ck' AND conrelid='key_calendar_events'::regclass) THEN
     ALTER TABLE key_calendar_events ADD CONSTRAINT key_calendar_events_attendance_ck
       CHECK (
