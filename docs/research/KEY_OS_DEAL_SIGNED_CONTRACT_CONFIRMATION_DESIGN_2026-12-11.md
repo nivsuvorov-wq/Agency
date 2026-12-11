@@ -74,7 +74,7 @@ Add two nullable columns to key_deal_lifecycle_events:
 - signed_at timestamptz (or date if the agency only needs a calendar date; choose timestamptz to preserve explicit timezone).
 
 Constraints:
-- to_status='contract_signed' requires both evidence_attachment_id and signed_at;
+- to_status='contract_signed' requires signed_at; evidence_attachment_id is optional and, when present, references a clean available attachment from the same deal;
 - all other to_status values must have both fields NULL in this first slice;
 - event remains append-only;
 - do not store document bytes, document contents, client PII or passport/bank details in the event/audit JSON.
@@ -87,19 +87,13 @@ Extend transition(principal, dealId, input) to accept:
 - idempotencyKey;
 - toStatus;
 - note (existing);
-- evidenceAttachmentId (required only for contract_signed);
+- evidenceAttachmentId (optional only for contract_signed);
 - signedAt (required only for contract_signed).
 
 When toStatus is contract_signed, within the same DB transaction:
 1. Lock the deal and current lifecycle event as today.
 2. Verify transition graph allows contract_preparation → contract_signed.
-3. Load attachment row FOR SHARE/UPDATE and verify:
-   - attachment exists;
-   - parent_type='deal';
-   - parent_id equals the target deal ID;
-   - state='available';
-   - scan_result='clean';
-   - attachment is not deleted.
+3. If evidenceAttachmentId is supplied, load the attachment row FOR UPDATE and verify it belongs to the target deal, is available, has scan_result='clean', has a server SHA-256 and scanned_at. Do not require review_status='approved'; internal review is optional and is not legal approval.
 4. Verify caller has explicit deal.contract.confirm_signed authorization. Default deny. Recommended first release: manager-only permission until the owner approves whether a transaction coordinator or responsible agent can confirm.
 5. Validate signedAt and ensure it is not an implausible future date; retain the exact signed date separately from event created_at (confirmation timestamp).
 6. Insert lifecycle event with evidence_attachment_id and signed_at, append a minimal audit event, commit atomically.
@@ -112,7 +106,7 @@ The current idempotency replay comparison must include evidenceAttachmentId and 
 
 ### 4.4 Attachment retention
 
-Because signed-contract evidence is a legal record:
+If the agency chooses to retain a copy as optional supporting evidence:
 - attachment delete command must reject deletion if the attachment is referenced by a contract_signed lifecycle event;
 - enforce this in the repository and preferably with a DB guard against soft-delete of a referenced attachment;
 - no replacement/removal command in this first slice;
@@ -162,7 +156,7 @@ POST /api/crm/deals/:dealId/lifecycle
 Existing fields remain. For toStatus='contract_signed', require:
 - idempotencyKey: string;
 - toStatus: 'contract_signed';
-- evidenceAttachmentId: UUID;
+- evidenceAttachmentId: optional UUID;
 - signedAt: ISO-8601 timestamp;
 - optional note.
 
@@ -174,7 +168,7 @@ Return the existing event shape, adding evidenceAttachmentId and signedAt. Never
 
 - Existing deal timeline displays the contract-signed event and links to the existing attachment detail/download path subject to access.
 - Add an explicit “Подтвердить подписание” action only when deal is at contract_preparation and the actor has permission.
-- Require choosing an already uploaded, available deal attachment and entering signed date.
+- Require entering the signed date. Allow the manager to optionally attach a clean, available file already linked to the deal; do not make upload or manager review a prerequisite.
 - Confirmation UI must clearly say this is an attestation that required parties signed, not merely file upload.
 - After success, show deal outcome “Выиграна” from derived won semantics; the lifecycle continues through registration and completed.
 - Existing Sales Analytics should report won at contract_signed or later, not only at completed.
@@ -183,7 +177,7 @@ Return the existing event shape, adding evidenceAttachmentId and signedAt. Never
 ## 9. Required tests
 
 Repository:
-- cannot transition to contract_signed without attachment and signedAt;
+- cannot transition to contract_signed without signedAt;
 - rejects attachment from another deal, another parent type, unavailable, quarantined, rejected or deleted attachment;
 - denies user without deal.contract.confirm_signed permission;
 - manager/authorized confirmer succeeds;
@@ -200,7 +194,7 @@ Attachment:
 - no evidence can be attached from another deal.
 
 HTTP:
-- contract_signed payload requires evidenceAttachmentId and signedAt;
+- contract_signed payload requires signedAt and accepts an optional valid evidenceAttachmentId;
 - non-contract_signed payload rejects those fields;
 - actor ID cannot be supplied by client;
 - CSRF/mutation guard remains required.
@@ -241,18 +235,17 @@ The owner explicitly deferred AI/OCR/document understanding. It is not part of t
 
 ### 12.1 Exact sequence
 
-1. **Agent uploads:** attach the contract to the existing deal through the existing attachment mechanism. No second document store or contract aggregate.
-2. **Technical file gate:** the attachment must reach `state='available'`. This state is constrained by the existing schema to require a SHA-256 hash, `scan_result='clean'` and `scanned_at`. Technical scanning is not legal approval.
-3. **Manager review:** the manager opens the private attachment through the existing authorized download route and checks the document manually.
-4. **Manager confirmation:** only a manager with `deal.contract.confirm_signed` may submit the existing lifecycle transition with the evidence attachment ID and signed date.
-5. **Won:** the existing lifecycle event `contract_signed` is the first point at which the deal is considered won.
+1. **Developer status:** the agent records a trusted update from the developer that signing has occurred.
+2. **Manager confirmation:** a manager with `deal.contract.confirm_signed` records the commercial `contract_signed` milestone and the signing date.
+3. **Optional evidence:** the manager may reference a clean, available file already attached to the deal if the agency has a legitimate reason to retain it. Internal attachment review is not required.
+4. **Won:** the existing lifecycle event `contract_signed` is the first point at which the deal is considered won. No contract copy is required.
 
 The agent may upload and view attachments in their assigned deal scope. The agent cannot confirm signing, move the deal to `contract_signed`, or mark it won. A rejected/incorrect document simply remains unconfirmed; do not add another deal status for review/rejection.
 
 ### 12.2 Minimal source changes
 
 - Add nullable `evidence_attachment_id` and `signed_at` to the existing append-only `key_deal_lifecycle_events` in a forward migration after migration 055.
-- Enforce both fields for new `contract_signed` events and forbid them on other lifecycle events. Use `NOT VALID` constraints initially so historical signed events are not rewritten; new writes are still checked.
+- Migration 060 relaxes the historical evidence constraint: signed_at remains mandatory for new `contract_signed` events, while evidence_attachment_id is optional. Other lifecycle events must keep both fields NULL. The attachment foreign key and same-deal technical validation remain.
 - Extend the existing lifecycle repository command to validate the attachment belongs to the same deal and is `available`, require the manager-only named action, and include evidence/date in idempotency comparison and audit.
 - Extend the existing lifecycle HTTP payload; do not add a new endpoint or aggregate.
 - Prevent soft deletion of an attachment referenced by a signed lifecycle event.
@@ -260,9 +253,7 @@ The agent may upload and view attachments in their assigned deal scope. The agen
 
 ### 12.3 Important implementation gap found during source reconciliation
 
-The attachment schema defines `available` as requiring `scan_result='clean'` and `scanned_at`, but the current `completeUpload` implementation only verifies object size and moves the file to `quarantined`. The current repository tree contains no malware-scanner worker/adapter or source path that promotes an attachment to `available`. Therefore the technical scan/availability pipeline is not proven operational in this candidate source.
-
-Do not bypass quarantine or manually set `scan_result='clean'` to make contract upload work. Before the upload UI is enabled, verify an external trusted scanner integration or implement the smallest secure scan adapter. This is a prerequisite for usable document upload, not a reason to create a general document subsystem.
+The current source now contains the ClamAV INSTREAM scanner, server-side content validation, SHA-256 verification, quarantine promotion and stale-scan recovery. The active Event Core server also contains optional S3 runtime wiring; storage remains disabled by default and production S3/ClamAV provisioning plus PostgreSQL/S3/ClamAV end-to-end acceptance are not established. Keep uploads disabled until those gates pass. This technical security gate applies only when the agency elects to retain files; it is not a legal approval workflow.
 
 The Local Admin `app.js` currently has deal lifecycle display but no attachment upload/list/download UI. The UI should be added inside the existing deal record page only after the clean-scan path is established. Do not create a separate document workspace.
 
