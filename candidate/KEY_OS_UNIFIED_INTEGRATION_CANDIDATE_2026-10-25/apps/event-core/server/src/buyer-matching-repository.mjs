@@ -345,8 +345,20 @@ export function createBuyerMatchingRepository(pool){
       WHERE si.requirement_id=$1::uuid AND si.id=$2::uuid FOR UPDATE OF si`,[requirement.rows[0].id,itemId]);
     if(!current.rowCount){await client.query('ROLLBACK');return null;}
     const before=current.rows[0];
-    if(['presented','interested'].includes(data.status)){
-     if(requirement.rows[0].status!=='active')throw invalid('buyer_requirement_not_active');
+    if(['presented','interested'].includes(data.status)&&requirement.rows[0].status!=='active')
+     throw invalid('buyer_requirement_not_active');
+    if(data.status==='presented'){
+     const showing=await client.query(
+      `SELECT e.id FROM key_calendar_events e
+       JOIN key_calendar_event_properties ep ON ep.event_id=e.id
+       WHERE e.lead_id=$1::uuid AND ep.property_id=$2::uuid
+         AND e.event_purpose='showing' AND e.status='completed'
+         AND e.attendance_result='held'
+       ORDER BY e.ends_at DESC,e.id ASC LIMIT 1
+       FOR SHARE OF e`,[leadId,before.property_id]);
+     if(!showing.rowCount)throw invalid('shortlist_item_not_presented_at_held_showing');
+    }
+    if(data.status==='interested'){
      const property=await client.query(
       `SELECT p.id FROM key_properties p
        JOIN key_projects pr ON pr.id=p.project_id
