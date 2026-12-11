@@ -2,7 +2,7 @@ import { Readable } from 'node:stream';
 import { collectAttachmentStream, validateAttachmentContent } from './attachment-content-validator.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_BYTES=50*1024*1024;
-const MAX_ACTIVE_ATTACHMENT_PROCESSING=2;
+const MAX_ACTIVE_ATTACHMENT_PROCESSING=1;
 const ALLOWED_TYPES=new Set(['application/pdf','image/jpeg','image/png','text/plain','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code),{status:422});
