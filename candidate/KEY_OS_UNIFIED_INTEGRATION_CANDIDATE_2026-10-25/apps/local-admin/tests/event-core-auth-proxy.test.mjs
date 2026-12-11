@@ -220,10 +220,17 @@ test('management analytics routes are explicit, read methods stay read-only, and
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/kpi/plans', headers: { cookie: sessionCookie }, body: { agentId: leadId } })).status, 403);
   const plan = await proxy({ method: 'POST', url: '/api/crm/kpi/plans', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { agentId: leadId, periodMonth: '2026-12-01', targets: {}, idempotencyKey: 'plan-test' } });
   assert.equal(plan.status, 200);
+  const spend = await proxy({
+    method: 'POST', url: '/api/crm/marketing/spend',
+    headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
+    body: { spendDate: '2026-12-01', source: 'avito', amount: 1200 }
+  });
+  assert.equal(spend.status, 200);
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/analytics/sales', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 405);
-  assert.equal(calls.length, 9);
+  assert.equal(calls.length, 10);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/analytics/sales?from=2026-12-01&to=2026-12-31');
   assert.equal(calls[8].options.headers['x-csrf-token'], csrfToken);
+  assert.equal(calls[9].url, 'http://127.0.0.1:8787/api/crm/marketing/spend');
 });
 
 test('finance routes are explicit, method-scoped, query-scoped and CSRF-protected', async () => {
