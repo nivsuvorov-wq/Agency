@@ -4,6 +4,23 @@
 **Текущая базовая ветка:** `main`  
 **Release status:** `INTERNAL_ONLY` — production запрещён до отдельного решения владельца и закрытия release gates.
 
+> **Актуальность:** исторические записи ниже описывают состояние соответствующих прошлых commit/PR и не должны использоваться как описание текущей интеграционной ветки. Для текущей карты реализации см. [KEY OS — текущая архитектурная карта реализации](KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md) и [реестр полного аудита](../audits/KEY_OS_REPOSITORY_WIDE_AUDIT_AND_IMPLEMENTATION_REGISTER_2026-12-11.md).
+
+## Текущий срез интеграционного кандидата — 2026-12-11
+
+Аудируемый ref: `feature/key-os-phase2-won-milestone-ui`, commit на момент фиксации карты: `0b13e13d7f234cda7fbe9e838770e50449973f3c` (документ архитектурной карты). Этот ref не следует автоматически отождествлять с `main` или открытыми draft PR #151/#152.
+
+- В текущем candidate Event Core CRM runtime **подключён** в композиции `server.mjs`: employee login/MFA runtime и `createFirstSliceCrmRuntime` передаются в HTTP server. Старые утверждения ниже о неподключённом CRM HTTP handler относятся к историческому срезу и не описывают этот кандидат.
+- Local Admin содержит authenticated CRM workspace; BFF имеет явный route allowlist. Полная UI → BFF → Event Core матрица ещё не завершена.
+- Finance, catalogue, buyer matching, booking, analytics, showings, attachment pipeline и значительная workflow foundation присутствуют в исходниках. Их runtime/permission/DB acceptance не следует считать завершёнными.
+- Worker и scheduler запускаются отдельными процессами. Worker handler registry пока не подтверждает универсальное выполнение CRM workflows.
+- Event Core содержит SQL migrations и PostgreSQL acceptance harness, но в просмотренном server package не найден общий production migration orchestrator. Local Admin migration script относится к его собственным внутренним миграциям, а не к Event Core.
+- Root CFO Cockpit — отдельный компонент; интеграция с финансовым доменом Event Core требует отдельной сверки.
+- Release остаётся `INTERNAL_ONLY`; текущий source audit не запускал тесты, PostgreSQL, браузер или deployment acceptance.
+
+**Правило разрешения противоречий:** этот dated snapshot и текущая архитектурная карта описывают выбранную audited ветку. Исторические результаты main/старых PR сохраняются как исторические доказательства, но не переносятся автоматически на текущий ref. При смене audited ref обновлять карту и evidence register.
+
+
 **Candidate hardening branch:** `security/voice-proxy-boundary-2026-10-31`; normalized archive refreshed from source commit `e1a6b9fe6108cda10ec1a60e5c951cfe5d8e525a`.
 
 **Merged relational-integrity baseline:** Event Core migration 009, identifier-only preflight and PostgreSQL direct-SQL acceptance are now in `main` via PR #15. Main push CI run [#41206946260](https://github.com/nivsuvorov-wq/Agency/actions/runs/41206946260) passed all 3 jobs. The prior normalized archive remains preserved; the versioned relational-integrity archive is retained as provenance.
