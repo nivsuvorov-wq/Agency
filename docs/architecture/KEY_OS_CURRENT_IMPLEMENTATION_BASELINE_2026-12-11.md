@@ -923,3 +923,10 @@ Open gaps: marketing spend has no durable request idempotency, SLA policy reques
 See [KEY_OS_FINANCE_READ_MODEL_SCOPE_AND_AGGREGATION_AUDIT_2026-12-12.md](../security/KEY_OS_FINANCE_READ_MODEL_SCOPE_AND_AGGREGATION_AUDIT_2026-12-12.md). Static trace confirms injected manager `finance.read` policies, separate deal-finance policy and repeatable-read read-only snapshots. Commission receipt/refund, payout reservation, expense-payment and period-vs-cumulative calculations are traced with explicit semantics.
 
 P1 UI gaps: returned `report.limitations` are not rendered; list loads are capped (100/200) without complete pagination/hasMore or next-page UI; `getDealFinance` has no matching HTTP route or UI caller. Decide whether per-deal finance detail is required. Existing read-model tests remain NOT_RUN; no CI/DB/migration/browser/deployment acceptance.
+
+
+## 31. Metadata and record-page write contract trace — 2026-12-12
+
+See [KEY_OS_METADATA_WRITE_CONTRACT_TRACE_2026-12-12.md](../security/KEY_OS_METADATA_WRITE_CONTRACT_TRACE_2026-12-12.md). Custom field creation/presentation, record custom values, page layout and widget config payloads were statically matched to Event Core route/repository validators. Layout/widget configuration use optimistic versions; record-value writes are transactional with field type/visibility and assigned-lead scope checks.
+
+Open: `is_ui_editable` metadata is not enforced in the inspected write/UI path; custom-value PATCH lacks expectedVersion/idempotency and concurrent edits are last-write-wins; custom-field create retry has no duplicate-success behavior; multi-select/JSON inputs are raw text. No tests/CI/DB/migration/browser/deployment acceptance was performed.
