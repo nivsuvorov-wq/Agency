@@ -41,6 +41,8 @@ test('S3 adapter can read only quarantine keys and promote only within the same 
   assert.match(storage, /attachment_scan_source_must_be_quarantined/);
   assert.match(storage, /invalid_attachment_promotion/);
   assert.match(storage, /CopyObjectCommand/);
+  assert.match(storage, /CopySourceIfMatch: sourceETag/);
+  assert.match(repository, /object\.eTag!==claimed\.sourceETag/);
   assert.match(storage, /GetObjectCommand/);
 });
 
