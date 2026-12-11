@@ -706,3 +706,9 @@ A focused migration assertion helper for migration 062 has been added and wired 
 ### 4.5 Evidence and requirement controls refinement
 
 The UI now exposes importance choices for both searchable and unsupported requirement fields. A buyer/agent can mark an unsupported criterion as required; v2 classifies the candidate as `needs_review`, not as a pass. Evidence objects identify the catalogue field and explicitly report `observedAt: null` because source freshness is not yet tracked. The UI labels the confidence metric as data completeness rather than verified freshness.
+
+### 4.6 SQL-side matching ranking — source implementation
+
+The suggestions query now computes criterion statuses and ranking aggregates in PostgreSQL, sorts using the v2 canonical comparator, and applies `LIMIT` in SQL. The prior full-inventory fetch + Node.js full sort is removed. Node.js evaluates only the returned page to produce detailed explanation evidence.
+
+The JS comparator was corrected so `requiredCriteriaPassed=true` ranks before null/false. Migration 062 also constrains the importance map values. Source implementation is present; equivalence, query plans, indexes, tests and runtime behavior remain unverified. Do not mark accepted.
