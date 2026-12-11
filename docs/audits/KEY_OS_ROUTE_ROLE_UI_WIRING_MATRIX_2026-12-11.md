@@ -274,3 +274,18 @@ The UI form now explicitly says it records a booking already confirmed by the de
 **Open evidence detail:** current manager form records date, responsible agent and selected property, but no dedicated developer booking reference or evidence artifact. Owner decision required before making any such field mandatory. This does not authorize KEY OS to reserve inventory.
 
 Static source re-fetch confirms the reservation side effect is absent. Browser, PostgreSQL, tests and CI acceptance NOT_RUN.
+
+
+## 11. Deal route → repository → audit/lifecycle trigger trace — 2026-12-12
+
+The deal-create route is confirmed connected:
+- Local Admin manager form calls `POST /api/crm/leads/:leadId/deals`.
+- Event Core route requires manager role, no query string, mutation/CSRF verification and a strict body allowlist.
+- Runtime composes `createDealRepository` with manager-only policy and requires the booking agent to remain the lead's current responsible agent.
+- Repository uses trusted principal ID, active actor lookup, lead `FOR UPDATE`, booking-agent lookup, explicit authorization callback and identity-only property/project reads. No property/project inventory row lock or availability check remains.
+- Deal insert is audited by migration 011's AFTER INSERT trigger; migration 025 refreshes its payload to include canonical property/project IDs. Migration 026 seeds `booking_confirmed` lifecycle in the same transaction.
+- Idempotency serializes actor/key retries with an advisory transaction lock and checks payload equality plus exactly one audit row before returning a replay.
+
+The migration 025 property column comment was corrected: a deal's `property_id` is a canonical reference to the apartment in an already developer-confirmed booking; it does not reserve or mutate inventory.
+
+Static trace confirms the manager UI, route, runtime and database trigger chain. It does not prove deployment has applied migrations in the correct order. PostgreSQL/browser/runtime acceptance NOT_RUN. External developer confirmation evidence is not currently captured by a dedicated field; owner decision remains open.
