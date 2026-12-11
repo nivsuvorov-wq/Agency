@@ -1141,3 +1141,15 @@ This reuses `key_calendar_events`, `key_interactions`, `key_tasks`, and `key_not
 Explicit limitation: no automatic recontact task is generated for buyer-no-show/other-not-held; no manager on-behalf linked interaction; no analytics, inventory, KPI, booking or stage transition. Evidence and acceptance checklist: `docs/research/KEY_OS_POST_SHOWING_FOLLOW_UP_MINIMUM_SLICE_2026-12-12.md`.
 
 Static review only; tests/Actions/runtime/DB/deployment not run.
+
+
+## Buyer no-show recontact — minimum-scope audit (2026-12-12)
+
+- Static audit found a real gap: `buyer_no_show` is recorded, but there is no event-specific recontact task path. Existing `key_tasks.interaction_id` is NOT NULL, so creating a task through the held-showing interaction command would fabricate a client interaction and corrupt activity history.
+- Existing task scope repository exposes list/get/status only; inspected creation path is the atomic interaction + task command. A generic task on the same lead cannot safely resolve one particular no-show reminder.
+- Minimum coherent extension proposed: nullable `key_tasks.calendar_event_id` with composite event/lead/contact FK; allow a task without `interaction_id` only when it has a valid event link; partial unique event-task index; event-scoped idempotent task command and audit/outbox; set event link on held-showing reaction tasks too, so one event-specific lookup resolves follow-up.
+- `buyer_no_show` should prompt the event-time responsible agent to explicitly create a recontact task with a chosen due time. Do not invent a fixed recontact delay or automatically contact the client. A task does not count as a successful outbound contact.
+- Do not automatically create recontact for `other_not_held`: current enum combines materially different operational causes and does not encode the next action. Do not score it as buyer no-show.
+- Twenty's record CRUD/task action is a generic behavioral donor, not a reason to add a workflow graph. Reviewed public Topnlab evidence does not establish a canonical no-show/recontact command.
+- Implementation is gated on confirming that every buyer no-show requires a recontact task and whether managers may create/assign it on behalf of the responsible agent. No schema/API/UI/code change in this slice.
+- Evidence: `docs/research/KEY_OS_BUYER_NO_SHOW_RECONTACT_MINIMUM_SLICE_2026-12-12.md`. Static source review only; no tests, Actions, runtime, DB or deployment.
