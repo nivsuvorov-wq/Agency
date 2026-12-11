@@ -478,7 +478,11 @@ No document types, required checklist, retention schedule, mandatory attachment 
 - Attachment repository: a4108e4f325bf8afdb7679156a1f1f36c475f42e.
 - Event Core HTTP: cecc871419edb29c2d40a892471c4c13aee14c93.
 - Runtime composition: 2ddabbca5e3df1dd81f6b723ff0d25a14259781d.
-- Local Admin UI: 11d65b480fe770ad605d4594d7b91264245b64dd.
+- Local Admin UI after signed-date history correction: bcf9766a8907c87a1ecb15cc6ed0741aca84c10a.
 - Migration 056: a688f12ca833d3db3ce91ee5cf01da477d2bd673; migration 060: a1926c1a5ae3ccfbba6a75e6b205ddb95d003f97; migration 061: 4779db1aad0e1048caa249931312e43a0b8d088a.
 
 **Status:** lifecycle and generic attachment paths are SOURCE_PRESENT / STATICALLY_TRACED. Document checklist and missing-document visibility are NOT_PRESENT. Developer legal processing is intentionally OUT_OF_SCOPE. No source changes were made in this audit. No tests, CI, PostgreSQL, browser or deployment acceptance were run.
+
+### Follow-up UI data-quality correction — 2026-12-12
+
+Local Admin now leaves the actual contract-signing date blank until the manager enters it, rather than silently pre-filling the current time. Lifecycle history displays both the actual signed date (signed_at) and the separate time the agency recorded the milestone (created_at). This preserves the distinction between the underlying event and its later CRM entry. Source SHA: bcf9766a8907c87a1ecb15cc6ed0741aca84c10a. Static source verification only; browser acceptance NOT_RUN. No tests or CI run.
