@@ -321,7 +321,7 @@ export function createCrmRepository(pool) {
         const existing = await client.query(
           `SELECT id, contact_id, lead_id, interaction_id, calendar_event_id,
                   created_by, assigned_to, title, description, due_at, priority, status
-           FROM key_tasks WHERE calendar_event_id=$1::uuid FOR UPDATE`,
+           FROM key_tasks WHERE calendar_event_id=$1::uuid AND status <> 'cancelled' FOR UPDATE`,
           [calendarEventId]
         );
         if (existing.rowCount) {
