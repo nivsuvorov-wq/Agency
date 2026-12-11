@@ -540,3 +540,13 @@ Static trace: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CON
 - Source/schema mismatch confirmed; actual deployed DB state not inspected.
 - Lead Lifecycle implementation is blocked until assignment schema is reconciled into canonical migrations and acceptance harness.
 - Updated contract: `KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md`.
+
+
+### 12.9 Lead Assignment canonical schema reconciliation
+
+- Assignment repository exists in canonical Event Core source and is composed into the first-slice runtime; dedicated HTTP assignment/preview routes are absent.
+- Canonical migrations through 061 omit `key_leads.assignment_version` and the assignment history/command receipt tables. Migration 010 covers task version only.
+- Isolated spike DDL provides the missing structures but is not production migration.
+- Runtime currently injects active-agent-only recipient policy; Issue #48's owner-decision comment and later open issue/decision-reconciliation comments conflict. Formal gate status remains unresolved.
+- Lead details and assignment both rely on missing lead version; preserve legacy `responsible_id` under Issue #45.
+- See `KEY_OS_LEAD_ASSIGNMENT_CANONICAL_SCHEMA_RECONCILIATION_2026-12-11.md`.
