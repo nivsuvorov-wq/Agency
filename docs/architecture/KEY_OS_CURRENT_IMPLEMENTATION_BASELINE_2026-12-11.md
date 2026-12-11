@@ -826,3 +826,12 @@ Next source audit: showing creation/property-link path, then booking transaction
 Added 065_buyer_feedback_history_lookup_index.sql, a property-leading composite index on the append-only feedback table ordered by property, event, creation time, version and ID. This complements migration 063's event-leading unique/index path: calendar history reads remain efficient by event/property, while buyer shortlist history can begin with the exact canonical property and then constrain the event lead.
 
 The PostgreSQL acceptance harness now references migration 065 in the same isolated showing-feedback schema after 063/064. Static coverage asserts the index definition. This is a query-shape optimization hypothesis only: no EXPLAIN/ANALYZE, benchmark, migration execution or test run has occurred. The index is source-present and unapplied; verify planner use and write amplification before production rollout. Product remains INTERNAL_ONLY.
+
+
+## 21. Showing creation and booking — source trace (2026-12-11)
+
+Showing creation is transactionally connected to the calendar repository: lead row lock, canonical property existence validation, up to 20 linked property IDs, audit and reminders. It does not enforce shortlist membership or property availability; whether non-shortlisted objects may be introduced during a showing remains an owner policy decision.
+
+Canonical booking is now confirmed wired in source: `server.mjs` mounts `createFirstSliceCrmRuntime`; the runtime composes the manager/current-responsible-agent policy, injects `dealCommandRepository` into the CRM HTTP handler, and the lead/deals POST route is manager-only with mutation protection. The repository locks lead + property/project, rechecks availability, inserts the canonical deal, conditionally changes inventory `available → reserved`, and records property history/audit in one transaction. Idempotency protects same-command retries.
+
+**Not proven:** existing PostgreSQL deal fixture covers reference-only bookings and same-key concurrent retries, not two distinct booking commands racing for the same canonical property. Add that test before accepting concurrency behavior. No tests, DB, browser or runtime execution occurred; product remains **INTERNAL_ONLY**.
