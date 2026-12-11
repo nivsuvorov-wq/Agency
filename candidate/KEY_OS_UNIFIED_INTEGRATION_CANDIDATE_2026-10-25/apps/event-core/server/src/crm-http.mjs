@@ -158,11 +158,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             projectId: url.searchParams.get('projectId') || null,
             status: url.searchParams.get('status') || null
           };
-          const [items,total] = await Promise.all([
-            realEstateCatalogRepository.list(principal, kind, options),
-            realEstateCatalogRepository.count(principal, kind, options)
-          ]);
-          return json(200, { items, total, limit, offset });
+          const page = await realEstateCatalogRepository.listPage(principal, kind, options);
+          return json(200, { items: page.items, total: page.total, limit, offset });
         }
         if (method !== 'POST') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
