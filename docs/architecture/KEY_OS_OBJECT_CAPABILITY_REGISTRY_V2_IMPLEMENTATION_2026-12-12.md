@@ -132,3 +132,12 @@ The command names previously authored directly in v2 were not a reliable unified
 V2 no longer publishes those operation names. It records the command capability as partial with `metadataStatus: not_declared_by_adapter`, mirrors only the adapter identity, and leaves `operations: null`. A future command inventory must be exported by the owning command adapters and reconciled with the actual HTTP routes before it is surfaced to clients.
 
 The `list/detail/create/update/search` status fields remain registry-owned domain declarations for now; they are not represented as adapter-derived metadata. The registry validator now also checks query, saved-view, record-page and command adapter identity/membership consistency.
+
+
+## First consumer — safe client metadata projection
+
+Added `object-capability-client-metadata-v2.mjs` as a pure projection over the server-owned registry. It exposes object/domain identity and UI capability metadata while omitting internal adapter IDs and all roles, permissions and record-scope details. It also omits command operation names and preserves the catalogue's undeclared metadata state.
+
+The projection returns defensive copies, so a client cannot mutate the server registry through a returned object. Its contract tests cover omitted internal keys, undeclared catalogue/command boundaries, unknown objects and copy isolation.
+
+This is not an HTTP endpoint and is not wired into Local Admin or any client yet. It is the safe serialization boundary to use when the first authenticated metadata endpoint is designed. The projection is UI guidance only; server-side action authorization and record scope remain authoritative.
