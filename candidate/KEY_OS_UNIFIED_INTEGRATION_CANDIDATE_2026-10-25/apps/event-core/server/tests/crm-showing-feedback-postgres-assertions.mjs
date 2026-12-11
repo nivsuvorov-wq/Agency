@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { createCrmShowingFeedbackRepository } from '../src/crm-showing-feedback-repository.mjs';
+
+export async function assertCrmShowingFeedback(client,pool){
+ const actorId=randomUUID(),contactId=randomUUID(),leadId=randomUUID(),eventId=randomUUID();
+ const propertyA=randomUUID(),propertyB=randomUUID(),propertyUnlinked=randomUUID(),developerId=randomUUID(),projectId=randomUUID();
+ const email=`showing-feedback-${randomUUID()}@example.test`;
+ await client.query(
+  `INSERT INTO key_users(id,email,display_name,role) VALUES($1,$2,'Showing Feedback Agent','agent')`,
+  [actorId,email]);
+ await client.query(
+  `INSERT INTO key_contacts(id,name,phone,email) VALUES($1,'Showing Feedback Contact',$2,$3)`,
+  [contactId,'+7 999 '+String(Math.floor(Math.random()*1e7)).padStart(7,'0'),email]);
+ await client.query(
+  `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,source,channel)
+   VALUES($1,$2,'showing-feedback-test',$3,now(),'test','calendar')`,
+  [leadId,contactId,`submission-${randomUUID()}`]);
+ await client.query(
+  `INSERT INTO key_developers(id,name,created_by) VALUES($1,$2,$3)`,
+  [developerId,`Feedback Developer ${randomUUID()}`,actorId]);
+ await client.query(
+  `INSERT INTO key_projects(id,developer_id,name,city,created_by) VALUES($1,$2,$3,'Воронеж',$4)`,
+  [projectId,developerId,`Feedback Project ${randomUUID()}`,actorId]);
+ for(const [id,unit] of [[propertyA,'A-101'],[propertyB,'B-202'],[propertyUnlinked,'C-303']]){
+  await client.query(
+   `INSERT INTO key_properties(id,project_id,unit_number,created_by) VALUES($1,$2,$3,$4)`,
+   [id,projectId,unit,actorId]);
+ }
+ await client.query(
+  `INSERT INTO key_calendar_events(id,lead_id,contact_id,title,starts_at,ends_at,status,created_by,updated_by,
+      event_purpose,responsible_agent_id,attendance_result)
+   VALUES($1,$2,$3,'Buyer property showing',now()-interval '2 hours',now()-interval '1 hour','completed',$4,$4,
+      'showing',$4,'held')`,
+  [eventId,leadId,contactId,actorId]);
+ for(const propertyId of [propertyA,propertyB]){
+  await client.query(
+   `INSERT INTO key_calendar_event_properties(event_id,property_id,linked_by) VALUES($1,$2,$3)`,
+   [eventId,propertyId,actorId]);
+ }
+ const repository=createCrmShowingFeedbackRepository(pool);
+ const principal={userId:actorId,role:'agent',active:true};
+ const first=await repository.record(principal,leadId,eventId,propertyA,{
+  reaction:'interested',notes:'Подходит планировка',idempotencyKey:'property-a-v1'
+ });
+ const second=await repository.record(principal,leadId,eventId,propertyB,{
+  reaction:'not_interested',notes:'Не подходит этаж',idempotencyKey:'property-b-v1'
+ });
+ assert.equal(first.version,1);assert.equal(second.version,1);
+ assert.equal((await repository.record(principal,leadId,eventId,propertyA,{
+  reaction:'interested',notes:'Подходит планировка',idempotencyKey:'property-a-v1'
+ })).duplicate,true,'exact request replay must be idempotent');
+ await assert.rejects(repository.record(principal,leadId,eventId,propertyA,{
+  reaction:'considering',notes:'Подходит планировка',idempotencyKey:'property-a-v1'
+ }),e=>e.status===409,'reusing an idempotency key with changed payload must conflict');
+ const correction=await repository.record(principal,leadId,eventId,propertyA,{
+  reaction:'considering',notes:'Нужны дополнительные документы',
+  correctionReason:'Первоначальная реакция была записана неверно',idempotencyKey:'property-a-v2'
+ });
+ assert.equal(correction.version,2);
+ await assert.rejects(repository.record(principal,leadId,eventId,propertyA,{
+  reaction:'interested',notes:'Подходит планировка',idempotencyKey:'property-a-v3'
+ }),e=>e.message==='property_feedback_correction_reason_required');
+ await assert.rejects(repository.record(principal,leadId,eventId,propertyUnlinked,{
+  reaction:'interested',notes:'',idempotencyKey:'property-unlinked'
+ }),e=>e.message==='property_not_linked_to_showing');
+ await assert.rejects(repository.record(principal,randomUUID(),eventId,propertyA,{
+  reaction:'interested',notes:'',idempotencyKey:'wrong-lead'
+ }),e=>e.status===403);
+ const versions=await client.query(
+  `SELECT property_id,version,reaction,correction_reason FROM key_calendar_event_property_feedback
+   WHERE event_id=$1 ORDER BY property_id,version`,[eventId]);
+ assert.equal(versions.rowCount,3);
+ assert.deepEqual(versions.rows.filter(row=>row.property_id===propertyA).map(row=>row.version),[1,2]);
+ assert.equal(versions.rows.find(row=>row.property_id===propertyB).reaction,'not_interested');
+ const outbox=await client.query(
+  `SELECT event_type,entity_type FROM key_workflow_trigger_outbox
+   WHERE entity_id IN (SELECT id FROM key_calendar_event_property_feedback WHERE event_id=$1)
+   ORDER BY event_type,entity_id`,[eventId]);
+ assert.equal(outbox.rowCount,3,'each feedback version must append a workflow outbox event');
+ assert.equal(outbox.rows.filter(row=>row.event_type==='calendar_event.property_feedback_recorded').length,2);
+ assert.equal(outbox.rows.filter(row=>row.event_type==='calendar_event.property_feedback_corrected').length,1);
+ assert.ok(outbox.rows.every(row=>row.entity_type==='calendar_event_property_feedback'));
+ const firstId=versions.rows[0].property_id===propertyA
+  ? (await client.query(`SELECT id FROM key_calendar_event_property_feedback WHERE event_id=$1 AND property_id=$2 AND version=1`,[eventId,propertyA])).rows[0].id
+  : null;
+ await assert.rejects(client.query(
+  `UPDATE key_calendar_event_property_feedback SET notes='tampered' WHERE id=$1`,[firstId]),
+  e=>e.code==='55000','feedback history must reject updates');
+ await assert.rejects(client.query(
+  `DELETE FROM key_calendar_event_property_feedback WHERE id=$1`,[firstId]),
+  e=>e.code==='55000','feedback history must reject deletes');
+
+ const noShowEvent=randomUUID();
+ await client.query(
+  `INSERT INTO key_calendar_events(id,lead_id,contact_id,title,starts_at,ends_at,status,created_by,updated_by,
+      event_purpose,responsible_agent_id,attendance_result)
+   VALUES($1,$2,$3,'No-show test',now()-interval '2 hours',now()-interval '1 hour','completed',$4,$4,
+      'showing',$4,'buyer_no_show')`,
+  [noShowEvent,leadId,contactId,actorId]);
+ await client.query(
+  `INSERT INTO key_calendar_event_properties(event_id,property_id,linked_by) VALUES($1,$2,$3)`,
+  [noShowEvent,propertyUnlinked,actorId]);
+ await assert.rejects(client.query(
+  `INSERT INTO key_calendar_event_property_feedback(event_id,property_id,version,actor_id,reaction,notes,idempotency_key)
+   VALUES($1,$2,1,$3,'interested','','direct-invalid-held-state')`,
+  [noShowEvent,propertyUnlinked,actorId]),
+  e=>e.code==='23514','database trigger must reject feedback for a no-show');
+ return {eventId,leadId,propertyIds:[propertyA,propertyB],feedbackVersions:versions.rowCount,outboxEvents:outbox.rowCount};
+}
