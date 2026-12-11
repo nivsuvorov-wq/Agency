@@ -29,7 +29,7 @@ const attachmentScanner = process.env.CLAMAV_HOST
       host: process.env.CLAMAV_HOST,
       port: process.env.CLAMAV_PORT ? Number(process.env.CLAMAV_PORT) : 3310,
       timeoutMs: process.env.CLAMAV_TIMEOUT_MS ? Number(process.env.CLAMAV_TIMEOUT_MS) : 120000,
-      maxConcurrentScans: process.env.CLAMAV_MAX_CONCURRENT_SCANS ? Number(process.env.CLAMAV_MAX_CONCURRENT_SCANS) : 2
+      maxConcurrentScans: process.env.CLAMAV_MAX_CONCURRENT_SCANS ? Number(process.env.CLAMAV_MAX_CONCURRENT_SCANS) : 1
     })
   : null;
 const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime, attachmentScanner });
