@@ -104,3 +104,14 @@ Static review only. Migration 055 has not been applied. No tests, GitHub Actions
 - No separate no-show screen or duplicate task list was added. UI uses existing calendar, Inbox, Tasks and API.
 
 Static source review only. No browser interaction, JavaScript runtime check, tests, Actions or deployment was run.
+
+
+### Follow-up integrity audit — manager correction UI (2026-12-12)
+
+Static review found a UI gap: Event Core already allowed a manager to correct an existing attendance result only with a non-empty reason, and persisted the before/after result plus correction reason in audit. Local Admin previously rendered the attendance action only while the result was null, so the correction path was unreachable from the calendar.
+
+The calendar now exposes the result action to managers for completed showings after the appointment end, including when a result already exists. If the manager selects a different result, the UI requires a reason and sends it as `correctionReason`; agents still see the action only for unresolved results on their own accountable showings. Same-result manager replay does not request a correction reason.
+
+The audit also rechecked the event → attendance → held reaction/next task or buyer-no-show recontact → notification resolution chain, migrations 054/055, task projections, and existing sales/KPI queries. No additional schema or analytics change was justified. Existing `meetings_logged` remains an outbound interaction count; no held-showing KPI is introduced because no reporting contract has been approved.
+
+Static source inspection only. No tests, Actions, browser interaction, migration execution, database access, runtime validation or deployment.
