@@ -39,13 +39,15 @@ export function createS3CompatibleAttachmentStorage({
       createUploadUrl: async () => { throw new Error('attachment_storage_disabled'); },
       createDownloadUrl: async () => { throw new Error('attachment_storage_disabled'); },
       headObject: async () => { throw new Error('attachment_storage_disabled'); },
+      readObject: async () => { throw new Error('attachment_storage_disabled'); },
+      promoteObject: async () => { throw new Error('attachment_storage_disabled'); },
       deleteObject: async () => { throw new Error('attachment_storage_disabled'); }
     });
   }
   const bucketName = required(bucket, 'attachment_bucket');
   if (!client || typeof client.send !== 'function' ||
       !commands?.PutObjectCommand || !commands?.GetObjectCommand ||
-      !commands?.HeadObjectCommand || !commands?.DeleteObjectCommand ||
+      !commands?.HeadObjectCommand || !commands?.GetObjectCommand || !commands?.CopyObjectCommand || !commands?.DeleteObjectCommand ||
       typeof getSignedUrl !== 'function') {
     throw new TypeError('s3_compatible_sdk_contract_required');
   }
@@ -82,6 +84,30 @@ export function createS3CompatibleAttachmentStorage({
     async headObject({ storageKey } = {}) {
       const key = assertStorageKey(storageKey);
       return client.send(new commands.HeadObjectCommand({ Bucket: bucketName, Key: key }));
+    },
+    async readObject({ storageKey } = {}) {
+      const key = assertStorageKey(storageKey);
+      if (!key.endsWith('/quarantine')) throw new TypeError('attachment_scan_source_must_be_quarantined');
+      const result = await client.send(new commands.GetObjectCommand({ Bucket: bucketName, Key: key }));
+      if (!result?.Body || typeof result.Body[Symbol.asyncIterator] !== 'function') {
+        throw new Error('attachment_storage_stream_unavailable');
+      }
+      return Object.freeze({ body: result.Body, contentLength: Number(result.ContentLength) });
+    },
+    async promoteObject({ sourceKey, destinationKey } = {}) {
+      const source = assertStorageKey(sourceKey);
+      const destination = assertStorageKey(destinationKey);
+      if (!source.endsWith('/quarantine') || !destination.endsWith('/blob') ||
+          source.slice(0, -'/quarantine'.length) !== destination.slice(0, -'/blob'.length)) {
+        throw new TypeError('invalid_attachment_promotion');
+      }
+      const copySource = bucketName + '/' + source.split('/').map(encodeURIComponent).join('/');
+      return client.send(new commands.CopyObjectCommand({
+        Bucket: bucketName,
+        Key: destination,
+        CopySource: copySource,
+        ServerSideEncryption: 'AES256'
+      }));
     },
     async deleteObject({ storageKey } = {}) {
       const key = assertStorageKey(storageKey);
