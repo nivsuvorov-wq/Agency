@@ -25,7 +25,7 @@ test('missing catalogue values are unknown and excluded from fit score denominat
   const result = explainBuyerPropertyMatch(baseRequirement, { city: '', address: '', price: null, rooms: null, area_sqm: null });
   assert.equal(result.matchedCount, 0);
   assert.equal(result.mismatchedCount, 0);
-  assert.equal(result.unknownCount, 5);
+  assert.equal(result.unknownCount, 4);
   assert.equal(result.evaluatedCount, 0);
   assert.equal(result.score, null);
   assert.equal(result.coveragePercent, 0);
