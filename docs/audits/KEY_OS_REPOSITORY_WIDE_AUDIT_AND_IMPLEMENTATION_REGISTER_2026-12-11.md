@@ -478,3 +478,10 @@ Created `docs/architecture/KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md`
 - Preserve `responsible_id` under open Issue #45; D-03/D-04/D-05, Issue #47, preview-field approval, idempotency retention and Issue #34 gates remain.
 - Reconciliation report: `docs/architecture/KEY_OS_LEAD_ASSIGNMENT_CANONICAL_SCHEMA_RECONCILIATION_2026-12-11.md`.
 - No schema migration, tests, PostgreSQL, Actions or PR performed.
+
+
+## 30. Correction — migration 017 already supplies canonical Lead Assignment schema
+
+The prior Sections 28–29 incorrectly claimed canonical migration DDL was absent. The canonical Event Core file `sql/017_lead_assignment.sql` adds `key_leads.assignment_version`, creates `key_lead_assignments`, `key_task_assignments`, `key_lead_assignment_commands`, and installs append-only/receipt triggers. PostgreSQL acceptance applies it twice and invokes `assertLeadAssignmentAtomicity()`.
+
+Do not create a duplicate migration. The existing shared version is suitable for Lead Lifecycle after product transition semantics are approved. Remaining gaps: policy decision reconciliation (Issue #48), assignment HTTP route/BFF/UI, security/release gates, receipt retention and review of task-history task↔lead referential integrity. The README migration list is stale and should be refreshed separately. Detailed corrected review: `KEY_OS_LEAD_ASSIGNMENT_MIGRATION_017_REVIEW_2026-12-11.md`. Acceptance remains unexecuted.
