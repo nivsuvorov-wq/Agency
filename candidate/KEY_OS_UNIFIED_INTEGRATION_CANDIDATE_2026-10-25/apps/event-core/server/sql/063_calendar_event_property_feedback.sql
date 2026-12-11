@@ -54,6 +54,31 @@ CREATE TRIGGER key_calendar_event_property_feedback_held_guard
   ON key_calendar_event_property_feedback
   FOR EACH ROW EXECUTE FUNCTION key_calendar_event_property_feedback_requires_held_showing();
 
+CREATE OR REPLACE FUNCTION key_calendar_event_prevent_invalidating_property_feedback()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM key_calendar_event_property_feedback
+    WHERE event_id = OLD.id
+  ) AND (
+    NEW.event_purpose <> 'showing'
+    OR NEW.status <> 'completed'
+    OR NEW.attendance_result <> 'held'
+  ) THEN
+    RAISE EXCEPTION 'showing_feedback_requires_held_showing_integrity'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS key_calendar_event_property_feedback_integrity_guard
+  ON key_calendar_events;
+CREATE TRIGGER key_calendar_event_property_feedback_integrity_guard
+  BEFORE UPDATE OF event_purpose, status, attendance_result
+  ON key_calendar_events
+  FOR EACH ROW EXECUTE FUNCTION key_calendar_event_prevent_invalidating_property_feedback();
+
 CREATE OR REPLACE FUNCTION key_calendar_event_property_feedback_append_only()
 RETURNS trigger LANGUAGE plpgsql AS $
 BEGIN
