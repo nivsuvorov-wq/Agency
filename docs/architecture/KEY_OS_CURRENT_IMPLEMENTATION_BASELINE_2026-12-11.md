@@ -302,3 +302,66 @@ Required next step is a read-only dependency map for all 69 files: tables/column
 | Production migration manifest/runner | MISSING_IN_INSPECTED_PACKAGE | Requires dependency map and owner-approved release design |
 | Migration application on current DB | NOT_VERIFIED | No PostgreSQL run performed |
 
+
+
+## 13. Authentication and browser-mutation security — source audit
+
+### 13.1 Session persistence and principal resolution
+
+The current source implements:
+- opaque session token generated from 32 random bytes (base64url);
+- only SHA-256 token hash and CSRF-token hash persisted in PostgreSQL;
+- cookie name `__Host-key_os_session`, strict single-cookie parsing and token-format validation;
+- session lookup requires not revoked, absolute expiry in future, idle expiry in future and active user;
+- each authenticated principal is resolved from the session and current user row; raw cookie/session/CSRF tokens are not copied into the principal;
+- idle expiry is extended but capped by absolute expiry;
+- self-logout revokes the current session; rotation revokes the old session and issues a new one transactionally;
+- session issue/revoke/rotation append audit events;
+- idle and absolute lifetime values are mandatory runtime configuration, with no silent defaults.
+
+### 13.2 CSRF / mutation integrity
+
+The Event Core mutation verifier requires:
+1. a mutation HTTP method;
+2. exact HTTPS Origin membership in a non-empty configured allowlist;
+3. JSON content type;
+4. correctly formatted CSRF token;
+5. authenticated principal with a valid session hash;
+6. a stored CSRF-token hash loaded for that exact session;
+7. constant-time comparison of the supplied token hash and stored hash.
+
+Missing verifier/configuration denies mutation. This is stronger than the BFF's preliminary token-shape check: the authoritative token/session/origin check occurs inside Event Core.
+
+### 13.3 Runtime configuration and network trust
+
+- Auth runtime refuses to compose without explicit Argon2id parameters, login rate-limit policy, session policy, HTTPS origin allowlist, MFA encryption key/key ID and trusted-client resolver.
+- Origin allowlist entries must be exact HTTPS origins without duplicates.
+- Login rate-limit HMAC secret has a minimum byte length check.
+- MFA encryption key must be exactly 32 bytes and is resolved by configured key ID.
+- Trusted client identity uses the TCP socket peer address; forwarding headers are deliberately ignored. A reverse proxy must preserve the network boundary or use a separately reviewed trusted-proxy resolver.
+- HTTP server applies dedicated bounded login/MFA body sizes and a separate bounded JSON ingress path; BFF also enforces request/response size caps, timeout and manual redirect handling.
+- Login/MFA handlers independently validate HTTPS Origin and JSON content type.
+
+### 13.4 Security acceptance boundary
+
+These are positive source-level controls. They do **not** prove:
+- production cookie flags and TLS termination are correct in the deployed topology;
+- reverse-proxy/network configuration preserves the trusted socket-peer assumption;
+- session rotation, idle/absolute expiry, logout and MFA recovery pass live DB/browser scenarios;
+- brute-force/rate-limit behaviour is correct under concurrency and multi-instance deployment;
+- secrets are provisioned, rotated and backed up correctly;
+- all role/resource/field-level access paths have negative acceptance tests.
+
+### 13.5 Updated security status
+
+| Slice | Status | Evidence / remaining work |
+|---|---|---|
+| Opaque DB-backed sessions | SOURCE_PRESENT | Token hashes, revocation, idle/absolute expiry and audit events |
+| Principal resolution | SOURCE_PRESENT | Session + active user lookup; no client-supplied role authority |
+| CSRF verifier | SOURCE_PRESENT | Exact HTTPS Origin + JSON + session-bound hash + timing-safe comparison |
+| Runtime auth config | SOURCE_PRESENT / FAIL_CLOSED | Required Argon2, rate-limit, session, MFA and origin configuration |
+| Trusted client IP | SOURCE_PRESENT / TOPOLOGY_DEPENDENT | TCP peer only; reverse-proxy deployment needs explicit review |
+| Login/MFA HTTP guards | SOURCE_PRESENT | Origin/content-type/body bounds |
+| Production security acceptance | NOT_VERIFIED | Cookie/TLS/proxy/secrets/session/MFA/rate-limit operational evidence |
+| Full route × role × record scope | PARTIAL_REVIEW | Finish negative-access matrix for every route/repository |
+
