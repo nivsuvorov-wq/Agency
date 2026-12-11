@@ -14,13 +14,15 @@ PR #151 remains a large mixed-scope integration. Consult the live PR metadata fo
 | Area | Files | Assessment |
 |---|---:|---|
 | Event Core SQL migrations | 16 | Workflow (045–053), showing (054–055), signed-contract evidence (056), calendar (057), attachment scan/review (058–059), optional signed-contract evidence correction (060) |
-| Event Core source | 22 | Domain changes plus a disproportionately large workflow execution/effect/reconciliation implementation |
-| Tests / PostgreSQL assertions | 11 | Test source exists; current PR head has no associated pull-request workflow runs returned by GitHub |
-| Local Admin UI | 1 | Showing, analytics, deal-page attachment upload/list/download and optional manager review controls; browser acceptance remains unverified |
-| Project documentation | 38 | Extensive audits, designs, contracts and roadmap updates |
-| Candidate documentation | 3 | Workflow/security contracts and lead lifecycle proposal |
-| Decision register | 1 | Decision status updates |
-| **Total** | **88** | **Large mixed-scope integration PR; not a single validated release unit** |
+| Event Core source | 32 | Domain changes plus a disproportionately large workflow execution/effect/reconciliation implementation |
+| Event Core tests | 28 | Unit tests and PostgreSQL acceptance/assertion source; existence does not establish passing execution |
+| Local Admin public assets | 2 | Main UI and styles; browser acceptance remains unverified |
+| Local Admin source | 1 | Event Core auth proxy |
+| Local Admin tests | 3 | Auth proxy, CRM deep-link and Local Admin tests |
+| Project documentation | 49 | Audits, designs, contracts, implementation inventory and roadmap updates |
+| Candidate documentation | 4 | Server and candidate architecture/security documentation |
+| Other candidate files | 4 | Decision register, package manifest, README and environment example |
+| **Total** | **139** | **Large mixed-scope integration PR; not a single validated release unit** |
 
 **Core finding:** PR #151 combines two very different kinds of work:
 - useful agency-facing CRM completion: showing operations, follow-up, reporting, signed-contract outcome semantics;
@@ -32,13 +34,12 @@ This is a static source/documentation inventory. It is not a code-quality sign-o
 
 ## 2. PR and verification status
 
-- PR #151: `open`, `draft=true`, `merged=false`, `mergeable=false`.
-- Latest checked head: `9f827900e58de4a2d30299691e580722d0006688`.
-- GitHub Actions returned no pull-request workflow runs during this review. Unit, PostgreSQL and browser tests remain unexecuted; no live migration or deployment is claimed.
-- Reviewed head SHA: `9453fc969bf005f4fe10e46677c519f28414be54`.
-- Base branch is the Twenty workspace foundation branch, not the default branch.
-- GitHub Actions workflow-run lookup for the reviewed head and `pull_request` event returned an empty list.
-- No current test execution, PostgreSQL acceptance, browser acceptance, migration application or deployment is evidenced by this review.
+- PR #151: `open`, `draft=true`, `merged=false`, `mergeable=true` (latest metadata check).
+- Current PR head: `a264226d51da2dca69623a38fe184e0d147af0f0`; base SHA: `27124329e1b2cd1e0f994f1a0991fbcebb117a45`.
+- Live PR metadata reports 694 commits and 139 changed files. The PR description's earlier 144-commit / 19-file summary is stale and must be reconciled before merge.
+- All three current pull-request workflows fail on this exact PR #151 head: committed source tree CI, Local Admin auth UI, and first CRM cycle compatibility audit. The same three workflows fail on stacked PR #152, so these failures predate PR #152.
+- GitHub job-step responses contain no step data and job-log downloads return storage 404; exact failure causes cannot be established through the connected GitHub interface.
+- Unit, PostgreSQL and browser acceptance remain unverified; no live migration or deployment is claimed.
 - Server package declares Node `>=22`; scripts include:
   - `npm test` → `node --test --test-concurrency=1 tests/*.test.mjs`
   - `npm run test:postgres`
