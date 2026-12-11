@@ -174,3 +174,10 @@ Concrete implementation priorities:
 4. Explain matching score and disclose unscored buyer preferences.
 
 See `docs/audits/KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`.
+
+
+## 14. Shared paginated property picker (2026-12-11)
+
+A shared Local Admin property picker is now wired into buyer matching manual shortlist addition, deal booking, and calendar showing creation. It uses authenticated catalogue search with available-only scope, 25-row page size, offset pagination, stale-response sequencing, and selection state independent of the current result page. Calendar supports multiple selections; buyer matching and booking use single selection. Booking carries the selected property's canonical project ID. The three prior eager `limit=100` property reads were removed.
+
+Source implementation only; acceptance remains blocked by the January verification freeze. The main catalogue's project options and browser-history persistence remain follow-up work.
