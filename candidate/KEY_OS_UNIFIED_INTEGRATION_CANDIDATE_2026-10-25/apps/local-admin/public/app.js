@@ -3053,25 +3053,29 @@ document.addEventListener('submit', async event => {
     const mediaType=mediaTypes[extension];
     if(!mediaType){toast('Формат файла не поддерживается','error');return;}
     const attachmentState=crmState.recordAttachments;
+    const targetDealId=attachmentUploadForm.dataset.dealId;
+    let createdAttachmentId=null;
     attachmentState.uploading=true;attachmentState.error='';renderCrmWorkspace();
     const button=attachmentUploadForm.querySelector('button[type="submit"]');
     if(button)button.disabled=true;
     try{
       const intent=await crmRequest('/api/crm/attachments/upload-intents',{method:'POST',body:{
-        parentType:'deal',parentId:attachmentUploadForm.dataset.dealId,filename:file.name,mediaType,byteSize:file.size,
+        parentType:'deal',parentId:targetDealId,filename:file.name,mediaType,byteSize:file.size,
         idempotencyKey:attachmentUploadForm.dataset.idempotencyKey||(attachmentUploadForm.dataset.idempotencyKey=crypto.randomUUID())
       }});
       const uploadUrl=intent.upload?.url;
       const attachmentId=intent.item?.id;
+      createdAttachmentId=attachmentId;
       if(!uploadUrl||!attachmentId)throw new Error('upload_intent_incomplete');
-      const uploadResponse=await fetch(uploadUrl,{method:'PUT',mode:'cors',credentials:'omit',cache:'no-store',headers:{'content-type':mediaType},body:file});
+      const uploadResponse=await fetch(uploadUrl,{method:'PUT',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',headers:{'content-type':mediaType},body:file});
       if(!uploadResponse.ok)throw new Error('object_storage_upload_failed');
       const completed=await crmRequest('/api/crm/attachments/'+encodeURIComponent(attachmentId)+'/complete',{method:'POST',body:{}});
       delete attachmentUploadForm.dataset.idempotencyKey;
-      await loadCrmRecordAttachments(attachmentUploadForm.dataset.dealId,{render:false});
+      await loadCrmRecordAttachments(targetDealId,{render:false});
       toast(completed.item?.state==='available'?'Файл проверен и отправлен руководителю':completed.item?.state==='rejected'?'Файл отклонён проверкой':'Файл загружен и ожидает проверки');
     }catch(error){
       attachmentState.error=error.message;
+      if(createdAttachmentId)await loadCrmRecordAttachments(targetDealId,{render:false});
       toast('Не удалось загрузить документ: '+error.message,'error');
     }finally{
       attachmentState.uploading=false;
