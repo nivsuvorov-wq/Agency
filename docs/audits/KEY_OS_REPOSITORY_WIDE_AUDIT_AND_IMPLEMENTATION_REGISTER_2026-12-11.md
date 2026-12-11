@@ -430,3 +430,19 @@ Source controls confirmed: canonical event aggregate, lead-derived contact, tran
 **P1 acceptance defect:** `assertMeetingReminderEngine` applies only 020/035/036, then calls the current event repository. Repository INSERT requires 054 columns; every create/update response reads the 057 property junction; 057 depends on `key_properties` from 023. The fresh schema does not apply 023/054/057. Migration 055 is absent for recontact-task constraints. Calendar reminder PG acceptance is invalid as currently wired.
 
 Coverage correction: `crm-calendar-event-properties.test.mjs` is static regex/source inspection, not a transactional repository or HTTP test. `timeline-calendar-event-projection.test.mjs` is also static. No focused showing attendance/response/recontact repository or Event Core HTTP test found. No tests or SQL were run.
+
+
+## 26. Post-show follow-up and lead progression audit
+
+Created `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CONTRACT_AUDIT_2026-12-11.md`.
+
+Confirmed safeguards:
+- Held showing interaction + next task is transactional, lead/event scope is rechecked under lock, only the responsible active agent may record a showing-linked interaction, and audit/outbox writes are in the same transaction. Repository tests cover replay, payload conflict, audit integrity and rollback; HTTP tests cover CSRF/action and trusted identity.
+- Buyer no-show creates an event-linked recontact task only after completed no-show and elapsed showing window; responsible active agent is revalidated; event advisory lock and migration-055 uniqueness prevent duplicate non-cancelled tasks. No interaction is fabricated.
+
+New functional gaps:
+- **P1 — lead status progression missing on active surface:** manual creation accepts an initial status, but lead details command does not mutate status; no lead status transition route or UI request was found in the inspected active handler/workspace. Define a dedicated state machine/command before treating lead lifecycle as complete.
+- **P2 — no-show follow-up completion is split:** generic interaction command only links to a `held` showing. A later call after `buyer_no_show` can be logged as a lead interaction without the showing link, and the original recontact task is completed separately. There is no atomic interaction-to-recontact-task completion/next-task command. This is a traceability gap, not evidence of duplicate writes.
+- No focused no-show repository/HTTP tests or composed no-show → actual call → task completion acceptance scenario were found. The calendar PG helper defect from section 25 remains open.
+
+No tests, PostgreSQL, browser or GitHub Actions were run. No production code, SQL, migrations or test files were changed.
