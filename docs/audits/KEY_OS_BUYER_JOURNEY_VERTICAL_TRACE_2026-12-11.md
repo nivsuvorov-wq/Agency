@@ -216,8 +216,8 @@ This is a static path/method/query trace only. It does not prove browser behavio
 ## 9. Catalogue pagination implementation progress (2026-12-11)
 
 Implemented on `feature/key-os-phase2-won-milestone-ui` in the canonical candidate source:
-- Event Core catalogue repository now exposes a filtered `count` operation using the same query, project and status predicates as the list query; count values remain parameterized.
-- Event Core catalogue GET now returns `{ items, total, limit, offset }` and executes list/count against the same normalized filter options.
+- Event Core catalogue repository now exposes a shared `buildCatalogFilters` path for list/count and a `listPage` read operation. `listPage` reads rows and total inside one `REPEATABLE READ READ ONLY` transaction, so both refer to the same database snapshot; all filter values remain parameterized.
+- Event Core catalogue GET now returns `{ items, total, limit, offset }` through the snapshot-consistent page operation.
 - Local Admin BFF catalogue allowlist now admits the already-supported `offset` and `projectId` parameters; unknown and duplicate query keys remain rejected by the existing proxy validation.
 - Local Admin catalogue browser now requests 50-row pages, shows total/page navigation, resets to the first page when search/status/project filters change, and exposes a project filter for properties.
 - Added repository count, Event Core response-contract and BFF query-forwarding tests. These tests are authored but not executed under the current January verification freeze.
