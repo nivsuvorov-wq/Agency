@@ -433,3 +433,14 @@ The old deal-create command was confirmed reachable from the active runtime and 
 See [first-agency release control, section 14](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#14-critical-booking-boundary-correction--2026-12-12) and [route × role × UI audit, section 10](../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md#10-active-deal-creation-route-booking-boundary-violation-found-and-corrected--2026-12-12).
 
 Static source verification only. Fixture AUTHORED_NOT_RUN; runtime/browser/PostgreSQL acceptance NOT_RUN. Current deal form does not store a dedicated developer confirmation reference/evidence artifact; decide this before adding fields.
+
+
+## 13. Deal transaction and database-trigger audit — 2026-12-12
+
+The active manager deal route is statically traced through UI → HTTP → runtime → repository → database triggers. The repository performs identity-only property lookup and inserts the CRM deal. Migration 011's `key_deals_audit_insert_trigger` writes `deal.booked` atomically; migration 026's trigger seeds `booking_confirmed` lifecycle state atomically. Migration 025 refreshes the audit payload with canonical project/property IDs.
+
+The migration 025 column comment was corrected because it incorrectly stated that the deal's property reference reserves inventory. It now states the developer-owned reservation boundary. No schema behavior changed in this comment correction.
+
+The command still lacks a dedicated external developer confirmation reference/evidence artifact. This is an explicit product decision. The database audit proves who recorded the CRM event, not that the developer independently confirmed it.
+
+See [First Agency Release Control, section 15](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#15-deal-command-transaction-audit-and-lifecycle-trace--2026-12-12). Fixture AUTHORED_NOT_RUN; all runtime/browser/PostgreSQL acceptance NOT_RUN.
