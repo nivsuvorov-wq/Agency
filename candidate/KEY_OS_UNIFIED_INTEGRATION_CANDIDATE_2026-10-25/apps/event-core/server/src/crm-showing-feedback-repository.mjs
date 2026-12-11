@@ -27,7 +27,8 @@ export function createCrmShowingFeedbackRepository(pool){
    principalOk(principal);
    if(!UUID.test(eventId||''))throw invalid('invalid_event_id');
    const event=await pool.query(
-    `SELECT id,lead_id,event_purpose,status,attendance_result,responsible_agent_id
+    `SELECT id,lead_id,event_purpose,status,attendance_result,responsible_agent_id,
+       EXISTS(SELECT 1 FROM key_interactions i WHERE i.calendar_event_id=key_calendar_events.id) AS has_event_summary
      FROM key_calendar_events WHERE id=$1::uuid`,[eventId]);
    if(!event.rowCount)throw notFound();
    const e=event.rows[0];
@@ -47,7 +48,7 @@ export function createCrmShowingFeedbackRepository(pool){
      ) latest ON TRUE
      WHERE ep.event_id=$1::uuid
      ORDER BY pr.name,p.unit_number,p.id`,[eventId]);
-   return {eventId,leadId:e.lead_id,attendanceResult:e.attendance_result,items:result.rows};
+   return {eventId,leadId:e.lead_id,attendanceResult:e.attendance_result,hasEventSummary:e.has_event_summary===true,items:result.rows};
   },
   async record(principal,leadId,eventId,propertyId,input){
    principalOk(principal);
