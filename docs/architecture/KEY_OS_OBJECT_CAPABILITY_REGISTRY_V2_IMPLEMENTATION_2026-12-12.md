@@ -98,3 +98,28 @@ Corrections:
 - Catalogue query remains partial and does not inherit custom-field or relation extensions.
 
 Contract tests now assert these boundaries and compare recursive operators/limits with the source helper exports. These tests are authored only and have not been executed.
+
+
+## Adapter ownership and registry composition
+
+The follow-up audit found that v2 had copied adapter field lists and independently repeated query/saved-view limits. This was an avoidable second source of truth.
+
+The contract declarations now live beside their owning adapters and are consumed by their validators:
+- `crm-record-scope-repository.mjs` exports `CRM_RECORD_QUERY_CAPABILITIES` and `CRM_RECORD_QUERY_LIMITS`. Native field maps, filter operators/modes, nested-filter semantics, custom/related-field extensions and limits are exported from the query adapter; validator limits use the same constants.
+- `crm-saved-view-repository.mjs` exports `OBJECT_SAVED_VIEW_CAPABILITIES` and `CRM_SAVED_VIEW_LIMITS`. Object fields/views, nested groups, extension support and limits are derived from the same configuration used by saved-view validation. Lead saved views have their own narrower declaration.
+- `lead-scope-repository.mjs` exports `LEAD_QUERY_CAPABILITIES` and `LEAD_QUERY_LIMITS`; the lead query validator consumes those limits.
+- Record-page object availability continues to derive from `RECORD_PAGE_WIDGET_OBJECTS`.
+
+The registry now composes these adapter declarations. Its remaining authored data is domain-level status and adapter composition, which adapters do not own. It also checks that the declared query/saved-view/record-page adapter IDs agree with the corresponding contract adapter IDs.
+
+Two corrections were made during reconciliation:
+- Lead saved views do **not** support relation-field sorting; the earlier v2 declaration overstated this capability. Related-field columns, filters, sorting and grouping are all unsupported for lead saved views.
+- Interactions use the read-only `crmRecordRead` adapter identity, not the general `crmRecord` identity.
+
+### Catalogue boundary
+
+The real-estate catalogue currently has a dedicated list API, not the generic CRM query contract. Its exact list fields and parameters have not yet been exported by the catalogue adapter. V2 therefore marks catalogue query metadata as `not_declared_by_adapter` and does not invent columns, filters, sort or grouping capabilities. The catalogue remains partial and must not be used to drive a generic query UI until its adapter publishes an authoritative list contract.
+
+### Integration gate
+
+V2 is now a composition layer for declared adapter capabilities, not a second hand-maintained copy of CRM query and saved-view configuration. The registry remains unwired. Contract tests have been extended to compare registry projections against adapter exports and to reject adapter mismatches. Tests remain authored but unexecuted.
