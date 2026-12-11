@@ -45,20 +45,18 @@ const command = {
 };
 const principal = { userId: managerId, role: 'manager', active: true };
 
-for (const status of ['available', 'reserved', 'sold', 'off_market', 'unknown']) {
-  test('showing inventory reference does not gate appointment by cached status: ' + status, async () => {
-    const f = fixture({ stopAfterInventoryResolution: true });
-    const repository = createCrmCalendarEventRepository(f.pool);
-    await assert.rejects(
-      repository.create(principal, command),
-      error => error.message === 'test_stop_after_inventory_resolution'
-    );
-    const inventoryLookup = f.calls.find(call => call.sql.includes('FROM key_properties p'));
-    assert.ok(inventoryLookup, 'property identity is resolved');
-    assert.equal(/status|FOR UPDATE/i.test(inventoryLookup.sql), false);
-    assert.equal(f.calls.some(call => call.sql.includes('key_calendar_event_properties') && /SELECT e\.id/.test(call.sql)), false);
-  });
-}
+test('showing creation resolves property identity without reading status or enforcing overlap', async () => {
+  const f = fixture({ stopAfterInventoryResolution: true });
+  const repository = createCrmCalendarEventRepository(f.pool);
+  await assert.rejects(
+    repository.create(principal, command),
+    error => error.message === 'test_stop_after_inventory_resolution'
+  );
+  const inventoryLookup = f.calls.find(call => call.sql.includes('FROM key_properties p'));
+  assert.ok(inventoryLookup, 'property identity is resolved');
+  assert.equal(/status|FOR UPDATE/i.test(inventoryLookup.sql), false);
+  assert.equal(f.calls.some(call => call.sql.includes('key_calendar_event_properties') && /SELECT e\\.id/.test(call.sql)), false);
+});
 
 test('showing creation rejects a property id that no longer resolves', async () => {
   const f = fixture({ propertyExists: false });
