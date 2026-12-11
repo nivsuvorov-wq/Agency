@@ -167,3 +167,21 @@ These files show intended assertions only. They were not executed during this re
 ## 9. Review limitations
 
 Inspected the source files and test intent listed above, plus migrations 022 and 044. Did not run Node tests, apply SQL, provision PostgreSQL, launch a browser, inspect production data or deploy. Findings are static-source conclusions, not runtime verification.
+
+
+## 10. Implementation checkpoint — full filter-tree round-trip
+
+**Status:** source changes committed; runtime verification pending.
+
+The Local Admin object workspace now uses `nestedFilterGroups[]` instead of a single `nestedFilterGroup` child:
+- restore reads the complete `definition.filterGroups.groups` array;
+- save and record-list requests serialize the complete sibling array;
+- workspace snapshots preserve all groups and restore older snapshots that contain the former single-group property;
+- the editor renders root siblings, supports adding/removing/reordering root groups, and resolves nested paths for child edits and reorder operations;
+- total filter/group limits are calculated across all root siblings rather than only one subtree.
+
+Regression source added:
+- `tests/crm-record-scope-filter-groups.test.mjs`: saved-view repository preserves multiple sibling root groups;
+- `tests/crm-object-workspace-filter-tree.test.mjs`: source-contract assertions cover complete restore/save/request/snapshot and sibling reordering.
+
+The test files were **not executed**. GitHub Actions remain unavailable due to usage limits; no runtime or browser result is claimed.
