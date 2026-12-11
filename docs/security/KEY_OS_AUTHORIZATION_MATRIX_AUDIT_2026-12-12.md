@@ -123,3 +123,15 @@ The route source includes families for leads, contacts, tasks, calendar, deals, 
 - Do not launch or rerun GitHub Actions/CI; user has explicitly prohibited this due to runner limits.
 - No PostgreSQL acceptance, migration, browser test or deployment was performed.
 - This document does not certify that every route is secure or that the system is ready for production.
+
+
+## 9. Route/repository scope follow-up
+
+A separate active-branch static trace now maps route families to repository enforcement and SQL scope: [KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE_2026-12-12.md](KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE_2026-12-12.md).
+
+Key results:
+- Source inspection found layered scope checks for leads, contacts, tasks, interactions, deals, timeline, generic records, saved views, relations, calendar, buyer matching, attachments, finance, notifications, workflows and analytics.
+- The strongest pattern is repository-level principal validation plus SQL predicates; UI/route checks are not treated as sufficient by themselves.
+- Custom-field visibility is enforced by `agentVisible`/`managerVisible`; native field projections do not use that same policy and require data classification.
+- Deal visibility for agents follows the lead's current responsible agent, while the deal preserves `booking_agent_id`; product owner must decide whether historical booking agents retain read access after reassignment.
+- The exact route × method × role × action matrix and response-field classification remain open. No security certification is implied.
