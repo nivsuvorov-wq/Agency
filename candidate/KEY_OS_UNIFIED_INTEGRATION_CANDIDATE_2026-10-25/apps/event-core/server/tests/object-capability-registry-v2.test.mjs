@@ -63,6 +63,7 @@ test('lead query and lead saved-view contracts remain distinct', () => {
 test('interactions can be queried but cannot be saved as views', () => {
   const capabilities = getObjectCapabilityV2('interactions').capabilities;
   assert.equal(capabilities.query.status, 'current');
+  assert.equal(capabilities.query.adapter, 'crmRecordRead');
   assert.deepEqual(capabilities.query.fields.columns, CRM_RECORD_QUERY_FIELDS.interactions);
   assert.equal(capabilities.savedViews.status, 'unsupported');
   assert.equal(capabilities.savedViews.adapter, null);
