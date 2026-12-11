@@ -87,3 +87,16 @@ This audit is static source evidence, not runtime acceptance. Before UI edits:
 5. Per owner instruction, do not run tests or Actions; report the change as statically reviewed only.
 
 No code was changed as part of this audit.
+
+
+## 6. UI-only implementation record (2026-12-12)
+
+**Status: IMPLEMENTED IN FEATURE BRANCH / STATIC REVIEW ONLY.** The owner approved proceeding with the minimal copy changes. Updated `apps/local-admin/public/app.js` in the existing buyer-matching panel:
+
+- Budget labels now say «Стоимость покупки от/до» and explicitly state that the range is buyer-stated search criteria, not verified affordability or an eligibility threshold.
+- «Способы оплаты» is now «Планируемый способ финансирования».
+- Mortgage preference is labelled «Ипотека рассматривается?» with an explicit note that preference is not application status or bank approval.
+- The existing notes field is labelled «Финансовый контекст и комментарий» and carries provenance/privacy guidance; no new fields were added.
+- Suggested property match is explicitly described as match to search criteria, not buyer solvency, mortgage approval or purchase probability. The match percentage was removed from the add-to-shortlist button to avoid a decontextualized score.
+
+No JavaScript behavior, request payload, API, database schema, migration or backend repository was changed. The same form names and persisted fields remain. Tests and GitHub Actions were not run by owner instruction; this is not runtime acceptance.
