@@ -570,3 +570,12 @@ Static trace: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CON
 - Initial feature register: `KEY_OS_DONOR_TO_IMPLEMENTATION_REGISTER_2026-12-11.md`.
 - Topnlab evidence is bounded to public 2025 manual/product descriptions; proprietary implementation is not inspected. Twenty Enterprise/license gate remains.
 \n\n### 12.11 Donor adoption strategy — Twenty + Topnlab\n\n- Twenty is the primary CRM platform/mechanism donor; Topnlab API/domain evidence informs real-estate workflows and integration semantics.\n- KEY OS remains the single-agency product and single writable source of truth.\n- Adoption map and phased implementation sequence: `KEY_OS_TWENTY_TOPNLAB_DONOR_ADOPTION_BLUEPRINT_2026-12-11.md`.\n
+
+
+### 12.12 Twenty source-to-source adoption audit
+
+- Сопоставлены pinned Twenty mechanisms с KEY OS: metadata, relations, saved views/query, record pages/widgets, layered permissions, workflows, APIs/webhooks/files.
+- Принято: адаптировать UX/contracts; сохранять typed domain repositories и собственную security enforcement.
+- Не переносить generic Twenty ORM/workspace DDL, Enterprise RLS code или arbitrary front-component runtime.
+- Detailed audit: `KEY_OS_TWENTY_SOURCE_TO_SOURCE_ADOPTION_AUDIT_2026-12-11.md`.
+- Tests/runtime/PG/Actions not run.
