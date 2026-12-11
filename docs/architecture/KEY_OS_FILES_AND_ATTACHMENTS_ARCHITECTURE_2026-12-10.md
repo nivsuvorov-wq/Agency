@@ -1,42 +1,43 @@
 # KEY OS — files and attachments architecture contract
 
-**Date:** 2026-12-10  
-**Status:** source implementation present; runtime, production storage and scanning remain disabled/unverified  
+**Date:** 2026-12-11  
+**Status:** application-side security pipeline implemented in the candidate branch; production storage, scanner provisioning and end-to-end acceptance remain disabled/unverified.  
 **Scope:** secure attachments for CRM leads, contacts, confirmed bookings and real-estate catalogue records.
 
 ## Product boundary
 
 KEY OS remains the system of record. Attachment metadata and authorization belong to the canonical Event Core API and PostgreSQL database. File bytes must live in a private object-storage service or private filesystem adapter; they must not be stored in PostgreSQL rows, browser local storage, public web roots, or public object buckets. Local Admin remains a UI and loopback BFF only.
 
-Twenty is the primary platform/CRM donor. Transfer its storage contracts and security behavior into KEY OS through compatible implementations and migrations; do not embed Twenty as a runtime or copy AGPL-covered source into the closed KEY OS codebase.
+Twenty is the primary platform/CRM donor. Transfer its provider-neutral storage-driver, validated-path, pending-object, content-sniffing, checksum, promotion and cleanup patterns into KEY OS through compatible implementations and migrations. Do not embed Twenty as a runtime or copy AGPL-covered source into the closed KEY OS codebase.
 
 ## Current repository findings
 
-- Migration `034_crm_attachments.sql` already defines canonical attachment metadata and an append-only audit ledger; `crm-attachment-repository.mjs` provides scoped list/upload-intent/completion/download/delete commands.
-- `s3-compatible-attachment-storage.mjs` provides a private S3-compatible adapter with short-lived signed URLs and a disabled-by-default configuration; it is not a selected or production-enabled provider.
-- The active CRM runtime composes repositories over the canonical Event Core PostgreSQL pool and a trusted principal resolver.
-- CRM resource access is enforced by scoped repositories and authenticated Event Core routes; frontend hiding is not an authorization boundary.
-- The Local Admin Event Core proxy uses an explicit route/method/query allowlist.
-- The current upload-intent route writes to a quarantine object key. Completion checks object existence/declared byte size and marks metadata `quarantined`; it does not calculate the SHA-256, sniff actual content type, run a malware scanner, promote the object to the final `blob` key, or transition it to `available`.
-- The S3 adapter currently has no server-side object stream/read or quarantine-to-final promotion method. The download path addresses the final `blob` key, so the end-to-end file lifecycle is incomplete.
-- No production storage provider or malware-scanning service is configured. The deal page has no complete upload/review UI. These endpoints are source-present, not an available production feature.
+- Migration `034_crm_attachments.sql` defines canonical attachment metadata and an append-only audit ledger; migration `058_crm_attachment_scanning_state.sql` adds the explicit `scanning` state.
+- `crm-attachment-repository.mjs` provides parent-scoped list/upload-intent/completion/download/delete commands over the canonical Event Core pool.
+- `s3-compatible-attachment-storage.mjs` provides private signed upload/download URLs, HEAD, quarantine-only streaming reads, same-attachment quarantine-to-blob promotion with a source ETag precondition, and delete. It remains disabled by default and is not a selected or production-enabled provider.
+- `attachment-content-validator.mjs` detects PDF, PNG, JPEG, UTF-8 text, DOCX and XLSX signatures and requires agreement between actual MIME type, declared MIME type and filename extension. DOCX/XLSX packages are checked for ZIP structure, local/central header consistency, supported compression, encryption, safe paths, duplicate names, CRC/size integrity, required OOXML parts and expansion limits.
+- `clamav-scanner.mjs` streams validated bytes to a private clamd endpoint using INSTREAM and independently computes SHA-256. The content-validation hash, scanner hash and byte count must agree before promotion.
+- The upload-completion path verifies HEAD size and ETag, checks the GET ETag against HEAD, validates the bytes, scans them, then copies the quarantine object to the final private blob key with `CopySourceIfMatch`. Only after the database commits the clean evidence may the record become `available`.
+- Scanner absence, timeout, scanner error, malformed content, ETag mismatch, promotion failure or size/hash mismatch never creates an available attachment. Invalid content is rejected; retryable infrastructure failures remain quarantined.
+- The existing background worker recovers abandoned `scanning` rows to retryable `quarantined` state after a configurable timeout. It safely skips when the attachment migration is not installed and never manufactures a clean verdict.
+- Deletion commits the metadata tombstone and audit event before attempting object deletion. Deletion is blocked while a scan is active, preventing a race with promotion. Failed object cleanup remains a separate operational reconciliation requirement.
+- The active CRM runtime still defaults attachment storage to disabled. No production S3-compatible provider, clamd service, bucket policy or credentials are provisioned. The complete deal-page agent upload/list/download and manager review UI is not yet available.
 
 ## Canonical data model
 
-The existing migration `034_crm_attachments.sql` defines the canonical attachment metadata record with these fields:
+The existing migration `034_crm_attachments.sql` defines the canonical attachment metadata record with:
 
 - opaque UUID attachment ID;
 - parent resource type and canonical parent ID;
 - private storage object key (never a public URL);
 - original display filename, normalized for safe display;
-- detected media type, byte size and cryptographic checksum;
-- upload state: `pending`, `quarantined`, `available`, `rejected`, `deleted`;
+- declared/detected media type, byte size and server-computed SHA-256;
+- upload state: `pending`, `quarantined`, `scanning`, `available`, `rejected`, `deleted`;
 - uploader principal ID and creation timestamp;
-- optional category/description only if a reviewed product requirement exists;
-- scan result/provider reference and timestamps;
+- scan result/provider reference and verification/scanning timestamps;
 - deletion timestamp and actor, retaining an audit tombstone.
 
-The database stores metadata and opaque object keys only. Never store file bytes, signed download URLs, credentials, or raw provider payloads in the CRM database or audit JSON. Do not use a client-supplied MIME type or filename as proof of content.
+The database stores metadata and opaque object keys only. Never store file bytes, signed download URLs, credentials, or raw provider payloads in the CRM database or audit JSON. Never use a client-supplied MIME type or filename as proof of content.
 
 Parent resource types for the first release are limited to existing canonical records: lead, contact, deal, and property. Do not add attachments to arbitrary object types or user profiles in v1.
 
@@ -50,45 +51,47 @@ Authorization is checked on every operation in Event Core, not in the browser or
 - Deal access follows the existing deal scope and current lead responsibility rules.
 - Property attachments follow the existing catalogue read/write policy; write access remains manager-only unless a separate owner decision changes it.
 - Unknown parent type, missing parent, inactive principal, missing policy, storage failure, and unresolved scope all fail closed.
-- Do not expose storage keys or permanent public URLs to clients. Download uses a short-lived, narrowly scoped server-mediated response or signed URL generated only after authorization. Signed URLs must be short-lived and must not be persisted or logged.
+- Do not expose storage keys or permanent public URLs to clients. Download uses a short-lived signed URL generated only after authorization. Signed URLs must be short-lived and must not be persisted or logged.
 
 ## Upload lifecycle
 
 1. Authenticated client requests an upload intent for a supported parent record.
-2. Event Core resolves the principal, authorizes the parent scope, validates the requested size/type policy, and creates a pending metadata row with an idempotency key.
-3. Storage adapter issues a short-lived upload capability restricted to one opaque object key and the approved size/content constraints.
+2. Event Core resolves the principal, authorizes the parent scope, validates requested size/type policy, and creates a pending metadata row with an idempotency key.
+3. Storage adapter issues a short-lived upload capability restricted to one opaque quarantine object key and approved size/content constraints.
 4. Client uploads bytes directly to private storage; the browser never receives storage credentials.
-5. A trusted completion callback or server-side verification checks object existence, actual byte size and checksum, then moves the object into quarantine.
-6. Malware/content scanning and file-type detection run before the attachment becomes available.
-7. Only a successful scan transitions the record to available. Rejected, timed-out, incomplete or unverifiable uploads remain inaccessible and are cleaned up by a controlled retention job.
-8. Download rechecks parent scope and available state, then streams or issues a short-lived download capability.
-9. Deletion is an audited soft-delete request followed by storage deletion; metadata tombstones remain for audit and idempotent retry.
+5. Completion verifies object existence, exact byte size and source ETag; it moves the row to `scanning`.
+6. Event Core reads the quarantine object, verifies the read ETag matches HEAD, validates actual file content and bounded DOCX/XLSX package structure, then streams those exact bytes to ClamAV.
+7. Only a clean ClamAV verdict with matching SHA-256/byte count and successful ETag-conditional promotion may set `scan_result='clean'`, `scanned_at` and `state='available'`.
+8. Infected or structurally invalid content becomes `rejected`. Scanner outage, timeout, object replacement, or promotion failure remains unavailable and retryable in quarantine. Stale in-progress claims are recovered by the background worker.
+9. Download rechecks parent scope and `available` state, then issues a short-lived download capability for the final blob key.
+10. Deletion commits a tombstone first, then attempts private object deletion. A failed cleanup cannot restore download access and must be reconciled by a future storage cleanup worker.
 
-No endpoint may mark an attachment available solely because the browser reports upload success.
+No endpoint may mark an attachment available solely because the browser reports upload success or a manager approves the business document.
 
 ## API routes present in source (runtime acceptance pending)
 
 - `GET /api/crm/attachments?parentType=&parentId=&limit=` — scoped metadata list; cursor pagination is not currently exposed.
 - `POST /api/crm/attachments/upload-intents` — authorized, idempotent upload-intent creation.
-- `POST /api/crm/attachments/:id/complete` — authenticated client-triggered object-size verification that leaves the record quarantined; it is not a trusted scan completion and cannot make the file available.
+- `POST /api/crm/attachments/:id/complete` — authenticated completion with size/ETag verification, actual content validation, ClamAV scan and conditional promotion. It is not production-usable until private storage and clamd are provisioned.
 - `GET /api/crm/attachments/:id/download` — scoped download capability; repository permits it only for `available` attachments.
-- `DELETE /api/crm/attachments/:id` — audited soft-delete path; current implementation calls storage deletion synchronously inside the database transaction and must be replaced with retryable cleanup/outbox handling.
+- `DELETE /api/crm/attachments/:id` — audited soft-delete tombstone followed by best-effort storage deletion.
 
-The Event Core source currently exposes scoped list, upload-intent, completion, download and delete routes with mutation verification on writes. The Local Admin proxy and browser UI still require end-to-end verification and deal-page controls. Routes must continue rejecting unknown query/body keys, cap list sizes, enforce CSRF/mutation verification on writes, and avoid revealing whether an inaccessible parent or attachment exists.
+The Event Core source exposes scoped list, upload-intent, completion, download and delete routes with mutation verification on writes. The Local Admin proxy and browser UI still require end-to-end verification and deal-page controls. Routes must continue rejecting unknown query/body keys, cap list sizes, enforce CSRF/mutation verification on writes, and avoid revealing whether an inaccessible parent or attachment exists.
 
 ## Security and operations gates
 
 Before runtime implementation or real client files:
 
 1. Select and configure a private storage provider/adapter; define encryption at rest, TLS, region/data residency, backup and restore.
-2. Define maximum file size, allowed extensions/media types, per-record and per-agency quotas, and upload/download rate limits.
-3. Add malware scanning and content-type sniffing; quarantine is mandatory. PDFs and office documents must not be trusted because their extension says so.
-4. Decide retention, deletion, legal hold, export, backup expiry and subject-access/deletion behavior.
-5. Ensure server logs, traces, analytics and audit payloads never contain file bytes, signed URLs, credentials or sensitive document contents.
-6. Define cleanup for abandoned intents, rejected uploads, expired quarantine objects and failed deletion retries.
+2. Define per-record and per-agency quotas, upload/download rate limits, retention and signed URL policy.
+3. Provision clamd on a private network, keep virus definitions current, monitor readiness/latency/errors, and configure limits consistent with the 50 MiB upload ceiling.
+4. Add retryable cleanup for stale quarantine objects, rejected uploads, orphaned promoted blobs and failed delete requests. Keep this outside the business transaction and use idempotent storage operations.
+5. Complete PDF/image decoding and OOXML active-content policy review; current content validation verifies signatures and package structure but is not full rendering validation or sanitization.
+6. Ensure server logs, traces, analytics and audit payloads never contain file bytes, signed URLs, credentials or sensitive document contents.
 7. Review access matrix for lead/contact/deal/property attachments, including reassignment and historical deal access.
-8. Verify provider webhook authentication or use server-side object verification; never trust a public completion callback.
-9. Complete security review and runtime verification in a non-production environment before enabling real uploads.
+8. Complete real PostgreSQL + private S3-compatible storage + clamd end-to-end acceptance for clean, EICAR, timeout, outage, oversize, malformed package, ETag replacement, promotion failure, replay and deletion retention.
+9. Complete the agent upload/list/download and manager document-review UI inside the existing record page; manager review remains a separate business approval, not a malware verdict.
+10. Perform security review and staging acceptance before enabling production uploads.
 
 ## Explicit non-goals for v1
 
@@ -100,12 +103,12 @@ Before runtime implementation or real client files:
 
 ## Implementation sequence
 
-1. Select the private storage provider and a malware-scanning provider; confirm limits, retention, residency, encryption and operational ownership.
-2. Complete the existing adapter using Twenty's storage-driver pattern: server-side read/stream, content sniffing, checksum, conditional quarantine-to-final promotion and path validation. Keep the adapter disabled until configured.
-3. Add a trusted scanner path. Only a verified clean scanner result plus matching content identity may set `scan_result='clean'`, `scanned_at` and `state='available'`; no browser or manager command may self-assert this result.
-4. Reconcile deletion with a durable cleanup/outbox process so object deletion does not occur inside a database transaction before its metadata commit.
-5. Complete the existing deal-page upload/list/download and manager review UI, without creating another document store.
-6. Add stale pending/quarantine cleanup and retryable object deletion after selecting the runtime scheduler/worker.
-7. Perform security and end-to-end verification in staging before enabling production use.
+1. **Done in candidate source:** retain the canonical attachment aggregate and transfer Twenty's validated storage-driver/pending-object/checksum/promotion patterns into the existing KEY OS adapter.
+2. **Done in candidate source:** add ClamAV INSTREAM scanning, server-computed SHA-256, ETag-bound object identity, and a fail-closed `available` gate.
+3. **Done in candidate source:** add actual MIME/extension validation, bounded DOCX/XLSX ZIP/OOXML structure validation, and stale scan-claim recovery.
+4. **Next:** provision and wire the chosen private storage provider and private clamd service; do not enable uploads before this is complete.
+5. **Next:** add storage-object reconciliation for stale quarantine objects, rejected files, orphaned blobs and failed deletions.
+6. **Next:** complete record-page upload/list/download and manager review controls without creating another document store.
+7. **Next:** execute real PostgreSQL/S3/ClamAV end-to-end and security acceptance in staging.
 
-Until step 1 is decided, keep the Files capability unavailable. This is intentional fail-closed behavior, not a partially working upload feature.
+Until steps 4–7 are complete, keep the Files capability unavailable. This is intentional fail-closed behavior, not a partially working upload feature.
