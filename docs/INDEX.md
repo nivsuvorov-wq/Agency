@@ -86,3 +86,5 @@
 22. [Workflow Runtime End-to-End Audit](architecture/KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md) — сквозная проверка outbox → queue → worker → execution → effect → provider; фиксирует отсутствие работающей общей runtime-связки при наличии значительной части контрактов и репозиториев.
 
 23. [Finance UI → BFF → Event Core Contract Audit](architecture/KEY_OS_FINANCE_UI_BFF_EVENT_CORE_CONTRACT_AUDIT_2026-12-11.md) — подтверждённые Finance routes и authorization layers; фиксирует недостающие Event Core HTTP/runtime acceptance tests.
+
+24. [Catalogue and Buyer Matching Contract Audit](architecture/KEY_OS_CATALOGUE_AND_BUYER_MATCHING_CONTRACT_AUDIT_2026-12-11.md) — проверка прав, lead scope, доступности объектов и transactional shortlist; фиксирует отсутствие специализированных repository/HTTP/PG acceptance tests.
