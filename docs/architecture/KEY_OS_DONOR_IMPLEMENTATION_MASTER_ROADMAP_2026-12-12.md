@@ -340,4 +340,20 @@ Audit report: `docs/research/KEY_OS_TWENTY_PERMISSION_MODEL_TRANSFER_AUDIT_2026-
 - Mapped these layers against KEY OS's SQL record scope, custom-field visibility/write checks, both-endpoint relation visibility, widget role allowlists and named action authorization.
 - **No permission code was changed.** The current manager/agent boundary, agency-wide manager scope and default denial for admin/operations remain unchanged. A generic RLS/policy engine would encode unresolved role and team rules and is not justified yet.
 
-**Next donor-transfer work package:** Twenty global search versus KEY OS global search. Inspect donor implementation and current search code before proposing any changes; retain SQL visibility predicates and current supported roles.
+**Next donor-transfer work package:** compare Twenty's record-page/command-menu navigation and deep-link restoration with KEY OS's existing URL state, saved workspace state and record-page layouts. Reuse the current router/state model; do not introduce a parallel navigation system.
+
+
+## 6H. Twenty global search donor transfer — include canonical interactions
+
+Audit report: `docs/research/KEY_OS_TWENTY_GLOBAL_SEARCH_TRANSFER_AUDIT_2026-12-12.md`.
+
+- Inspected Twenty's authenticated search resolver, metadata-driven SearchService, search argument contract, search ranking/cursor patterns and command-menu search entry point.
+- Confirmed KEY OS already has parameterized cross-object search, agent/manager SQL visibility predicates, query normalization, debounce, stale-request protection, Ctrl/Cmd+K, Escape, arrow-key navigation, Enter selection and deep links.
+- **Confirmed gap fixed:** canonical interactions were absent from global search.
+- Extended the existing search CTE to search interaction contact identity, channel, direction, outcome and notes under the same lead-owner visibility predicate. Added the result label and deep link to the existing interactions record browser.
+- Added source-contract test `crm-global-search-interactions.test.mjs`.
+- Kept the explicit canonical-object search union. Generic metadata-driven search, FTS/ranking and cursor pagination remain candidates only after actual data volume/use demonstrates the need.
+
+**Verification:** static source review only. No tests, Actions, PostgreSQL query plan, browser or load testing were performed.
+
+**Next work package:** compare Twenty's record-page/command-menu navigation and deep-link restoration with KEY OS's existing URL state, saved workspace state and record-page layouts. Reuse the current router/state model; do not introduce a parallel navigation system.
