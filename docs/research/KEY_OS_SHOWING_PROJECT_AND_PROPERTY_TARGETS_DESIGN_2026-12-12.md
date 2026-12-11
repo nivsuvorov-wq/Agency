@@ -318,3 +318,7 @@ Fixtures authored, not executed:
 - `real-estate-catalog-repository.test.mjs`: lot search by ЖК name with no implicit availability filter.
 
 Status: source changes committed; fixtures AUTHORED / NOT_RUN. No CI, unit tests, PostgreSQL, browser, or deployment acceptance was run. Existing legacy targetless showings, if any, are not migrated or automatically rewritten; a later edit to such an event will require attaching a concrete lot before it can be saved.
+
+### 15.1 Scope boundary and remaining UI gap
+
+The informational all-status search behavior is scoped to the calendar showing picker only. Existing booking and buyer-shortlist pickers retain their `available` filter and prior labels/behavior. The Local Admin calendar edit action remains prompt-based and does not expose property-link editing; PATCH omission preserves links and server rejects a targetless showing, but repairing a legacy targetless event through the current UI is not yet supported. Add a dedicated edit-form/picker task before operational rollout.
