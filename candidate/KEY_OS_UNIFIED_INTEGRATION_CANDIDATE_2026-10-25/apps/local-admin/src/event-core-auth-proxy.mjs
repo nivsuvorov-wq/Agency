@@ -188,10 +188,12 @@ export function createEventCoreAuthProxy({
     if (isCrm && mutating && (typeof csrf !== 'string' || !SAFE_TOKEN.test(csrf))) {
       return { status: 403, body: { error: 'mutation_request_rejected' }, headers: {} };
     }
-    if (mutating && (!request.body || typeof request.body !== 'object' || Array.isArray(request.body))) {
+    const requiresBody = ['POST','PATCH','PUT'].includes(method);
+    if ((requiresBody && (!request.body || typeof request.body !== 'object' || Array.isArray(request.body))) ||
+        (request.body !== undefined && (!request.body || typeof request.body !== 'object' || Array.isArray(request.body)))) {
       return { status: 400, body: { error: 'invalid_request' }, headers: {} };
     }
-    const body = mutating ? JSON.stringify(request.body) : undefined;
+    const body = request.body === undefined ? undefined : JSON.stringify(request.body);
     if (body && Buffer.byteLength(body, 'utf8') > maxRequestBytes) {
       return { status: 413, body: { error: 'request_too_large' }, headers: {} };
     }
