@@ -135,3 +135,12 @@ A subsequent cross-check of `docs/architecture/KEY_OS_BUYER_MATCHING_EXPLAINABIL
 The ranking defect in BM-01 remains: SQL applies LIMIT before the final JavaScript comparator, and coveragePercent is part of the final comparator but not the SQL pre-limit ordering. The earlier contract also records that bounded candidate selection has no snapshot/continuation guarantee.
 
 This reconciliation supersedes any reading of this document that suggests the explainability UI/evaluator were absent. V2 contract is an additive next design, not a claim that v1 was never implemented.
+
+
+## 11. V2 partial implementation checkpoint
+
+See `KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md` for the detailed contract and current status. V2 evaluator, evaluator tests, migration 062, repository integration and Local Admin rendering are now source-present. SQL pre-LIMIT truncation has been removed; all eligible rows are currently evaluated/sorted in memory before applying the UI/API limit.
+
+This removes the ranking correctness defect for the returned window, but introduces an unbounded inventory read. It is an interim correctness-first implementation, not a production-scale query strategy. Database-side comparator equivalence and indexes remain P1.
+
+Migration 062 has not been applied or wired into the PostgreSQL acceptance harness. Tests have not been executed. No runtime acceptance was run.
