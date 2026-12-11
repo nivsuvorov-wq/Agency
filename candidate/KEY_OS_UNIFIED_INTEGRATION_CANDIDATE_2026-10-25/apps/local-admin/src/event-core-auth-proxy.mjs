@@ -205,7 +205,7 @@ export function createEventCoreAuthProxy({
     }
 
     const headers = { origin: eventCoreOrigin };
-    if (body !== undefined) headers['content-type'] = 'application/json';
+    if (body !== undefined || (isCrm && mutating)) headers['content-type'] = 'application/json';
     if (typeof cookie === 'string' && cookie.length <= 8192) headers.cookie = cookie;
     if (typeof csrf === 'string' && SAFE_TOKEN.test(csrf)) headers['x-csrf-token'] = csrf;
 
