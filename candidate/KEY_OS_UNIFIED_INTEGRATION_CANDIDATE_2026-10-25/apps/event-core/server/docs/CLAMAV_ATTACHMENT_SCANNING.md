@@ -6,9 +6,9 @@
 
 1. Agent uploads bytes to the private S3-compatible quarantine key using the existing short-lived upload URL.
 2. The authenticated completion endpoint verifies object size and moves the database row to `scanning`.
-3. Event Core reads the quarantine object as a stream and sends it to the private ClamAV daemon using clamd `INSTREAM`. Bytes are not written to local disk.
-4. The same stream is hashed server-side with SHA-256.
-5. A clean verdict is not sufficient by itself: Event Core verifies streamed byte count, copies the object to the matching private `blob` key, then commits `available`, `scan_result='clean'`, provider reference, SHA-256 and scan timestamp.
+3. Event Core reads the quarantined object into a bounded buffer (maximum 50 MiB), validates its actual file signature and filename/MIME agreement, and validates DOCX/XLSX ZIP structure, CRCs, required OOXML parts and expansion limits.
+4. The validated bytes are streamed to the private ClamAV daemon using clamd `INSTREAM`; ClamAV independently computes SHA-256. No file is written to local disk.
+5. A clean verdict is not sufficient by itself: Event Core verifies byte count and SHA-256 agreement with the content-validation pass, copies the object to the matching private `blob` key, then commits `available`, `scan_result='clean'`, provider reference, SHA-256 and scan timestamp.
 6. The quarantine copy is deleted after the database commit. A failed cleanup leaves only a private stale quarantine object; it does not change the clean blob's access policy.
 7. Infected files become `rejected`. Scanner outage, timeout, malformed response or promotion failure returns the record to `quarantined` with `scan_result='error'`; it never becomes downloadable.
 
@@ -41,11 +41,11 @@ If `CLAMAV_HOST` is absent, the scanner is not configured and completion fails c
 
 - Provision and verify private S3-compatible storage, including SDK client, bucket policy, encryption, upload signing and object retention. The current active server composition still defaults attachment storage to disabled; this change does not enable uploads in production.
 - Verify the deployed clamd version and configure the daemon limits above.
-- Add actual-content MIME detection and archive structure validation for DOCX/XLSX. The current scan implementation hashes and malware-scans bytes but does not yet prove that a ZIP upload is a valid OOXML document or sanitize active document content.
-- Add operational reconciliation for stale `scanning` rows, failed quarantine cleanup and orphaned promoted blobs.
+- Operational recovery now resets abandoned `scanning` rows to retryable `quarantined` state after a configurable timeout. This recovery runs in the existing background worker and never marks a file clean.
+- Failed storage cleanup and orphaned-object deletion still require the production S3 adapter to be wired into a dedicated reconciliation pass.
 - Run end-to-end tests against real PostgreSQL, a private S3-compatible test bucket and a real ClamAV daemon, including EICAR test signature, timeout, scanner outage, oversize, malformed response, promotion failure and replay.
 - Only after these gates should the attachment feature be enabled for real client contracts.
 
 ## Safety boundary
 
-ClamAV is malware scanning, not legal review, document authenticity verification, OCR, PDF active-content sanitization or a guarantee that a document is safe in every downstream viewer. The manager's manual document review remains a separate required business step. AI/OCR remains outside V1.
+ClamAV is malware scanning, not legal review, document authenticity verification, OCR, PDF active-content sanitization or a guarantee that a document is safe in every downstream viewer. Content validation checks signatures and OOXML package structure; it is not full PDF/image rendering validation, document authenticity verification or active-content sanitization. The manager's manual document review remains a separate required business step. AI/OCR remains outside V1.
