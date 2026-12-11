@@ -42,7 +42,7 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
       url: req.url,
       origin: req.headers.origin,
       cookie: req.headers.cookie || null,
-      body: JSON.parse(Buffer.concat(chunks).toString('utf8'))
+      body: chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null
     });
     res.writeHead(202, {
       'content-type': 'application/json',
@@ -119,6 +119,20 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     });
     assert.equal(upstreamRequests[1].cookie, '__Host-key_os_session=opaque');
     assert.equal(upstreamRequests[1].url, '/api/auth/mfa/enrollment/start');
+
+    const removeSavedView = await fetch(base + '/api/crm/saved-views?id=123e4567-e89b-42d3-a456-426614174000', {
+      method: 'DELETE',
+      headers: {
+        origin: base,
+        cookie: '__Host-key_os_session=opaque',
+        'x-csrf-token': 'C'.repeat(43)
+      }
+    });
+    assert.equal(removeSavedView.status, 202);
+    assert.equal(upstreamRequests[2].method, 'DELETE');
+    assert.equal(upstreamRequests[2].url, '/api/crm/saved-views?id=123e4567-e89b-42d3-a456-426614174000');
+    assert.equal(upstreamRequests[2].body, null);
+    assert.equal(upstreamRequests[2].contentType, undefined);
 
     await assert.rejects(readFile(storePath), { code: 'ENOENT' });
   } catch (error) {
