@@ -446,3 +446,14 @@ Detailed evidence and missing-test matrix: `docs/architecture/KEY_OS_CATALOGUE_A
 - End-to-end catalogue → buyer requirement → suggestions → shortlist → booking remains **NOT_ACCEPTED** until repository, HTTP, concurrency and PostgreSQL acceptance tests exist and are run.
 
 No tests were run.
+
+
+## 18. Booking and deal lifecycle acceptance audit
+
+Detailed source evidence and repair sequence: `docs/architecture/KEY_OS_BOOKING_AND_DEAL_LIFECYCLE_ACCEPTANCE_AUDIT_2026-12-11.md`.
+
+**Source-present domain safeguards:** booking is manager-recorded on behalf of the agent responsible for the locked lead; actor and booking agent are reloaded from active DB users; contact is derived from the lead; property/project are locked and validated; `available → reserved`, deal insert, property history and audit are transactional; actor/idempotency-key locking makes replay deterministic. Lifecycle transitions lock deal/lead, enforce agent scope, append immutable events, and recheck manager action permission for signed-contract confirmation. `contract_signed` remains commercial `won`; developer legal work is external to KEY OS.
+
+**Critical acceptance-harness finding:** `tests/postgres-acceptance.mjs` invokes the canonical deal fixture but its fresh-schema sequence omits migrations 025 (canonical booking inventory fields/audit trigger), 026 (lifecycle event table/seed/append-only guards) and 061 (developer handoff statuses). The fixture itself then attempts `documents_preparation → contract_preparation`, which current lifecycle graph rejects; the current graph requires document request/receipt and developer handoff first. This makes the deal PostgreSQL acceptance path invalid as currently authored. It is a test/harness defect, not proof production booking is broken.
+
+Required repair: apply migrations in dependency order, correct the fixture to traverse the approved handoff graph, then add booking concurrency/rollback and Event Core HTTP acceptance. **Do not weaken the lifecycle graph to fit the stale fixture.** No production code, SQL, tests or workflows were changed; no tests were run.
