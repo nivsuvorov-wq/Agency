@@ -488,3 +488,12 @@ The next safe sequence is:
 6. Only after those gates pass, prepare a separate owner decision for staging/public exposure and any controlled internal pilot.
 
 **Execution constraint:** GitHub Actions and PR creation remain prohibited until January 2027 and separate owner authorization. Static source inspection and isolated documentation/code changes may continue on the feature branch.
+
+
+### 12.4 Booking / deal lifecycle acceptance correction — 2026-12-11
+
+Static comparison of the deal acceptance fixture with the actual migration sequence found a concrete invalid acceptance path:
+- the fresh PostgreSQL harness invokes `assertCanonicalDealEntity` without applying migrations 025, 026 and 061, although the fixture requires canonical inventory columns/audit trigger, lifecycle event table/guards, and developer-handoff status constraints;
+- the fixture attempts `documents_preparation → contract_preparation`, while the current state machine requires document request/receipt and developer handoff before contract preparation.
+
+See `docs/architecture/KEY_OS_BOOKING_AND_DEAL_LIFECYCLE_ACCEPTANCE_AUDIT_2026-12-11.md`. This is a confirmed test-harness/fixture defect from static inspection; no PostgreSQL execution was performed. Production booking/lifecycle source has transactional safeguards, but the deal acceptance scenario remains **INVALID_AS_CURRENTLY_WIRED** until the harness and fixture are corrected and run.
