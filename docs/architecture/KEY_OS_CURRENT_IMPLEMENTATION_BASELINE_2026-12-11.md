@@ -511,3 +511,10 @@ The lead lifecycle contract was corrected after tracing active writers and canon
 - Preserve legacy `responsible_id` unchanged under Issue #45. D-03/D-04/D-05, Issue #47 task lifecycle, manager preview review, idempotency retention and route/HTTP gates remain.
 - Detailed audit: `KEY_OS_LEAD_ASSIGNMENT_CANONICAL_SCHEMA_RECONCILIATION_2026-12-11.md`.
 - No migration/code/test/Actions/DB operation performed.
+
+
+## 24. Correction — Lead Assignment migration 017 is canonical
+
+The previous baseline entry incorrectly stated that the canonical migration chain omitted the lead version and assignment tables. Canonical `sql/017_lead_assignment.sql` exists and creates `key_leads.assignment_version`, lead/task assignment history, idempotency receipts and append-only/receipt triggers. The PostgreSQL acceptance harness applies 017 twice and calls `assertLeadAssignmentAtomicity()`.
+
+No duplicate lead-assignment migration is required. Lead Lifecycle must reuse the shared lead version. Remaining blockers are formal recipient-policy decision reconciliation, missing assignment HTTP/BFF/Local Admin integration, release/security gates, receipt retention, task-history relational consistency review and unexecuted PostgreSQL acceptance. See `KEY_OS_LEAD_ASSIGNMENT_MIGRATION_017_REVIEW_2026-12-11.md`.
