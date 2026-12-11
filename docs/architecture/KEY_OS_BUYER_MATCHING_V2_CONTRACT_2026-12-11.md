@@ -438,13 +438,13 @@ Status: contract drafted from current source evidence; implementation and accept
 
 Source implementation is now present:
 
-- Migration 063 creates `key_calendar_event_property_feedback`, keyed by event/property/version, with a composite FK to the exact `key_calendar_event_properties` association. A held-showing trigger guards inserts; an append-only trigger prevents rewriting/deleting feedback history.
+- Migration 063 creates `key_calendar_event_property_feedback`, keyed by event/property/version, with a composite FK to the exact `key_calendar_event_properties` association. A held-showing trigger guards inserts; an append-only trigger prevents rewriting/deleting feedback history. Migration 064 extends the canonical workflow outbox event-type/entity constraints for the two new audit event types without rewriting migration 040.
 - `crm-showing-feedback-repository.mjs` exposes a scoped list and record command. It locks the showing, verifies same lead, showing purpose, completed + held + ended state, responsible-agent identity, and locks the exact event/property association.
 - Existing reaction vocabulary is reused. First feedback is version 1; later corrections append a new version and require a correction reason. Actor + idempotency key is unique; replay must match the original payload.
 - Audit events exclude per-property notes and correction free text; workflow outbox event types are registered for recorded/corrected feedback.
 - Runtime composition and HTTP GET/POST endpoints are wired. Local Admin now loads the attached property list, renders independent reactions/comments and requires a reason for corrections. Existing event-level summary/next-task remains separate and is not copied to property rows.
 - Attendance-result correction is blocked after per-property feedback exists, preserving the held-showing evidence on which those records depend.
 
-Tests authored: repository unit tests and static integration/source guards; workflow trigger registry expectation updated. All remain **NOT_RUN**. No PostgreSQL migration, browser, Actions or runtime acceptance was executed. Multi-property UI submissions are sequential per-property commands, not one all-or-nothing batch; each item is independently transactional/idempotent and a retry can continue after a partial save. A dedicated integrated PostgreSQL fixture and browser acceptance remain required.
+Tests authored: repository unit tests, static integration/source guards, workflow trigger registry expectation and an integrated PostgreSQL fixture wired into `postgres-acceptance.mjs` (migrations 001/003/005/006/020/023/024/035/040/054/057/062/063/064). All remain **NOT_RUN**. No PostgreSQL migration, browser, Actions or runtime acceptance was executed. Multi-property UI submissions are sequential per-property commands, not one all-or-nothing batch; each item is independently transactional/idempotent and a retry can continue after a partial save. Browser acceptance remains required.
 
 Shortlist status synchronization remains intentionally absent. No automatic `interested` status transition is inferred from per-property feedback.
