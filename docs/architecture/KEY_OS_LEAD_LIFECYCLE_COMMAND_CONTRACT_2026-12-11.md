@@ -192,3 +192,17 @@ A follow-up inspection of the canonical Event Core source and SQL chain found a 
 **Impact:** lead details update and assignment command rely on a lead-version column absent from the canonical migration chain as documented. This is a schema/code acceptance blocker and likely runtime SQL failure on a database built strictly from canonical migrations. No live database was contacted, so actual deployment state is unknown.
 
 **Required order:** reconcile the assignment spike's DDL with canonical schema and current data; design a reviewed canonical migration for lead version and any required assignment-history/command receipt tables; repair canonical PostgreSQL acceptance coverage; only then implement lead status transitions on that shared version contract. Do not copy the spike migration wholesale without review.
+
+
+## 13. Canonical assignment reconciliation — expanded audit
+
+A deeper follow-up shows the assignment repository is already present in canonical Event Core source and composed into `first-slice-crm-runtime.mjs`; the previous section's wording should not be read as saying the repository itself is still spike-only. What remains spike-only is the DDL for its required lead version, assignment history, task assignment history and idempotency receipt tables.
+
+The canonical migration chain through 061 does not create `key_leads.assignment_version` or the three assignment tables. Migration 010 creates the task version only. The isolated spike SQL adds the missing structures but is explicitly not production DDL. The active lead-details repository also relies on the missing lead version.
+
+The canonical runtime currently injects an active-agent-only task recipient callback. Issue #48 contains an owner-decision comment accepting active agents only, but the issue remains open and later comments explicitly call out the decision-record conflict. Therefore runtime behavior exists, but the policy gate's canonical status is inconsistent and must be reconciled before route exposure.
+
+The new reconciliation audit documents all source writers, schema gaps, lock order, issue gates and the safe migration sequence:
+`KEY_OS_LEAD_ASSIGNMENT_CANONICAL_SCHEMA_RECONCILIATION_2026-12-11.md`.
+
+**No migration was authored or applied.** The assignment repository is not exposed through a dedicated HTTP route. D-03/D-04/D-05, Issue #45 legacy-consumer compatibility, Issue #47 task lifecycle and broader Issue #34 gates remain relevant. Lead Lifecycle remains blocked until canonical lead version schema and acceptance are repaired.
