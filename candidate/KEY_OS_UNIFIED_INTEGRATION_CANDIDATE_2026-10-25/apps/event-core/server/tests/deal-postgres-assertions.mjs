@@ -87,9 +87,9 @@ export async function assertCanonicalDealEntity(client, pool) {
   const evidenceAttachmentId = randomUUID();
   await client.query(
     `INSERT INTO key_crm_attachments
-      (id,parent_type,parent_id,storage_key,original_filename,detected_media_type,byte_size,sha256_hex,state,uploaded_by,idempotency_key,scan_result,scanned_at)
-     VALUES($1::uuid,'deal',$2::uuid,$3,'signed-contract.pdf','application/pdf',1024,$4,'available',$5::uuid,$6,'clean',now())`,
-    [evidenceAttachmentId, first.dealId, 'test-contract/' + evidenceAttachmentId, 'a'.repeat(64), bookingAgentId, 'deal-evidence-' + randomUUID()]
+      (id,parent_type,parent_id,storage_key,original_filename,detected_media_type,byte_size,sha256_hex,state,uploaded_by,idempotency_key,scan_result,scanned_at,review_status,reviewed_by,reviewed_at)
+     VALUES($1::uuid,'deal',$2::uuid,$3,'signed-contract.pdf','application/pdf',1024,$4,'available',$5::uuid,$6,'clean',now(),'approved',$7::uuid,now())`,
+    [evidenceAttachmentId, first.dealId, 'test-contract/' + evidenceAttachmentId, 'a'.repeat(64), bookingAgentId, 'deal-evidence-' + randomUUID(), actorId]
   );
   const signedAt = new Date().toISOString();
   const signedCommand = {
@@ -140,6 +140,8 @@ export async function assertCanonicalDealEntity(client, pool) {
       async createUploadUrl(){ throw new Error('not_used'); },
       async createDownloadUrl(){ throw new Error('not_used'); },
       async headObject(){ throw new Error('not_used'); },
+      async readObject(){ throw new Error('not_used'); },
+      async promoteObject(){ throw new Error('not_used'); },
       async deleteObject(){ storageDeleteCalls += 1; }
     }
   });
