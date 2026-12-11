@@ -221,8 +221,8 @@ The attachment-related rows and statements above are superseded by this source r
 | ClamAV client | `src/clamav-scanner.mjs`; active server reads `CLAMAV_HOST` and passes the scanner into CRM runtime | Implemented, runtime configuration only; no real daemon acceptance |
 | Scan/hash/promotion | `src/crm-attachment-repository.mjs` validates content, compares byte count/SHA-256, scans, promotes quarantine to blob, and commits `available` only after a clean verdict | Source-present; integration unverified |
 | File content validation | `src/attachment-content-validator.mjs` checks supported signatures, filename/MIME agreement, OOXML ZIP structure, CRC and expansion limits | Source-present; security test coverage/runtime unverified |
-| S3 adapter | `src/s3-compatible-attachment-storage.mjs` implements private signed upload/download, HEAD, quarantine read, conditional promotion and delete | Adapter implemented; **not wired into active server composition** |
-| Active storage configuration | `createFirstSliceCrmRuntime` defaults to `createS3CompatibleAttachmentStorage({ enabled: false })`; `server.mjs` does not construct or inject an S3 client | Not configured; uploads remain disabled |
+| S3 adapter/runtime | `src/s3-compatible-attachment-storage.mjs` plus `src/attachment-storage-runtime.mjs`; `server.mjs` lazily constructs the AWS SDK client and injects storage into CRM runtime | Runtime wiring present; disabled by default; package-lock is not synchronized with new AWS SDK dependencies |
+| Active storage configuration | `server.mjs` calls `createAttachmentStorageFromEnv`; private storage remains disabled by default; when enabled, ClamAV is mandatory | Production endpoint/bucket/credentials and daemon are not provisioned; uploads remain disabled |
 | Stale scan recovery | Existing background worker invokes `createAttachmentScanRecovery` on a bounded interval and returns stale scans to retryable quarantine | Source-present; PostgreSQL runtime acceptance unverified |
 | Orphaned S3 object reconciliation | No S3 list/reconciliation operation is present in the adapter or worker | Not implemented |
 | Deal attachment UI | Local Admin renders deal attachments, upload controls, scan/review statuses and download controls | Source-present; browser acceptance unverified |
@@ -235,11 +235,12 @@ The scan path is diskless and bounded, but it is not a direct S3-to-ClamAV strea
 
 ### Remaining release blockers
 
-1. Wire a real S3-compatible SDK client into the active server composition, with server-only endpoint, region, bucket, credentials/role, TLS and path-style settings. Keep storage disabled unless the complete configuration is valid; never silently fall back to a public or local store.
-2. Add bounded orphan/stale-object reconciliation. It must compare only canonical KEY OS attachment keys against database state, apply a conservative minimum object age, and delete only objects proven not to be the current live object for a non-deleted attachment. Database/list failures must fail closed.
-3. Add a real integration harness for PostgreSQL, private S3-compatible storage and ClamAV. Cover clean/EICAR, scanner outage/timeout, malformed response, size/content mismatch, promotion failure, retry/recovery, manager review, download authorization and signed-contract confirmation.
-4. Run Node 22 unit tests, guarded PostgreSQL 16 acceptance and browser acceptance; record commands, commit SHA and exit codes. The current PR-head workflow lookup returned no runs, so there is no evidence of a passing CI run.
-5. Keep PR #151 Draft and do not merge/deploy until these gates pass.
+1. Regenerate and commit package-lock.json for the declared AWS SDK dependencies; verify the selected package versions exist and npm ci succeeds. Until then, a clean install is not established.
+2. Provision a real private S3-compatible endpoint/bucket and ClamAV daemon only if the agency's approved retention policy requires stored files. Keep storage disabled unless the complete configuration is valid; never silently fall back to a public or local store.
+3. Add bounded orphan/stale-object reconciliation. It must compare only canonical KEY OS attachment keys against database state, apply a conservative minimum object age, and delete only objects proven not to be the current live object for a non-deleted attachment. Database/list failures must fail closed.
+4. Add a real integration harness for PostgreSQL, private S3-compatible storage and ClamAV if agency uploads are retained. Cover clean/EICAR, scanner outage/timeout, malformed response, size/content mismatch, promotion failure, retry/recovery, optional manager review, download authorization and signed-contract confirmation with and without a file.
+5. Run Node 22 unit tests, guarded PostgreSQL 16 acceptance and browser acceptance; record commands, commit SHA and exit codes. The current PR-head workflow lookup returned no runs, so there is no evidence of a passing CI run.
+6. Keep PR #151 Draft and do not merge/deploy until these gates pass.
 
 ### Scope correction
 
