@@ -84,8 +84,8 @@ export function createCrmCalendarRepository(pool) {
              AND d.booked_at < ($2::date + interval '1 day')
              AND ${dealScope}
          ) AS crm_events
-         WHERE $5::timestamptz IS NULL OR (starts_at, event_type, id) > ($5::timestamptz, $6::text, $7::uuid)
-         ORDER BY starts_at ASC, event_type ASC, id ASC
+         WHERE $5::timestamptz IS NULL OR (date_trunc('milliseconds', starts_at), event_type, id) > ($5::timestamptz, $6::text, $7::uuid)
+         ORDER BY date_trunc('milliseconds', starts_at) ASC, event_type ASC, id ASC
          LIMIT $8`,
         values
       );
