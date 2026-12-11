@@ -347,3 +347,21 @@ No focused tests were found in the inspected server test inventory for buyer mat
 
 The detailed 18-row coverage matrix and proposed missing tests are in migration map section 9. These are source inventory findings, not test execution results.
 
+
+
+## 20. P0 Workflow runtime integration audit
+
+Created `docs/architecture/KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md`.
+
+Critical finding: the Workflow feature is not an end-to-end operational runtime yet. Definition/graph/version/activation, selective transactional outbox producers, outbox repository, queue repository, execution repository, effect repository and provider/reconciliation contracts exist. The runtime wiring is incomplete:
+- Outbox producer call sites confirmed in `crm-repository.mjs` and `lead-assignment-repository.mjs`, but only a subset of domain events.
+- `enqueuePending` exists, but no dispatcher loop/caller was found in inspected runtime entry points.
+- `first-slice-crm-runtime.mjs` composes only workflow automation/definition repositories, not execution/effect/provider runtime.
+- `background-worker.mjs` has handlers only for `system.noop.v1` and `calendar.meeting_reminder.v1`; no `crm.workflow.execute.v1` handler. Unknown job types are permanent failures.
+- Executor contract is deliberately pure/no-I/O and expects a separately deployed adapter.
+- Scheduler materializes recurring schedules but is not the outbox dispatcher or workflow step executor.
+
+The component-level PostgreSQL assertion source is substantial and directly constructs repositories, but does not prove a supervised production chain from domain event through provider outcome. Full Workflow runtime status set to NOT_OPERATIONAL_AS_A_GENERAL_RUNTIME / NOT_ACCEPTED. Next implementation order is in the architecture audit document; do not expand action catalogue before completing the chain.
+
+No tests or runtime services were run.
+
