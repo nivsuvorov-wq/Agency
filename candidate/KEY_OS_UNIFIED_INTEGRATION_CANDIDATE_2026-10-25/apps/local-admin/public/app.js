@@ -274,11 +274,21 @@ const CRM_PROPERTY_PICKER_LIMIT = 25;
 function propertyPickerLabel(property){
  return [property.project_name?'ЖК: '+property.project_name:'ЖК не указан',property.unit_number?'Лот '+property.unit_number:'Лот без номера',property.building?'корпус '+property.building:'',property.section?'секция '+property.section:'',property.rooms==null?'':property.rooms+' комн.',property.area_sqm==null?'':property.area_sqm+' м²',property.price==null?'':Number(property.price).toLocaleString('ru-RU')+' '+(property.currency||'RUB'),property.status||'статус неизвестен'].filter(Boolean).join(' · ')||property.id;
 }
+
+function renderPropertyPickerGroups(key,properties,{selected=false}={}){
+ const groups=new Map();
+ for(const property of properties){const project=property.project_name||'ЖК не указан';if(!groups.has(project))groups.set(project,[]);groups.get(project).push(property);}
+ return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b,'ru')).map(([project,items])=>'<section class="crm-property-picker-group"><strong>ЖК: '+esc(project)+'</strong><div class="crm-property-picker-group-items">'+items.map(property=>selected
+  ?'<span class="crm-property-picker-chip">'+esc(property.unit_number?'Лот '+property.unit_number:propertyPickerLabel(property))+' <button type="button" data-property-picker-remove="'+key+'" data-property-id="'+esc(property.id)+'" aria-label="Убрать объект">×</button></span>'
+  :'<button type="button" class="crm-contact-option" data-property-picker-select="'+key+'" data-property-id="'+esc(property.id)+'"><strong>'+esc(property.unit_number?'Лот '+property.unit_number:propertyPickerLabel(property))+'</strong><span>'+esc(property.status||'Статус неизвестен')+'</span></button>'
+ ).join('')+'</div></section>').join('');
+}
+
 function renderPropertyPicker(key,{name,multiple=false,placeholder='Поиск по корпусу, секции или квартире'}={}){
  const picker=crmState.propertyPickers[key];if(!picker)throw new Error('unknown_property_picker');
- const selected=picker.selected.map(property=>'<span class="crm-property-picker-chip">'+esc(propertyPickerLabel(property))+' <button type="button" data-property-picker-remove="'+key+'" data-property-id="'+esc(property.id)+'" aria-label="Убрать объект">×</button></span>').join('');
+ const selected=renderPropertyPickerGroups(key,picker.selected,{selected:true});
  const hidden=picker.selected.map(property=>'<input type="hidden" name="'+esc(name)+'" value="'+esc(property.id)+'">').join('');
- const rows=picker.items.map(property=>'<button type="button" class="crm-contact-option" data-property-picker-select="'+key+'" data-property-id="'+esc(property.id)+'"><strong>'+esc(propertyPickerLabel(property))+'</strong><span>'+esc(property.status||'Доступен')+'</span></button>').join('');
+ const rows=renderPropertyPickerGroups(key,picker.items);
  const results=picker.loading?'<p class="crm-hint">Ищем объекты…</p>':picker.error?'<p class="crm-error">'+esc(picker.error)+'</p>':rows||'<p class="crm-hint">Введите запрос для поиска объектов.</p>';
  const more=picker.items.length<picker.total?'<button type="button" class="text-button" data-property-picker-more="'+key+'">Загрузить ещё</button>':'';
  return '<div class="crm-property-picker" data-property-picker="'+key+'" data-property-picker-multiple="'+(multiple?'true':'false')+'"><label class="crm-custom-value-field"><span>'+(multiple?'Выбрать объекты':'Выбрать объект')+'</span><input type="search" data-property-picker-search="'+key+'" value="'+esc(picker.query)+'" placeholder="'+esc(placeholder)+'" autocomplete="off"></label><div class="crm-property-picker-selected">'+(selected||'<span class="crm-muted">Ничего не выбрано</span>')+'</div><div class="crm-property-picker-hidden">'+hidden+'</div><div class="crm-property-picker-results" role="listbox">'+results+'</div>'+more+'<small class="crm-hint">'+picker.total+' объектов в каталоге; статус — справочная информация</small></div>';
@@ -286,9 +296,9 @@ function renderPropertyPicker(key,{name,multiple=false,placeholder='Поиск �
 function syncPropertyPickerDom(key){
  const root=document.querySelector('[data-property-picker="'+key+'"]'),picker=crmState.propertyPickers[key];if(!root||!picker)return;
  const selected=root.querySelector('.crm-property-picker-selected'),hidden=root.querySelector('.crm-property-picker-hidden'),results=root.querySelector('.crm-property-picker-results');
- if(selected)selected.innerHTML=picker.selected.map(property=>'<span class="crm-property-picker-chip">'+esc(propertyPickerLabel(property))+' <button type="button" data-property-picker-remove="'+key+'" data-property-id="'+esc(property.id)+'">×</button></span>').join('')||'<span class="crm-muted">Ничего не выбрано</span>';
+ if(selected)selected.innerHTML=renderPropertyPickerGroups(key,picker.selected,{selected:true})||'<span class="crm-muted">Ничего не выбрано</span>';
  if(hidden){const name=key==='calendar'?'propertyIds':'propertyId';hidden.innerHTML=picker.selected.map(property=>'<input type="hidden" name="'+name+'" value="'+esc(property.id)+'">').join('');}
- if(results){const rows=picker.items.map(property=>'<button type="button" class="crm-contact-option" data-property-picker-select="'+key+'" data-property-id="'+esc(property.id)+'"><strong>'+esc(propertyPickerLabel(property))+'</strong><span>'+esc(property.status||'Доступен')+'</span></button>').join('');results.innerHTML=picker.loading?'<p class="crm-hint">Ищем объекты…</p>':picker.error?'<p class="crm-error">'+esc(picker.error)+'</p>':rows||'<p class="crm-hint">Совпадений не найдено.</p>';}
+ if(results){const rows=renderPropertyPickerGroups(key,picker.items);results.innerHTML=picker.loading?'<p class="crm-hint">Ищем объекты…</p>':picker.error?'<p class="crm-error">'+esc(picker.error)+'</p>':rows||'<p class="crm-hint">Совпадений не найдено.</p>';}
  const oldMore=root.querySelector('[data-property-picker-more]');if(oldMore)oldMore.remove();
  if(picker.items.length<picker.total){const button=document.createElement('button');button.type='button';button.className='text-button';button.dataset.propertyPickerMore=key;button.disabled=picker.loading;button.textContent='Загрузить ещё';root.insertBefore(button,root.querySelector('small.crm-hint'));}
  const hint=root.querySelector('small.crm-hint');if(hint)hint.textContent=picker.total+' объектов в текущем поиске; статус — справочная информация';
