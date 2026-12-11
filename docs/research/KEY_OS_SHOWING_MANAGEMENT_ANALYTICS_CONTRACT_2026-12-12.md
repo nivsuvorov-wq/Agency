@@ -1,0 +1,147 @@
+# KEY OS — showing management analytics contract (2026-12-12)
+
+## Status
+
+**ANALYTICS DESIGN PROPOSAL — NOT APPROVED FOR IMPLEMENTATION.** This document defines the management questions, metric semantics, known data gaps and a minimal reporting sequence. It does not authorize SQL, migrations, API, UI, KPI target or incentive changes.
+
+## 1. Management principles
+
+1. A scheduled calendar event is not a held showing.
+2. Count one client appointment once, regardless of how many projects or apartments it contains.
+3. Separate scheduled, resolved, held, cancelled and no-show populations. Never combine them into a single "meeting count".
+4. Show counts and rates with their denominators, date cohort, data coverage and unresolved count.
+5. Separate agent-controlled execution from inventory availability, lead-source quality and buyer decisions.
+6. Do not rank agents or attach compensation to a metric until assignment/ownership and event attribution are reliable.
+7. Do not infer causation from chronology. A booking after a showing is not automatically caused by that showing.
+
+## 2. Three management layers
+
+### A. Daily operational control (team lead / manager)
+
+| Metric | Definition | Management use |
+|---|---|---|
+| Upcoming showings | Distinct showing-purpose events scheduled in selected horizon | Workload and readiness |
+| Unconfirmed client appointments | Upcoming events without a recorded buyer confirmation | Prompt agent follow-up; only after confirmation capture exists |
+| Events awaiting result | Past appointments with no explicit attendance outcome | Data hygiene and manager follow-up |
+| Held today / period | Distinct events explicitly marked `held` | Actual activity volume |
+| Buyer no-shows | Explicit `buyer_no_show` events | Understand attendance friction |
+| Cancelled / rescheduled | Cancelled original events; reschedule is a separate new event | Distinguish cancellation from no-show |
+| Follow-up coverage | Held events with a linked next-step task / all held events | Ensure client work continues |
+| Overdue follow-ups | Open tasks past due that belong to showing outcome interactions | Operational discipline |
+
+Do not label an appointment "unconfirmed" based on employee attendee responses. Until buyer confirmation is a first-class capture, show this metric as unavailable rather than infer it.
+
+### B. Sales execution and conversion
+
+| Metric | Definition | Caveat |
+|---|---|---|
+| Held showings per lead | Count distinct held appointments per lead | Repeated visits remain separate events |
+| Qualification → first held showing | Elapsed time from verified qualification timestamp to first held event | Requires reliable qualification timestamp |
+| Held showing → booking conversion | Leads with at least one held showing in cohort that later book within defined window / eligible leads in that cohort | Lead-level association, not causal attribution |
+| Time from first held showing to booking | Median elapsed time among cohort leads that book | Report non-converted cohort separately |
+| Repeat showing rate | Leads with 2+ held events / leads with ≥1 held event | May signal careful consideration or friction; not inherently good/bad |
+| Post-showing next-step coverage | Held events with an explicit next-step task / held events | Do not count unrelated tasks |
+| Client reaction distribution | Counts by controlled reaction after held showing | Use as descriptive feedback, not AI sentiment or purchase probability |
+
+Conversion cohort proposal: cohort by date of the first held showing. Observe bookings for a documented 60-day window initially as a reporting convention, not a business truth or universal attribution rule. Display cohort maturity: immature cohorts must not be compared to fully observed cohorts. The 60-day window can be revised after actual agency sales-cycle evidence. A deal must be tied to the same lead; a booking for another lead is not conversion.
+
+### C. Inventory and management diagnosis
+
+| Metric | Definition | Why it matters |
+|---|---|---|
+| Showings by project / property | Distinct held events associated with each referenced project/unit | Identify actual client interest, not just listing views |
+| Project interest after showing | Client reaction by project/property | Distinguish popular inventory from low-fit inventory |
+| No-show / cancellation by project and time slot | Rates with denominator and minimum sample size | Detect access, logistics or scheduling friction |
+| Held → booking by project | Lead cohort conversion, clearly labelled observational | Compare inventory performance with source/price context |
+| No suitable inventory feedback | Explicit result reason where the buyer's request could not be served | Expose supply gaps; do not blame agent automatically |
+| Agent workload and outcomes | Events by accountable agent only when ownership at event time is recorded | Avoid attributing manager-created events to the wrong agent |
+
+Do not publish tiny-sample project or agent rankings. Show counts and confidence/context before percentages.
+
+## 3. Outcome vocabulary needed for trustworthy reports
+
+Attendance result (one mutually exclusive value):
+- `held` — client-facing showing actually took place;
+- `buyer_no_show` — buyer did not attend;
+- `other_not_held` — did not take place for another reason;
+- unresolved — no result yet; not a fourth stored result if null can represent it.
+
+Cancellation remains the calendar event's scheduling status and is excluded from no-show denominator. Rescheduling retains the cancelled original event and creates a new event. Never silently convert a cancelled event to no-show.
+
+Post-showing client reaction (separate from attendance):
+- `interested`
+- `considering`
+- `not_interested`
+- `wants_another_showing`
+- `no_feedback_yet` (prefer null/unresolved rather than forcing an answer)
+
+Reason when not held / not suitable (optional, controlled only if operationally useful): buyer unavailable, agent unavailable, access/logistics, inventory unavailable, other. Keep factual notes optional. Do not overload client reaction with operational failure reason.
+
+## 4. Critical attribution gaps in current source
+
+Static inspection of `crm-sales-analytics-repository.mjs`, `agent-kpi-repository.mjs`, `crm-calendar-event-repository.mjs`, migrations 003, 029 and 035 found:
+
+- Current sales analytics `meetings_logged` counts outbound interactions with `channel='meeting'`; it is not calendar appointments and not verified held showings.
+- Existing monthly agent KPI plans permit `meetings_logged`; it must not be renamed to "held showings" or used as a showing KPI without a new evidence source.
+- Calendar events have lead/contact, creator, staff attendees and schedule status, but no explicit purpose, attendance result, buyer RSVP or accountable agent field.
+- Calendar creator is not a reliable accountable-agent field: a manager or coordinator may create an event for an agent.
+- Staff attendee responses are not buyer confirmation.
+- Interactions are not linked to calendar events. Tasks link to interactions, but without an event link they cannot reliably be counted as showing follow-ups.
+- Booking records link to leads and canonical project/property; they do not carry a showing-event reference or explicit showing attribution.
+- Lead responsible user may change over time; current lead owner is not necessarily the agent who conducted an earlier showing.
+
+Consequently, a reliable per-agent held-showing KPI and event-to-booking attribution cannot be produced from current data. Do not substitute `created_by`, current lead owner, free-text event title, all meeting interactions or chronological proximity.
+
+## 5. Minimum data prerequisites (candidate, not implementation approval)
+
+1. Explicit event purpose (showing vs generic meeting) so ordinary meetings are excluded.
+2. Explicit accountable agent on the event, distinct from creator and staff attendees, with audit/history.
+3. Explicit attendance result, separate from calendar scheduling status.
+4. Typed event-to-inventory association (one appointment may include multiple projects/properties).
+5. Nullable event reference on the post-showing interaction; follow-up task remains linked to that interaction.
+6. Client confirmation only if the product introduces a real confirmation channel; otherwise do not show confirmation coverage as if known.
+7. Qualification timestamp/source and event time-zone policy before cycle-time metrics.
+8. Booking attribution rule: lead-cohort association for observational conversion; explicit event/deal link only if management later needs direct attribution and agents can capture it without friction.
+
+Do not add all prerequisites pre-emptively. Deliver them in the smallest slices required for the first useful reports.
+
+## 6. Recommended dashboard order
+
+**First release (operationally useful):**
+- Upcoming appointments
+- Past appointments awaiting outcome
+- Held / buyer no-show / other-not-held / cancelled
+- Follow-up task coverage and overdue follow-ups
+- Breakdown by date and team; by agent only after accountable-agent data exists.
+
+**Second release (after cohort integrity):**
+- Held showings per lead
+- Qualification-to-first-held-showing time
+- First-held-showing cohort conversion to booking within the defined window
+- Time to booking and repeat-showing rate
+- Project/property interest distribution.
+
+**Later, only with evidence:**
+- Agent performance comparison and KPI plans
+- Project effectiveness ranking
+- Compensation-linked targets
+- Predictive scores or AI recommendations.
+
+## 7. KPI policy
+
+No numeric target is proposed here. First collect a stable baseline over several complete cohorts and segment by lead source, project/inventory availability and cohort maturity. Do not compare agents with materially different lead volume or inventory access without normalization. Do not reward raw appointment volume, raw no-show counts, or meeting log volume.
+
+The existing `meetings_logged` KPI should be treated as a legacy activity metric until replaced through a separately reviewed KPI-plan versioning/migration strategy. Do not silently reinterpret old plans.
+
+## 8. Evidence and limits
+
+Static source files inspected:
+- `src/crm-sales-analytics-repository.mjs`
+- `src/agent-kpi-repository.mjs`
+- `src/crm-calendar-event-repository.mjs`
+- `src/crm-calendar-repository.mjs`
+- `sql/003_crm_interactions_tasks.sql`
+- `sql/029_agent_kpi_plans.sql`
+- `sql/035_crm_calendar_events.sql`
+
+No tests, Actions, runtime, production DB, deployment or provider calls were performed. This is a source-based design proposal, not verification of deployed database state.
