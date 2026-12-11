@@ -205,3 +205,16 @@ Receipt path now requires a confirmed, evidenced commission basis at repository 
 ## 16. Deal lifecycle → Finance handoff — 2026-12-12
 
 Static trace: no automatic Finance side effect on deal lifecycle transition. Deal `completed` is not treated as developer cash received. Finance operations remain separate; confirmed basis gates agent allocation and commission receipt, reconciliation gates usable cash and payout capacity. No lifecycle/Finance coupling added. See Release Control section 20.
+
+## 17. Deal documents and legal milestone wiring — 2026-12-12
+
+Static trace covers deal-lifecycle-repository.mjs, crm-attachment-repository.mjs, crm-http.mjs, Local Admin app.js, and migrations 026/056/059/060/061.
+
+- Deal lifecycle GET/POST routes are mounted; Local Admin loads lifecycle history and deal attachments, displays stage history and offers the next permitted stage. Manager-only contract_signed command requires signed date and manager authorization.
+- Attachments are linked to deal parent records and support upload intent, scan, manager review, download and delete APIs. Deal UI renders attachment state/review labels and download action. Generic upload flow is not a typed legal document checklist.
+- documents_requested, documents_received and documents_handed_to_developer are append-only lifecycle milestones; they do not prove specific files were received or accepted by an external party.
+- Migration 061 extends the status constraint for explicit handoff stages. Migration 060 makes contract copy optional. Current UI says internal completeness review is optional and not legal review.
+- Repository verifies an optional contract attachment is attached to the same deal and technically available/clean. It does not require review_status='approved'; this is consistent with the optional evidence policy. Do not add that gate without a changed owner decision.
+- No document type/category, checklist item, per-document owner, external handoff receipt, version/supersession or expiry model was found in the traced deal path.
+
+**Status:** route/UI/repository source is STATICALLY_TRACED; no runtime claim. The feature is milestone tracking plus generic attachments, not legal document management. Do not invent a universal required document list or legal approval logic. Tests, CI, PostgreSQL, storage/scanner runtime and browser acceptance NOT_RUN.
