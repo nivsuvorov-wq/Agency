@@ -908,8 +908,21 @@ The follow-up source audit now distinguishes the five practical gates:
 4. **Assignment/SLA — partial.** Versioned manager assignment and task handoff exist. Manager overview has fixed 24h task and 48h untouched-lead signals, but the reviewed command/report does not establish a configurable first-response SLA, business-hours calendar or escalation policy. Define business policy before adding automation.
 5. **Booking/inventory — strong source-level invariants.** Deal creation locks the lead, validates active booking agent and available canonical property, then reserves the property with history/audit in the same transaction. Deal lifecycle controls sold/released inventory transitions. Preserve this aggregate boundary.
 
-**Next approved implementation candidate:** define the transition graph for existing `status`, `qualification_status` and `disqualification_reason`, then add a versioned, idempotent and audited command over the existing `key_leads` row and Event Core boundary. Reuse existing columns; do not add schema fields until their absence is demonstrated. Do not overload `closed` as both success and loss. UI should expose the command in the current lead workspace with role-aware controls and a required reason where policy says so. Keep this as a small vertical slice; no new lead/opportunity aggregate and no workflow-runtime expansion.
+**Next implementation candidate — BLOCKED pending D-INT-06 owner approval:** the source gap is real, but `DECISION_REGISTER.md` explicitly requires approval of lifecycle vocabulary/transitions and legacy-value inventory. Existing drafts conflict: the proposal's initial `open/paused/won/lost` model, its later commercial/work-state split, and the buyer lifecycle contract's `unassigned/active/paused/inactive_exchange/closed/completed` model are not yet one canonical contract. There is also a conflict between eligible-agent exchange claim in the owner-confirmed operating process and manager-directed assignment in a later architecture proposal. Do not implement lifecycle mutations or schema changes until these are reconciled. Preserve existing `qualification_status` and `disqualification_reason`; do not add a duplicate aggregate.
 
 After lead lifecycle, revisit (a) optional follow-up task semantics, and (b) property-linked viewing outcome. SLA configuration comes only after a concrete response policy is agreed.
 
 Evidence: `docs/research/KEY_OS_BUYER_INQUIRY_WORKFLOW_EVIDENCE_AUDIT_2026-12-12.md`, sections 7–8. Static review only; no tests, Actions, migrations or deployment were run.
+
+
+### D-INT-06 reconciliation gate (2026-12-12)
+
+A dedicated decision brief was added: `docs/research/KEY_OS_LEAD_LIFECYCLE_DECISION_RECONCILIATION_2026-12-12.md`.
+
+**Current gate:** no lifecycle status/stage mutation, migration, Kanban drag/drop or exchange automation until D-INT-06 is explicitly approved. This is not a technical limitation; it prevents encoding contradictory business rules.
+
+**Already owner-confirmed and retained:** `won` only after contract signing (booking is not won); commission is separate Finance evidence; three qualifying unanswered outbound phone calls on three distinct calendar days trigger inactive exchange; do-not-contact never routes to exchange; assignment history is preserved and open-task handoff is individually selected.
+
+**Still requiring resolution:** canonical dimensions/field names; exact stage dictionary and evidence; close/reopen policy; eligible-agent claim versus manager-only assignment; agency timezone; exchange preview and permission matrix; target-database legacy-value inventory. The read-only `preflight_lead_lifecycle_inventory.sql` has not been run against production.
+
+**Execution order after approval:** (1) approve D-INT-06 and dependent access decisions, (2) review read-only data inventory, (3) define explicit legacy mapping including manual resolution for unknown values, (4) implement one Event Core command slice with row lock/version/idempotency/audit, (5) connect role-aware UI. No new lead/opportunity aggregate and no universal workflow-runtime expansion.
