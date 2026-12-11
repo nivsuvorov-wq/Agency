@@ -1,8 +1,10 @@
 import { compileFilterGroup } from './crm-filter-group-sql.mjs';
+import { FILTER_GROUP_LIMITS, FILTER_GROUP_LOGICAL_OPERATORS, FILTER_GROUP_FILTER_OPERATORS } from './crm-filter-group.mjs';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
 const SORT_DIRECTIONS = new Set(['asc','desc']);
 const FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
+export const CRM_RECORD_QUERY_LIMITS = Object.freeze({ maxPageSize: 100, maxOffset: 10000, maxFlatFilters: 8, maxSorts: 3, maxCustomColumns: 30, maxRelatedColumns: 30, maxValueLength: 120 });
 const CUSTOM_FIELD_KEY = /^custom:[a-z][a-z0-9_]{1,62}$/;
 const RELATED_SORT_FIELD = /^relation:([a-z][a-z0-9_]{1,62})\.([a-z][a-z0-9_]{1,62})$/;
 const RELATED_SORT_OBJECTS = Object.freeze({
@@ -54,6 +56,24 @@ const FIELD_COLUMNS = Object.freeze({
 });
 export const CRM_RECORD_QUERY_FIELDS = Object.freeze(Object.fromEntries(
   Object.entries(FIELD_COLUMNS).map(([objectKey, fields]) => [objectKey, Object.freeze(Object.keys(fields))])
+));
+
+export const CRM_RECORD_QUERY_CAPABILITIES = Object.freeze(Object.fromEntries(
+  Object.entries(CRM_RECORD_QUERY_FIELDS).map(([objectKey, fields]) => [objectKey, Object.freeze({
+    fields: Object.freeze({ columns: fields, filters: fields, sorts: fields, groupBy: fields }),
+    filterModes: Object.freeze(['flat', 'nested']),
+    flatFilterOperators: Object.freeze([...FILTER_OPS]),
+    nestedFilterGroups: Object.freeze({
+      logicalOperators: FILTER_GROUP_LOGICAL_OPERATORS,
+      filterOperators: FILTER_GROUP_FILTER_OPERATORS,
+      limits: FILTER_GROUP_LIMITS
+    }),
+    extensions: Object.freeze({
+      customFields: Object.freeze({ columns: true, filters: true, sorts: true, groupBy: true }),
+      relatedFields: Object.freeze({ columns: true, filters: 'nested_only', sorts: true, groupBy: true })
+    }),
+    limits: CRM_RECORD_QUERY_LIMITS
+  })])
 ));
 
 function relatedValueExpression(field, objectKey, principal, values) {
@@ -167,9 +187,9 @@ export function createCrmRecordScopeRepository(pool) {
     async list(principal, objectKey, { limit=50, offset=0, filters=[], filterLogic='and', filterGroups=null, sorts=null, customColumns=[], relatedColumns=[], groupBy='none' }={}) {
       validate(principal);
       const spec=OBJECTS[objectKey], fields=FIELD_COLUMNS[objectKey];
-      if (!spec || !fields || !Number.isInteger(limit) || limit<1 || limit>100 || !Number.isInteger(offset) || offset<0 || offset>10000 || !Array.isArray(filters) || filters.length>8 || !['and','or'].includes(filterLogic) || (filterGroups != null && (!filterGroups || typeof filterGroups !== 'object' || Array.isArray(filterGroups) || filters.length>0)) || !Array.isArray(customColumns) || customColumns.length>30 || customColumns.some(key=>!CUSTOM_FIELD_KEY.test(key)) || new Set(customColumns).size!==customColumns.length || !Array.isArray(relatedColumns) || relatedColumns.length>30 || relatedColumns.some(key=>!isSupportedRelatedSortField(key)) || new Set(relatedColumns).size!==relatedColumns.length || !(groupBy==='none' || Object.hasOwn(fields,groupBy) || CUSTOM_FIELD_KEY.test(groupBy||'') || isSupportedRelatedSortField(groupBy||''))) throw Object.assign(new Error('invalid_record_query'),{status:400});
+      if (!spec || !fields || !Number.isInteger(limit) || limit<1 || limit>CRM_RECORD_QUERY_LIMITS.maxPageSize || !Number.isInteger(offset) || offset<0 || offset>CRM_RECORD_QUERY_LIMITS.maxOffset || !Array.isArray(filters) || filters.length>CRM_RECORD_QUERY_LIMITS.maxFlatFilters || !['and','or'].includes(filterLogic) || (filterGroups != null && (!filterGroups || typeof filterGroups !== 'object' || Array.isArray(filterGroups) || filters.length>0)) || !Array.isArray(customColumns) || customColumns.length>CRM_RECORD_QUERY_LIMITS.maxCustomColumns || customColumns.some(key=>!CUSTOM_FIELD_KEY.test(key)) || new Set(customColumns).size!==customColumns.length || !Array.isArray(relatedColumns) || relatedColumns.length>CRM_RECORD_QUERY_LIMITS.maxRelatedColumns || relatedColumns.some(key=>!isSupportedRelatedSortField(key)) || new Set(relatedColumns).size!==relatedColumns.length || !(groupBy==='none' || Object.hasOwn(fields,groupBy) || CUSTOM_FIELD_KEY.test(groupBy||'') || isSupportedRelatedSortField(groupBy||''))) throw Object.assign(new Error('invalid_record_query'),{status:400});
       const sortList=sorts == null ? [{field:spec.order,direction:'desc'}] : sorts;
-      if (!Array.isArray(sortList) || !sortList.length || sortList.length>3 || sortList.some(item=>!item || !(Object.hasOwn(fields,item.field) || CUSTOM_FIELD_KEY.test(item.field||'') || isSupportedRelatedSortField(item.field||'')) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sortList.map(item=>item.field)).size!==sortList.length) throw Object.assign(new Error('invalid_record_sorts'),{status:400});
+      if (!Array.isArray(sortList) || !sortList.length || sortList.length>CRM_RECORD_QUERY_LIMITS.maxSorts || sortList.some(item=>!item || !(Object.hasOwn(fields,item.field) || CUSTOM_FIELD_KEY.test(item.field||'') || isSupportedRelatedSortField(item.field||'')) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sortList.map(item=>item.field)).size!==sortList.length) throw Object.assign(new Error('invalid_record_sorts'),{status:400});
       const dollar=String.fromCharCode(36);
       const values=[principal.userId], clauses=[principal.role==='manager'?spec.managerScope:spec.scope];
       if (filterGroups != null) {
@@ -180,7 +200,7 @@ export function createCrmRecordScopeRepository(pool) {
         clauses.push(compiled.sql);
       }
       for(const filter of (filterGroups == null ? filters : [])){
-        if(!filter || !(Object.hasOwn(fields,filter.field) || CUSTOM_FIELD_KEY.test(filter.field||'')) || !FILTER_OPS.has(filter.op) || (filter.op!=='empty'&&filter.op!=='not_empty'&&(typeof filter.value!=='string'||filter.value.length>120))) throw Object.assign(new Error('invalid_record_filters'),{status:400});
+        if(!filter || !(Object.hasOwn(fields,filter.field) || CUSTOM_FIELD_KEY.test(filter.field||'')) || !FILTER_OPS.has(filter.op) || (filter.op!=='empty'&&filter.op!=='not_empty'&&(typeof filter.value!=='string'||filter.value.length>CRM_RECORD_QUERY_LIMITS.maxValueLength))) throw Object.assign(new Error('invalid_record_filters'),{status:400});
         if(CUSTOM_FIELD_KEY.test(filter.field)){
           const fieldKey=filter.field.slice(7);values.push(fieldKey);const fieldParam=dollar+values.length;
           values.push(principal.role);const roleParam=dollar+values.length;
