@@ -19,6 +19,7 @@ import { assertMeetingReminderEngine } from './meeting-reminder-postgres-asserti
 import { assertObjectRelationMetadata } from './object-relation-metadata-postgres-assertions.mjs';
 import { assertRecordRelations } from './record-relation-postgres-assertions.mjs';
 import { assertRecordPageLayouts } from './record-page-layout-postgres-assertions.mjs';
+import { assertBuyerMatchingV2Migration } from './buyer-matching-v2-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -58,6 +59,7 @@ const workflowActivationSchema = `${root}_workflow_activation`;
 const workflowExecutionSchema = `${root}_workflow_execution`;
 const schedulerSchema = `${root}_scheduler`;
 const attachmentScanSchema = `${root}_attachment_scan`;
+const buyerMatchingSchema = `${root}_buyer_matching_v2`;
 const createdSchemas = [];
 const concurrentPool = new Pool({
   connectionString,
@@ -2011,7 +2013,11 @@ try {
   await client.query(await sql('../sql/059_crm_attachment_manager_review.sql'));
   await assertAttachmentScanGate();
 
-  console.log('PostgreSQL acceptance: PASS (including workflow trigger outbox, immutable workflow versions, activation and execution handoff)');
+  await createSchema(buyerMatchingSchema);
+  await assertBuyerMatchingV2Migration(client);
+  console.log('PASS: buyer matching v2 metadata migration preserves legacy defaults and enforces JSON object shape');
+
+  console.log('PostgreSQL acceptance: PASS (including workflow trigger outbox, immutable workflow versions, activation, execution handoff and buyer matching v2 metadata)');
 } catch (error) {
   console.error('PostgreSQL acceptance: FAIL');
   console.error(error?.stack || error);
