@@ -314,3 +314,6 @@ The buyer matching PostgreSQL helper now imports the production JS evaluator and
 ### 7.5 Independent SQL projection required for parity
 
 The repository now exposes a dedicated SQL-derived metric object. PostgreSQL acceptance compares that object—not the JS-enriched `matchingV2` field—to the JS evaluator. It includes all status counts and ranking metrics. NULL currency and whitespace-only city edge cases are guarded. Wired but NOT_RUN.
+
+
+Searchability gate trims city before candidate query execution; whitespace-only city is treated as absent consistently with SQL/evaluator. Regression coverage is wired but NOT_RUN.
