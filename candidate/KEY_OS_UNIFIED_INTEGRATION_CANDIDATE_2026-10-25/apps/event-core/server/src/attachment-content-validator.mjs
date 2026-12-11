@@ -106,7 +106,9 @@ function parseOoxml(buffer, kind) {
     const compressed = buffer.subarray(dataStart, dataEnd);
     let expanded;
     try {
-      expanded = method === 0 ? Buffer.from(compressed) : inflateRawSync(compressed, { maxOutputLength: MAX_ENTRY_BYTES });
+      expanded = compressedSize === 0 && expandedSize === 0
+        ? Buffer.alloc(0)
+        : method === 0 ? Buffer.from(compressed) : inflateRawSync(compressed, { maxOutputLength: MAX_ENTRY_BYTES });
     } catch { throw invalid('invalid_ooxml_zip'); }
     if (expanded.length !== expandedSize || crc32(expanded) !== expectedCrc) throw invalid('invalid_ooxml_zip');
     if (requiredNames.has(name)) {
@@ -127,10 +129,15 @@ function parseOoxml(buffer, kind) {
     if (/<!DOCTYPE|<!ENTITY/i.test(xml) || !/<\?xml|<[A-Za-z_][\w:.-]*[\s>]/.test(xml)) throw invalid('invalid_ooxml_document');
   }
   const typesXml = new TextDecoder('utf-8', { fatal: true }).decode(contentTypes);
+  const mainXml = new TextDecoder('utf-8', { fatal: true }).decode(mainPart);
   const expectedType = kind === 'docx'
     ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'
     : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml';
-  if (!typesXml.includes(expectedType)) throw invalid('invalid_ooxml_document');
+  const expectedPart = kind === 'docx' ? '/word/document.xml' : '/xl/workbook.xml';
+  const expectedRoot = kind === 'docx' ? /<(?:[A-Za-z_][\\w.-]*:)?document\\b/ : /<(?:[A-Za-z_][\\w.-]*:)?workbook\\b/;
+  if (!/<(?:[A-Za-z_][\\w.-]*:)?Types\\b/.test(typesXml) ||
+      !typesXml.includes('PartName="' + expectedPart + '"') ||
+      !typesXml.includes(expectedType) || !expectedRoot.test(mainXml)) throw invalid('invalid_ooxml_document');
 }
 
 function detectMime(buffer) {
