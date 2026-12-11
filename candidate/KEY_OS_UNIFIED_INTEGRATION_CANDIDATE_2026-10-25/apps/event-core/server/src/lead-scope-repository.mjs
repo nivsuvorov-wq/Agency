@@ -49,20 +49,28 @@ const GROUP_COLUMN = Object.freeze({
   owner: "COALESCE(l.responsible_user_id::text, '')"
 });
 const VALID_FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
+export const LEAD_QUERY_LIMITS = Object.freeze({ maxPageSize: 100, maxOffset: 10000, maxFlatFilters: 8, maxSorts: 3, maxCustomColumns: 30, maxFilterValueLength: 120 });
 const VALID_FILTER_LOGICS = new Set(['and','or']);
 const LEAD_STATUSES = new Set(['all','new','in_progress','qualified','closed','unassigned','active','paused','inactive_exchange','completed']);
 export const LEAD_QUERY_CAPABILITIES = Object.freeze({
   filters: Object.freeze(Object.keys(FILTER_COLUMN)),
   sorts: Object.freeze(Object.keys(SORT_COLUMN)),
-  groupBy: Object.freeze(Object.keys(GROUP_COLUMN))
+  groupBy: Object.freeze(Object.keys(GROUP_COLUMN)),
+  filterModes: Object.freeze(['flat']),
+  operators: Object.freeze([...VALID_FILTER_OPS]),
+  extensions: Object.freeze({
+    customFields: Object.freeze({ columns: true, filters: true, sorts: true, groupBy: true }),
+    relatedFields: Object.freeze({ filters: false, sorts: false, groupBy: false })
+  }),
+  limits: LEAD_QUERY_LIMITS
 });
 function validateListOptions(options = {}) {
   const { limit = 50, offset = 0, before = null, filters = [], filterLogic = 'and', sorts = [{field:'received',direction:'desc'}], customColumns = [], status = 'all', groupBy = 'none' } = options;
-  if (!Number.isInteger(limit) || limit < 1 || limit > 100 ||
-      !Number.isInteger(offset) || offset < 0 || offset > 10000 ||
-      !Array.isArray(filters) || filters.length > 8 ||
+  if (!Number.isInteger(limit) || limit < 1 || limit > LEAD_QUERY_LIMITS.maxPageSize ||
+      !Number.isInteger(offset) || offset < 0 || offset > LEAD_QUERY_LIMITS.maxOffset ||
+      !Array.isArray(filters) || filters.length > LEAD_QUERY_LIMITS.maxFlatFilters ||
       !VALID_FILTER_LOGICS.has(filterLogic) || !(['none','status','source','owner'].includes(groupBy) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(groupBy)) ||
-      !Array.isArray(sorts) || sorts.length < 1 || sorts.length > 3 || !Array.isArray(customColumns) || customColumns.length > 30 || customColumns.some(key => typeof key !== 'string' || !/^custom:[a-z][a-z0-9_]{1,62}$/.test(key)) || new Set(customColumns).size !== customColumns.length || !LEAD_STATUSES.has(status)) throw denied();
+      !Array.isArray(sorts) || sorts.length < 1 || sorts.length > LEAD_QUERY_LIMITS.maxSorts || !Array.isArray(customColumns) || customColumns.length > LEAD_QUERY_LIMITS.maxCustomColumns || customColumns.some(key => typeof key !== 'string' || !/^custom:[a-z][a-z0-9_]{1,62}$/.test(key)) || new Set(customColumns).size !== customColumns.length || !LEAD_STATUSES.has(status)) throw denied();
   if (before !== null && (!validCursor(before, 'leadId') || offset !== 0 || sorts.length !== 1 || sorts[0]?.field !== 'received' || sorts[0]?.direction !== 'desc')) throw denied();
   for (const filter of filters) {
     if (!filter || typeof filter !== 'object' || Array.isArray(filter) ||
@@ -70,7 +78,7 @@ function validateListOptions(options = {}) {
         !(Object.hasOwn(FILTER_COLUMN, filter.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(filter.field || '')) ||
         !VALID_FILTER_OPS.has(filter.op) ||
         (filter.op !== 'empty' && filter.op !== 'not_empty' &&
-          (typeof filter.value !== 'string' || filter.value.length > 120))) throw denied();
+          (typeof filter.value !== 'string' || filter.value.length > LEAD_QUERY_LIMITS.maxFilterValueLength))) throw denied();
   }
   for (const sort of sorts) {
     if (!sort || typeof sort !== 'object' || Array.isArray(sort) ||
