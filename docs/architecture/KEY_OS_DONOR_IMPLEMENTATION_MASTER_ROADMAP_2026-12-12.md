@@ -1196,3 +1196,9 @@ Removed the lifecycle repository's `completed → sold` and `cancelled → avail
 ## 6Z.48 Agency-side deal closure wording — 2026-12-12
 
 Changed the Local Admin lifecycle and analytics label for `cancelled` from reservation cancellation language to `Сделка закрыта без результата` / `Закрыта без результата`. KEY OS records agency workflow closure only; developer reservation status is external. Browser acceptance NOT_RUN. Source commit `c1e5b250d93afa1e618fabafb8b0adb423fb0a91`.
+
+## 6Z.49 Finance manager workflow statically traced — 2026-12-12
+
+Confirmed mounted manager path for commission basis → commission receipt → reconciliation → agent allocation → agent payout, plus expenses and partial expense payments. Runtime and repository action checks are explicit; finance writes are transactional/idempotent; database triggers audit changes. Unreconciled movements are separated from reconciled cash and expected commission is labelled non-cash.
+
+Do not expand scope blindly. Release gaps: no refund/reversal HTTP/UI route; deal finance read model not mounted; no commission-basis correction API/UI; receipt can be recorded against a deal with no/unconfirmed basis (owner policy); evidence references are not independently verified; no bank import/opening balance/statutory accounting. See First Agency Release Control section 18. Finance PostgreSQL fixtures AUTHORED_NOT_RUN; no CI/tests/DB/browser acceptance.
