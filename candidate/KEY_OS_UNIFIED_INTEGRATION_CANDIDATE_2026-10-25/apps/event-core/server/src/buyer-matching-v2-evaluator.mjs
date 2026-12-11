@@ -1,7 +1,6 @@
 const normalize = value => String(value ?? '')
-  .normalize('NFKC')
   .trim()
-  .toLocaleLowerCase('ru-RU')
+  .toLowerCase()
   .replace(/[ё]/g, 'е')
   .replace(/\s+/g, ' ');
 
