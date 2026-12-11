@@ -63,7 +63,7 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
    const evidenceAttachmentId=input.evidenceAttachmentId==null?null:input.evidenceAttachmentId;
    if(evidenceAttachmentId!==null&&!UUID.test(evidenceAttachmentId))throw invalid('invalid_evidence_attachment_id');
    const signedAt=input.signedAt==null?null:signedTimestamp(input.signedAt);
-   if(toStatus==='contract_signed'&&(!evidenceAttachmentId||!signedAt))throw invalid('contract_signed_evidence_required');
+   if(toStatus==='contract_signed'&&!signedAt)throw invalid('contract_signed_signed_at_required');
    if(toStatus!=='contract_signed'&&(evidenceAttachmentId||signedAt))throw invalid('unexpected_contract_evidence');
    const client=await pool.connect();
    try{
@@ -93,13 +93,14 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
      if(principal.role!=='manager'||typeof authorizeConfirmSigned!=='function')throw denied();
      let allowed=false;try{allowed=await authorizeConfirmSigned({principal,dealId})===true;}catch{allowed=false;}
      if(!allowed)throw denied();
-     const evidence=await client.query(
-      `SELECT id,parent_type,parent_id,state,review_status FROM key_crm_attachments
-       WHERE id=$1::uuid AND parent_type='deal' AND parent_id=$2::uuid
-         AND state='available' AND scan_result='clean' AND sha256_hex IS NOT NULL AND scanned_at IS NOT NULL
-         AND review_status='approved'
-       FOR UPDATE`,[evidenceAttachmentId,dealId]);
-     if(!evidence.rowCount)throw conflict('signed_contract_attachment_not_available');
+     if(evidenceAttachmentId){
+      const evidence=await client.query(
+       `SELECT id,parent_type,parent_id,state FROM key_crm_attachments
+        WHERE id=$1::uuid AND parent_type='deal' AND parent_id=$2::uuid
+          AND state='available' AND scan_result='clean' AND sha256_hex IS NOT NULL AND scanned_at IS NOT NULL
+        FOR UPDATE`,[evidenceAttachmentId,dealId]);
+      if(!evidence.rowCount)throw conflict('signed_contract_attachment_not_available');
+     }
     }
     const inserted=await client.query(
      `INSERT INTO key_deal_lifecycle_events(deal_id,sequence_no,actor_id,from_status,to_status,note,idempotency_key,evidence_attachment_id,signed_at)
