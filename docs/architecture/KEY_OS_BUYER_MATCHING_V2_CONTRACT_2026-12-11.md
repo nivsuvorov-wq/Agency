@@ -523,3 +523,10 @@ The active Event Core runtime composition confirms the canonical booking command
 Showing creation is also wired in the same runtime. It validates canonical property existence and links up to 20 properties transactionally, but does not require shortlist membership or availability. Whether a showing may introduce a not-yet-shortlisted property remains an owner policy decision.
 
 The current deal PostgreSQL fixture does not exercise `propertyId` booking or two distinct commands racing for one property; its concurrency assertion covers identical idempotency retries. Add a property-level competing-booking acceptance case before claiming booking concurrency accepted. No runtime, DB, browser, test or migration execution was performed.
+
+
+## 16.15 Canonical booking UI route and race acceptance gate — 2026-12-11
+
+The active Local Admin source provides a manager-only booking form that submits the canonical property ID to same-origin `POST /api/crm/leads/:leadId/deals` with a CSRF token and generated idempotency key. Event Core verifies manager role and mutation request, derives the actor from the trusted principal, and delegates to the canonical repository whose runtime policy requires the lead's current responsible agent as booking agent.
+
+The PostgreSQL fixture now authors a true competing-booking case: two independent leads and different idempotency keys race for one canonical property. Expected invariant: one success, one 409, one deal and deal audit, inventory reserved, one property history/audit entry. Fixture is **NOT_RUN**. Browser acceptance and real PostgreSQL concurrency remain unverified; do not promote the status to accepted before approved disposable DB execution.
