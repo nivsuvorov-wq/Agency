@@ -296,3 +296,18 @@ Created [UI → BFF → Event Core Caller Matrix](../security/KEY_OS_UI_BFF_EVEN
 This is not yet a full contract proof. Request JSON schemas, response projections, dynamic values, repository injection, action policies, SQL scope and exhaustive negative cases still need per-caller trace. Continue from the matrix rather than repeating broad route discovery.
 
 **Next:** trace payload and response contracts for the P0 buyer journey and sensitive paths first: lead create/update/assignment, buyer matching/shortlist, calendar/showings/feedback, deal booking/lifecycle, attachments, and finance. Keep logout and safe session bootstrap as explicit blockers. No CI, DB, migration, browser or deployment actions.
+
+
+### WP-0.4c selected P0 mutation payload trace — 2026-12-12
+
+**Status:** `SELECTED_PAYLOADS_STATICALLY_MATCHED / REMAINING_CONTRACTS_OPEN`.
+
+Created [P0 UI Payload Contract Trace](../security/KEY_OS_P0_UI_PAYLOAD_CONTRACT_TRACE_2026-12-12.md). Compared the Local Admin caller payloads with Event Core validation and repository normalization for lead creation, reassignment (including task handoffs), lead detail update, buyer requirement save, shortlist add/update, calendar event creation and canonical deal booking. The selected payloads are statically compatible with their current allowlists and repository contracts.
+
+Two important qualifications:
+- Shortlist predecessor-state transition policy remains unresolved and must not be invented; showing reactions must not silently transition shortlist status.
+- Buyer requirement save writes `requestId` into audit but does not use it as an idempotency key. Decide whether retries should deduplicate audit events or whether this behavior is intentional.
+
+This pass does not yet cover every mutation payload, response projection or UI error/retry path. No tests, CI, PostgreSQL, migrations, browser acceptance or deployment were run.
+
+**Next:** continue payload tracing for interaction, showing attendance/feedback, attachment intent/complete/review, finance, KPI, automation and metadata writes; then trace consumed response projections and error handling. Keep P0 logout and P1 session bootstrap open.
