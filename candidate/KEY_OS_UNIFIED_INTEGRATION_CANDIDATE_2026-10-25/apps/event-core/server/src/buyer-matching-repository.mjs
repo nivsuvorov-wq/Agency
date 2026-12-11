@@ -1,3 +1,4 @@
+import { explainBuyerPropertyMatch } from './buyer-matching-explainer.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code),{status:422});
@@ -195,7 +196,18 @@ export function createBuyerMatchingRepository(pool){
       SELECT *,CASE WHEN total_criteria=0 THEN 0 ELSE round(100.0*matched_criteria/total_criteria)::int END AS match_score
       FROM candidates ORDER BY match_score DESC,matched_criteria DESC,price ASC NULLS LAST,updated_at DESC,id LIMIT $10`,
      [r.id,r.city,r.districts,r.budget_min,r.budget_max,r.rooms_min,r.rooms_max,r.area_min_sqm,r.area_max_sqm,limit]);
-    await client.query('COMMIT');return {requirement:r,items:result.rows};
+    const items=result.rows.map(property=>{
+     const explanation=explainBuyerPropertyMatch(r,property);
+     return {...property,...explanation,matched_criteria:explanation.matchedCount,total_criteria:explanation.evaluatedCount,match_score:explanation.score};
+    }).sort((a,b)=>
+     (b.match_score??-1)-(a.match_score??-1) ||
+     b.matchedCount-a.matchedCount ||
+     b.coveragePercent-a.coveragePercent ||
+     (a.price??Number.MAX_SAFE_INTEGER)-(b.price??Number.MAX_SAFE_INTEGER) ||
+     new Date(b.updated_at).getTime()-new Date(a.updated_at).getTime() ||
+     String(a.id).localeCompare(String(b.id))
+    );
+    await client.query('COMMIT');return {requirement:r,items};
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
   async updateItem(principal,leadId,itemId,input){
