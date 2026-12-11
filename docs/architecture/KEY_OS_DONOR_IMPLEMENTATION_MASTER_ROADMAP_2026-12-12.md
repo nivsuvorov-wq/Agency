@@ -939,3 +939,10 @@ Corrected the stale Event Core README section that claimed deal routes were unmo
 Added a dedicated `crm-http.test.mjs` regression for `POST /api/crm/leads/:leadId/deals`. It covers agent denial, mutation verifier rejection, missing verifier fail-closed behavior, strict payload allowlist, malformed lead ID, successful 201 creation, duplicate 200 replay, query-string rejection, and propagation of a repository 409 conflict. It also asserts the exact trusted `actorId`, route `leadId`, booking agent, booking timestamp, canonical project/property IDs and idempotency key passed to the command repository.
 
 This complements the new PostgreSQL property-race fixture: HTTP boundary assertions are **AUTHORED / NOT_RUN**; canonical property concurrency assertions remain **AUTHORED / NOT_RUN**. No Node test suite, PostgreSQL, browser, Actions or deployment was executed. Next: run Event Core unit tests in the repository's Node >=22 environment; then execute the guarded PostgreSQL acceptance in an approved disposable DB. Do not mark the route or booking concurrency as accepted until test results are recorded.
+
+
+## 6Z.22 — Runtime booking-beneficiary authorization regression — 2026-12-11
+
+Added a runtime-level regression in `first-slice-crm-runtime.test.mjs` using the real `createFirstSliceCrmRuntime` and real `deal-repository.mjs` with a narrow fake transaction pool. A manager request naming an active but non-responsible agent must return 403 and must not reach `INSERT INTO key_deals`; the same manager request naming the lead's current responsible agent must return 201 and persist that exact booking-agent ID. This closes the gap between the HTTP route unit test and the runtime-injected domain authorization callback at source/test level.
+
+Status remains **AUTHORED / NOT_RUN**. This fake-pool test does not replace PostgreSQL, actual Node HTTP boundary or browser acceptance. Next: run the Event Core unit suite (Node >=22), then the guarded PostgreSQL acceptance in an approved disposable DB, then full buyer journey browser acceptance.
