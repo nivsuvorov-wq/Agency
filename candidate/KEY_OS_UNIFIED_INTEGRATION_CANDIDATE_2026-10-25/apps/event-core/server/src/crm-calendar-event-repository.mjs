@@ -63,8 +63,8 @@ export function createCrmCalendarEventRepository(pool){
      LEFT JOIN key_contacts c ON c.id=e.contact_id LEFT JOIN key_users u ON u.id=e.created_by
      LEFT JOIN key_users ru ON ru.id=e.responsible_agent_id
      WHERE e.starts_at >= $1::timestamptz AND e.starts_at < $2::timestamptz AND ${scope}
-       AND ($5::timestamptz IS NULL OR (e.starts_at,'calendar_event'::text,e.id) > ($5::timestamptz,$6::text,$7::uuid))
-     ORDER BY e.starts_at,'calendar_event'::text,e.id LIMIT $8`,[a,b,principal.userId,assigneeId,after?.startsAt||null,after?.eventType||null,after?.id||null,limit]);
+       AND ($5::timestamptz IS NULL OR (date_trunc('milliseconds',e.starts_at),'calendar_event'::text,e.id) > ($5::timestamptz,$6::text,$7::uuid))
+     ORDER BY date_trunc('milliseconds',e.starts_at),'calendar_event'::text,e.id LIMIT $8`,[a,b,principal.userId,assigneeId,after?.startsAt||null,after?.eventType||null,after?.id||null,limit]);
    return r.rows;
   },
   async create(principal,input){
