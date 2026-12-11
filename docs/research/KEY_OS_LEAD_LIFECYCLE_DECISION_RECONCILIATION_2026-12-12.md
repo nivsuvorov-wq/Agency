@@ -181,3 +181,12 @@ The company operating brief `docs/strategy/source/Выжимка_KEY.md` defines
 Qualification therefore measures service fit and readiness for responsible selection, not buyer value or propensity to purchase. Proposed outcomes remain `pending / qualified / disqualified`. Candidate disqualification reasons: `secondary_market_request`, `private_seller_request`, `unsupported_transaction_type`, `other_company_scope_mismatch` (written explanation; manager review). These are not approved enum values. Voronezh is the target city but not yet a formal hard service-area boundary. Financial qualification is required as part of buyer discovery, but no minimum budget is specified; do not invent one or use budget as an automatic disqualification rule. No matching inventory is not itself disqualification. Unreachable stays pending; buyer refusal is a commercial close reason; duplicate/invalid contact/do-not-contact are separate controls.
 
 The prior proposed keys `outside_service_area`, `unsupported_property_type` and `below_minimum_budget` are withdrawn because the cited company philosophy does not establish those rules. No lifecycle implementation or schema changes are authorized.
+
+
+## 10. Financial qualification design reconciliation (2026-12-12)
+
+The new proposal `docs/research/KEY_OS_BUYER_FINANCIAL_QUALIFICATION_DESIGN_2026-12-12.md` is research only. It follows the company philosophy: no minimum budget or financial threshold exists in the approved source, and financial qualification must not become automated rejection or buyer scoring.
+
+Source inspection confirms candidate migration 024 already stores buyer search requirements: `budget_min/max`, `payment_methods`, `mortgage_preferred`, `desired_move_in`, `notes`. The current model is useful but incomplete for provenance and financing readiness. A preference flag must not be interpreted as application/approval. The schema also has lead-level qualification fields, but financial readiness must not be placed in `qualification_status` or `disqualification_reason`.
+
+Proposed default: no new table, aggregate, enum, score or migration. Capture the minimum relevant buyer-stated facts through existing requirement fields and interaction/audit context, mark unknowns explicitly, and defer any structured extension until a concrete operating need, privacy/access policy and owner approval exist. No implementation authorized.
