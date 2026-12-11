@@ -406,3 +406,30 @@ Residual gaps / decisions:
 - Feedback is one outcome per event. If the event contains multiple properties, per-property reactions require a dedicated data contract/UI, not automatic fan-out of the event-level outcome.
 - The status transition graph remains unapproved and unenforced; `interested` can still be set directly under current validation. Presentation evidence is now required for `presented`, but this is not a complete transition graph.
 - Existing Buyer Matching PostgreSQL fixture does not install calendar-event schema; positive presentation integration coverage must be added to a calendar/CRM integrated PostgreSQL acceptance fixture. New CRM repository unit cases and static guards are authored but NOT_RUN.
+
+### 16.11 Per-property showing feedback — source audit and target contract
+
+The current source model is explicitly event-level:
+
+- Local Admin renders one feedback form per held showing and submits one `outcome` plus one free-text `notes` value to `POST /api/crm/leads/:leadId/interactions`.
+- The HTTP route accepts one of the existing reaction vocabulary values: `interested`, `considering`, `not_interested`, `wants_another_showing`.
+- `crm-repository.mjs` persists that reaction as one `key_interactions` row linked to the calendar event and creates one follow-up task.
+- Migration 054 creates the partial unique index `key_interactions_one_event_reaction_uq`, so a showing can have at most one event-linked interaction.
+- Migration 057 deliberately permits one showing event to reference multiple canonical properties (up to 20 in the repository validator) through `key_calendar_event_properties`.
+
+Therefore the existing event-level interaction cannot safely represent independent buyer reactions to multiple properties. The global reaction and notes must remain a lead-level showing summary; do not fan them out to each property.
+
+**Target contract for the next implementation slice (source design, not yet implemented):**
+
+1. Add a dedicated child record per `(event_id, property_id)`, constrained by a composite foreign key to `key_calendar_event_properties(event_id, property_id)`. This prevents feedback for an object that was not actually attached to that showing.
+2. Reuse the existing reaction vocabulary initially: `interested`, `considering`, `not_interested`, `wants_another_showing`. Do not add a new semantic value until product vocabulary is approved.
+3. Each child record carries the actor, per-property notes, an idempotency/request key and timestamps. Enforce one current feedback record per event/property; corrections must be explicit, auditable and reasoned rather than silently overwriting history.
+4. The command must lock and revalidate the event: same lead, purpose showing, completed, attendance held, scheduled window ended, responsible agent is actor. The event/property junction row must be locked/read consistently. Existing event-level feedback and its task remain a distinct aggregate; property feedback must not create one fake interaction/task per property.
+5. The property feedback endpoint must use the existing lead action authorization and mutation-request verification, and must derive actor identity from the trusted principal. No actor/contact IDs from request JSON.
+6. UI must render the event's canonical property list and collect a separate reaction/notes per property. It must not infer per-property outcomes from the existing global reaction/notes.
+7. Shortlist status synchronization is a separate policy decision. A property reaction of `interested` may propose a transition to shortlist `interested`, but should not mutate the shortlist automatically until the transition graph and correction semantics are approved. `presented` remains driven by held-showing evidence.
+8. Tests must cover multiple properties with different reactions, duplicate/replay behavior, foreign/unlinked property rejection, wrong lead/event/actor, non-held or incomplete events, audit/correction behavior and transaction rollback. PostgreSQL integration must use the calendar + catalogue + buyer matching schema together.
+
+**Known design boundary:** calendar showing creation currently permits any valid canonical property, whether or not it is already in the buyer shortlist. The per-property feedback table should bind to the showing junction, not require shortlist membership. Whether creating a showing should auto-add a proposed shortlist item or remain independent is a separate product decision; do not silently couple these workflows.
+
+Status: contract drafted from current source evidence; implementation and acceptance are outstanding.
