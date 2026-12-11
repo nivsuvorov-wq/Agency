@@ -126,7 +126,9 @@ export function createCrmCalendarEventRepository(pool){
       responsible_agent_id=$8::uuid,updated_by=$9::uuid,version=version+1,updated_at=now() WHERE id=$1::uuid AND version=$10 RETURNING *`,
       [eventId,next.title,next.description,next.startsAt,next.endsAt,next.location,next.status,responsibleAgentId,principal.userId,input.expectedVersion]);
     if(!upd.rowCount)throw Object.assign(new Error('calendar_event_version_conflict'),{status:409});
-    if('attendeeIds'in input){const ids=[...new Set([...attendees(input.attendeeIds),old.created_by])];
+    if('attendeeIds'in input||responsibleAgentId!==old.responsible_agent_id){
+      const baseAttendees='attendeeIds'in input?attendees(input.attendeeIds):previousAttendees.rows.map(row=>row.user_id);
+      const ids=[...new Set([...baseAttendees,old.created_by,...(responsibleAgentId?[responsibleAgentId]:[])])];
       const valid=await client.query('SELECT id FROM key_users WHERE id=ANY($1::uuid[]) AND active=true',[ids]);if(valid.rowCount!==ids.length)throw invalid('inactive_or_unknown_attendee');
       await client.query('DELETE FROM key_calendar_event_attendees WHERE event_id=$1::uuid',[eventId]);
       for(const id of ids)await client.query('INSERT INTO key_calendar_event_attendees(event_id,user_id) VALUES($1::uuid,$2::uuid)',[eventId,id]);
