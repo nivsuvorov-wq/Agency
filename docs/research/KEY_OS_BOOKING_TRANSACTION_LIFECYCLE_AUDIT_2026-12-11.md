@@ -157,3 +157,17 @@ D5 — UI: show booking date, contract status, signed evidence and next mileston
 ## 9. Decision
 
 Proceed with a narrow booking-to-signed-contract lifecycle design and source audit. Keep Avito publication deferred. No schema, command, UI or migration change is authorized by this audit.
+
+
+## 10. Follow-up inspection: deal attachment boundary
+
+The current attachment migration and repository were inspected after the initial audit:
+- migration 034 explicitly permits parent types lead, contact, deal and property;
+- deal attachment access is manager-wide or limited to agents whose assigned lead is linked to that deal;
+- the repository requires an injected storage adapter, verifies upload size/type and tracks pending/quarantined/available/rejected/deleted states;
+- attachment audit records upload intent, scan outcome, authorized download and deletion;
+- allowed file types include PDF and selected office/image formats.
+
+**Conclusion:** KEY OS already has the basic secure attachment-to-deal link. Do not create a second document store or a new document aggregate for signed contracts.
+
+**Important limitation:** the attachment's verified/scanned state proves upload/storage and scanning checks only. It does not prove that the file is a fully signed contract, that all required parties signed, or that a manager verified its legal sufficiency. A separate narrow domain confirmation command must reference an attachment in an allowed, available state and record who confirmed the signature. Keep that legal confirmation fact separate from generic attachment verification metadata.
