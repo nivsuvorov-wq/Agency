@@ -2,7 +2,7 @@
 
 ## Status
 
-**DATABASE DESIGN PROPOSAL — NOT APPROVED FOR MIGRATION EXECUTION.** This is a field-level and integrity contract for a future forward migration. No SQL migration or application code is added by this document.
+**DESIGN BASELINE IMPLEMENTED IN BRANCH — NOT APPLIED OR RUNTIME-VERIFIED.** The contract was implemented by migration 054 and the related repository/HTTP changes. The migration has not been applied to any database. See `docs/research/KEY_OS_SHOWING_IMPLEMENTATION_SLICE_2026-12-12.md` for exact implementation scope and deferred items.
 
 ## 1. Confirmed current schema
 
