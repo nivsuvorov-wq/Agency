@@ -458,3 +458,17 @@ See [First Agency Release Control, section 16](../releases/KEY_OS_FIRST_AGENCY_R
 ## 15. Agency deal closure wording aligned — 2026-12-12
 
 The lifecycle UI no longer labels the `cancelled` agency deal state as `Бронь отменена`. It now says `Сделка закрыта без результата`; analytics and manager summary labels are aligned. This avoids implying KEY OS cancels a developer-owned reservation. Browser acceptance NOT_RUN.
+
+## 16. Finance operational workflow audit — 2026-12-12
+
+Finance has a source-connected manager workflow for commission basis, actual commission receipt, reconciliation, agent allocation/payout, expenses and partial expense payments. HTTP routes are mounted, manager/action checks are repeated in runtime/repositories, writes are transactional/idempotent, and finance audit triggers are in migration 012. Unreconciled cash is separated from reconciled cash; expected commission is not represented as received cash.
+
+Open first-release gaps:
+- No mounted refund/reversal command despite schema/repository-level refund support.
+- `getDealFinance()` exists in the read model but is not mounted by HTTP; no per-deal finance panel.
+- Commission basis can only be created through the API; versioned corrections are not exposed.
+- Receipt recording currently accepts a deal with no commission basis or unconfirmed basis; owner must choose policy for early/unmatched receipts.
+- Evidence refs are text references and are not independently validated against bank statements/contracts/attachments.
+- No bank import, opening balances or statutory accounting.
+
+Detailed trace and source SHAs: [First Agency Release Control, section 18](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#18-finance-route-to-ledger-audit--2026-12-12). Static source trace only. Finance fixtures AUTHORED / NOT_RUN; PostgreSQL/browser/deployment acceptance NOT_RUN.
