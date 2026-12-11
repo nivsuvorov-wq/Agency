@@ -727,3 +727,8 @@ The isolated PostgreSQL fixture now compares the real repository SQL result agai
 
 
 The PostgreSQL fixture now includes a second requirement with multiple required criteria, including an unsupported payment-method requirement, to cover mismatch + unsupported/unknown combinations. Full metric parity assertions apply to both requirement profiles. NOT_RUN.
+
+
+### 4.10 Independent SQL projection and edge-case correction
+
+Parity testing previously compared the JS evaluator to its own repository response field, so it was tautological. The repository now exposes independent `matchingV2SqlMetrics` from SQL; the PostgreSQL fixture compares this projection against the JS evaluator across all metrics. SQL also treats NULL currency as unknown and whitespace-only city as absent. Static guards and a NULL-currency fixture are added. All remain NOT_RUN.
