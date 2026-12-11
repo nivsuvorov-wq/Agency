@@ -92,6 +92,7 @@ export function createDealDocumentRegisterRepository(pool){
    const toStatus=input.toStatus;if(!STATUSES.includes(toStatus))throw invalid('invalid_status');
    const note=text(input.note,'note',2000),idempotencyKey=text(input.idempotencyKey,'idempotency_key',200,{required:true});
    if(idempotencyKey.length<8)throw invalid('invalid_idempotency_key');
+   if(toStatus==='acknowledged'&&!note)throw invalid('acknowledgement_note_required');
    const expectedVersion=input.expectedVersion;if(!Number.isInteger(expectedVersion)||expectedVersion<1)throw invalid('invalid_expected_version');
    const client=await pool.connect();try{
     await client.query('BEGIN');
