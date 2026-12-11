@@ -248,3 +248,21 @@ Until then the product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 **WP-0.3 status:** `INITIAL_STATIC_TRACE_RECORDED / AUDIT_OPEN`. Created [Authorization Matrix Audit](../security/KEY_OS_AUTHORIZATION_MATRIX_AUDIT_2026-12-12.md). It records the current 26 named action policy entries, four recognized role identifiers, the fact that only agent/manager receive first-slice grants, and 16 distinct literal action names extracted from the active CRM HTTP handler. This is not a full route/action/scope matrix: computed actions, read policies, repository predicates and field projections still require tracing. Admin/operations privileges remain an explicit owner decision.
 
 **Next dependency:** continue WP-0.3 by tracing route → injected policy → repository predicate → response projection, then WP-0.4 UI/BFF/Event Core route coverage. Keep main-branch divergence as a separate integration/release gate.
+
+
+### WP-0.3 route-to-repository scope trace — 2026-12-12
+
+**Status:** `STATIC_TRACE_PARTIAL / POLICY_AND_FIELD_GAPS_OPEN`.
+
+Created [Authorization Route/Scope Trace](../security/KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE_2026-12-12.md). The active-branch review maps the principal route families to repository enforcement and SQL resource predicates. Source-level scope controls were traced for leads, contacts, tasks, interactions, timeline, generic records, saved views, relations, calendar, buyer matching, deals, attachments, finance, notifications, workflows and analytics. Assignment and booking commands repeat critical checks under transaction/row locks.
+
+Remaining decisions/gaps are now explicit:
+- Native field visibility classification (custom-field visibility is implemented separately).
+- Whether historical booking agents retain deal access after lead reassignment.
+- Whether managers need a dedicated contact-detail endpoint.
+- Property attachment read policy.
+- Complete exact route × method × role × action matrix and response projection inventory.
+
+This is not a complete security audit. It is not evidence of runtime correctness. No tests, CI, PostgreSQL, browser acceptance or deployment were run.
+
+**Next work package:** WP-0.3b field/data classification and close policy decisions; in parallel, WP-0.4 map every Local Admin caller/BFF method and payload to Event Core routes. Do not start implementation changes for unresolved access policies until product owner decisions are recorded.
