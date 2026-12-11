@@ -406,3 +406,13 @@ Regression fixtures were updated in commit `e378fc6939211ac76623fdc7ba9437626e7e
 - **NOT REQUIRED BY CURRENT EVIDENCE:** separate project-feedback subsystem; project-only visit can use event-level interaction outcome.
 - **NOT IMPLEMENTED:** typed project/property target union and migration 066.
 - **NOT_RUN:** tests, PostgreSQL, browser, deployment and CI (CI prohibited).
+
+## Proposed typed showing target contract — 2026-12-11
+
+- **DESIGNED / NOT OWNER-APPROVED:** discriminated `inventoryItems[]` union: `{type:'project', projectId}` or `{type:'property', propertyId}`.
+- **DESIGNED / NOT IMPLEMENTED:** migration 066 typed junction with project FK and composite property/project FK; backfill from migration 057; retain legacy properties projection during compatibility.
+- **COMPATIBILITY:** legacy `propertyIds[]` maps to property targets; mutually exclusive with inventoryItems; PATCH omission preserves targets, supplied array replaces all.
+- **SOURCE_PRESENT:** existing event/attendance/overall interaction/per-property feedback aggregates are reused; no new feedback subsystem.
+- **PRODUCT DECISIONS OPEN:** project target mixed with same-project unit targets; targetless showing; multiple project targets; mandatory nextTask on overall reaction.
+- **NOT IMPLEMENTED:** migration, API changes, read projection, UI picker/edit flow.
+- **NOT_RUN:** tests, PostgreSQL migration/FK/trigger acceptance, browser and deployment; CI prohibited.
