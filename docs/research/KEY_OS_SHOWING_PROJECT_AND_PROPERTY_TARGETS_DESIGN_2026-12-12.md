@@ -98,7 +98,7 @@ The owner confirmed the domain boundary:
 - A property status check in KEY OS is informational and may warn the agent that the latest known status is unavailable, stale or unknown. It must not be presented as a developer reservation confirmation.
 - Inventory status changes only from confirmed developer data or an explicitly recorded authorized update, with source and history retained.
 
-Keep calendar scheduling conflicts conceptually separate from inventory state. Any same-agent, same-resource or same-property time-overlap rule is a calendar/logistics policy, not an inventory lock; it must be validated against the actual showing workflow before being enforced. The currently authored same-property overlap rejection is therefore provisional and must not be described as owner-approved; decide whether it represents a real appointment-resource conflict or should be removed. The prior project-wide serialization/conflict design is withdrawn. Do not add project-level locks merely to prevent inventory booking or to serialize all visits in a ЖК.
+Keep calendar scheduling conflicts conceptually separate from inventory state. Any same-agent, same-resource or same-property time-overlap rule is a calendar/logistics policy, not an inventory lock; it must be validated against the actual showing workflow before being enforced. The previous Event Core implementation also rejected overlapping appointments for the same property. That rule was removed in the source correction because no calendar-resource conflict policy has yet been approved. The prior project-wide serialization/conflict design is withdrawn. Do not add project or property locks merely to prevent inventory booking or serialize visits. Reintroduce a calendar overlap rule only after the actual operational resource (agent, room, access slot or property) and its conflict semantics are explicitly approved.
 
 Use half-open interval comparison if a genuine calendar resource-conflict rule is later approved: `existing.starts_at < requested.ends_at AND existing.ends_at > requested.starts_at`. Completed and cancelled events do not occupy a calendar slot; current event is excluded during its own update. PostgreSQL race acceptance is still required for any transactional scheduling invariant.
 
@@ -138,9 +138,9 @@ Downstream:
 |---|---|---|---|
 | One appointment, multiple targets | Victory schedule is one appointment per record; Topnlab proprietary source not verified | One calendar event with many property links | Project-only target unsupported |
 | Project hierarchy | Victory Property model and KEY OS catalog | Canonical project/property hierarchy | Project target not linked to calendar |
-| Same-property overlap | Victory validates active slots | KEY OS property-only overlap guard authored | Project-wide collision semantics pending |
+| Same-property overlap | Victory validates active slots | KEY OS no longer enforces overlap pending product policy | Calendar-resource conflict policy not approved |
 | Project-only overlap | Not established by reviewed donor | Not represented | Product policy + implementation |
-| Availability revalidation | KEY OS property guard + calendar warning | Property only | Project status policy/warning pending |
+| Availability revalidation | Developer-owned inventory; KEY OS calendar warning | Informational status only; no hard scheduling gate | Project status warning and freshness metadata pending |
 | Feedback | KEY OS per-property feedback | Property IDs only | Project-only overall reaction contract unresolved |
 
 ## 9. Implementation sequence after owner decisions
@@ -155,4 +155,9 @@ Downstream:
 
 ## 10. Verification boundary
 
-This document is based on static source inspection of the active feature branch. No source implementation, migration, test, database, browser or deployment change was made by this design pass. Tests and runtime acceptance are NOT_RUN. The developer-owned reservation boundary is OWNER-APPROVED. The project-only target schema and remaining workflow details are still NOT OWNER-APPROVED.
+This document was updated after the owner-approved reservation boundary was implemented in Event Core. The source now resolves property identity only: it does not inspect inventory status, lock property/project rows, or reject overlapping showings. The test fixtures were rewritten to assert that unavailable/unknown cached statuses do not gate appointment creation and that unknown property IDs still fail validation. Fixtures are authored but NOT_RUN. No migration, database, browser or deployment acceptance was performed. The developer-owned reservation boundary is OWNER-APPROVED; project-only target schema and remaining workflow details are still NOT OWNER-APPROVED.
+
+
+## 11. Event Core reservation-boundary correction — 2026-12-11
+
+Implemented in `crm-calendar-event-repository.mjs` (commit `55494d75ecdf57764c20d927a7f80d3802c9d0d9`): showing target validation now checks only that referenced property IDs resolve. It does not read `status`, lock inventory/project rows, or enforce same-property overlap. The old availability and overlap rejection fixtures were replaced with boundary fixtures covering cached statuses `available`, `reserved`, `sold`, `off_market` and `unknown`, plus unknown-ID rejection (test commit `e378fc6939211ac76623fdc7ba9437626e7e0bf0`). These fixtures have not been executed. No CI, PostgreSQL, browser or deployment acceptance was run.
