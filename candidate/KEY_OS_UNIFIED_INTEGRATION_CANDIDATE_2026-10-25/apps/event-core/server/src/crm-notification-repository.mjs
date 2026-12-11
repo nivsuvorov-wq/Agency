@@ -18,7 +18,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
   async list(principal,{limit=50}={}){
    validate(principal);if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid();
    const actor=principal.userId,manager=principal.role==='manager';
-   const [assignments,taskChanges,taskReassignments,tasks,due,workflowNotifications,meetingInvitations,meetingReminders,receipts]=await Promise.all([
+   const [assignments,taskChanges,taskReassignments,tasks,due,workflowNotifications,meetingInvitations,meetingReminders,firstResponse,receipts]=await Promise.all([
     pool.query(`
      SELECT 'lead-assigned:'||a.id::text AS notification_key,
        CASE WHEN a.event_type='lead.reassigned' THEN 'lead_reassigned' ELSE 'lead_assigned' END AS kind,
@@ -123,9 +123,34 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
      WHERE actor_id=$1::uuid
      ORDER BY created_at DESC LIMIT $2
     `,[actor,limit]),
+    pool.query(`
+     SELECT
+       'first-response:'||l.lead_id::text||':'||p.threshold_minutes::text||':'||
+         extract(epoch FROM p.updated_at)::text AS notification_key,
+       'first_response_sla' AS kind,
+       l.received_at + (p.threshold_minutes * interval '1 minute') AS created_at,
+       'Нет первого контакта по заявке' AS title,
+       COALESCE(c.name,'') AS subject,
+       'Не зафиксирован исходящий контакт. Прошло '||
+         floor(extract(epoch FROM (now()-l.received_at))/60)::bigint::text||
+         ' мин.' AS message,
+       l.lead_id AS entity_id,'lead' AS entity_type
+     FROM key_leads l
+     JOIN key_crm_workflow_policies p
+       ON p.policy_key='first_response' AND p.enabled=true
+     LEFT JOIN key_contacts c ON c.id=l.contact_id
+     WHERE l.responsible_user_id IS NOT NULL
+       AND l.received_at < now()-(p.threshold_minutes * interval '1 minute')
+       AND ($2::boolean=true OR l.responsible_user_id=$1::uuid)
+       AND NOT EXISTS(
+         SELECT 1 FROM key_interactions i
+         WHERE i.lead_id=l.lead_id AND i.direction='outbound'
+       )
+     ORDER BY l.received_at ASC,l.lead_id ASC LIMIT $3
+    `,[actor,manager,limit]),
     pool.query('SELECT notification_key FROM key_notification_receipts WHERE actor_id=$1::uuid',[actor])
    ]);
-   const items=[...assignments.rows,...taskChanges.rows,...taskReassignments.rows,...tasks.rows,...due.rows,...workflowNotifications.rows,...meetingInvitations.rows,...meetingReminders.rows];
+   const items=[...assignments.rows,...taskChanges.rows,...taskReassignments.rows,...tasks.rows,...due.rows,...workflowNotifications.rows,...meetingInvitations.rows,...meetingReminders.rows,...firstResponse.rows];
    if(manager&&operationsRepository){
     const overview=await operationsRepository.getManagerOverview(principal);
     const s=overview.signals||{};
