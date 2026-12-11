@@ -1,6 +1,6 @@
 # KEY OS — Twenty record navigation and deep-link transfer audit
 
-**Status:** source-level donor comparison and targeted navigation fix. Runtime acceptance pending.  
+**Status:** source-level donor comparison and targeted navigation fixes. Runtime acceptance pending.  
 **KEY OS branch:** `feature/key-os-workflow-steps-integrated`, PR #151.  
 **Twenty snapshot:** `twentyhq/twenty@2742dd438930cf0ebd5e4e971b8d23e93f57dd7c`.
 
@@ -87,3 +87,15 @@ When a runner/browser is available, verify:
 Do not copy Twenty's React/Jotai command-menu stack into KEY OS. The current URL/history state model is the appropriate foundation for this Local Admin implementation.
 
 Next priority is to inspect the existing secure attachment lifecycle against Twenty's file-storage/upload architecture, because the signed-contract V1 path is still blocked between upload quarantine and trusted clean/available state. Preserve the existing attachment aggregate and manager-confirmed signing semantics; AI/OCR remains deferred.
+
+
+## 8. Additional lead-record tab deep-link correction
+
+A second navigation gap was found while comparing the current route contract with Twenty's record navigation behavior: lead URLs included the selected record but not its selected record-page tab. A copied URL opened the record on the default details tab even when the source user was viewing timeline, matching or relations.
+
+The existing URL/history implementation now writes the validated `crmRecordTab` parameter for selected lead records, restores only known tabs, applies the role allowlist (timeline remains agent-only), and pushes a history entry when the user changes tabs. Section navigation removes the lead-tab parameter.
+
+Added source-contract test:
+- `apps/local-admin/tests/crm-record-tab-deep-link.test.mjs`
+
+This extends the current route model; it does not add a router, command-menu framework or new persistence layer. Static source read-back only; test and browser acceptance remain pending.
