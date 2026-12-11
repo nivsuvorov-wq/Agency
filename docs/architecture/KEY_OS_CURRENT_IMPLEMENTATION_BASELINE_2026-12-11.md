@@ -469,3 +469,15 @@ Detailed source evidence and repair plan: `docs/architecture/KEY_OS_CALENDAR_SHO
 - **P1 acceptance defect:** reminder PostgreSQL helper applies only 020/035/036 before using current calendar repository. It omits 054 (columns used by repository), 057 (property junction queried on every create/update), and 023 (catalogue table `key_properties` required by 057). Migration 055 is also absent for recontact task constraints. The calendar reminder PG scenario is **INVALID_AS_CURRENTLY_WIRED**.
 - Correction to migration map: `crm-calendar-event-properties.test.mjs` and `timeline-calendar-event-projection.test.mjs` are static source-text assertions, not transactional or HTTP tests. No focused showing/recontact repository or HTTP tests found.
 - Required order: add 023 before 057, 035 before 054, 054 before 057, and 055 before recontact acceptance; then add repository/HTTP/concurrency/rollback coverage. No tests were run.
+
+
+## 20. Post-show follow-up and lead progression audit
+
+Detailed cross-command contract: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CONTRACT_AUDIT_2026-12-11.md`.
+
+- Held showing → interaction + next task is a single transaction. The repository locks/rechecks lead and showing, requires completed `held` outcome and responsible active agent, then writes interaction, task, audit and workflow outbox atomically. Repository tests cover replay, changed-payload conflict, audit verification and rollback; HTTP tests cover actor/contact derivation, CSRF/action denial and replay response.
+- Buyer no-show → recontact task is a separate transaction. It requires completed `buyer_no_show`, elapsed showing window and responsible active agent; advisory lock and migration-055 partial uniqueness prevent duplicate non-cancelled event-linked tasks. Task is created with `interaction_id=NULL`; no-show does not fabricate an interaction.
+- **P2 workflow seam:** a later call after no-show cannot link to the original showing through the current interaction command, because calendar-linked interactions require `attendance_result='held'`. The call can be logged against the lead and the recontact task completed separately, but no combined command links the interaction to the task and completes it atomically. Preserve the distinction between held and no-show; design an explicit recontact outcome command if the agency needs this linkage.
+- **P1 active-surface gap:** manual lead creation accepts initial statuses, but lead details update does not include status and the inspected active CRM HTTP handler/Local Admin UI expose no lead status transition command. A dedicated lifecycle command, explicit transition graph, role/scope policy, optimistic version, idempotency, audit and outbox are required before the lead can progress through its operational lifecycle.
+- No focused repository/HTTP tests for no-show recontact and no composed full post-show journey acceptance were found. Existing calendar PostgreSQL acceptance remains invalid as wired (see section 19).
+- Static audit only; no code/SQL/tests changed or run.
