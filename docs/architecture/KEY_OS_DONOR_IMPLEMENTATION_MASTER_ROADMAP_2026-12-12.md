@@ -1105,3 +1105,13 @@ UI parity: calendar showing picker now enforces the existing maximum of 20 lots 
 Closed the open authorization audit item by tracing active composition end to end: `server.mjs` → `createEmployeeLoginRuntime` → `createFirstSliceActionAuthorizer` → `KEY_OS_FIRST_SLICE_ACTION_POLICY` → `createFirstSliceCrmRuntime` → `createCrmHttpHandler`. Confirmed agent and manager can create/update/complete/cancel/record attendance; only manager can assign responsible agent and correct attendance; admin has none of these first-slice calendar capabilities. These are named role capabilities only; repository SQL still scopes record access and agent showing mutations to the responsible agent. The PATCH route requires mutation integrity plus update and transition-specific permissions.
 
 Extended authz fixture for this matrix (AUTHORED / NOT_RUN). Source-level question resolved; no tests/CI/runtime/browser acceptance.
+
+### 6Z.40 — External GitHub donor research — completed (static source review)
+
+Created `docs/research/KEY_OS_GITHUB_DONOR_RESEARCH_2026-12-11.md` with a comparative source-level review of Keystone, OpenEstate, InsulaCRM, Realty CRM, mallyav/CRM and a small real-estate matching API. The review compared donor features, repository activity, licenses, architecture, test evidence and KEY OS policy fit.
+
+Decision: keep KEY OS Buyer Matching v2; no rewrite and no third-party code port. Keystone's fixed weighted score, full inventory scan + sequential upserts, lack of criterion evidence/unknown states and missing license are inferior to the current KEY OS v2 contract. OpenEstate is a useful PostgreSQL/RLS, stage-history, follow-up-scope and race-test-design reference, but is AGPL-3.0 and developer-booking-oriented. InsulaCRM is MIT but its buyer-to-deal wholesale scoring is not apartment inventory matching. Other reviewed CRM repositories are either developer booking systems, small/unlicensed or only useful as QA checklists.
+
+Concrete follow-up candidate: inspect KEY OS inventory ingestion for an authoritative developer-source freshness timestamp. The matching evaluator currently emits `observedAt: null` and explicitly identifies confidence as coverage-only; do not treat generic local `updated_at` as source freshness. This is a research finding, not an approved implementation.
+
+No product source changes. No tests, CI, PostgreSQL, browser or deployment acceptance run.
