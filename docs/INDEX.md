@@ -124,3 +124,6 @@
 
 
 36. [Buyer Journey Vertical Source Trace](audits/KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md) — сквозная статическая трассировка Local Admin → BFF → Event Core → repositories для buyer matching, shortlist, showings, booking и signed-contract handoff.
+
+
+37. [Showing Feedback and Next-Action Contract](architecture/KEY_OS_SHOWING_FEEDBACK_AND_NEXT_ACTION_CONTRACT_2026-12-11.md) — defines the source-reuse contract for capturing buyer reaction, objections and the next task from a completed showing without adding a duplicate feedback subsystem.
