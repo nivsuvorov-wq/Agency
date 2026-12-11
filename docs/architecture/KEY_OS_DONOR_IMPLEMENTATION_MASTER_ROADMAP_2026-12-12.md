@@ -407,3 +407,18 @@ Audit report: `docs/research/KEY_OS_TWENTY_FILE_STORAGE_ATTACHMENT_TRANSFER_AUDI
 - No provider, scanner, worker, migration, deal UI or production configuration was added. AI/OCR remains deferred.
 
 **Next work package:** finish the existing attachment lifecycle after selecting the private storage and malware-scanning providers: server-side read/stream and content identity, conditional quarantine promotion, scanner-bound clean transition, retryable deletion/cleanup, then the existing deal-page upload/review UI. Keep the feature disabled until the security and runtime acceptance gates pass.
+
+
+## 6K. ClamAV scanner implementation — fail-closed attachment gate
+
+Implementation candidate on the integration branch:
+- Added a minimal clamd `INSTREAM` client that streams bytes directly from the storage adapter to a private ClamAV TCP endpoint, computes SHA-256 server-side, enforces the 50 MiB stream ceiling and times out on stalled scans.
+- Extended the S3-compatible storage adapter with quarantine-only object streaming and same-attachment quarantine-to-blob copy operations. Download signing remains on the final `blob` key.
+- Added explicit `scanning` state migration `058_crm_attachment_scanning_state.sql`.
+- Updated attachment completion: no scanner → fail closed; clean verdict + exact byte count + valid server SHA-256 + successful private promotion → `available`; infected → `rejected`; scanner/promotion errors → `quarantined` with `scan_result='error'`. Downloads remain available-only.
+- Added scanner protocol, storage promotion, schema and source-contract tests.
+- Added server-side optional `CLAMAV_HOST/PORT/TIMEOUT` wiring and deployment documentation.
+
+**Important boundary:** no production scanner or storage is provisioned. The active server still defaults attachment storage to disabled; the scanner is optional and fails closed if absent. This is not a production-ready document upload feature yet. Actual MIME detection and OOXML archive validation are not complete; a ClamAV clean verdict is not a legal review or document sanitization. Manual manager review remains required; AI/OCR remains deferred.
+
+**Next acceptance gate:** verify private S3 storage wiring and real clamd deployment, then run unit tests and end-to-end PostgreSQL + S3 + ClamAV tests (including EICAR, timeout, scanner outage, oversize, malformed response, promotion failure and replay). Add stale-scan/orphan reconciliation and MIME/OOXML validation before enabling uploads with real contracts.
