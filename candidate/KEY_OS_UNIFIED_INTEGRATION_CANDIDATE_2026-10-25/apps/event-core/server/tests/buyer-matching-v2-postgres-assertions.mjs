@@ -67,7 +67,17 @@ export async function assertBuyerMatchingV2Migration(client) {
   );
   await client.query('ROLLBACK TO SAVEPOINT invalid_importance_shape');
   await client.query('RELEASE SAVEPOINT invalid_importance_shape');
+  await client.query('SAVEPOINT invalid_importance_value');
+  await assert.rejects(
+    client.query(
+      'UPDATE key_buyer_requirements SET criterion_importance=$2::jsonb WHERE id=$1',
+      [requirementId, JSON.stringify({ city: 'mandatory' })]
+    ),
+    error => error?.code === '23514'
+  );
+  await client.query('ROLLBACK TO SAVEPOINT invalid_importance_value');
+  await client.query('RELEASE SAVEPOINT invalid_importance_value');
   await client.query('COMMIT');
 
-  return { requirementId, legacyDefaultPreserved: true, explicitIntentWritable: true, importanceObjectConstrained: true };
+  return { requirementId, legacyDefaultPreserved: true, explicitIntentWritable: true, importanceObjectConstrained: true, importanceValuesConstrained: true };
 }
