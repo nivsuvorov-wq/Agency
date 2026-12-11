@@ -330,3 +330,24 @@ The corrected deal command has now been traced beyond the repository into schema
 **Still open:** the manager form does not capture a developer booking confirmation number, external booking reference or evidence artifact. Decide whether this is required for the first agency release before adding fields or blocking deal creation. Do not mistake the CRM record or its audit event for proof that the developer's external system confirmed the unit.
 
 No tests, CI, PostgreSQL, browser or deployment acceptance were run. RC-0.3 remains partial; the release remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+
+## 16. Deal lifecycle inventory side effects removed — 2026-12-12
+
+A further route-to-repository inspection found that the lifecycle repository still changed inventory on terminal deal transitions:
+- `completed` attempted to change a `reserved` property to `sold`;
+- `cancelled` attempted to change a `reserved` property back to `available`;
+- a property-linked terminal transition could fail with `booked_property_not_reserved` if the catalogue did not show `reserved`.
+
+This was another violation of the developer-owned inventory boundary. Removed the entire inventory mutation/gate from `deal-lifecycle-repository.mjs` in commit `9bb0d8115543c178a58344cf8475959d33af34c6`, current blob SHA `c61bab1099eec02ef84ad0cdc56550dc20a212d4`. Deal lifecycle now records only agency-side progress, audit and lifecycle events. It does not update property status or append property status history.
+
+The PostgreSQL acceptance fixture was expanded (AUTHORED_NOT_RUN) to:
+1. prove deal creation leaves the catalogue status unchanged;
+2. simulate a developer-side status change to `reserved`;
+3. cancel one property-linked agency deal and complete another;
+4. assert the property remains `reserved` after both terminal transitions;
+5. assert no KEY OS property reservation audit or status-history event is emitted.
+
+Updated fixture blob SHA: `ec348fb136770264da86d1f516f6e403120e2ea4`.
+
+This supersedes any older lifecycle wording that implied KEY OS could mark inventory sold or release it after agency deal cancellation. Developer/catalogue source remains authoritative. No tests, CI, PostgreSQL, browser or deployment acceptance were run.
