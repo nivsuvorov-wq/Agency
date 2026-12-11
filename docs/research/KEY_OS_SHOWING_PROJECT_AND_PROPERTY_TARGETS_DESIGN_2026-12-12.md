@@ -359,3 +359,15 @@ Section 15.1's statement that calendar editing remained prompt-only is historica
 Inventory labels in the showing picker now render localized, explicitly catalog-qualified values (`В продаже (по данным каталога)`, `Забронирован (по данным каталога)`, `Продан (по данным каталога)`, `Снят с продажи (по данным каталога)`); unknown values fail closed to `Статус неизвестен`. This is informational only and does not imply a booking guarantee or freshness SLA.
 
 Static source trace only. Existing multi-lot PATCH/audit fixture is AUTHORED / NOT_RUN. No CI, tests, PostgreSQL, browser, or deployment acceptance.
+
+### 15.3 Post-end completion path and audit correction
+
+Static end-to-end trace found that the editor is intentionally unavailable once a showing starts, while Event Core permits `status: completed` only after `ends_at`. The prior editor exposed a `completed` option but could never submit it successfully. There was no separate completion control in the calendar card, so the feedback/attendance workflow was unreachable for a normally elapsed showing.
+
+Correction implemented:
+- Calendar card now exposes **«Завершить показ»** only for a scheduled showing after its planned end and only to the manager or responsible agent according to the existing UI scope.
+- It sends a status-only PATCH with `expectedVersion` and request ID. HTTP continues to require CSRF/mutation verification, `calendar.event.update`, and the additional `calendar.event.complete` action; repository applies the post-end guard, increments version, writes audit and commits transactionally.
+- Removed the unreachable `completed` option from the pre-start details editor. Cancellation remains a separate selectable status before start.
+- After completion, calendar reload exposes the existing attendance and per-property feedback controls.
+
+Fixture authored for status-only completion after end, including returned lot links and audit status. AUTHORED / NOT_RUN. The exact deployed `authorizeAction` policy grants for manager/responsible agent were not independently resolved in this static pass; route fails closed if the action is not granted. CI/tests/PostgreSQL/browser/deployment acceptance remain NOT_RUN.
