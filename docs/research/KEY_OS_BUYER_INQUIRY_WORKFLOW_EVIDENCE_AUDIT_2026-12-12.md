@@ -134,3 +134,10 @@ Existing business rules remain valid: `won` after signed contract; booking is no
 See `docs/research/KEY_OS_LEAD_LIFECYCLE_DECISION_RECONCILIATION_2026-12-12.md` for the detailed decision brief.
 
 **No lifecycle code/schema changes were made.** Static review only; no tests, Actions, migrations, production data queries or deployment were run.
+
+
+## 9. Financial qualification UI — focused source audit (2026-12-12)
+
+The Local Admin agent path is lead record → «Подбор» tab → `renderBuyerMatching()`. Existing controls include budget min/max, payment_methods, mortgage_preferred, desired_move_in and notes; the save handler uses the existing buyer-matching PUT endpoint. The repository persists only these existing requirement fields. No dedicated financial readiness or provenance record exists.
+
+The budget range participates in property suggestions; payment method and mortgage preference do not. Suggestion score is a property criteria match (city, district, budget, rooms, area), not financial readiness or likelihood to buy. The UI copy should state this explicitly. See `docs/research/KEY_OS_BUYER_FINANCIAL_QUALIFICATION_LOCAL_ADMIN_UI_AUDIT_2026-12-12.md` for line-level source findings and a minimal UI-only proposal. Static inspection only; no runtime validation and no code change.
