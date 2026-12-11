@@ -340,3 +340,41 @@ test('saved-view defaults and deletes forward their narrowly allowed query param
   })).status, 403);
   assert.equal(calls.length, 3);
 });
+
+test('calendar recontact-task is explicitly forwarded as a CSRF-protected POST', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ item: { id: leadId } }), { status: 201 });
+  }});
+  const path = '/api/crm/calendar/events/' + leadId + '/recontact-task';
+  assert.equal((await proxy({ method: 'POST', url: path, headers: { cookie: sessionCookie }, body: { dueAt: '2026-12-12T10:00:00.000Z' } })).status, 403);
+  const created = await proxy({
+    method: 'POST',
+    url: path,
+    headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
+    body: { idempotencyKey: 'recontact-test', dueAt: '2026-12-12T10:00:00.000Z', priority: 'normal' }
+  });
+  assert.equal(created.status, 201);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + path);
+  assert.equal(calls[0].options.method, 'POST');
+  assert.equal(calls[0].options.headers['x-csrf-token'], csrfToken);
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    idempotencyKey: 'recontact-test',
+    dueAt: '2026-12-12T10:00:00.000Z',
+    priority: 'normal'
+  });
+  assert.equal((await proxy({
+    method: 'GET',
+    url: path,
+    headers: { cookie: sessionCookie }
+  })).status, 405);
+  assert.equal((await proxy({
+    method: 'POST',
+    url: path + '?unexpected=1',
+    headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
+    body: { idempotencyKey: 'recontact-test', dueAt: '2026-12-12T10:00:00.000Z' }
+  })).status, 400);
+  assert.equal(calls.length, 1);
+});
