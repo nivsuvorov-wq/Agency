@@ -874,3 +874,24 @@ The v2 contract is the detailed technical record. Immediate program treatment:
 6. Keep shortlist transition graph and per-property reaction semantics open until product policy is confirmed.
 
 No tests, PostgreSQL, query plans, browser checks, Actions or migrations were executed during this source reconciliation. KEY OS remains INTERNAL_ONLY.
+
+
+## 6Z.18 — Buyer journey source reconciliation: shortlist and feedback — 2026-12-11
+
+The next source pass reconciled roadmap sections 6Z.14–6Z.16 against the active branch implementation.
+
+**Confirmed source state:**
+- `crm-showing-feedback-repository.mjs` writes feedback per `(event_id, property_id)`, only for the responsible active agent, after a completed/held showing window has ended. The property must be attached to that showing. Corrections append a new version and require a correction reason; idempotency keys reject changed-payload replays. Audit and workflow-outbox writes share the transaction.
+- `buyer-matching-repository.mjs` projects the latest reaction and an immutable cross-showing history onto each shortlisted property. The history is constrained to the same lead + canonical property + completed/held showing, and intentionally excludes notes, correction rationale and actor IDs. Lead locking/scope remains the access boundary.
+- `crm-http.mjs` exposes buyer-matching GET/PUT, shortlist POST/PATCH and showing-feedback routes through the existing Event Core handler; no parallel repository or entity was introduced.
+- The integrated PostgreSQL assertion fixture covers two properties in one showing, corrections, idempotent replay, a second showing for the same lead/property, isolation from another lead, and the minimized buyer projection. It is authored/wired, **NOT_RUN**.
+
+**Confirmed policy gap, not a source defect to patch speculatively:** `updateItem` validates the status vocabulary and enforces evidence for `presented` plus current eligibility for `interested`, but it does not enforce a complete transition graph. Other allowed values (`proposed`, `rejected`, `removed`) can still be written without a predecessor-state policy. Existing contract explicitly leaves the transition matrix for owner approval. Do not invent a graph or automate reaction-to-status changes before that decision.
+
+**Next audit gates:**
+1. Trace showing creation and property linking through calendar repository, Event Core HTTP, BFF and Local Admin; confirm whether non-shortlisted properties may be included (current policy remains undecided).
+2. Trace booking command against canonical inventory: transactional availability re-check, concurrency lock/constraint, idempotency, rollback and status lifecycle.
+3. Run the existing integrated PostgreSQL fixture only in an explicitly approved disposable database; browser acceptance remains separate.
+4. Obtain owner policy for shortlist transitions before implementing a graph or feedback-driven commands.
+
+No tests, PostgreSQL, browser, Actions, migrations or deployment were executed in this reconciliation. KEY OS remains **INTERNAL_ONLY**.
