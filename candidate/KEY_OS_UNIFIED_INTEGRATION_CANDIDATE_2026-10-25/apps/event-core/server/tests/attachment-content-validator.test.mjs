@@ -100,7 +100,7 @@ test('rejects arbitrary ZIP files and malformed OOXML packages', () => {
     bytes: arbitrary,
     filename: 'contract.docx',
     declaredMediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-  }), /invalid_ooxml_document/);
+  }), /invalid_ooxml_zip/);
   const malformed = Buffer.from(docx());
   malformed[0] = 0;
   assert.throws(() => validateAttachmentContent({
