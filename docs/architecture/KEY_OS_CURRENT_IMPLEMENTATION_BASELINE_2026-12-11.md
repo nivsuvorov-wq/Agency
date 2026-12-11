@@ -716,3 +716,7 @@ The JS comparator was corrected so `requiredCriteriaPassed=true` ranks before nu
 ### 4.7 Matching v2 parity refinements
 
 SQL and JS city normalization are now aligned for trimming, whitespace collapsing, case folding and Russian `ё/е`; explicit property-type presence is trimmed consistently. Evaluator tests cover mixed required statuses, unsupported required criteria, inclusive range boundaries and coverage. A static source-level SQL parity guard protects comparator field order, LIMIT placement and criterion semantics. It is not a substitute for PostgreSQL integration parity. All new tests remain NOT_RUN.
+
+### 4.8 SQL-authoritative order and PostgreSQL parity fixture
+
+Removed the post-LIMIT JavaScript re-sort: candidate ordering is preserved from the canonical SQL query. The PostgreSQL acceptance helper now seeds four inventory fixtures (qualified score 100, qualified score 0, qualified unknown, required near-match) and invokes the real repository suggestion method, asserting IDs, dispositions and scores. The helper is wired but NOT_RUN; SQL runtime parity remains unverified.
