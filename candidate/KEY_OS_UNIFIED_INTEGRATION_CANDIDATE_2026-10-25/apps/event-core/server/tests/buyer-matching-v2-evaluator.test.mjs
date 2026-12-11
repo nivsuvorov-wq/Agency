@@ -126,3 +126,62 @@ test('criterion evidence identifies catalogue field and discloses missing freshn
   assert.equal(city.evidence.observedAt, null);
   assert.equal(result.dataConfidenceBasis, 'coverage_only_no_inventory_freshness_metadata');
 });
+
+test('city normalization collapses whitespace and treats Russian ё as е', () => {
+  const result = evaluateBuyerPropertyMatchV2({ city: '  Воронеж   ', criterion_importance: { city: 'required' } }, { city: 'воронеж' });
+  assert.equal(result.criteria[0].status, 'match');
+  assert.equal(result.requiredCriteriaPassed, true);
+  const yo = evaluateBuyerPropertyMatchV2({ city: 'Семёнов', criterion_importance: { city: 'required' } }, { city: 'Семенов' });
+  assert.equal(yo.criteria[0].status, 'match');
+});
+
+test('mixed required mismatch and unknown remains near_match and never passes', () => {
+  const result = evaluateBuyerPropertyMatchV2({
+    city: 'Воронеж',
+    budget_min: 5_000_000,
+    criterion_importance: { city: 'required', budget: 'required' }
+  }, { city: 'Липецк', price: null, currency: 'RUB' });
+  assert.equal(result.mismatchedCount, 1);
+  assert.equal(result.unknownCount, 1);
+  assert.equal(result.requiredCriteriaPassed, false);
+  assert.equal(result.disposition, 'near_match');
+});
+
+test('unsupported required criteria rank as needs_review instead of passing', () => {
+  const result = evaluateBuyerPropertyMatchV2({
+    property_type: 'house',
+    property_type_explicit: true,
+    criterion_importance: { propertyType: 'required' }
+  }, baseProperty);
+  assert.equal(result.unsupportedCount, 1);
+  assert.equal(result.requiredCriteriaPassed, false);
+  assert.equal(result.disposition, 'needs_review');
+});
+
+test('range boundaries are inclusive for budget, rooms and area', () => {
+  const result = evaluateBuyerPropertyMatchV2({
+    budget_min: 7_000_000,
+    budget_max: 7_000_000,
+    rooms_min: 2,
+    rooms_max: 2,
+    area_min_sqm: 70,
+    area_max_sqm: 70
+  }, baseProperty);
+  assert.equal(result.matchedCount, 3);
+  assert.equal(result.mismatchedCount, 0);
+  assert.equal(result.preferenceScore, 100);
+});
+
+test('unknown and unsupported required criteria do not count as evaluated matches', () => {
+  const result = evaluateBuyerPropertyMatchV2({
+    city: 'Воронеж',
+    payment_methods: ['cash'],
+    criterion_importance: { city: 'required', paymentMethods: 'required' }
+  }, { city: 'Воронеж' });
+  assert.equal(result.matchedCount, 1);
+  assert.equal(result.unsupportedCount, 1);
+  assert.equal(result.evaluatedCount, 1);
+  assert.equal(result.coveragePercent, 50);
+  assert.equal(result.requiredCriteriaPassed, false);
+  assert.equal(result.disposition, 'needs_review');
+});
