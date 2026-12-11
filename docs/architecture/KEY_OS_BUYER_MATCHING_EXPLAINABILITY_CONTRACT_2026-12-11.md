@@ -120,3 +120,24 @@ Unknown/unsupported criteria must never be silently counted as mismatches. Missi
 ## 7. Verification boundary
 
 This document records static source inspection only. No tests, PostgreSQL, GitHub Actions, browser automation, workers or deployment were run. Matching explainability remains NOT_ACCEPTED until implementation and end-to-end verification.
+
+## 8. Source implementation status (2026-12-11)
+
+A first explainability slice is now implemented in source:
+- Added pure `buyer-matching-explainer.mjs`, returning per-criterion status, buyer/property values, reason codes and human-readable explanations.
+- Implemented `match`, `mismatch`, `unknown`, `unsupported` states.
+- Unknown inventory values are excluded from the fit-score denominator; unsupported criteria are disclosed but excluded from the score.
+- Added versioned `buyer-fit-v1` score, evaluated count, coverage percentage and data-quality warnings.
+- Updated SQL pre-ranking so missing city/address/price/rooms/area do not count as negative matches; RUB-only budget comparisons remain explicit.
+- Repository maps the explanation into each suggestion and sorts the bounded result window by the transparent score.
+- Local Admin now shows the score, coverage, matched/mismatched/unknown/unsupported counts and expandable per-criterion reasons. Zero-evaluated-match suggestions are explicitly labelled as not recommendations.
+- Added focused pure evaluator unit tests. They were authored but not executed.
+
+Remaining limitations:
+- District identity is still inferred from free-text address substring, not a canonical district ID.
+- Property type, payment terms, mortgage-program compatibility and availability/hand-over date remain unsupported because the inventory schema lacks corresponding attributes.
+- Existing buyer criteria do not yet have explicit required/preferred semantics or per-criterion weights; current values remain preferences, not hard filters.
+- Suggestion results still have a bounded 20-row UI window / 50-row API maximum and no cursor continuation. This is not yet a complete inventory search.
+- SQL candidate selection is bounded before application-level explanation; score ordering is aligned for the five supported dimensions, but there is no snapshot or continuation guarantee across requests.
+
+This is source implementation only. No tests, PostgreSQL, Actions, browser automation, workers or deployment were run. Matching explainability remains NOT_ACCEPTED.
