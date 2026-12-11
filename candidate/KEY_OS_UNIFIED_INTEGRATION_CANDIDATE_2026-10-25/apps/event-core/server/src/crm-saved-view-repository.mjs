@@ -1,4 +1,4 @@
-import { normalizeFilterGroup } from './crm-filter-group.mjs';
+import { normalizeFilterGroup, FILTER_GROUP_LIMITS, FILTER_GROUP_LOGICAL_OPERATORS, FILTER_GROUP_FILTER_OPERATORS } from './crm-filter-group.mjs';
 export const LEAD_SAVED_VIEW_CAPABILITIES = Object.freeze({
   columns: Object.freeze(['contact','phone','source','owner','status','received','property','interest']),
   filters: Object.freeze(['status','source','property','interest','contact_name','responsible_user_id']),
@@ -6,6 +6,7 @@ export const LEAD_SAVED_VIEW_CAPABILITIES = Object.freeze({
   groupBy: Object.freeze(['status','source','owner']),
   views: Object.freeze(['table','kanban','calendar'])
 });
+export const CRM_SAVED_VIEW_LIMITS = Object.freeze({ maxFlatFilters: 8, maxSorts: 3, maxPinnedColumns: 3, maxCustomColumns: 30, maxRelatedColumns: 30, maxLeadCustomColumns: 50, maxFilterValueLength: 120 });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const VIEW_TYPES = new Set(LEAD_SAVED_VIEW_CAPABILITIES.views);
 const STATUSES = new Set(['all','new','in_progress','qualified','closed','unassigned','active','paused','inactive_exchange','completed']);
@@ -38,6 +39,24 @@ export const OBJECT_VIEW_CONFIG = Object.freeze({
   deals: Object.freeze({ columns: Object.freeze(['booked_at','project_ref','property_ref','booking_agent_id','created_at']), sorts: Object.freeze(['booked_at','project_ref','property_ref','booking_agent_id','created_at']), filters: Object.freeze(['project_ref','property_ref','booking_agent_id']), views: Object.freeze(['table']) })
 });
 export const SAVED_OBJECTS = Object.freeze(['leads', ...Object.keys(OBJECT_VIEW_CONFIG)]);
+
+export const OBJECT_SAVED_VIEW_CAPABILITIES = Object.freeze(Object.fromEntries(
+  Object.entries(OBJECT_VIEW_CONFIG).map(([objectKey, config]) => [objectKey, Object.freeze({
+    fields: Object.freeze({ columns: config.columns, filters: config.filters, sorts: config.sorts, groupBy: config.columns }),
+    views: config.views,
+    filterModes: Object.freeze(['flat', 'nested']),
+    nestedFilterGroups: Object.freeze({
+      logicalOperators: FILTER_GROUP_LOGICAL_OPERATORS,
+      filterOperators: FILTER_GROUP_FILTER_OPERATORS,
+      limits: FILTER_GROUP_LIMITS
+    }),
+    extensions: Object.freeze({
+      customFields: Object.freeze({ columns: true, filters: true, sorts: true, groupBy: true }),
+      relatedFields: Object.freeze({ columns: true, filters: 'nested_only', sorts: true, groupBy: true })
+    }),
+    limits: CRM_SAVED_VIEW_LIMITS
+  })])
+));
 const SAVED_OBJECT_SET = new Set(SAVED_OBJECTS);
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
 const invalid = code => Object.assign(new Error(code || 'invalid_saved_view'), { status: 422 });
@@ -60,11 +79,11 @@ function normalizeDefinition(input, objectKey = 'leads') {
     const groupBy = input.groupBy == null ? 'none' : input.groupBy;
     const view = input.view || 'table';
     if (!config.views.includes(view)) throw invalid('invalid_saved_view_type');
-    if (!Array.isArray(columns) || !columns.length || columns.length > config.columns.length + 60 || columns.some(key => !(config.columns.includes(key) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(key || '') || isRelatedSort(key))) || columns.filter(key => /^custom:[a-z][a-z0-9_]{1,62}$/.test(key || '')).length > 30 || columns.filter(key => RELATED_SORT_FIELD.test(key || '')).length > 30 || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
-    if (!Array.isArray(filters) || filters.length > 8 || filters.some(item => !item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['field','op','value'].includes(key)) || !(config.filters.includes(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !FILTER_OPS.has(item.op) || (item.op !== 'empty' && item.op !== 'not_empty' && (typeof item.value !== 'string' || item.value.length > 120)) || (item.op === 'eq' && !item.value.trim()))) throw invalid('invalid_saved_view_filters');
+    if (!Array.isArray(columns) || !columns.length || columns.length > config.columns.length + CRM_SAVED_VIEW_LIMITS.maxCustomColumns + CRM_SAVED_VIEW_LIMITS.maxRelatedColumns || columns.some(key => !(config.columns.includes(key) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(key || '') || isRelatedSort(key))) || columns.filter(key => /^custom:[a-z][a-z0-9_]{1,62}$/.test(key || '')).length > CRM_SAVED_VIEW_LIMITS.maxCustomColumns || columns.filter(key => RELATED_SORT_FIELD.test(key || '')).length > CRM_SAVED_VIEW_LIMITS.maxRelatedColumns || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
+    if (!Array.isArray(filters) || filters.length > CRM_SAVED_VIEW_LIMITS.maxFlatFilters || filters.some(item => !item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['field','op','value'].includes(key)) || !(config.filters.includes(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !FILTER_OPS.has(item.op) || (item.op !== 'empty' && item.op !== 'not_empty' && (typeof item.value !== 'string' || item.value.length > CRM_SAVED_VIEW_LIMITS.maxFilterValueLength)) || (item.op === 'eq' && !item.value.trim()))) throw invalid('invalid_saved_view_filters');
     if (!FILTER_LOGICS.has(filterLogic)) throw invalid('invalid_saved_view_filter_logic');
-    if (!Array.isArray(sorts) || !sorts.length || sorts.length > 3 || sorts.some(item => !item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['field','direction'].includes(key)) || !(config.sorts.includes(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '') || isRelatedSort(item.field)) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sorts.map(item => item.field)).size !== sorts.length) throw invalid('invalid_saved_view_sorts');
-    if (!Array.isArray(pinnedColumns) || pinnedColumns.length > 3 || pinnedColumns.some(key => !columns.includes(key)) || new Set(pinnedColumns).size !== pinnedColumns.length) throw invalid('invalid_saved_view_pinned_columns');
+    if (!Array.isArray(sorts) || !sorts.length || sorts.length > CRM_SAVED_VIEW_LIMITS.maxSorts || sorts.some(item => !item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['field','direction'].includes(key)) || !(config.sorts.includes(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '') || isRelatedSort(item.field)) || !SORT_DIRECTIONS.has(item.direction)) || new Set(sorts.map(item => item.field)).size !== sorts.length) throw invalid('invalid_saved_view_sorts');
+    if (!Array.isArray(pinnedColumns) || pinnedColumns.length > CRM_SAVED_VIEW_LIMITS.maxPinnedColumns || pinnedColumns.some(key => !columns.includes(key)) || new Set(pinnedColumns).size !== pinnedColumns.length) throw invalid('invalid_saved_view_pinned_columns');
     if (!(groupBy === 'none' || config.columns.includes(groupBy) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(groupBy || '') || isRelatedSort(groupBy))) throw invalid('invalid_saved_view_grouping');
     return { view, filters, filterLogic, ...(filterGroups == null ? {} : { filterGroups }), columns, pinnedColumns, sorts, groupBy };
   }
@@ -95,10 +114,10 @@ function normalizeDefinition(input, objectKey = 'leads') {
     Object.keys(item).some(key => !['field','direction'].includes(key)) ||
     !(SORT_FIELDS.has(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !SORT_DIRECTIONS.has(item.direction)) ||
     new Set(sorts.map(item => item.field)).size !== sorts.length) throw invalid('invalid_saved_view_sorts');
-  if (!Array.isArray(columns) || columns.length < 1 || columns.length > COLUMNS.size + 50 ||
+  if (!Array.isArray(columns) || columns.length < 1 || columns.length > COLUMNS.size + CRM_SAVED_VIEW_LIMITS.maxLeadCustomColumns ||
       columns.some(column => !(COLUMNS.has(column) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(column || ''))) || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
   if (!isValidGroup(groupBy)) throw invalid('invalid_saved_view_grouping');
-  if (!Array.isArray(pinnedColumns) || pinnedColumns.length > 3 || pinnedColumns.some(column => !columns.includes(column)) || new Set(pinnedColumns).size !== pinnedColumns.length) throw invalid('invalid_saved_view_pinned_columns');
+  if (!Array.isArray(pinnedColumns) || pinnedColumns.length > CRM_SAVED_VIEW_LIMITS.maxPinnedColumns || pinnedColumns.some(column => !columns.includes(column)) || new Set(pinnedColumns).size !== pinnedColumns.length) throw invalid('invalid_saved_view_pinned_columns');
   const calendarView = input.calendarView == null ? 'month' : input.calendarView;
   const calendarEventTypes = input.calendarEventTypes == null ? ['task','interaction','deal','calendar_event'] : input.calendarEventTypes;
   if (!['month','week','day'].includes(calendarView)) throw invalid('invalid_saved_view_calendar_view');
