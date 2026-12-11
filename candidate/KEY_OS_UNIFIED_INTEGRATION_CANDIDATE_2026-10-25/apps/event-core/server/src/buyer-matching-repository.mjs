@@ -179,16 +179,16 @@ export function createBuyerMatchingRepository(pool){
      `WITH candidates AS (
        SELECT p.id,p.project_id,p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.status,p.updated_at,
               pr.name AS project_name,pr.city,pr.address,d.name AS developer_name,
-              (CASE WHEN $2<>'' THEN (lower(trim(pr.city))=lower(trim($2)))::int ELSE 0 END +
-               CASE WHEN cardinality($3::text[])>0 THEN EXISTS(SELECT 1 FROM unnest($3::text[]) district WHERE lower(pr.address) LIKE '%'||lower(district)||'%')::int ELSE 0 END +
-               CASE WHEN $4::numeric IS NOT NULL OR $5::numeric IS NOT NULL THEN (p.currency='RUB' AND p.price IS NOT NULL AND ($4::numeric IS NULL OR p.price >= $4::numeric) AND ($5::numeric IS NULL OR p.price <= $5::numeric))::int ELSE 0 END +
-               CASE WHEN $6::numeric IS NOT NULL OR $7::numeric IS NOT NULL THEN (p.rooms IS NOT NULL AND ($6::numeric IS NULL OR p.rooms >= $6::numeric) AND ($7::numeric IS NULL OR p.rooms <= $7::numeric))::int ELSE 0 END +
-               CASE WHEN $8::numeric IS NOT NULL OR $9::numeric IS NOT NULL THEN (p.area_sqm IS NOT NULL AND ($8::numeric IS NULL OR p.area_sqm >= $8::numeric) AND ($9::numeric IS NULL OR p.area_sqm <= $9::numeric))::int ELSE 0 END
+              (CASE WHEN $2<>'' AND trim(pr.city)<>'' THEN (lower(replace(trim(pr.city),'ё','е'))=lower(replace(trim($2),'ё','е')))::int ELSE 0 END +
+               CASE WHEN cardinality($3::text[])>0 AND trim(pr.address)<>'' THEN EXISTS(SELECT 1 FROM unnest($3::text[]) district WHERE lower(replace(pr.address,'ё','е')) LIKE '%'||lower(replace(district,'ё','е'))||'%')::int ELSE 0 END +
+               CASE WHEN ($4::numeric IS NOT NULL OR $5::numeric IS NOT NULL) AND p.price IS NOT NULL AND p.currency='RUB' THEN (($4::numeric IS NULL OR p.price >= $4::numeric) AND ($5::numeric IS NULL OR p.price <= $5::numeric))::int ELSE 0 END +
+               CASE WHEN ($6::numeric IS NOT NULL OR $7::numeric IS NOT NULL) AND p.rooms IS NOT NULL THEN (($6::numeric IS NULL OR p.rooms >= $6::numeric) AND ($7::numeric IS NULL OR p.rooms <= $7::numeric))::int ELSE 0 END +
+               CASE WHEN ($8::numeric IS NOT NULL OR $9::numeric IS NOT NULL) AND p.area_sqm IS NOT NULL THEN (($8::numeric IS NULL OR p.area_sqm >= $8::numeric) AND ($9::numeric IS NULL OR p.area_sqm <= $9::numeric))::int ELSE 0 END
               ) AS matched_criteria,
-              ((CASE WHEN $2<>'' THEN 1 ELSE 0 END)+(CASE WHEN cardinality($3::text[])>0 THEN 1 ELSE 0 END)+
-               (CASE WHEN $4::numeric IS NOT NULL OR $5::numeric IS NOT NULL THEN 1 ELSE 0 END)+
-               (CASE WHEN $6::numeric IS NOT NULL OR $7::numeric IS NOT NULL THEN 1 ELSE 0 END)+
-               (CASE WHEN $8::numeric IS NOT NULL OR $9::numeric IS NOT NULL THEN 1 ELSE 0 END)) AS total_criteria
+              ((CASE WHEN $2<>'' AND trim(pr.city)<>'' THEN 1 ELSE 0 END)+(CASE WHEN cardinality($3::text[])>0 AND trim(pr.address)<>'' THEN 1 ELSE 0 END)+
+               (CASE WHEN ($4::numeric IS NOT NULL OR $5::numeric IS NOT NULL) AND p.price IS NOT NULL AND p.currency='RUB' THEN 1 ELSE 0 END)+
+               (CASE WHEN ($6::numeric IS NOT NULL OR $7::numeric IS NOT NULL) AND p.rooms IS NOT NULL THEN 1 ELSE 0 END)+
+               (CASE WHEN ($8::numeric IS NOT NULL OR $9::numeric IS NOT NULL) AND p.area_sqm IS NOT NULL THEN 1 ELSE 0 END)) AS total_criteria
        FROM key_properties p JOIN key_projects pr ON pr.id=p.project_id JOIN key_developers d ON d.id=pr.developer_id
        WHERE p.status='available' AND pr.status IN ('active','completed') AND d.status='active'
         AND NOT EXISTS(SELECT 1 FROM key_buyer_shortlist_items si WHERE si.requirement_id=$1::uuid AND si.property_id=p.id AND si.status<>'removed')
