@@ -152,13 +152,14 @@ test('core agency workspace routes are explicitly allowlisted with query and CSR
   assert.equal((await get('/api/crm/contacts?q=synthetic&limit=20')).status, 200);
   assert.equal((await get('/api/crm/contacts?q=synthetic&role=manager')).status, 400);
   assert.equal((await get('/api/crm/saved-views?defaults=1&objectKey=leads')).status, 200);
-  assert.equal((await get('/api/crm/catalog/properties?limit=100&status=available')).status, 200);
+  assert.equal((await get('/api/crm/catalog/properties?limit=50&offset=100&projectId='+leadId+'&status=available')).status, 200);
   assert.equal((await get('/api/crm/leads/' + leadId + '/buyer-matching')).status, 200);
   const bookingUrl = '/api/crm/leads/' + leadId + '/deals';
   const bookingBody = { idempotencyKey: 'booking-test', bookingAgentId: leadId, bookedAt: '2026-12-11T12:00:00.000Z' };
   assert.equal((await proxy({ method: 'POST', url: bookingUrl, headers: { cookie: sessionCookie }, body: bookingBody })).status, 403);
   assert.equal((await proxy({ method: 'POST', url: bookingUrl, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: bookingBody })).status, 200);
   assert.equal((await get('/api/crm/not-an-approved-route')).status, 404);
+  assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/catalog/properties?limit=50&offset=100&projectId='+leadId+'&status=available');
   assert.equal(calls.length, 5);
   assert.equal(calls[4].url, 'http://127.0.0.1:8787' + bookingUrl);
   assert.equal(calls[4].options.headers['x-csrf-token'], csrfToken);
