@@ -1523,3 +1523,34 @@ Detailed design: `docs/research/KEY_OS_DEAL_SIGNED_CONTRACT_CONFIRMATION_DESIGN_
 - **D6 — Acceptance:** unit, PostgreSQL, worker lease/retry, security/privacy, provider contract and browser tests.
 
 **Current status:** domain flow approved; design documented; no code, migration, AI provider or production processing has been added. Do not send live customer contracts to an unapproved provider.
+
+## Signed-contract V1 scope correction and implementation checkpoint (2026-12-11)
+
+**Owner decision:** AI/OCR/LLM document review is deferred. This section supersedes earlier roadmap text that made AI review a required V1 step. Keep the workflow manual and minimal: agent uploads the contract; manager reviews the original document; manager confirms signing; only then does the existing deal lifecycle reach `contract_signed` and derived outcome `won`.
+
+### Existing source findings
+
+- Existing `key_deal_lifecycle_events` and `deal-lifecycle-repository.mjs` are the canonical lifecycle mechanism. No new contract aggregate, lifecycle table, document store or endpoint is justified.
+- Existing lifecycle command previously allowed `contract_signed` without evidence and without a separate manager-only action permission.
+- Existing attachment table/API supports deal-linked private attachments. `available` is constrained by SHA-256, `scan_result='clean'` and `scanned_at`.
+- Critical gap: current `completeUpload` verifies object size and moves uploads to `quarantined`; no scanner worker/adapter or source path promoting files to `available` was found in the candidate tree. Do not bypass quarantine or mark files clean manually.
+- Local Admin has a deal lifecycle panel but no attachment upload/list/download UI. Add upload and manual review controls inside the existing deal page only after a trusted clean-scan path is established.
+
+### Source changes now present on the feature branch
+
+- Migration `056_deal_signed_contract_evidence.sql` adds `evidence_attachment_id` and `signed_at` to the existing append-only lifecycle event, with NOT VALID FK/check constraints so historical rows are not rewritten while new writes are constrained.
+- Existing lifecycle repository now requires an evidence attachment and signed timestamp for `contract_signed`, checks that the attachment belongs to the same deal and is `available`, and compares evidence/date during idempotency replay.
+- Named permission `deal.contract.confirm_signed` is manager-only and wired through the existing authorization runtime; the repository fails closed if the permission callback is absent or denies.
+- Lifecycle HTTP payload validates evidence/date and rejects these fields on unrelated transitions.
+- Attachment deletion rejects soft deletion of evidence referenced by a signed lifecycle event.
+- Added HTTP payload and PostgreSQL acceptance test source for manager-only confirmation, idempotency and evidence retention.
+
+### Remaining gates
+
+1. Reconcile current source for correctness and syntax; add/adjust focused repository tests.
+2. Establish the existing attachment security scan path or implement only the smallest trusted scanner adapter. Until then, the upload cannot become manager-reviewable through the normal `available` download path.
+3. Add upload/list/download and manager confirmation UI to the existing deal record page; agents must not see a signing-confirmation action.
+4. Update existing Sales Analytics to expose `won` from `contract_signed` onward, keeping `completed` as a separate operational completion metric.
+5. Run unit and PostgreSQL acceptance, then browser acceptance. None has been run for this checkpoint.
+
+**Status:** backend source implementation in progress; migration not applied; attachment scan and UI gates remain open; no production readiness claimed. AI review remains deferred until real usage demonstrates a concrete workload or error problem.
