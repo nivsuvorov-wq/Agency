@@ -136,3 +136,15 @@ The next audit should not be another generic donor survey. It should trace the f
 - negative tests for cross-agent direct-ID, list/search/count/relation/widget access.
 
 No runtime tests, PostgreSQL, Actions or browser execution is permitted under the current gate.
+
+
+## 12. Topnlab domain deepening (2026-12-11)
+
+The public manual/app evidence has now been mapped to exact KEY OS source modules. Important corrections to the initial register:
+- Calendar is not absent: separate task/activity/deal calendar read model and explicit meeting/showing event repository exist. Gap is unified agenda and complete manager delegation filters, not missing calendar primitives.
+- Showing workflow is not absent: event-purpose, responsible agent, attendees, linked properties, attendance result, optimistic version and reminder jobs exist. Gap is end-to-end feedback/follow-up UX and acceptance.
+- Analytics are not merely planned: sales/marketing read models, showing KPIs, agent KPI and notifications exist. Gap is governed metric definitions and report presentation configuration, not raw reporting capability.
+- Buyer matching is not a blank slate: requirements, shortlist, property suggestion and status feedback exist. Gap is explainable scoring, feedback history and source/availability freshness.
+- PBX ingestion, call recording management, rich new-build catalogue presentation, feed staging/publication moderation and org hierarchy are not established by this source audit.
+
+Detailed source mapping and priorities: `docs/audits/KEY_OS_TOPNLAB_DOMAIN_WORKFLOW_GAP_AUDIT_2026-12-11.md`.
