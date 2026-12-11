@@ -943,3 +943,13 @@ No automatic removal or decision rewrite was made. Add a non-destructive availab
 ## 33. Shortlist unavailable-property presentation hardening — 2026-12-11
 
 Local Admin now distinguishes an available shortlist property from an unavailable one. `reserved`, `sold`, and `off_market` receive explicit labels and a warning that the property cannot be newly booked; missing/unrecognized status is treated as unknown, never as available. The shortlist record and feedback history are retained. The UI disables the `interested` status option when the property is not `available`; backend availability validation remains authoritative. No transition graph or automatic removal was introduced. Source commit: `76724d9f866284e218887581819b036d65c8a5b1`. Tests and browser acceptance are NOT_RUN; CI not launched.
+
+## 34. Showing availability and feedback lifecycle audit — 2026-12-11
+
+Calendar showing creation and property relinking validate property existence only; they do not enforce current property/project availability or lock those rows. Thus a new or edited showing may reference a property that is reserved, sold, or off market. If availability changes after scheduling, no revalidation warning is currently surfaced by the inspected repository path.
+
+Attendance recording requires a completed showing and elapsed scheduled window. It supports held/no-show/other-not-held outcomes; agent recording is limited to the responsible agent, while managers can record/correct. Corrections require a reason and are blocked after linked interactions, active event tasks, or property feedback exist.
+
+Property feedback writes require responsible agent, matching lead, completed and held showing, ended window, and a property linked to that event. Non-held/cancelled/scheduled events cannot accept feedback. Feedback is versioned, idempotent, audited, and outboxed in the transaction. Feedback list read path is not as restrictive as write path; clients must use the write guard as authoritative.
+
+Product decision required for unavailable properties at scheduling/relink and for properties becoming unavailable after scheduling. No automatic cancellation or attendance rewrite. Tests/CI/PostgreSQL/browser acceptance NOT_RUN.
