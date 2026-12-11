@@ -136,6 +136,19 @@ test('CRM command rejects a former lead owner before contact access or any write
   assert.equal(sql.includes('COMMIT'), false);
 });
 
+test('CRM command rejects a future interaction timestamp before opening a database connection', async () => {
+  const pool = mockPool();
+  const repo = createCrmRepository(pool);
+  await assert.rejects(
+    repo.recordInteractionAndCreateTask({
+      ...command,
+      occurredAt: new Date(Date.now() + 60_000).toISOString()
+    }),
+    error => error?.code === 'KEY_CRM_VALIDATION_ERROR' && /future_occurred_at/.test(error.message)
+  );
+  assert.equal(pool.calls.length, 0);
+});
+
 test('CRM command rejects a missing lead before contact access or writes', async () => {
   const pool = mockPool({ leadExists: false });
   const repo = createCrmRepository(pool);
