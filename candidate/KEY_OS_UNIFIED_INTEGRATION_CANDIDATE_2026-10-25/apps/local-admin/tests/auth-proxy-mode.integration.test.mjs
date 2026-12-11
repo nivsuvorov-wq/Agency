@@ -67,7 +67,8 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
       KEY_LOCAL_DATA_FILE: storePath,
       KEY_LOCAL_SEED_FILE: path.join(root, 'data', 'seed.json'),
       KEY_EVENT_CORE_URL: 'http://127.0.0.1:' + upstreamPort,
-      KEY_EVENT_CORE_ORIGIN: 'https://crm.local'
+      KEY_EVENT_CORE_ORIGIN: 'https://crm.local',
+      KEY_OS_ATTACHMENT_UPLOAD_ORIGINS: 'https://files.example.test'
     },
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -78,6 +79,9 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     const runtime = await waitForRuntime(base);
     assert.deepEqual(runtime, { authProxyEnabled: true, mode: 'EVENT_CORE_AUTH' });
     const page = await fetch(base);
+    const csp = page.headers.get('content-security-policy') || '';
+    assert.match(csp, /connect-src 'self' https:\/\/files\\.example\\.test;/);
+    assert.doesNotMatch(csp, /connect-src[^;]*\\*/);
     const html = await page.text();
     assert.match(html, /auth-ui\.js/);
     assert.match(html, /id="enrollmentPanel"/);
