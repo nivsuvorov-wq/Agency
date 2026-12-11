@@ -347,3 +347,23 @@ This addendum supersedes earlier statements in this document that no workflow ru
 - The current failed source-tree run contains 15 failed matrix jobs; the Local Admin and first CRM workflows also fail. All three runs finish within seconds. GitHub's job API exposes no steps, runner details or logs for these failed jobs. Therefore we cannot conclude that npm, tests, PostgreSQL, or browser steps actually started; do not attribute these failures to source-code tests without evidence.
 - The current execution environment cannot reach the npm registry (a metadata request timed out), and no npm cache contains the AWS packages. The lockfile has deliberately not been hand-edited. The correct repair requires running npm's lockfile generator in a registry-connected trusted environment, then refreshing `KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256`.
 - No new Actions run or test execution was started during this follow-up. Existing failure records were inspected only.
+
+## Showing donor-parity implementation refresh — 2026-12-11
+
+The showing repository was rechecked against Victory's public ViewingSchedule implementation. KEY OS now adds a same-property scheduled-showing overlap guard to the existing calendar-event repository. The guard uses half-open interval comparison, excludes the event being updated, and executes after canonical property/project row locks inside the same transaction as the event/property write. Property inventory must still be available.
+
+The earlier project status gate (active|completed) was removed because it was borrowed from booking semantics and was not validated as a viewing rule. Project eligibility for viewings remains unresolved. The current property-link junction cannot represent project-only appointments although the domain contract allows them; slot collision handling is therefore complete only for property-linked appointments.
+
+Source files:
+- Event Core: crm-calendar-event-repository.mjs — AUTHORED / FETCHED BACK
+- Targeted fixtures: crm-calendar-event-availability.test.mjs — AUTHORED / NOT_RUN
+- Event Core README, donor audit and master roadmap — UPDATED / FETCHED BACK
+
+Acceptance:
+- Unit tests: NOT_RUN
+- GitHub Actions / CI: NOT RUN (do not launch; Actions limits are exhausted)
+- PostgreSQL concurrency/race acceptance: NOT_RUN
+- Browser acceptance: NOT_RUN
+- Production migration/deployment: NOT RUN
+
+Do not claim the lock-based race behavior is accepted until PostgreSQL concurrency acceptance is performed in an explicitly approved environment.
