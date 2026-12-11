@@ -1253,3 +1253,8 @@ The Victory source was inspected directly (nick4man/victory, commit 12c3c0f41c24
 ### KEY OS technical blueprint completed — deal document register
 
 Static trace now grounds the design in KEY OS's immutable key_deals identity (011), append-only lifecycle events (026/061), polymorphic deal attachments (034), attachment security repository, Event Core HTTP routing and Local Admin deal page layout. Design blueprint proposes three domain tables (deal items, attachment links, append-only item events), same-deal + clean-file validation in repository, optimistic versioning, actor-scoped idempotency, scoped routes and explicit authz grants. Existing generic attachment panel should be relabeled «Файлы сделки»; a separate «Чек-лист документов» widget must not be conflated with lifecycle history. See docs/architecture/KEY_OS_DEAL_DOCUMENT_REGISTER_DESIGN_2026-12-12.md sections 12–13. DESIGN ONLY / NOT_IMPLEMENTED. Owner policy decisions remain open; no migration or runtime code changed.
+
+
+### Owner decision: manual deal-document register first
+
+First release has no pre-seeded document catalogue or templates. Employees manually create requirements within each deal; type_key is optional and title is the deal-specific requirement. No global developer/mortgage/deal-type packs, no universal mandatory checklist, and no lifecycle gate. Required/optional is selected per item. Status transitions, physical-only receipt, external acknowledgement evidence and waiver authority remain unapproved and must be confirmed before transition code is implemented. See design spec section 14.
