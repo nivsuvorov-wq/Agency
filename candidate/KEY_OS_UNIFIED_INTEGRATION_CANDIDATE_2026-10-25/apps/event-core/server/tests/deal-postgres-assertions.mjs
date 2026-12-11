@@ -84,6 +84,22 @@ export async function assertCanonicalDealEntity(client, pool) {
     idempotencyKey: 'deal-lifecycle-contract-preparation-1', toStatus: 'contract_preparation'
   });
 
+  const pendingEvidenceId = randomUUID();
+  await client.query(
+    `INSERT INTO key_crm_attachments
+      (id,parent_type,parent_id,storage_key,original_filename,detected_media_type,byte_size,sha256_hex,state,uploaded_by,idempotency_key,scan_result,scanned_at,review_status)
+     VALUES($1::uuid,'deal',$2::uuid,$3,'pending-contract.pdf','application/pdf',1024,$4,'available',$5::uuid,$6,'clean',now(),'pending')`,
+    [pendingEvidenceId, first.dealId, 'test-contract/' + pendingEvidenceId, 'b'.repeat(64), bookingAgentId, 'deal-pending-evidence-' + randomUUID()]
+  );
+  await assert.rejects(
+    lifecycle.transition(managerPrincipal, first.dealId, {
+      idempotencyKey: 'deal-contract-pending-review-1', toStatus: 'contract_signed',
+      evidenceAttachmentId: pendingEvidenceId, signedAt: new Date().toISOString()
+    }),
+    error => error?.status === 409,
+    'a clean but not manager-approved attachment cannot confirm a signed contract'
+  );
+
   const evidenceAttachmentId = randomUUID();
   await client.query(
     `INSERT INTO key_crm_attachments
