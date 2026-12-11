@@ -64,7 +64,7 @@ const CRM_ROUTES = [
   { pattern: new RegExp('^/api/crm/automation/run$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/automation/notifications$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/notifications$'), methods: new Set(['GET','POST']), query: new Set(['limit']) },
-  // Read-only management dashboards. Event Core remains responsible for role/scope authorization.
+  // Explicit management routes. Event Core remains responsible for role/scope and mutation authorization.
   { pattern: /^\/api\/crm\/analytics\/sales$/, methods: new Set(['GET']), query: new Set(['from','to']) },
   { pattern: /^\/api\/crm\/analytics\/marketing$/, methods: new Set(['GET']), query: new Set(['from','to']) },
   { pattern: /^\/api\/crm\/analytics\/widgets$/, methods: new Set(['GET']), query: new Set(['from','to','compare']) },
