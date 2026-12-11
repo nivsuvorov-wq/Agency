@@ -389,3 +389,22 @@ Correction: Finance routes are **already present** in the current BFF allowlist 
 Event Core route handlers include manager checks, strict query/body validation, CSRF/Origin verification and named action checks on every Finance mutation. `authz.mjs` contains manager-only Finance action keys. Runtime composition injects `finance.read` policies into the read model and named write policies into the Finance repository; both recheck the active DB actor and fail closed. Finance repository/read-model unit tests and PostgreSQL assertion source exist.
 
 **New P1 test gap:** no Finance-specific route test was found in `crm-http.test.mjs`, and `first-slice-crm-runtime.test.mjs` has no composed Finance route or actual Node HTTP scenario. Proxy tests use a mocked upstream; Finance unit/PG tests bypass HTTP. Add manager/agent read denial, CSRF/action denial before writes, composed runtime policy wiring and actual HTTP boundary acceptance. This is not a discovered authorization bypass; runtime acceptance remains unverified.
+
+
+## 23. Catalogue and buyer-matching domain audit
+
+Created `docs/architecture/KEY_OS_CATALOGUE_AND_BUYER_MATCHING_CONTRACT_AUDIT_2026-12-11.md`.
+
+Confirmed source controls:
+- Catalogue list permits active agent/manager; create/update are manager-only at HTTP and repository layers, with CSRF and strict field validation. Parent developer/project state is checked before linking. Property history and audit writes share the transaction.
+- Buyer matching repository enforces active agent/manager and assigned-lead scope for agents under row lock. Suggestions filter available properties, active/completed projects and active developers. Shortlist add locks lead/requirement, requires active requirement, checks current property status `available` under `FOR SHARE`, and uses unique requirement/property identity for duplicate semantics.
+- These catalogue and buyer-matching routes are explicitly present in the BFF allowlist.
+
+Material evidence gap:
+- No focused catalogue or buyer-matching repository test files found.
+- No catalogue or buyer-matching route-specific tests in `crm-http.test.mjs`.
+- No migration 024 PostgreSQL acceptance in the inspected harness.
+- The similarly named catalogue navigation test is UI navigation only.
+- The full end-to-end real-estate path through suggestions, shortlist and booking is not accepted.
+
+Catalogue and buyer matching currently rely on manager-only role checks (catalogue mutations) and active agent/manager + record scope (buyer matching), not separate named action keys. This should remain an explicit policy decision; do not add new permissions speculatively.
