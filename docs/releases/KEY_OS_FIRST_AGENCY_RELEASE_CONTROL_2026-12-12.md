@@ -254,7 +254,7 @@ Paths above are relative to `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026
 **Status: PARTIAL / STATICALLY_TRACED. Not closed.**
 
 Refreshed scan:
-- Local Admin UI: 116 `crmRequest()` call sites, 61 distinct literal route expressions.
+- Local Admin UI: 115 `crmRequest()` call sites, 61 distinct literal route expressions.
 - BFF: 81 explicit CRM route patterns plus four auth POST routes.
 - Event Core: corresponding route families and route-specific validators/authorization branches.
 - Family-level source comparison found no UI route family missing from the explicit BFF/Event Core route tree. This does not yet prove every dynamic callsite or conditional branch one-to-one.
@@ -271,3 +271,8 @@ Remaining exit work:
 5. Browser/runtime acceptance after an approved environment is available.
 
 **Next execution:** finish callsite-level route/contract mapping; do not start feature implementation until route mismatches and negative-scope cases are explicitly classified.
+
+
+### Count clarification
+
+The static scanner initially counted the `crmRequest(path, options = {})` function declaration as a call. Excluding that declaration, the current UI contains **115 actual invocations**. There are **109 distinct syntactic path-expression forms** before expanding the conditional saved-view path/method branch, and 61 distinct literal route expressions. The counts are inventory aids, not acceptance evidence.
