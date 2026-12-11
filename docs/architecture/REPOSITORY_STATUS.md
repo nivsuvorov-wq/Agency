@@ -597,3 +597,15 @@ Static trace: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CON
 - Further gaps: showing-specific buyer feedback, calendar 500-item truncation UX, coarse/non-explainable match score.
 - Detailed trace: `KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`.
 - No tests/Actions/PG/browser/deployment/migrations run.
+
+
+### 12.15 Buyer journey — source implementation update (2026-12-11)
+
+- Catalogue pagination is now wired through repository, Event Core HTTP, BFF and Local Admin; the main list uses 50-row pages and filtered totals.
+- Buyer matching, deal booking and calendar showing share a 25-row remote property picker with search and append pagination.
+- The main catalogue's project options remain initially bounded to 100; page/filter browser-history persistence remains open.
+- Calendar displays the existing `truncated` warning at the 500-row combined-feed cap; pagination/range splitting remains open.
+- Completed held showings now expose an agent-only buyer-feedback form linked to the showing. It reuses the existing interaction + next-task transaction, audit and outbox; no migration/new table.
+- Feedback notes are free text, not structured per-property ratings. Match score rationale remains coarse.
+- Contract: `KEY_OS_SHOWING_FEEDBACK_AND_NEXT_ACTION_CONTRACT_2026-12-11.md`; full trace: `docs/audits/KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`.
+- Source-only. No tests, Actions, PostgreSQL, browser/runtime, worker or deployment run. Buyer journey is NOT_ACCEPTED.
