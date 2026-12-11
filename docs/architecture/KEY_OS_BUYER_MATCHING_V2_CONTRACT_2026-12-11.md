@@ -389,3 +389,20 @@ This is deliberately **not** a shortlist transition graph. The allowed status va
 A PostgreSQL acceptance fixture now exercises successful presentation, rejection when the requirement is paused, and rejection when the property is reserved. The fixture is wired but **NOT_RUN**. Runtime concurrency, SQL behavior and HTTP error mapping remain unverified.
 
 Fixture correction during review: catalogue schema migration 023 declares `key_properties.currency NOT NULL`; therefore the unknown-currency parity row uses `USD`, not NULL. The SQL still uses `IS DISTINCT FROM 'RUB'` for safe null semantics, but a NULL currency cannot be seeded against the current schema without changing that schema.
+
+### 16.10 Buyer shortlist ↔ calendar showing ↔ interaction reconciliation
+
+Source inspection confirms the operational chain and its remaining boundaries:
+
+1. Local Admin can create a calendar event with purpose `showing` and attach up to 20 canonical property IDs.
+2. Attendance can be recorded only for a completed showing after its scheduled end; the attendance result is audited.
+3. The UI offers buyer-feedback capture only for a `held` showing assigned to the current responsible agent. The feedback command creates one event-linked interaction, a next task, audit events and workflow outbox records transactionally.
+4. The interaction repository previously trusted the UI gate and checked only event/lead/contact identity plus agent role. It now enforces server-side: event purpose is showing, status is completed, attendance is held, scheduled window has ended, and actor is the responsible agent.
+5. A shortlist item can now enter `presented` only when a completed `held` showing exists for the same lead and canonical property through `key_calendar_event_properties`. The UI explains this rule. This is historical evidence; current inventory availability is not required for the `presented` transition.
+6. `interested` remains a manual per-item status and still requires active requirement/current eligible inventory. The current feedback interaction outcome is event-level, not property-level; a showing can contain multiple properties, so mapping one global reaction to every item would be incorrect.
+
+Residual gaps / decisions:
+- Calendar showing creation accepts canonical property IDs without requiring them to already be in the buyer shortlist. Decide whether this is intentional (showing may introduce an unsaved property) or whether the UI should require shortlist membership.
+- Feedback is one outcome per event. If the event contains multiple properties, per-property reactions require a dedicated data contract/UI, not automatic fan-out of the event-level outcome.
+- The status transition graph remains unapproved and unenforced; `interested` can still be set directly under current validation. Presentation evidence is now required for `presented`, but this is not a complete transition graph.
+- Existing Buyer Matching PostgreSQL fixture does not install calendar-event schema; positive presentation integration coverage must be added to a calendar/CRM integrated PostgreSQL acceptance fixture. New CRM repository unit cases and static guards are authored but NOT_RUN.
