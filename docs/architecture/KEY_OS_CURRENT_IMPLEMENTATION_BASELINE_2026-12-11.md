@@ -259,3 +259,46 @@ The authenticated workspace explicitly supports only `agent` and `manager`. The 
 | Full UI→BFF→Event Core diff | NOT_YET_COMPLETE | Produce normalized matrix and compare every call against both dispatch layers |
 | Browser journey acceptance | NOT_VERIFIED | Requires runtime/browser/DB environment and permitted test execution |
 
+
+
+## 12. PostgreSQL migration inventory — deeper source inspection
+
+### 12.1 Exact SQL asset count and numeric collisions
+
+The current Event Core `server/sql/` directory contains **69 SQL files**:
+- schema/migration candidates with numeric prefixes through `061`;
+- dedicated preflight scripts, including `004_responsible_user_preflight.sql`, `007_phone_key_ru_normalization_preflight.sql`, `009_relational_integrity_preflight.sql` and `preflight_lead_lifecycle_inventory.sql`.
+
+There are **four genuine duplicate numeric-prefix pairs**, not counting the preflight pairs:
+- `020_background_job_queue.sql` and `020_object_field_metadata.sql`;
+- `021_custom_field_values.sql` and `021_job_scheduler.sql`;
+- `022_crm_saved_views.sql` and `022_object_relation_metadata.sql`;
+- `023_real_estate_catalog.sql` and `023_record_relations.sql`.
+
+There are also same-prefix preflight pairs at 004, 007 and 009. Consequently, a runner cannot safely treat the numeric prefix as a unique migration ID or rely on simple filename sorting. These files need a unique canonical migration identity and explicit dependency ordering in a future release manifest.
+
+### 12.2 What the current PostgreSQL acceptance harness actually does
+
+- `server/package.json` exposes `test:postgres` and `test:postgres:safe`, plus regular Node tests. It does not expose a production `migrate` command.
+- `tests/postgres-acceptance.mjs` reads SQL files directly and applies selected migrations explicitly inside isolated test schemas.
+- The harness has distinct schema scenarios (fresh schema, bootstrap schema, legacy schema, queue/outbox, workflow version/activation/execution, attachment scan, and integrity rollback cases). These are targeted acceptance slices, not a single manifest proving that every SQL file applies in one canonical ordered chain.
+- Some migration assets are applied inside dedicated assertion helpers. A successful targeted assertion, even when historically recorded, must not be interpreted as proof that all 69 SQL files form a coherent fresh-install/upgrade sequence.
+- `postgres-test-safety.mjs` requires explicit destructive-test acknowledgement and a dedicated test database URL. This is a useful safety guard for acceptance testing, not a migration release mechanism.
+
+### 12.3 Newly confirmed migration risk
+
+The combination of duplicate numeric prefixes and the absence of an authoritative ordered manifest creates a concrete release-engineering risk: different scripts/operators could apply the same SQL assets in different orders or mistake a preflight/manual reconciliation script for a migration. Do not repair numbering by renaming existing SQL files casually; that can invalidate references and historical deployment records.
+
+Required next step is a read-only dependency map for all 69 files: tables/columns created or altered, required prior objects, data preconditions, whether transactional, whether destructive, whether safe to rerun, and whether it is a preflight/manual script. Only then define a stable manifest with unique IDs independent of legacy filename prefixes.
+
+### 12.4 Status update
+
+| Slice | Status | Evidence / remaining work |
+|---|---|---|
+| Event Core SQL assets | SOURCE_PRESENT — 69 files | Inventory complete at file level |
+| Unique migration identifiers | PARTIAL / AMBIGUOUS | Four genuine duplicate prefix pairs (020–023) |
+| Preflight separation | SOURCE_PRESENT / NOT FULLY CATALOGUED | Three numbered preflight scripts plus lifecycle preflight |
+| PostgreSQL acceptance | SOURCE_PRESENT / TARGETED | Explicit test-schema scenarios; not a full canonical chain |
+| Production migration manifest/runner | MISSING_IN_INSPECTED_PACKAGE | Requires dependency map and owner-approved release design |
+| Migration application on current DB | NOT_VERIFIED | No PostgreSQL run performed |
+
