@@ -1,4 +1,11 @@
 import { normalizeFilterGroup } from './crm-filter-group.mjs';
+export const LEAD_SAVED_VIEW_CAPABILITIES = Object.freeze({
+  columns: Object.freeze(['contact','phone','source','owner','status','received','property','interest']),
+  filters: Object.freeze(['status','source','property','interest','contact_name','responsible_user_id']),
+  sorts: Object.freeze(['received','contact_name','status','source','owner','next_action_at']),
+  groupBy: Object.freeze(['status','source','owner']),
+  views: Object.freeze(['table','kanban','calendar'])
+});
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const VIEW_TYPES = new Set(['table','kanban','calendar']);
 const STATUSES = new Set(['all','new','in_progress','qualified','closed','unassigned','active','paused','inactive_exchange','completed']);
@@ -22,7 +29,7 @@ const isRelatedSort = value => {
 const FILTER_LOGICS = new Set(['and','or']);
 const FILTER_FIELDS = new Set(LEAD_SAVED_VIEW_CAPABILITIES.filters);
 const FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
-export const LEAD_SAVED_VIEW_CAPABILITIES = Object.freeze({\n  columns: Object.freeze(['contact','phone','source','owner','status','received','property','interest']),\n  filters: Object.freeze(['status','source','property','interest','contact_name','responsible_user_id']),\n  sorts: Object.freeze(['received','contact_name','status','source','owner','next_action_at']),\n  groupBy: Object.freeze(['status','source','owner']),\n  views: Object.freeze(['table','kanban','calendar'])\n});\nconst COLUMNS = new Set(LEAD_SAVED_VIEW_CAPABILITIES.columns);
+const COLUMNS = new Set(LEAD_SAVED_VIEW_CAPABILITIES.columns);
 const GROUPS = new Set(['none',...LEAD_SAVED_VIEW_CAPABILITIES.groupBy]);
 const isValidGroup = value => GROUPS.has(value) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(value || '');
 export const OBJECT_VIEW_CONFIG = Object.freeze({
@@ -30,7 +37,8 @@ export const OBJECT_VIEW_CONFIG = Object.freeze({
   tasks: { columns: ['title','description','status','priority','due_at','created_at'], sorts: ['title','status','priority','due_at','created_at'], filters: ['title','description','status','priority'] },
   deals: { columns: ['booked_at','project_ref','property_ref','booking_agent_id','created_at'], sorts: ['booked_at','project_ref','property_ref','booking_agent_id','created_at'], filters: ['project_ref','property_ref','booking_agent_id'] }
 });
-export const SAVED_OBJECTS = Object.freeze(['leads', ...Object.keys(OBJECT_VIEW_CONFIG)]);\nconst SAVED_OBJECT_SET = new Set(SAVED_OBJECTS);
+export const SAVED_OBJECTS = Object.freeze(['leads', ...Object.keys(OBJECT_VIEW_CONFIG)]);
+const SAVED_OBJECT_SET = new Set(SAVED_OBJECTS);
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
 const invalid = code => Object.assign(new Error(code || 'invalid_saved_view'), { status: 422 });
 
