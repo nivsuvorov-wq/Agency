@@ -240,3 +240,19 @@ The scan path is diskless and bounded, but it is not a direct S3-to-ClamAV strea
 ### Scope correction
 
 The manager review UI and deal-page attachment controls are already present in source. Do not rebuild them. The next implementation focus is the active private-storage composition and safe object reconciliation, followed by end-to-end acceptance. AI/OCR and generic document intelligence remain out of V1.
+
+
+## S3 runtime integration progress — source committed, validation pending
+
+The active Event Core composition now imports `createAttachmentStorageFromEnv`, constructs the attachment storage adapter and injects it into `createFirstSliceCrmRuntime`. The storage remains disabled by default. When explicitly enabled, startup validates bucket/region, credential pairing, endpoint TLS and path-style settings. Production HTTP endpoints are rejected; a ClamAV host is mandatory whenever private S3 storage is enabled. The S3 client is closed during graceful shutdown.
+
+Added:
+- `src/attachment-storage-runtime.mjs` — fail-closed environment configuration and AWS SDK composition.
+- `tests/attachment-storage-runtime.test.mjs` — disabled-by-default and invalid-configuration cases.
+- updated `tests/server-wiring.test.mjs` — active S3/ClamAV composition assertions.
+- `.env.example` — server-only private S3 settings.
+- `package.json` — AWS SDK client and presigner dependencies.
+
+**Important outstanding dependency task:** `package-lock.json` has not yet been regenerated for the two newly declared AWS SDK dependencies. Do not run `npm ci` or claim the test suite passes until the lockfile is regenerated and committed. The SDK packages must be installed from the lockfile before enabling S3.
+
+**Still not done:** no bucket, credentials, endpoint or ClamAV daemon were provisioned; no live S3 request or PostgreSQL/S3/ClamAV integration test was run. The adapter does not yet include object listing/orphan reconciliation. Storage must remain disabled in every environment until the lockfile and deployment configuration are complete.
