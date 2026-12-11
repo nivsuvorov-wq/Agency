@@ -367,3 +367,18 @@ Acceptance:
 - Production migration/deployment: NOT RUN
 
 Do not claim the lock-based race behavior is accepted until PostgreSQL concurrency acceptance is performed in an explicitly approved environment.
+
+## Project-only showing target gap — design complete, implementation gated
+
+Static trace now covers the full path: migration 057, Event Core repository, CRM HTTP allowlists, runtime composition, real-estate catalog routes and Local Admin property picker.
+
+- Existing implementation supports multiple property targets only.
+- Domain proposal allows multiple projects and properties, including a project-only visit.
+- The generic record relation subsystem is not a suitable drop-in because its object registry and visibility projection do not cover calendar events/projects/properties, and its association lacks typed inventory FKs.
+- The recommended next schema is a typed event-inventory junction with mandatory project FK and nullable property FK, composite property/project integrity, partial uniqueness, ordered targets and migration-057 backfill.
+- Proposed migration number at the inspected branch snapshot: 066. This is a plan only; no migration file was created.
+- The design and unresolved policy questions are recorded in `docs/research/KEY_OS_SHOWING_PROJECT_AND_PROPERTY_TARGETS_DESIGN_2026-12-12.md`.
+
+**Implementation gate:** domain contract remains NOT OWNER-APPROVED. Confirm project-only overlap semantics, project eligibility, whether targetless showings are allowed, and overall reaction capture for project-only visits before writing migration/API/UI code.
+
+Tests, CI, PostgreSQL, browser and deployment acceptance: NOT_RUN. CI must not be launched.
