@@ -32,7 +32,7 @@ This document does not grant additional roles or change existing policy. It does
 | Interaction: channel, direction, outcome, notes, actor and timestamps | Internal customer-interaction history; notes are free text | Agent scope follows current lead assignment; manager scope is agency-wide. | Notes need an explicit staff-only handling rule and should not be treated as public catalogue data. |
 | Deal: booking date, project/property refs, booking agent ID, linked lead | Confidential sales/transaction data | Agent scope follows current lead assignment; manager scope is agency-wide. Deal relation additionally returns booking-agent display name and property/project identifiers. | Historical booking agent access after reassignment remains a policy decision. |
 | Property catalogue: developer phone/email, project address, property price/layout/status and descriptions | Business/catalogue data; developer contact details are business contact data | Agent and manager can read catalogue; manager-only create/update. | Confirm which developer contact fields are intended for all agents; no separate field projection was observed in the catalogue repository. |
-| Attachment metadata: filename, media type, size, state, review status, reviewer, review note, uploader, timestamps | Potentially confidential evidence metadata; filenames/notes can contain personal or legal details | Agent/manager can list attachments for authorized lead/contact/deal parents. List projection includes review status, reviewer, review note and uploader. Review queue and review mutations are manager-only. | Agent exposure of review metadata and notes needs an explicit decision. Property-parent reads currently have no agent-specific project/deal scope predicate. |
+| Attachment metadata: filename, media type, size, state, review status, reviewer, review note, uploader, timestamps | Potentially confidential evidence metadata; filenames/notes can contain personal or legal details | Agent/manager can list attachments for authorized lead/contact/deal parents. Agent projection includes review status and actionable review note but omits reviewer ID, review timestamp, uploader ID and internal verification timestamp; manager retains the extended projection. Review queue and review mutations are manager-only. | Property-parent reads currently have no agent-specific project/deal scope predicate; property sharing policy remains open. |
 
 ## 4. Confirmed implementation controls
 
@@ -42,13 +42,13 @@ This document does not grant additional roles or change existing policy. It does
 - Generic record queries use role-specific record predicates and fixed native field allowlists. Contacts include name/phone/email; tasks include description; interactions include notes; deals include booking agent ID.
 - Contact detail lookup for agents requires a currently assigned lead. Manager agency-wide access is available through manager-scoped record/lead paths, but a dedicated manager contact-detail route is not present in the inspected route.
 - Attachment read authorization checks parent type and parent ID. For `property`, it verifies that the property exists but does not add a project assignment or agency partition predicate. Agent writes are denied; manager writes are permitted.
-- Attachment list responses include `review_note`, `reviewed_by`, `reviewed_at`, `review_status` and `uploaded_by` for both roles after parent authorization.
+- Attachment list responses are role-specific: agents receive the fields used by the deal UI, including `review_status` and `review_note`, but not `reviewed_by`, `reviewed_at`, `uploaded_by` or `verified_at`; managers retain the extended metadata projection.
 
 ## 5. Open owner decisions — do not silently implement
 
 | ID | Decision | Current safe behavior / gap | Required owner answer |
 |---|---|---|---|
-| FIELD-01 | Attachment review note visibility | The deal attachment panel explicitly renders `review_note` to any user who can access that deal; the manager review queue itself is manager-only. This indicates the note is intended as actionable feedback to the deal team. | Preserve note visibility to authorized deal users unless owner explicitly changes the feedback model. Reviewer identity/timestamp are not rendered in the deal panel and should remain out of agent UI unless separately approved. |
+| FIELD-01 | Attachment review feedback projection | RESOLVED IN SOURCE. The deal panel renders `review_note` and `review_status` to authorized deal users; agent repository projection now omits reviewer ID, reviewer timestamp, uploader ID and verification timestamp. | Keep the note/status visible as actionable feedback; retain reviewer/uploader identifiers in manager projection only. Regression test authored, NOT_RUN. |
 | FIELD-02 | Should agents see attachments linked to any property? | Current property-parent read checks property existence only; it is not restricted to the agent's assigned lead/deal/project. | Choose: all active catalogue-property files are shared collateral, or restrict to properties/projects connected to the agent's work. |
 | FIELD-03 | Should the historical booking agent retain deal/attachment read access after lead reassignment? | Current deal scope follows current lead owner; booking agent is stored and displayed but does not independently grant access. | Choose: current owner only, current owner + booking agent, or manager-only historical access. |
 | FIELD-04 | Should managers have a dedicated contact-detail endpoint? | Managers can access contact data via agency-scoped lead/generic-record paths; the dedicated contact detail method is agent-scoped. | Choose whether the existing manager paths are sufficient or a dedicated endpoint is required for UX/API consistency. |
@@ -56,7 +56,7 @@ This document does not grant additional roles or change existing policy. It does
 
 ## 6. Implementation recommendations after decisions
 
-1. Keep the manager review queue manager-only. Keep the manager's review note visible to authorized deal users as actionable feedback; do not expose reviewer identity/timestamp in the agent UI without an explicit requirement.
+1. Keep the manager review queue manager-only. Keep the manager's review note/status visible to authorized deal users; agent response omits internal reviewer/uploader/verification identifiers, while manager projection remains unchanged.
 2. If FIELD-02 is restricted, add the approved project/property relationship predicate inside `authorizeParent` and cover direct list/download paths, not only UI filtering.
 3. If FIELD-03 grants historical booking-agent access, encode it as an explicit repository predicate and test reassignment before/after; do not broaden access based only on a client-supplied booking agent ID.
 4. If FIELD-04 requires a manager endpoint, add a manager-scoped read route/action with a minimal projection; otherwise document the existing agency-scoped record path as canonical.
@@ -69,4 +69,9 @@ Static source review only. No tests were run. No CI, PostgreSQL, migration, brow
 
 ### UI evidence for FIELD-01
 
-Local Admin `app.js` blob `8ca61339c6191f00d9f8b06a0220d2b6efcf5f20`, `renderCrmDealAttachmentsPanel` (around lines 765–772), renders `item.review_note` in the deal attachment panel. The separate manager review panel (around lines 2240+) captures the note. This is direct UI evidence that the note is intended to communicate the manager's requested changes/decision to users who can access the deal. The API still returns reviewer identity and timestamp; those fields are not displayed in the agent deal panel.
+Local Admin `app.js` blob `8ca61339c6191f00d9f8b06a0220d2b6efcf5f20`, `renderCrmDealAttachmentsPanel` (around lines 765–772), renders `item.review_note` in the deal attachment panel. The separate manager review panel (around lines 2240+) captures the note. This is direct UI evidence that the note is intended to communicate the manager's requested changes/decision to users who can access the deal. The agent API projection now omits reviewer identity and timestamp, as well as uploader and internal verification identifiers; the manager projection remains extended.
+
+
+### Attachment projection hardening — 2026-12-12
+
+Updated `crm-attachment-repository.mjs` blob `5804a083739d8691b0a0efe1fa964d850577adc9`: agent list projection retains the fields used by the deal panel, including review status/note, while excluding `reviewed_by`, `reviewed_at`, `uploaded_by` and `verified_at`. Manager projection is unchanged. Added `crm-attachment-repository.test.mjs` with role-specific projection, parent-scope SQL and unsupported-role assertions. Test source is authored but NOT_RUN.
