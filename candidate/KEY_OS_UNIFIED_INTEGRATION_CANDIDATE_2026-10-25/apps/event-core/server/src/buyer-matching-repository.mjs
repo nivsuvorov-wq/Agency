@@ -101,7 +101,8 @@ export function createBuyerMatchingRepository(pool){
            d.id AS developer_id,d.name AS developer_name,
            latest_feedback.reaction AS latest_buyer_reaction,
            latest_feedback.created_at AS latest_buyer_reaction_at,
-           latest_feedback.event_id AS latest_buyer_reaction_event_id
+           latest_feedback.event_id AS latest_buyer_reaction_event_id,
+           COALESCE(feedback_history.entries,'[]'::jsonb) AS buyer_feedback_history
     FROM key_buyer_shortlist_items si
     JOIN key_properties p ON p.id=si.property_id
     JOIN key_projects pr ON pr.id=p.project_id
@@ -115,6 +116,23 @@ export function createBuyerMatchingRepository(pool){
       ORDER BY f.created_at DESC,f.version DESC,f.id DESC
       LIMIT 1
     ) latest_feedback ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT jsonb_agg(jsonb_build_object(
+        'eventId',f.event_id,
+        'eventTitle',e.title,
+        'eventStartsAt',e.starts_at,
+        'version',f.version,
+        'reaction',f.reaction,
+        'createdAt',f.created_at
+      ) ORDER BY e.starts_at ASC,f.created_at ASC,f.version ASC,f.id ASC) AS entries
+      FROM key_calendar_event_property_feedback f
+      JOIN key_calendar_events e ON e.id=f.event_id
+      WHERE e.lead_id=$2::uuid
+        AND e.event_purpose='showing'
+        AND e.status='completed'
+        AND e.attendance_result='held'
+        AND f.property_id=si.property_id
+    ) feedback_history ON TRUE
     WHERE si.requirement_id=$1::uuid
     ORDER BY si.position,si.created_at,si.id`,[req.rows[0].id,leadId]);
   return {requirement:req.rows[0],items:items.rows};
