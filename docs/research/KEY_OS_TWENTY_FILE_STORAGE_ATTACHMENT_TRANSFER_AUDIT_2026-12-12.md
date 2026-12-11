@@ -43,7 +43,7 @@ Source-present in the candidate branch:
 - `clamav-scanner.mjs`: clamd `INSTREAM` client, absolute/inactivity deadline, bounded concurrency and server-computed SHA-256.
 - `attachment-scan-recovery.mjs`: transactional recovery of abandoned `scanning` claims to retryable quarantine, with append-only audit evidence.
 - `background-worker.mjs`: periodic invocation of the stale-scan recovery repository.
-- `crm-http.mjs`: authenticated Event Core list, upload-intent, completion, download and delete routes with mutation verification on writes.
+- `crm-http.mjs`: authenticated Event Core list, upload-intent, completion, download, delete, manager review queue and review decision routes with mutation verification on writes.
 
 ## 3. Donor-derived implementation transferred
 
@@ -80,7 +80,7 @@ Deletion now commits the database tombstone and audit event before attempting ob
 1. **Provider provisioning:** no production S3-compatible provider, bucket policy, encryption/key management, credentials, lifecycle policy or clamd daemon is configured. The active runtime defaults storage to disabled.
 2. **Object cleanup/reconciliation:** stale quarantine copies after successful promotion, rejected uploads, orphaned blobs after promotion/DB failures and failed delete requests need an idempotent storage cleanup worker.
 3. **Full content validation:** current PDF/image checks establish signatures, not complete rendering validity or active-content sanitization. OOXML structure is checked, but active-content sanitization and external relationship policy remain separate work.
-4. **UI:** agent upload/list/download and manager review controls inside the existing record page are not complete.
+4. **UI:** basic manager review queue is implemented in Local Admin. Agent-side deal-page upload/list/download controls remain incomplete; AI document analysis is not connected.
 5. **Runtime acceptance:** the unit/source-contract and PostgreSQL acceptance tests were added but not executed. GitHub Actions attempts failed before runner assignment (jobs reported no runner and no steps), so this is not a code-level pass or fail.
 6. **End-to-end acceptance:** real PostgreSQL, private S3-compatible storage and a real clamd service must verify clean, EICAR, timeout, outage, oversize, malformed OOXML, ETag replacement, promotion failure, replay, retention and unauthorized access.
 
@@ -92,5 +92,7 @@ Deletion now commits the database tombstone and audit event before attempting ob
 4. Complete record-page upload/list/download and manager review controls in the existing attachment aggregate.
 5. Run the full unit suite and PostgreSQL 16 acceptance, then real S3 + ClamAV end-to-end and security tests in staging.
 6. Only after acceptance, enable uploads for real client contracts.
+
+Manager review is a separate business decision: clean scan sets `review_status='pending'`; only a manager can approve, reject or request corrections. Signed-contract confirmation requires `review_status='approved'`. AI analysis remains a separate, not-yet-connected step.
 
 Do not copy Twenty's React/NestJS runtime, add a second file entity, or treat MIME sniffing as malware scanning. AI/OCR and AI contract review remain deferred.
