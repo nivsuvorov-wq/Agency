@@ -56,6 +56,7 @@ const workflowVersionSchema = `${root}_workflow_versions`;
 const workflowActivationSchema = `${root}_workflow_activation`;
 const workflowExecutionSchema = `${root}_workflow_execution`;
 const schedulerSchema = `${root}_scheduler`;
+const attachmentScanSchema = `${root}_attachment_scan`;
 const createdSchemas = [];
 const concurrentPool = new Pool({
   connectionString,
@@ -1762,6 +1763,49 @@ async function assertLeadAssignmentAtomicity() {
   console.log('PASS: transactional lead assignment, explicit task handoff, recipient policy, idempotency, concurrency, audit rollback and append-only history');
 }
 
+
+async function assertAttachmentScanGate() {
+  const attachmentId = randomUUID();
+  const actorId = randomUUID();
+  await client.query(
+    `INSERT INTO key_crm_attachments
+      (id,parent_type,parent_id,storage_key,original_filename,byte_size,uploaded_by,idempotency_key,state)
+     VALUES ($1,'deal',$2,$3,'contract.pdf',128,$4,$5,'scanning')`,
+    [attachmentId, randomUUID(), `key-os/private/attachments/${attachmentId}/quarantine`, actorId, 'scan-gate-' + attachmentId]
+  );
+  await assert.rejects(
+    client.query("UPDATE key_crm_attachments SET state='available' WHERE id=$1", [attachmentId]),
+    error => error?.code === '23514'
+  );
+  const digest = 'a'.repeat(64);
+  await client.query(
+    `UPDATE key_crm_attachments
+       SET state='available',storage_key=$2,sha256_hex=$3,scan_result='clean',
+           scan_provider_ref='clamd:clean',scanned_at=now()
+     WHERE id=$1`,
+    [attachmentId, `key-os/private/attachments/${attachmentId}/blob`, digest]
+  );
+  const available = await client.query(
+    'SELECT state,scan_result,sha256_hex,scanned_at FROM key_crm_attachments WHERE id=$1',
+    [attachmentId]
+  );
+  assert.equal(available.rows[0].state, 'available');
+  assert.equal(available.rows[0].scan_result, 'clean');
+  assert.equal(available.rows[0].sha256_hex, digest);
+  assert.ok(available.rows[0].scanned_at);
+
+  await client.query(
+    "INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1,$2,'scan_clean','{}'::jsonb)",
+    [attachmentId, actorId]
+  );
+  await assert.rejects(
+    client.query("UPDATE key_crm_attachment_audit SET details='{}'::jsonb WHERE attachment_id=$1", [attachmentId]),
+    error => error?.code === '55000'
+  );
+  console.log('PASS: attachment scan-state gate requires clean evidence and keeps attachment audit append-only');
+}
+
+
 try {
   await client.connect();
   await createSchema(freshSchema);
@@ -1919,6 +1963,11 @@ try {
 
   await createSchema(schedulerSchema);
   await assertJobScheduler(client, scopedPool(schedulerSchema));
+
+  await createSchema(attachmentScanSchema);
+  await client.query(await sql('../sql/034_crm_attachments.sql'));
+  await client.query(await sql('../sql/058_crm_attachment_scanning_state.sql'));
+  await assertAttachmentScanGate();
 
   console.log('PostgreSQL acceptance: PASS (including workflow trigger outbox, immutable workflow versions, activation and execution handoff)');
 } catch (error) {
