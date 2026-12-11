@@ -426,3 +426,15 @@ Implementation candidate on the integration branch:
 
 - Operational hardening: the clamd client now has both an absolute/inactivity deadline and a per-process concurrent-scan cap (default 2, configurable up to 16). Excess scan requests fail closed and return to quarantine; they are not queued or marked clean.
 - Added guarded PostgreSQL acceptance assertions that apply migrations 034 and 058, prove the new `scanning` state, reject `available` without clean scan evidence, accept a clean evidence tuple, and verify the attachment audit remains append-only. This acceptance source was added but not executed.
+
+
+## 6L. Attachment content validation and recovery
+
+- Added bounded actual-content validation for PDF, PNG, JPEG, UTF-8 text, DOCX and XLSX. The declared MIME type and filename extension must match the detected signature.
+- DOCX/XLSX are checked as ZIP/OOXML packages: central directory and local header consistency, supported compression methods, no encryption, safe entry paths, unique names, CRC/size verification, required content-types and main document/workbook parts, no DTD/entity declarations, maximum entry count, 100 MiB total expansion, 200x compression ratio and 10 MiB required XML parts.
+- The validator collects no more than 50 MiB, validates OOXML before malware scanning, then ClamAV independently streams the same bytes and computes SHA-256. The two hashes and byte counts must agree before the final private object is promoted.
+- Added stale-scan recovery to the existing background worker. Claims older than the configurable threshold return to retryable quarantine with append-only audit evidence. The recovery safely skips if the attachment migration is not installed yet.
+- Changed deletion ordering: commit the metadata tombstone and audit first, then attempt private object deletion. A failed cleanup cannot leave a deleted record downloadable.
+- Added unit/source-contract and PostgreSQL acceptance coverage for content validation, scan recovery, migration gating and audit evidence.
+
+**Verification boundary:** code and test sources were committed and fetched back for inspection; no test suite or PostgreSQL acceptance run has been executed in this environment. No S3 bucket or ClamAV daemon is provisioned. Stale quarantine/blob cleanup after storage failures, actual PDF/image decoding and OOXML active-content sanitization remain outstanding. This does not enable production uploads.
