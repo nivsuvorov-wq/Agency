@@ -218,3 +218,48 @@ Other targeted paths exercise:
 The PostgreSQL acceptance suite is more substantial than a few isolated smoke checks: it covers 47 migration assets and many transactional invariants. However, **18 numbered migrations remain outside this harness's explicit SQL application path**, and the harness still does not apply all 65 numbered scripts in one canonical order. The next acceptance milestone should add missing migration coverage and a fresh-install/upgrade manifest scenario, after the dependency graph and release design are approved.
 
 No test was run during this audit. Coverage above is derived from static references in test source only.
+
+
+## 9. Cross-layer test coverage for the 18 migrations outside the PostgreSQL harness
+
+The earlier section 8 list is specifically about **SQL application in the PostgreSQL acceptance harness**. A second static pass inspected relevant unit, repository-contract, HTTP and schema tests. The result is not binary: several features have meaningful application-level tests while their migration is not applied in PostgreSQL acceptance.
+
+| Migration | Application/schema tests found | Remaining evidence gap |
+|---|---|---|
+| 022 CRM saved views | `crm-http.test.mjs` covers saved-view-driven record workspace columns and recursive filters (lines 761, 802); repository source has validation/CRUD logic | No dedicated saved-view repository persistence test or PostgreSQL migration application found |
+| 023 Real-estate catalogue | `crm-catalog-navigation.test.mjs` covers browser navigation/deep links | No focused catalogue repository/schema persistence test found |
+| 024 Buyer matching | Repository and HTTP routes exist in source | No dedicated buyer-matching repository, HTTP route, or PostgreSQL test found in the inspected server test set; high-priority gap |
+| 025 Canonical booking inventory | `deal-repository.test.mjs` validates deal creation/booking input; `crm-http.test.mjs` tests lifecycle API | No PostgreSQL test applies 025 and verifies project/property FK and unique booking invariants |
+| 026 Deal lifecycle | `deal-lifecycle-repository.test.mjs`, `crm-http.test.mjs` lifecycle route tests | No PostgreSQL application of 026 in the acceptance harness |
+| 027 Marketing spend ledger | Marketing analytics repository tests exist | Analytics aggregation tests are not tests of spend-ledger insert/update/read persistence; no focused spend-ledger test found |
+| 028 Agent commission allocations | Finance repository tests cover commission basis, expenses, movements and reconciliation | No focused commission-allocation repository or PostgreSQL test found |
+| 029 Agent KPI plans | Sales analytics tests cover reporting metrics | No focused KPI plan/target CRUD, versioning or PostgreSQL test found |
+| 030 Notification receipts | Workflow dispatch tests mention notification trigger descriptors | No focused notification-receipt repository or PostgreSQL persistence test found |
+| 031 Workflow policies | Workflow engine repository tests cover workflow definitions and audit transaction behaviour | These are not tests of `key_crm_workflow_policies`; no policy repository/HTTP/PG test found |
+| 033 Workflow conditions | `crm-workflow-graph-validator.test.mjs` tests condition-node cardinality and graph validation | This tests graph-level condition structure, not persistence constraint added by 033 or full evaluator semantics |
+| 044 Saved-view defaults | Generic saved-view HTTP/workspace tests exist | No focused user/team default persistence and precedence test or PostgreSQL application found |
+| 052 Workflow wake receipts | Workflow execution contract/repository-contract tests cover waiting/resume states and queue lease identity | No dedicated wake-receipt contract/repository/PG test found for generation, fingerprint, uniqueness and consume/cancel semantics |
+| 053 Workflow step claim fencing | `crm-workflow-execution-repository-contract.test.mjs` tests stale/reassigned/expired queue leases and fencing snapshots | No PostgreSQL application of 053 validating DB check/foreign-key/index constraints |
+| 054 Showing integrity | `crm-calendar-event-properties.test.mjs` covers multi-property showing links; HTTP tests cover adjacent calendar behaviour | No PostgreSQL application of showing purpose/responsible-agent/outcome/event-reaction constraints found |
+| 055 Showing recontact tasks | HTTP/source paths include recontact task operation | No focused test for one-follow-up-per-event uniqueness, event/lead integrity or atomic task creation found |
+| 057 Calendar event properties | Dedicated `crm-calendar-event-properties.test.mjs` tests junction semantics, repository transactional behaviour and HTTP contract | No PostgreSQL application of 057 in the acceptance harness |
+| 061 Developer document handoff | `deal-lifecycle-repository.test.mjs` covers handoff-before-contract rule; `schema.test.mjs` statically checks lifecycle extension | No PostgreSQL application of 061 in the acceptance harness |
+
+### 9.1 Highest-value missing tests
+
+1. **Buyer matching (024):** repository tests for agent/manager scope, lead/property ownership, shortlist idempotency, invalid property state and transactional consistency; HTTP tests for suggest/get/save/add/update; PostgreSQL tests for requirements and shortlist FKs/uniqueness.
+2. **Catalogue (023) + booking (025):** PostgreSQL tests for canonical developer→project→property relationships, inventory status transitions, unique unit identity, booking concurrency and deal/property consistency.
+3. **Finance extensions (027–029):** marketing spend ledger persistence; commission allocation totals/idempotency/reversal; KPI period/target constraints and optimistic version updates.
+4. **Notifications (030) + saved-view defaults (044):** receipt deduplication/read-state and personal/team default precedence, visibility and referential integrity.
+5. **Workflow (031/033/052/053):** policy persistence and trigger evaluation; condition JSON/evaluator parity; wake receipt generation/fingerprint/consumption; database-level claim fencing under concurrent worker reclaim.
+6. **Showings (054/055/057):** showing invariants, one reaction per event, event-linked recontact task uniqueness and multi-property links under transaction rollback.
+
+### 9.2 Test-status vocabulary
+
+- **PG_APPLIED_IN_ACCEPTANCE:** SQL file explicitly applied by PostgreSQL acceptance source.
+- **SCHEMA_STATIC_ASSERTION:** test reads SQL text and asserts fragments/contracts; does not execute the migration.
+- **UNIT_OR_REPOSITORY_CONTRACT:** application logic is tested with mocks/fakes/contracts; not DB schema acceptance.
+- **HTTP_CONTRACT:** route, validation, authorization and response delegation tested; not persistence acceptance.
+- **NO_FOCUSED_TEST_FOUND:** no focused test found in inspected server test inventory. This is not a claim that no external/manual test exists.
+
+No tests were executed in this audit. Findings are based on static source inspection only.
