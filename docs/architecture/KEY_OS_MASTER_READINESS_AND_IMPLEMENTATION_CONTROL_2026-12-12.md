@@ -408,3 +408,11 @@ Updated P1 work queue:
 4. Browser acceptance for lead assignment, buyer matching, showing lifecycle and deal milestones when an approved environment is available.
 
 No source code, tests, CI, PostgreSQL, browser or deployment was changed/run in this audit.
+
+## 10. Showing UI correction and feedback-chain audit
+
+The P1 calendar showing-create manager selector interpolation defect has been corrected in Local Admin source and statically re-fetched. Browser acceptance remains NOT_RUN.
+
+The complete feedback flow is now statically traced: completion → attendance → overall interaction with mandatory next task → per-property feedback. Event summary/task are atomic together; property feedback writes are independent, sequential, idempotent and resumable, not one atomic multi-property transaction.
+
+**Owner decision still open:** whether an overall showing reaction may be saved without a mandatory next task. Current UI, HTTP and repository require the task. Do not relax this rule without explicit approval. See [route × role × UI matrix, section 8](../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md).
