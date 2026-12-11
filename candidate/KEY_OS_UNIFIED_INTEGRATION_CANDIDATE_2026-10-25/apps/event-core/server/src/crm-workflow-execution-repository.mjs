@@ -694,7 +694,44 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       if (Object.keys(input).some(key => !allowed.has(key))) throw invalid('unsupported_workflow_wake_resume_field');
       const db = assertQueryable(input.transactionClient, 'workflow_execution_transaction_client_required');
       const { lease, execution, wakeReceipt } = await lockCurrentLease(db, input.lease);
-      if (!wakeReceipt || wakeReceipt.status !== 'scheduled') {
+      if (!wakeReceipt) throw invalid('workflow_wake_receipt_not_consumable');
+
+      // A worker can lose its lease after the resume transaction commits but
+      // before it claims the reactivated step. The same successor queue row is
+      // then delivered under a new attempt. Treat that exact consumed receipt
+      // as an idempotent resume, never as permission to consume it again.
+      if (wakeReceipt.status === 'consumed' && execution.status === 'queued') {
+        const alreadyResumed = await db.query(
+          `SELECT step_id,revision,result
+           FROM key_crm_workflow_execution_steps
+           WHERE execution_id=$1::uuid AND operation='condition' AND status='pending'
+             AND result->>'wakeGeneration'=$2
+           FOR UPDATE`,
+          [execution.id, String(wakeReceipt.wake_generation)]
+        );
+        if (alreadyResumed.rowCount !== 1) {
+          throw invalid('workflow_consumed_wake_resume_state_mismatch');
+        }
+        await assertLeaseStillLive(db, lease);
+        return Object.freeze({
+          resumed: false,
+          alreadyResumed: true,
+          executionId: execution.id,
+          status: 'queued',
+          executionRevision: Number(execution.revision),
+          stepId: alreadyResumed.rows[0].step_id,
+          stepRevision: Number(alreadyResumed.rows[0].revision),
+          lease: Object.freeze({
+            jobId: lease.jobId,
+            workerId: lease.workerId,
+            attemptNumber: lease.attemptNumber,
+            executionId: lease.executionId,
+            executionKey: lease.executionKey,
+            expectedRevision: Number(execution.revision)
+          })
+        });
+      }
+      if (wakeReceipt.status !== 'scheduled') {
         throw invalid('workflow_wake_receipt_not_consumable');
       }
       if (execution.status !== 'waiting') throw invalid('workflow_execution_not_waiting');
