@@ -146,7 +146,6 @@ const definitions = {
       },
       savedViews: { status: 'unsupported', adapter: null, views: [], fields: null, extensions: null },
       recordPage: { status: 'unsupported', adapter: null },
-      commands: []
     }
   },
   projects: {
@@ -165,7 +164,6 @@ const definitions = {
       },
       savedViews: { status: 'unsupported', adapter: null, views: [], fields: null, extensions: null },
       recordPage: { status: 'unsupported', adapter: null },
-      commands: []
     }
   },
   properties: {
@@ -184,7 +182,6 @@ const definitions = {
       },
       savedViews: { status: 'planned', adapter: null, views: [], fields: null, extensions: null },
       recordPage: { status: 'planned', adapter: null },
-      commands: []
     }
   }
 };
