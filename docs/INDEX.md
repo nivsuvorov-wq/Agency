@@ -129,3 +129,6 @@
 37. [Showing Feedback and Next-Action Contract](architecture/KEY_OS_SHOWING_FEEDBACK_AND_NEXT_ACTION_CONTRACT_2026-12-11.md) — defines the source-reuse contract for capturing buyer reaction, objections and the next task from a completed showing without adding a duplicate feedback subsystem.
 
 38. [Unified Calendar Pagination Contract](architecture/KEY_OS_UNIFIED_CALENDAR_PAGINATION_CONTRACT_2026-12-11.md) — defines deterministic global keyset pagination across calendar tasks, interactions, deals and events, including BFF and UI continuation behavior.
+
+
+39. [Buyer Matching Explainability Contract](architecture/KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md) — records the source audit and a safe v1 contract for per-criterion match evidence, unknown/unsupported handling, score coverage, and candidate pagination.
