@@ -472,3 +472,7 @@ Open first-release gaps:
 - No bank import, opening balances or statutory accounting.
 
 Detailed trace and source SHAs: [First Agency Release Control, section 18](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#18-finance-route-to-ledger-audit--2026-12-12). Static source trace only. Finance fixtures AUTHORED / NOT_RUN; PostgreSQL/browser/deployment acceptance NOT_RUN.
+
+### Finance reporting caveat — 2026-12-12
+
+The monthly agent compensation query groups earned commission by receipt/refund movement month but groups payouts by the separately selected compensation month. It is not a rolling carry-forward balance; a later payout for earlier earnings can make monthly `net_due` misleading. Decide whether this is a cash-period, accrual-period or rolling statement before using it as payroll approval. UI source SHA `fbb423b01e77fb36eaa535d7fcdc1b42e0a75dbf`. See Release Control section 18.
