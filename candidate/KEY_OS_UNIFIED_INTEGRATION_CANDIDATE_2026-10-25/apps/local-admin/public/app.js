@@ -575,7 +575,7 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false,pushUrl=false}
       state.selectedViewId='';state.defaultViewActive=false;
     }
   }
-  state.values=[];state.relationSections=[];state.widgetStates={};state.widgetConfigs={};state.widgetConfigVersions={};state.pageLayout=null;state.pageLayoutVersion=0;state.pageLayoutConflict=false;state.pageLayoutDraft=null;state.pageLayoutEditing=false;state.contactLeads=[];state.bookingProperties=[];state.lifecycleEvents=[];state.lifecycleLoading=false;
+  state.values=[];state.relationSections=[];state.widgetStates={};state.widgetConfigs={};state.widgetConfigVersions={};state.pageLayout=null;state.pageLayoutVersion=0;state.pageLayoutConflict=false;state.pageLayoutDraft=null;state.pageLayoutEditing=false;state.contactLeads=[];state.bookingProperties=[];state.lifecycleEvents=[];state.lifecycleLoading=false;state.documentItems=[];state.documentItemsLoading=false;state.documentItemsError='';
   renderCrmWorkspace();
   try {
     if(objectKey==='deals'){
@@ -3825,4 +3825,44 @@ document.addEventListener('change',event=>{
   group.operator=logic.value==='or'?'or':'and';
   clearCrmObjectViewSelection();
   loadCrmObjectRecords(state.objectKey,{preserveView:true});
+});
+
+document.addEventListener('submit',async event=>{
+ const createForm=event.target.closest('form[data-deal-document-create]');
+ if(createForm){
+  event.preventDefault();const data=Object.fromEntries(new FormData(createForm).entries()),button=createForm.querySelector('button[type="submit"]');
+  button.disabled=true;
+  try{
+   const dueAt=data.dueAt?new Date(data.dueAt+'T12:00:00.000Z').toISOString():null;
+   await crmRequest('/api/crm/deals/'+encodeURIComponent(createForm.dataset.dealId)+'/document-items',{method:'POST',body:{title:data.title,isRequired:data.isRequired==='true',dueAt,idempotencyKey:createForm.dataset.idempotencyKey||(createForm.dataset.idempotencyKey=crypto.randomUUID())}});
+   toast('Требование добавлено в чек-лист.');
+   await loadCrmDealDocumentItems(createForm.dataset.dealId);renderCrmWorkspace();
+  }catch(error){toast(error.message,'error');button.disabled=false;}
+  return;
+ }
+ const linkForm=event.target.closest('form[data-deal-document-link]');
+ if(linkForm){
+  event.preventDefault();const data=new FormData(linkForm),attachmentId=String(data.get('attachmentId')||''),button=linkForm.querySelector('button[type="submit"]');
+  if(!attachmentId){toast('Выберите файл для привязки.','error');return;}
+  button.disabled=true;
+  try{
+   await crmRequest('/api/crm/deals/'+encodeURIComponent(linkForm.dataset.dealId)+'/document-items/'+encodeURIComponent(linkForm.dataset.itemId)+'/attachments',{method:'POST',body:{attachmentId,idempotencyKey:crypto.randomUUID()}});
+   toast('Файл привязан к требованию.');await Promise.all([loadCrmDealDocumentItems(linkForm.dataset.dealId),loadCrmRecordAttachments(linkForm.dataset.dealId,{render:false})]);renderCrmWorkspace();
+  }catch(error){toast(error.message,'error');button.disabled=false;}
+ }
+});
+document.addEventListener('click',async event=>{
+ const action=event.target.closest('[data-deal-document-transition]');
+ if(!action)return;
+ const dealId=crmState.recordBrowser.selectedId,itemId=action.dataset.dealDocumentTransition,toStatus=action.dataset.toStatus;
+ let note='';
+ if(toStatus==='acknowledged'){
+  note=window.prompt('Укажите, на основании чего зафиксировано подтверждение застройщика (например, сообщение или номер документа):','')||'';
+  if(!note.trim()){toast('Для подтверждения получения укажите основание фиксации.','error');return;}
+ }
+ action.disabled=true;
+ try{
+  await crmRequest('/api/crm/deals/'+encodeURIComponent(dealId)+'/document-items/'+encodeURIComponent(itemId)+'/transitions',{method:'POST',body:{toStatus,expectedVersion:Number(action.dataset.version),note,idempotencyKey:crypto.randomUUID()}});
+  toast('Статус документа обновлён.');await loadCrmDealDocumentItems(dealId);renderCrmWorkspace();
+ }catch(error){toast(error.message,'error');action.disabled=false;}
 });
