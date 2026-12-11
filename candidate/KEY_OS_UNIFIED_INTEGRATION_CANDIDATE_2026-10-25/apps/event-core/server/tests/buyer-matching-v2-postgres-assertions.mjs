@@ -99,6 +99,12 @@ export async function assertBuyerMatchingV2Migration(client) {
      VALUES($1,$2,'Buyer Matching Parity Project','Воронеж',$3)`,
     [projectId, developerId, actorId]
   );
+  const nearMatchProjectId = randomUUID();
+  await client.query(
+    `INSERT INTO key_projects(id,developer_id,name,city,created_by)
+     VALUES($1,$2,'Buyer Matching Near Match Project','Липецк',$3)`,
+    [nearMatchProjectId, developerId, actorId]
+  );
   const fixture = [
     { id: randomUUID(), unit: 'MATCH-100', city: 'Воронеж', price: 7000000 },
     { id: randomUUID(), unit: 'MATCH-0', city: 'Воронеж', price: 9000000 },
@@ -109,7 +115,7 @@ export async function assertBuyerMatchingV2Migration(client) {
     await client.query(
       `INSERT INTO key_properties(id,project_id,unit_number,rooms,area_sqm,price,currency,status,created_by)
        VALUES($1,$2,$3,2,70,$4,'RUB','available',$5)`,
-      [item.id, projectId, item.unit, item.price, actorId]
+      [item.id, item.city === 'Липецк' ? nearMatchProjectId : projectId, item.unit, item.price, actorId]
     );
   }
   const repositoryClient = {
