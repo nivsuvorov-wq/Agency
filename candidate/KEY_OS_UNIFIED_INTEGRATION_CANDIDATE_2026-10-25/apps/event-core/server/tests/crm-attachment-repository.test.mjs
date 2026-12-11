@@ -22,7 +22,7 @@ function fixture(role='agent'){
    if(['BEGIN','COMMIT','ROLLBACK'].includes(sql))return {rowCount:0,rows:[]};
    if(sql.includes('FROM key_deals d WHERE d.id=$1::uuid'))return {rowCount:1,rows:[{id:dealId}]};
    if(sql.includes('FROM key_crm_attachments WHERE parent_type=')){
-    const selected=sql.match(/^SELECT ([\\s\\S]*?)\\s+FROM key_crm_attachments/m)?.[1]||'';
+    const selected=sql.match(/^SELECT ([\s\S]*?)\s+FROM key_crm_attachments/m)?.[1]||'';
     const fields=selected.split(',').map(value=>value.trim());
     return {rowCount:1,rows:[Object.fromEntries(fields.filter(field=>Object.hasOwn(baseRow,field)).map(field=>[field,baseRow[field]]))]};
    }
