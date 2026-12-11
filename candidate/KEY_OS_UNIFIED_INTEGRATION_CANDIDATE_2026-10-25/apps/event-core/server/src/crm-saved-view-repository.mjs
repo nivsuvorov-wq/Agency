@@ -3,7 +3,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const VIEW_TYPES = new Set(['table','kanban','calendar']);
 const STATUSES = new Set(['all','new','in_progress','qualified','closed','unassigned','active','paused','inactive_exchange','completed']);
 const SORTS = new Set(['received_desc','received_asc','name_asc','name_desc']);
-const SORT_FIELDS = new Set(['received','contact_name','status','source','owner','next_action_at']);
+const SORT_FIELDS = new Set(LEAD_SAVED_VIEW_CAPABILITIES.sorts);
 const SORT_DIRECTIONS = new Set(['asc','desc']);
 const RELATED_SORT_FIELD = /^relation:([a-z][a-z0-9_]{1,62})\.([a-z][a-z0-9_]{1,62})$/;
 const RELATED_SORT_OBJECTS = Object.freeze({
@@ -20,17 +20,17 @@ const isRelatedSort = value => {
   return Boolean(match && RELATED_SORT_FIELDS.has(match[2]) && relatedFieldAdapterCount(match[2]) === 1);
 };
 const FILTER_LOGICS = new Set(['and','or']);
-const FILTER_FIELDS = new Set(['status','source','property','interest','contact_name','responsible_user_id']);
+const FILTER_FIELDS = new Set(LEAD_SAVED_VIEW_CAPABILITIES.filters);
 const FILTER_OPS = new Set(['eq','contains','empty','not_empty']);
-const COLUMNS = new Set(['contact','phone','email','source','owner','status','received','property','interest']);
-const GROUPS = new Set(['none','status','source','owner']);
+export const LEAD_SAVED_VIEW_CAPABILITIES = Object.freeze({\n  columns: Object.freeze(['contact','phone','source','owner','status','received','property','interest']),\n  filters: Object.freeze(['status','source','property','interest','contact_name','responsible_user_id']),\n  sorts: Object.freeze(['received','contact_name','status','source','owner','next_action_at']),\n  groupBy: Object.freeze(['status','source','owner']),\n  views: Object.freeze(['table','kanban','calendar'])\n});\nconst COLUMNS = new Set(LEAD_SAVED_VIEW_CAPABILITIES.columns);
+const GROUPS = new Set(['none',...LEAD_SAVED_VIEW_CAPABILITIES.groupBy]);
 const isValidGroup = value => GROUPS.has(value) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(value || '');
-const OBJECT_VIEW_CONFIG = Object.freeze({
+export const OBJECT_VIEW_CONFIG = Object.freeze({
   contacts: { columns: ['name','phone','email','created_at'], sorts: ['name','phone','email','created_at'], filters: ['name','phone','email'] },
   tasks: { columns: ['title','description','status','priority','due_at','created_at'], sorts: ['title','status','priority','due_at','created_at'], filters: ['title','description','status','priority'] },
   deals: { columns: ['booked_at','project_ref','property_ref','booking_agent_id','created_at'], sorts: ['booked_at','project_ref','property_ref','booking_agent_id','created_at'], filters: ['project_ref','property_ref','booking_agent_id'] }
 });
-const SAVED_OBJECTS = new Set(['leads', ...Object.keys(OBJECT_VIEW_CONFIG)]);
+export const SAVED_OBJECTS = Object.freeze(['leads', ...Object.keys(OBJECT_VIEW_CONFIG)]);\nconst SAVED_OBJECT_SET = new Set(SAVED_OBJECTS);
 const denied = () => Object.assign(new Error('forbidden'), { status: 403 });
 const invalid = code => Object.assign(new Error(code || 'invalid_saved_view'), { status: 422 });
 
@@ -107,7 +107,7 @@ export function createCrmSavedViewRepository(pool) {
   return Object.freeze({
     async list(principal, objectKey = null) {
       validatePrincipal(principal);
-      if (objectKey != null && !SAVED_OBJECTS.has(objectKey)) throw invalid('invalid_saved_view_object');
+      if (objectKey != null && !SAVED_OBJECT_SET.has(objectKey)) throw invalid('invalid_saved_view_object');
       const result = await pool.query(`SELECT id,name,visibility,object_key,definition,owner_user_id,created_at,updated_at
         FROM key_crm_saved_views
         WHERE (owner_user_id=$1::uuid OR visibility='shared') AND ($2::text IS NULL OR object_key=$2)
