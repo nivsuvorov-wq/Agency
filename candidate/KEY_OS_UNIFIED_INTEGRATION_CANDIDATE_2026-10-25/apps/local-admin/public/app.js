@@ -1802,6 +1802,24 @@ function renderCrmFinancePanel(){
  '<div class="crm-panel"><h3>Ввод финансовых данных</h3><div class="crm-form-grid">'+commissionForm+receiptForm+'</div></div>'+
  '<p class="crm-hint">Это управленческий обзор, не бухгалтерская отчётность и не P&L. Остаток денег не рассчитывается: начальные остатки не ведутся. Несверенные движения не являются подтверждёнными банковскими поступлениями. Ожидаемая комиссия не равна полученным деньгам. Валюты не суммируются между собой.</p>')+'</section>';
 }
+async function createBuyerNoShowRecontactTask(eventId,button=null){
+ const suggested=new Date(Date.now()+24*60*60*1000);suggested.setHours(10,0,0,0);
+ const localValue=new Date(suggested.getTime()-suggested.getTimezoneOffset()*60000).toISOString().slice(0,16);
+ const raw=window.prompt('Когда нужно повторно связаться с клиентом? Укажите местное время: YYYY-MM-DDTHH:mm',localValue);
+ if(raw===null)return;
+ const dueAt=new Date(raw);
+ if(!raw.trim()||Number.isNaN(dueAt.getTime())){toast('Укажите корректные дату и время.','error');return;}
+ if(button)button.disabled=true;
+ try{
+  const result=await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(eventId)+'/recontact-task',{
+   method:'POST',body:{idempotencyKey:crypto.randomUUID(),dueAt:dueAt.toISOString(),priority:'normal'}
+  });
+  toast(result.item?.duplicate?'Задача повторного контакта уже существует.':'Задача повторного контакта создана.');
+  await loadCrmNotifications();
+  if(crmState.calendar.items.some(item=>item.id===eventId))await loadCrmCalendar();
+  if(crmState.workspaceTab==='objects'&&crmState.recordBrowser.objectKey==='tasks')await loadCrmObjectRecords('tasks',{preserveView:true});
+ }catch(error){toast(error.message,'error');if(button)button.disabled=false;}
+}
 async function loadCrmNotifications(){
  const s=crmState.notifications;s.loading=true;s.error='';
  try{const result=await crmRequest('/api/crm/notifications?limit=100');s.items=result.items||[];}
@@ -2304,6 +2322,8 @@ document.addEventListener('click', async event => {
   if(event.target.closest('[data-marketing-refresh]')){loadCrmMarketingAnalytics();return;}
   if(event.target.closest('[data-notifications-toggle]')){crmState.notifications.open=!crmState.notifications.open;renderCrmWorkspace();if(crmState.notifications.open)loadCrmNotifications();return;}
   if(event.target.closest('[data-notifications-refresh]')){loadCrmNotifications();return;}
+  const noShowNotification=event.target.closest('[data-notification-recontact]');
+  if(noShowNotification){await createBuyerNoShowRecontactTask(noShowNotification.dataset.notificationRecontact,noShowNotification);return;}
   const notificationRead=event.target.closest('[data-notification-read]');
   if(notificationRead){try{await crmRequest('/api/crm/notifications',{method:'POST',body:{notificationKey:notificationRead.dataset.notificationRead}});await loadCrmNotifications();}catch(e){toast('Не удалось отметить уведомление: '+e.message,'error');}return;}
   if(event.target.closest('[data-operations-refresh]')){loadCrmOperations();return;}
@@ -2504,6 +2524,24 @@ document.addEventListener('click', async event => {
     } catch(error) { toast(error.message,'error'); responseButton.disabled = false; }
     return;
   }
+  const attendanceButton=event.target.closest('[data-calendar-attendance]');
+  if(attendanceButton){
+    const eventId=attendanceButton.dataset.calendarAttendance,item=crmState.calendar.items.find(row=>row.id===eventId);
+    if(!item)return;
+    const choice=window.prompt('Результат показа:\n1 — клиент пришёл\n2 — клиент не пришёл\n3 — показ не состоялся по другой причине','1');
+    if(choice===null)return;
+    const attendanceResult=({'1':'held','2':'buyer_no_show','3':'other_not_held','клиент пришёл':'held','неявка':'buyer_no_show','другая причина':'other_not_held'})[choice.trim().toLocaleLowerCase('ru')];
+    if(!attendanceResult){toast('Выберите 1, 2 или 3.','error');return;}
+    attendanceButton.disabled=true;
+    try{
+      await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(eventId)+'/attendance',{method:'POST',body:{expectedVersion:item.version,attendanceResult,requestId:crypto.randomUUID()}});
+      toast(attendanceResult==='held'?'Показ отмечен состоявшимся.':attendanceResult==='buyer_no_show'?'Неявка клиента зафиксирована.':'Зафиксировано, что показ не состоялся.');
+      await loadCrmCalendar();await loadCrmNotifications();
+    }catch(error){toast(error.message,'error');attendanceButton.disabled=false;}
+    return;
+  }
+  const calendarRecontact=event.target.closest('[data-calendar-recontact]');
+  if(calendarRecontact){await createBuyerNoShowRecontactTask(calendarRecontact.dataset.calendarRecontact,calendarRecontact);return;}
   const editCalendarEvent = event.target.closest('[data-crm-calendar-edit]');
   if (editCalendarEvent) {
     const item = crmState.calendar.items.find(row => row.id === editCalendarEvent.dataset.crmCalendarEdit);
@@ -2627,11 +2665,13 @@ document.addEventListener('submit', async event => {
  if(calendarForm){
   event.preventDefault();const d=new FormData(calendarForm);
   const startsRaw=String(d.get('startsAt')||''),endsRaw=String(d.get('endsAt')||'');
-  const startsAt=new Date(startsRaw).toISOString(),endsAt=new Date(endsRaw).toISOString();
+  const startsDate=new Date(startsRaw),endsDate=new Date(endsRaw);
+  if(Number.isNaN(startsDate.getTime())||Number.isNaN(endsDate.getTime())||endsDate<=startsDate){toast('Проверьте время начала и окончания.','error');return;}
+  const startsAt=startsDate.toISOString(),endsAt=endsDate.toISOString();
   const attendeeIds=[...calendarForm.querySelector('[name="attendeeIds"]').selectedOptions].map(option=>option.value);
   const button=calendarForm.querySelector('button[type="submit"]');if(button)button.disabled=true;
   try{
-   await crmRequest('/api/crm/calendar/events',{method:'POST',body:{leadId:String(d.get('leadId')||''),title:String(d.get('title')||'').trim(),description:String(d.get('description')||''),location:String(d.get('location')||''),startsAt,endsAt,attendeeIds,requestId:crypto.randomUUID()}});
+   await crmRequest('/api/crm/calendar/events',{method:'POST',body:{leadId:String(d.get('leadId')||''),title:String(d.get('title')||'').trim(),description:String(d.get('description')||''),location:String(d.get('location')||''),startsAt,endsAt,attendeeIds,eventPurpose:String(d.get('eventPurpose')||'meeting'),...(String(d.get('responsibleAgentId')||'').trim()?{responsibleAgentId:String(d.get('responsibleAgentId')).trim()}:{}),requestId:crypto.randomUUID()}});
    toast('Встреча добавлена в календарь.');calendarForm.reset();await loadCrmCalendar();
   }catch(error){toast(error.message,'error');}
   finally{if(button)button.disabled=false;}
