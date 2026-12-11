@@ -1,0 +1,95 @@
+# KEY OS — CRM route × method × role × action matrix
+
+**Date:** 2026-12-12  
+**Branch:** `feature/key-os-phase2-won-milestone-ui`  
+**Status:** STATIC ROUTE INVENTORY — initial exhaustive dispatch inventory from the active CRM HTTP handler; repository predicate and response-field acceptance remain separate gates.
+
+## 1. Source and interpretation
+
+Primary source: `apps/event-core/server/src/crm-http.mjs`, blob `216501d596fa83437c1c23485cc6a6e909500b93` (1,760 lines). Policy source: `authz.mjs`, blob `c5540390192876b3114a2ffb4a56df601b9ebd23`. Repository composition: `first-slice-crm-runtime.mjs`, blob `4c6d0f314d35ffa3d58b8322da31c1a92b417b27`.
+
+The matrix distinguishes:
+- **Named action** — HTTP route invokes the injected named-action authorizer.
+- **Explicit role gate** — HTTP handler checks a role directly.
+- **Repository/read policy** — repository validates active role and enforces row/record scope.
+- **Verifier** — mutation request-integrity/CSRF verifier is required.
+- **Policy gap** — the current source behavior is visible, but intended product access needs owner confirmation.
+
+The role identifiers `admin` and `operations` are recognized by principal resolution but receive no first-slice grants. Repositories in the inspected CRM slice generally accept only `agent` and `manager`; this matrix does not infer extra access.
+
+## 2. Route and method inventory
+
+| Route | Methods | Current role/action boundary | Repository / scope boundary | Status / note |
+|---|---|---|---|---|
+| `GET /api/crm/me` | GET | Authenticated principal | Returns own user ID and role only | Low-sensitivity self projection |
+| `/api/crm/leads` | GET | Agent/manager branch | Agent assigned-lead SQL; manager agency-wide SQL | SOURCE_TRACED |
+| `/api/crm/leads` | POST | Manager + verifier + `lead.create` or `lead.create_from_existing_contact` | Manual lead repository canonical contact/lead creation | SOURCE_TRACED |
+| `GET /api/crm/leads/:id` | GET | Agent/manager branch | Agent current assignment; manager agency-wide | SOURCE_TRACED |
+| `PATCH /api/crm/leads/:id/details` | PATCH | Manager + verifier + `lead.update.details` | Lead details command repository and version/idempotency checks | SOURCE_TRACED |
+| `/api/crm/leads/:id/assignment` | GET, POST | Assignment preview/commit; commit is manager-only + verifier | Assignment runtime re-resolves trusted principal; manager-only transaction, row lock/version, active-agent target | SOURCE_TRACED; preview/commit negative matrix still needed |
+| `GET /api/crm/leads/:id/timeline` | GET | Authenticated route | Timeline repository currently agent-only and current-lead scoped | Manager timeline access is not exposed by this repository |
+| `GET /api/crm/leads/:id/buyer-matching/suggestions` | GET | Agent/manager repository policy | Buyer matching repository locks/scopes lead by current owner or manager agency scope | SOURCE_TRACED |
+| `/api/crm/leads/:id/buyer-matching` | GET, PUT | Agent/manager; PUT + verifier | Buyer matching repository current-lead scope | SOURCE_TRACED |
+| `/api/crm/leads/:id/shortlist[/:itemId]` | GET/POST/PATCH | Agent/manager; writes + verifier | Buyer matching repository current-lead scope and shortlist item/transition checks | SOURCE_TRACED; transition policy remains separate |
+| `GET /api/crm/leads/:id/relations` | GET | Agent/manager repository policy | Relation repository checks source and target record scope | SOURCE_TRACED |
+| `POST /api/crm/leads/:id/deals` | POST | Manager + verifier | Deal command repository validates lead, booking agent and property/project under transaction/lock | SOURCE_TRACED |
+| `GET /api/crm/leads/:id/deals` | GET | Agent/manager repository policy | Agent current lead assignment; manager agency scope | Historical booking-agent access decision open |
+| `GET /api/crm/contacts?q=...` | GET | Manager + `lead.create_from_existing_contact` | Manager contact search repository | SOURCE_TRACED |
+| `GET /api/crm/contacts/:id` | GET | No explicit HTTP role check | Contact repository allows agent only when linked to current assigned lead | Manager dedicated detail endpoint absent; UX/API decision open |
+| `GET /api/crm/contacts/:id/leads` | GET | Agent/manager repository policy | Generic record repository scopes leads by current assignment or manager agency | SOURCE_TRACED |
+| `PATCH /api/crm/records/{tasks,contacts}/:id/details` | PATCH | Verifier; repository manager-only | Command repository locks and updates task/contact; contact fields name/phone/email | Manager-only repository policy; no distinct named action |
+| `GET /api/crm/records/:object`, `/:id` | GET | Agent/manager repository policy | Fixed object allowlist, role-specific SQL scope, custom-field visibility, related-record scope | Native field policy remains open; see field classification |
+| `GET /api/crm/records/:object/columns` | GET | Agent/manager repository policy | Available native/custom columns filtered by repository metadata rules | SOURCE_TRACED |
+| `GET /api/crm/records/:object/:id/relations` | GET | Agent/manager repository policy | Relation repository independently authorizes both record endpoints | SOURCE_TRACED |
+| `/api/crm/saved-views` | GET/POST/PATCH/PUT/DELETE | Agent/manager repository policy; shared/team views manager-only | Personal ownership, manager shared/team default controls | SOURCE_TRACED |
+| `/api/crm/catalog/{developers,projects,properties}` | GET, POST | Agent/manager read; manager write + verifier | Catalogue repository active agent/manager validation; manager-only create/update | SOURCE_TRACED; field exposure decision for developer phone/email open |
+| `/api/crm/catalog/{developers,projects,properties}/:id` | PATCH | Manager + verifier | Catalogue repository manager-only transaction/update | SOURCE_TRACED |
+| `/api/crm/attachments/review-queue` | GET | Manager-only repository | Available + pending-review attachments | SOURCE_TRACED |
+| `/api/crm/attachments` | GET | Agent/manager repository | Parent-scoped; lead/contact/deal use current assignment/manager agency; property parent currently checks existence only | Property attachment read policy open |
+| `/api/crm/attachments/upload-intents` | POST | Agent/manager repository + verifier | Parent authorization; manager-only for property writes, current scope for lead/contact/deal | SOURCE_TRACED |
+| `/api/crm/attachments/:id/complete` | POST | Agent/manager repository + verifier | Parent authorization, storage integrity and scanner pipeline | SOURCE_TRACED; runtime not accepted |
+| `/api/crm/attachments/:id/download` | GET | Agent/manager repository | Rechecks parent scope and available state before signed URL | Property scope decision applies |
+| `/api/crm/attachments/:id/review` | POST | Manager-only repository + verifier | Available/pending state, review audit | SOURCE_TRACED; retry/idempotency gap separately recorded |
+| `DELETE /api/crm/attachments/:id` | DELETE | Agent/manager repository + verifier | Parent scope; signed-contract evidence retention check | Agent deletion of any in-scope attachment, not only own upload, needs policy confirmation |
+| `/api/crm/deals/:id/document-items` | GET, POST | Named actions `deal.document_item.read/create`; POST + verifier | Deal document repository current responsible-agent scope; manager agency scope | SOURCE_TRACED |
+| `/api/crm/deals/:id/document-items/:itemId` | GET | `deal.document_item.read` | Same deal scope | SOURCE_TRACED |
+| `/api/crm/deals/:id/document-items/:itemId/transitions` | POST | `deal.document_item.transition` + verifier | Versioned one-way state transition and idempotency | SOURCE_TRACED |
+| `/api/crm/deals/:id/document-items/:itemId/attachments` | POST | `deal.document_item.attachment.link` + verifier | Existing clean attachment must belong to same deal | SOURCE_TRACED |
+| `/api/crm/deals/:id/lifecycle` | GET, POST | Agent/manager; POST + verifier; signed contract manager-only through `deal.contract.confirm_signed` | Lifecycle repository current responsible-lead scope and append-only transition graph | SOURCE_TRACED |
+| `/api/crm/finance/*` | GET/POST | Manager-only; named actions for reconcile, expense, movement, compensation configure/pay, commission basis | Finance read-model/repository manager scope and transactional invariants | SOURCE_TRACED; read-model projection audit remains separate |
+| `/api/crm/notifications` | GET, POST | Agent/manager repository policy | Recipient-only list/mark-read scope | SOURCE_TRACED |
+| `/api/crm/automation/*` | GET/POST/PUT/PATCH | Manager-only repository policy | Workflow engine/policy repositories | SOURCE_TRACED; worker execution is operational gate |
+| `/api/crm/operations/overview` | GET | Manager-only repository policy | Operations repository | SOURCE_TRACED |
+| `/api/crm/kpi/*` | GET/POST | Manager-only repository policy | KPI repository | SOURCE_TRACED |
+| `/api/crm/analytics/*`, `/api/crm/marketing/*` | GET/POST | Manager-only repository policy | Analytics/marketing repositories | SOURCE_TRACED; response projections and pagination remain open |
+| `/api/crm/calendar` | GET | Agent/manager repository policy; agents cannot select another assignee | Calendar repository filters by current assignment/attendee/assignee rules | SOURCE_TRACED |
+| `POST /api/crm/calendar/events` | POST | Agent/manager + `calendar.event.create` + verifier | Calendar event repository validates related lead/participants | SOURCE_TRACED |
+| `PATCH /api/crm/calendar/events/:id` | PATCH | `calendar.event.update`; assignment changes additionally require `calendar.event.assign`; status changes require complete/cancel action; verifier | Calendar event repository rechecks event/lead/attendee scope under lock | SOURCE_TRACED |
+| `POST /api/crm/calendar/events/:id/attendance` | POST | `calendar.event.attendance.record`; manager correction additionally `calendar.event.attendance.correct`; verifier | Event/attendee scope, correction reason and downstream-effect guard | SOURCE_TRACED |
+| `POST /api/crm/calendar/events/:id/response` | POST | Authenticated attendee action | Calendar event repository requires matching attendee | SOURCE_TRACED |
+| `POST /api/crm/calendar/events/:id/recontact-task` | POST | Agent-only + `calendar.event.recontact_task.create` + verifier | Event/lead scope and task creation in repository | SOURCE_TRACED |
+| `POST /api/crm/leads/:id/calendar-events/:eventId/properties/:propertyId/feedback` | POST | `interaction.record_and_followup` + verifier | Showing feedback repository requires eligible completed showing and responsible-agent scope | SOURCE_TRACED |
+| `GET /api/crm/calendar/events/:id/property-feedback` | GET | Agent/manager repository policy | Feedback repository event/lead scope | SOURCE_TRACED |
+| `POST /api/crm/leads/:id/interactions` | POST | Agent-only `interaction.record_and_followup` + verifier | Interaction command repository validates current lead assignment and writes atomically with follow-up task | SOURCE_TRACED |
+| `GET /api/crm/search` | GET | Agent/manager repository policy | Global search applies object-specific SQL scope | SOURCE_TRACED |
+| `GET /api/crm/tasks`, `GET /api/crm/tasks/:id` | GET | Agent/manager repository policy | Agent task assignee OR current responsible-lead scope; manager agency scope | SOURCE_TRACED |
+| `PATCH /api/crm/tasks/:id/status` | PATCH | Named `task.status.complete/cancel` action + verifier | Repository restricts agent to assigned task and allowed transition graph | SOURCE_TRACED |
+
+## 3. Findings requiring owner decision
+
+1. **Attachment review metadata:** current attachment list includes `review_status`, `reviewed_by`, `reviewed_at`, `review_note` and `uploaded_by` for agents and managers. Decide whether review metadata is manager-only or shared with agents.
+2. **Property attachment scope:** agent reads are currently permitted for any existing property. Decide whether all property attachments are shared catalogue collateral or whether reads must be linked to assigned lead/deal/project.
+3. **Historical booking agent:** deal reads follow current lead assignment, not `booking_agent_id`. Decide whether the original booking agent retains historical access after reassignment.
+4. **Manager contact detail:** manager can use agency-scoped lead/generic record paths, but dedicated contact detail uses an agent-assigned-lead repository. Decide whether a manager endpoint is needed.
+5. **Developer contact fields:** catalogue read includes developer phone/email for agents. Confirm intended visibility.
+6. **Attachment deletion:** an agent with access to the parent can request deletion of an attachment even if another employee uploaded it. Confirm whether parent-scope is sufficient or deletion should be uploader/manager-only.
+
+No implementation change should be made for these six items until policy is approved.
+
+## 4. Remaining audit work
+
+- Enumerate every route's accepted query/body keys and exact response projection, not only route family.
+- Inspect route branches whose role enforcement is repository-only and prove the injected runtime repository is the one mounted.
+- Add a negative-test specification for anonymous, admin, operations, wrong agent, inactive user, wrong parent, wrong relation endpoint, hidden field, missing verifier, stale version and forbidden state.
+- Reconcile the route inventory with every Local Admin caller and the BFF allowlist. The BFF count is 85 patterns after the deal-document route correction; count parity alone is not contract proof.
+- Runtime tests, PostgreSQL and browser acceptance remain NOT_RUN. CI remains prohibited by owner instruction.
