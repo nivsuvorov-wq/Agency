@@ -300,3 +300,21 @@ Owner clarified the actual sales workflow:
 ### Clarification still needed only if product wants it
 
 The phrase describing multi-project selection as 'используется как кэВ' is preserved as owner wording; do not infer an expansion or encode an acronym until clarified. It does not change the unambiguous requirement: multiple ЖК are strongly recommended.
+
+## 15. Apartment-only showing implementation pass — 2026-12-11
+
+Implemented in source on the active feature branch:
+
+- Event Core create now rejects a showing with an empty/missing `propertyIds` list using `showing_requires_property`, before opening the transaction. Existing unique UUID and max-20 validation remains.
+- Event Core PATCH now rejects a showing when the effective target list is empty. Supplying `propertyIds: []` or `null` cannot clear the final lot; omitting the field preserves existing links. Existing terminal/freeze, optimistic version, audit and transaction rules remain.
+- Local Admin create form validates at least one concrete lot before sending a showing.
+- The showing picker groups both search results and selected lots by ЖК; supports multiple lots and multiple ЖК. The prompt explicitly recommends adding alternatives from several ЖК.
+- Picker searches by ЖК name in addition to unit number, building and section. It no longer forces `status=available`; status is shown as informational context, consistent with developer-owned booking and the absence of KEY OS reservation authority.
+- No schema/migration change. Existing `key_calendar_event_properties` and `propertyIds[]` remain canonical. No project-only target or migration 066.
+
+Fixtures authored, not executed:
+
+- `crm-calendar-event-availability.test.mjs`: targetless showing create rejection and PATCH clearing final property rejection.
+- `real-estate-catalog-repository.test.mjs`: lot search by ЖК name with no implicit availability filter.
+
+Status: source changes committed; fixtures AUTHORED / NOT_RUN. No CI, unit tests, PostgreSQL, browser, or deployment acceptance was run. Existing legacy targetless showings, if any, are not migrated or automatically rewritten; a later edit to such an event will require attaching a concrete lot before it can be saved.
