@@ -205,6 +205,19 @@ Exit gate:
 
 **Do not begin Phase 3 until WP-01–WP-03 gates are met.**
 
+## 6B. WP-02 static audit checkpoint — CRM saved views, filters and permissions
+
+Static source audit recorded in `docs/research/KEY_OS_CRM_FOUNDATION_SAVED_VIEWS_FILTERS_PERMISSION_AUDIT_2026-12-12.md`.
+
+- Existing backend foundation is substantial: personal/shared saved views, personal and agency-wide defaults, recursive AND/OR filters (depth 4, 16 groups, 32 filters), parameterized SQL, static field adapters, custom-field role visibility, mandatory record scope and scoped related-record predicates.
+- No replacement filter engine or new entity is required.
+- **Confirmed UI defect:** object workspace stores only one child group at root. It restores only `definition.filterGroups.groups[0]` and saves only one root child, so sibling groups can be silently lost. Fix the frontend state/editor to round-trip the entire filter tree.
+- Manager record scope is agency-wide; no team/branch isolation exists in the defaults schema. This matches the current single-agency scope but must not be represented as multi-team isolation.
+- Saved-view and record-scope repositories currently allow only `agent` and `manager`; `admin` and `operations` remain denied by default pending explicit role-matrix approval.
+- Existing unit/HTTP test source covers normalization, SQL parameterization, scope preservation and selected route flows, but tests were not run because Actions are unavailable. PostgreSQL/browser acceptance remains pending.
+
+**Next implementation slice:** fix full-tree filter round-trip in the existing Local Admin UI, add focused regression tests for sibling groups and saved-view permission/default rules (source-only until a runner is available), then continue static audit of record pages, fields and relations. Do not rebuild backend filtering.
+
 ## 6A. WP-01 inventory checkpoint — 2026-12-12
 
 Static inventory completed and recorded in `docs/research/KEY_OS_PR151_IMPLEMENTATION_INVENTORY_AND_ACCEPTANCE_MATRIX_2026-12-12.md`.
