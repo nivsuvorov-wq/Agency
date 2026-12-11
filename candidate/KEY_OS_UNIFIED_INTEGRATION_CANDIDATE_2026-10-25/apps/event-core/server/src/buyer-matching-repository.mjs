@@ -224,8 +224,8 @@ export function createBuyerMatchingRepository(pool){
          ('city',COALESCE($14::jsonb->>'city','preferred'),
            CASE WHEN NULLIF(trim($2::text),'') IS NULL THEN NULL
                 WHEN NULLIF(trim(c.city),'') IS NULL THEN 'unknown'
-                WHEN lower(regexp_replace(replace(trim(c.city),'ё','е'),'[[:space:]]+',' ','g'))=
-                     lower(regexp_replace(replace(trim($2::text),'ё','е'),'[[:space:]]+',' ','g')) THEN 'match'
+                WHEN replace(lower(regexp_replace(trim(c.city),'[[:space:]]+',' ','g')),'ё','е')=
+                     replace(lower(regexp_replace(trim($2::text),'[[:space:]]+',' ','g')),'ё','е') THEN 'match'
                 ELSE 'mismatch' END),
          ('districts',COALESCE($14::jsonb->>'districts','informational'),
            CASE WHEN cardinality($3::text[])>0 THEN 'unknown' ELSE NULL END),
