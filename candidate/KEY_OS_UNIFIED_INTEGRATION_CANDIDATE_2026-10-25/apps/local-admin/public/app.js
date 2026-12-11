@@ -826,9 +826,10 @@ function renderCrmCalendar() {
           (mine.response !== 'accepted' ? '<button type="button" data-calendar-response="accepted" data-event-id="' + esc(task.id) + '">Участвую</button>' : '') +
           (mine.response !== 'declined' ? '<button type="button" data-calendar-response="declined" data-event-id="' + esc(task.id) + '">Не смогу</button>' : '') + '</div>'
         : (mine ? '<small class="crm-calendar-response-state">' + esc(responseLabel) + '</small>' : '');
+      const canResolveShowing = manager || (!task.attendance_result && task.responsible_agent_id === crmState.user?.id);
       const showingActions = task.event_type === 'calendar_event' && task.event_purpose === 'showing'
-        ? (task.status === 'completed' && new Date(task.ends_at).getTime() <= Date.now() && !task.attendance_result && (manager || task.responsible_agent_id === crmState.user?.id)
-          ? '<div class="crm-calendar-response"><button type="button" data-calendar-attendance="' + esc(task.id) + '">Зафиксировать результат показа</button></div>' : '') +
+        ? (task.status === 'completed' && new Date(task.ends_at).getTime() <= Date.now() && canResolveShowing
+          ? '<div class="crm-calendar-response"><button type="button" data-calendar-attendance="' + esc(task.id) + '">' + (task.attendance_result ? 'Исправить результат показа' : 'Зафиксировать результат показа') + '</button></div>' : '') +
           (task.attendance_result === 'buyer_no_show' && task.responsible_agent_id === crmState.user?.id
           ? '<div class="crm-calendar-response"><button type="button" data-calendar-recontact="' + esc(task.id) + '">Создать задачу повторного контакта</button></div>' : '')
         : '';
@@ -2533,10 +2534,18 @@ document.addEventListener('click', async event => {
     if(choice===null)return;
     const attendanceResult=({'1':'held','2':'buyer_no_show','3':'other_not_held','клиент пришёл':'held','неявка':'buyer_no_show','другая причина':'other_not_held'})[choice.trim().toLocaleLowerCase('ru')];
     if(!attendanceResult){toast('Выберите 1, 2 или 3.','error');return;}
+    const correction=Boolean(item.attendance_result&&item.attendance_result!==attendanceResult);
+    let correctionReason;
+    if(correction){
+      if(crmState.user?.role!=='manager'){toast('Исправить результат может только менеджер.','error');return;}
+      correctionReason=window.prompt('Причина исправления результата (обязательно):','');
+      if(correctionReason===null)return;
+      if(!correctionReason.trim()){toast('Для исправления укажите причину.','error');return;}
+    }
     attendanceButton.disabled=true;
     try{
-      await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(eventId)+'/attendance',{method:'POST',body:{expectedVersion:item.version,attendanceResult,requestId:crypto.randomUUID()}});
-      toast(attendanceResult==='held'?'Показ отмечен состоявшимся.':attendanceResult==='buyer_no_show'?'Неявка клиента зафиксирована.':'Зафиксировано, что показ не состоялся.');
+      await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(eventId)+'/attendance',{method:'POST',body:{expectedVersion:item.version,attendanceResult,...(correction?{correctionReason:correctionReason.trim()}:{}),requestId:crypto.randomUUID()}});
+      toast(correction?'Результат показа исправлен с указанием причины.':attendanceResult==='held'?'Показ отмечен состоявшимся.':attendanceResult==='buyer_no_show'?'Неявка клиента зафиксирована.':'Зафиксировано, что показ не состоялся.');
       await loadCrmCalendar();await loadCrmNotifications();
     }catch(error){toast(error.message,'error');attendanceButton.disabled=false;}
     return;
