@@ -235,6 +235,116 @@ Run unit tests and PostgreSQL 16 acceptance on a disposable DB. Live PostgreSQL 
 6. Add repository/HTTP/PostgreSQL/UI tests.
 7. Do not deploy or mark production-ready until full acceptance and release gates pass.
 
-## 12. Open owner policy confirmation
+## 12. Owner policy — resolved
 
-The recommended initial permission is manager-only for confirming the signed contract. If the owner wants the responsible agent or transaction coordinator to confirm, define the exact role/permission before implementation. This is the only business policy that must be resolved before coding; the data contract above remains the same.
+Owner confirmed the operating sequence:
+1. Agent uploads the contract/document to the deal.
+2. Neural-network document review runs automatically.
+3. Manager reviews the AI report and document, then makes the final confirmation decision.
+
+Only a manager with the explicit `deal.contract.confirm_signed` permission may confirm the signed contract in the first release. Agents may upload and view review results within their deal scope, but cannot approve, override, or mark the deal won. AI output is advisory and never creates `contract_signed` or `won`.
+
+
+## 13. AI document review — owner-approved workflow
+
+### 13.1 Exact sequence
+
+1. **Agent upload:** the agent uploads the contract to the existing deal attachment area. Do not add a second document store or contract upload form.
+2. **Technical file security:** the existing attachment pipeline verifies size/hash and malware scan. The existing `available` state means technically clean and downloadable; it does not mean the contract is legally valid or signed.
+3. **AI review:** after the attachment is technically `available`, enqueue an idempotent document-review job in the existing `key_background_jobs` queue. The AI processor reads the private object through the storage adapter and returns a structured review.
+4. **Manager review:** show the original document next to the AI report in the existing deal workspace. Manager checks the document and report, then explicitly confirms or rejects/returns for correction.
+5. **Legal business event:** only the manager's authorized command appends `contract_signed` to the existing `key_deal_lifecycle_events`, referencing the attachment and completed AI review. Only then does derived outcome become `won`.
+
+The AI review is not a new deal lifecycle status. It is an attachment review state, independent of booking and sales outcome.
+
+### 13.2 What the AI should check
+
+The first version is a document completeness and consistency assistant, not a legal opinion:
+- identify likely document type (e.g. developer contract / DDU / sale / assignment / other / unknown);
+- determine whether the document is readable and whether all pages appear present;
+- locate expected contract sections and signature blocks;
+- detect visible signature/date fields and whether they appear completed, blank or ambiguous;
+- extract only the minimum fields needed for comparison with the deal (contract date, project/property identifier, contract type and party-role presence);
+- flag obvious mismatches against deal/project/property data, missing pages/sections, unreadable pages, inconsistent dates and ambiguous signatures;
+- provide page-level evidence references so the manager can open the exact page/region;
+- state uncertainty explicitly. Never claim that a signature is authentic, that a person legally signed, or that the contract is enforceable.
+
+Do not extract/store passport numbers, bank account details, children's data or other unnecessary sensitive fields. Do not use face/signature biometrics or identity verification in this first slice.
+
+### 13.3 AI outcomes
+
+Use review outcomes separate from attachment malware/storage state:
+- `ready_for_manager`: review completed; no blocking technical/document completeness issue detected. This is not an approval.
+- `needs_attention`: missing/ambiguous sections, signature markers, date or deal-field mismatch; manager can inspect and request correction. Do not auto-reject the deal.
+- `unreadable_or_unsupported`: cannot reliably inspect; agent must upload a clearer/appropriate file or manager may follow a separately approved manual exception process.
+- `failed`: provider/runtime failure; retry through existing queue. Never silently treat failure as passed.
+
+Manager remains the final authority. A manager may confirm only after a completed AI review is linked to the exact attachment revision/hash. Warnings must be visible and explicitly acknowledged. For `unreadable_or_unsupported` or `failed`, normal confirmation is blocked; any manual override must be a separately permissioned, audited exception and is deferred from v1.
+
+### 13.4 Persistence and runtime reuse
+
+Source inspection found no existing AI/OCR document-review service or persisted AI review result. Migration 034 has attachment security fields (`scan_result`, `scanned_at`) and append-only attachment audit, but those are for malware/storage scanning, not semantic document review. The generic queue exists, but `background-worker.mjs` currently registers only `system.noop.v1` and `calendar.meeting_reminder.v1`; there is no document-review handler.
+
+Recommended narrow implementation:
+- add one attachment-linked AI review record to persist status, attachment content hash/revision, provider/model and prompt/schema version, structured result, timestamps and safe error code;
+- keep review records scoped to the existing attachment; do not create a contract aggregate, separate file store, generic AI platform or separate queue;
+- enqueue `crm.attachment.document_review.v1` through the existing background-job repository with idempotency based on attachment ID + content hash + review schema version;
+- add one specialized handler to the existing worker, using injected storage and AI provider adapters; no provider credentials in payloads or logs;
+- use lease/retry/idempotency behavior already supplied by the existing queue;
+- make provider adapter replaceable and keep the first model/provider decision separate from domain contracts.
+
+A new narrow review record is justified because no current table stores AI findings, page references, model provenance or review history. Do not repurpose `scan_result` or generic audit JSON as the semantic review source of truth.
+
+### 13.5 Privacy, security and audit requirements
+
+Contracts can contain sensitive personal and financial data. Before enabling a model provider:
+- approve a provider with appropriate contractual data-processing terms, no model training on submitted content, retention/deletion controls and acceptable processing region;
+- verify whether the document may leave the agency's controlled environment; if not, use an approved private/self-hosted model;
+- minimize transmitted pages and extracted fields; do not send unrelated lead/contact history;
+- encrypt objects and review results at rest and in transit; restrict access to agent (within assigned deal) and manager;
+- never place document text, PII, provider prompts, storage keys or signed URLs in logs, job payloads or generic audit metadata;
+- log model/provider/version, content hash, result status, manager decision, actor and timestamps without copying sensitive document contents;
+- treat prompt injection inside documents as untrusted content; model output is schema-validated and cannot invoke tools or mutate CRM state.
+
+No model/provider is selected yet. This is a release gate, not permission to send real client contracts to an arbitrary public AI API.
+
+### 13.6 Manager decision and lifecycle command
+
+Extend the existing contract confirmation command to require:
+- evidence attachment ID;
+- completed AI review ID bound to that attachment and current content hash;
+- signed date;
+- manager principal with `deal.contract.confirm_signed`;
+- idempotency key.
+
+The command rechecks all references and states inside one transaction. It appends the existing lifecycle event and audit fact atomically. It must not trust a browser-supplied AI result or a client-supplied manager identity. The manager decision is the only operation that moves the deal to `contract_signed`.
+
+Manager rejection/request-correction should be recorded against the AI review/attachment history with reason, but must not create a new deal stage. Re-upload creates a new attachment revision/hash and a new AI review; old evidence and review history remain immutable.
+
+### 13.7 Required acceptance tests
+
+- AI job is enqueued only after malware/security scan has made attachment available.
+- Duplicate upload-completion events do not create duplicate review jobs for the same content hash/schema version.
+- Worker retries provider failures; exhausted failures remain failed and cannot be treated as ready.
+- AI result schema is validated; malformed or prompt-injected output cannot trigger CRM mutations.
+- Review references exact attachment ID and content hash; changed file requires a new review.
+- Agent cannot approve or mark won; manager without permission is denied.
+- Manager cannot confirm without completed review for the same attachment/hash.
+- AI `needs_attention` warnings are visible and require explicit manager acknowledgement.
+- AI never creates `contract_signed` or changes deal outcome.
+- Manager confirmation appends one lifecycle event; exact idempotent replay does not duplicate it.
+- Audit and UI do not expose PII, storage keys, prompts or permanent URLs.
+- Provider timeout, unavailable provider, unreadable PDF and unsupported file type are safe and observable.
+
+### 13.8 Revised implementation sequence
+
+1. Complete provider/privacy decision and define the minimal JSON result schema.
+2. Add attachment-linked review persistence and enqueue after existing clean-scan completion.
+3. Add the worker handler and provider adapter contract using the existing queue.
+4. Add manager review UI to the existing deal record page.
+5. Extend lifecycle confirmation to require matching AI review + evidence + signed date + manager permission.
+6. Protect referenced evidence from deletion and preserve immutable review/decision history.
+7. Update Sales Analytics to derive won from `contract_signed` onward.
+8. Run unit, PostgreSQL, worker retry/lease, security, provider contract and browser acceptance before release.
+
+This supersedes the earlier "AI out of scope" statement in section 10 and the manager-only confirmation proposal: manager-only remains the decision authority, while AI review is now a required preceding step.
