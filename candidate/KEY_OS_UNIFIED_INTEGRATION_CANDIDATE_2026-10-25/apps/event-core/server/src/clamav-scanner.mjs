@@ -20,10 +20,12 @@ function positiveInteger(value, name, max) {
  * Minimal clamd INSTREAM client. File bytes are streamed directly from private
  * object storage to clamd; they are never written to local disk or logged.
  */
-export function createClamAvScanner({ host, port = 3310, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+export function createClamAvScanner({ host, port = 3310, timeoutMs = DEFAULT_TIMEOUT_MS, maxConcurrentScans = 2 } = {}) {
   const targetHost = requiredHost(host);
   const targetPort = positiveInteger(port, 'clamav_port', 65535);
   const timeout = positiveInteger(timeoutMs, 'clamav_timeout_ms', 120_000);
+  const concurrencyLimit = positiveInteger(maxConcurrentScans, 'clamav_max_concurrent_scans', 16);
+  let activeScans = 0;
 
   return Object.freeze({
     provider: 'clamd',
@@ -31,7 +33,9 @@ export function createClamAvScanner({ host, port = 3310, timeoutMs = DEFAULT_TIM
       if (!source || typeof source[Symbol.asyncIterator] !== 'function') {
         throw new TypeError('attachment_stream_required');
       }
-
+      if (activeScans >= concurrencyLimit) throw Object.assign(new Error('clamav_busy'), { status: 503 });
+      activeScans += 1;
+      try {
       const socket = net.createConnection({ host: targetHost, port: targetPort });
       let response = '';
       let responseResolve;
@@ -122,6 +126,9 @@ export function createClamAvScanner({ host, port = 3310, timeoutMs = DEFAULT_TIM
         socket.destroy();
         if (error?.message === 'attachment_stream_too_large' || error?.message === 'attachment_stream_empty') throw error;
         throw Object.assign(new Error('clamav_unavailable'), { cause: error });
+      }
+      } finally {
+        activeScans -= 1;
       }
     }
   });
