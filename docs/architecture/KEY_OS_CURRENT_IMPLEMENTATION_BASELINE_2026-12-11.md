@@ -873,3 +873,19 @@ Compared Buyer Matching v2 SQL aggregates/order with its pure evaluator and comp
 `buyer-matching-repository.mjs` recalculates suggestions on each request from the current `key_buyer_requirements` row; no persisted suggestion snapshot/cache was found in the reviewed path. `save()` and `suggest()` both lock the lead row, so the requirement update and suggestion read are serialized. Existing shortlist items are excluded from new suggestions unless removed; existing buyer decisions are not silently rewritten when criteria change.
 
 `updateItem()` validates the status vocabulary and enforces specific evidence guards for `presented` and `interested`, but does not implement a complete status-transition matrix for `proposed`, `presented`, `interested`, `rejected`, and `removed`. This remains **PARTIALLY_GUARDED / POLICY_DECISION_REQUIRED**. Do not add a guessed transition graph; obtain product approval first. No tests, CI, PostgreSQL, or browser acceptance were run in this pass.
+
+## 26. Local Admin ↔ Event Core BFF lifecycle addendum — 2026-12-12
+
+The active branch's optional integration path is now explicitly documented in [the BFF integration audit](../security/KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md).
+
+**Correct current state:** Local Admin has two mutually exclusive modes: `LOCAL_DEMO_ONLY` (Local JSON, synthetic data) and `EVENT_CORE_AUTH` (same-origin BFF to Event Core). Event Core's active `server.mjs` composes employee login/MFA and first-slice CRM runtimes and mounts the CRM handler. In Event Core mode Local Admin does not initialize LocalJsonRepository and disables demo API routes.
+
+The BFF source contains 81 CRM allowlist patterns. UI feature route families were matched to those patterns at a static family level. The exact caller × method × query × body × response matrix remains incomplete; no runtime or browser acceptance was performed.
+
+**New P0 gap:** Event Core session storage exposes `revokeCurrentSession`, but no logout HTTP/BFF/UI route is exposed. Session restoration and safe CSRF rehydration after browser refresh are also not implemented. Add an authenticated logout command that revokes the current session and clears the host-only cookie; design a safe session bootstrap/rotation flow without exposing raw session tokens.
+
+Documentation reconciled on this branch:
+- Local Admin `README.md` and `docs/ARCHITECTURE_AND_ACCEPTANCE.md` now describe both modes and their separate guarantees.
+- Event Core server README no longer states that the current CRM handler is unmounted; it distinguishes historical narrow route-factory notes from current source wiring.
+
+**Verification remains:** source-only. BFF and Event Core tests are authored but not run. No CI/GitHub Actions, PostgreSQL, migrations, browser acceptance, deployment or real data were used. Product remains `INTERNAL_ONLY`.
