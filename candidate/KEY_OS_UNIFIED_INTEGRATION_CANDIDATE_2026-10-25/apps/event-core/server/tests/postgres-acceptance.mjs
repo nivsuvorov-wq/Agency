@@ -14,6 +14,7 @@ import { assertWorkflowVersionRepository } from './workflow-version-postgres-ass
 import { assertWorkflowActivationRepository } from './workflow-activation-postgres-assertions.mjs';
 import { assertWorkflowExecutionRepository } from './workflow-execution-postgres-assertions.mjs';
 import { assertJobScheduler } from './job-scheduler-postgres-assertions.mjs';
+import { createAttachmentScanRecovery } from '../src/attachment-scan-recovery.mjs';
 import { assertMeetingReminderEngine } from './meeting-reminder-postgres-assertions.mjs';
 import { assertObjectRelationMetadata } from './object-relation-metadata-postgres-assertions.mjs';
 import { assertRecordRelations } from './record-relation-postgres-assertions.mjs';
@@ -1802,7 +1803,29 @@ async function assertAttachmentScanGate() {
     client.query("UPDATE key_crm_attachment_audit SET details='{}'::jsonb WHERE attachment_id=$1", [attachmentId]),
     error => error?.code === 'P0001'
   );
-  console.log('PASS: attachment scan-state gate requires clean evidence and keeps attachment audit append-only');
+  const staleId = randomUUID();
+  await client.query(
+    `INSERT INTO key_crm_attachments
+      (id,parent_type,parent_id,storage_key,original_filename,byte_size,uploaded_by,idempotency_key,state,verified_at)
+     VALUES ($1,'deal',$2,$3,'stale.pdf',128,$4,$5,'scanning',now()-interval '1 hour')`,
+    [staleId, randomUUID(), `key-os/private/attachments/${staleId}/quarantine`, actorId, 'stale-scan-' + staleId]
+  );
+  const recovered = await createAttachmentScanRecovery(scopedPool(attachmentScanSchema))
+    .recoverStaleScans({ limit: 10, staleAfterSeconds: 600 });
+  assert.equal(recovered.recovered, 1);
+  const staleRow = await client.query(
+    'SELECT state,scan_result,scan_provider_ref FROM key_crm_attachments WHERE id=$1',
+    [staleId]
+  );
+  assert.equal(staleRow.rows[0].state, 'quarantined');
+  assert.equal(staleRow.rows[0].scan_result, 'error');
+  assert.equal(staleRow.rows[0].scan_provider_ref, 'recovery:stale_scan_timeout');
+  const recoveryAudit = await client.query(
+    "SELECT details FROM key_crm_attachment_audit WHERE attachment_id=$1 AND details->>'reason'='stale_scan_recovered'",
+    [staleId]
+  );
+  assert.equal(recoveryAudit.rowCount, 1);
+  console.log('PASS: attachment scan-state gate, append-only audit and stale-scan recovery');
 }
 
 
