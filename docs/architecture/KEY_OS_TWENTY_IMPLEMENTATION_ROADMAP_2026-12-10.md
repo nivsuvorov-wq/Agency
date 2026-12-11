@@ -1215,3 +1215,12 @@ Critical semantic distinctions documented:
 - Finance overview is not cash balance or statutory P&L; unreconciled movement is not verified cash.
 
 No code/API/schema/UI changes in this audit. No tests, Actions, browser/runtime, DB, migration or deployment. Full source and next gates: `docs/research/KEY_OS_MANAGEMENT_ANALYTICS_INTEGRATION_AUDIT_2026-12-12.md`.
+
+
+## Management metric dictionary — 2026-12-12
+
+Added `docs/research/KEY_OS_MANAGEMENT_METRIC_DICTIONARY_2026-12-12.md` as a source-aligned contract for Sales, Showing Operations, Marketing, Agent KPI and Finance. It records canonical evidence, cohort timestamps, attribution roles, denominators, permissions and limitations. No new metric store, endpoint, dashboard, KPI plan or cross-domain aggregation.
+
+Preserve `meetings_logged`; do not combine lead, appointment, KPI-month and finance-date cohorts; keep interaction actor, lead owner, booking agent, event-time showing owner and task assignee distinct. Marketing spend reconciliation is not ROMI; Finance overview is not cash balance or statutory P&L. Finance remains separately permission-gated. Held-showing KPI and campaign economics remain gated on deployed data coverage and source contracts.
+
+Static source alignment only; no tests, Actions, runtime, DB, migration or deployment.
