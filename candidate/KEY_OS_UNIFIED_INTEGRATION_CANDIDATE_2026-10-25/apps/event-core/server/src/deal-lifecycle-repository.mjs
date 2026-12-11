@@ -1,9 +1,13 @@
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const STATUSES=Object.freeze(['booking_confirmed','documents_preparation','mortgage_approval','contract_preparation','contract_signed','registration','completed','cancelled']);
+const STATUSES=Object.freeze(['booking_confirmed','documents_preparation','documents_requested','documents_received','documents_handed_to_developer','mortgage_approval','contract_preparation','contract_signed','registration','completed','cancelled']);
 const NEXT=Object.freeze({
- booking_confirmed:['documents_preparation'],
- documents_preparation:['mortgage_approval','contract_preparation'],
- mortgage_approval:['contract_preparation'],
+ booking_confirmed:['documents_requested','documents_preparation'],
+ // documents_preparation is retained for existing deals created before the explicit handoff stages.
+ documents_preparation:['documents_requested','mortgage_approval','contract_preparation'],
+ documents_requested:['documents_received'],
+ documents_received:['mortgage_approval','documents_handed_to_developer'],
+ mortgage_approval:['documents_handed_to_developer','contract_preparation'],
+ documents_handed_to_developer:['contract_preparation'],
  contract_preparation:['contract_signed'],
  contract_signed:['registration'],
  registration:['completed'],
