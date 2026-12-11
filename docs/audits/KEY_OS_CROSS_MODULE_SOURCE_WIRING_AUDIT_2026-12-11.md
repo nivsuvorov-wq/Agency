@@ -164,3 +164,12 @@ Corrected in commit `14d535e74dab530fdb7ecc110995eca3f2eccac9`:
 The runtime composition comment and PostgreSQL acceptance fixture were aligned. Fixture AUTHORED_NOT_RUN. Static re-fetch confirms removal; runtime/browser/PostgreSQL/tests/CI NOT_RUN.
 
 The current deal-create form does not persist a dedicated developer reference/evidence artifact. Treat evidence capture as an open owner decision, not an excuse to reintroduce KEY OS inventory control.
+
+
+## 11. Deal database audit and lifecycle trigger trace — 2026-12-12
+
+The deal command was traced through migrations, not only the JavaScript repository. Migration 011 installs an AFTER INSERT audit trigger that appends `deal.booked`; migration 025 replaces the trigger function to include canonical project/property IDs; migration 026 seeds the first `booking_confirmed` lifecycle event. These writes are part of the same PostgreSQL transaction as the deal insert. The repository itself does not directly insert the deal audit row.
+
+Migration 025's misleading column comment that implied inventory reservation was corrected in commit `143a6ee1ed334e6cfde0bd71ad209b5f5900940f`. Current blob SHA: `5978c1fb3947f0e4b88bd78dd43178773458dd52`.
+
+The audit trail records the agency employee who entered the CRM record. It is not independent proof of a developer-side reservation. The current UI has no dedicated developer confirmation reference/evidence field; this remains an owner decision. PostgreSQL acceptance NOT_RUN.
