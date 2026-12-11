@@ -209,7 +209,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
      WHERE e.event_purpose='showing' AND e.status='completed'
        AND e.attendance_result='buyer_no_show'
        AND NOT EXISTS(
-         SELECT 1 FROM key_tasks t WHERE t.calendar_event_id=e.id
+         SELECT 1 FROM key_tasks t WHERE t.calendar_event_id=e.id AND t.status <> 'cancelled'
        )
        AND ($2::boolean=true OR e.responsible_agent_id=$1::uuid)
      ORDER BY e.ends_at ASC,e.id LIMIT $3
