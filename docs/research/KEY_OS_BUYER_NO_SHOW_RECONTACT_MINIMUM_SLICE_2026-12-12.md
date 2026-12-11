@@ -91,3 +91,16 @@ Files changed:
 - `apps/event-core/server/src/authz.mjs`
 
 Static review only. Migration 055 has not been applied. No tests, GitHub Actions, runtime, database or deployment validation was run. UI affordance for choosing the due time is not included in this server/API slice.
+
+
+## CRM UI integration (PR #151)
+
+- Calendar create form now distinguishes generic meeting from real-estate showing. Managers may choose an active responsible agent; when omitted, backend uses the lead's current responsible agent. Agent-created showings remain assigned to the creating agent.
+- Calendar cards identify showings and display recorded attendance result.
+- Once a showing is completed and its end time has passed, the responsible agent (or manager for attendance recording) sees the attendance action. It records held / buyer no-show / other reason through the existing attendance API; no inference from calendar completion.
+- For buyer no-show, the responsible agent gets a calendar action to create the event-linked recontact task.
+- Inbox notification for buyer no-show now exposes a direct "Создать задачу" action to agent users. It asks for local due date/time (suggested default: next day at 10:00, editable) and submits the event-scoped API command. The manager sees the reminder but no create action, matching the least-privilege rule.
+- After task creation, Inbox refreshes and the reminder is resolved by the server query; the task is visible in the ordinary Tasks object and includes its calendar event reference in the record projection.
+- No separate no-show screen or duplicate task list was added. UI uses existing calendar, Inbox, Tasks and API.
+
+Static source review only. No browser interaction, JavaScript runtime check, tests, Actions or deployment was run.
