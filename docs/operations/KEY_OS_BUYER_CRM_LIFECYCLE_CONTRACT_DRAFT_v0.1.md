@@ -65,7 +65,7 @@ When status becomes `closed`, a structured reason is mandatory:
 ## 3. Initial status and stage
 
 - A newly accepted inbound request is created in the unassigned work queue with `stage=new`. Manager assignment changes ownership/work state, not the sales stage. The first recorded outbound attempt advances the stage to `first_contact`.
-- It becomes `status=active`, `stage=first_contact` only when a manager assigns an eligible agent.
+- Manager assignment changes work state/owner only; the sales stage remains `new` until the first outbound attempt is recorded.
 - The initial source, original provider payload reference, received timestamp and submitted request text are preserved.
 - A request with an invalid or prohibited contact is not silently discarded; it is recorded with an explicit outcome and handled under the applicable close reason.
 
@@ -279,8 +279,8 @@ No conversion quotas or performance targets are prescribed before baseline data 
 ## 12. Acceptance scenarios before implementation
 
 1. New lead from a provider is stored once despite duplicate event delivery.
-2. New lead enters `unassigned/intake` and is visible to manager, not agents.
-3. Manager assignment changes it to `active/first_contact` and appends history/audit.
+2. New lead enters the manager's unassigned work queue at `stage=new` and is visible to manager, not agents.
+3. Manager assignment records the responsible agent and work-state change, appends history/audit, and leaves the sales stage at `new` until first outbound attempt.
 4. Agent A cannot view or mutate agent B's active lead by list, search, task, dashboard or direct ID.
 5. Agent cannot change assignee through generic update payload.
 6. One unanswered call on each of three distinct local dates moves the lead to the exchange.
