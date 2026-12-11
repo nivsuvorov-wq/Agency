@@ -78,3 +78,12 @@ test('PostgreSQL fixtures include mixed required mismatch and unsupported criter
   assert.ok(postgresAssertions.includes('mismatchedCount > 0 && item.matchingV2.unsupportedCount > 0'));
   assert.ok(postgresAssertions.includes("disposition === 'needs_review' && item.matchingV2.unsupportedCount > 0"));
 });
+
+test('repository exposes independent SQL metrics for evaluator parity', async () => {
+  const repository = await readFile(new URL('../src/buyer-matching-repository.mjs', import.meta.url), 'utf8');
+  for (const field of ['mismatched_count','unknown_count','unsupported_count','matchingV2SqlMetrics','requiredCriteriaPassed','coveragePercent','preferenceScore','dataConfidence']) {
+    assert.ok(repository.includes(field), 'missing SQL metric projection: ' + field);
+  }
+  const postgresAssertions = await readFile(new URL('./buyer-matching-v2-postgres-assertions.mjs', import.meta.url), 'utf8');
+  assert.equal((postgresAssertions.match(/const actual = item\\.matchingV2SqlMetrics;/g) || []).length, 2);
+});
