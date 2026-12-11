@@ -22,7 +22,15 @@ export function createAgentKpiRepository(pool){
     const agent=await client.query("SELECT id FROM key_users WHERE id=$1::uuid AND role='agent' AND active=true FOR UPDATE",[input.agentId]);
     if(!agent.rowCount)throw invalid('agent_not_found');
     const prior=await client.query('SELECT id,agent_id,period_month,version FROM key_agent_kpi_plans WHERE created_by=$1::uuid AND idempotency_key=$2',[principal.userId,input.idempotencyKey.trim()]);
-    if(prior.rowCount){const p=prior.rows[0];if(p.agent_id!==input.agentId||new Date(p.period_month).toISOString?.().slice(0,10)!==period)throw Object.assign(new Error('idempotency_conflict'),{status:409});const rows=await client.query('SELECT metric_key,target_value FROM key_agent_kpi_plan_targets WHERE plan_id=$1::uuid ORDER BY metric_key',[p.id]);await client.query('COMMIT');return {duplicate:true,plan:{...p,targets:rows.rows}};}
+    if(prior.rowCount){
+     const priorPlan=prior.rows[0];
+     if(priorPlan.agent_id!==input.agentId||new Date(priorPlan.period_month).toISOString?.().slice(0,10)!==period)throw Object.assign(new Error('idempotency_conflict'),{status:409});
+     const rows=await client.query('SELECT metric_key,target_value FROM key_agent_kpi_plan_targets WHERE plan_id=$1::uuid ORDER BY metric_key',[priorPlan.id]);
+     const priorTargets=new Map(rows.rows.map(row=>[row.metric_key,Number(row.target_value)]));
+     const sameTargets=priorTargets.size===items.length&&items.every(item=>priorTargets.get(item.metric)===item.target);
+     if(!sameTargets)throw Object.assign(new Error('idempotency_conflict'),{status:409});
+     await client.query('COMMIT');return {duplicate:true,plan:{...priorPlan,targets:rows.rows}};
+    }
     const v=await client.query('SELECT COALESCE(max(version),0)::int+1 AS version FROM key_agent_kpi_plans WHERE agent_id=$1::uuid AND period_month=$2::date',[input.agentId,period]);
     const inserted=await client.query("INSERT INTO key_agent_kpi_plans(agent_id,period_month,version,created_by,idempotency_key) VALUES($1::uuid,$2::date,$3,$4::uuid,$5) RETURNING id,agent_id,period_month,version,created_at",[input.agentId,period,v.rows[0].version,principal.userId,input.idempotencyKey.trim()]);
     for(const item of items)await client.query('INSERT INTO key_agent_kpi_plan_targets(plan_id,metric_key,target_value) VALUES($1::uuid,$2,$3)',[inserted.rows[0].id,item.metric,item.target]);
