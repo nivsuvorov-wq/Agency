@@ -453,3 +453,8 @@ The lifecycle repository still had terminal side effects that changed a reserved
 The authored PostgreSQL fixture now models an external developer status update to reserved, then checks that both deal cancellation and completion preserve that status and produce no KEY OS property history/reservation audit. AUTHORED_NOT_RUN.
 
 See [First Agency Release Control, section 16](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#16-deal-lifecycle-inventory-side-effects-removed--2026-12-12). Runtime/PostgreSQL/browser acceptance remains NOT_RUN.
+
+
+## 15. Agency deal closure wording aligned — 2026-12-12
+
+The lifecycle UI no longer labels the `cancelled` agency deal state as `Бронь отменена`. It now says `Сделка закрыта без результата`; analytics and manager summary labels are aligned. This avoids implying KEY OS cancels a developer-owned reservation. Browser acceptance NOT_RUN.
