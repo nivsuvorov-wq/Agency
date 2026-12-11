@@ -932,3 +932,10 @@ Corrected the stale Event Core README section that claimed deal routes were unmo
 **Status:** source and fixture changes committed; race fixture **AUTHORED / NOT_RUN**. No PostgreSQL, unit tests, browser, Actions, migrations or deployment executed. The UI route trace is static only; no browser acceptance. The test still requires an explicitly approved disposable PostgreSQL environment. Product remains **INTERNAL_ONLY**.
 
 **Next:** run the deal PostgreSQL assertion in approved disposable DB; if it passes, run the integrated buyer → shortlist → showing → feedback → booking browser scenario, including manager/agent denial and stale inventory conflict. Then verify booking list/lifecycle refresh and race UX. Do not call concurrency accepted before runtime result is recorded.
+
+
+## 6Z.21 — Canonical booking HTTP regression coverage — 2026-12-11
+
+Added a dedicated `crm-http.test.mjs` regression for `POST /api/crm/leads/:leadId/deals`. It covers agent denial, mutation verifier rejection, missing verifier fail-closed behavior, strict payload allowlist, malformed lead ID, successful 201 creation, duplicate 200 replay, query-string rejection, and propagation of a repository 409 conflict. It also asserts the exact trusted `actorId`, route `leadId`, booking agent, booking timestamp, canonical project/property IDs and idempotency key passed to the command repository.
+
+This complements the new PostgreSQL property-race fixture: HTTP boundary assertions are **AUTHORED / NOT_RUN**; canonical property concurrency assertions remain **AUTHORED / NOT_RUN**. No Node test suite, PostgreSQL, browser, Actions or deployment was executed. Next: run Event Core unit tests in the repository's Node >=22 environment; then execute the guarded PostgreSQL acceptance in an approved disposable DB. Do not mark the route or booking concurrency as accepted until test results are recorded.
