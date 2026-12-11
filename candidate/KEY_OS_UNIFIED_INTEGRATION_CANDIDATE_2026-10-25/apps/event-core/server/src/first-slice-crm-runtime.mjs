@@ -24,6 +24,7 @@ import { createCrmRecordScopeRepository } from './crm-record-scope-repository.mj
 import { createCrmRecordCommandRepository } from './crm-record-command-repository.mjs';
 import { createDealRepository } from './deal-repository.mjs';
 import { createDealLifecycleRepository } from './deal-lifecycle-repository.mjs';
+import { createDealDocumentRegisterRepository } from './deal-document-register-repository.mjs';
 import { createCrmSalesAnalyticsRepository } from './crm-sales-analytics-repository.mjs';
 import { createAgentKpiRepository } from './agent-kpi-repository.mjs';
 import { createCrmOperationsRepository } from './crm-operations-repository.mjs';
@@ -97,6 +98,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
   const buyerMatchingRepository = createBuyerMatchingRepository(pool);
   const resolvedAttachmentStorage = attachmentStorage || createS3CompatibleAttachmentStorage({ enabled: false });
   const attachmentRepository = createCrmAttachmentRepository(pool, { storage: resolvedAttachmentStorage, scanner: attachmentScanner });
+  const dealDocumentRegisterRepository = createDealDocumentRegisterRepository(pool);
   const dealLifecycleRepository = createDealLifecycleRepository(pool, {
     authorizeConfirmSigned: async ({ principal, dealId }) =>
       principal.role === 'manager' &&
@@ -194,6 +196,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
     crmRecordCommandRepository,
     dealCommandRepository,
     dealLifecycleRepository,
+    dealDocumentRegisterRepository,
     salesAnalyticsRepository,
     agentKpiRepository,
     operationsRepository,
