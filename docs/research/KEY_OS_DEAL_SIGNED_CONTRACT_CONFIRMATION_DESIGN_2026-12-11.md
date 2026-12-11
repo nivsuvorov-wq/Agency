@@ -281,3 +281,10 @@ AI may be reconsidered only after manual review has real usage evidence and a de
 ### 12.5 Verification boundary
 
 The source changes in this branch are implementation work in progress. No tests, PostgreSQL acceptance, browser acceptance, migrations against a live database, production deployment or production readiness are claimed.
+
+## 13. Sales outcome semantics aligned with the signed-contract milestone
+
+The existing Sales Analytics read model now derives `won_deals` / `leads_won` from the existence of the manager-confirmed `contract_signed` lifecycle event by the report period end. The timestamp used for CRM win attribution is the lifecycle event's `created_at` (manager confirmation); `signed_at` remains the contract's stated signing time. `completed_deals` continues to mean the later current lifecycle state `completed`. The Local Admin sales panel distinguishes these measures and the agent result table exposes `won` separately from `completed`.
+
+No new outcome status, aggregate or table was introduced. The analytics change is source-only and has not been run against PostgreSQL or browser acceptance.
+
