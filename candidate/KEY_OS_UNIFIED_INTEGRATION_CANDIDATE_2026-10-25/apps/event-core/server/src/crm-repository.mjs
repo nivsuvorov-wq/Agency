@@ -15,6 +15,7 @@ const forbidden = (message) => {
 const allowedChannels = new Set(['phone', 'messenger', 'email', 'meeting', 'other']);
 const allowedDirections = new Set(['inbound', 'outbound', 'internal']);
 const allowedPriorities = new Set(['low', 'normal', 'high', 'urgent']);
+const allowedShowingReactions = new Set(['interested', 'considering', 'not_interested', 'wants_another_showing']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function requiredUuid(value, name) {
   const id = requiredText(value, name, 80);
@@ -50,7 +51,8 @@ export function createCrmRepository(pool) {
   const workflowOutbox = createWorkflowTriggerOutboxRepository();
   return {
     async recordInteractionAndCreateTask(command) {
-      const contactId = requiredUuid(command.contactId, 'contact_id');
+      const calendarEventId = command.calendarEventId == null ? null : requiredUuid(command.calendarEventId, 'calendar_event_id');
+      const contactId = command.contactId == null && calendarEventId ? null : requiredUuid(command.contactId, 'contact_id');
       const actorId = requiredUuid(command.actorId, 'actor_id');
       const idempotencyKey = requiredText(command.idempotencyKey, 'idempotency_key', 200);
       const channel = requiredText(command.channel, 'channel', 20);
@@ -67,6 +69,7 @@ export function createCrmRepository(pool) {
       if (!allowedPriorities.has(priority)) throw badInput('invalid_priority');
 
       const outcome = optionalText(command.outcome, 'outcome', 200);
+      if (calendarEventId && !allowedShowingReactions.has(outcome)) throw badInput('invalid_showing_reaction');
       const notes = optionalText(command.notes, 'notes', 5000);
       const taskDescription = optionalText(command.nextTask?.description, 'task_description', 2000);
       const leadId = requiredUuid(command.leadId, 'lead_id');
@@ -84,20 +87,34 @@ export function createCrmRepository(pool) {
         // Assignment/handoff must take this same lead-row lock, so ownership cannot
         // change between this check and the interaction/task/audit commit.
         const lead = await client.query(
-          `SELECT lead_id, responsible_user_id
+          `SELECT lead_id, contact_id, responsible_user_id
            FROM key_leads
-           WHERE lead_id=$1 AND contact_id=$2
+           WHERE lead_id=$1 AND ($2::uuid IS NULL OR contact_id=$2::uuid)
            FOR UPDATE`,
           [leadId, contactId]
         );
         if (!lead.rowCount) throw badInput('lead_not_found_for_contact');
-        if (lead.rows[0].responsible_user_id !== actorId) {
+        const resolvedContactId = lead.rows[0].contact_id;
+        if (calendarEventId) {
+          const event = await client.query(
+            `SELECT id, lead_id, contact_id, event_purpose, status, attendance_result, responsible_agent_id
+             FROM key_calendar_events WHERE id=$1::uuid FOR UPDATE`,
+            [calendarEventId]
+          );
+          if (!event.rowCount) throw badInput('showing_event_not_found');
+          const showing = event.rows[0];
+          if (showing.lead_id !== leadId || showing.contact_id !== resolvedContactId ||
+              showing.event_purpose !== 'showing' || showing.status !== 'completed' ||
+              showing.attendance_result !== 'held' || showing.responsible_agent_id !== actorId) {
+            throw forbidden('showing_outcome_not_recordable');
+          }
+        } else if (lead.rows[0].responsible_user_id !== actorId) {
           throw forbidden('lead_not_assigned_to_actor');
         }
 
         const prior = await client.query(
           `SELECT i.id AS interaction_id, t.id AS task_id,
-                  i.contact_id, i.lead_id, i.channel, i.direction, i.outcome, i.notes,
+                  i.contact_id, i.lead_id, i.calendar_event_id, i.channel, i.direction, i.outcome, i.notes,
                   i.occurred_at, t.contact_id AS task_contact_id, t.lead_id AS task_lead_id,
                   t.created_by AS task_created_by, t.title AS task_title, t.description AS task_description,
                   t.assigned_to, t.due_at, t.priority,
@@ -129,14 +146,15 @@ export function createCrmRepository(pool) {
           const sameTimestamp = (value, expected) =>
             value instanceof Date ? value.toISOString() === expected : new Date(value).toISOString() === expected;
           const samePayload =
-            existing.contact_id === contactId &&
+            existing.contact_id === resolvedContactId &&
+            (existing.calendar_event_id ?? null) === calendarEventId &&
             (existing.lead_id ?? null) === leadId &&
             existing.channel === channel &&
             existing.direction === direction &&
             existing.outcome === outcome &&
             existing.notes === notes &&
             sameTimestamp(existing.occurred_at, occurredAt) &&
-            existing.task_contact_id === contactId &&
+            existing.task_contact_id === resolvedContactId &&
             (existing.task_lead_id ?? null) === leadId &&
             existing.task_created_by === actorId &&
             existing.task_title === taskTitle &&
@@ -161,7 +179,7 @@ export function createCrmRepository(pool) {
         // Lock contact row so deletion/identity mutation cannot race this command.
         const contact = await client.query(
           'SELECT id FROM key_contacts WHERE id=$1 FOR UPDATE',
-          [contactId]
+          [resolvedContactId]
         );
         if (!contact.rowCount) throw badInput('contact_not_found');
 
@@ -173,10 +191,10 @@ export function createCrmRepository(pool) {
         const interaction = await client.query(
           `INSERT INTO key_interactions
              (contact_id, lead_id, actor_id, idempotency_key, channel, direction,
-              outcome, notes, occurred_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+              outcome, notes, occurred_at, calendar_event_id)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
            RETURNING id`,
-          [contactId, leadId, actorId, idempotencyKey, channel, direction, outcome, notes, occurredAt]
+          [resolvedContactId, leadId, actorId, idempotencyKey, channel, direction, outcome, notes, occurredAt, calendarEventId]
         );
         const task = await client.query(
           `INSERT INTO key_tasks
@@ -184,7 +202,7 @@ export function createCrmRepository(pool) {
               assigned_to, created_by, due_at, priority)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
            RETURNING id`,
-          [contactId, leadId, interaction.rows[0].id, taskTitle, taskDescription,
+          [resolvedContactId, leadId, interaction.rows[0].id, taskTitle, taskDescription,
             assignedTo, actorId, dueAt, priority]
         );
 
@@ -199,7 +217,7 @@ export function createCrmRepository(pool) {
            RETURNING id::text AS id, event_type, entity_type, entity_id::text AS entity_id,
                      occurred_at, after_state`,
           [actorId, interaction.rows[0].id, JSON.stringify({
-            contactId, leadId, channel, direction, taskId: task.rows[0].id
+            contactId: resolvedContactId, leadId, channel, direction, calendarEventId, taskId: task.rows[0].id
           }), idempotencyKey]
         );
         await workflowOutbox.appendAuditOccurrence({ auditEvent: interactionAudit.rows[0], transactionClient: client });
@@ -211,7 +229,7 @@ export function createCrmRepository(pool) {
            RETURNING id::text AS id, event_type, entity_type, entity_id::text AS entity_id,
                      occurred_at, after_state`,
           [actorId, task.rows[0].id, JSON.stringify({
-            contactId, leadId, interactionId: interaction.rows[0].id,
+            contactId: resolvedContactId, leadId, interactionId: interaction.rows[0].id,
             assignedTo, dueAt, priority, status: 'open'
           }), idempotencyKey]
         );
