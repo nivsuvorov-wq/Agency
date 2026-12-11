@@ -8,6 +8,7 @@ test('recovers only stale scanning rows to retryable quarantine and appends audi
     async query(sql, values) {
       calls.push({ sql, values });
       if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rowCount: 0, rows: [] };
+      if (sql.includes('to_regclass')) return { rowCount: 1, rows: [{ relation: 'key_crm_attachments' }] };
       return { rowCount: 2, rows: [{ attachment_id: 'a' }, { attachment_id: 'b' }] };
     },
     release() {}
@@ -16,13 +17,14 @@ test('recovers only stale scanning rows to retryable quarantine and appends audi
   const result = await createAttachmentScanRecovery(pool).recoverStaleScans({ limit: 25, staleAfterSeconds: 600 });
   assert.deepEqual(result, { recovered: 2 });
   assert.equal(calls[0].sql, 'BEGIN');
-  assert.match(calls[1].sql, /state = 'scanning'/);
-  assert.match(calls[1].sql, /state = 'quarantined'/);
-  assert.match(calls[1].sql, /scan_result = 'error'/);
-  assert.match(calls[1].sql, /FOR UPDATE SKIP LOCKED/);
-  assert.match(calls[1].sql, /stale_scan_recovered/);
-  assert.deepEqual(calls[1].values, [25, 600]);
-  assert.equal(calls[2].sql, 'COMMIT');
+  assert.equal(calls[1].sql.includes('to_regclass'), true);
+  assert.match(calls[2].sql, /state = 'scanning'/);
+  assert.match(calls[2].sql, /state = 'quarantined'/);
+  assert.match(calls[2].sql, /scan_result = 'error'/);
+  assert.match(calls[2].sql, /FOR UPDATE SKIP LOCKED/);
+  assert.match(calls[2].sql, /stale_scan_recovered/);
+  assert.deepEqual(calls[2].values, [25, 600]);
+  assert.equal(calls[3].sql, 'COMMIT');
 });
 
 test('rejects unsafe recovery limits and stale windows', async () => {
