@@ -205,6 +205,24 @@ export async function assertBuyerMatchingV2Migration(client) {
     item.matchingV2.disposition === 'needs_review' && item.matchingV2.unsupportedCount > 0
   ));
 
+  // Shortlist presentation must be revalidated against the live requirement and inventory.
+  const firstShortlist = await repository.addProperty(principal, leadId, fixture[0].id);
+  await repository.updateItem(principal, leadId, firstShortlist.item.id, { status: 'presented' });
+  await client.query("UPDATE key_buyer_requirements SET status='paused' WHERE id=$1", [requirementId]);
+  await assert.rejects(
+    repository.updateItem(principal, leadId, firstShortlist.item.id, { status: 'interested' }),
+    error => error?.message === 'buyer_requirement_not_active'
+  );
+  await client.query("UPDATE key_buyer_requirements SET status='active' WHERE id=$1", [requirementId]);
+
+  const secondShortlist = await repository.addProperty(principal, leadId, fixture[1].id);
+  await client.query("UPDATE key_properties SET status='reserved' WHERE id=$1", [fixture[1].id]);
+  await assert.rejects(
+    repository.updateItem(principal, leadId, secondShortlist.item.id, { status: 'presented' }),
+    error => error?.message === 'property_not_available'
+  );
+  await client.query("UPDATE key_properties SET status='available' WHERE id=$1", [fixture[1].id]);
+
   return {
     requirementId,
     mixedRequirementId: secondRequirementId,
