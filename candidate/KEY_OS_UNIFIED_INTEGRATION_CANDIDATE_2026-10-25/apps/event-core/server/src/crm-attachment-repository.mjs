@@ -200,17 +200,24 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
   },
   async delete(principal,attachmentId){
    validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
-   return withTransaction(pool,async client=>{
+   const deleted=await withTransaction(pool,async client=>{
     const r=await client.query("SELECT * FROM key_crm_attachments WHERE id=$1::uuid AND state<>'deleted' FOR UPDATE",[attachmentId]);
     if(!r.rowCount)throw notFound();
     const row=r.rows[0];await authorizeParent(client,principal,row.parent_type,row.parent_id,true);
     const evidence=await client.query('SELECT 1 FROM key_deal_lifecycle_events WHERE evidence_attachment_id=$1::uuid LIMIT 1',[attachmentId]);
     if(evidence.rowCount)throw Object.assign(new Error('signed_contract_evidence_retention_required'),{status:409});
-    await storage.deleteObject({storageKey:row.storage_key});
-    const updated=await client.query("UPDATE key_crm_attachments SET state='deleted',deleted_at=now(),deleted_by=$2::uuid WHERE id=$1::uuid RETURNING id,state,deleted_at",[attachmentId,principal.userId]);
+    const updated=await client.query("UPDATE key_crm_attachments SET state='deleted',deleted_at=now(),deleted_by=$2::uuid WHERE id=$1::uuid RETURNING id,state,deleted_at,storage_key",[attachmentId,principal.userId]);
     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'delete_requested','{}'::jsonb)",[attachmentId,principal.userId]);
     return updated.rows[0];
    });
+   try{
+    await storage.deleteObject({storageKey:deleted.storage_key});
+    await pool.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'storage_deleted',$3::jsonb)",
+     [attachmentId,principal.userId,JSON.stringify({object:deleted.storage_key.endsWith('/blob')?'blob':'quarantine'})]);
+   }catch{
+    return {id:deleted.id,state:deleted.state,deleted_at:deleted.deleted_at,storageCleanupPending:true};
+   }
+   return {id:deleted.id,state:deleted.state,deleted_at:deleted.deleted_at};
   }
  });
 }
