@@ -18,7 +18,7 @@ function timestamp(value,name){
  return new Date(value).toISOString();
 }
 const ITEM_SELECT=`SELECT i.id,i.deal_id,i.type_key,i.title,i.is_required,i.status,i.responsible_employee_id,
- i.due_at,i.received_at,i.handed_off_at,i.acknowledged_at,i.version,i.created_by,i.created_at,i.updated_at,
+ i.due_at,i.requested_at,i.received_at,i.handed_off_at,i.acknowledged_at,i.version,i.created_by,i.created_at,i.updated_at,
  u.display_name AS responsible_employee_name,
  (SELECT count(*)::int FROM key_deal_document_item_attachments a WHERE a.item_id=i.id) AS attachment_count
  FROM key_deal_document_items i
@@ -101,7 +101,7 @@ export function createDealDocumentRegisterRepository(pool){
     const current=await assertItemScope(client,principal,dealId,itemId,{lock:true});
     if(current.version!==expectedVersion)throw conflict('document_item_version_conflict');
     if(!NEXT[current.status]?.includes(toStatus))throw conflict('invalid_document_item_transition');
-    const stamp=toStatus==='received'?'received_at':toStatus==='handed_off'?'handed_off_at':toStatus==='acknowledged'?'acknowledged_at':null;
+    const stamp=toStatus==='requested'?'requested_at':toStatus==='received'?'received_at':toStatus==='handed_off'?'handed_off_at':toStatus==='acknowledged'?'acknowledged_at':null;
     const updated=await client.query(`UPDATE key_deal_document_items SET status=$2,version=version+1,updated_at=now()${stamp?', '+stamp+'=now()':''} WHERE id=$1::uuid AND version=$3 RETURNING id`,[itemId,toStatus,expectedVersion]);
     if(!updated.rowCount)throw conflict('document_item_version_conflict');
     const ev=await appendEvent(client,{itemId,actorId:principal.userId,type:'status_changed',fromStatus:current.status,toStatus,note,idempotencyKey});
