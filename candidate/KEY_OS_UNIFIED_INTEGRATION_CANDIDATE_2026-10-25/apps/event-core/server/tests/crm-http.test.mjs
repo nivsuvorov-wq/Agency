@@ -1018,3 +1018,73 @@ test('catalogue route returns filtered total alongside the requested page', asyn
     ['page', 'agent', 'properties', { limit: 50, offset: 50, query: '', projectId, status: 'available' }]
   ]);
 });
+
+
+test('canonical deal booking route is manager-only, mutation-protected and validates the command payload', async () => {
+  const calls = [];
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const bookingBody = {
+    idempotencyKey: 'booking-http-test-1',
+    bookingAgentId: agentId,
+    bookedAt: '2026-12-11T12:00:00.000Z',
+    projectId: '22222222-2222-4222-8222-222222222222',
+    propertyId: '33333333-3333-4333-8333-333333333333'
+  };
+  const makeHandler = ({ role = manager, mutation = true, repository = null } = {}) => createCrmHttpHandler({
+    resolvePrincipal: async () => role,
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    verifyMutationRequest: async () => mutation,
+    dealCommandRepository: repository || {
+      async createDeal(command) {
+        calls.push(command);
+        return { duplicate: false, dealId: 'deal-http-1', ...command };
+      }
+    }
+  });
+  const url = '/api/crm/leads/' + leadId + '/deals';
+
+  const agentHandler = makeHandler({ role: principal });
+  assert.equal((await agentHandler({ method: 'POST', url, body: bookingBody })).status, 403,
+    'agents must not create canonical bookings through this manager command');
+
+  const csrfRejectedHandler = makeHandler({ mutation: false });
+  const csrfRejected = await csrfRejectedHandler({ method: 'POST', url, body: bookingBody });
+  assert.equal(csrfRejected.status, 403);
+  assert.equal(csrfRejected.body.error, 'mutation_request_rejected');
+
+  const malformedHandler = makeHandler();
+  const malformed = await malformedHandler({
+    method: 'POST', url, body: { ...bookingBody, unexpectedIdentity: agentId }
+  });
+  assert.equal(malformed.status, 400);
+  assert.equal(malformed.body.error, 'invalid_deal_payload');
+
+  const invalidLead = await malformedHandler({
+    method: 'POST', url: '/api/crm/leads/not-a-uuid/deals', body: bookingBody
+  });
+  assert.equal(invalidLead.status, 400);
+  assert.equal(invalidLead.body.error, 'invalid_resource_id');
+
+  const valid = await malformedHandler({ method: 'POST', url, body: bookingBody });
+  assert.equal(valid.status, 201);
+  assert.equal(valid.body.item.dealId, 'deal-http-1');
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0], {
+    actorId: manager.userId,
+    leadId,
+    bookingAgentId: agentId,
+    bookedAt: bookingBody.bookedAt,
+    projectRef: undefined,
+    propertyRef: undefined,
+    projectId: bookingBody.projectId,
+    propertyId: bookingBody.propertyId,
+    idempotencyKey: bookingBody.idempotencyKey
+  });
+
+  const duplicateHandler = makeHandler({
+    repository: { async createDeal() { return { duplicate: true, dealId: 'deal-http-1' }; } }
+  });
+  assert.equal((await duplicateHandler({ method: 'POST', url, body: bookingBody })).status, 200);
+  assert.equal((await malformedHandler({ method: 'POST', url: url + '?unexpected=1', body: bookingBody })).status, 400);
+});
