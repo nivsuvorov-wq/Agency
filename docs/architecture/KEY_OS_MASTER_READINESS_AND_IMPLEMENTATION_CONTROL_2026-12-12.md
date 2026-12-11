@@ -424,3 +424,12 @@ The ordered release backlog and capability register have been consolidated into 
 **Important supersession:** older Phase 2 WP 2.5 text in the donor roadmap describing canonical KEY OS booking, inventory row locks, availability recheck and competing-booking races is withdrawn for this product. The owner-approved boundary is: developer owns availability and reservation confirmation; KEY OS records developer-confirmed booking evidence and manages agency-side deal progress. KEY OS must not reserve, hold, lock or block inventory. No booking concurrency/locking implementation is in the release scope. Any source/document claim that contradicts this boundary must be treated as stale and reconciled before implementation.
 
 The release control also consolidates the required path from employee login through buyer intake, matching, multi-apartment showing, developer-confirmed booking, signed-contract `won`, finance and management reporting. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; all runtime acceptance remains NOT_RUN under current restrictions.
+
+
+## 12. Active deal command aligned with developer-owned reservation — 2026-12-12
+
+The old deal-create command was confirmed reachable from the active runtime and was mutating inventory (property/project row locks, availability gates, `reserved` status, property history and reservation audit). This was corrected in `deal-repository.mjs` commit `14d535e74dab530fdb7ecc110995eca3f2eccac9`. The command now resolves canonical property/project identity only and records the manager's report of a developer-confirmed booking. It does not lock or mutate inventory. The UI form now states this boundary.
+
+See [first-agency release control, section 14](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#14-critical-booking-boundary-correction--2026-12-12) and [route × role × UI audit, section 10](../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md#10-active-deal-creation-route-booking-boundary-violation-found-and-corrected--2026-12-12).
+
+Static source verification only. Fixture AUTHORED_NOT_RUN; runtime/browser/PostgreSQL acceptance NOT_RUN. Current deal form does not store a dedicated developer confirmation reference/evidence artifact; decide this before adding fields.
