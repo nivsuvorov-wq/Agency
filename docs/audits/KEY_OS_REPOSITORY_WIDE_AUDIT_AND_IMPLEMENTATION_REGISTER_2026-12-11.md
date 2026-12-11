@@ -467,3 +467,14 @@ Created `docs/architecture/KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md`
 - This is a confirmed source/schema contract mismatch and a likely SQL runtime failure on a DB built strictly from canonical migrations. Actual DB state is unverified.
 - **Do not implement Lead Lifecycle yet.** First reconcile the assignment spike schema into reviewed canonical migration(s), preserve data, and repair PostgreSQL acceptance. Then use the single lead version consistently across details, assignment and status transitions.
 - No migrations/tests/Actions were run or changed.
+
+
+## 29. Lead Assignment canonical source/schema reconciliation
+
+- Assignment repository is already in canonical Event Core source and composed in `first-slice-crm-runtime.mjs`; it is not exposed through a dedicated HTTP assignment route.
+- Canonical SQL through 061 lacks lead `assignment_version` and assignment history/idempotency tables required by the active repository. Migration 010 supplies only task version. Isolated spike DDL is explicitly non-production.
+- Lead details writer also reads/increments the absent canonical lead version. Inbound/manual writers insert; details/assignment are the only active application lead updates found in bounded search; interaction/follow-up and deal commands lock/read.
+- Runtime injects active-agent-only task recipient callback. Issue #48 includes an owner-decision comment accepting Option A, but issue body/state and later comments retain a decision-record conflict. Do not equate current code behavior with clean gate closure.
+- Preserve `responsible_id` under open Issue #45; D-03/D-04/D-05, Issue #47, preview-field approval, idempotency retention and Issue #34 gates remain.
+- Reconciliation report: `docs/architecture/KEY_OS_LEAD_ASSIGNMENT_CANONICAL_SCHEMA_RECONCILIATION_2026-12-11.md`.
+- No schema migration, tests, PostgreSQL, Actions or PR performed.
