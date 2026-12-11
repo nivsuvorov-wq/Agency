@@ -100,7 +100,7 @@ Before runtime implementation or real client files:
 6. Ensure server logs, traces, analytics and audit payloads never contain file bytes, signed URLs, credentials or sensitive document contents.
 7. Review access matrix for lead/contact/deal/property attachments, including reassignment and historical deal access.
 8. Complete real PostgreSQL + private S3-compatible storage + clamd end-to-end acceptance for clean, EICAR, timeout, outage, oversize, malformed package, ETag replacement, promotion failure, replay and deletion retention.
-9. Complete the agent upload/list/download and manager document-review UI inside the existing record page; manager review remains a separate business approval, not a malware verdict.
+9. Verify the existing deal-page upload/list/download UI only if the agency's approved retention policy requires uploads. Treat manager review as optional internal completeness control, never as malware verdict or legal review.
 10. Perform security review and staging acceptance before enabling production uploads.
 
 ## Explicit non-goals for v1
