@@ -123,7 +123,10 @@ const server = http.createServer(async (req, res) => {
         if (method !== 'GET' && typeof req.headers.origin !== 'string') {
           return send(res, 403, { error: 'origin_required' });
         }
-        const body = method === 'GET' ? undefined : await readJson(req, authRoute ? 4096 : 16384);
+        const hasBody = Number(req.headers['content-length'] || 0) > 0 || Boolean(req.headers['transfer-encoding']);
+        const body = method === 'GET' || (method === 'DELETE' && !hasBody)
+          ? undefined
+          : await readJson(req, authRoute ? 4096 : 16384);
         const result = await eventCoreAuthProxy({
           method,
           url: url.pathname + url.search,
