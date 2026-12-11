@@ -562,3 +562,16 @@ A second integration trace found that the Local Admin deal card called the docum
 Added four explicit BFF patterns and a regression test for list/detail/create/transition/attachment-link routes, cookie/CSRF behavior and negative method/query/path cases. Current BFF source blob: `00e69b68d811fb84f73c10e2ab1357f09357e111`; test blob: `79fbbef4d20978dffa6632cdf3696e1f5b848fc4`; fix commit: `e98493013cffcf37396eaa622ea83c62782ad2da`.
 
 The UI → BFF → Event Core path is now source-wired for this feature. This is a static conclusion only; the new regression test and browser acceptance remain NOT_RUN.
+
+
+### WP-0.3b native field/data classification — 2026-12-12
+
+**Status:** `STATIC_CLASSIFICATION_CREATED / POLICY_DECISIONS_OPEN / RESPONSE_ENFORCEMENT_NOT_AUDITED`.
+
+Created [Native Field and Data Classification](../security/KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md). Inspected the active lead, contact, generic record, deal, catalogue and attachment repositories. Classified direct contact PII, operational lead data, free-text task/interaction notes, deal/booking metadata, developer business contacts and attachment review metadata. Confirmed custom fields have role-specific visibility checks, while native fields use fixed projections and record-scope predicates rather than field-level visibility rules.
+
+Four material owner decisions are open: (1) agent visibility of attachment review notes/reviewer identity; (2) whether property attachments are shared agency collateral or restricted by project/work assignment; (3) whether a historical booking agent retains deal/attachment access after lead reassignment; (4) whether manager contact detail needs a dedicated endpoint. A fifth decision concerns developer phone/email visibility to all agents.
+
+Important source finding: attachment list returns `review_status`, `reviewed_by`, `reviewed_at`, `review_note` and `uploaded_by` to both permitted roles; property-parent reads currently verify property existence without an agent-specific project/deal predicate. No code change was made because the correct sharing policy is not approved. These are explicit policy gaps, not silently assumed permissions.
+
+No tests, CI, PostgreSQL, migration, browser or deployment acceptance was run. Continue WP-0.3 with exact route × method × role × action/read-policy enumeration and response-field inventory; WP-0.4 remains parallel.
