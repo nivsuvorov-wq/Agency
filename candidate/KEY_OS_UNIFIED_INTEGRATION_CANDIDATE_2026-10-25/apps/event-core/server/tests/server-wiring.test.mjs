@@ -7,30 +7,32 @@ const httpServerSource = await readFile(new URL('../src/http-server.mjs', import
 const runtimeConfigSource = await readFile(new URL('../src/first-slice-runtime-config.mjs', import.meta.url), 'utf8');
 
 test('live ingress server retains the hardened canonical repository', () => {
-  assert.match(serverSource, /import\s*\{\s*createLeadRepository\s*\}\s*from\s*['"]\.\/repository\.mjs['"]/);
-  assert.match(serverSource, /const\s+repository\s*=\s*createLeadRepository\(pool\)\s*;/);
-  assert.doesNotMatch(serverSource, /const\s+repository\s*=\s*\{\s*async\s+acceptLead\s*\(/);
+  assert.match(serverSource, /import\\s*\\{\\s*createLeadRepository\\s*\\}\\s*from\\s*['"]\\.\\/repository\\.mjs['"]/);
+  assert.match(serverSource, /const\\s+repository\\s*=\\s*createLeadRepository\\(pool\\)\\s*;/);
+  assert.doesNotMatch(serverSource, /const\\s+repository\\s*=\\s*\\{\\s*async\\s+acceptLead\\s*\\(/);
 });
 
-test('active Event Core server mounts CRM and employee login through one canonical pool', () => {
+test('active Event Core server mounts CRM, ClamAV and private S3 on the canonical pool', () => {
   assert.match(serverSource, /createEmployeeLoginRuntime/);
-  assert.match(serverSource, /createFirstSliceCrmRuntime\(\{\s*pool,\s*authRuntime,\s*attachmentScanner\s*\}\)/);
-  assert.match(serverSource, /createClamAvScanner/);\n  assert.match(serverSource, /createAttachmentStorageFromEnv/);\n  assert.match(serverSource, /clamav_required_when_private_attachment_storage_enabled/);
-  assert.match(serverSource, /process\.env\.CLAMAV_HOST/);
-  assert.match(serverSource, /employeeLoginHandler:\s*authRuntime\.handleLoginRequest/);
-  assert.match(serverSource, /crmHandler:\s*crmRuntime\.handleCrmRequest/);
+  assert.match(serverSource, /createFirstSliceCrmRuntime\\(\\{\\s*pool,\\s*authRuntime,\\s*attachmentScanner,\\s*attachmentStorage\\s*\\}\\)/);
+  assert.match(serverSource, /createClamAvScanner/);
+  assert.match(serverSource, /createAttachmentStorageFromEnv/);
+  assert.match(serverSource, /clamav_required_when_private_attachment_storage_enabled/);
+  assert.match(serverSource, /process\\.env\\.CLAMAV_HOST/);
+  assert.match(serverSource, /employeeLoginHandler:\\s*authRuntime\\.handleLoginRequest/);
+  assert.match(serverSource, /crmHandler:\\s*crmRuntime\\.handleCrmRequest/);
   assert.match(serverSource, /readFirstSliceRuntimeConfig/);
-  assert.match(httpServerSource, /if \(!crmHandler\) return send\(404, \{ error: 'not_found' \}\)/);
-  assert.match(httpServerSource, /if \(!employeeLoginHandler\) return send\(404, \{ error: 'not_found' \}\)/);
+  assert.match(httpServerSource, /if \\(!crmHandler\\) return send\\(404, \\{ error: 'not_found' \\}\\)/);
+  assert.match(httpServerSource, /if \\(!employeeLoginHandler\\) return send\\(404, \\{ error: 'not_found' \\}\\)/);
 });
 
 test('server runtime security policy has no silent defaults and ignores forwarding headers', () => {
-  assert.match(runtimeConfigSource, /REQUIRED\s*=\s*\[/);
+  assert.match(runtimeConfigSource, /REQUIRED\\s*=\\s*\\[/);
   assert.match(runtimeConfigSource, /KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET/);
   assert.match(runtimeConfigSource, /KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS/);
   assert.match(runtimeConfigSource, /KEY_OS_ALLOWED_ORIGINS/);
-  assert.match(runtimeConfigSource, /request\?\.remoteAddress/);
+  assert.match(runtimeConfigSource, /request\\?\\.remoteAddress/);
   assert.doesNotMatch(runtimeConfigSource, /x-forwarded-for|forwarded-for/i);
-  assert.match(httpServerSource, /remoteAddress:\s*req\.socket\.remoteAddress/);
-  assert.match(httpServerSource, /requestBodyLimit\s*=\s*url\.pathname === '\/api\/auth\/login'/);
+  assert.match(httpServerSource, /remoteAddress:\\s*req\\.socket\\.remoteAddress/);
+  assert.match(httpServerSource, /requestBodyLimit\\s*=\\s*url\\.pathname === '\\/api\\/auth\\/login'/);
 });
