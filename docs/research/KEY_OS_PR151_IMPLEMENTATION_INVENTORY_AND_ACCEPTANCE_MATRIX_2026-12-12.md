@@ -469,3 +469,13 @@ Regression fixtures were updated in commit `e378fc6939211ac76623fdc7ba9437626e7e
 - **ACCEPTANCE NOT_RUN:** CI, tests, PostgreSQL, browser and deployment not run.
 
 - **SOURCE_PRESENT / IMPLEMENTED:** Local Admin prevents selecting more than the existing 20-lot maximum in both showing create and edit pickers.
+
+## Calendar showing authorization — source verified
+
+- **SOURCE_PRESENT / STATICALLY_TRACED:** active server uses `createEmployeeLoginRuntime`; its `authorizeAction` is built from `createFirstSliceActionAuthorizer()` and immutable `KEY_OS_FIRST_SLICE_ACTION_POLICY`, then injected into CRM HTTP handler.
+- **VERIFIED ROLE MATRIX:** agent + manager: create/update/complete/cancel/record attendance; manager only: assign responsible agent and correct attendance; admin: none of these calendar actions.
+- **STATICALLY_TRACED RECORD SCOPE:** agent updates require assignment/responsibility scope; showing-specific repository checks require the agent to be responsible and the showing scheduled. Manager role has broader record scope. Route additionally verifies mutation integrity and named action permissions.
+- **FIXTURE AUTHORED / NOT_RUN:** explicit role matrix assertions added to `authz.test.mjs`.
+- **ACCEPTANCE NOT RUN:** tests, CI, runtime role scenarios, PostgreSQL and browser acceptance remain NOT_RUN. Source verification is not deployment acceptance.
+
+This section supersedes the earlier `NOT_VERIFIED` note about the action-policy grant configuration; the grant map is now statically confirmed in source, while runtime acceptance remains open.
