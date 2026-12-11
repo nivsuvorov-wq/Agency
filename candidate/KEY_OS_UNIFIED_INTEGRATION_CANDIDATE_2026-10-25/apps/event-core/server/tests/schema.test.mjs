@@ -118,3 +118,17 @@ test('attachment manager review is independent from malware scan state', async (
   assert.match(migration, /manager_reviewed/);
   assert.match(migration, /review_queue_idx/);
 });
+
+
+test('developer handoff milestones extend the existing append-only deal lifecycle', async () => {
+  const migration = await readSql('../sql/061_deal_developer_document_handoff.sql');
+  const repository = await readFile(new URL('../src/deal-lifecycle-repository.mjs', import.meta.url), 'utf8');
+  assert.match(migration, /documents_requested/);
+  assert.match(migration, /documents_received/);
+  assert.match(migration, /documents_handed_to_developer/);
+  assert.match(migration, /key_deal_lifecycle_events/);
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS key_deal_lifecycle_initial_status_ck/i);
+  assert.match(repository, /documents_requested:\['documents_received'\]/);
+  assert.match(repository, /documents_received:\['mortgage_approval','documents_handed_to_developer'\]/);
+  assert.match(repository, /documents_handed_to_developer:\['contract_preparation'\]/);
+});
