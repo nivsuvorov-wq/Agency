@@ -502,3 +502,14 @@ New source-level findings:
 Preserve current repository-level agent lead scope, manager scope, active principal checks, available-inventory filters, row locks, transactional audit and unique shortlist identity.
 
 Acceptance remains NOT_VERIFIED: no focused buyer-matching repository tests, buyer-matching Event Core route tests or migration 024 PostgreSQL acceptance were found in the inspected inventory. Full catalogue → requirements → suggestions → shortlist → booking browser journey remains NOT_ACCEPTED. No tests, database, browser, server or Actions were run.
+
+
+## 26. Buyer Matching v2 design recorded — 2026-12-11
+
+Design contract: `docs/architecture/KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md`.
+
+Evidence reconciliation: explainability v1 evaluator/UI and pure evaluator unit tests are already source-present/authored as recorded in `KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`. These tests have not been executed. Do not duplicate v1.
+
+V2 is a proposed additive contract only. It defines explicit-vs-default requirement semantics, required/preferred/informational criteria, candidate dispositions, separate preference score/coverage/data confidence, deterministic ranking before SQL limit, honest geography evidence, backward-compatible response evolution and shortlist transition review.
+
+Implementation not started. Product decisions are explicitly listed in the contract. Acceptance gaps remain focused repository/HTTP tests, migration 024 PostgreSQL coverage and end-to-end buyer → shortlist → booking acceptance. Runtime remains unverified.
