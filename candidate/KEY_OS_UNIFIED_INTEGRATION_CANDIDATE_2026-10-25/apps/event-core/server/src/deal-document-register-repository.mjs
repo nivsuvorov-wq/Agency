@@ -14,8 +14,19 @@ function text(value,name,max,{required=false}={}){
 }
 function timestamp(value,name){
  if(value==null)return null;
- if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)||Number.isNaN(Date.parse(value)))throw invalid('invalid_'+name);
- return new Date(value).toISOString();
+ if(typeof value!=='string')throw invalid('invalid_'+name);
+ const match=value.match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,3}))?(Z|([+-])(\\d{2}):(\\d{2}))$/);
+ if(!match)throw invalid('invalid_'+name);
+ const [,year,month,day,hour,minute,second,fraction,zone,sign,offsetHour,offsetMinute]=match;
+ const parts=[year,month,day,hour,minute,second].map(Number);
+ const [y,m,d,h,mi,se]=parts;
+ const calendar=new Date(Date.UTC(y,m-1,d,h,mi,se,Number((fraction||'').padEnd(3,'0'))));
+ if(calendar.getUTCFullYear()!==y||calendar.getUTCMonth()!==m-1||calendar.getUTCDate()!==d||
+    calendar.getUTCHours()!==h||calendar.getUTCMinutes()!==mi||calendar.getUTCSeconds()!==se||
+    (offsetHour&&Number(offsetHour)>23)||(offsetMinute&&Number(offsetMinute)>59))throw invalid('invalid_'+name);
+ const parsed=Date.parse(value);
+ if(Number.isNaN(parsed))throw invalid('invalid_'+name);
+ return new Date(parsed).toISOString();
 }
 const ITEM_SELECT=`SELECT i.id,i.deal_id,i.type_key,i.title,i.is_required,i.status,i.responsible_employee_id,
  i.due_at,i.requested_at,i.received_at,i.handed_off_at,i.acknowledged_at,i.version,i.created_by,i.created_at,i.updated_at,
