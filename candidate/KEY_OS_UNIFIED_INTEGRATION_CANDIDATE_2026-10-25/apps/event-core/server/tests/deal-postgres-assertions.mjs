@@ -91,13 +91,8 @@ export async function assertCanonicalDealEntity(client, pool) {
      VALUES($1::uuid,'deal',$2::uuid,$3,'pending-contract.pdf','application/pdf',1024,$4,'available',$5::uuid,$6,'clean',now(),'pending')`,
     [pendingEvidenceId, first.dealId, 'test-contract/' + pendingEvidenceId, 'b'.repeat(64), bookingAgentId, 'deal-pending-evidence-' + randomUUID()]
   );
-  const pendingReviewSigned = await lifecycle.transition(managerPrincipal, first.dealId, {
-    idempotencyKey: 'deal-contract-pending-review-1', toStatus: 'contract_signed',
-    evidenceAttachmentId: pendingEvidenceId, signedAt: new Date().toISOString()
-  });
-  assert.equal(pendingReviewSigned.event.evidence_attachment_id, pendingEvidenceId,
-    'clean available evidence does not require the optional internal manager review');
-
+  // The pending-review attachment is deliberately retained as optional evidence.
+  // The lifecycle transition below verifies it is not blocked by internal review state.
   const evidenceAttachmentId = pendingEvidenceId;
   const signedAt = new Date().toISOString();
   const signedCommand = {
