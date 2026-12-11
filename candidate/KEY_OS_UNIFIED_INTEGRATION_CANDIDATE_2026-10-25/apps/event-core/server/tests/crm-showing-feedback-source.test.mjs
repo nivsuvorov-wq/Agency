@@ -101,7 +101,12 @@ test('buyer shortlist exposes a scoped cross-showing reaction history without fr
  assert.match(buyerRepository,/JOIN key_calendar_events e ON e\.id=f\.event_id[\s\S]*e\.lead_id=\$2::uuid[\s\S]*e\.event_purpose='showing'[\s\S]*e\.status='completed'[\s\S]*e\.attendance_result='held'[\s\S]*f\.property_id=si\.property_id/);
  assert.match(buyerRepository,/'eventStartsAt',e\.starts_at[\s\S]*'version',f\.version[\s\S]*'reaction',f\.reaction/);
  assert.match(buyerRepository,/ORDER BY e\.starts_at ASC,f\.created_at ASC,f\.version ASC,f\.id ASC/);
- assert.doesNotMatch(buyerRepository,/'notes'|'correctionReason'/);
+ const historyStart=buyerRepository.indexOf('SELECT jsonb_agg(jsonb_build_object(');
+ const historyEnd=buyerRepository.indexOf(') feedback_history ON TRUE',historyStart);
+ assert.ok(historyStart>=0&&historyEnd>historyStart,'buyer history projection must exist');
+ const historyProjection=buyerRepository.slice(historyStart,historyEnd);
+ assert.doesNotMatch(historyProjection,/'notes'|'correctionReason'|'actorId'/);
+ assert.match(buyerRepository,/async get\(principal,leadId\)[\s\S]*lockLead\(client,principal,leadId\)/);
  assert.match(ui,/История показов и реакций/);
  assert.match(ui,/entry\.eventStartsAt/);
  assert.match(ui,/entry\.eventTitle/);
