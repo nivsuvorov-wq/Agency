@@ -112,3 +112,6 @@
 32. [Twenty + Topnlab Donor Adoption Blueprint](architecture/KEY_OS_TWENTY_TOPNLAB_DONOR_ADOPTION_BLUEPRINT_2026-12-11.md) — фиксирует двухдонорную стратегию: Twenty как техническая CRM-платформа, Topnlab как источник real-estate процессов; не является переходом на две системы.
 33. [Donor-to-Implementation Register](architecture/KEY_OS_DONOR_TO_IMPLEMENTATION_REGISTER_2026-12-11.md) — начальная матрица функций доноров, текущих модулей KEY OS, зрелости, приоритетов и acceptance gaps.
 \n32. [Donor Adoption Blueprint — Twenty + Topnlab](architecture/KEY_OS_DONOR_ADOPTION_BLUEPRINT_TWENTY_TOPNLAB_2026-12-11.md) — defines Twenty as the CRM platform/mechanism donor, Topnlab as the real-estate domain donor, and a phased adoption plan mapped to existing KEY OS capabilities.\n
+
+
+34. [Property Catalogue Donor Transfer Audit — Twenty + Topnlab](research/KEY_OS_PROPERTY_CATALOG_TWENTY_TOPNLAB_TRANSFER_AUDIT_2026-12-11.md) — maps the first concrete property-inventory transfer, repairs catalogue pagination SQL and defines the next filters/views acceptance slice.
