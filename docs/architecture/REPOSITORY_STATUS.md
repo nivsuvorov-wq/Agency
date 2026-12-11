@@ -11,7 +11,7 @@
 Аудируемый ref: `feature/key-os-phase2-won-milestone-ui`, commit на момент фиксации карты: `0b13e13d7f234cda7fbe9e838770e50449973f3c` (документ архитектурной карты). Этот ref не следует автоматически отождествлять с `main` или открытыми draft PR #151/#152.
 
 - В текущем candidate Event Core CRM runtime **подключён** в композиции `server.mjs`: employee login/MFA runtime и `createFirstSliceCrmRuntime` передаются в HTTP server. Старые утверждения ниже о неподключённом CRM HTTP handler относятся к историческому срезу и не описывают этот кандидат.
-- Local Admin содержит authenticated CRM workspace; BFF имеет явный route allowlist. Полная UI → BFF → Event Core матрица ещё не завершена.
+- Local Admin содержит authenticated CRM workspace; BFF имеет явный route allowlist. Статическая сверка путей UI → BFF завершена для наблюдавшихся `crmRequest()` вызовов: finance, analytics/KPI, operations, marketing, attachments и recontact-task включены; unmatched client path не выявлен. Полная contract-матрица method/query/body/response/role/scope и runtime/browser acceptance ещё не завершены.
 - Finance, catalogue, buyer matching, booking, analytics, showings, attachment pipeline и значительная workflow foundation присутствуют в исходниках. Их runtime/permission/DB acceptance не следует считать завершёнными.
 - Worker и scheduler запускаются отдельными процессами. Worker handler registry пока не подтверждает универсальное выполнение CRM workflows.
 - Event Core содержит SQL migrations и PostgreSQL acceptance harness, но в просмотренном server package не найден общий production migration orchestrator. Local Admin migration script относится к его собственным внутренним миграциям, а не к Event Core.
