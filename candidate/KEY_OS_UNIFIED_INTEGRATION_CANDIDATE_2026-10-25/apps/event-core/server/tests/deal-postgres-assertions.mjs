@@ -250,6 +250,13 @@ export async function assertCanonicalDealEntity(client, pool) {
     'the losing property race must not leave a second canonical deal');
   assert.equal(propertyDeals.rows[0].lead_id, raceWinners[0].value.leadId);
 
+  const winningDealAudit = await client.query(
+    "SELECT count(*)::int AS n FROM key_audit_events WHERE event_type='deal.booked' AND entity_type='deal' AND entity_id=$1::uuid",
+    [propertyDeals.rows[0].id]
+  );
+  assert.equal(winningDealAudit.rows[0].n, 1,
+    'the winning property booking must have exactly one canonical deal audit');
+
   const propertyState = await client.query(
     'SELECT status FROM key_properties WHERE id=$1::uuid',
     [property.rows[0].id]
