@@ -19,9 +19,9 @@ async function withTransaction(pool,work){
  catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}
  finally{client.release();}
 }
-export function createCrmAttachmentRepository(pool,{storage}={}){
+export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
  if(!pool||typeof pool.connect!=='function'||typeof pool.query!=='function')throw new TypeError('transaction_capable_pool_required');
- if(!storage||typeof storage.createUploadUrl!=='function'||typeof storage.createDownloadUrl!=='function'||typeof storage.headObject!=='function'||typeof storage.deleteObject!=='function')throw new TypeError('attachment_storage_adapter_required');
+ if(!storage||typeof storage.createUploadUrl!=='function'||typeof storage.createDownloadUrl!=='function'||typeof storage.headObject!=='function'||typeof storage.readObject!=='function'||typeof storage.promoteObject!=='function'||typeof storage.deleteObject!=='function')throw new TypeError('attachment_storage_adapter_required');
  async function authorizeParent(client,principal,parentType,parentId,write=false){
   if(!['lead','contact','deal','property'].includes(parentType)||!UUID.test(parentId||''))throw invalid('invalid_parent_reference');
   let sql,values=[parentId,principal.userId];
@@ -89,24 +89,86 @@ export function createCrmAttachmentRepository(pool,{storage}={}){
   },
   async completeUpload(principal,attachmentId){
    validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
-   return withTransaction(pool,async client=>{
-    const found=await client.query('SELECT * FROM key_crm_attachments WHERE id=$1::uuid AND state IN (\'pending\',\'quarantined\') FOR UPDATE',[attachmentId]);
+   if(!scanner||typeof scanner.scanStream!=='function')throw Object.assign(new Error('attachment_scanner_unavailable'),{status:503});
+   const claimed=await withTransaction(pool,async client=>{
+    const found=await client.query("SELECT * FROM key_crm_attachments WHERE id=$1::uuid AND state IN ('pending','quarantined') FOR UPDATE",[attachmentId]);
     if(!found.rowCount)throw notFound();
     const row=found.rows[0];
     await authorizeParent(client,principal,row.parent_type,row.parent_id,true);
     const object=await storage.headObject({storageKey:row.storage_key});
     const actualSize=Number(object.ContentLength);
     if(!Number.isSafeInteger(actualSize)||actualSize!==Number(row.byte_size)){
-     await client.query("UPDATE key_crm_attachments SET state='rejected' WHERE id=$1::uuid",[attachmentId]);
+     await client.query("UPDATE key_crm_attachments SET state='rejected',scan_result='error',scanned_at=now() WHERE id=$1::uuid",[attachmentId]);
      await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_rejected',$3::jsonb)",
-      [attachmentId,principal.userId,JSON.stringify({reason:'size_mismatch'})]);
-     return {id:attachmentId,state:'rejected'};
+      [attachmentId,principal.userId,JSON.stringify({reason:'size_mismatch',expectedSize:Number(row.byte_size),actualSize:Number.isSafeInteger(actualSize)?actualSize:null})]);
+     return {rejected:true,id:attachmentId,state:'rejected'};
     }
-    const updated=await client.query("UPDATE key_crm_attachments SET state='quarantined',verified_at=now() WHERE id=$1::uuid RETURNING id,state,byte_size,verified_at",[attachmentId]);
-    await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'quarantined',$3::jsonb)",
+    await client.query("UPDATE key_crm_attachments SET state='scanning',scan_result=NULL,scanned_at=NULL WHERE id=$1::uuid",[attachmentId]);
+    await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'verified',$3::jsonb)",
       [attachmentId,principal.userId,JSON.stringify({verifiedSize:actualSize})]);
+    return {id:row.id,storageKey:row.storage_key,byteSize:Number(row.byte_size),declaredMediaType:row.detected_media_type};
+   });
+   if(claimed.rejected)return claimed;
+
+   let scan;
+   try{
+    const object=await storage.readObject({storageKey:claimed.storageKey});
+    if(Number(object.contentLength)!==claimed.byteSize)throw new Error('attachment_stream_size_mismatch');
+    scan=await scanner.scanStream(object.body);
+    if(scan.byteSize!==claimed.byteSize)throw new Error('attachment_stream_size_mismatch');
+   }catch(error){
+    await withTransaction(pool,async client=>{
+     await client.query("UPDATE key_crm_attachments SET state='quarantined',scan_result='error',scanned_at=now(),scan_provider_ref=$2 WHERE id=$1::uuid AND state='scanning'",
+      [attachmentId,scanner.provider||'clamd']);
+     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_rejected',$3::jsonb)",
+      [attachmentId,principal.userId,JSON.stringify({reason:error?.message==='attachment_stream_size_mismatch'?'size_mismatch':'scanner_error'})]);
+    });
+    if(error?.message==='attachment_stream_size_mismatch')throw invalid('attachment_stream_size_mismatch');
+    throw Object.assign(new Error('attachment_scan_temporarily_unavailable'),{status:503});
+   }
+
+   if(scan.result==='infected'){
+    return withTransaction(pool,async client=>{
+     const updated=await client.query("UPDATE key_crm_attachments SET state='rejected',scan_result='infected',scan_provider_ref=$2,sha256_hex=$3,scanned_at=now() WHERE id=$1::uuid AND state='scanning' RETURNING id,state,scan_result,scanned_at",
+      [attachmentId,scan.providerRef||scan.provider||'clamd',scan.sha256Hex]);
+     if(!updated.rowCount)throw Object.assign(new Error('attachment_scan_state_changed'),{status:409});
+     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_rejected',$3::jsonb)",
+      [attachmentId,principal.userId,JSON.stringify({reason:'malware_detected',provider:scan.provider||'clamd',providerRef:scan.providerRef||null})]);
+     return updated.rows[0];
+    });
+   }
+   if(scan.result!=='clean'||!/^[0-9a-f]{64}$/i.test(scan.sha256Hex||''))throw Object.assign(new Error('invalid_scanner_result'),{status:503});
+
+   const destinationKey=claimed.storageKey.replace(/\/quarantine$/,'/blob');
+   try{
+    await storage.promoteObject({sourceKey:claimed.storageKey,destinationKey});
+   }catch(error){
+    await withTransaction(pool,async client=>{
+     await client.query("UPDATE key_crm_attachments SET state='quarantined',scan_result='error',scanned_at=now(),scan_provider_ref=$2 WHERE id=$1::uuid AND state='scanning'",
+      [attachmentId,scan.provider||'clamd']);
+     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_rejected',$3::jsonb)",
+      [attachmentId,principal.userId,JSON.stringify({reason:'storage_promotion_failed'})]);
+    });
+    throw Object.assign(new Error('attachment_storage_promotion_unavailable'),{status:503,cause:error});
+   }
+
+   const available=await withTransaction(pool,async client=>{
+    const updated=await client.query("UPDATE key_crm_attachments SET storage_key=$2,state='available',sha256_hex=$3,scan_result='clean',scan_provider_ref=$4,scanned_at=now() WHERE id=$1::uuid AND state='scanning' RETURNING id,state,byte_size,sha256_hex,scan_result,scanned_at",
+     [attachmentId,destinationKey,scan.sha256Hex,scan.providerRef||'clamd:clean']);
+    if(!updated.rowCount)throw Object.assign(new Error('attachment_scan_state_changed'),{status:409});
+    await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_clean',$3::jsonb)",
+     [attachmentId,principal.userId,JSON.stringify({provider:scan.provider||'clamd',providerRef:scan.providerRef||null,sha256Hex:scan.sha256Hex,byteSize:scan.byteSize})]);
     return updated.rows[0];
    });
+   try{
+    await storage.deleteObject({storageKey:claimed.storageKey});
+    await pool.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'storage_deleted',$3::jsonb)",
+     [attachmentId,principal.userId,JSON.stringify({object:'quarantine'})]);
+   }catch{
+    // The verified blob is already committed and remains private; a stale quarantine
+    // object is safe but should be removed by the storage-retention reconciler.
+   }
+   return available;
   },
   async createDownload(principal,attachmentId){
    validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
