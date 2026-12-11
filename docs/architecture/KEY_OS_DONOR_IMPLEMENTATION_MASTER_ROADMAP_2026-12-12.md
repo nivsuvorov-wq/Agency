@@ -1248,3 +1248,8 @@ Design proposal: docs/architecture/KEY_OS_DEAL_DOCUMENT_REGISTER_DESIGN_2026-12-
 ### Donor implementation detail — Victory DocumentChecklist
 
 The Victory source was inspected directly (nick4man/victory, commit 12c3c0f41c24bcf49fe1a04ad94c0f983ed4760e): DocumentRequirement anchored to LeadEvent/Property, TemplateRegistry with required/conditional items, idempotent Builder, Manager transitions, actor/time fields, SLA assessor/reminders, and OCR ClientDocument auto-match. Adapt the requirement/template/manager concepts only. Do not copy its taxonomy, TelegramUser auth, OCR/PII intake, Nextcloud, auto-receive threshold or LeadEvent anchoring. KEY OS Deal + existing attachment subsystem remain canonical. Design spec: docs/architecture/KEY_OS_DEAL_DOCUMENT_REGISTER_DESIGN_2026-12-12.md. DESIGN ONLY / NOT_IMPLEMENTED.
+
+
+### KEY OS technical blueprint completed — deal document register
+
+Static trace now grounds the design in KEY OS's immutable key_deals identity (011), append-only lifecycle events (026/061), polymorphic deal attachments (034), attachment security repository, Event Core HTTP routing and Local Admin deal page layout. Design blueprint proposes three domain tables (deal items, attachment links, append-only item events), same-deal + clean-file validation in repository, optimistic versioning, actor-scoped idempotency, scoped routes and explicit authz grants. Existing generic attachment panel should be relabeled «Файлы сделки»; a separate «Чек-лист документов» widget must not be conflated with lifecycle history. See docs/architecture/KEY_OS_DEAL_DOCUMENT_REGISTER_DESIGN_2026-12-12.md sections 12–13. DESIGN ONLY / NOT_IMPLEMENTED. Owner policy decisions remain open; no migration or runtime code changed.
