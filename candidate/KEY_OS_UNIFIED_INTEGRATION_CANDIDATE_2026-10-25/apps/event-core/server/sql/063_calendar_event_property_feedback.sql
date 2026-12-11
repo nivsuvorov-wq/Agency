@@ -55,7 +55,7 @@ CREATE TRIGGER key_calendar_event_property_feedback_held_guard
   FOR EACH ROW EXECUTE FUNCTION key_calendar_event_property_feedback_requires_held_showing();
 
 CREATE OR REPLACE FUNCTION key_calendar_event_prevent_invalidating_property_feedback()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $function$
 BEGIN
   IF EXISTS (
     SELECT 1 FROM key_calendar_event_property_feedback
@@ -80,7 +80,7 @@ CREATE TRIGGER key_calendar_event_property_feedback_integrity_guard
   FOR EACH ROW EXECUTE FUNCTION key_calendar_event_prevent_invalidating_property_feedback();
 
 CREATE OR REPLACE FUNCTION key_calendar_event_property_feedback_append_only()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $function$
 BEGIN
   RAISE EXCEPTION 'property_feedback_history_is_append_only'
     USING ERRCODE = '55000';
