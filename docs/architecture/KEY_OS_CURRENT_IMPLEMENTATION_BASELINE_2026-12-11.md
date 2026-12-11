@@ -755,3 +755,13 @@ The exact status transition graph is still **UNCONFIRMED / NOT IMPLEMENTED**. Th
 **Not verified:** no tests, PostgreSQL, browser, Actions or runtime acceptance were run. The Buyer Matching PostgreSQL fixture intentionally does not install calendar schema and therefore does not prove the positive presentation integration path.
 
 **Open product decisions:** whether showing events must select only shortlist properties; per-property feedback schema for multi-property showings; shortlist status transition graph; whether `interested` should require prior `presented` and what evidence should support that transition.
+
+## 15. Per-property feedback design boundary — 2026-12-11
+
+Source audit confirms a structural mismatch: a showing can contain multiple canonical properties through `key_calendar_event_properties`, while the feedback UI and `POST /leads/:leadId/interactions` submit one event-level reaction and notes. Migration 054 additionally enforces one linked interaction per event with `key_interactions_one_event_reaction_uq`. This is intentional for the lead-level showing summary and must not be weakened to simulate per-property feedback.
+
+Target implementation is a separate child feedback record keyed to the event/property association, with the existing reaction vocabulary, trusted responsible-agent actor, per-property notes, idempotency and explicit audited correction semantics. The endpoint must revalidate completed + held + ended showing state and exact event/property linkage server-side. The existing interaction/task/outbox transaction remains the event-level follow-up; no synthetic interaction/task fan-out per property.
+
+The Local Admin form must show the event's attached properties and collect an independent reaction for each. Shortlist status auto-sync is not approved: keep it separate until the status transition graph and correction policy are decided. Showing creation may include a canonical property not yet in shortlist; feedback should bind to the event/property junction, not assume shortlist membership.
+
+**Status:** source audit and target contract complete; schema/repository/HTTP/UI implementation not yet present. No tests, PostgreSQL, browser, Actions or runtime acceptance performed.
