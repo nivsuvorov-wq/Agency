@@ -47,7 +47,7 @@ import { createS3CompatibleAttachmentStorage } from './s3-compatible-attachment-
  * The active server entrypoint mounts this handler only after the explicit employee
  * auth runtime has been configured. All record scopes and writes remain in repositories.
  */
-export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorage = null } = {}) {
+export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorage = null, attachmentScanner = null } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
     throw new TypeError('canonical_event_core_postgres_pool_required');
   }
@@ -94,7 +94,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
   const realEstateCatalogRepository = createRealEstateCatalogRepository(pool);
   const buyerMatchingRepository = createBuyerMatchingRepository(pool);
   const resolvedAttachmentStorage = attachmentStorage || createS3CompatibleAttachmentStorage({ enabled: false });
-  const attachmentRepository = createCrmAttachmentRepository(pool, { storage: resolvedAttachmentStorage });
+  const attachmentRepository = createCrmAttachmentRepository(pool, { storage: resolvedAttachmentStorage, scanner: attachmentScanner });
   const dealLifecycleRepository = createDealLifecycleRepository(pool, {
     authorizeConfirmSigned: async ({ principal, dealId }) =>
       principal.role === 'manager' &&
