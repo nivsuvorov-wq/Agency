@@ -19,11 +19,11 @@ function fixture({ propertyStatus = 'available', propertyRows = 1, overlapRows =
       if (String(sql).includes("SELECT id FROM key_users WHERE id=$1::uuid AND role='agent' AND active=true")) {
         return { rows: [{ id: agentId }], rowCount: 1 };
       }
-      if (String(sql).includes('SELECT p.id,p.status,pr.status AS project_status')) {
-        return {
-          rows: propertyRows ? [{ id: propertyId, status: propertyStatus, project_status: projectStatus }] : [],
-          rowCount: propertyRows
-        };
+      if (String(sql).includes('SELECT p.id,p.status')) {
+        return { rows: propertyRows ? [{ id: propertyId, status: propertyStatus }] : [], rowCount: propertyRows };
+      }
+      if (String(sql).includes('SELECT e.id,ep.property_id')) {
+        return { rows: overlapRows ? [{ id: '66666666-6666-4666-8666-666666666666', property_id: propertyId }] : [], rowCount: overlapRows };
       }
       throw new Error('unexpected_query: ' + String(sql));
     },
@@ -106,8 +106,11 @@ test('scheduled showing relink rejects an unavailable replacement property', asy
       }
       if (query.includes('SELECT user_id FROM key_calendar_event_attendees')) return { rows: [], rowCount: 0 };
       if (query.includes('SELECT p.id,p.project_id,pr.name AS project_name')) return { rows: [], rowCount: 0 };
-      if (query.includes('SELECT p.id,p.status,pr.status AS project_status')) {
-        return { rows: [{ id: propertyId, status: 'reserved', project_status: 'active' }], rowCount: 1 };
+      if (query.includes('SELECT p.id,p.status')) {
+        return { rows: [{ id: propertyId, status: 'available' }], rowCount: 1 };
+      }
+      if (query.includes('SELECT e.id,ep.property_id')) {
+        return { rows: [{ id: '66666666-6666-4666-8666-666666666666', property_id: propertyId }], rowCount: 1 };
       }
       throw new Error('unexpected_query: ' + query);
     },
