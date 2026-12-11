@@ -1448,7 +1448,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         }
         const item=await calendarEventRepository.update(principal,calendarEventMatch[1],patchBody);return json(200,{item});
       }
-      const attendanceMatch=path.match(/^\\/api\\/crm\\/calendar\\/events\\/([0-9a-f-]{36})\\/attendance$/i);
+      const attendanceMatch=path.match(new RegExp('^/api/crm/calendar/events/([0-9a-f-]{36})/attendance$','i'));
       if(attendanceMatch&&method==='POST'){
         if(!calendarEventRepository||typeof calendarEventRepository.recordAttendance!=='function')return fail(404,'not_found');
         if(url.search)return fail(400,'invalid_query');
@@ -1464,7 +1464,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const item=await calendarEventRepository.recordAttendance(principal,attendanceMatch[1],request?.body);
         return json(200,{item});
       }
-      const calendarResponseMatch=path.match(/^\\/api\\/crm\\/calendar\\/events\\/([0-9a-f-]{36})\\/response$/i);
+      const calendarResponseMatch=path.match(new RegExp('^/api/crm/calendar/events/([0-9a-f-]{36})/response$','i'));
       if(calendarResponseMatch&&method==='POST'){
         if(!calendarEventRepository||typeof calendarEventRepository.respond!=='function')return fail(404,'not_found');
         if(url.search)return fail(400,'invalid_query');
