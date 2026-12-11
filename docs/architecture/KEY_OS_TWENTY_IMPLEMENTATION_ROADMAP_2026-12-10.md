@@ -1046,3 +1046,8 @@ Critical gap: generic calendar `completed` does not prove a showing was held; no
 Next design priority: extend the existing appointment → interaction/result → follow-up task chain only if necessary. First audit existing record relations for a canonical property/ЖК reference. Define scheduled/held/cancelled/no-show semantics, result capture, buyer feedback, next step and booking attribution. Any event-purpose/result fields or interaction-event link are candidate minimum changes only; no columns/enums/API/UI implementation is approved. See `docs/research/KEY_OS_SHOWING_PROCESS_AND_EXISTING_PRIMITIVES_AUDIT_2026-12-12.md`.
 
 No code/schema/runtime changes; no tests/Actions or production data access. Workflow engine/provider expansion remains paused while the buyer operating process is specified.
+
+
+### Showing-to-catalog relation refinement (2026-12-12)
+
+Follow-up audit of migration 023 and `record-relation-repository.mjs` found that the generic relation store exists, but its current repository object map supports contacts, leads, tasks, interactions and deals only; calendar events are not supported relation endpoints. Catalog objects `projects` and `properties` exist, with property → project canonical linkage. Thus event-to-property attribution cannot currently be assumed to work through generic relations. Compare one bounded extension of the existing relation repository against nullable project/property references on the existing calendar event; choose based on whether one showing can cover multiple objects. Do not build a new showing aggregate and do not implement both approaches. Details in the showing audit §9.
