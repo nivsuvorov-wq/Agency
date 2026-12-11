@@ -248,7 +248,7 @@ export function createBuyerMatchingRepository(pool){
                  AND ($9::numeric IS NULL OR c.area_sqm <= $9::numeric) THEN 'match'
                 ELSE 'mismatch' END),
          ('propertyType',COALESCE($14::jsonb->>'propertyType','informational'),
-           CASE WHEN $10::boolean IS TRUE AND NULLIF($15::text,'') IS NOT NULL THEN 'unsupported' ELSE NULL END),
+           CASE WHEN $10::boolean IS TRUE AND NULLIF(trim($15::text),'') IS NOT NULL THEN 'unsupported' ELSE NULL END),
          ('paymentMethods',COALESCE($14::jsonb->>'paymentMethods','informational'),
            CASE WHEN cardinality($11::text[])>0 THEN 'unsupported' ELSE NULL END),
          ('mortgagePreferred',COALESCE($14::jsonb->>'mortgagePreferred','informational'),
