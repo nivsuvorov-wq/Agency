@@ -1,0 +1,75 @@
+# KEY OS — donor alignment audit: Twenty + Topnlab
+
+Date: 2026-12-12  
+Scope: read-only comparison of current KEY OS branch/PR #151 with public Twenty source/docs and publicly available third-party Topnlab integration evidence. No tests, Actions, runtime or production systems used.
+
+## Executive finding
+
+KEY OS has not fully followed the agreed donor-first development method. The CRM foundations already reuse several Twenty-style patterns, and the Topnlab domain model was researched, but PR #151 also contains a substantial custom workflow runtime and a custom showing extension. These must be evaluated against donor capabilities before further expansion.
+
+This audit does **not** recommend an immediate rollback. It recommends freezing additional parallel workflow-engine work until the Twenty reuse/adoption path is decided.
+
+## Evidence boundary
+
+- Twenty evidence comes from the official `twentyhq/twenty` repository and official documentation/release notes.
+- Topnlab evidence comes from public API-documentation extracts and third-party integrations in `nick4man/victory` and `Vindma2903/topnlab-bot`. These are not Topnlab's proprietary application source, internal schema or complete feature catalogue.
+- Absence from the reviewed Topnlab API extracts is not proof that a feature is absent from the private product.
+
+## Donor comparison
+
+| Capability | Twenty donor | Topnlab evidence | KEY OS state | Decision |
+|---|---|---|---|---|
+| CRM objects, fields, relations, views | Mature metadata-driven objects, custom fields, relations, saved views and pipelines | API exposes realty/order/service record families, custom fields and parent/child relations | Existing metadata tables, CRM aggregates and catalogue | Continue adapting donor patterns; do not build another generic object system |
+| Calendar and activities | Calendar sync, record-linked meetings, timeline activities and calendar views | Reviewed public API extracts expose calls, notes and logs; no dedicated viewing/appointment API found | Existing calendar event, interaction and task primitives; PR adds showing purpose/outcome and event-linked interaction | Keep calendar as canonical appointment. A small showing-specific extension may be justified, but avoid a parallel subsystem |
+| Workflow orchestration | Native visual workflows with record/schedule/manual/webhook triggers, conditions/branches, HTTP/webhook actions, server-side logic functions, step logs, stop and retry-from-failed-step capabilities | Stages and stage transfer are exposed; API extracts do not establish a general workflow engine | PR #151 adds migrations 045–053 and a custom execution/effect/wake/receipt/fencing framework | **Highest-priority donor-alignment concern. Freeze new general-purpose runtime work. Evaluate using/adapting Twenty's workflow runtime; retain only proven KEY-specific external-effect safety boundaries.** |
+| External integrations | Twenty logic functions/apps can expose server-side code as workflow actions; workflows can call external endpoints | Third-party Topnlab integration demonstrates API sync, webhooks, dedupe, throttling, imports and call records | Custom provider registry/effect ledger/reconciliation contracts, but no concrete live adapters | Prefer Twenty workflow orchestration + narrow KEY OS provider adapters. Do not duplicate the whole orchestrator |
+| Real-estate lifecycle | Generic CRM primitives, not an agency-specific domain model | Topnlab API distinguishes realty, buyer/tenant order, service request, stages, logs, notes, calls | KEY OS has leads, property catalogue, buyer matching, bookings/deals, tasks and interactions | Topnlab is domain donor; map each source record to existing KEY OS aggregate before adding entities |
+
+## Specific findings
+
+### 1. Showing implementation in PR #151
+
+The showing slice changes:
+- `sql/054_crm_showing_integrity.sql`
+- `src/crm-calendar-event-repository.mjs`
+- `src/crm-repository.mjs`
+- `src/crm-http.mjs`
+- `src/authz.mjs`
+
+It extends the existing calendar and interaction/task primitives. It does not create a `key_showings` aggregate. This is a bounded KEY-specific domain extension, not a port of a donor implementation.
+
+Twenty provides generic calendar/timeline primitives, not the complete property-viewing process. The reviewed Topnlab API documentation does not expose a specific viewing appointment contract. Therefore no ready-made donor implementation was identified for the business-specific attendance/result/feedback semantics.
+
+**Disposition:** do not expand this slice into a separate showing subsystem. Do not automatically revert the additive code. Before adding UI, analytics or inventory links, compare the exact Twenty calendar/timeline extension points and validate the agency's minimum operational requirements.
+
+### 2. Workflow runtime in PR #151
+
+PR #151 includes migrations 045–053 and custom code for execution steps, action effects, provider registry pinning, reconciliation evidence, key-management contracts, executor contracts, wake receipts and claim fencing.
+
+Twenty already ships a general workflow product: triggers, branching/conditions, HTTP/webhook actions, server-side logic functions, step-level logs, stop controls and retry from a failed step. Its Apps/Logic Functions extension point lets custom server-side operations become workflow actions.
+
+The current KEY OS implementation is therefore at risk of recreating a substantial part of a donor subsystem. The durable effect ledger and signed reconciliation evidence may still solve a narrower problem—safe handling of ambiguous, non-idempotent external side effects—but they should not automatically justify owning a second general workflow engine.
+
+**Disposition:** freeze new generic workflow-runtime features. Next technical task should be a code-level feasibility map of:
+1. the smallest Twenty workflow runtime/app surface that can orchestrate KEY OS business operations;
+2. how KEY OS domain commands can be exposed as Twenty logic functions/actions;
+3. whether the effect ledger can remain a narrow adapter-side safety component;
+4. which migrations 045–053 become unnecessary, reusable, or still justified.
+
+Do not delete migrations or code until the adoption path and data compatibility are known.
+
+## Development method from this audit onward
+
+For each feature:
+1. locate the corresponding donor capability and source implementation;
+2. locate the existing KEY OS implementation;
+3. compare behavior and integration boundaries;
+4. reuse/port/adapt the donor where practical;
+5. write custom code only for a demonstrated domain gap;
+6. update this roadmap with the concrete implementation result, not another speculative subsystem proposal.
+
+## Verification
+
+- Static source and public documentation review only.
+- No tests, GitHub Actions, database migration, runtime, deployment or production access.
+- No code changes are made by this audit record itself.
