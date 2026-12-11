@@ -104,7 +104,7 @@ export function createCrmShowingFeedbackRepository(pool){
      [principal.userId,version===1?'calendar_event.property_feedback_recorded':'calendar_event.property_feedback_corrected',
       inserted.rows[0].id,
       JSON.stringify(current.rowCount?{version:current.rows[0].version,reaction:current.rows[0].reaction}:{}),
-      JSON.stringify({eventId,propertyId,version,reaction:value.reaction,correctionReason:value.correctionReason||undefined}),
+      JSON.stringify({eventId,propertyId,version,reaction:value.reaction,correctionReasonProvided:Boolean(value.correctionReason)}),
       value.idempotencyKey]);
     await outbox.appendAuditOccurrence({auditEvent:audit.rows[0],transactionClient:client});
     await client.query('COMMIT');
