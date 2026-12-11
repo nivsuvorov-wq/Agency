@@ -203,23 +203,107 @@ export function createBuyerMatchingRepository(pool){
     const result=await client.query(
      `WITH candidates AS (
        SELECT p.id,p.project_id,p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.status,p.updated_at,
-              pr.name AS project_name,pr.city,pr.address,d.name AS developer_name,
-              (CASE WHEN $2<>'' AND trim(pr.city)<>'' THEN (lower(replace(trim(pr.city),'ё','е'))=lower(replace(trim($2),'ё','е')))::int ELSE 0 END +
-               CASE WHEN cardinality($3::text[])>0 AND trim(pr.address)<>'' THEN EXISTS(SELECT 1 FROM unnest($3::text[]) district WHERE lower(replace(pr.address,'ё','е')) LIKE '%'||lower(replace(district,'ё','е'))||'%')::int ELSE 0 END +
-               CASE WHEN ($4::numeric IS NOT NULL OR $5::numeric IS NOT NULL) AND p.price IS NOT NULL AND p.currency='RUB' THEN (($4::numeric IS NULL OR p.price >= $4::numeric) AND ($5::numeric IS NULL OR p.price <= $5::numeric))::int ELSE 0 END +
-               CASE WHEN ($6::numeric IS NOT NULL OR $7::numeric IS NOT NULL) AND p.rooms IS NOT NULL THEN (($6::numeric IS NULL OR p.rooms >= $6::numeric) AND ($7::numeric IS NULL OR p.rooms <= $7::numeric))::int ELSE 0 END +
-               CASE WHEN ($8::numeric IS NOT NULL OR $9::numeric IS NOT NULL) AND p.area_sqm IS NOT NULL THEN (($8::numeric IS NULL OR p.area_sqm >= $8::numeric) AND ($9::numeric IS NULL OR p.area_sqm <= $9::numeric))::int ELSE 0 END
-              ) AS matched_criteria,
-              ((CASE WHEN $2<>'' AND trim(pr.city)<>'' THEN 1 ELSE 0 END)+(CASE WHEN cardinality($3::text[])>0 AND trim(pr.address)<>'' THEN 1 ELSE 0 END)+
-               (CASE WHEN ($4::numeric IS NOT NULL OR $5::numeric IS NOT NULL) AND p.price IS NOT NULL AND p.currency='RUB' THEN 1 ELSE 0 END)+
-               (CASE WHEN ($6::numeric IS NOT NULL OR $7::numeric IS NOT NULL) AND p.rooms IS NOT NULL THEN 1 ELSE 0 END)+
-               (CASE WHEN ($8::numeric IS NOT NULL OR $9::numeric IS NOT NULL) AND p.area_sqm IS NOT NULL THEN 1 ELSE 0 END)) AS total_criteria
-       FROM key_properties p JOIN key_projects pr ON pr.id=p.project_id JOIN key_developers d ON d.id=pr.developer_id
-       WHERE p.status='available' AND pr.status IN ('active','completed') AND d.status='active'
-        AND NOT EXISTS(SELECT 1 FROM key_buyer_shortlist_items si WHERE si.requirement_id=$1::uuid AND si.property_id=p.id AND si.status<>'removed')
+              pr.name AS project_name,pr.city,pr.address,d.name AS developer_name
+       FROM key_properties p
+       JOIN key_projects pr ON pr.id=p.project_id
+       JOIN key_developers d ON d.id=pr.developer_id
+       WHERE p.status='available'
+         AND pr.status IN ('active','completed')
+         AND d.status='active'
+         AND NOT EXISTS (
+           SELECT 1 FROM key_buyer_shortlist_items si
+           WHERE si.requirement_id=$1::uuid
+             AND si.property_id=p.id
+             AND si.status<>'removed'
+         )
+      ), criteria AS (
+       SELECT c.*,
+              v.criterion_key,v.importance,v.criterion_status
+       FROM candidates c
+       CROSS JOIN LATERAL (VALUES
+         ('city',COALESCE($14::jsonb->>'city','preferred'),
+           CASE WHEN NULLIF(trim($2::text),'') IS NULL THEN NULL
+                WHEN NULLIF(trim(c.city),'') IS NULL THEN 'unknown'
+                WHEN lower(regexp_replace(replace(trim(c.city),'ё','е'),'[[:space:]]+',' ','g'))=
+                     lower(regexp_replace(replace(trim($2::text),'ё','е'),'[[:space:]]+',' ','g')) THEN 'match'
+                ELSE 'mismatch' END),
+         ('districts',COALESCE($14::jsonb->>'districts','informational'),
+           CASE WHEN cardinality($3::text[])>0 THEN 'unknown' ELSE NULL END),
+         ('budget',COALESCE($14::jsonb->>'budget','preferred'),
+           CASE WHEN $4::numeric IS NULL AND $5::numeric IS NULL THEN NULL
+                WHEN c.price IS NULL OR c.currency<>'RUB' THEN 'unknown'
+                WHEN ($4::numeric IS NULL OR c.price >= $4::numeric)
+                 AND ($5::numeric IS NULL OR c.price <= $5::numeric) THEN 'match'
+                ELSE 'mismatch' END),
+         ('rooms',COALESCE($14::jsonb->>'rooms','preferred'),
+           CASE WHEN $6::numeric IS NULL AND $7::numeric IS NULL THEN NULL
+                WHEN c.rooms IS NULL THEN 'unknown'
+                WHEN ($6::numeric IS NULL OR c.rooms >= $6::numeric)
+                 AND ($7::numeric IS NULL OR c.rooms <= $7::numeric) THEN 'match'
+                ELSE 'mismatch' END),
+         ('area',COALESCE($14::jsonb->>'area','preferred'),
+           CASE WHEN $8::numeric IS NULL AND $9::numeric IS NULL THEN NULL
+                WHEN c.area_sqm IS NULL THEN 'unknown'
+                WHEN ($8::numeric IS NULL OR c.area_sqm >= $8::numeric)
+                 AND ($9::numeric IS NULL OR c.area_sqm <= $9::numeric) THEN 'match'
+                ELSE 'mismatch' END),
+         ('propertyType',COALESCE($14::jsonb->>'propertyType','informational'),
+           CASE WHEN $10::boolean IS TRUE AND NULLIF($15::text,'') IS NOT NULL THEN 'unsupported' ELSE NULL END),
+         ('paymentMethods',COALESCE($14::jsonb->>'paymentMethods','informational'),
+           CASE WHEN cardinality($11::text[])>0 THEN 'unsupported' ELSE NULL END),
+         ('mortgagePreferred',COALESCE($14::jsonb->>'mortgagePreferred','informational'),
+           CASE WHEN $12::boolean IS NOT NULL THEN 'unsupported' ELSE NULL END),
+         ('desiredMoveIn',COALESCE($14::jsonb->>'desiredMoveIn','informational'),
+           CASE WHEN $13::date IS NOT NULL THEN 'unsupported' ELSE NULL END)
+       ) AS v(criterion_key,importance,criterion_status)
+       WHERE v.criterion_status IS NOT NULL
+      ), metrics AS (
+       SELECT id,
+         COUNT(*) AS applicable_count,
+         COUNT(*) FILTER (WHERE criterion_status IN ('match','mismatch')) AS evaluated_count,
+         COUNT(*) FILTER (WHERE criterion_status='match') AS matched_count,
+         COUNT(*) FILTER (WHERE importance='required') AS required_count,
+         COUNT(*) FILTER (WHERE importance='required' AND criterion_status='mismatch') AS required_mismatch_count,
+         COUNT(*) FILTER (WHERE importance='required' AND criterion_status IN ('unknown','unsupported')) AS required_unknown_count,
+         COUNT(*) FILTER (WHERE importance='preferred' AND criterion_status IN ('match','mismatch')) AS preferred_evaluated_count,
+         COUNT(*) FILTER (WHERE importance='preferred' AND criterion_status='match') AS preferred_matched_count
+       FROM criteria
+       GROUP BY id
+      ), ranked AS (
+       SELECT c.*,
+         COALESCE(m.applicable_count,0) AS applicable_count,
+         COALESCE(m.evaluated_count,0) AS evaluated_count,
+         COALESCE(m.matched_count,0) AS matched_count,
+         CASE WHEN COALESCE(m.preferred_evaluated_count,0)=0 THEN NULL
+              ELSE round(100.0*m.preferred_matched_count/m.preferred_evaluated_count)::int END AS preference_score,
+         CASE WHEN COALESCE(m.applicable_count,0)=0 THEN 0
+              ELSE round(100.0*m.evaluated_count/m.applicable_count)::int END AS coverage_percent,
+         CASE WHEN COALESCE(m.required_count,0)=0 THEN NULL
+              WHEN COALESCE(m.required_mismatch_count,0)=0 AND COALESCE(m.required_unknown_count,0)=0 THEN true
+              ELSE false END AS required_criteria_passed,
+         CASE WHEN COALESCE(m.applicable_count,0)=0 OR COALESCE(m.evaluated_count,0)=0 THEN 'needs_review'
+              WHEN COALESCE(m.required_mismatch_count,0)>0 THEN 'near_match'
+              WHEN COALESCE(m.required_unknown_count,0)>0 THEN 'needs_review'
+              ELSE 'qualified' END AS disposition,
+         CASE WHEN COALESCE(m.evaluated_count,0)=0 THEN 'insufficient'
+              WHEN round(100.0*m.evaluated_count/NULLIF(m.applicable_count,0))>=80 THEN 'high'
+              WHEN round(100.0*m.evaluated_count/NULLIF(m.applicable_count,0))>=50 THEN 'medium'
+              ELSE 'low' END AS data_confidence
+       FROM candidates c
+       LEFT JOIN metrics m ON m.id=c.id
       )
-      SELECT * FROM candidates`,
-     [r.id,r.city,r.districts,r.budget_min,r.budget_max,r.rooms_min,r.rooms_max,r.area_min_sqm,r.area_max_sqm]);
+      SELECT *,matched_count AS matched_criteria,applicable_count AS total_criteria
+      FROM ranked
+      ORDER BY CASE disposition WHEN 'qualified' THEN 0 WHEN 'needs_review' THEN 1 WHEN 'near_match' THEN 2 ELSE 3 END,
+               CASE WHEN required_criteria_passed IS TRUE THEN 0 ELSE 1 END,
+               preference_score DESC NULLS LAST,
+               coverage_percent DESC,
+               CASE data_confidence WHEN 'high' THEN 0 WHEN 'medium' THEN 1 WHEN 'low' THEN 2 ELSE 3 END,
+               price ASC NULLS LAST,
+               updated_at DESC,
+               id ASC
+      LIMIT $16`,
+     [r.id,r.city,r.districts,r.budget_min,r.budget_max,r.rooms_min,r.rooms_max,r.area_min_sqm,r.area_max_sqm,r.property_type_explicit,r.payment_methods,r.mortgage_preferred,r.desired_move_in,JSON.stringify(r.criterion_importance||{}),r.property_type,limit]);
     const ranked=result.rows.map(property=>{
      const explanation=explainBuyerPropertyMatch(r,property);
      const matchingV2=evaluateBuyerPropertyMatchV2(r,property);
