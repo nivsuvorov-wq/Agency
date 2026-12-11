@@ -847,3 +847,14 @@ The history endpoint retains its current responsible-agent authorization boundar
 Static source coverage and an integrated PostgreSQL fixture assertion for newest-first history after correction are authored/wired but NOT_RUN. No PostgreSQL/browser/runtime acceptance. The buyer workspace still shows only the latest reaction across showings; a unified cross-showing buyer feedback timeline remains a follow-up gap.
 
 **Next priority:** complete integrated PostgreSQL verification for the full calendar → feedback history → shortlist projection and inspect query cost with realistic data before expanding the history into the buyer workspace. Keep status/task automation disabled pending an approved lifecycle contract.
+
+
+## 6Z.16 — Cross-showing feedback history in buyer workspace
+
+Added a source-only buyer shortlist history projection for every shortlisted property. It aggregates immutable reaction versions across that lead's completed, held showings and renders them chronologically in a collapsed history section. The projection intentionally includes only showing identity/title/time, version and reaction; it excludes notes, correction rationale and actor identifiers, which remain in the responsible-agent calendar panel.
+
+Authorization continues through the buyer-matching repository's lead lock and scope rule: assigned agents can read their leads and managers retain manager scope. The lateral history query additionally binds both the lead and shortlist property and filters to completed held showings. It does not create tasks, interactions or shortlist state changes.
+
+Static source coverage is authored but NOT_RUN. The integrated PostgreSQL fixture must still prove the full calendar → append-only feedback versions → buyer shortlist history path, including isolation from another lead and exclusion of non-showing/not-held events. No DB, test execution, browser, server, Actions or runtime acceptance. Product remains INTERNAL_ONLY.
+
+**Next priority:** add the buyer shortlist history assertions to the existing disposable-PostgreSQL acceptance fixture, then inspect query plan/index coverage before any broader history/reporting surfaces. Keep all reaction-to-command automation disabled.
