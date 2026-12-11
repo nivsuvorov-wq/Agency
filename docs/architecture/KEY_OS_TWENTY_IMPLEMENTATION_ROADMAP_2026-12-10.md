@@ -1196,3 +1196,6 @@ Implemented the minimum operational showing report by extending existing compone
 - No new endpoint, table, aggregate, repository, queue, scheduler, analytics subsystem or KPI definition.
 
 Semantics and limits: see `docs/research/KEY_OS_SHOWING_MANAGEMENT_ANALYTICS_CONTRACT_2026-12-12.md` §10. The query requires migrations 054/055, which remain unapplied. No historical inference, buyer RSVP, inventory analysis, qualification timing or direct event→booking attribution. Existing `meetings_logged` remains unchanged. Static source review only; no tests, Actions, browser/runtime checks, migration execution, DB or deployment.
+
+
+Implementation refinement: showing task aggregation is scoped to the selected showing cohort; upcoming is explicitly limited to scheduled starts inside the selected date range; held follow-up coverage is descriptive, not a new mandatory task policy. No legacy KPI semantics changed.
