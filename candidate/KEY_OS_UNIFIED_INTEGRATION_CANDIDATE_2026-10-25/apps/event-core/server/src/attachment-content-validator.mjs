@@ -134,8 +134,8 @@ function parseOoxml(buffer, kind) {
     ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml'
     : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml';
   const expectedPart = kind === 'docx' ? '/word/document.xml' : '/xl/workbook.xml';
-  const expectedRoot = kind === 'docx' ? /<(?:[A-Za-z_][\\w.-]*:)?document\\b/ : /<(?:[A-Za-z_][\\w.-]*:)?workbook\\b/;
-  if (!/<(?:[A-Za-z_][\\w.-]*:)?Types\\b/.test(typesXml) ||
+  const expectedRoot = kind === 'docx' ? /<(?:[A-Za-z_][\w.-]*:)?document\b/ : /<(?:[A-Za-z_][\w.-]*:)?workbook\b/;
+  if (!/<(?:[A-Za-z_][\w.-]*:)?Types\b/.test(typesXml) ||
       !typesXml.includes('PartName="' + expectedPart + '"') ||
       !typesXml.includes(expectedType) || !expectedRoot.test(mainXml)) throw invalid('invalid_ooxml_document');
 }
