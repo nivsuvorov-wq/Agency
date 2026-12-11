@@ -493,3 +493,16 @@ The analytics query previously used `created_at` as `won_at`. A delayed manager 
 - Added source-contract assertions to the analytics repository test.
 
 **Verification boundary:** static SQL/source review only. No test suite or PostgreSQL query was executed. Validate historical fallback, delayed manager confirmation, cohort boundaries and agent attribution in PostgreSQL acceptance after January. No migration is required because `signed_at` already exists in the append-only lifecycle table.
+
+## 6Q. Phase 2 showing-to-follow-up static audit — outcome boundary
+
+The showing path uses the existing calendar-event aggregate rather than a separate showing entity:
+- A showing is a calendar event with `event_purpose='showing'`, a responsible active agent, and optional links to canonical property IDs.
+- The event must be completed and its time window ended before an attendance outcome can be recorded.
+- Outcomes are explicit: `held`, `buyer_no_show`, or `other_not_held`. Agents can record their assigned showing outcome; managers can correct an outcome with a reason.
+- A correction is blocked after a linked interaction or non-cancelled event task exists, protecting downstream activity from silent reinterpretation.
+- The sales analytics rollup measures held-showing follow-up coverage and no-show recontact coverage from tasks linked to the showing event.
+
+No new source defect was confirmed in this pass. One reporting nuance remains for acceptance: follow-up coverage currently treats any non-cancelled linked task (including a completed task) as evidence that follow-up was covered. That is defensible for a coverage metric, but the UI/metric wording must not imply that such a task is still open. Keep this distinction explicit in acceptance examples.
+
+**Verification boundary:** static source inspection only. No tests, browser checks, PostgreSQL, or GitHub Actions were run. Next inspect lead qualification and assignment through the first-response/task creation path, then complete a synthetic lead-to-showing-to-booking walkthrough after January validation becomes available.
