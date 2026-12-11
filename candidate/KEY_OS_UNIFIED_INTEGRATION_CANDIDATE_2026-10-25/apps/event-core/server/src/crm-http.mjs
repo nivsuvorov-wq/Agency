@@ -1474,7 +1474,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         let actionAllowed=false;try{actionAllowed=typeof authorizeAction==='function'&&await authorizeAction(principal,'calendar.event.create')===true;}catch{}
         if(!actionAllowed)return fail(403,'forbidden');
         const body=request?.body;
-        const allowed=['leadId','startsAt','endsAt','title','description','location','attendeeIds','requestId','eventPurpose','responsibleAgentId'];
+        const allowed=['leadId','startsAt','endsAt','title','description','location','attendeeIds','requestId','eventPurpose','responsibleAgentId','propertyIds'];
         if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k))||
            typeof body.leadId!=='string'||typeof body.title!=='string'||typeof body.startsAt!=='string'||typeof body.endsAt!=='string'||
            (body.eventPurpose!=null&&!['meeting','showing'].includes(body.eventPurpose))||
