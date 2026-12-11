@@ -116,3 +116,8 @@ The proxy source contains 81 CRM route pattern entries. The test file contains f
 Created [KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md](KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md). It records more than 100 UI CRM request call-site occurrences grouped by feature, the relevant UI source line locations, BFF route-family patterns and Event Core handler branches. The BFF currently declares 81 CRM route-pattern entries.
 
 Static result: no definite UI HTTP-verb versus BFF method-allowlist mismatch was identified in the traced route families. This is deliberately not called a complete contract match: request JSON schemas, response projections, dynamic values, every handler's injected repository/policy, and exhaustive negative cases remain open. The next pass must trace these contracts rather than infer them from route names.
+
+
+## 9. Selected P0 payload contracts
+
+The next source-level pass is recorded in [KEY_OS_P0_UI_PAYLOAD_CONTRACT_TRACE_2026-12-12.md](KEY_OS_P0_UI_PAYLOAD_CONTRACT_TRACE_2026-12-12.md). Lead create, reassignment/task handoff, lead detail update, buyer requirement save, shortlist add/update, calendar event create and canonical booking payloads were compared to Event Core validation and repository normalization. The selected payloads match statically. Buyer requirement `requestId` is audit metadata only, not a save idempotency key; shortlist predecessor-state policy remains unresolved.
