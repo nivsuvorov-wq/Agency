@@ -27,6 +27,9 @@ function signedTimestamp(value){
  const parsed=new Date(value);
  const datePart=value.slice(0,10),calendarDate=new Date(datePart+'T00:00:00.000Z');
  if(Number.isNaN(parsed.getTime())||Number.isNaN(calendarDate.getTime())||calendarDate.toISOString().slice(0,10)!==datePart)throw invalid('invalid_signed_at');
+ // A signed contract date is a fact in the past, not a scheduled future milestone.
+ // Allow five minutes for clock skew between the agency and developer systems.
+ if(parsed.getTime()>Date.now()+5*60*1000)throw invalid('future_signed_at');
  return parsed.toISOString();
 }
 const SELECT=`SELECT e.id,e.deal_id,e.actor_id,e.from_status,e.to_status,e.note,e.evidence_attachment_id,e.signed_at,e.created_at,
