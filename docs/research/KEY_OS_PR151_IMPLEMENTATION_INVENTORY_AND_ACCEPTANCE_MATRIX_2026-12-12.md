@@ -4,12 +4,12 @@
 **Repository:** `nivsuvorov-wq/Agency`  
 **Branch:** `feature/key-os-workflow-steps-integrated`  
 **PR:** #151 — draft, open, not merged  
-**Reviewed head:** `9453fc969bf005f4fe10e46677c519f28414be54`  
+**Reviewed head:** `9f827900e58de4a2d30299691e580722d0006688` (documentation and date-validation hardening updates)  
 **Base:** `feature/key-os-twenty-workspace-foundation` at `27124329e1b2cd1e0f994f1a0991fbcebb117a45`
 
 ## 1. Executive result
 
-The current PR contains 88 changed files, 443 commits, 11,516 additions and 157 deletions. The file inventory is:
+The current PR metadata reports 138 changed files, 679 commits, 15,465 additions and 304 deletions. These are PR-level GitHub counts, not a claim that every changed line has been runtime-validated. The file inventory is:
 
 | Area | Files | Assessment |
 |---|---:|---|
@@ -33,6 +33,8 @@ This is a static source/documentation inventory. It is not a code-quality sign-o
 ## 2. PR and verification status
 
 - PR #151: `open`, `draft=true`, `merged=false`, `mergeable=false`.
+- Latest checked head: `9f827900e58de4a2d30299691e580722d0006688`.
+- GitHub Actions returned no pull-request workflow runs for that head. Unit, PostgreSQL and browser tests remain unexecuted; no live migration or deployment is claimed.
 - Reviewed head SHA: `9453fc969bf005f4fe10e46677c519f28414be54`.
 - Base branch is the Twenty workspace foundation branch, not the default branch.
 - GitHub Actions workflow-run lookup for the reviewed head and `pull_request` event returned an empty list.
