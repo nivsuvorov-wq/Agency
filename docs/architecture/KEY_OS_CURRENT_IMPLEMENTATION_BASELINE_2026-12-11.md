@@ -698,3 +698,7 @@ Implemented in source:
 **Critical limitation:** repository currently reads all eligible candidates and sorts in application memory to preserve exact comparator semantics. This is not a production-scale query strategy. Database-side equivalent ordering/indexing is still required.
 
 **Acceptance:** not run. Tests are authored but not executed; migration 062 is not applied; buyer matching migrations are not wired into the existing PostgreSQL harness; no HTTP/browser acceptance. Status remains PARTIAL_SOURCE / NOT_ACCEPTED.
+
+### 4.4 PostgreSQL migration test wiring
+
+A focused migration assertion helper for migration 062 has been added and wired into the isolated PostgreSQL acceptance harness. It checks legacy rows remain non-explicit, the criterion importance map defaults to an empty JSON object, explicit values can be stored, and non-object JSON is rejected. This is source/test wiring only; it has not been executed.
