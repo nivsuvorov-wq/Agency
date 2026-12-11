@@ -164,6 +164,16 @@ test('catalogue partial query does not claim generic CRM custom or relation exte
   }
 });
 
+
+test('command inventories remain undeclared until command adapters export contracts', () => {
+  for (const definition of listObjectCapabilitiesV2()) {
+    assert.equal(definition.capabilities.commands.status, 'partial');
+    assert.equal(definition.capabilities.commands.adapter, definition.adapters.commands);
+    assert.equal(definition.capabilities.commands.operations, null);
+    assert.equal(definition.capabilities.commands.metadataStatus, 'not_declared_by_adapter');
+  }
+});
+
 test('registry metadata never embeds authorization policy', () => {
   for (const definition of listObjectCapabilitiesV2()) {
     assert.equal(Object.hasOwn(definition, 'permissions'), false);
