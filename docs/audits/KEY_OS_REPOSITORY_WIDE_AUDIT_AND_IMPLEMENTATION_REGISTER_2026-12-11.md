@@ -156,3 +156,57 @@ Never infer “missing” from a search result alone. Follow imports, route disp
 ## 11. Next action
 
 Continue the P0 audit in this order: (1) commit/PR topology and current-source lineage, (2) auth/session/HTTP boundary, (3) route-by-route authorization/resource-scope matrix, (4) migration and PostgreSQL acceptance chain. Then complete UI route matrix and user journeys. Only after the register shows a confirmed gap should implementation begin.
+
+
+## 12. P0 audit update — auth composition and branch topology
+
+### 12.1 Current branch and open integration stack
+
+The audited branch tip at inventory time was `8219161b8378e4b84511932254273c9e722af796`. It is not the head of the open PR #151/#152 stack. The open PR chain currently observed from GitHub is:
+
+`feature/key-os-twenty-workspace-foundation` → PR #151 head `a264226d51da2dca69623a38fe184e0d147af0f0` → PR #152 head `3d9f864cac6615f40558bb72307dba025be628ca`.
+
+The audited branch is a separate ref. Do not assume it includes the PR #152 developer handoff commit or every commit in PR #151 without an explicit ancestry/compare check. Reconcile this before producing a definitive release manifest. PR #151 and #152 are draft and stacked; do not merge or cherry-pick either independently.
+
+### 12.2 Authentication/runtime composition — source-level confirmation
+
+The current Event Core `server.mjs` explicitly:
+- creates a PostgreSQL pool;
+- reads the fail-closed first-slice runtime configuration;
+- composes `createEmployeeLoginRuntime`;
+- composes `createFirstSliceCrmRuntime` with that auth runtime;
+- mounts login, MFA and `crmRuntime.handleCrmRequest` into `createKeyHttpServer`;
+- configures attachment storage and refuses enabled private storage without a scanner.
+
+The HTTP server dispatches `/api/crm` requests only when the explicit CRM handler is supplied. Therefore, the older `authz.mjs` module comment saying no CRM route is wired is stale relative to this audited candidate. This is a documentation defect, not proof of a runtime defect.
+
+The auth runtime requires explicit allowed origins, Argon2id parameters, rate-limit policy, session lifetimes, MFA encryption key and TOTP policy. Runtime config rejects malformed origins/keys and does not default these security-sensitive values. The configured trusted client key is derived from the TCP socket peer; forwarding headers are not trusted by this resolver.
+
+### 12.3 Authorization review — preliminary, not complete
+
+- `createPrincipalResolver` resolves a server-side session and reloads the active user from `key_users`; dependency failures map to 503 and invalid/inactive principals fail closed.
+- `createFirstSliceActionAuthorizer` is a role/action capability check only. The source explicitly delegates record ownership, field policy and transactional invariants to repositories.
+- The named action policy currently defines 26 action keys, mainly for `agent` and `manager`. `admin` and `operations` are accepted role identifiers by principal validation but are not generally granted these first-slice actions. This appears fail-closed; whether those roles are intentionally dormant or require an owner-approved capability matrix remains to be confirmed.
+- Static extraction found 17 literal `authorizeAction` call sites in `crm-http.mjs` and no literal call-site action missing from the current policy map. Ten policy keys do not appear as literal calls in that file; some may be used through computed action names or other modules. This is a review index, not proof that every route is authorized.
+- `requireResourceAccess` is a fail-closed helper, but the complete route-by-route use of repository scopes must still be traced.
+- Task status mutation is configured with `statusMutationPolicy: 'task_assignee'` and an additional callback that returns `true`. The repository itself applies the hard-coded `open → completed/cancelled` transition graph, assignee SQL predicate under row lock, optimistic assignment version, and audit transaction. The unconditional callback therefore does not bypass those checks in the inspected implementation, but it is redundant and should be reviewed for clarity rather than treated as an established vulnerability.
+- Finance repositories receive explicit manager/action callbacks for commission basis, allocations, expense, movements, payouts and reconciliation. The complete route-to-callback mapping remains outstanding.
+- Deal lifecycle receives a manager-only `deal.contract.confirm_signed` callback. The full lifecycle transition and handoff policy still requires a route/repository audit.
+
+### 12.4 Confirmed stale documentation to reconcile
+
+The current `authz.mjs` module header says CRM HTTP routes are not wired. The audited `server.mjs` contradicts that statement. Update the comment and the historical repository status only with a dated addendum that preserves the earlier chronology. Do not rewrite historical audit conclusions as if they were wrong at the time they were written.
+
+### 12.5 Updated P0 status
+
+| Slice | Status | Next evidence |
+|---|---|---|
+| Source tree inventory | BASELINE_COMPLETE | Re-run inventory only when audited ref changes |
+| Current branch vs PR ancestry | PARTIAL | Exact ancestry/compare of audited branch, main and PR #151/#152 |
+| Runtime auth composition | SOURCE_PRESENT | Runtime startup and login/MFA acceptance on exact candidate |
+| Trusted HTTP/CSRF boundary | PARTIAL_REVIEW | Full cookie attributes, Origin/CSRF checks, proxy and Local Admin forwarding trace |
+| Named action map | PARTIAL_REVIEW | All 26 keys mapped to route/repository; explicit admin/operations decision |
+| Resource scope and field policy | NOT_YET_AUDITED | Every read/write route and repository predicate, positive/negative scope tests |
+| Migration chain | NOT_YET_AUDITED | Runner ordering, preflight exclusion, duplicate numeric prefixes, all migrations on disposable PostgreSQL |
+| Worker/scheduler | SOURCE_PRESENT | Runtime orchestration, handler registry coverage, process supervision and recovery acceptance |
+
