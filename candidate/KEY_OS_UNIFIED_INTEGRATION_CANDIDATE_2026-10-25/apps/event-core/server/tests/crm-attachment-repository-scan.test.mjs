@@ -14,7 +14,7 @@ const bytes = Buffer.from('%PDF-1.7 private contract');
 function fixture({ verdict = 'clean', scannerError = null } = {}) {
   const calls = [];
   const row = {
-    id: attachmentId, parent_type: 'lead', parent_id: leadId,
+    id: attachmentId, parent_type: 'lead', parent_id: leadId, original_filename: 'contract.pdf',
     storage_key: quarantineKey, byte_size: bytes.length,
     detected_media_type: 'application/pdf', state: 'quarantined'
   };
