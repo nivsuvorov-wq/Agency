@@ -23,7 +23,7 @@ Configure the daemon to support the application upload ceiling:
 - `MaxFileSize 50M`
 - `MaxScanSize` must be greater than the largest permitted expanded scan workload; choose and monitor an explicit limit.
 - Set an explicit `MaxRecursion` and `MaxFiles` appropriate to the deployment.
-- Monitor definition freshness, daemon readiness, scan latency, error rate and queue/backpressure. The application limits concurrent scans per Event Core process (default 1, maximum 1) to bound memory and clamd load; scale daemon capacity and application replicas together.
+- Monitor definition freshness, daemon readiness, scan latency, error rate and queue/backpressure. The application permits one full content-validation/scan pipeline per Event Core process to bound memory and clamd load; scale daemon capacity and application replicas together.
 
 If the daemon rejects a stream because a configured limit is exceeded, KEY OS treats that as a scanner error and keeps the file quarantined. Do not interpret scan-limit errors as clean.
 
@@ -33,7 +33,7 @@ Server-side only:
 - `CLAMAV_HOST`: private DNS name or address of clamd.
 - `CLAMAV_PORT`: TCP port, default 3310.
 - `CLAMAV_TIMEOUT_MS`: absolute and inactivity timeout, default 120000.
-- `CLAMAV_MAX_CONCURRENT_SCANS`: in-process concurrency cap, default 1 (maximum 1); excess requests fail closed and remain quarantined.
+- Full content-validation/scan pipeline concurrency is fixed at one per Event Core process; excess requests fail closed with a retryable response and remain unavailable.
 - `KEY_ATTACHMENT_RECOVERY_INTERVAL_MS`: background-worker stale-scan recovery interval, default 60000.
 - `KEY_ATTACHMENT_SCAN_STALE_AFTER_SECONDS`: age after which an abandoned scan claim returns to quarantine, default 900.
 
