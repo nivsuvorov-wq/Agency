@@ -256,3 +256,25 @@ Added:
 **Important outstanding dependency task:** `package-lock.json` has not yet been regenerated for the two newly declared AWS SDK dependencies. Do not run `npm ci` or claim the test suite passes until the lockfile is regenerated and committed. The SDK packages must be installed from the lockfile before enabling S3.
 
 **Still not done:** no bucket, credentials, endpoint or ClamAV daemon were provisioned; no live S3 request or PostgreSQL/S3/ClamAV integration test was run. The adapter does not yet include object listing/orphan reconciliation. Storage must remain disabled in every environment until the lockfile and deployment configuration are complete.
+
+
+---
+
+## Product-scope decision addendum — single-agency / developer legal handoff (2026-12-11)
+
+The owner confirmed KEY OS is for one internally operated real-estate agency only. The agency works with developers whose own legal structures prepare, review and process transaction documents. This changes the product boundary and supersedes any earlier implication that KEY OS should provide a full legal-document approval workflow.
+
+### Decision
+- KEY OS owns agency CRM records, deal progress, operational checklist, document-request/receipt/handoff timestamps, responsible agent and developer-side status tracking.
+- The developer's legal team owns legal preparation, legal review, signing package and registration process.
+- A manager's signed-contract confirmation is a sales-lifecycle milestone, not a legal review of uploaded documents.
+- Do not require manager approval of every uploaded file by default. Existing manager-review API/UI can remain dormant or be used only as an explicitly enabled internal completeness check.
+- Do not collect passports, bank statements, income proofs or other sensitive documents merely because the developer requests them. Retain only the minimum agency copy with documented purpose, access and retention rules.
+- If the agency does retain files, private storage, malware scanning, content validation, integrity checks and authorization remain mandatory. No unsafe upload bypass is authorized.
+- AI/OCR, legal drafting, e-signature, legal-document classification and a separate legal workspace are out of V1.
+
+### Roadmap correction
+The next product-facing document work is a lightweight developer-handoff checklist and status timeline, not additional ClamAV/S3/manager-review features. The existing attachment security implementation is retained as a conditional capability for agency-held files; production storage and scanner provisioning should be completed only when the agency's actual document-retention policy and file use case are confirmed. No existing code or migration is deleted in this scope correction.
+
+### Verification boundary
+This addendum changes product priorities and acceptance criteria only. It does not change runtime code, migrations, permissions, data retention configuration or production storage state. PR #151 remains Draft/Open and unmerged; no tests, migrations or deployment were run by this decision update.
