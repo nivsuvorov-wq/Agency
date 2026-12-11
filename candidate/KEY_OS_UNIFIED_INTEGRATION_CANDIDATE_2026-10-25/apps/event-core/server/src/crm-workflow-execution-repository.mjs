@@ -467,10 +467,11 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       const claimed = await db.query(
         `UPDATE key_crm_workflow_execution_steps
          SET status='running',revision=revision+1,started_at=COALESCE(started_at,now()),
-             finished_at=NULL,error_code=NULL
+             finished_at=NULL,error_code=NULL,claimed_job_id=$3::uuid,
+             claimed_attempt_number=$4,claimed_worker_id=$5
          WHERE id=$1::uuid AND status='pending' AND revision=$2
          RETURNING id,step_id,step_order,operation,config,effect_key,status,revision,started_at`,
-        [step.id, step.revision]
+        [step.id, step.revision, lease.jobId, lease.attemptNumber, lease.workerId]
       );
       if (!claimed.rowCount) throw invalid('workflow_step_claim_race');
       await assertLeaseStillLive(db, lease);
