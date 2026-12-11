@@ -17,3 +17,10 @@ Status labels: `OPEN` = requires owner decision; `PROPOSED` = safe draft, not ap
 | D-INT-11 | Voice processing consent and provider | BLOCKED for real data | Explicit consent; secrets server-side; separate browser/device gate | Audio/transcripts can contain sensitive PII |
 
 No row or sub-scope is considered approved without explicit owner confirmation. Partial approvals authorize only the exact scope recorded in the row and its linked decision note.
+
+
+## D-INT-06 scoped owner decision — commercial closure vocabulary (2026-12-12)
+
+**APPROVED as design baseline only:** commercial outcome values `open / won / lost`; `won` only after verified signed-contract evidence; `lost` requires a controlled reason. Approved close-reason keys: `buyer_declined`, `request_no_longer_relevant`, `chose_alternative`, `budget_or_financing_unavailable`, `no_matching_inventory`, `service_scope_mismatch`, `duplicate_request`, `invalid_contact`, `do_not_contact`.
+
+This scoped approval does not finalize D-INT-06 or authorize schema/migration/API/UI implementation. Eight-stage sales dictionary remains proposed; qualification outcomes, work-state persistence/derivation, contact-restriction implementation, reopen/correction policy, permissions, legacy mapping and production read-only inventory remain open. Unreachable remains open in manager-controlled exchange; do-not-contact is a hard restriction and never routes to exchange. D-INT-06 overall status remains PARTIALLY APPROVED.
