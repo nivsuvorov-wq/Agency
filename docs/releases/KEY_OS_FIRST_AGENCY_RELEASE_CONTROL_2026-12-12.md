@@ -534,3 +534,8 @@ Added HTTP contract fixtures for collection/detail/create/transition/attachment 
 
 
 Additional migration-path finding (2026-12-12): the existing Local Admin migrator reads only apps/local-admin/docs/db/migrations; it does not apply Event Core SQL. Event Core startup does not run migrations and its package has no migration command. Thus migration 066 is not merely awaiting execution—it currently has no verified execution path. Event Core migration manifest/history reconciliation is a release prerequisite. Do not use the Local Admin migrator for this schema.
+
+
+### UI follow-up — document creation retry safety
+
+The document checklist form now rotates its idempotency key when its payload is edited, while preserving the key for unchanged retries after ambiguous network failures. Added static UI contract assertions in crm-record-tab-deep-link.test.mjs. Fixture AUTHORED / NOT_RUN; no tests or browser acceptance.
