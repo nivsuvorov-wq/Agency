@@ -274,8 +274,11 @@ const CRM_PROPERTY_PICKER_LIMIT = 25;
 function propertyPickerLabel(property){
  return [property.project_name,property.unit_number,property.building,property.section,property.rooms==null?'':property.rooms+' комн.',property.area_sqm==null?'':property.area_sqm+' м²',property.price==null?'':Number(property.price).toLocaleString('ru-RU')+' '+(property.currency||'RUB')].filter(Boolean).join(' · ')||property.id;
 }
+function showingPropertyStatusLabel(status){
+ return ({available:'В продаже (по данным каталога)',reserved:'Забронирован (по данным каталога)',sold:'Продан (по данным каталога)',off_market:'Снят с продажи (по данным каталога)'})[status]||'Статус неизвестен';
+}
 function showingPropertyPickerLabel(property){
- return [property.unit_number?'Лот '+property.unit_number:'Лот без номера',property.building?'корпус '+property.building:'',property.section?'секция '+property.section:'',property.rooms==null?'':property.rooms+' комн.',property.area_sqm==null?'':property.area_sqm+' м²',property.price==null?'':Number(property.price).toLocaleString('ru-RU')+' '+(property.currency||'RUB'),property.status||'статус неизвестен'].filter(Boolean).join(' · ')||property.id;
+ return [property.unit_number?'Лот '+property.unit_number:'Лот без номера',property.building?'корпус '+property.building:'',property.section?'секция '+property.section:'',property.rooms==null?'':property.rooms+' комн.',property.area_sqm==null?'':property.area_sqm+' м²',property.price==null?'':Number(property.price).toLocaleString('ru-RU')+' '+(property.currency||'RUB'),showingPropertyStatusLabel(property.status)].filter(Boolean).join(' · ')||property.id;
 }
 
 function renderPropertyPickerGroups(key,properties,{selected=false}={}){
@@ -287,7 +290,7 @@ function renderPropertyPickerGroups(key,properties,{selected=false}={}){
  for(const property of properties){const project=property.project_name||'ЖК не указан';if(!groups.has(project))groups.set(project,[]);groups.get(project).push(property);}
  return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b,'ru')).map(([project,items])=>'<section class="crm-property-picker-group"><strong>ЖК: '+esc(project)+'</strong><div class="crm-property-picker-group-items">'+items.map(property=>selected
   ?'<span class="crm-property-picker-chip">'+esc(showingPropertyPickerLabel(property))+' <button type="button" data-property-picker-remove="'+key+'" data-property-id="'+esc(property.id)+'" aria-label="Убрать объект">×</button></span>'
-  :'<button type="button" class="crm-contact-option" data-property-picker-select="'+key+'" data-property-id="'+esc(property.id)+'"><strong>'+esc(showingPropertyPickerLabel(property))+'</strong><span>'+esc(property.status||'Статус неизвестен')+'</span></button>'
+  :'<button type="button" class="crm-contact-option" data-property-picker-select="'+key+'" data-property-id="'+esc(property.id)+'"><strong>'+esc(showingPropertyPickerLabel(property))+'</strong><span>'+esc(showingPropertyStatusLabel(property.status))+'</span></button>'
  ).join('')+'</div></section>').join('');
 }
 
