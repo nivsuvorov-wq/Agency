@@ -3042,6 +3042,43 @@ document.addEventListener('submit', async event => {
     } catch(error) { toast(error.message,'error'); }
     return;
   }
+  const attachmentUploadForm = event.target.closest('[data-deal-attachment-upload]');
+  if(attachmentUploadForm){
+    event.preventDefault();
+    const file=attachmentUploadForm.querySelector('input[type="file"]')?.files?.[0];
+    if(!file){toast('Выберите файл для загрузки','error');return;}
+    if(file.size<1||file.size>50*1024*1024){toast('Размер файла должен быть не более 50 МБ','error');return;}
+    const extension=(file.name.split('.').pop()||'').toLowerCase();
+    const mediaTypes={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',txt:'text/plain'};
+    const mediaType=mediaTypes[extension];
+    if(!mediaType){toast('Формат файла не поддерживается','error');return;}
+    const attachmentState=crmState.recordAttachments;
+    attachmentState.uploading=true;attachmentState.error='';renderCrmWorkspace();
+    const button=attachmentUploadForm.querySelector('button[type="submit"]');
+    if(button)button.disabled=true;
+    try{
+      const intent=await crmRequest('/api/crm/attachments/upload-intents',{method:'POST',body:{
+        parentType:'deal',parentId:attachmentUploadForm.dataset.dealId,filename:file.name,mediaType,byteSize:file.size,
+        idempotencyKey:attachmentUploadForm.dataset.idempotencyKey||(attachmentUploadForm.dataset.idempotencyKey=crypto.randomUUID())
+      }});
+      const uploadUrl=intent.upload?.url;
+      const attachmentId=intent.item?.id;
+      if(!uploadUrl||!attachmentId)throw new Error('upload_intent_incomplete');
+      const uploadResponse=await fetch(uploadUrl,{method:'PUT',mode:'cors',credentials:'omit',cache:'no-store',headers:{'content-type':mediaType},body:file});
+      if(!uploadResponse.ok)throw new Error('object_storage_upload_failed');
+      const completed=await crmRequest('/api/crm/attachments/'+encodeURIComponent(attachmentId)+'/complete',{method:'POST',body:{}});
+      delete attachmentUploadForm.dataset.idempotencyKey;
+      await loadCrmRecordAttachments(attachmentUploadForm.dataset.dealId,{render:false});
+      toast(completed.item?.state==='available'?'Файл проверен и отправлен руководителю':completed.item?.state==='rejected'?'Файл отклонён проверкой':'Файл загружен и ожидает проверки');
+    }catch(error){
+      attachmentState.error=error.message;
+      toast('Не удалось загрузить документ: '+error.message,'error');
+    }finally{
+      attachmentState.uploading=false;
+      renderCrmWorkspace();
+    }
+    return;
+  }
   const lifecycleForm = event.target.closest('[data-deal-lifecycle-form]');
   if (lifecycleForm) {
     event.preventDefault();
@@ -3049,7 +3086,8 @@ document.addEventListener('submit', async event => {
     const body = {
       idempotencyKey: lifecycleForm.dataset.idempotencyKey || (lifecycleForm.dataset.idempotencyKey = crypto.randomUUID()),
       toStatus: data.toStatus,
-      note: data.note
+      note: data.note,
+      ...(data.toStatus==='contract_signed'?{evidenceAttachmentId:data.evidenceAttachmentId,signedAt:new Date(data.signedAt).toISOString()}:{})
     };
     const button = lifecycleForm.querySelector('button[type="submit"]');
     button.disabled = true;
