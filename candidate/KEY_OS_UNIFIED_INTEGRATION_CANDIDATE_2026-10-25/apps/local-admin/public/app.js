@@ -686,7 +686,7 @@ function renderCrmObjectRecordsPanel() {
   const lifecycleLabels = {booking_confirmed:'Бронь подтверждена',documents_preparation:'Подготовка документов',mortgage_approval:'Одобрение ипотеки',contract_preparation:'Подготовка договора',contract_signed:'Договор подписан',registration:'Регистрация',completed:'Сделка завершена',cancelled:'Бронь отменена'};
   const lifecycleNext = {booking_confirmed:['documents_preparation'],documents_preparation:['mortgage_approval','contract_preparation'],mortgage_approval:['contract_preparation'],contract_preparation:['contract_signed'],contract_signed:['registration'],registration:['completed'],completed:[],cancelled:[]};
   const lifecycleCurrent = state.lifecycleEvents[state.lifecycleEvents.length-1]?.to_status || 'booking_confirmed';
-  const lifecycleChoices = [...(lifecycleNext[lifecycleCurrent] || []), ...(!['completed','cancelled'].includes(lifecycleCurrent)?['cancelled']:[])];
+  const lifecycleChoices = [...(lifecycleNext[lifecycleCurrent] || []).filter(value=>value!=='contract_signed'), ...(!['completed','cancelled'].includes(lifecycleCurrent)?['cancelled']:[])];
   const lifecyclePanel = (config={}) => {
     const period=Number(config.periodDays)||30,cutoff=Date.now()-period*86400000;
     const events=state.lifecycleEvents.filter(item=>!item.created_at||new Date(item.created_at).getTime()>=cutoff);
@@ -699,6 +699,7 @@ function renderCrmObjectRecordsPanel() {
     return key==='deals'&&selected
       ? '<section class="crm-related-links"><h3>Этап сделки · '+esc(lifecycleLabels[lifecycleCurrent]||lifecycleCurrent)+'</h3><p class="crm-hint">Период: '+period+' дней · '+events.length+' переходов</p>'
         +(metrics.includes('time_in_stage')&&duration!==null?'<div class="crm-object-detail-field"><span>В текущем этапе</span><strong>'+duration+' дн.</strong></div>':'')
+        +(lifecycleCurrent==='contract_preparation'?'<p class="crm-hint">Подписание подтверждает руководитель после просмотра загруженного договора. Действие появится после подключения безопасной проверки и интерфейса вложений.</p>':'')
         +(metrics.includes('conversion')?'<div class="crm-object-detail-field"><span>Результат сделки</span><strong>'+(lifecycleCurrent==='completed'?'Конвертирована':lifecycleCurrent==='cancelled'?'Не конвертирована':'В процессе')+'</strong></div>':'')
         +(state.lifecycleLoading?'<p class="crm-hint">Загружаем историю…</p>':history)
         +(lifecycleChoices.length?'<form class="crm-object-custom-form" data-deal-lifecycle-form data-deal-id="'+esc(selected.id)+'"><label class="crm-custom-value-field"><span>Следующий этап</span><select name="toStatus">'+lifecycleChoices.map(value=>'<option value="'+value+'">'+esc(lifecycleLabels[value])+'</option>').join('')+'</select></label><label class="crm-custom-value-field"><span>Комментарий (необязательно)</span><textarea name="note" maxlength="2000"></textarea></label><button class="primary-button" type="submit">Сохранить этап</button></form>':'<p class="crm-hint">Жизненный цикл завершён.</p>')
