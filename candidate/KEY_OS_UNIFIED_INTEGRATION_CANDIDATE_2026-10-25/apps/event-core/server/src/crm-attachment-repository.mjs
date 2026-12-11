@@ -104,6 +104,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
     await authorizeParent(client,principal,row.parent_type,row.parent_id,true);
     const object=await storage.headObject({storageKey:row.storage_key});
     const actualSize=Number(object.ContentLength);
+    if(typeof object.ETag!=='string'||!object.ETag.trim())throw Object.assign(new Error('attachment_storage_etag_unavailable'),{status:503});
     if(!Number.isSafeInteger(actualSize)||actualSize!==Number(row.byte_size)){
      await client.query("UPDATE key_crm_attachments SET state='rejected',scan_result='error',scanned_at=now() WHERE id=$1::uuid",[attachmentId]);
      await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_rejected',$3::jsonb)",
@@ -113,7 +114,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
     await client.query("UPDATE key_crm_attachments SET state='scanning',verified_at=now(),scan_result=NULL,scanned_at=NULL WHERE id=$1::uuid",[attachmentId]);
     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'verified',$3::jsonb)",
       [attachmentId,principal.userId,JSON.stringify({verifiedSize:actualSize})]);
-    return {id:row.id,storageKey:row.storage_key,byteSize:Number(row.byte_size),declaredMediaType:row.detected_media_type,filename:row.original_filename};
+    return {id:row.id,storageKey:row.storage_key,byteSize:Number(row.byte_size),declaredMediaType:row.detected_media_type,filename:row.original_filename,sourceETag:object.ETag};
    });
    if(claimed.rejected)return claimed;
 
@@ -121,6 +122,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    try{
     const object=await storage.readObject({storageKey:claimed.storageKey});
     if(Number(object.contentLength)!==claimed.byteSize)throw new Error('attachment_stream_size_mismatch');
+    if(!object.eTag||object.eTag!==claimed.sourceETag)throw new Error('attachment_object_changed');
     const bytes=await collectAttachmentStream(object.body,{maxBytes:MAX_BYTES});
     const content=validateAttachmentContent({bytes,filename:claimed.filename,declaredMediaType:claimed.declaredMediaType});
     if(content.byteSize!==claimed.byteSize)throw new Error('attachment_stream_size_mismatch');
@@ -163,7 +165,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
 
    const destinationKey=claimed.storageKey.replace(/\/quarantine$/,'/blob');
    try{
-    await storage.promoteObject({sourceKey:claimed.storageKey,destinationKey});
+    await storage.promoteObject({sourceKey:claimed.storageKey,destinationKey,sourceETag:claimed.sourceETag});
    }catch(error){
     await withTransaction(pool,async client=>{
      await client.query("UPDATE key_crm_attachments SET state='quarantined',scan_result='error',scanned_at=now(),scan_provider_ref=$2 WHERE id=$1::uuid AND state='scanning'",
