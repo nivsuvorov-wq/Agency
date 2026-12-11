@@ -1,6 +1,6 @@
 # KEY OS — Deal Document Checklist Design
 Date: 2026-12-12
-Status: DESIGN PROPOSAL — NOT IMPLEMENTED; owner confirmation required for taxonomy and workflow policy.
+Status: HISTORICAL DESIGN REFERENCE — a narrower manual V1 register is now source-present; the taxonomy, templates and expanded verification workflow below remain unimplemented and policy-dependent.
 
 ## 1. Purpose and boundaries
 
@@ -130,3 +130,10 @@ Do not block contract signing, registration or deal completion on checklist comp
 - Should any specific deal stage be blocked, or are warnings sufficient for first release?
 
 No implementation or owner policy has been inferred from donor code.
+
+
+## 9. V1 implementation delta — 2026-12-12
+
+The active KEY OS branch now implements a narrower manual per-deal register in migration 066 and `deal-document-register-repository.mjs`. It records manually created items with `needed → requested → received → handed_off → acknowledged` states, an optional responsible employee/due date, append-only item events, and links to existing clean deal attachments. It does not implement the template registry, conditional applicability, `verified/rejected` states, automated SLA, formal receipt artifact model or any lifecycle gate described as future design options above.
+
+The V1 register does not replace the deal-wide append-only lifecycle (migration 061), and it does not duplicate attachment storage or developer legal processing. Missing document items remain visible operational work, not a blocker to signing, registration or completion. Source presence is not runtime acceptance; tests, PostgreSQL and browser acceptance remain NOT_RUN.
