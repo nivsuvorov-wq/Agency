@@ -82,3 +82,19 @@ Before wiring any consumer:
 3. Add direct negative tests for nested filter operators and custom/related field extensions.
 4. Review whether catalogue's partial query descriptor should be modeled as a separate `catalogueList` contract rather than a generic `query` contract.
 5. Only then derive read-only capability metadata for one UI consumer.
+
+
+## Follow-up hardening — nested filters and field extensions
+
+A second static review compared v2 extension declarations against `crm-filter-group.mjs`, `crm-filter-group-sql.mjs`, the generic query compiler and both saved-view validators.
+
+Corrections:
+- Recursive filter logical/filter operators are now exported from `crm-filter-group.mjs` and consumed by v2 rather than independently retyped.
+- Generic CRM query declares flat operators separately from recursive filter-group operators.
+- Related-field filtering is marked `nested_only`: flat query filters accept native and custom fields, while recursive filters accept relation fields through the relation-aware compiler.
+- Custom and related columns are represented as extension capabilities, distinct from native field arrays.
+- Generic saved views describe nested filter support and relation-field boundaries separately from flat filters.
+- Lead query and lead saved views remain flat-filter-only; related fields are supported for saved-view sorting but not lead columns, filters or grouping.
+- Catalogue query remains partial and does not inherit custom-field or relation extensions.
+
+Contract tests now assert these boundaries and compare recursive operators/limits with the source helper exports. These tests are authored only and have not been executed.
