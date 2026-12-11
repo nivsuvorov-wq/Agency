@@ -12,9 +12,9 @@ Do not create a new deal lifecycle table, contract aggregate, document store or 
 - a deal lifecycle repository and GET/POST /api/crm/deals/:id/lifecycle route;
 - private CRM attachments with parent_type='deal', role-aware access and scan state.
 
-The gap is narrow: the existing generic lifecycle transition to contract_signed accepts only toStatus, note and idempotencyKey. It does not require or validate a signed-contract attachment or an explicit signed date. The lifecycle event is append-only, so this is the correct existing place to record the confirmation fact.
+The source gap described in this historical design has since been closed: signed_at is mandatory, evidence_attachment_id is optional, the API accepts no-file confirmation, and manager review status does not gate the signed milestone. See migration 060 and the scope-correction document linked above.
 
-**Implement by extending the existing lifecycle command and event row. Do not create another entity.**
+**Implementation status:** the existing lifecycle command and event row were extended. Do not implement this historical plan a second time or create another entity.
 
 ## 2. Source inspection and correction to prior audit
 
@@ -290,3 +290,18 @@ The corrected contract-signed rule is: signed_at is mandatory; evidence_attachme
 Migration 060 replaces the earlier mandatory-evidence check while preserving the foreign key, append-only lifecycle event, idempotency comparison and optional evidence retention guard. The manager review queue remains an optional internal completeness check for files the agency chooses to retain. No code change is authorized to bypass technical scanning or scoped file access.
 
 This owner decision supersedes any earlier section in this document that says every signed contract must have an attachment or that a manager must approve the attachment before contract_signed.
+
+## Current implementation reconciliation (2026-12-11)
+
+The following source state was re-verified on feature/key-os-workflow-steps-integrated:
+
+- sql/056_deal_signed_contract_evidence.sql originally introduced signed date and evidence attachment columns with mandatory-evidence constraint.
+- sql/060_deal_signed_contract_optional_evidence.sql replaces that check: contract_signed requires signed_at, while evidence_attachment_id is nullable.
+- src/crm-http.mjs accepts a no-file signed confirmation and validates an optional UUID evidence reference.
+- src/deal-lifecycle-repository.mjs enforces manager-only named authorization; if evidence is supplied, it must belong to the same deal and be available, clean, SHA-256 verified and scanned. It does not require review_status='approved'.
+- tests/crm-http.test.mjs covers optional evidence; tests/deal-postgres-assertions.mjs covers both pending optional review and no-file signing.
+- Local Admin deal page shows an optional contract copy selector and mandatory signing date, and explains that confirmation follows developer confirmation rather than legal review.
+
+A small additional hardening change rejects a signing date more than five minutes in the future (future_signed_at) to allow limited clock skew while preventing a scheduled/future date from being recorded as an already-signed fact. A unit test was added. Neither the unit test nor PostgreSQL/browser acceptance has been executed in this session; GitHub Actions for the latest head must be checked separately.
+
+The detailed document handoff remains an operational checklist/status requirement, not a legal document aggregate. Existing deal lifecycle states cover broad transaction progress. Do not add a separate checklist table until a real agency workflow demonstrates that existing lifecycle events, interaction history and task primitives are insufficient.
