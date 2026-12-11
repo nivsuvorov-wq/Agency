@@ -104,6 +104,38 @@ test('movement command rejects invalid direction, transfer, payout, date and lin
   }
 });
 
+test('commission receipt requires an existing confirmed commission basis with evidence', async () => {
+  const calls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql) {
+          calls.push(sql);
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals')) return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_commission_bases')) return { rows: [], rowCount: 0 };
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool);
+  await assert.rejects(
+    repo.recordMovement({
+      actorId, idempotencyKey: 'receipt-without-basis', movementDate: '2026-11-01',
+      movementType: 'commission_receipt', direction: 'inflow',
+      amount: '500000', currency: 'RUB', dealId
+    }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR' &&
+      error.message === 'invalid_commission_basis_not_confirmed'
+  );
+  assert.ok(calls.includes('ROLLBACK'));
+  assert.equal(calls.some(sql => sql.includes('INSERT INTO key_finance_movements')), false);
+});
+
 test('reconciliation command validates identity and documentary reference before DB access', async () => {
   const repo = repository();
   await assert.rejects(
