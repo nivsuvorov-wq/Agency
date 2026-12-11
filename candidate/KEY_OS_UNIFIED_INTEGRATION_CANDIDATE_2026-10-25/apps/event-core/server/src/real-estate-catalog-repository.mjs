@@ -70,7 +70,167 @@ export function createRealEstateCatalogRepository(pool){
    const result=await pool.query('SELECT '+select+' FROM '+spec.table+filters.whereSql+' ORDER BY '+spec.order+' DESC NULLS LAST LIMIT $'+(values.length-1)+' OFFSET $'+values.length,values);
    return result.rows;
   },
-  async count(principal,kind,{query='',projectId=null,status=null}={}){
+  async listPage(principal,kind,{limit=50,offset=0,query='',projectId=null,status=null}={}){
+   validate(principal);const spec=SPECS[kind];
+   if(!spec||!Number.isInteger(limit)||limit<1||limit>100||!Number.isInteger(offset)||offset<0||offset>10000)throw invalid('invalid_catalog_query');
+   const filters=buildCatalogFilters(kind,{query,projectId,status});
+   const values=[...filters.values,limit,offset];
+   const select=kind==='properties'?spec.select+', (SELECT name FROM key_projects WHERE id=project_id) AS project_name':spec.select;
+   const client=await pool.connect();
+   try{
+    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    const itemsResult=await client.query('SELECT '+select+' FROM '+spec.table+filters.whereSql+' ORDER BY '+spec.order+' DESC NULLS LAST LIMIT 
+   validate(principal);const spec=SPECS[kind];
+   if(!spec)throw invalid('invalid_catalog_query');
+   const filters=buildCatalogFilters(kind,{query,projectId,status});
+   const result=await pool.query('SELECT COUNT(*)::int AS total FROM '+spec.table+filters.whereSql,filters.values);
+   return Number(result.rows[0]?.total||0);
+  },
+  async create(principal,kind,input){
+   validate(principal);if(principal.role!=='manager')throw denied();
+   const data=normalize(kind,input),spec=SPECS[kind];if(!spec)throw invalid('invalid_catalog_object');
+   const client=await pool.connect();
+   try{
+    await client.query('BEGIN');
+    if(data.developer_id){
+     const r=await client.query("SELECT id FROM key_developers WHERE id=$1::uuid AND status='active' FOR SHARE",[data.developer_id]);if(!r.rowCount)throw invalid('developer_not_found_or_inactive');
+    }
+    if(data.project_id){
+     const r=await client.query("SELECT id FROM key_projects WHERE id=$1::uuid AND status IN ('active','completed') FOR SHARE",[data.project_id]);if(!r.rowCount)throw invalid('project_not_found_or_unavailable');
+    }
+    const cols=Object.keys(data);const vals=cols.map(k=>data[k]);const placeholders=vals.map((_,i)=>'$'+(i+1));
+    cols.push('created_by');vals.push(principal.userId);placeholders.push('$'+vals.length+'::uuid');
+    const inserted=await client.query('INSERT INTO '+spec.table+' ('+cols.join(',')+') VALUES ('+placeholders.join(',')+') RETURNING '+spec.select,vals);
+    if(kind==='properties'){
+     const p=inserted.rows[0];
+     await client.query("INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,'created','{}'::jsonb,$3::jsonb)",[p.id,principal.userId,JSON.stringify({status:p.status,price:p.price,projectId:p.project_id})]);
+    }
+    await client.query("INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at) VALUES($1::uuid,$2,$3,$4::uuid,'{}'::jsonb,$5::jsonb,$6,now())",
+      [principal.userId,SINGULAR[kind]+'.created',SINGULAR[kind],inserted.rows[0].id,JSON.stringify({fields:cols.filter(c=>c!=='created_by')}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+    await client.query('COMMIT');return inserted.rows[0];
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+  },
+  async update(principal,kind,id,input){
+   validate(principal);if(principal.role!=='manager')throw denied();
+   if(!UUID.test(id||''))throw invalid('invalid_catalog_id');
+   const data=normalize(kind,input),spec=SPECS[kind];if(!spec)throw invalid('invalid_catalog_object');
+   const client=await pool.connect();
+   try{
+    await client.query('BEGIN');
+    const currentResult=await client.query('SELECT '+spec.select+' FROM '+spec.table+' WHERE id=$1::uuid FOR UPDATE',[id]);
+    if(!currentResult.rowCount){await client.query('ROLLBACK');return null;}
+    const before=currentResult.rows[0];
+    if(data.developer_id&&data.developer_id!==before.developer_id){
+     const r=await client.query("SELECT id FROM key_developers WHERE id=$1::uuid AND status='active' FOR SHARE",[data.developer_id]);
+     if(!r.rowCount)throw invalid('developer_not_found_or_inactive');
+    }
+    if(data.project_id&&data.project_id!==before.project_id){
+     const r=await client.query("SELECT id FROM key_projects WHERE id=$1::uuid AND status IN ('active','completed') FOR SHARE",[data.project_id]);
+     if(!r.rowCount)throw invalid('project_not_found_or_unavailable');
+    }
+    const keys=Object.keys(data);
+    if(!keys.length)throw invalid('empty_catalog_update');
+    const values=keys.map(k=>data[k]);
+    const sets=keys.map((k,i)=>k+'=$'+(i+1));
+    values.push(id);
+    const updated=await client.query('UPDATE '+spec.table+' SET '+sets.join(',')+',updated_at=now() WHERE id=$'+values.length+'::uuid RETURNING '+spec.select,values);
+    const after=updated.rows[0];
+    if(kind==='properties'){
+     const changed=(a,b)=>String(a??'')!==String(b??'');
+     const historyTypes=[];
+     if(changed(before.price,after.price))historyTypes.push('price_changed');
+     if(changed(before.status,after.status))historyTypes.push('status_changed');
+     if(!historyTypes.length)historyTypes.push('details_changed');
+     for(const historyType of historyTypes){
+      await client.query('INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
+       [id,principal.userId,historyType,JSON.stringify(before),JSON.stringify(after)]);
+     }
+    }
+    await client.query("INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at) VALUES($1::uuid,$2,$3,$4::uuid,$5::jsonb,$6::jsonb,$7,now())",
+     [principal.userId,SINGULAR[kind]+'.updated',SINGULAR[kind],id,JSON.stringify(before),JSON.stringify(after),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+    await client.query('COMMIT');return after;
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+  }
+ });
+}+(values.length-1)+' OFFSET 
+   validate(principal);const spec=SPECS[kind];
+   if(!spec)throw invalid('invalid_catalog_query');
+   const filters=buildCatalogFilters(kind,{query,projectId,status});
+   const result=await pool.query('SELECT COUNT(*)::int AS total FROM '+spec.table+filters.whereSql,filters.values);
+   return Number(result.rows[0]?.total||0);
+  },
+  async create(principal,kind,input){
+   validate(principal);if(principal.role!=='manager')throw denied();
+   const data=normalize(kind,input),spec=SPECS[kind];if(!spec)throw invalid('invalid_catalog_object');
+   const client=await pool.connect();
+   try{
+    await client.query('BEGIN');
+    if(data.developer_id){
+     const r=await client.query("SELECT id FROM key_developers WHERE id=$1::uuid AND status='active' FOR SHARE",[data.developer_id]);if(!r.rowCount)throw invalid('developer_not_found_or_inactive');
+    }
+    if(data.project_id){
+     const r=await client.query("SELECT id FROM key_projects WHERE id=$1::uuid AND status IN ('active','completed') FOR SHARE",[data.project_id]);if(!r.rowCount)throw invalid('project_not_found_or_unavailable');
+    }
+    const cols=Object.keys(data);const vals=cols.map(k=>data[k]);const placeholders=vals.map((_,i)=>'$'+(i+1));
+    cols.push('created_by');vals.push(principal.userId);placeholders.push('$'+vals.length+'::uuid');
+    const inserted=await client.query('INSERT INTO '+spec.table+' ('+cols.join(',')+') VALUES ('+placeholders.join(',')+') RETURNING '+spec.select,vals);
+    if(kind==='properties'){
+     const p=inserted.rows[0];
+     await client.query("INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,'created','{}'::jsonb,$3::jsonb)",[p.id,principal.userId,JSON.stringify({status:p.status,price:p.price,projectId:p.project_id})]);
+    }
+    await client.query("INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at) VALUES($1::uuid,$2,$3,$4::uuid,'{}'::jsonb,$5::jsonb,$6,now())",
+      [principal.userId,SINGULAR[kind]+'.created',SINGULAR[kind],inserted.rows[0].id,JSON.stringify({fields:cols.filter(c=>c!=='created_by')}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+    await client.query('COMMIT');return inserted.rows[0];
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+  },
+  async update(principal,kind,id,input){
+   validate(principal);if(principal.role!=='manager')throw denied();
+   if(!UUID.test(id||''))throw invalid('invalid_catalog_id');
+   const data=normalize(kind,input),spec=SPECS[kind];if(!spec)throw invalid('invalid_catalog_object');
+   const client=await pool.connect();
+   try{
+    await client.query('BEGIN');
+    const currentResult=await client.query('SELECT '+spec.select+' FROM '+spec.table+' WHERE id=$1::uuid FOR UPDATE',[id]);
+    if(!currentResult.rowCount){await client.query('ROLLBACK');return null;}
+    const before=currentResult.rows[0];
+    if(data.developer_id&&data.developer_id!==before.developer_id){
+     const r=await client.query("SELECT id FROM key_developers WHERE id=$1::uuid AND status='active' FOR SHARE",[data.developer_id]);
+     if(!r.rowCount)throw invalid('developer_not_found_or_inactive');
+    }
+    if(data.project_id&&data.project_id!==before.project_id){
+     const r=await client.query("SELECT id FROM key_projects WHERE id=$1::uuid AND status IN ('active','completed') FOR SHARE",[data.project_id]);
+     if(!r.rowCount)throw invalid('project_not_found_or_unavailable');
+    }
+    const keys=Object.keys(data);
+    if(!keys.length)throw invalid('empty_catalog_update');
+    const values=keys.map(k=>data[k]);
+    const sets=keys.map((k,i)=>k+'=$'+(i+1));
+    values.push(id);
+    const updated=await client.query('UPDATE '+spec.table+' SET '+sets.join(',')+',updated_at=now() WHERE id=$'+values.length+'::uuid RETURNING '+spec.select,values);
+    const after=updated.rows[0];
+    if(kind==='properties'){
+     const changed=(a,b)=>String(a??'')!==String(b??'');
+     const historyTypes=[];
+     if(changed(before.price,after.price))historyTypes.push('price_changed');
+     if(changed(before.status,after.status))historyTypes.push('status_changed');
+     if(!historyTypes.length)historyTypes.push('details_changed');
+     for(const historyType of historyTypes){
+      await client.query('INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,$3,$4::jsonb,$5::jsonb)',
+       [id,principal.userId,historyType,JSON.stringify(before),JSON.stringify(after)]);
+     }
+    }
+    await client.query("INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at) VALUES($1::uuid,$2,$3,$4::uuid,$5::jsonb,$6::jsonb,$7,now())",
+     [principal.userId,SINGULAR[kind]+'.updated',SINGULAR[kind],id,JSON.stringify(before),JSON.stringify(after),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+    await client.query('COMMIT');return after;
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+  }
+ });
+}+values.length,values);
+    const countResult=await client.query('SELECT COUNT(*)::int AS total FROM '+spec.table+filters.whereSql,filters.values);
+    await client.query('COMMIT');
+    return {items:itemsResult.rows,total:Number(countResult.rows[0]?.total||0)};
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+  },  async count(principal,kind,{query='',projectId=null,status=null}={}){
    validate(principal);const spec=SPECS[kind];
    if(!spec)throw invalid('invalid_catalog_query');
    const filters=buildCatalogFilters(kind,{query,projectId,status});
