@@ -54,6 +54,20 @@ CREATE TRIGGER key_calendar_event_property_feedback_held_guard
   ON key_calendar_event_property_feedback
   FOR EACH ROW EXECUTE FUNCTION key_calendar_event_property_feedback_requires_held_showing();
 
+CREATE OR REPLACE FUNCTION key_calendar_event_property_feedback_append_only()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  RAISE EXCEPTION 'property_feedback_history_is_append_only'
+    USING ERRCODE = '55000';
+END;
+$;
+
+DROP TRIGGER IF EXISTS key_calendar_event_property_feedback_append_only_guard
+  ON key_calendar_event_property_feedback;
+CREATE TRIGGER key_calendar_event_property_feedback_append_only_guard
+  BEFORE UPDATE OR DELETE ON key_calendar_event_property_feedback
+  FOR EACH ROW EXECUTE FUNCTION key_calendar_event_property_feedback_append_only();
+
 COMMENT ON TABLE key_calendar_event_property_feedback IS
   'Append-only version history of buyer reaction to each exact property attached to a held showing; distinct from the event-level CRM interaction.';
 
