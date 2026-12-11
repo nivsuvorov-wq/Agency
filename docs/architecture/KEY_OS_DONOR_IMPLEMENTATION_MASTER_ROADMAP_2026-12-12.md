@@ -730,3 +730,14 @@ Decision:
 5. Add negative parity checks so query support cannot imply saved-view support and catalogue metadata cannot inherit CRM capabilities.
 
 No runtime behavior, routes, permissions, Local Admin, database, or UI changed in this slice. No tests were run. GitHub Actions remain prohibited until January 2027 and separate user authorization.
+
+
+### 6Z.5 — Registry v2 split-contract implementation (source-only)
+
+Implementation record: `docs/architecture/KEY_OS_OBJECT_CAPABILITY_REGISTRY_V2_IMPLEMENTATION_2026-12-12.md`.
+
+Added a parallel `object-capability-registry-v2.mjs` and dedicated contract tests. V2 separates native query, saved-view, and record-page widget capabilities. CRM/lead descriptors are derived from existing adapter metadata exports. Interactions remain query-capable but saved-view unsupported. Catalogue query remains explicitly partial, with no advanced sort/group or CRM saved-view/widget inheritance.
+
+The original v1 registry remains unchanged and no consumer has been switched. This is deliberate: v2 is a compatibility candidate until its tests and negative cases are executed and reviewed.
+
+Tests are authored but not executed. No GitHub Actions, runtime, browser, database, migration, deployment, route, permission, or UI work was performed. GitHub Actions remain prohibited until January 2027 and separate user authorization.
