@@ -100,10 +100,10 @@
 28. [Lead Lifecycle Command Contract](architecture/KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md) — proposed dedicated status-transition API, status semantics/graph, role and record scope, version/idempotency, audit/outbox, Local Admin and acceptance requirements. Transition graph remains draft pending approval.
 
 
-29. [Lead Version Schema Mismatch — Blocking Finding](architecture/KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md#12-additional-source-audit--lead-version-schema-mismatch) — active details/assignment repositories rely on `key_leads.assignment_version`, but canonical migration chain lacks its DDL; isolated spike is not production migration. Blocks Lead Lifecycle implementation pending schema reconciliation.
+29. [Lead Version Schema Mismatch — Blocking Finding — SUPERSEDED](architecture/KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md#12-additional-source-audit--lead-version-schema-mismatch) — this initial finding missed canonical migration 017; see corrected migration review.
 
 
-30. [Lead Assignment Canonical Schema Reconciliation](architecture/KEY_OS_LEAD_ASSIGNMENT_CANONICAL_SCHEMA_RECONCILIATION_2026-12-11.md) — active assignment repository is already composed in Event Core, but canonical migrations through 061 lack its lead version, history and idempotency tables; recipient-policy decision records also need reconciliation.
+30. [Lead Assignment Canonical Schema Reconciliation — SUPERSEDED](architecture/KEY_OS_LEAD_ASSIGNMENT_CANONICAL_SCHEMA_RECONCILIATION_2026-12-11.md) — initial schema-gap conclusion was incorrect; migration 017 is canonical. Remaining policy and route gates are still relevant.
 
 
 31. [Lead Assignment Migration 017 Review](architecture/KEY_OS_LEAD_ASSIGNMENT_MIGRATION_017_REVIEW_2026-12-11.md) — corrects the earlier schema-gap finding: canonical migration 017 already supplies the shared lead version, assignment history and command receipts; remaining work is policy, route/UI, retention and acceptance.
@@ -111,3 +111,4 @@
 
 32. [Twenty + Topnlab Donor Adoption Blueprint](architecture/KEY_OS_TWENTY_TOPNLAB_DONOR_ADOPTION_BLUEPRINT_2026-12-11.md) — фиксирует двухдонорную стратегию: Twenty как техническая CRM-платформа, Topnlab как источник real-estate процессов; не является переходом на две системы.
 33. [Donor-to-Implementation Register](architecture/KEY_OS_DONOR_TO_IMPLEMENTATION_REGISTER_2026-12-11.md) — начальная матрица функций доноров, текущих модулей KEY OS, зрелости, приоритетов и acceptance gaps.
+\n32. [Donor Adoption Blueprint — Twenty + Topnlab](architecture/KEY_OS_DONOR_ADOPTION_BLUEPRINT_TWENTY_TOPNLAB_2026-12-11.md) — defines Twenty as the CRM platform/mechanism donor, Topnlab as the real-estate domain donor, and a phased adoption plan mapped to existing KEY OS capabilities.\n
