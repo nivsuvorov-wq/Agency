@@ -827,7 +827,7 @@ function renderCrmCalendar() {
           (mine.response !== 'declined' ? '<button type="button" data-calendar-response="declined" data-event-id="' + esc(task.id) + '">Не смогу</button>' : '') + '</div>'
         : (mine ? '<small class="crm-calendar-response-state">' + esc(responseLabel) + '</small>' : '');
       const showingActions = task.event_type === 'calendar_event' && task.event_purpose === 'showing'
-        ? (task.status === 'completed' && !task.attendance_result && (manager || task.responsible_agent_id === crmState.user?.id)
+        ? (task.status === 'completed' && new Date(task.ends_at).getTime() <= Date.now() && !task.attendance_result && (manager || task.responsible_agent_id === crmState.user?.id)
           ? '<div class="crm-calendar-response"><button type="button" data-calendar-attendance="' + esc(task.id) + '">Зафиксировать результат показа</button></div>' : '') +
           (task.attendance_result === 'buyer_no_show' && task.responsible_agent_id === crmState.user?.id
           ? '<div class="crm-calendar-response"><button type="button" data-calendar-recontact="' + esc(task.id) + '">Создать задачу повторного контакта</button></div>' : '')
