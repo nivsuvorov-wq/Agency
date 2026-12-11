@@ -53,7 +53,7 @@ Define which authorization boundaries already have test source and which negativ
 - AUTH-N22: agent tries to review an attachment or access review queue → deny; manager can review only a clean available attachment.
 - AUTH-N23: agent tries to delete an attachment uploaded by another employee on an otherwise accessible parent → expected result is blocked on attachment deletion policy approval.
 - AUTH-N24: attachment parent changes/mismatches between list, detail, download and deal-document link → deny; a deal document item may link only a clean existing attachment on that same deal.
-- AUTH-N25: agent receives attachment list → assert exact field allowlist; review note/reviewer metadata must match FIELD-01 decision.
+- AUTH-N25: authorized deal agent receives attachment list → assert `review_note` is available as actionable feedback, while reviewer identity/timestamp are not rendered in the agent UI; manager review queue remains manager-only.
 - AUTH-N26: signed-contract evidence attachment cannot be deleted while referenced by lifecycle event.
 - AUTH-N27: document item create/transition/link require CSRF verifier, named action, deal scope, strict payload and idempotency/version behavior.
 
