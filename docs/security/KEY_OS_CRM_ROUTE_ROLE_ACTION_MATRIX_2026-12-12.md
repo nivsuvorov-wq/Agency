@@ -77,7 +77,7 @@ The role identifiers `admin` and `operations` are recognized by principal resolu
 
 ## 3. Findings requiring owner decision
 
-1. **Attachment review feedback:** deal UI explicitly displays `review_note` to authorized deal users, so preserve it as actionable feedback. The API also returns `reviewed_by` and `reviewed_at`, which the agent deal panel does not display; avoid exposing these fields in agent-facing UI unless approved.
+1. **Attachment review feedback:** deal UI explicitly displays `review_note` and `review_status` to authorized deal users. The agent list projection now omits `reviewed_by`, `reviewed_at`, `uploaded_by` and `verified_at`; manager projection remains extended. Regression test authored, NOT_RUN.
 2. **Property attachment scope:** agent reads are currently permitted for any existing property. Decide whether all property attachments are shared catalogue collateral or whether reads must be linked to assigned lead/deal/project.
 3. **Historical booking agent:** deal reads follow current lead assignment, not `booking_agent_id`. Decide whether the original booking agent retains historical access after reassignment.
 4. **Manager contact detail:** manager can use agency-scoped lead/generic record paths, but dedicated contact detail uses an agent-assigned-lead repository. Decide whether a manager endpoint is needed.
@@ -93,3 +93,8 @@ No implementation change should be made for these six items until policy is appr
 - Add a negative-test specification for anonymous, admin, operations, wrong agent, inactive user, wrong parent, wrong relation endpoint, hidden field, missing verifier, stale version and forbidden state.
 - Reconcile the route inventory with every Local Admin caller and the BFF allowlist. The BFF count is 85 patterns after the deal-document route correction; count parity alone is not contract proof.
 - Runtime tests, PostgreSQL and browser acceptance remain NOT_RUN. CI remains prohibited by owner instruction.
+
+
+### Attachment list projection follow-up
+
+Agent response projection was narrowed in `crm-attachment-repository.mjs` blob `5804a083739d8691b0a0efe1fa964d850577adc9`. Actionable feedback remains visible; internal reviewer/uploader/verification identifiers are not selected for agents. The new repository test is authored but NOT_RUN.
