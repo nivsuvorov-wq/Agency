@@ -280,3 +280,19 @@ The next product-facing document work is a lightweight developer-handoff checkli
 
 ### Verification boundary
 This addendum changes product priorities and acceptance criteria only. It does not change runtime code, migrations, permissions, data retention configuration or production storage state. PR #151 remains Draft/Open and unmerged; no tests, migrations or deployment were run by this decision update.
+
+
+---
+
+## Implementation addendum — optional signed-contract evidence (2026-12-11)
+
+The lifecycle, HTTP boundary, deal-page UI and PostgreSQL acceptance fixture have been updated to match the owner's single-agency/developer-legal model:
+
+- manager-only contract_signed confirmation still requires a valid signed_at and the existing named authorization;
+- an attachment is optional; when supplied it must be same-deal, available, malware-clean and SHA-256 verified;
+- manager review status no longer gates signed confirmation;
+- the deal page offers an optional evidence attachment selector and permits confirmation without a file;
+- migration 060 supersedes migration 056's mandatory-evidence check;
+- PostgreSQL acceptance now applies migrations 056, 058, 059 and 060 and covers both optional evidence and no-file signing.
+
+Source changes are committed, but no unit test, PostgreSQL acceptance, browser test, production storage test or deployment is claimed. Verify current CI for the latest PR head before treating this implementation as accepted.
