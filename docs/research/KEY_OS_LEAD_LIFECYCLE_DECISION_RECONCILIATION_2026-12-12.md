@@ -100,3 +100,27 @@ The owner explicitly approved the conceptual split into five independent dimensi
 This approval is recorded as **PARTIALLY APPROVED** in D-INT-06. It does not approve any final field/enum dictionary, transition graph, permission change, legacy mapping, migration or runtime mutation.
 
 The earlier apparent conflict about exchange self-claim is resolved by the later explicit owner-approved decision in lifecycle proposal section 13.9: the manager distributes exchange leads; agent self-claim is prohibited.
+
+
+## 9. Proposed canonical buyer-stage dictionary (2026-12-12; not yet approved)
+
+After reconciling the owner-confirmed operating process with the two lifecycle drafts, the recommended sales funnel is:
+
+`new → first_contact → qualification → property_selection → presentation → decision → booking → contract`
+
+| Stage | Entry evidence | Notes |
+|---|---|---|
+| `new` | Lead accepted; source, received time and request captured | Manager assignment alone does not advance stage |
+| `first_contact` | First outbound attempt recorded with outcome | No-answer remains here; no two-way contact is inferred |
+| `qualification` | Two-way contact; buyer agrees to discuss request; structured needs/criteria captured | Reuse existing qualification fields; qualification outcome remains a separate dimension |
+| `property_selection` | Shortlist linked; at least one option checked against current available facts | Store verification source/time for material facts |
+| `presentation` | At least one suitable option actually presented or a viewing conducted; feedback recorded | A merely scheduled viewing is not completion evidence |
+| `decision` | Comparison/questions/objections and outcomes recorded; buyer selects an option or agrees a reservation next step | Replaces the narrower `negotiation` label |
+| `booking` | Canonical booking/deal record confirms property reservation | Booking is not commercial won |
+| `contract` | Contract preparation/signing process is underway with recorded evidence/milestones | Signed contract is the existing owner-confirmed trigger for commercial won |
+
+**Process mapping:** operating-process stages New request, First contact, Needs discovery, Search and shortlist, Presentation/viewing, Decision support, Reservation, Transaction map to the above eight stages. Completion and aftercare is post-sale service, not another active sales-funnel stage. Viewing is an activity/event within presentation; negotiation is represented within decision support.
+
+**Transition controls:** no time/message/task/assignment-driven auto-advance; next-stage entry requires recorded outcome evidence. Backward movement requires a separate reasoned command and audit. Paused/unassigned/assigned/inactive_exchange work states do not alter stage. Exchange reassignment preserves stage. Booking cancellation requires an explicit evidence-based return to decision or property_selection.
+
+This dictionary is a recommendation, not an owner-approved enum. D-INT-06 remains partially approved; no schema, API mutation, Kanban or automation work is authorized by this proposal.
