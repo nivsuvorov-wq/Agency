@@ -2,7 +2,7 @@
 
 ## Status
 
-**ANALYTICS DESIGN PROPOSAL — NOT APPROVED FOR IMPLEMENTATION.** This document defines the management questions, metric semantics, known data gaps and a minimal reporting sequence. It does not authorize SQL, migrations, API, UI, KPI target or incentive changes.
+**METRIC CONTRACT + BRANCH IMPLEMENTATION. NOT DEPLOYED OR RUNTIME-VERIFIED.** The operational showing read model is implemented in the existing Sales Analytics → Widget Aggregation → Local Admin path on the working branch. This does not authorize KPI targets, incentives, direct showing-to-booking attribution or changes to legacy `meetings_logged`.
 
 ## 1. Management principles
 
@@ -219,3 +219,36 @@ These are still **source-derived candidate indicators**, not implemented report 
 5. Defer qualification cycle time, inventory effectiveness, buyer confirmation and showing-specific agent KPI until their source data exists and is deployed.
 
 No new code, schema, API or UI was added during this audit. Static source inspection only; no tests, Actions, browser/runtime checks, migration execution, database access or deployment.
+
+
+## 10. First operational showing analytics slice — implemented on branch (2026-12-12)
+
+The existing Sales Analytics read model now includes a `showings` projection, using existing calendar and task tables; Widget Aggregation passes it through and builds equal-length previous-period count comparisons; the existing Local Admin Sales Analytics panel renders it. No separate endpoint, repository, table, aggregate, dashboard or KPI metric was introduced.
+
+### Report semantics
+
+- Cohort is based on appointment `starts_at` within the selected UTC date range. It is not the lead-received cohort used by the existing deal funnel. The two populations are intentionally not merged into a conversion funnel.
+- `appointments`: all showing-purpose calendar events in the appointment-date cohort, including cancelled events.
+- `upcoming`: scheduled appointments whose `starts_at` is at or after database `now()`.
+- `awaiting_result`: appointments whose `ends_at` has passed, which are not cancelled and have no attendance result. This includes past scheduled events not yet marked completed as well as completed events awaiting an explicit attendance result.
+- `held`, `buyer_no_show`, `other_not_held`: counts from explicit attendance results only.
+- `cancelled`: calendar status only; excluded from awaiting-result and attendance-result counts.
+- Held follow-up coverage: held events with at least one event-linked task whose status is not cancelled, divided by held events.
+- Buyer-no-show recontact coverage: no-show events with at least one event-linked task whose status is not cancelled, divided by buyer no-shows.
+- Overdue showing follow-ups: event-linked tasks in `open` status whose `due_at` is before database `now()`, for showing events in the selected appointment-date cohort.
+- Agent breakdown uses `responsible_agent_id` recorded on the showing event, not event creator, current lead owner, or interaction actor.
+
+### UI and comparison
+
+- Rendered inside the existing Sales Analytics panel with its existing 30/90-day range controls and refresh behavior.
+- Shows operational counts, held follow-up coverage, no-show recontact coverage, overdue tasks, and responsible-agent breakdown.
+- The previous-period comparison uses the same appointment-date cohort definition and equal-length date range.
+- The showing section is deliberately separate from the deal funnel: it is an operational event cohort, not a lead conversion denominator. No causal showing → booking conversion is displayed.
+
+### Dependencies and limits
+
+- Query depends on columns introduced by migrations 054/055. Those migrations remain unapplied; the report is not available against a database that has not received them.
+- No historical showing backfill or inference is performed; old calendar events retain the default purpose `meeting`.
+- No qualification-to-showing timing, buyer confirmation, inventory/project analysis, or direct event-to-booking attribution is reported.
+- No showing-specific agent KPI or compensation target is created. Legacy `meetings_logged` remains unchanged.
+- Static source review only. No tests, Actions, browser/runtime checks, migration execution, database access or deployment.
