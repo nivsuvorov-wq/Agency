@@ -1,0 +1,125 @@
+# KEY OS — authorization matrix audit (initial source trace)
+
+**Date:** 2026-12-12  
+**Branch:** `feature/key-os-phase2-won-milestone-ui`  
+**Status:** PARTIAL STATIC AUDIT — not a complete authorization certification.
+
+## 1. Scope and source inspected
+
+Inspected the active branch versions of:
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/authz.mjs`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs`
+- Existing repository-wide authorization/runtime audit sections and current implementation baseline.
+
+Not yet inspected end-to-end: every repository constructor/policy callback, every route branch, every Local Admin BFF route and every field projection. This document records only confirmed source facts and the remaining audit plan.
+
+## 2. Principal and role boundary
+
+- `authz.mjs` accepts four principal role identifiers: `agent`, `manager`, `admin`, `operations`.
+- Principal resolution is server-side: session resolution plus active-user lookup; client headers/UI state are not authoritative.
+- The first-slice action map currently grants the listed CRM actions to `agent` and/or `manager` only.
+- `admin` and `operations` being valid role identifiers does **not** grant them CRM capabilities. Their intended status is a product/owner decision; do not broaden permissions by assumption.
+- The action authorizer answers only whether the principal's role may attempt a named action. It explicitly does not replace record ownership, field policy or transactional invariants in repositories.
+
+## 3. Current named action policy
+
+Exact roles below are read from `KEY_OS_FIRST_SLICE_ACTION_POLICY` in the active `authz.mjs`.
+
+| Action | Agent | Manager | Admin | Operations | Domain |
+|---|---:|---:|---:|---:|---|
+| `lead.read.assigned` | yes | — | — | — | Lead read |
+| `lead.read.agency` | — | yes | — | — | Agency-wide lead read |
+| `lead.create` | — | yes | — | — | Lead creation |
+| `lead.create_from_existing_contact` | — | yes | — | — | Lead/contact link |
+| `lead.update.details` | — | yes | — | — | Lead details |
+| `lead.assign` | — | yes | — | — | Lead assignment |
+| `lead.reassign` | — | yes | — | — | Lead reassignment |
+| `interaction.record_and_followup` | yes | — | — | — | Interaction/follow-up |
+| `calendar.event.create` | yes | yes | — | — | Calendar |
+| `calendar.event.update` | yes | yes | — | — | Calendar |
+| `calendar.event.complete` | yes | yes | — | — | Calendar |
+| `calendar.event.cancel` | yes | yes | — | — | Calendar |
+| `calendar.event.assign` | — | yes | — | — | Calendar assignment |
+| `calendar.event.attendance.record` | yes | yes | — | — | Showing attendance |
+| `calendar.event.attendance.correct` | — | yes | — | — | Attendance correction |
+| `calendar.event.recontact_task.create` | yes | — | — | — | Showing follow-up |
+| `task.status.complete` | yes | — | — | — | Task status |
+| `task.status.cancel` | yes | — | — | — | Task status |
+| `deal.contract.confirm_signed` | — | yes | — | — | Signed-contract milestone |
+| `finance.read` | — | yes | — | — | Finance read |
+| `finance.commission_basis.record` | — | yes | — | — | Finance mutation |
+| `finance.agent_compensation.configure` | — | yes | — | — | Finance mutation |
+| `finance.agent_compensation.pay` | — | yes | — | — | Finance mutation |
+| `finance.expense.record` | — | yes | — | — | Finance mutation |
+| `finance.movement.record` | — | yes | — | — | Finance mutation |
+| `finance.movement.reconcile` | — | yes | — | — | Finance mutation |
+
+**Interpretation:** this is the current first-slice named action policy, not the complete product role matrix. In particular, it does not describe all GET routes, field visibility, assignment-derived resource scope, object administration, attachments, KPI, analytics, catalogue writes or workflow administration.
+
+## 4. CRM HTTP action call-site trace
+
+Static extraction from current `crm-http.mjs` found 16 distinct literal action names at direct `authorizeAction(principal, '...')` call sites:
+- `lead.assign`
+- `lead.create_from_existing_contact`
+- `lead.update.details`
+- `interaction.record_and_followup`
+- `calendar.event.create`
+- `calendar.event.update`
+- `calendar.event.assign`
+- `calendar.event.attendance.record`
+- `calendar.event.attendance.correct`
+- `calendar.event.recontact_task.create`
+- `finance.movement.reconcile`
+- `finance.expense.record`
+- `finance.movement.record`
+- `finance.agent_compensation.configure`
+- `finance.agent_compensation.pay`
+- `finance.commission_basis.record`
+
+The HTTP handler also contains computed action variables and branches; a literal-string extraction is not an exhaustive route-to-action mapping. The policy includes actions that are not found as direct literal call sites in this one file; some may be used in other modules or through computed names. Every such key must be mapped before the audit can close.
+
+The route source includes families for leads, contacts, tasks, calendar, deals, finance, catalogue, saved views, metadata/relations, records, search, analytics, KPI, operations, marketing, notifications, automation and attachments. Route presence is not proof of correct access enforcement.
+
+## 5. Confirmed security design rules
+
+1. Server-side session and active-user lookup establish principal identity.
+2. Client-supplied role, actor ID or ownership is not trusted.
+3. Named role/action permission is only one layer.
+4. Record ownership/assignment and resource scope must be enforced by SQL repositories, not only UI or post-query filtering.
+5. Field allowlists/projections must prevent exposure of private finance, legal, attachment and contact data.
+6. Mutations must preserve transactionally consistent domain writes, audit history and assignment/history events.
+7. Inaccessible resources must fail closed without leaking existence or versions where applicable.
+
+## 6. Open authorization decisions and gaps
+
+| ID | Gap / decision | Status | Required evidence |
+|---|---|---|---|
+| AUTH-01 | Intended privileges of `admin` and `operations` | POLICY_DECISION_REQUIRED | Owner-approved role definitions and route matrix; no automatic grants |
+| AUTH-02 | Complete route × method × role × action mapping | NOT_AUDITED | Every CRM HTTP branch mapped to a named action or documented read policy |
+| AUTH-03 | Repository record-scope enforcement | PARTIAL / NOT_AUDITED | Every query/mutation predicate traced; positive and cross-agent negative cases |
+| AUTH-04 | Field-level visibility and write allowlists | NOT_AUDITED | Object/field classification, response projections and mutation validation |
+| AUTH-05 | Finance reads and mutations | PARTIAL | Confirm manager-only scope, row-level visibility, actor/beneficiary semantics, and decimal/ledger rules |
+| AUTH-06 | Catalogue read/write access | NOT_AUDITED | Agent/manager query and mutation matrix, project/property scoping and audit |
+| AUTH-07 | Attachments and document review | PARTIAL | Uploader/reviewer/downloader role matrix, deal association, signed URL and quarantine scope |
+| AUTH-08 | KPI/analytics/operations/marketing | NOT_AUDITED | Role and row-scope matrix for every read model and export |
+| AUTH-09 | Metadata, saved views, record pages and relations | PARTIAL | Prevent metadata from becoming an authorization grant; verify field/relationship data scope |
+| AUTH-10 | Notifications and automation administration | NOT_AUDITED | Recipient privacy, role/ownership filters and mutation controls |
+| AUTH-11 | Role provisioning/deactivation and recovery | POLICY_DECISION_REQUIRED | Owner-approved admin workflow and audit trail |
+| AUTH-12 | Route-level negative regression coverage | TEST_AUTHORED_NOT_RUN / NOT_AUDITED | Tests for unauthenticated, wrong role, wrong owner, wrong field, missing verifier and invalid resource |
+
+## 7. Next work package order
+
+1. Build the route inventory from `crm-http.mjs`, then classify each route by method, named action/read policy, resource ID and repository.
+2. Trace the runtime composition and injected policy callbacks for each route.
+3. Trace the corresponding repository SQL predicates and field projections.
+4. Compare Local Admin UI/BFF requests with the Event Core route inventory.
+5. Create positive and negative test cases for every role/scope combination; tests remain authored/not run until execution is explicitly permitted.
+6. Resolve AUTH-01 before granting additional role permissions.
+7. Only then mark each capability row in the master register as audited.
+
+## 8. Verification restrictions
+
+- Static source review only. No tests were run.
+- Do not launch or rerun GitHub Actions/CI; user has explicitly prohibited this due to runner limits.
+- No PostgreSQL acceptance, migration, browser test or deployment was performed.
+- This document does not certify that every route is secure or that the system is ready for production.
