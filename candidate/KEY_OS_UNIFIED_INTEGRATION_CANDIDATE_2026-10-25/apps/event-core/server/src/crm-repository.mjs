@@ -97,7 +97,7 @@ export function createCrmRepository(pool) {
         const resolvedContactId = lead.rows[0].contact_id;
         if (calendarEventId) {
           const event = await client.query(
-            `SELECT id, lead_id, contact_id, event_purpose, status, attendance_result, responsible_agent_id, ends_at
+            `SELECT id, lead_id, contact_id, event_purpose, status, attendance_result, responsible_agent_id, (ends_at <= clock_timestamp()) AS window_ended
              FROM key_calendar_events WHERE id=$1::uuid FOR UPDATE`,
             [calendarEventId]
           );
@@ -105,7 +105,7 @@ export function createCrmRepository(pool) {
           const showing = event.rows[0];
           if (showing.lead_id !== leadId || showing.contact_id !== resolvedContactId ||
               showing.event_purpose !== 'showing' || showing.status !== 'completed' ||
-              showing.attendance_result !== 'held' || showing.responsible_agent_id !== actorId || showing.ends_at > new Date()) {
+              showing.attendance_result !== 'held' || showing.responsible_agent_id !== actorId || !showing.window_ended) {
             throw forbidden('showing_outcome_not_recordable');
           }
         } else if (lead.rows[0].responsible_user_id !== actorId) {
