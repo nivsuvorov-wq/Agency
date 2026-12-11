@@ -1,0 +1,65 @@
+# KEY OS — buyer no-show and recontact: minimum-scope audit
+
+Date: 2026-12-12  
+Status: static source audit and bounded design decision; no code/schema change in this slice  
+PR: #151
+
+## Business problem
+
+A buyer no-show is a recorded attendance outcome, not a completed client interaction. The agency still needs an accountable next action: the responsible agent should arrange a recontact attempt rather than silently losing the lead after the missed appointment.
+
+The separate `other_not_held` outcome is intentionally not treated as an automatic recontact instruction. It can cover materially different situations (property/site unavailable, weather, agent-side cancellation, access problem, or another operational reason). The current enum does not encode those reasons, so an automatic task or a conversion penalty would be unjustified.
+
+## Current KEY OS source facts
+
+- `key_calendar_events.attendance_result` supports `held`, `buyer_no_show`, `other_not_held`; attendance is separate from calendar scheduling status.
+- The held-showing command records a controlled client reaction in `key_interactions`, links it through `calendar_event_id`, and creates the next task atomically with audit/outbox.
+- The current interaction command correctly requires `held`; using it for a buyer no-show would falsely create a client interaction and pollute interaction/activity metrics.
+- `key_tasks.interaction_id` is currently `NOT NULL UNIQUE`. Every task must be attached to a real interaction. There is no task-to-calendar-event reference.
+- The current task read repository exposes list/get/status mutation, not a general create-task command. The only inspected task-creation path is the interaction + task transaction.
+- Task visibility joins tasks to leads; task ownership and task mutation policies are separate from calendar event responsibility.
+- The notification read model currently reminds about completion, missing attendance, and held-showing reaction. It intentionally does not produce a held-follow-up alert for `buyer_no_show`.
+
+## Donor comparison
+
+- Twenty's workflow record CRUD/action model demonstrates that creating a task as a workflow action is a generic platform capability. It does not define KEY OS's business rule for which no-show reasons require recontact, the task owner, due time, or audit semantics. Do not introduce a workflow graph for this fixed operational rule.
+- The reviewed public Topnlab integration evidence establishes domain records, stages, notes, change history and call records, but does not establish a canonical no-show/recontact command or proprietary viewing implementation. Do not infer one.
+- KEY OS should keep the existing calendar, task and notification contours and add only the missing event-to-task identity if the agency adopts this follow-up rule.
+
+## Minimum safe design
+
+1. After `attendance_result='buyer_no_show'`, show an unread in-app reminder to the event-time responsible agent and managers: create a recontact task.
+2. The agent explicitly chooses the task title/description and due time. Do not invent a universal delay or automatically contact the client.
+3. The task must carry a direct nullable `calendar_event_id` reference so the reminder can be resolved by a task tied to this exact no-show event. A generic task for the same lead must not suppress it.
+4. Keep interaction provenance honest: a no-show follow-up task may have no `interaction_id`; it is not a fabricated call/meeting. Existing interaction-created tasks continue to retain their interaction link.
+5. The event-linked task command must lock and validate the event, require completed showing + `buyer_no_show`, enforce event-time responsible-agent/manager policy, preserve same lead/contact identity, and atomically write task + audit + workflow outbox. It must use idempotency and prevent a second canonical recontact task for the same event.
+6. Extend task schema additively: make `interaction_id` nullable only with a constraint that every task has either a real interaction or a calendar event; add composite event/lead/contact FK and a partial unique event-task index. For held-showing reaction tasks, set both `interaction_id` and `calendar_event_id` so all showing follow-ups use one event-linked lookup.
+7. Do not auto-create a task for `other_not_held` until a reason/next-action vocabulary exists. Keep it visible as a recorded operational outcome; do not score it as a buyer no-show.
+8. No new showing aggregate, generic workflow graph, queue, scheduler, telephony provider or automatic client messaging.
+
+## Permission and lifecycle boundaries
+
+- Event-time responsible agent owns the recontact action even if lead ownership later changes; manager may review and create/assign under explicit manager policy.
+- Creating the task does not itself count as a successful contact. The actual outbound attempt must later be recorded as a real interaction.
+- Completing/cancelling the task does not rewrite attendance result or booking stage.
+- A subsequent rebooked appointment is a new calendar event; do not mutate the cancelled/previous event into a second appointment.
+- No-show task due time is selected by the agent based on the client's prior agreement and context; no fixed SLA is inferred from current evidence.
+
+## Decision / gate
+
+The current branch has a real data-model gap for event-specific no-show follow-up: a task cannot point to a calendar event without inventing an interaction. The smallest coherent extension is a nullable event reference on the existing task plus an event-scoped task command and notification resolution query.
+
+This document does not implement that schema/API/UI change. Before coding, confirm the product rule that every buyer no-show requires a recontact task, and confirm whether managers may create/assign it on behalf of the responsible agent. The existing generic task path is not a safe substitute.
+
+## Static acceptance checklist for a later implementation window
+
+- Buyer no-show shows a reminder for the event-time responsible agent and managers.
+- A generic task on the same lead does not clear the reminder.
+- An event-linked recontact task clears only the reminder for that event.
+- A no-show task can be created without a fake interaction; existing interaction-linked tasks remain valid.
+- Duplicate event-task creation is idempotent and cannot create two canonical tasks.
+- Cross-lead/contact event-task linkage is rejected by FK/command validation.
+- Held-showing reaction + next task remains atomic and is linked to the same event.
+- `other_not_held` does not silently create a recontact task.
+- Creating/completing a recontact task does not claim that a call occurred.
+- No tests, Actions, runtime, database or deployment validation was run for this audit.
