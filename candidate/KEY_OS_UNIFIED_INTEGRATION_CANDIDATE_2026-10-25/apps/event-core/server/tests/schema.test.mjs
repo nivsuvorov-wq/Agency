@@ -131,4 +131,7 @@ test('developer handoff milestones extend the existing append-only deal lifecycl
   assert.match(repository, /documents_requested:\['documents_received'\]/);
   assert.match(repository, /documents_received:\['mortgage_approval','documents_handed_to_developer'\]/);
   assert.match(repository, /documents_handed_to_developer:\['contract_preparation'\]/);
+  assert.match(repository, /mortgage_approval:\['documents_handed_to_developer'\]/);
+  assert.doesNotMatch(repository, /mortgage_approval:\[[^\]]*contract_preparation/);
+  assert.doesNotMatch(repository, /documents_received:\[[^\]]*contract_preparation/);
 });
