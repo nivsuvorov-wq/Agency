@@ -1,0 +1,164 @@
+# KEY OS — PostgreSQL migration dependency map
+**Audit date:** 2026-12-11  
+**Repository:** `nivsuvorov-wq/Agency`  
+**Branch audited:** `feature/key-os-phase2-won-milestone-ui`  
+**Scope:** static source inspection of `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/`. No SQL was executed.
+
+## 1. Executive result
+
+The directory contains **69 SQL assets**:
+- **65 numbered schema/change scripts** (001–061, with four duplicated numeric prefixes);
+- **4 read-only preflight/inventory scripts** (004, 007, 009 and the lead-lifecycle inventory).
+
+There are **four duplicated numbered prefixes**: 020, 021, 022 and 023. Prefix is therefore not a unique migration identity. There is no verified canonical ordered manifest and no production Event Core migration command in the inspected package. Do not sort by filename and apply.
+
+The map below is a **static dependency proposal**, derived from SQL object creation, ALTER targets, foreign keys, explicit comments and known table prerequisites. It is not a deployment-approved sequence. Dependencies that are inferred from repository/table use are labelled as such; actual database state and historical rollout are unknown.
+
+## 2. Migration asset classification
+
+| File | Primary change | Required prior objects / dependency | Classification and caution |
+|---|---|---|---|
+| 001_init.sql | Contacts, leads, lead events | Fresh Event Core schema | Bootstrap; foundational |
+| 002_phone_key_normalization.sql | Generated phone identity key + unique index | 001 / `key_contacts` | Destructive rebuild of phone_key; collision preflight recommended |
+| 003_crm_interactions_tasks.sql | Users, interactions, tasks | 001 contacts/leads | Foundational CRM + users |
+| 004_responsible_user_fk.sql | Lead responsible-user UUID FK | 001, 003 (`key_users`) | Data-dependent; run 004 preflight and manually reconcile legacy IDs |
+| 005_crm_audit_events.sql | Append-only audit event store | 003 (`key_users`) | Foundational audit |
+| 006_audit_append_only.sql | Audit mutation/truncate guards | 005 | Security/integrity hardening |
+| 007_phone_key_ru_normalization.sql | Replace phone normalization rule | 001, 002 (`key_contacts`) | Rebuilds generated column/index; run 007 preflight; never merge records automatically |
+| 008_scope_list_order_indexes.sql | Lead/task cursor indexes | 001, 003 | Performance-only |
+| 009_relational_integrity_constraints.sql | Composite lead/contact/interaction/task FKs | 001, 003 | Data-dependent; run 009 preflight; rejects existing mismatches |
+| 010_task_assignment_version.sql | Task assignment version column/check | 003 (`key_tasks`) | Additive |
+| 011_crm_deals.sql | Deal aggregate and audit triggers | 001, 003, 005 | Deals reference leads/users and audit log |
+| 012_finance_core.sql | Commission bases, expenses, movements | 011, 003, 005 | Finance core; references deals/users/audit |
+| 013_employee_sessions.sql | Employee sessions | 003 (`key_users`) | Auth foundation |
+| 014_employee_credentials.sql | Credentials, activation tokens, audit triggers | 003, 005 | Auth foundation; audit dependency |
+| 015_argon2_phc_parameter_order.sql | Credential hash constraint correction | 014 | Constraint replacement; requires credentials table |
+| 016_login_rate_limit_buckets.sql | Login rate-limit buckets | None beyond PostgreSQL base | Auth support; standalone schema asset |
+| 017_lead_assignment.sql | Assignment history, task handoff, idempotency receipts | 001, 003 | Explicitly described as idempotent; schema + trigger/function replacement |
+| 018_employee_mfa_state.sql | MFA state + audit triggers | 003, 005 | Auth foundation |
+| 019_employee_auth_challenges.sql | Auth challenge records + audit triggers | 003, 005 | Auth foundation |
+| 020_background_job_queue.sql | Durable background jobs and attempts | PostgreSQL base | Queue foundation; duplicate prefix |
+| 020_object_field_metadata.sql | Object/field metadata registry | PostgreSQL base | Metadata foundation; duplicate prefix |
+| 021_custom_field_values.sql | Typed custom field values | 020 object/field metadata | FK dependency; duplicate prefix |
+| 021_job_scheduler.sql | Schedules and occurrences | 020 background job queue | FK dependency; duplicate prefix |
+| 022_crm_saved_views.sql | Personal/team saved-view storage | 003 (`key_users`) | CRM configuration; duplicate prefix |
+| 022_object_relation_metadata.sql | Relation metadata | 020 object/field metadata | FK dependency; duplicate prefix |
+| 023_real_estate_catalog.sql | Developers, projects, properties, history | 003 users; 020 object metadata for seed metadata | Catalogue foundation; duplicate prefix |
+| 023_record_relations.sql | Generic record relation rows | 022 relation metadata; 003 users | FK dependency; duplicate prefix |
+| 024_buyer_matching.sql | Buyer requirements and shortlist | 001, 003, 023 properties | Domain dependency |
+| 025_canonical_booking_inventory.sql | Canonical project/property FKs on deals | 011 deals, 023 projects/properties, 005 audit | Booking/inventory dependency; constraint creation is not uniformly guarded for rerun |
+| 026_deal_lifecycle.sql | Append-only deal lifecycle events | 011 deals, 003 users | Lifecycle foundation |
+| 027_marketing_spend_ledger.sql | Marketing spend ledger | 003 users | Finance/marketing |
+| 028_agent_commission_allocations.sql | Commission allocations | 011 deals, 003 users | Finance extension |
+| 029_agent_kpi_plans.sql | Agent KPI plans and targets | 003 users | KPI |
+| 030_notification_receipts.sql | Notification receipts | 003 users | Notifications |
+| 031_crm_workflow_policies.sql | Workflow policy records | 003 users | Workflow foundation |
+| 032_crm_workflow_engine.sql | Workflow definitions/runs/notifications | 003 users, 005 audit | Initial workflow persistence; explicit manual execution model |
+| 033_crm_workflow_conditions.sql | Workflow conditions JSON + constraint | 032 workflows | Additive alteration |
+| 034_crm_attachments.sql | Private attachment metadata/audit | PostgreSQL base; self-referential attachment FK | Attachment foundation |
+| 035_crm_calendar_events.sql | Calendar events and attendees | 001, 003 contacts/leads/users | Calendar foundation |
+| 036_calendar_reminder_notifications.sql | Reminder receipts | 035 events, 003 users | Calendar extension |
+| 037_object_page_layouts.sql | Object page layouts | 020 object metadata, 003 users | UI metadata |
+| 038_object_page_widget_configs.sql | Widget configuration | 020 object metadata, 003 users | UI metadata |
+| 039_widget_instance_ids.sql | Widget instance identity/backfill | 038 widget configs | Data backfill + constraint replacement |
+| 040_workflow_trigger_outbox.sql | Transactional workflow trigger outbox | 005 audit, 020 background queue | Header explicitly requires both; queue/outbox integration |
+| 041_crm_workflow_versions.sql | Immutable workflow snapshots | 032 workflows, 006 audit append-only | Header explicitly states both prerequisites |
+| 042_crm_workflow_activation.sql | Activation state/events and version graph index | 032, 041 (workflow versions) | Workflow activation layer |
+| 043_crm_workflow_executions.sql | Durable execution identity and queue handoff | 020 queue, 032, 041, 042, 005 audit, 003 users | Header explicitly lists 020/032/041/042; FK references audit/users/version |
+| 044_crm_saved_view_defaults.sql | User/team default saved views | 022 saved views, 003 users | Saved-view extension |
+| 045_crm_workflow_execution_steps.sql | Durable workflow execution steps | 043 executions | FK dependency |
+| 046_crm_workflow_execution_completion_guard.sql | Completion guard trigger | 043 executions; step state semantics from 045 | Workflow integrity; inspect trigger assumptions before rollout |
+| 047_crm_workflow_action_effects.sql | Durable action-effect intent/outcome ledger | 045 execution steps; 003 users | Effect persistence only; not a provider executor |
+| 048_crm_workflow_action_effect_registry_pin.sql | Pin provider registry revision/fingerprint on effects | 047 action effects | Additive |
+| 049_crm_workflow_execution_provider_registry_snapshot.sql | Provider registry snapshot on execution | 043 executions | Additive |
+| 050_crm_workflow_action_effect_reconciliation_provenance.sql | Effect reconciliation provenance | 047 action effects | Additive |
+| 051_crm_workflow_reconciliation_evidence_receipts.sql | Signed reconciliation evidence receipts | 047 effects; 050 provenance fields | Evidence dependency; append-only receipt ledger |
+| 052_crm_workflow_execution_wake_receipts.sql | Durable wake receipts for successor jobs | 043 executions, 020 queue | Header says persistence only; resume wiring is separate |
+| 053_crm_workflow_step_claim_fencing.sql | Bind running step to queue delivery attempt | 045 execution steps, 020 queue | Claim-fencing integrity |
+| 054_crm_showing_integrity.sql | Showing fields and event-linked interaction constraints | 035 calendar, 003 interactions/users | Showing extension |
+| 055_crm_showing_recontact_tasks.sql | Event-scoped recontact tasks | 054 showing/calendar fields, 003 tasks | Task/calendar extension |
+| 056_deal_signed_contract_evidence.sql | Optional evidence columns initially constrained as required | 026 lifecycle, 034 attachments | Historical/new-write policy; later superseded by 060 |
+| 057_calendar_event_properties.sql | Calendar-event/property junction | 035 events, 023 properties, 003 users | Multi-property showing extension |
+| 058_crm_attachment_scanning_state.sql | Attachment scan-state constraint/index | 034 attachments | **No explicit BEGIN/COMMIT**; drop/add constraint must be atomic in runner |
+| 059_crm_attachment_manager_review.sql | Manager review columns/constraints/audit action | 034 attachments/audit | **No explicit BEGIN/COMMIT**; several dependent DDL steps must be atomic |
+| 060_deal_signed_contract_optional_evidence.sql | Make attachment evidence optional; signed_at remains required | 056 lifecycle evidence constraint | Deliberate policy correction; replaces 056 check |
+| 061_deal_developer_document_handoff.sql | Developer document handoff lifecycle statuses | 026 lifecycle | Lifecycle constraint replacement; explicit transaction |
+
+## 3. Read-only preflight assets (not migrations)
+
+| File | Intended target | Behaviour |
+|---|---|---|
+| 004_responsible_user_preflight.sql | 004_responsible_user_fk.sql | Read-only counts and identifiers for legacy responsible IDs that do not map to users; output is restricted and must be manually reconciled |
+| 007_phone_key_ru_normalization_preflight.sql | 007_phone_key_ru_normalization.sql | Read-only report of normalized phone-key collisions; no merge/delete |
+| 009_relational_integrity_preflight.sql | 009_relational_integrity_constraints.sql | Read-only identifiers for lead/contact/interaction/task mismatches |
+| preflight_lead_lifecycle_inventory.sql | Lead lifecycle rollout/inventory | Read-only lifecycle inventory; classify separately from numbered migration sequence |
+
+Preflight scripts must never be auto-applied as migrations. They are operational gates with human review.
+
+## 4. Dependency clusters and partial order
+
+The following edges are directly stated by file comments or enforced by referenced objects:
+
+- **Bootstrap/CRM:** 001 → 003 → (004, 005, 008, 009, 010, 011, 013, 014, 017, 018, 019, 022 saved views, 027, 029, 030, 031, 035).
+- **Phone normalization:** 001 → 002 → 007. Run 007 preflight immediately before 007 against the target data snapshot.
+- **Audit:** 003 → 005 → 006. Audit-writing triggers in 011/012/014/018/019/032 require the audit table; immutable workflow snapshots in 041 explicitly require 006.
+- **Finance/deals:** 001/003/005 → 011 → 012; 011 → 025 and 026; 011 → 028. 027 and 029 are separate user-backed ledgers.
+- **Metadata:** 020 object metadata → 021 custom field values; 020 object metadata/fields → 022 relation metadata → 023 record relations; 020 object metadata → 023 catalogue metadata seed → 037/038; 038 → 039.
+- **Queue/scheduler:** 020 background queue → 021 scheduler; 020 queue + 005 audit → 040 workflow outbox.
+- **Catalogue/booking/matching:** 023 catalogue → 024 buyer matching; 011 deals + 023 inventory → 025 canonical booking inventory; 023 properties + 035 calendar → 057 calendar-event properties.
+- **Calendar/showings:** 035 calendar + 003 interactions → 054; 054 → 055; 035 + 003 → 036.
+- **Workflow:** 031 policy storage and 032 workflow engine are separate foundations; 032 → 033; 032 + 006 → 041 → 042 → 043; 020 queue and 005 audit also feed 043; 043 → 045 → 046/047 → 048/050 → 051; 043 → 049/052; 020 queue + 045 → 053.
+- **Deal evidence/handoff:** 026 lifecycle + 034 attachments → 056 → 060; 026 → 061.
+- **Attachment review/scanning:** 034 → 058/059.
+
+This is a partial order, not a fully validated topological sort. Some edges are inferred from the source code's schema contracts and feature semantics; verify them against every SQL body and target database before release.
+
+## 5. Rerun, transaction and data-safety findings
+
+### 5.1 Destructive or data-dependent changes
+
+- 002 and 007 drop/recreate the generated `key_contacts.phone_key` column and unique index. They do not merge contacts. Unique-index creation fails on collisions. 007 has an explicit collision preflight.
+- 004 adds a UUID FK to legacy responsible-user data. The preflight identifies unmapped values; no automatic identity mapping is safe.
+- 009 deliberately rejects existing relational mismatches before adding composite constraints.
+- 039 backfills `instance_id=widget_key`, then changes uniqueness/check constraints.
+- 056 adds a `NOT VALID` signed-contract evidence check requiring evidence attachment; 060 deliberately replaces it so attachment evidence is optional while `signed_at` remains mandatory. The intended canonical final state includes both 056 and 060 in order.
+- 061 replaces lifecycle status constraints to add developer handoff milestones.
+- 058 and 059 alter attachment state/review constraints. They must be executed atomically to avoid a partially altered schema.
+
+### 5.2 Explicit transaction boundaries
+
+Most reviewed migration files use explicit `BEGIN` / `COMMIT`. Two exceptions were confirmed:
+- 058_crm_attachment_scanning_state.sql
+- 059_crm_attachment_manager_review.sql
+
+For these, separate psql/autocommit execution can commit the DROP before the replacement constraint is installed. Any future runner should wrap each migration file in a transaction when supported, or these files should be corrected in a reviewed change before production application. Do not silently edit existing migration history.
+
+### 5.3 Idempotency is not uniform
+
+- Some scripts use `IF NOT EXISTS` / `CREATE OR REPLACE` and/or explicit trigger replacement (for example 017, 032, 039, 041, 054); this does not automatically make every operation in the file safe to rerun.
+- Several foundational migrations create tables/constraints without `IF NOT EXISTS` (for example 001, 003, 005, 011, 012, 013, 014). Treat them as one-time migrations.
+- 025 adds named unique/FK constraints without a guarded existence check; do not assume safe rerun.
+- 009 uses explicit precondition checks for data mismatches but adds named constraints without a rerun guard.
+- A future manifest must record a migration as applied exactly once and use a checksum; it must not rely on blind rerun semantics.
+
+## 6. Required migration release design (not implemented)
+
+Before production migration tooling is designed or applied:
+
+1. Verify the complete dependency graph against SQL bodies, repository query usage and historical deployment records.
+2. Assign unique stable migration IDs independent of legacy numeric prefixes; preserve original filenames for traceability.
+3. Classify each asset as bootstrap migration, forward migration, preflight/manual operation, or superseded-but-required historical step.
+4. Define per-file checksum, dependency list, transactional mode, lock strategy, timeout/lock timeout, failure recovery and operator approval.
+5. Establish whether all schema changes are applied in one controlled release or staged with application compatibility windows.
+6. Build a disposable PostgreSQL acceptance scenario that applies the entire manifest from empty schema, then a documented legacy upgrade path; compare final schema and invariants.
+7. Only after owner approval, implement runner and run PostgreSQL acceptance. No current migration command or release runner is implied by this document.
+
+**Do not rename/resequence existing SQL files now. Do not apply any migration.** The current audit is static and does not establish which migrations have already been applied in any environment.
+
+## 7. Audit evidence and limitations
+
+- Evidence: SQL file contents, explicit comments, CREATE/ALTER/REFERENCES statements and targeted preflight bodies in the audited branch.
+- File inventory: 69 SQL assets (65 numbered schema/change scripts + 4 preflight/inventory scripts).
+- No PostgreSQL connection, schema introspection, migration execution, browser test, GitHub Actions run or deployment acceptance was performed.
+- Production database migration history and current schema version are unknown.
+- The dependency map is a source-derived proposal; unresolved/inferred edges must be validated before becoming a release manifest.
