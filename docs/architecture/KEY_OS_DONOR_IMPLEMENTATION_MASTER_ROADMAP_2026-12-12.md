@@ -691,3 +691,20 @@ Corrections applied after checking actual HTTP routes and repositories:
 - Interactions remain generic-query capable but intentionally outside saved-view allowlists and remain timeline-first.
 
 Added contract assertions for these boundaries. Tests are authored, not run. No route/repository/UI wiring or permissions changed. No Actions, runtime, browser, DB, migration or deployment work was performed.
+
+
+### 6Z.3 — Source-derived capability metadata and parity tests
+
+Audit detail: `docs/architecture/KEY_OS_OBJECT_CAPABILITY_REGISTRY_SOURCE_RECONCILIATION_2026-12-12.md`.
+
+Added immutable metadata exports from existing server adapters:
+- saved-view object and field allowlists, including allowed view modes;
+- native generic CRM query field keys;
+- lead filter/sort/group field keys derived from their actual SQL expression maps;
+- record-page widget object coverage.
+
+The saved-view validator now consumes per-object `config.views` metadata rather than a duplicated inline task-only presentation condition. The registry test file compares the registry against these source exports and catches drift in lead columns, saved-view fields/modes, generic query fields, saved-view object membership and widget coverage.
+
+This does not yet make the registry authoritative and does not change HTTP allowlists, authorization, record scope, Local Admin, or catalogue behavior. It is the parity foundation before any consumer is migrated.
+
+Tests are authored but not executed. GitHub Actions remain prohibited until January 2027 and separate user authorization. No runtime, browser, DB, migration, or deployment work was performed.
