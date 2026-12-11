@@ -896,3 +896,20 @@ Implemented migration `053_crm_workflow_step_claim_fencing.sql` and repository c
 - Action-step recovery remains deliberately blocked with `workflow_action_step_recovery_requires_reconciliation`: the action-effect repository still has an initial-job-only lease check and must be aligned with successor wake receipts before any action recovery/redispatch can be safe.
 
 **Important remaining gates:** migration 053 is source-only and unapplied; tests/Actions were not run. The workflow handler remains unregistered. Trigger/condition re-evaluation and atomic step-result persistence still need orchestration. Action recovery requires the effect repository to accept the same receipt-authorized successor lease and to branch strictly by durable effect status (dispatching/unknown must never redispatch).
+
+
+### Deep buyer-workflow review — five operational gates (2026-12-12)
+
+The follow-up source audit now distinguishes the five practical gates:
+
+1. **Lead qualification/lifecycle — confirmed Event Core gap.** Intake supports `new / in_progress / qualified / closed`, but the current Event Core lead-details command does not mutate status and the reviewed CRM HTTP handler exposes no lead-status transition route. No structured loss/disqualification/nurture reason was found. A legacy `/api/leads/:id` status patch is a separate surface and must not be mistaken for current Event Core support.
+2. **Interaction/follow-up — confirmed rigid contract.** The current command, HTTP validator, Local Admin form and migration 003 require exactly one next task per interaction. This is safe for follow-up discipline but prevents recording a completed interaction with no legitimate next action. Decide the business rule before relaxing the existing one-to-one FK; do not add another aggregate.
+3. **Viewing — confirmed traceability gap.** Calendar events are linked to lead/contact and attendees, but not to a property; their result is only scheduled/completed/cancelled. Meeting interactions and shortlist statuses do not prove which property was physically shown or the client's reaction. Prefer an optional property reference and structured outcome on the existing calendar event if the agency needs this KPI; no separate Showing aggregate by default.
+4. **Assignment/SLA — partial.** Versioned manager assignment and task handoff exist. Manager overview has fixed 24h task and 48h untouched-lead signals, but the reviewed command/report does not establish a configurable first-response SLA, business-hours calendar or escalation policy. Define business policy before adding automation.
+5. **Booking/inventory — strong source-level invariants.** Deal creation locks the lead, validates active booking agent and available canonical property, then reserves the property with history/audit in the same transaction. Deal lifecycle controls sold/released inventory transitions. Preserve this aggregate boundary.
+
+**Next approved implementation candidate:** a versioned, idempotent and audited lead-status transition command over the existing `key_leads` row, audit and Event Core boundary, after the transition graph and meanings of `qualified` / `closed` are explicitly defined. Do not overload `closed` as both success and loss. UI should expose the command in the current lead workspace with role-aware controls and required reason where policy says so. Keep this as a small vertical slice; no new lead/opportunity aggregate and no workflow-runtime expansion.
+
+After lead lifecycle, revisit (a) optional follow-up task semantics, and (b) property-linked viewing outcome. SLA configuration comes only after a concrete response policy is agreed.
+
+Evidence: `docs/research/KEY_OS_BUYER_INQUIRY_WORKFLOW_EVIDENCE_AUDIT_2026-12-12.md`, sections 7–8. Static review only; no tests, Actions, migrations or deployment were run.
