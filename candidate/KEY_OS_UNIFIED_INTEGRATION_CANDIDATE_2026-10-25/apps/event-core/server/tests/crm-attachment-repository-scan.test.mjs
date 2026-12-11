@@ -51,8 +51,8 @@ function fixture({ verdict = 'clean', scannerError = null } = {}) {
   const storage = {
     async createUploadUrl() { return { url: 'https://storage.invalid/upload', expiresIn: 120, storageKey: quarantineKey }; },
     async createDownloadUrl() { return { url: 'https://storage.invalid/download', expiresIn: 120 }; },
-    async headObject() { return { ContentLength: bytes.length }; },
-    async readObject() { return { contentLength: bytes.length, body: (async function*(){ yield bytes; })() }; },
+    async headObject() { return { ContentLength: bytes.length, ETag: 'fixture-etag' }; },
+    async readObject() { return { contentLength: bytes.length, eTag: 'fixture-etag', body: (async function*(){ yield bytes; })() }; },
     async promoteObject(input) { calls.push(['promote', input]); },
     async deleteObject(input) { calls.push(['delete', input]); }
   };
@@ -73,7 +73,7 @@ test('clean ClamAV result plus exact byte count promotes attachment and records 
   assert.equal(result.scan_result, 'clean');
   assert.equal(result.sha256_hex, createHash('sha256').update(bytes).digest('hex'));
   assert.equal(f.row.storage_key, blobKey);
-  assert.ok(f.calls.some(call => call[0] === 'promote' && call[1].sourceKey === quarantineKey && call[1].destinationKey === blobKey));
+  assert.ok(f.calls.some(call => call[0] === 'promote' && call[1].sourceKey === quarantineKey && call[1].destinationKey === blobKey && call[1].sourceETag === 'fixture-etag'));
   assert.ok(f.calls.some(call => call[0] === 'delete' && call[1].storageKey === quarantineKey));
 });
 
