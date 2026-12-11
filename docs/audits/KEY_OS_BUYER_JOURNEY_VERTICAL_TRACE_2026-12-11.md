@@ -336,3 +336,15 @@ Decision: preserve the existing requirement, catalogue and shortlist domains; ad
 Contract: `../architecture/KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`.
 
 Static audit only. No tests, Actions, PostgreSQL, browser/runtime, workers or deployment run. Matching explainability remains NOT_ACCEPTED.
+
+## 15. Buyer matching explainability — first source slice implemented (2026-12-11)
+
+Added a pure evaluator and wired it into the existing buyer-matching repository response. Each returned suggestion now carries per-criterion evidence and reason codes for city, free-text district, budget, rooms and area, plus explicit unsupported states for property type, payment methods, mortgage preference and desired move-in. Missing inventory values are unknown, not mismatches. Score is versioned as `buyer-fit-v1`, calculated only from evaluable criteria, and accompanied by coverage and counts. SQL pre-ranking no longer penalizes missing inventory values for the supported fields. Local Admin exposes expandable explanations and data-quality warnings; zero-match suggestions are visibly not recommendations.
+
+A focused evaluator test file was added but not executed.
+
+Still open: canonical district IDs, missing inventory attributes, required/preferred semantics and weights, candidate continuation/pagination, and runtime acceptance. The current UI still requests only 20 suggestions (API maximum 50); it is not yet a complete searchable inventory result set.
+
+Contract: `../architecture/KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`.
+
+No tests, Actions, PostgreSQL, browser/runtime, workers or deployment were run. Buyer matching remains NOT_ACCEPTED.
