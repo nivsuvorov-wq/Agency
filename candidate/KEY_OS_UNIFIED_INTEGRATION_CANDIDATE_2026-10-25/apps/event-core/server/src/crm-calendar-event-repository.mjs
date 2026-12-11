@@ -82,7 +82,7 @@ export function createCrmCalendarEventRepository(pool){
     for(const id of ids)await client.query('INSERT INTO key_calendar_event_attendees(event_id,user_id) VALUES($1::uuid,$2::uuid)',[created.rows[0].id,id]);
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id)
       VALUES($1::uuid,'calendar_event.created','calendar_event',$2::uuid,'{}'::jsonb,$3::jsonb,$4)`,
-      [principal.userId,created.rows[0].id,JSON.stringify({leadId,startsAt,endsAt,eventPurpose:purpose,responsibleAgentId,attendeeCount:ids.length}),input.requestId]);
+      [principal.userId,created.rows[0].id,JSON.stringify({leadId,startsAt,endsAt,eventPurpose:purpose,responsibleAgentId,attendeeIds:ids}),input.requestId]);
     await enqueueMeetingReminders(client,created.rows[0],ids);
     await client.query('COMMIT');return created.rows[0];
    }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
@@ -121,6 +121,7 @@ export function createCrmCalendarEventRepository(pool){
      const valid=await client.query(`SELECT id FROM key_users WHERE id=$1::uuid AND role='agent' AND active=true`,[responsibleAgentId]);
      if(!valid.rowCount)throw invalid('responsible_agent_not_active_agent');
     }
+    const previousAttendees=await client.query('SELECT user_id FROM key_calendar_event_attendees WHERE event_id=$1::uuid ORDER BY user_id FOR UPDATE',[eventId]);
     const upd=await client.query(`UPDATE key_calendar_events SET title=$2,description=$3,starts_at=$4::timestamptz,ends_at=$5::timestamptz,location=$6,status=$7,
       responsible_agent_id=$8::uuid,updated_by=$9::uuid,version=version+1,updated_at=now() WHERE id=$1::uuid AND version=$10 RETURNING *`,
       [eventId,next.title,next.description,next.startsAt,next.endsAt,next.location,next.status,responsibleAgentId,principal.userId,input.expectedVersion]);
@@ -130,11 +131,11 @@ export function createCrmCalendarEventRepository(pool){
       await client.query('DELETE FROM key_calendar_event_attendees WHERE event_id=$1::uuid',[eventId]);
       for(const id of ids)await client.query('INSERT INTO key_calendar_event_attendees(event_id,user_id) VALUES($1::uuid,$2::uuid)',[eventId,id]);
     }
+    const currentAttendees=await client.query('SELECT user_id FROM key_calendar_event_attendees WHERE event_id=$1::uuid ORDER BY user_id',[eventId]);
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id)
       VALUES($1::uuid,'calendar_event.updated','calendar_event',$2::uuid,$3::jsonb,$4::jsonb,$5)`,
-      [principal.userId,eventId,JSON.stringify({version:old.version,status:old.status,eventPurpose:old.event_purpose,responsibleAgentId:old.responsible_agent_id,attendanceResult:old.attendance_result,startsAt:old.starts_at,endsAt:old.ends_at}),
-       JSON.stringify({version:upd.rows[0].version,status:upd.rows[0].status,eventPurpose:upd.rows[0].event_purpose,responsibleAgentId:upd.rows[0].responsible_agent_id,attendanceResult:upd.rows[0].attendance_result,startsAt:upd.rows[0].starts_at,endsAt:upd.rows[0].ends_at}),input.requestId||'']);
-    const currentAttendees=await client.query('SELECT user_id FROM key_calendar_event_attendees WHERE event_id=$1::uuid ORDER BY user_id',[eventId]);
+      [principal.userId,eventId,JSON.stringify({version:old.version,status:old.status,eventPurpose:old.event_purpose,responsibleAgentId:old.responsible_agent_id,attendanceResult:old.attendance_result,startsAt:old.starts_at,endsAt:old.ends_at,attendeeIds:previousAttendees.rows.map(row=>row.user_id)}),
+       JSON.stringify({version:upd.rows[0].version,status:upd.rows[0].status,eventPurpose:upd.rows[0].event_purpose,responsibleAgentId:upd.rows[0].responsible_agent_id,attendanceResult:upd.rows[0].attendance_result,startsAt:upd.rows[0].starts_at,endsAt:upd.rows[0].ends_at,attendeeIds:currentAttendees.rows.map(row=>row.user_id)}),input.requestId||'']);
     await enqueueMeetingReminders(client,upd.rows[0],currentAttendees.rows.map(row=>row.user_id));
     await client.query('COMMIT');return upd.rows[0];
    }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
