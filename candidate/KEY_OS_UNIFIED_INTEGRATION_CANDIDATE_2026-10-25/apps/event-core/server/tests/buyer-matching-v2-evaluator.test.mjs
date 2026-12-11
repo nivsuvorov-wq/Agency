@@ -111,3 +111,9 @@ test('canonical comparator applies disposition, score, coverage and stable ID ti
   const needsReview = { id: '0', price: 1, matchingV2: { disposition: 'needs_review', requiredCriteriaPassed: false, preferenceScore: 100, coveragePercent: 100, dataConfidence: 'high' } };
   assert.deepEqual([qualifiedLow, needsReview, qualifiedHigh].sort(compareBuyerMatchingV2), [qualifiedHigh, qualifiedLow, needsReview]);
 });
+
+test('required pass ranks ahead of unconfirmed requirements before preference score', () => {
+  const passed = { id: 'b', matchingV2: { disposition: 'qualified', requiredCriteriaPassed: true, preferenceScore: 60, coveragePercent: 60, dataConfidence: 'medium' } };
+  const unconfirmed = { id: 'a', matchingV2: { disposition: 'qualified', requiredCriteriaPassed: null, preferenceScore: 100, coveragePercent: 100, dataConfidence: 'high' } };
+  assert.deepEqual([unconfirmed, passed].sort(compareBuyerMatchingV2), [passed, unconfirmed]);
+});
