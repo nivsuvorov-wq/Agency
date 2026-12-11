@@ -95,3 +95,6 @@
 
 
 27. [Post-show Follow-up and Lead Progression Contract Audit](architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CONTRACT_AUDIT_2026-12-11.md) — сквозная проверка held/no-show paths, recontact task, atomic interaction/task, lead status lifecycle gap, idempotency and missing end-to-end acceptance.
+
+
+28. [Lead Lifecycle Command Contract](architecture/KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md) — proposed dedicated status-transition API, status semantics/graph, role and record scope, version/idempotency, audit/outbox, Local Admin and acceptance requirements. Transition graph remains draft pending approval.
