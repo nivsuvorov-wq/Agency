@@ -25,6 +25,8 @@
 
 ### KEY OS — только для отдельной технической работы
 
+**Перед любой разработкой обязательно открыть [текущую архитектурную карту реализации KEY OS](architecture/KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md).** Это единая сводка того, что найдено в исходниках, что частично реализовано, что является только контрактом и что ещё не проверено. Подробные доказательства и открытые gap-ы — в [реестре полного аудита](audits/KEY_OS_REPOSITORY_WIDE_AUDIT_AND_IMPLEMENTATION_REGISTER_2026-12-11.md).
+
 1. [Технический статус и инвентаризация](architecture/REPOSITORY_STATUS.md).
 2. [Реестр архитектурных решений](decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md).
 3. [MVP readiness и code-health аудит](audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md).
