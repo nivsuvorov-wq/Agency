@@ -1,14 +1,12 @@
 # KEY OS — reconciliation of lead lifecycle decisions
 
 **Date:** 2026-12-12  
-**Status:** decision brief; no owner approval implied  
+**Status:** updated after partial owner approval on 2026-12-12; conceptual separation approved, implementation details remain open  
 **Scope:** reconcile the current CRM source, D-INT-06, the lifecycle proposal and the owner-confirmed buyer operating rules before any lifecycle mutation is implemented.
 
 ## Executive decision
 
-Do not implement lead status/stage mutations yet. The source audit established a missing Event Core write command, but the repository contains an explicit owner-approval gate (D-INT-06). The two lifecycle drafts also contain incompatible representations of the same business concepts. Implementing a command against either draft now would encode an unapproved state model and likely require another migration.
-
-The next safe deliverable is to resolve the canonical dimensions and transition semantics, then implement only the approved first vertical slice. No universal workflow-runtime expansion is needed.
+Do not implement lead status/stage mutations yet. The owner has now approved the conceptual separation into five independent dimensions: commercial outcome, operational work state, sales stage, qualification outcome and responsible agent/assignment. This is a partial approval of the conceptual model only. Exact enum values, transition graph, reasons, permissions, legacy mapping and mutation contract remain subject to D-INT-06. Implementing against draft enum values now would still encode unapproved rules. No universal workflow-runtime expansion is needed.
 
 ## 1. Evidence in current source
 
@@ -47,9 +45,7 @@ These should not be reopened as if unknown, but they do not approve the complete
 
 The agency timezone, exact preview field allowlist, complete permission matrix and some exchange/task edge cases remain open. The lifecycle contract's recommendation of `Europe/Moscow` is not proof that the timezone is configured.
 
-## 4. Recommended canonical conceptual model
-
-This is a recommendation for owner decision, not an approved schema:
+## 4. Owner-approved conceptual model (2026-12-12) — not an approved schema
 
 - **Commercial outcome:** `open / won / lost`. `won` only after signed contract. `lost` requires a reason. Do-not-contact should be separately represented as a contact restriction or a distinct close reason, never as exchange eligibility.
 - **Work state:** `unassigned / assigned / paused / inactive_exchange`. Assignment is a separate relation/owner field; if `assigned` duplicates `responsible_user_id`, prefer deriving it instead of storing redundant state. Exchange release clears current assignee and preserves assignment history.
@@ -90,3 +86,17 @@ Do not add all these fields mechanically. First inspect the actual production in
 7. Approve exchange preview visibility and the assignment/permission boundary.
 
 Until these decisions are recorded in D-INT-06, lifecycle mutation remains blocked. The next code change should not guess.
+
+
+## 8. Owner approval recorded (2026-12-12)
+
+The owner explicitly approved the conceptual split into five independent dimensions:
+- commercial outcome;
+- operational work state;
+- sales journey stage;
+- qualification outcome;
+- responsible agent / assignment.
+
+This approval is recorded as **PARTIALLY APPROVED** in D-INT-06. It does not approve any final field/enum dictionary, transition graph, permission change, legacy mapping, migration or runtime mutation.
+
+The earlier apparent conflict about exchange self-claim is resolved by the later explicit owner-approved decision in lifecycle proposal section 13.9: the manager distributes exchange leads; agent self-claim is prohibited.
