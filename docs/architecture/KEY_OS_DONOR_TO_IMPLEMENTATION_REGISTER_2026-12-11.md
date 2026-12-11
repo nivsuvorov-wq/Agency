@@ -68,6 +68,19 @@
 4. Only then decide which Topnlab business-process, import and telephony patterns are required.
 5. Deeply compare Twenty workflow semantics before expanding KEY OS automation runtime.
 
+## 6. Catalogue pagination implementation status (2026-12-11)
+
+The first bounded implementation slice is now present in the candidate source:
+- filtered count in the typed catalogue repository;
+- Event Core page response with `total`, `limit` and `offset`;
+- BFF allowlist parity for `offset` and `projectId`;
+- 50-row page navigation and property-project filter in the Local Admin catalogue browser;
+- focused tests authored for repository, HTTP response and BFF forwarding.
+
+This does not close the entire P0 catalogue/picker gap: buyer matching, booking and calendar property pickers still load only their first bounded batch; browser-history persistence for catalogue page and project filter remains open. Do not mark the buyer journey fully paginated until those consumers are migrated to a shared searchable/paginated property picker and acceptance is run.
+
+Verification gate unchanged: no tests, Actions, PostgreSQL, browser, migration or deployment run.
+
 ## Evidence references
 
 - Twenty pinned research branch: [Agency-twenty architecture docs](https://github.com/nivsuvorov-wq/Agency-twenty/tree/c--fix-relation-table-widget-filtering/docs/architecture)
