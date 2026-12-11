@@ -811,3 +811,19 @@ Added `docs/operations/KEY_OS_RUNTIME_CONFIGURATION_CONTRACT_2026-12-11.md`, der
 Also corrected the first-manager bootstrap success message: manager password authentication yields only the MFA enrollment/login challenge; a full session is issued only after the required MFA flow succeeds.
 
 This inventory does not make the environment deployable by itself. Argon2 parameters, rate-limit/session values, MFA key provisioning/rotation, database migration order, trusted proxy topology, private storage/scanning, worker supervision, backup/restore and public-origin policy still need review and acceptance. No secrets, production environment, migration or deployment were created.
+
+
+## 6Z.13 — Employee credential lifecycle integration gate
+
+A source audit confirms that `employee-credential-repository.mjs` already contains provisioning, one-time activation, password-reset and deactivation commands, but the current Event Core server composes only login/MFA and does not mount the credential lifecycle. Local Admin has no corresponding employee management UI.
+
+This is a required agency-operations vertical slice, not optional polish. Implement it only through Event Core, following the owner-approved D-03 policy:
+- admin-only provisioning and one-time activation;
+- admin-triggered reset without visibility of the employee's final password;
+- one-time token activation/reset, exact Origin/CSRF, rate limiting, idempotency and audit;
+- offboarding revokes sessions and outstanding tokens;
+- password policy enforces the approved 12-character minimum and common/compromised-password block.
+
+Before wiring the runtime, select the password breach-check mechanism, token delivery/handoff and manager/admin MFA recovery method. The current repository tests inject a length-only password predicate; that does not satisfy the approved policy. No new employee provisioning route or credential store was added by this audit.
+
+See `docs/audits/KEY_OS_EMPLOYEE_ACCOUNT_LIFECYCLE_INTEGRATION_GAP_2026-12-11.md`. This gate remains open and the product remains `INTERNAL_ONLY`.
