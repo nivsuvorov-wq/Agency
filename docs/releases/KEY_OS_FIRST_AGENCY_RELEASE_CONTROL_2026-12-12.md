@@ -453,3 +453,32 @@ Static source trace across migrations 011/025/026/056/059/060/061, deal-lifecycl
 - No per-document responsible party, requested/received timestamps, version/supersession semantics, expiry, rejection reason taxonomy, or developer/bank/registrar receipt confirmation is modeled. The lifecycle event actor is the employee who records a stage, not necessarily the person who prepared or accepted the document.
 
 **Release conclusion:** deal lifecycle and generic attachment handling are SOURCE_PRESENT / PARTIALLY WIRED / STATICALLY TRACED, not a document-management or legal-approval system. Do not add a universal checklist or gate transitions on guessed documents. Next design step is to define a small, configurable per-deal document checklist and evidence semantics only after owner confirms which documents and external confirmations the agency must track. Runtime, storage, scanner, PostgreSQL and browser acceptance NOT_RUN; no tests or CI run.
+
+## 21. Deal documents, developer handoff and evidence boundary — 2026-12-12
+
+Static audit of the active Local Admin → Event Core → runtime → lifecycle/attachment repositories and migrations 026/056/060/061.
+
+### Confirmed product boundary
+- Migration 060 explicitly supersedes migration 056's earlier mandatory-evidence check: a copied contract attachment is optional; the developer's legal team owns legal document preparation/processing and registration. KEY OS tracks the agency's commercial milestone and operational handoff, not legal review.
+- contract_signed requires a real signedAt timestamp and a manager-authorized confirmation (deal.contract.confirm_signed). A copy of the signed contract is optional. When an attachment is supplied, the repository verifies that it belongs to the deal and is available, clean-scanned, hashed and scanned. The event also records the manager actor, event time, signed date, optional note and optional evidence attachment.
+- Deal attachments are stored in the shared CRM attachment subsystem, not a second legal-document store. Upload is private and passes content validation/ClamAV before becoming available. A manager can separately mark an attachment approved/rejected/changes-requested; this is a generic internal file review, not legal review by the developer.
+
+### Confirmed gap — no document checklist or pack model
+- The lifecycle contains documents_preparation, documents_requested, documents_received and documents_handed_to_developer milestones, but these are append-only status events with optional free-text notes.
+- The deal attachment panel lists generic files. There is no typed document catalogue, required/optional document matrix, per-buyer/per-deal checklist, missing-document projection, pack completeness calculation, or linkage between a particular document type and the documents_received / documents_handed_to_developer transitions.
+- Consequently, KEY OS can record that an agent says documents were received or handed over, but cannot independently show which documents were received, which are missing, or prove that a complete pack was handed to the developer.
+- Agent/manager can perform ordinary lifecycle transitions subject to record scope; only manager can confirm contract_signed. Each lifecycle event records actor and timestamp. There is no separate document-pack owner/assignee field.
+- The UI displays attachment scan and generic review statuses. It explicitly describes internal manager review as optional and not a developer legal review. The signed-contract evidence check does not require review_status='approved'; a manager's contract-signed confirmation is the controlling action. This distinction must remain explicit.
+
+### Owner-policy boundary / do not implement by inference
+No document types, required checklist, retention schedule, mandatory attachment gate for handoff, developer receipt acknowledgement, registration number or proof-of-registration gate was introduced. These require a concrete agency/developer process definition. Until then, the current milestones are operational attestations, not document-completeness certification.
+
+### Static source evidence
+- Lifecycle repository: 34e41be11b948b99648176732bc85c729b064379.
+- Attachment repository: a4108e4f325bf8afdb7679156a1f1f36c475f42e.
+- Event Core HTTP: cecc871419edb29c2d40a892471c4c13aee14c93.
+- Runtime composition: 2ddabbca5e3df1dd81f6b723ff0d25a14259781d.
+- Local Admin UI: 11d65b480fe770ad605d4594d7b91264245b64dd.
+- Migration 056: a688f12ca833d3db3ce91ee5cf01da477d2bd673; migration 060: a1926c1a5ae3ccfbba6a75e6b205ddb95d003f97; migration 061: 4779db1aad0e1048caa249931312e43a0b8d088a.
+
+**Status:** lifecycle and generic attachment paths are SOURCE_PRESENT / STATICALLY_TRACED. Document checklist and missing-document visibility are NOT_PRESENT. Developer legal processing is intentionally OUT_OF_SCOPE. No source changes were made in this audit. No tests, CI, PostgreSQL, browser or deployment acceptance were run.
