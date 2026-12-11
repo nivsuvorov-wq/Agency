@@ -144,3 +144,7 @@ See `KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md` for the detailed contract 
 This removes the ranking correctness defect for the returned window, but introduces an unbounded inventory read. It is an interim correctness-first implementation, not a production-scale query strategy. Database-side comparator equivalence and indexes remain P1.
 
 Migration 062 has not been applied or wired into the PostgreSQL acceptance harness. Tests have not been executed. No runtime acceptance was run.
+
+### 11.1 PostgreSQL migration assertion wiring update
+
+The dedicated migration assertion is now wired into the isolated PostgreSQL acceptance harness. It remains NOT_RUN. The earlier note that it was not wired is superseded; it is now wired but not executed.
