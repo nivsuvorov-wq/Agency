@@ -182,3 +182,8 @@ A second inventory-boundary violation was found after deal creation was correcte
 The authored PostgreSQL fixture now simulates a developer-owned `reserved` status and verifies it remains unchanged after cancellation and completion. Fixture AUTHORED_NOT_RUN. Source commit `9bb0d8115543c178a58344cf8475959d33af34c6`; lifecycle source SHA `34e41be11b948b99648176732bc85c729b064379`; fixture SHA `ec348fb136770264da86d1f516f6e403120e2ea4`.
 
 This correction does not change lifecycle transition rules, manager-only contract-signed permission, attachment evidence behavior, or deal audit semantics. Runtime/PostgreSQL/browser acceptance NOT_RUN.
+
+
+## 13. Agency deal cancellation wording clarified — 2026-12-12
+
+The Local Admin `cancelled` deal status label now describes agency-side closure (`Сделка закрыта без результата`) rather than implying KEY OS cancelled the developer reservation. Analytics and manager summary labels were aligned. Browser acceptance NOT_RUN.
