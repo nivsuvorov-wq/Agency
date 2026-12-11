@@ -515,8 +515,7 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false,pushUrl=false}
   renderCrmWorkspace();
   try {
     if(objectKey==='deals'){
-      try{const inventory=await crmRequest('/api/crm/catalog/properties?limit=100&status=available');if(!isCurrentLoad())return;state.bookingProperties=Array.isArray(inventory.items)?inventory.items:[];}
-      catch(error){state.error='Каталог объектов недоступен: '+error.message;}
+      state.bookingProperties=[];
     }
     if(CRM_OBJECT_VIEW_FIELDS[objectKey]){
       const catalog=await crmRequest('/api/crm/records/'+encodeURIComponent(objectKey)+'/columns');if(!isCurrentLoad())return;state.columnCatalog=Array.isArray(catalog.columns)?catalog.columns:[];
@@ -2785,6 +2784,12 @@ document.addEventListener('click', async event => {
     return;
   }
 document.addEventListener('click', event => {
+  const pickerSelect=event.target.closest('[data-property-picker-select]');
+  if(pickerSelect){selectPropertyPickerItem(pickerSelect.dataset.propertyPickerSelect,pickerSelect.dataset.propertyId);return;}
+  const pickerRemove=event.target.closest('[data-property-picker-remove]');
+  if(pickerRemove){const key=pickerRemove.dataset.propertyPickerRemove,picker=crmState.propertyPickers[key];if(picker){picker.selected=picker.selected.filter(item=>item.id!==pickerRemove.dataset.propertyId);syncPropertyPickerDom(key);}return;}
+  const pickerMore=event.target.closest('[data-property-picker-more]');
+  if(pickerMore){loadPropertyPicker(pickerMore.dataset.propertyPickerMore,{append:true});return;}
   const pinButton = event.target.closest('[data-crm-pin-column]');
   if (pinButton) {
     const key = pinButton.dataset.crmPinColumn;
@@ -2885,6 +2890,8 @@ document.addEventListener('change', async event => {
   }
 });
 document.addEventListener('input', async event => {
+  const pickerSearch=event.target.closest('[data-property-picker-search]');
+  if(pickerSearch){const key=pickerSearch.dataset.propertyPickerSearch;loadPropertyPicker(key,{query:pickerSearch.value});return;}
   if (event.target.id !== 'crmContactSearch') return;
   const query = event.target.value.trim();
   const results = document.getElementById('crmContactResults');
