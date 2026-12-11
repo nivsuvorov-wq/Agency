@@ -1642,12 +1642,15 @@ function renderBuyerMatching(){
  if(state.error&&!state.item)return '<p class="crm-form-error">'+esc(state.error)+'</p>';
  const csv=value=>Array.isArray(value)?value.join(', '):'';
  const field=(label,name,value,type='text',extra='')=>'<label>'+label+'<input name="'+name+'" type="'+type+'" value="'+esc(value??'')+'" '+extra+'></label>';
+ const importanceSelect=(key,label)=>'<label>'+label+'<select name="importance.'+key+'"><option value="preferred" '+((req?.criterion_importance?.[key]||'preferred')==='preferred'?'selected':'')+'>Предпочтительно</option><option value="required" '+(req?.criterion_importance?.[key]==='required'?'selected':'')+'>Обязательно</option></select></label>';
  const requirementForm='<form class="crm-edit-details" data-buyer-requirement-save data-lead-id="'+esc(leadId)+'"><div class="crm-form-grid">'+
   '<label>Тип недвижимости<select name="propertyType">'+[['apartment','Квартира'],['house','Дом'],['townhouse','Таунхаус'],['land','Участок'],['commercial','Коммерция'],['other','Другое']].map(([v,l])=>'<option value="'+v+'" '+((req?.property_type||'apartment')===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+
+  '<label class="crm-wide"><input type="hidden" name="propertyTypeExplicit" value="false"><input type="checkbox" name="propertyTypeExplicit" value="true" '+(req?.property_type_explicit?'checked':'')+'> Покупатель явно подтвердил этот тип недвижимости</label>'+
   field('Город','city',req?.city)+field('Районы (через запятую)','districts',csv(req?.districts))+
-  field('Стоимость покупки от, ₽','budgetMin',req?.budget_min,'number','min="0" step="1"')+field('Стоимость покупки до, ₽','budgetMax',req?.budget_max,'number','min="0" step="1"')+'<p class="crm-hint crm-wide">Указывайте диапазон со слов покупателя. Это критерий поиска объектов, а не подтверждение платёжеспособности или порог допуска.</p>'+
-  field('Комнат от','roomsMin',req?.rooms_min,'number','min="0" step="0.5"')+field('Комнат до','roomsMax',req?.rooms_max,'number','min="0" step="0.5"')+
-  field('Площадь от, м²','areaMinSqm',req?.area_min_sqm,'number','min="0.01" step="0.01"')+field('Площадь до, м²','areaMaxSqm',req?.area_max_sqm,'number','min="0.01" step="0.01"')+
+  importanceSelect('city','Важность города')+importanceSelect('districts','Важность района')+
+  field('Стоимость покупки от, ₽','budgetMin',req?.budget_min,'number','min="0" step="1"')+field('Стоимость покупки до, ₽','budgetMax',req?.budget_max,'number','min="0" step="1"')+importanceSelect('budget','Важность бюджета')+'<p class="crm-hint crm-wide">Указывайте диапазон со слов покупателя. Это критерий поиска объектов, а не подтверждение платёжеспособности или порог допуска.</p>'+
+  field('Комнат от','roomsMin',req?.rooms_min,'number','min="0" step="0.5"')+field('Комнат до','roomsMax',req?.rooms_max,'number','min="0" step="0.5"')+importanceSelect('rooms','Важность комнат')+
+  field('Площадь от, м²','areaMinSqm',req?.area_min_sqm,'number','min="0.01" step="0.01"')+field('Площадь до, м²','areaMaxSqm',req?.area_max_sqm,'number','min="0.01" step="0.01"')+importanceSelect('area','Важность площади')+
   field('Планируемый способ финансирования (через запятую)','paymentMethods',csv(req?.payment_methods))+
   '<label>Ипотека рассматривается?<select name="mortgagePreferred"><option value="" '+(req?.mortgage_preferred==null?'selected':'')+'>Не определено</option><option value="true" '+(req?.mortgage_preferred===true?'selected':'')+'>Предпочтительно</option><option value="false" '+(req?.mortgage_preferred===false?'selected':'')+'>Не нужна</option></select><small class="crm-muted">Это предпочтение покупателя, а не статус заявки или подтверждение одобрения банка.</small></label>'+
   field('Желаемый срок переезда','desiredMoveIn',req?.desired_move_in||'','date')+
@@ -3111,6 +3114,9 @@ document.addEventListener('submit', async event => {
     data.districts=data.districts?data.districts.split(',').map(x=>x.trim()).filter(Boolean):[];
     data.paymentMethods=data.paymentMethods?data.paymentMethods.split(',').map(x=>x.trim()).filter(Boolean):[];
     data.mortgagePreferred=data.mortgagePreferred===''?null:data.mortgagePreferred==='true';
+    data.propertyTypeExplicit=data.propertyTypeExplicit==='true';
+    data.criterionImportance={};
+    for(const key of ['city','districts','budget','rooms','area']){const field='importance.'+key;if(data[field])data.criterionImportance[key]=data[field];delete data[field];}
     const button=requirementForm.querySelector('button[type="submit"]');button.disabled=true;
     try{await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/buyer-matching',{method:'PUT',body:{...data,requestId:crypto.randomUUID()}});toast('Потребность покупателя сохранена.');crmState.buyerMatching.leadId=null;await loadBuyerMatching();}
     catch(error){toast(error.message,'error');button.disabled=false;}return;
