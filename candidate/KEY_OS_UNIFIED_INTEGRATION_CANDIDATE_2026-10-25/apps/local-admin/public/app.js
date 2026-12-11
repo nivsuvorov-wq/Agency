@@ -816,7 +816,8 @@ function renderCrmCalendar() {
       const startsAt = task.starts_at || task.due_at;
       const time = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' }).format(new Date(startsAt));
       const eventLabel = ({task:'Задача',interaction:'Взаимодействие',deal:'Бронирование',calendar_event:'Встреча'}[task.event_type] || 'Событие');
-      const content = '<time>' + esc(time) + '</time><span class="crm-calendar-event-kind">' + esc(eventLabel) + '</span><span>' + esc(task.title || eventLabel) + '</span>' + (manager && task.agent_name ? '<small>' + esc(task.agent_name) + '</small>' : '');
+      const showingResultLabel = ({held:'Показ состоялся',buyer_no_show:'Клиент не пришёл',other_not_held:'Показ не состоялся'}[task.attendance_result] || '');
+      const content = '<time>' + esc(time) + '</time><span class="crm-calendar-event-kind">' + esc(task.event_purpose === 'showing' ? 'Показ недвижимости' : eventLabel) + '</span><span>' + esc(task.title || eventLabel) + '</span>' + (showingResultLabel ? '<small>' + esc(showingResultLabel) + '</small>' : '') + (manager && task.agent_name ? '<small>' + esc(task.agent_name) + '</small>' : '');
       const openAction = task.event_type === 'task' ? ' data-crm-calendar-task="' + esc(task.id) + '"' : task.event_type === 'calendar_event' ? ' data-crm-calendar-edit="' + esc(task.id) + '"' : ' data-crm-open="' + esc(task.lead_id) + '"';
       const mine = task.event_type === 'calendar_event' ? (task.attendees || []).find(person => person.user_id === crmState.user?.id) : null;
       const responseLabel = mine ? ({pending:'Ожидает ответа',accepted:'Участие подтверждено',declined:'Отказ'}[mine.response] || mine.response) : '';
