@@ -28,13 +28,13 @@ This proves source wiring exists. It does not prove that the configured processe
 | Layer | File | Source SHA | Finding |
 |---|---|---|---|
 | Local Admin process selection | `apps/local-admin/src/server.mjs` | `d9aa625530be4b99374623a8646227ffaf935a62` | Requires both Event Core env vars together; otherwise initializes Local JSON repository |
-| Local Admin BFF | `apps/local-admin/src/event-core-auth-proxy.mjs` | `b703583de24cfcb597e0994c64f333fb75816c71` | Explicit auth + CRM route/method/query allowlist; cookie/CSRF forwarding |
-| Browser CRM client | `apps/local-admin/public/app.js` | `a7461fd8f06150096c36c814623e885009e70962` | Same-origin `crmRequest`, credentials included, CSRF added to non-GET |
+| Local Admin BFF | `apps/local-admin/src/event-core-auth-proxy.mjs` | `00e69b68d811fb84f73c10e2ab1357f09357e111` | Explicit auth + CRM route/method/query allowlist; cookie/CSRF forwarding |
+| Browser CRM client | `apps/local-admin/public/app.js` | `8ca61339c6191f00d9f8b06a0220d2b6efcf5f20` | Same-origin `crmRequest`, credentials included, CSRF added to non-GET |
 | Browser authentication | `apps/local-admin/public/auth-ui.js` | `3bee565c0e59b57274c1527d8b72fc87afc99355` | Login + MFA enrollment/verification; CSRF kept in memory |
 | Event Core entrypoint | `apps/event-core/server/src/server.mjs` | `32da2942f9be10fb3116d4df8c891ca935b1e4b8` | Composes auth + CRM runtimes and mounts CRM handler |
 | Event Core HTTP transport | `apps/event-core/server/src/http-server.mjs` | `80e2128bd6c7d41a4f5137c27ae7aa783d4afe0a` | Dispatches `/api/crm/*` to mounted handler |
 | Event Core auth composition | `apps/event-core/server/src/employee-login-runtime.mjs` | `31d628b2673ee9f927bbcf59ad16c1579151b853` | Principal resolver, action authorizer, session mutation verifier and auth handlers |
-| BFF tests | `apps/local-admin/tests/event-core-auth-proxy.test.mjs` | `1f4f45b5568e70f9ee7dd5939f4dab61d5116bf2` | Tests authored for selected allowlist, cookie, CSRF, query, method, redirects, attachments, finance and analytics |
+| BFF tests | `apps/local-admin/tests/event-core-auth-proxy.test.mjs` | `79fbbef4d20978dffa6632cdf3696e1f5b848fc4` | Tests authored for selected allowlist, cookie, CSRF, query, method, redirects, attachments, finance and analytics |
 
 All paths above are relative to `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/`.
 
