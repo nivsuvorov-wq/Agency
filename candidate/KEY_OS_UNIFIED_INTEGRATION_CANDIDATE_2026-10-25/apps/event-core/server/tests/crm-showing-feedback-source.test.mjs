@@ -58,3 +58,20 @@ test('property feedback does not fan out event-level outcome into every property
  assert.doesNotMatch(repository,/INSERT INTO key_interactions/);
  assert.doesNotMatch(repository,/INSERT INTO key_tasks/);
 });
+
+
+test('latest per-property showing reaction is exposed in buyer shortlist without changing lifecycle state',async()=>{
+ const [buyerRepository,ui]=await Promise.all([
+  read('src/buyer-matching-repository.mjs'),
+  read('../../local-admin/public/app.js')
+ ]);
+ assert.match(buyerRepository,/latest_feedback\.reaction AS latest_buyer_reaction/);
+ assert.match(buyerRepository,/JOIN key_calendar_events e ON e\.id=f\.event_id/);
+ assert.match(buyerRepository,/WHERE e\.lead_id=\$2::uuid[\s\S]*f\.property_id=si\.property_id/);
+ assert.match(buyerRepository,/ORDER BY f\.created_at DESC,f\.version DESC,f\.id DESC/);
+ assert.match(ui,/Последняя реакция после показа/);
+ assert.match(ui,/Следующий шаг: уточнить условия/);
+ assert.match(ui,/согласовать дату повторного показа/);
+ assert.match(ui,/Реакция по этому объекту после показа пока не зафиксирована/);
+ assert.doesNotMatch(ui,/latest_buyer_reaction[\s\S]{0,500}data-shortlist-update[^]*status.*=.*interested/);
+});
