@@ -379,6 +379,8 @@ Static trace now covers the full path: migration 057, Event Core repository, CRM
 - Proposed migration number at the inspected branch snapshot: 066. This is a plan only; no migration file was created.
 - The design and unresolved policy questions are recorded in `docs/research/KEY_OS_SHOWING_PROJECT_AND_PROPERTY_TARGETS_DESIGN_2026-12-12.md`.
 
-**Implementation gate:** domain contract remains NOT OWNER-APPROVED. Confirm project-only overlap semantics, project eligibility, whether targetless showings are allowed, and overall reaction capture for project-only visits before writing migration/API/UI code.
+**Owner decision recorded:** developer owns inventory availability and reservation confirmation. KEY OS does not reserve/hold/lock properties or projects. A project-only showing does not block all other showings in the ЖК. Availability is informational and must not hard-reject a showing solely because the latest cached property status is not `available`. A reservation may be recorded only from explicit developer/authorized-system confirmation with source and timestamp. The current Event Core hard availability gate is identified for removal but has not yet been changed.
+
+Still open: mandatory target for a showing, project visit/access eligibility, project-only overall reaction capture, and any separate calendar/logistics overlap policy. The proposed migration 066 remains unimplemented pending these contract details.
 
 Tests, CI, PostgreSQL, browser and deployment acceptance: NOT_RUN. CI must not be launched.
