@@ -282,6 +282,21 @@ Implementation consequences:
 - Do not create a template editor in the first slice.
 - A deal can have zero document items; the register does not invent requirements or block lifecycle progression.
 - Required/optional is selected per manually created item, not inferred from a template.
-- This approval does not yet approve the proposed status transition graph, physical-only receipt semantics, external acknowledgement evidence, or waiver authority. Keep those as explicit open policy decisions before implementing transitions.
-- First implementation may proceed with schema and create/list/update surfaces only if those operations do not silently imply an unapproved state transition. Status mutation remains gated on owner confirmation.
+- The owner subsequently approved this exact linear status sequence for the first implementation: `needed` → `requested` → `received` → `handed_off` → `acknowledged`. The user-facing labels are «Нужно получить» → «Запрошен» → «Получен» → «Передан застройщику» → «Застройщик подтвердил получение».
+- The implementation uses one-way transitions with optimistic version checks. It does not introduce legal-looking `approved` / `rejected` states, automatic state changes, lifecycle gates or inventory effects.
+- «Застройщик подтвердил получение» is an agency employee's manual record of an external statement; KEY OS does not independently verify it. No evidence is mandatory in this first implementation. Whether a source reference/evidence should be required remains an open decision.
+- Whether `received` may be recorded for a physical-only document without a digital attachment remains an open policy decision. Current code does not require a linked digital file to move to `received`; do not treat that behavior as an owner-approved physical-document policy.
+- Waiver authority remains unapproved and no waive action/status is implemented.
+
+## 15. First implementation — schema, repository, API and Local Admin
+
+Implemented on branch `feature/key-os-phase2-won-milestone-ui`:
+
+- Migration `066_deal_document_register.sql` creates `key_deal_document_items`, the many-to-many link to existing `key_crm_attachments`, and append-only `key_deal_document_item_events`. No global catalogue or template rows are seeded.
+- `deal-document-register-repository.mjs` owns create/list/detail, the approved one-way status sequence, actor-scoped idempotency, optimistic version checks, audit writes, deal ownership scope and same-deal clean-file linking.
+- Event Core mounts `GET/POST /api/crm/deals/:dealId/document-items`, `GET /api/crm/deals/:dealId/document-items/:itemId`, transition and attachment-link commands. Explicit first-slice action grants are agent/manager; repository scope limits agents to currently assigned leads.
+- A file can be linked only when it belongs to the same deal and is available with clean scan metadata, hash and scan timestamp. Upload, scanning, storage and download remain in the existing attachment subsystem.
+- Local Admin now labels the generic upload/review panel «Файлы сделки» and renders a separate «Чек-лист документов» with manual title, required/optional flag, optional due date, status actions and links to clean files. The UI warns that external developer acknowledgement is not independently verified.
+- No templates, taxonomy, OCR, auto-match, SLA/reminders, waiver, legal review, lifecycle gate, deal completion gate or inventory integration were added.
+- Validation fixtures were authored but **NOT RUN**. No test suite, CI, PostgreSQL, browser or deployment acceptance was run. Migration application and runtime acceptance remain NOT VERIFIED.
 
