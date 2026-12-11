@@ -702,3 +702,7 @@ Implemented in source:
 ### 4.4 PostgreSQL migration test wiring
 
 A focused migration assertion helper for migration 062 has been added and wired into the isolated PostgreSQL acceptance harness. It checks legacy rows remain non-explicit, the criterion importance map defaults to an empty JSON object, explicit values can be stored, and non-object JSON is rejected. This is source/test wiring only; it has not been executed.
+
+### 4.5 Evidence and requirement controls refinement
+
+The UI now exposes importance choices for both searchable and unsupported requirement fields. A buyer/agent can mark an unsupported criterion as required; v2 classifies the candidate as `needs_review`, not as a pass. Evidence objects identify the catalogue field and explicitly report `observedAt: null` because source freshness is not yet tracked. The UI labels the confidence metric as data completeness rather than verified freshness.
