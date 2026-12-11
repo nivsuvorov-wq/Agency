@@ -231,3 +231,7 @@ Static wiring trace:
 Confirmed cross-module gap: no typed deal document catalogue/checklist, missing-document visibility, pack-completeness calculation, attachment-to-required-type relation, document-pack owner, or developer handoff acknowledgement is wired. Current “documents received/handed to developer” values are actor-attributed operational assertions with optional note only.
 
 Boundary: developer legal team owns legal processing and registration; do not make contract copies mandatory or implement legal approval. If agency document-pack control is needed, obtain approved document types, ownership, completeness and handoff evidence rules first. No source changes or tests/CI/PostgreSQL/browser acceptance.
+
+### Follow-up UI data-quality correction — 2026-12-12
+
+Local Admin now leaves the actual contract-signing date blank until the manager enters it, rather than silently pre-filling the current time. Lifecycle history displays both the actual signed date (signed_at) and the separate time the agency recorded the milestone (created_at). This preserves the distinction between the underlying event and its later CRM entry. Source SHA: bcf9766a8907c87a1ecb15cc6ed0741aca84c10a. Static source verification only; browser acceptance NOT_RUN. No tests or CI run.
