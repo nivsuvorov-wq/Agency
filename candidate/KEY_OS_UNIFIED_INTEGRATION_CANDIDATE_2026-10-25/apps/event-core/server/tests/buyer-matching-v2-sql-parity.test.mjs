@@ -93,6 +93,12 @@ test('SQL treats NULL currency as unknown and whitespace-only city as absent', a
   assert.ok(repository.includes("c.currency IS DISTINCT FROM 'RUB'"));
   assert.ok(repository.includes("NULLIF(btrim(regexp_replace($2::text,'[[:space:]]+',' ','g')),'') IS NULL"));
   assert.ok(repository.includes("NULLIF(btrim(regexp_replace(c.city,'[[:space:]]+',' ','g')),'') IS NULL"));
+  assert.ok(repository.includes("typeof r.city==='string'&&r.city.trim().length>0"));
   const postgresAssertions = await readFile(new URL('./buyer-matching-v2-postgres-assertions.mjs', import.meta.url), 'utf8');
   assert.ok(postgresAssertions.includes("unit: 'MATCH-UNKNOWN', city: 'Воронеж', price: 7000000, currency: null"));
+});
+
+test('whitespace-only city is excluded from searchable criteria count', async () => {
+  const repository = await readFile(new URL('../src/buyer-matching-repository.mjs', import.meta.url), 'utf8');
+  assert.ok(repository.includes("typeof r.city==='string'&&r.city.trim().length>0"));
 });
