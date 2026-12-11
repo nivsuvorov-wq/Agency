@@ -168,7 +168,7 @@ The system must not count the same activity twice on retry. Activity creation ne
 - **Security recommendation, NOT APPROVED:** show only the minimum queue preview needed to assess a claim; keep contact details and full history unavailable until the claim commits and the lead is assigned to that agent. Confirm the exact preview fields and exception policy before implementation.
 - Claim is an explicit command, not a generic update to `assigned_to`.
 - The first successful claim wins. The claim transaction locks/conditionally updates the lead only if it remains in `inactive_exchange` and unassigned.
-- Successful claim sets `status=active`, `stage=first_contact` only if no meaningful two-way contact has ever occurred; otherwise preserve the existing stage, assigns the claiming agent and appends an assignment-history/audit event.
+- Manager-directed assignment from exchange sets the approved work state/owner and appends assignment-history/audit; it preserves the existing sales stage. Assignment alone never resets or advances stage.
 - A second concurrent claim receives a conflict/already-claimed result and must refresh.
 - After successful claim, the full interaction and task history may be read only within the approved employee access scope; contact/task policy must be checked separately and must not be inferred from lead visibility.
 - No workload-based automatic capacity scoring is introduced in this increment. Agents self-assess whether they are free before claiming; if a formal availability flag is later needed, specify it separately.
@@ -217,7 +217,7 @@ Use explicit business commands rather than generic unrestricted PATCH operations
 
 | Command | Authorized actor | Preconditions | Atomic result |
 |---|---|---|---|
-| `createInboundLead` | Trusted provider ingress / authorized manager fallback | Valid provider mapping, idempotency key, required contact/request fields | Contact link or conflict review, lead in `unassigned/intake`, external event recorded |
+| `createInboundLead` | Trusted provider ingress / authorized manager fallback | Valid provider mapping, idempotency key, required contact/request fields | Contact link or conflict review, lead in the unassigned work queue at `stage=new`, external event recorded |
 | `assignLead` | Manager | Lead unassigned; target is active agent user in same agency | Current owner + immutable assignment event + audit |
 | `reassignLead` | Manager | Lead active; expected version/current owner matches | New owner + history + audit |
 | `recordActivity` | Responsible agent / manager with scope | Actor can access lead; valid channel/outcome | Activity; optionally next task; no-answer evaluation; audit for sensitive transition |
@@ -377,3 +377,6 @@ The stage keys in §2.2 and §5 have been aligned to the canonical proposal in `
 This alignment is a design proposal, not owner approval of the exact stage enum or transition graph. The conceptual separation of lifecycle dimensions is owner-approved; the stage dictionary remains PROPOSED under D-INT-06. Do not implement or migrate from this draft alone.
 
 The former aftercare stage is intentionally outside the sales funnel. Post-sale service work must not turn a signed-contract win back into an active sales lead.
+
+
+**Supersession note:** older exchange-claim language in this draft is superseded by the explicit manager-only exchange-allocation decision in the lifecycle proposal §13.9. Agents do not self-claim. Assignment preserves the existing sales stage.
