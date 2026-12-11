@@ -476,3 +476,11 @@ Detailed trace and source SHAs: [First Agency Release Control, section 18](../re
 ### Finance reporting caveat — 2026-12-12
 
 The monthly agent compensation query groups earned commission by receipt/refund movement month but groups payouts by the separately selected compensation month. It is not a rolling carry-forward balance; a later payout for earlier earnings can make monthly `net_due` misleading. Decide whether this is a cash-period, accrual-period or rolling statement before using it as payroll approval. UI source SHA `fbb423b01e77fb36eaa535d7fcdc1b42e0a75dbf`. See Release Control section 18.
+
+## 17. Owner decisions applied to Finance — 2026-12-12
+
+- Receipt is prohibited unless a commission basis exists, is explicitly confirmed and has evidence references; repository enforces this inside the transaction while holding the basis row `FOR SHARE`. Currency must match.
+- UI receipt selector includes only deals with `commission_confirmed=true`.
+- Commission refunds are deferred from first release.
+- Per-deal Finance panel is explicitly not required; Finance stays a separate workspace and `getDealFinance()` remains unmounted.
+- Unit fixture for the negative receipt path is AUTHORED / NOT_RUN. Source SHAs and details are in Release Control section 19. No CI/tests/DB/browser acceptance.
