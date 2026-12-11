@@ -358,3 +358,41 @@ This supersedes any older lifecycle wording that implied KEY OS could mark inven
 The lifecycle UI previously labelled the `cancelled` deal state as `Бронь отменена`, which could be read as a claim that KEY OS cancelled the developer's reservation. The lifecycle repository now only closes the agency-side deal workflow and has no inventory side effect. Updated the deal lifecycle label to `Сделка закрыта без результата`, the stage analytics label to `Закрыта без результата`, and the agent summary column heading accordingly.
 
 Local Admin source commit: `c1e5b250d93afa1e618fabafb8b0adb423fb0a91`; current blob SHA: `fbb423b01e77fb36eaa535d7fcdc1b42e0a75dbf`. Browser acceptance NOT_RUN.
+
+## 18. Finance route-to-ledger audit — 2026-12-12
+
+### Connected manager path — STATICALLY_TRACED
+
+The first-slice Finance surface is connected as a manager-only workflow:
+- Local Admin loads overview, deal picker, unreconciled queue, expenses, agent compensation register and monthly summary via `loadCrmFinanceOverview()`.
+- HTTP routes are mounted for overview, deal picker, commission basis creation, commission receipt recording, movement reconciliation, expenses, expense payments, agent allocation, agent payouts, compensation register and monthly summary.
+- Every finance HTTP route checks manager role. Mutations also require mutation/CSRF verification and the corresponding finance action grant.
+- Runtime policies repeat explicit action checks; repositories additionally require an active trusted actor and mandatory policy callbacks.
+- Commission basis, expense and movement writes are transactional and use actor-scoped idempotency keys. Database triggers append finance audit events in the same transaction. Movement rows are immutable except for one-way reconciliation metadata.
+- Commission receipts remain `unreconciled` until a manager performs a reconciliation action with an evidence reference. Read model explicitly separates reconciled and unreconciled movements and states that expected commission is not cash received.
+- Agent commission allocation requires a confirmed commission basis; payout capacity is calculated from reconciled receipts minus reconciled refunds and all registered payouts. The deal row is locked during payout creation to serialize competing payout attempts.
+- Expense payments are separate cash movements, partial payments are supported, and the expense row is locked before checking that cumulative payments do not exceed the expense amount.
+
+### Material limitations / release decisions
+
+1. **No refund route in the current UI/HTTP contract.** The schema and repository understand `commission_refund` and the database fixture covers linked partial refunds, but the mounted `POST /api/crm/finance/movements` route hardcodes `commission_receipt`; there is no manager-facing refund command. A reversal/refund therefore cannot currently be recorded through the supported app workflow.
+2. **Deal-level Finance read model is not mounted.** `finance-read-model.mjs` exposes `getDealFinance()`, but `crm-http.mjs` has no route invoking it. Finance data is available in the global Finance workspace, not as a dedicated per-deal financial panel.
+3. **Commission basis corrections are not exposed through the repository/API/UI.** The database trigger supports versioned audited updates, but the repository currently only exposes `recordCommissionBasis()`; the UI tells the manager that subsequent edits are not open. Decide how changes in developer terms, commission amount, or evidence should be handled before pilot.
+4. **Commission receipts are allowed for any deal, including deals without a commission basis or without a confirmed basis.** The repository checks currency only if a basis exists. The UI offers all deals in the receipt picker. This can be legitimate when cash evidence arrives before paperwork, but it can also create a receipt with no confirmed commercial basis or agent allocation. Owner must decide whether to require a basis, require a confirmed basis, or allow an explicitly labelled unmatched/early receipt.
+5. **Evidence references are manager-entered strings.** A reference is required to reconcile a movement and to confirm expected commission, but code does not independently verify the referenced bank statement, contract, or attachment. The UI correctly warns that entering a link alone does not authenticate the evidence.
+6. **No bank feed, bank statement import/matching, opening balances or statutory accounting.** The Finance overview explicitly disclaims cash balance and statutory P&L/tax/accounting status. Treat it as an operational register, not bookkeeping software.
+7. **No API/UI for general cash movement types, tax payments, owner distributions, internal transfers, or direct commission refunds.** These enum/schema capabilities must not be mistaken for an end-to-end available workflow.
+
+### Source evidence (STATICALLY_TRACED)
+- Finance repository: `ef451ff767314a0afd6812f203533e96dfbfd9ad`.
+- Finance read model: `9dffb12d7c3738e34a74d848c84eaee511cfa81a`.
+- Finance schema migration 012: `1c3f1400d9488fed445618213757f66e0c39b6b2`.
+- HTTP route composition: `cecc871419edb29c2d40a892471c4c13aee14c93`.
+- Runtime policy composition: `2ddabbca5e3df1dd81f6b723ff0d25a14259781d`.
+- Role/action policy: `f1776f0c6d8da2b0b7dfbdd59571e1f2e09930ed`.
+- Local Admin UI: current blob SHA to be refreshed after final fetch.
+- PostgreSQL fixture: `db2f43dc058a906c47e73367cb4bc35312d8f1b2`; authored fixture exists, NOT_RUN.
+
+**Release assessment:** the operational happy path for recording an expected commission, recording actual receipt, reconciling it, configuring an agent share and recording a payout is source-connected. It is not yet a complete finance lifecycle because refunds/corrections and deal-level read integration are missing, and evidence remains manually attested. Do not describe it as accepted or production-ready.
+
+No tests, CI, PostgreSQL, browser or deployment acceptance were run.
