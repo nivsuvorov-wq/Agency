@@ -560,3 +560,13 @@ Audit correction: the previous fixture compared JS evaluator output with itself,
 
 
 Additional edge correction: whitespace-only city is excluded from searchable criteria before SQL candidate scanning, matching evaluator behavior. Regression coverage added; NOT_RUN.
+
+## 27.7 Buyer Matching shortlist PATCH revalidation — 2026-12-11
+
+**Finding:** `updateItem` previously updated a shortlist row after locking the lead and shortlist item, without locking/rechecking the buyer requirement or canonical inventory state. This allowed `presented` / `interested` updates after a requirement was paused/closed or the property/project/developer became ineligible.
+
+**Source fix:** requirement-first lock order; target states `presented` and `interested` now require an active requirement and an eligible canonical property/project/developer. Inventory rows are share-locked until transaction completion.
+
+**Coverage authored:** PostgreSQL repository fixture for valid presentation, paused requirement rejection and reserved property rejection; static source guard. **NOT_RUN**. No PostgreSQL/runtime/HTTP acceptance claim.
+
+**Residual product decision:** the allowlisted statuses still have no enforced transition graph. The proposed transition matrix and whether presentation must create an interaction record require explicit owner approval. Do not silently invent or claim the graph.
