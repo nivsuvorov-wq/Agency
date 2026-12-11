@@ -1,7 +1,7 @@
 # KEY OS — signed-contract confirmation design
 
 **Date:** 2026-12-11  
-**Status:** design based on source inspection; implementation not started  
+**Status:** source implementation present on the feature branch; static inspection completed; unit, PostgreSQL, browser and migration acceptance pending  
 **Branch:** feature/key-os-workflow-steps-integrated
 
 ## 1. Decision
