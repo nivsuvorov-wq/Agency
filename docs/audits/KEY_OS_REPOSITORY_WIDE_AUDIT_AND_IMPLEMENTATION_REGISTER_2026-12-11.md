@@ -267,3 +267,19 @@ The worker and scheduler have bounded polling/lease/concurrency settings and gra
 - Open role design question: the UI supports only `agent` and `manager`, while auth principal validation recognizes additional roles such as `admin` and `operations`; first-slice action grants currently focus on agent/manager. Owner decision required before exposing more roles.
 - The exhaustive generated UI path + method + query-key comparison against BFF and Event Core remains incomplete. No tests or browser/runtime were run.
 
+
+
+## 15. P0 audit update — exact SQL migration inventory
+
+The Event Core `server/sql/` directory contains 69 SQL files. Numeric prefixes extend through 061, but four actual migration prefix collisions exist:
+- 020: background job queue / object field metadata;
+- 021: custom field values / job scheduler;
+- 022: CRM saved views / object relation metadata;
+- 023: real-estate catalogue / record relations.
+
+There are also preflight companions for prefixes 004, 007 and 009, plus a lifecycle inventory preflight. A numeric prefix is therefore not a unique migration ID, and simple filename sorting is unsafe.
+
+The current Event Core package exposes PostgreSQL acceptance scripts but no production migration command. The acceptance harness applies selected SQL files explicitly across isolated schema scenarios and targeted assertions; it is not one canonical all-migrations manifest. `postgres-test-safety.mjs` protects destructive acceptance with explicit acknowledgement and a dedicated test DB URL.
+
+**Confirmed P0 gap refined:** before designing a migration runner, build a read-only dependency map for every SQL file (objects changed, dependencies, data preconditions, transactional/destructive/re-runnable properties, and preflight/manual classification). Do not rename/resequence migrations until history and external references are understood. No PostgreSQL test or migration was run.
+
