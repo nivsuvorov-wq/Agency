@@ -279,3 +279,14 @@ The existing Sales Analytics read model now derives `won_deals` / `leads_won` fr
 
 No new outcome status, aggregate or table was introduced. The analytics change is source-only and has not been run against PostgreSQL or browser acceptance.
 
+
+
+## Superseding owner decision — developer legal handoff (2026-12-11)
+
+KEY OS serves one internal agency. The developer has its own legal structure and owns legal preparation, document review and registration. The agency's manager confirms the commercial signing milestone from a trusted developer status/update; this is not legal review.
+
+The corrected contract-signed rule is: signed_at is mandatory; evidence_attachment_id is optional. When an attachment is supplied, it must belong to the same deal and be technically available, malware-clean and SHA-256 verified. review_status is not a gate. The existing manager-only deal.contract.confirm_signed permission remains a commercial control. A deal can become won without copying the signed contract into KEY OS.
+
+Migration 060 replaces the earlier mandatory-evidence check while preserving the foreign key, append-only lifecycle event, idempotency comparison and optional evidence retention guard. The manager review queue remains an optional internal completeness check for files the agency chooses to retain. No code change is authorized to bypass technical scanning or scoped file access.
+
+This owner decision supersedes any earlier section in this document that says every signed contract must have an attachment or that a manager must approve the attachment before contract_signed.
