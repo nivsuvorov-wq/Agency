@@ -627,3 +627,13 @@ Static cross-check of the Local Admin caller, Event Core finance routes and read
 Changed source: `apps/local-admin/public/app.js` blob `1ba3ae38213b07dd5baf58a32bb1a7002498ea2d`; commit `ad8f827e682979a9eb653b24e86e1cd0565a1e0e`.
 
 This does not implement pagination or total/hasMore metadata. FIN-READ-UI-02 remains open; safe search/selection of older deals is still required. No test was run, no CI/GitHub Actions launched, and no PostgreSQL, browser, migration or deployment acceptance was performed.
+
+### WP-0.4j explicit logout/session revocation gap — 2026-12-12
+
+**Status:** `SOURCE_GAP_CONFIRMED / IMPLEMENTATION_NOT_STARTED / RUNTIME_NOT_VERIFIED`.
+
+A cross-layer source trace confirmed that browser auth UI has no sign-out control, BFF auth allowlist has no logout route, Event Core HTTP server mounts login/MFA only, and the auth runtime does not expose a logout handler. The underlying session store already provides `revokeCurrentSession` and the cookie module provides `serializeClearedSessionCookie`; these are not currently connected to an HTTP logout flow. Clearing the browser's in-memory CSRF token on session expiry is not server-side revocation.
+
+Next implementation: add CSRF-protected logout through runtime → Event Core HTTP → BFF → auth UI; revoke only the current authenticated session, clear the HttpOnly cookie, clear in-memory CSRF state, and return to sign-in. Add focused tests for trusted principal/session binding, CSRF denial, revocation and cookie clearing. Keep open until browser acceptance confirms the old cookie cannot authenticate.
+
+No code changed for this gap. No CI, tests, PostgreSQL, browser acceptance, migration or deployment was performed.
