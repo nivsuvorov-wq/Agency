@@ -60,6 +60,8 @@ test('per-property feedback GET exposes immutable version history to the respons
  assert.match(ui,/История реакций/);
  assert.match(ui,/Версия /);
  assert.match(ui,/entry\.notes/);
+ assert.match(repository,/correctionReason',f\.correction_reason/);
+ assert.match(ui,/Причина исправления/);
 });
 
 test('property feedback does not fan out event-level outcome into every property',async()=>{
