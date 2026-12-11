@@ -64,6 +64,10 @@ BEGIN
     NEW.event_purpose IS DISTINCT FROM 'showing'
     OR NEW.status IS DISTINCT FROM 'completed'
     OR NEW.attendance_result IS DISTINCT FROM 'held'
+    OR NEW.ends_at > clock_timestamp()
+    OR NEW.lead_id IS DISTINCT FROM OLD.lead_id
+    OR NEW.contact_id IS DISTINCT FROM OLD.contact_id
+    OR NEW.responsible_agent_id IS DISTINCT FROM OLD.responsible_agent_id
   ) THEN
     RAISE EXCEPTION 'showing_feedback_requires_held_showing_integrity'
       USING ERRCODE = '23514';
@@ -75,7 +79,7 @@ $function$;
 DROP TRIGGER IF EXISTS key_calendar_event_property_feedback_integrity_guard
   ON key_calendar_events;
 CREATE TRIGGER key_calendar_event_property_feedback_integrity_guard
-  BEFORE UPDATE OF event_purpose, status, attendance_result
+  BEFORE UPDATE OF event_purpose, status, attendance_result, ends_at, lead_id, contact_id, responsible_agent_id
   ON key_calendar_events
   FOR EACH ROW EXECUTE FUNCTION key_calendar_event_prevent_invalidating_property_feedback();
 
