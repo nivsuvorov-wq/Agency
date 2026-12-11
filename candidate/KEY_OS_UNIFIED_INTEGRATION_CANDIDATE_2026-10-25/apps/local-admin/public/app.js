@@ -2920,7 +2920,10 @@ document.addEventListener('click', async event => {
   if (editCalendarEvent) {
     const item = crmState.calendar.items.find(row => row.id === editCalendarEvent.dataset.crmCalendarEdit);
     if (!item) return;
-    if(item.event_purpose==='showing'){await openShowingEditModal(item);return;}
+    if(item.event_purpose==='showing'){
+      if(item.status!=='scheduled'||new Date(item.starts_at)<=new Date()){toast('Этот показ уже нельзя редактировать: расписание и список квартир зафиксированы.','error');return;}
+      await openShowingEditModal(item);return;
+    }
     const title = window.prompt('Название встречи', item.title || ''); if (title === null) return;
     const starts = window.prompt('Начало (YYYY-MM-DDTHH:mm)', localDateTimeValue(item.starts_at)); if (starts === null) return;
     const ends = window.prompt('Окончание (YYYY-MM-DDTHH:mm)', localDateTimeValue(item.ends_at)); if (ends === null) return;
