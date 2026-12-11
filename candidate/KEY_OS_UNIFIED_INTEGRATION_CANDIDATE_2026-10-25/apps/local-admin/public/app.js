@@ -270,7 +270,7 @@ let crmWorkspaceViewportCache = Object.create(null);
 let crmRenderedWorkspaceKey = '';
 let crmWorkspaceRenderSequence = 0;
 const CRM_CATALOG_LABELS = Object.freeze({developers:'Застройщики',projects:'Жилые комплексы',properties:'Квартиры и объекты'});
-async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
+async function loadRealEstateCatalog(kind=crmState.catalog.kind, {selectedId=crmState.catalog.selectedId}={}) {
   if (!CRM_CATALOG_LABELS[kind]) return;
   const state=crmState.catalog; state.kind=kind; state.loading=true; state.error=''; state.selectedId=null; renderCrmWorkspace();
   try {
@@ -281,7 +281,7 @@ async function loadRealEstateCatalog(kind=crmState.catalog.kind) {
     state[kind]=Array.isArray(response.items)?response.items:[];
     if(kind==='projects'&&!state.developers.length){const r=await crmRequest('/api/crm/catalog/developers?limit=100');state.developers=Array.isArray(r.items)?r.items:[];}
     if(kind==='properties'&&!state.projects.length){const r=await crmRequest('/api/crm/catalog/projects?limit=100');state.projects=Array.isArray(r.items)?r.items:[];}
-    state.selectedId=state[kind][0]?.id||null;
+    state.selectedId=state[kind].some(item=>item.id===selectedId)?selectedId:(state[kind][0]?.id||null);
   } catch(error){state.error=error.message;}
   state.loading=false;state.saving=false;renderCrmWorkspace();
 }
@@ -1061,12 +1061,16 @@ function readCrmSectionUrlState(){
   const section=params.get('crmSection')||'';
   const analyticsTab=params.get('crmAnalyticsTab')||'';
   const catalogKind=params.get('crmCatalogKind')||'';
+  const catalogQuery=params.get('crmCatalogQuery')||'';
+  const catalogRecordId=params.get('crmCatalogRecord')||'';
   const metadataObject=params.get('crmMetadataObject')||'';
   const safeDays=value=>{const n=Number(value);return Number.isInteger(n)&&n>=1&&n<=366?n:null;};
   return {
     section:['analytics','finance','catalog','metadata'].includes(section)?section:'',
     analyticsTab:['sales','marketing'].includes(analyticsTab)?analyticsTab:'',
     catalogKind:CRM_CATALOG_LABELS[catalogKind]?catalogKind:'',
+    catalogQuery:catalogQuery.slice(0,200),
+    catalogRecordId:/^[0-9a-f-]{36}$/i.test(catalogRecordId)?catalogRecordId:'',
     financeDays:safeDays(params.get('crmFinanceDays')),
     salesDays:safeDays(params.get('crmSalesDays')),
     marketingDays:safeDays(params.get('crmMarketingDays')),
@@ -1075,7 +1079,7 @@ function readCrmSectionUrlState(){
 }
 function writeCrmSectionUrlState(url,section){
   const params=url.searchParams;
-  ['crmSection','crmAnalyticsTab','crmCatalogKind','crmFinanceDays','crmSalesDays','crmMarketingDays','crmMetadataObject'].forEach(key=>params.delete(key));
+  ['crmSection','crmAnalyticsTab','crmCatalogKind','crmCatalogQuery','crmCatalogRecord','crmFinanceDays','crmSalesDays','crmMarketingDays','crmMetadataObject'].forEach(key=>params.delete(key));
   if(!['analytics','finance','catalog','metadata'].includes(section))return;
   params.set('crmSection',section);
   if(section==='analytics'){
@@ -1084,8 +1088,19 @@ function writeCrmSectionUrlState(url,section){
     params.set('crmMarketingDays',String(crmState.marketingAnalytics.rangeDays||30));
   }
   if(section==='finance')params.set('crmFinanceDays',String(crmState.finance.rangeDays||30));
-  if(section==='catalog')params.set('crmCatalogKind',crmState.catalog.kind);
+  if(section==='catalog'){
+    params.set('crmCatalogKind',crmState.catalog.kind);
+    if(crmState.catalog.query)params.set('crmCatalogQuery',String(crmState.catalog.query).slice(0,200));
+    if(crmState.catalog.selectedId)params.set('crmCatalogRecord',String(crmState.catalog.selectedId));
+  }
   if(section==='metadata'&&crmState.metadata.selectedObjectKey)params.set('crmMetadataObject',crmState.metadata.selectedObjectKey);
+}
+function pushCrmCatalogUrlState(){
+  const url=new URL(window.location.href);
+  ['crmWorkspace','crmEntity','crmSavedView','crmSelectedRecord','crmObject','crmObjectView','crmObjectRecord','crmView','crmRecord'].forEach(key=>url.searchParams.delete(key));
+  writeCrmSectionUrlState(url,'catalog');
+  const current=window.history.state&&typeof window.history.state==='object'?window.history.state:{};
+  window.history.pushState({...current,crmUiState:snapshotCrmHistoryUiState()},'',url.pathname+url.search+url.hash);
 }
 function syncCrmSectionUrlState(){
   const section=crmState.workspaceTab;
@@ -1101,6 +1116,8 @@ function restoreCrmSectionUrlState(){
   crmState.workspaceTab=saved.section;
   if(saved.analyticsTab)crmState.analyticsTab=saved.analyticsTab;
   if(saved.catalogKind)crmState.catalog.kind=saved.catalogKind;
+  if(saved.catalogQuery)crmState.catalog.query=saved.catalogQuery;
+  if(saved.catalogRecordId)crmState.catalog.selectedId=saved.catalogRecordId;
   if(saved.financeDays)crmState.finance.rangeDays=saved.financeDays;
   if(saved.salesDays)crmState.salesAnalytics.rangeDays=saved.salesDays;
   if(saved.marketingDays)crmState.marketingAnalytics.rangeDays=saved.marketingDays;
@@ -1363,12 +1380,15 @@ async function openCrmGlobalSearchResult(kind, id, leadId, title) {
   }
   if (['developer','project','property'].includes(kind)) {
     const catalogKind = kind === 'developer' ? 'developers' : kind === 'project' ? 'projects' : 'properties';
+    persistCrmHistoryUiState();
     crmState.workspaceTab = 'catalog';
+    crmState.catalog.kind = catalogKind;
     crmState.catalog.query = title || searchQuery;
     crmState.catalog.status = '';
-    renderCrmWorkspace();
-    await loadRealEstateCatalog(catalogKind);
     crmState.catalog.selectedId = id;
+    pushCrmCatalogUrlState();
+    renderCrmWorkspace();
+    await loadRealEstateCatalog(catalogKind,{selectedId:id});
     renderCrmWorkspace();
   }
 }
@@ -2386,12 +2406,20 @@ document.addEventListener('click', async event => {
   if(event.target.closest('[data-crm-catalog-toggle]')){const next=crmState.workspaceTab==='catalog'?'records':'catalog';pushCrmSectionHistoryState(next);crmState.workspaceTab=next;renderCrmWorkspace();if(crmState.workspaceTab==='catalog'&&!crmState.catalog[crmState.catalog.kind].length)loadRealEstateCatalog();return;}
   const catalogTab=event.target.closest('[data-catalog-kind]');
   if(catalogTab){
+    persistCrmHistoryUiState();
     crmState.catalog.kind=CRM_CATALOG_LABELS[catalogTab.dataset.catalogKind]?catalogTab.dataset.catalogKind:crmState.catalog.kind;
-    const catalogUrl=new URL(window.location.href);writeCrmSectionUrlState(catalogUrl,'catalog');
-    window.history.pushState({...window.history.state,crmUiState:snapshotCrmHistoryUiState()},'',catalogUrl.pathname+catalogUrl.search+catalogUrl.hash);
+    crmState.catalog.selectedId=null;
+    pushCrmCatalogUrlState();
     loadRealEstateCatalog(crmState.catalog.kind);return;
   }
-  const catalogRecord=event.target.closest('[data-catalog-record]');if(catalogRecord){crmState.catalog.selectedId=catalogRecord.dataset.catalogRecord;renderCrmWorkspace();return;}
+  const catalogRecord=event.target.closest('[data-catalog-record]');if(catalogRecord){
+    if(catalogRecord.dataset.catalogRecord!==crmState.catalog.selectedId){
+      persistCrmHistoryUiState();
+      crmState.catalog.selectedId=catalogRecord.dataset.catalogRecord;
+      pushCrmCatalogUrlState();
+    }
+    renderCrmWorkspace();return;
+  }
   if(event.target.closest('[data-catalog-refresh]')){loadRealEstateCatalog();return;}
   if (event.target.closest('[data-crm-objects-toggle]')) {
     if(crmState.workspaceTab==='objects'){
