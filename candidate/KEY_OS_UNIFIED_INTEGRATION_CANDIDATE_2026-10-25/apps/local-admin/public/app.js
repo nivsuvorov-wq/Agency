@@ -1290,7 +1290,7 @@ const keyOsWidgetDataSources=createKeyOsWidgetDataSourceRuntime({request:crmRequ
 
 let crmGlobalSearchTimer = null;
 let crmGlobalSearchSequence = 0;
-const CRM_SEARCH_LABELS = Object.freeze({lead:'Заявка',contact:'Контакт',task:'Задача',deal:'Сделка',developer:'Застройщик',project:'Жилой комплекс',property:'Объект недвижимости'});
+const CRM_SEARCH_LABELS = Object.freeze({lead:'Заявка',contact:'Контакт',task:'Задача',interaction:'Взаимодействие',deal:'Сделка',developer:'Застройщик',project:'Жилой комплекс',property:'Объект недвижимости'});
 function renderCrmGlobalSearchPanel() {
   const state = crmState.globalSearch;
   if (!state.open) return '';
@@ -1351,8 +1351,8 @@ async function openCrmGlobalSearchResult(kind, id, leadId, title) {
   if (input) input.value = '';
   updateCrmGlobalSearchPanel();
   if (kind === 'lead') { await openCrmRelatedLead(id); return; }
-  if (['contact','task','deal'].includes(kind)) {
-    const objectKey = kind === 'contact' ? 'contacts' : kind === 'task' ? 'tasks' : 'deals';
+  if (['contact','task','interaction','deal'].includes(kind)) {
+    const objectKey = kind === 'contact' ? 'contacts' : kind === 'task' ? 'tasks' : kind === 'interaction' ? 'interactions' : 'deals';
     if(crmState.workspaceTab==='records')crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
     if(crmState.workspaceTab==='objects'&&CRM_OBJECT_LABELS[crmState.recordBrowser.objectKey])crmState.recordBrowserCache[crmState.recordBrowser.objectKey]=snapshotCrmObjectWorkspaceState(crmState.recordBrowser);
     crmState.workspaceTab = 'objects';
