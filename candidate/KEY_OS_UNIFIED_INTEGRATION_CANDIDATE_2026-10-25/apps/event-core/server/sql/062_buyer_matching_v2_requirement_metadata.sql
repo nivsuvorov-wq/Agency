@@ -25,10 +25,9 @@ BEGIN
     ALTER TABLE key_buyer_requirements
       ADD CONSTRAINT key_buyer_requirements_criterion_importance_values_chk
       CHECK (
-        NOT EXISTS (
-          SELECT 1 FROM jsonb_each_text(criterion_importance) AS entry(key, value)
-          WHERE entry.value IS NULL
-             OR entry.value NOT IN ('required', 'preferred', 'informational')
+        NOT jsonb_path_exists(
+          criterion_importance,
+          '$.* ? (@ != "required" && @ != "preferred" && @ != "informational")'
         )
       );
   END IF;
