@@ -32,7 +32,8 @@ const leadSavedViews = {
   extensions: {
     customFields: { columns: true, filters: true, sorts: true, groupBy: true },
     relatedFields: { columns: false, filters: false, sorts: true, groupBy: false },
-    nestedFilterGroups: false
+    nestedFilterGroups: false,
+    filterModes: ['flat']
   }
 };
 
@@ -51,7 +52,8 @@ const genericSavedView = objectKey => {
     extensions: {
       customFields: { columns: true, filters: true, sorts: true, groupBy: true },
       relatedFields: { columns: true, filters: false, sorts: true, groupBy: true },
-      nestedFilterGroups: true
+      nestedFilterGroups: true,
+      filterModes: ['flat', 'nested']
     }
   };
 };
@@ -68,6 +70,8 @@ const genericQuery = objectKey => {
       groupBy: fields
     },
     operators: ['eq', 'contains', 'empty', 'not_empty'],
+    filterModes: ['flat', 'nested'],
+    nestedOperators: ['and', 'or', 'eq', 'contains', 'empty', 'not_empty', 'has_related', 'not_related'],
     extensions: {
       customFields: { filters: true, sorts: true, groupBy: true },
       relatedFields: { filters: false, sorts: true, groupBy: true }
