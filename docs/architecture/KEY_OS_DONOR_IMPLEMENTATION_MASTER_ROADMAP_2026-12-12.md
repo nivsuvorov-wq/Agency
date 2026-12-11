@@ -555,3 +555,16 @@ This means the existing lead `status` (new / in progress / qualified / closed) m
 **Next design step:** add a dedicated qualification command rather than silently extending generic lead details. Proposed minimal states are `pending`, `qualified`, and `disqualified`; require a non-empty reason when disqualifying; preserve the operational lead status independently; allow the assigned agent to qualify their own lead and the manager to correct any lead; enforce assignment/version checks and append an auditable before/after record. Before implementation, inspect the current database constraints and action-policy catalog and decide whether qualification changes should emit workflow triggers. Do not invent a large qualification questionnaire or auto-qualify from free-text notes.
 
 No code or migration was changed for this gap in this pass because the allowed state values and correction policy need to be explicit. The existing column can likely be reused without schema expansion once its current constraints are verified.
+
+
+## 6U. SLA preview candidates now open their underlying CRM records
+
+The lead-to-first-sale operational review confirmed that KEY OS already has manager-configurable SLA policies for first outbound response, lead inactivity after an outbound interaction, and overdue open tasks. The manager preview is intentionally request-driven (no background scheduler) and exposes the affected entity type and ID from the repository.
+
+A usability gap remained: the Local Admin preview rendered only the subject text. A manager could see a breach but had no direct route from that row to the lead or task that needed attention. The preview now renders:
+- lead candidates as links through the existing related-lead navigation;
+- task candidates through the existing related-object navigation for CRM tasks.
+
+No new SLA engine, notification channel, scheduler, policy, or data model was added. Existing authorization and record-scoped read paths remain authoritative when a manager opens the target record. A source-contract regression assertion covers both link types and their existing click handlers.
+
+**Verification boundary:** static source review and GitHub file updates only. No tests, browser session, PostgreSQL, API acceptance, or GitHub Actions were run. January acceptance should verify a manager can open a lead from first-response/inactivity candidates and a task from overdue-task candidates, while inaccessible or stale records continue to be rejected by the existing scoped endpoints.
