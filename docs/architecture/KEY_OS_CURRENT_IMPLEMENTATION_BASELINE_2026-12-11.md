@@ -389,3 +389,8 @@ No production migration runner, schema manifest or verified applied-version hist
 ### 14.1 PostgreSQL acceptance coverage refinement
 
 The main PostgreSQL acceptance harness and its imported assertion modules statically reference **47 of 65 numbered SQL scripts**. It creates separate schemas for fresh CRM, legacy migration, queue, outbox, workflow version/activation/execution, scheduler and attachment-scan scenarios; it does not apply all 65 scripts as one canonical fresh-install chain. 18 numbered scripts are not explicitly referenced by that harness. Ten migrations (010 and 011–019) are applied twice in the main fresh-schema scenario, providing source-level repeat-path coverage for that subset. This is not a substitute for running the tests or validating a full ordered manifest.
+
+
+### 14.2 Cross-layer test coverage classification
+
+The 18 numbered migrations not explicitly applied by the PostgreSQL acceptance harness were cross-checked against unit, repository-contract, HTTP and schema-static tests. Some are partially covered at application level (e.g. deal lifecycle, saved-view filter behaviour, workflow graph condition nodes, calendar event-property contracts, developer handoff), but that does not validate their SQL constraints or full persistence behaviour. Highest-priority focused gaps are buyer matching (024), catalogue/booking integrity (023/025), marketing spend and commission allocations (027/028), KPI plan persistence (029), notification receipts (030), workflow policy/wake/claim persistence (031/052/053), showing integrity/recontact (054/055), and personal/team saved-view defaults (044). See the migration map section 9 for the per-file matrix.
