@@ -301,3 +301,7 @@ This is **test source wiring only**. The PostgreSQL acceptance command has not b
 ### 7.2 Migration 062 constraint refinement
 
 Migration 062 now constrains `criterion_importance` to a JSON object whose values are only `required`, `preferred` or `informational`, in addition to the object-shape check. The PostgreSQL assertion helper now covers both invalid JSON shape and invalid enum value rejection. This helper remains wired but NOT_RUN.
+
+### 7.3 Buyer Matching SQL repository-order acceptance fixture
+
+The buyer-matching PostgreSQL assertion helper now seeds the canonical developer/project/property tables and executes the real repository `suggest()` method against four ranking fixtures. It checks the returned order, dispositions and preference scores, including unknown inventory evidence and a required city mismatch. The helper uses the isolated buyer-matching schema and is wired into the PostgreSQL acceptance runner. It remains NOT_RUN; runtime parity and query-plan performance are not established.
