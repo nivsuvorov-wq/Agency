@@ -553,3 +553,12 @@ Static inspection found that the timestamp regex in `deal-document-register-repo
 `SOURCE_PRESENT + STATICALLY_TRACED + TEST_AUTHORED_NOT_RUN + RUNTIME_NOT_VERIFIED`. Migration 066 is present as a SQL asset but has not been applied or accepted in PostgreSQL. Browser flow, attachment storage/scanner runtime, and end-to-end handoff remain NOT_RUN.
 
 The old statements in section 19 and the design document that say no typed document record exists are historical and must not be used as current source status. The remaining WP-0.3 authorization audit and WP-0.4 UI/BFF contract audit stay open. No CI, PostgreSQL, migration, browser test or deployment was run.
+
+
+### 20.1. UI/BFF route gap closed in source — 2026-12-12
+
+A second integration trace found that the Local Admin deal card called the document register, and Event Core handled it, but the same-origin BFF allowlist omitted the four `/document-items` patterns. The BFF therefore rejected the calls before Event Core.
+
+Added four explicit BFF patterns and a regression test for list/detail/create/transition/attachment-link routes, cookie/CSRF behavior and negative method/query/path cases. Current BFF source blob: `00e69b68d811fb84f73c10e2ab1357f09357e111`; test blob: `79fbbef4d20978dffa6632cdf3696e1f5b848fc4`; fix commit: `e98493013cffcf37396eaa622ea83c62782ad2da`.
+
+The UI → BFF → Event Core path is now source-wired for this feature. This is a static conclusion only; the new regression test and browser acceptance remain NOT_RUN.
