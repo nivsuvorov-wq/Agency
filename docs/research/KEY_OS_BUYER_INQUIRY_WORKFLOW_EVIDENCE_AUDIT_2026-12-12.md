@@ -117,16 +117,20 @@ KEY OS уже содержит заметно больше реального CR
 - Deal lifecycle permits only explicit ordered transitions; completion changes reserved property to sold, cancellation returns it to available, with history/audit.
 - **Finding: strong source-level invariant coverage.** Keep deal as the booking/transaction aggregate, not as a pre-booking opportunity. Do not add another booking or opportunity entity. Runtime/database behavior remains unverified.
 
-## 8. Prioritized implementation decision
+## 8. Implementation gate and next decision
 
-The best first product slice is **lead lifecycle commands**, not a new domain aggregate:
+The source gap is confirmed, but implementation is **blocked by D-INT-06**, which explicitly requires owner approval of the lifecycle vocabulary/transitions and legacy-value inventory. The repository already contains `KEY_OS_LEAD_LIFECYCLE_PROPOSAL_2026-12-09.md`; its state machine remains PROPOSED. Do not treat the existence of this proposal or the earlier user request to continue work as approval of every transition.
 
-1. Define the allowed transition graph for `status` and `qualification_status`, including what `closed` means and when `disqualification_reason` is mandatory. If meanings are unclear, do not implement status automation.
-2. Add a versioned, idempotent, audited command to the existing lead command boundary, reusing the existing `key_leads.status`, `qualification_status` and `disqualification_reason` columns, audit and Event Core write path. No new aggregate/table is required by current evidence.
-3. Add a role-aware UI control in the current lead workspace with a required reason only for disqualification/closure transitions defined by policy.
-4. Keep qualification/status transitions separate from assignment and deal lifecycle.
-5. Only after that, decide whether to relax the interaction→task 1:1 constraint and whether calendar events need a property link.
+A further reconciliation found incompatible drafts:
+- the proposal starts with `open / paused / won / lost`, then separates commercial outcome and work state;
+- the buyer CRM lifecycle contract uses `unassigned / active / paused / inactive_exchange / closed / completed`;
+- the owner-confirmed operating process allows eligible agents to claim exchange leads, while a later architecture proposal describes manager-directed assignment only;
+- the exact canonical stage dictionary, permissions, exchange preview and reopen policy are not fully approved.
 
-This is a product workflow correction on existing data, not a reason to expand universal workflow runtime.
+Existing business rules remain valid: `won` after signed contract; booking is not won; three qualifying unanswered outbound phone calls on three distinct calendar days move a lead to inactive exchange; do-not-contact never routes to exchange; assignment/reassignment preserves history and open tasks require explicit individual handoff.
 
-**No code/schema changes were made by this deep review.** It is a static source audit. Tests, Actions, migrations and deployment were not run.
+**Next safe action:** approve/reconcile the conceptual dimensions and transitions, then run the existing read-only data preflight against the target database. Only after D-INT-06 is explicitly approved should a versioned/idempotent/audited Event Core mutation command and role-aware UI be implemented. Reuse existing qualification columns; do not create a parallel qualification aggregate.
+
+See `docs/research/KEY_OS_LEAD_LIFECYCLE_DECISION_RECONCILIATION_2026-12-12.md` for the detailed decision brief.
+
+**No lifecycle code/schema changes were made.** Static review only; no tests, Actions, migrations, production data queries or deployment were run.
