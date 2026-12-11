@@ -530,3 +530,8 @@ The current deal PostgreSQL fixture does not exercise `propertyId` booking or tw
 The active Local Admin source provides a manager-only booking form that submits the canonical property ID to same-origin `POST /api/crm/leads/:leadId/deals` with a CSRF token and generated idempotency key. Event Core verifies manager role and mutation request, derives the actor from the trusted principal, and delegates to the canonical repository whose runtime policy requires the lead's current responsible agent as booking agent.
 
 The PostgreSQL fixture now authors a true competing-booking case: two independent leads and different idempotency keys race for one canonical property. Expected invariant: one success, one 409, one deal and deal audit, inventory reserved, one property history/audit entry. Fixture is **NOT_RUN**. Browser acceptance and real PostgreSQL concurrency remain unverified; do not promote the status to accepted before approved disposable DB execution.
+
+
+## 16.16 Booking HTTP route regression coverage — 2026-12-11
+
+The Event Core HTTP unit fixture now covers the canonical deal creation route: agent denial, mutation integrity failure, missing verifier fail-closed behavior, unknown payload field rejection, invalid lead UUID, successful 201, duplicate 200, query-string rejection, 409 conflict propagation, and exact trusted identity/canonical-property argument forwarding. This is authored but **NOT_RUN**. It is separate from the PostgreSQL property-level concurrency fixture, also **NOT_RUN**; neither source test alone establishes runtime acceptance.
