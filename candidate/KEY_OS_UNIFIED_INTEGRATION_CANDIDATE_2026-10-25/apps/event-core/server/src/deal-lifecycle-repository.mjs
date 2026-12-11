@@ -22,11 +22,15 @@ function text(value,name,max,{required=false}={}){
  return value.trim()||null;
 }
 function status(value){if(typeof value!=='string'||!STATUSES.includes(value))throw invalid('invalid_status');return value;}
-const SELECT=`SELECT e.id,e.deal_id,e.actor_id,e.from_status,e.to_status,e.note,e.created_at,
+function signedTimestamp(value){
+ if(typeof value!=='string'||!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value))throw invalid('invalid_signed_at');
+ const parsed=new Date(value);if(Number.isNaN(parsed.getTime()))throw invalid('invalid_signed_at');return parsed.toISOString();
+}
+const SELECT=`SELECT e.id,e.deal_id,e.actor_id,e.from_status,e.to_status,e.note,e.evidence_attachment_id,e.signed_at,e.created_at,
                       u.display_name AS actor_name
                FROM key_deal_lifecycle_events e
                JOIN key_users u ON u.id=e.actor_id`;
-export function createDealLifecycleRepository(pool){
+export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}={}){
  if(!pool||typeof pool.connect!=='function'||typeof pool.query!=='function')throw new TypeError('transaction_capable_pool_required');
  async function assertDealScope(client,principal,dealId,{lock=false}={}){
   const result=await client.query(
@@ -53,6 +57,11 @@ export function createDealLifecycleRepository(pool){
    const toStatus=status(input.toStatus);
    const note=text(input.note,'note',2000);
    const idempotencyKey=text(input.idempotencyKey,'idempotency_key',200,{required:true});
+   const evidenceAttachmentId=input.evidenceAttachmentId==null?null:input.evidenceAttachmentId;
+   if(evidenceAttachmentId!==null&&!UUID.test(evidenceAttachmentId))throw invalid('invalid_evidence_attachment_id');
+   const signedAt=input.signedAt==null?null:signedTimestamp(input.signedAt);
+   if(toStatus==='contract_signed'&&(!evidenceAttachmentId||!signedAt))throw invalid('contract_signed_evidence_required');
+   if(toStatus!=='contract_signed'&&(evidenceAttachmentId||signedAt))throw invalid('unexpected_contract_evidence');
    const client=await pool.connect();
    try{
     await client.query('BEGIN');
@@ -60,19 +69,30 @@ export function createDealLifecycleRepository(pool){
     const prior=await client.query(SELECT+` WHERE e.actor_id=$1::uuid AND e.idempotency_key=$2`,[principal.userId,idempotencyKey]);
     if(prior.rowCount){
      const event=prior.rows[0];
-     if(event.deal_id!==dealId||event.to_status!==toStatus||(event.note??null)!==note)throw conflict('idempotency_key_reused_with_different_payload');
+     if(event.deal_id!==dealId||event.to_status!==toStatus||(event.note??null)!==note||
+        (event.evidence_attachment_id??null)!==evidenceAttachmentId||
+        (event.signed_at?new Date(event.signed_at).toISOString():null)!==signedAt)throw conflict('idempotency_key_reused_with_different_payload');
      await client.query('COMMIT');return {duplicate:true,event};
     }
-    await assertDealScope(client,principal,dealId,{lock:true});
+    const deal=await assertDealScope(client,principal,dealId,{lock:true});
     const latest=await client.query(`SELECT to_status,sequence_no FROM key_deal_lifecycle_events WHERE deal_id=$1::uuid ORDER BY sequence_no DESC LIMIT 1 FOR UPDATE`,[dealId]);
     const fromStatus=latest.rows[0]?.to_status;
     const sequenceNo=Number(latest.rows[0]?.sequence_no||0)+1;
     if(!fromStatus)throw invalid('deal_lifecycle_not_initialized');
     if(!NEXT[fromStatus]?.includes(toStatus)&&!(toStatus==='cancelled'&&!['completed','cancelled'].includes(fromStatus)))throw conflict('invalid_lifecycle_transition');
+    if(toStatus==='contract_signed'){
+     if(typeof authorizeConfirmSigned!=='function')throw denied();
+     let allowed=false;try{allowed=await authorizeConfirmSigned({principal,dealId})===true;}catch{allowed=false;}
+     if(!allowed)throw denied();
+     const evidence=await client.query('SELECT id,parent_type,parent_id,state FROM key_crm_attachments WHERE id=$1::uuid FOR UPDATE',[evidenceAttachmentId]);
+     const attachment=evidence.rows[0];
+     if(!attachment||attachment.parent_type!=='deal'||attachment.parent_id!==dealId||attachment.state!=='available')throw conflict('signed_contract_attachment_not_available');
+    }
     const inserted=await client.query(
-     `INSERT INTO key_deal_lifecycle_events(deal_id,sequence_no,actor_id,from_status,to_status,note,idempotency_key)
-      VALUES($1::uuid,$2,$3::uuid,$4,$5,$6,$7) RETURNING id,deal_id,sequence_no,actor_id,from_status,to_status,note,created_at`,
-     [dealId,sequenceNo,principal.userId,fromStatus,toStatus,note,idempotencyKey]);
+     `INSERT INTO key_deal_lifecycle_events(deal_id,sequence_no,actor_id,from_status,to_status,note,idempotency_key,evidence_attachment_id,signed_at)
+      VALUES($1::uuid,$2,$3::uuid,$4,$5,$6,$7,$8::uuid,$9::timestamptz)
+      RETURNING id,deal_id,sequence_no,actor_id,from_status,to_status,note,evidence_attachment_id,signed_at,created_at`,
+     [dealId,sequenceNo,principal.userId,fromStatus,toStatus,note,idempotencyKey,evidenceAttachmentId,signedAt]);
     const event=inserted.rows[0];
     const inventoryStatus = toStatus === 'completed' ? 'sold' : toStatus === 'cancelled' ? 'available' : null;
     if (inventoryStatus && (await client.query(
@@ -92,7 +112,7 @@ export function createDealLifecycleRepository(pool){
     await client.query(
      `INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
       VALUES($1::uuid,'deal.lifecycle_changed','deal',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
-     [principal.userId,dealId,JSON.stringify({status:fromStatus}),JSON.stringify({status:toStatus,noteChanged:!!note}),idempotencyKey]);
+     [principal.userId,dealId,JSON.stringify({status:fromStatus}),JSON.stringify({status:toStatus,noteChanged:!!note,...(toStatus==='contract_signed'?{evidenceAttachmentId,signedAt}:{})}),idempotencyKey]);
     await client.query('COMMIT');return {duplicate:false,event};
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   }
