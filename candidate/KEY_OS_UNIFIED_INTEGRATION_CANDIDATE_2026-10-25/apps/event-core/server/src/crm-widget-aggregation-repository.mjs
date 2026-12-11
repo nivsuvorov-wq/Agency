@@ -107,6 +107,14 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
    const firstResponses=numeric(responseSummary.leads_with_first_response);
    const averageFirstResponseHours=responseSummary.average_first_response_hours==null?null:numeric(responseSummary.average_first_response_hours);
    const medianFirstResponseHours=responseSummary.median_first_response_hours==null?null:numeric(responseSummary.median_first_response_hours);
+   const showings=sales.showings||{summary:{},agentActivity:[]};
+   const showingSummary=showings.summary||{};
+   const showingComparisonKeys=['appointments','upcoming','awaiting_result','held','buyer_no_show','other_not_held','cancelled','held_follow_up_required','held_follow_up_covered','no_show_recontact_required','no_show_recontact_covered','overdue_follow_up_tasks'];
+   const showingsComparison=previous?{
+    period:previous,
+    summary:Object.fromEntries(showingComparisonKeys.map(key=>[key,compareCount(showingSummary[key],previousSales.showings?.summary?.[key])])),
+    agentActivity:compareAgentRows(showings.agentActivity||[],previousSales.showings?.agentActivity||[],['appointments','upcoming','awaiting_result','held','buyer_no_show','other_not_held','cancelled','held_follow_up_covered','no_show_recontact_covered','overdue_follow_up_tasks'])
+   }:null;
    const enrichQuality=row=>({...row,first_response_rate_percent:ratio(numeric(row.leads_with_first_response),numeric(row.leads)),booking_conversion_percent:ratio(numeric(row.leads_with_booking),numeric(row.leads)),completed_lead_conversion_percent:ratio(numeric(row.leads_with_completed_deal),numeric(row.leads)),booking_cancellation_rate_percent:ratio(numeric(row.cancelled_bookings),numeric(row.bookings)),booking_completion_rate_percent:ratio(numeric(row.completed_deals),numeric(row.bookings))});
    const sources=(marketing.sources||[]).map(enrichQuality),campaigns=(marketing.campaigns||[]).map(enrichQuality);
    const agentRows=new Map();
@@ -132,6 +140,8 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
     period:{from:sales.from,to:sales.to},
     summary:{...summary,utm_attributed_leads:numeric(marketingSummary.utm_attributed_leads)},
     agentActivity:sales.agentActivity||[],
+    showings:{summary:showingSummary,agentActivity:showings.agentActivity||[]},
+    showingsComparison,
     metrics:[
      {key:'leads_received',label:'Получено лидов',value:leads,unit:'count'},
      {key:'bookings',label:'Бронирования',value:bookings,unit:'count'},
