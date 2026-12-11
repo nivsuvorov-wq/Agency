@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+
+const sql = relativePath => readFile(new URL(relativePath, import.meta.url), 'utf8');
+
+export async function assertBuyerMatchingV2Migration(client) {
+  await client.query(await sql('../sql/001_init.sql'));
+  await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
+  await client.query(await sql('../sql/005_crm_audit_events.sql'));
+  await client.query(await sql('../sql/020_object_field_metadata.sql'));
+  await client.query(await sql('../sql/023_real_estate_catalog.sql'));
+  await client.query(await sql('../sql/024_buyer_matching.sql'));
+
+  const actorId = randomUUID();
+  const contactId = (await client.query(
+    `INSERT INTO key_contacts(name,phone,email)
+     VALUES('Buyer Matching Migration','+7 999 111-22-33',$1) RETURNING id`,
+    [`buyer-matching-${randomUUID()}@example.test`]
+  )).rows[0].id;
+  const leadId = randomUUID();
+  await client.query(
+    `INSERT INTO key_users(id,email,display_name,role)
+     VALUES($1,$2,'Buyer Matching Actor','manager')`,
+    [actorId, `buyer-matching-actor-${randomUUID()}@example.test`]
+  );
+  await client.query(
+    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at)
+     VALUES($1,$2,'buyer-matching-migration',$3,now())`,
+    [leadId, contactId, randomUUID()]
+  );
+  const requirementId = (await client.query(
+    `INSERT INTO key_buyer_requirements(lead_id,created_by,updated_by)
+     VALUES($1,$2,$2) RETURNING id`,
+    [leadId, actorId]
+  )).rows[0].id;
+
+  await client.query(await sql('../sql/062_buyer_matching_v2_requirement_metadata.sql'));
+  const legacy = await client.query(
+    `SELECT property_type,property_type_explicit,criterion_importance
+     FROM key_buyer_requirements WHERE id=$1`,
+    [requirementId]
+  );
+  assert.equal(legacy.rows[0].property_type, 'apartment');
+  assert.equal(legacy.rows[0].property_type_explicit, false, 'legacy default must not be interpreted as explicit intent');
+  assert.deepEqual(legacy.rows[0].criterion_importance, {});
+
+  await client.query(
+    `UPDATE key_buyer_requirements
+     SET property_type_explicit=true,
+         criterion_importance=$2::jsonb
+     WHERE id=$1`,
+    [requirementId, JSON.stringify({ city: 'required', budget: 'preferred' })]
+  );
+  const updated = await client.query(
+    'SELECT property_type_explicit,criterion_importance FROM key_buyer_requirements WHERE id=$1',
+    [requirementId]
+  );
+  assert.equal(updated.rows[0].property_type_explicit, true);
+  assert.deepEqual(updated.rows[0].criterion_importance, { city: 'required', budget: 'preferred' });
+
+  await client.query('SAVEPOINT invalid_importance_shape');
+  await assert.rejects(
+    client.query('UPDATE key_buyer_requirements SET criterion_importance=$2::jsonb WHERE id=$1', [requirementId, '[]']),
+    error => error?.code === '23514'
+  );
+  await client.query('ROLLBACK TO SAVEPOINT invalid_importance_shape');
+  await client.query('RELEASE SAVEPOINT invalid_importance_shape');
+
+  return { requirementId, legacyDefaultPreserved: true, explicitIntentWritable: true, importanceObjectConstrained: true };
+}
