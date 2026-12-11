@@ -529,3 +529,14 @@ Static trace: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CON
 - Proposed graph and meanings are draft pending owner policy approval; closed-state reason and reopen semantics need approval.
 - Transaction contract includes active actor reload, lead row lock, assignment scope, expected version, actor/idempotency lock, audit and outbox atomicity.
 - No implementation or tests yet; no tests/PG/Actions run.
+
+
+### 12.8 Lead concurrency version schema mismatch — blocking
+
+- Active lead-details and assignment repositories read/increment `key_leads.assignment_version`.
+- Assignment runtime is composed into the CRM HTTP handler.
+- Canonical migration 010 adds only `key_tasks.assignment_version`; no canonical migration for `key_leads.assignment_version` was found.
+- The only located lead-version DDL is in isolated `spikes/lead-assignment/sql/001_lead_assignment.sql`, explicitly not a production migration. It also adds assignment history and idempotency tables.
+- Source/schema mismatch confirmed; actual deployed DB state not inspected.
+- Lead Lifecycle implementation is blocked until assignment schema is reconciled into canonical migrations and acceptance harness.
+- Updated contract: `KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md`.
