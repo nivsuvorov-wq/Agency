@@ -206,3 +206,15 @@ The handler must not paper over this with a blind status reset. Before registrat
 - A queue retry after a step claim must not create a second logical step or bypass action-effect fencing.
 
 Until this is implemented, even the new idempotent `resumeWake` recovery only covers the interval between wake-resume commit and step claim. It does not cover crashes after a step has entered `running`. Handler registration remains blocked. Tests/Actions remain disabled by instruction.
+
+## Running-step claim fencing — implementation increment (2026-12-12)
+
+Implemented migration `053_crm_workflow_step_claim_fencing.sql` and repository claim ownership:
+
+- Every newly claimed step stores the exact `claimed_job_id`, queue `claimed_attempt_number` and `claimed_worker_id`.
+- A running trigger/condition step may be reclaimed only by a strictly newer attempt of the same queue job, after the current queue lease is validated and execution/step rows are locked.
+- Recovery preserves the step's `running` status, immutable identity, result, error and effect key. It advances step and execution revisions, updates the claim tuple and appends an audit event. It does not reset or duplicate the step.
+- Same-attempt duplicate claims are rejected. Legacy running rows without claim provenance fail closed rather than being guessed/reassigned.
+- Action-step recovery remains deliberately blocked with `workflow_action_step_recovery_requires_reconciliation`: the action-effect repository still has an initial-job-only lease check and must be aligned with successor wake receipts before any action recovery/redispatch can be safe.
+
+**Important remaining gates:** migration 053 is source-only and unapplied; tests/Actions were not run. The workflow handler remains unregistered. Trigger/condition re-evaluation and atomic step-result persistence still need orchestration. Action recovery requires the effect repository to accept the same receipt-authorized successor lease and to branch strictly by durable effect status (dispatching/unknown must never redispatch).
