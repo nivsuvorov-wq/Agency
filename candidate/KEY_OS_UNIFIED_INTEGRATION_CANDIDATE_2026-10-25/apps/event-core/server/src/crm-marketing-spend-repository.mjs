@@ -16,9 +16,12 @@ function parseDate(value){
  return value;
 }
 function amount(value){
- const n=typeof value==='number'?value:Number(value);
- if(!Number.isFinite(n)||n<=0||n>1e12||Math.round(n*100)!==n*100)throw invalid('amount');
- return n.toFixed(2);
+ const normalized=typeof value==='number'&&Number.isFinite(value)?String(value):value;
+ if(typeof normalized!=='string'||! /^(?:0|[1-9][0-9]{0,12})(?:\\.[0-9]{1,2})?$/.test(normalized))throw invalid('amount');
+ const n=Number(normalized);
+ if(!Number.isFinite(n)||n<=0||n>1e12)throw invalid('amount');
+ const [whole,fraction='']=normalized.split('.');
+ return whole+'.'+fraction.padEnd(2,'0');
 }
 const LIST_SQL=`
 SELECT id,spend_date,source,channel,campaign,amount::text AS amount,currency,note,created_by,created_at
