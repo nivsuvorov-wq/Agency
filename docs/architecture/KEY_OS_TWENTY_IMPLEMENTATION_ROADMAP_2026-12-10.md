@@ -1448,3 +1448,10 @@ The current candidate has a booking-born immutable `key_deals` identity and atom
 6. Keep cancellation, expiry, aftercare/service cases and advanced milestone automation deferred pending explicit policy.
 
 This is the active workstream. No schema or runtime changes are authorized by the audit alone.
+
+
+### D1 source check completed — existing deal attachments
+
+Migration 034 and `crm-attachment-repository.mjs` already support attachments linked to `deal`, with role-aware access, storage/scan states and append-only attachment audit. Reuse this. Do not create a second document store.
+
+The attachment's `verified_at` / scan state is technical upload verification, **not** legal confirmation that the required parties signed the contract. The next design step is a narrow signed-contract confirmation fact/command referencing an available deal attachment, with explicit authorized verifier and idempotency. See section 10 of the booking/transaction lifecycle audit.
