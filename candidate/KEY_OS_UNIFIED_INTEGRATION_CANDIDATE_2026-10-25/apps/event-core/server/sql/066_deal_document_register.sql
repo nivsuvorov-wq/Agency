@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS key_deal_document_items (
     CHECK (status IN ('needed','requested','received','handed_off','acknowledged')),
   responsible_employee_id uuid REFERENCES key_users(id) ON DELETE RESTRICT,
   due_at timestamptz,
+  requested_at timestamptz,
   received_at timestamptz,
   handed_off_at timestamptz,
   acknowledged_at timestamptz,
