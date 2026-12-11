@@ -2,7 +2,7 @@
 
 ## Status
 
-**TECHNICAL DESIGN / OWNER DECISIONS REQUIRED — NOT IMPLEMENTED.**
+**OWNER-APPROVED DOMAIN BOUNDARY / TECHNICAL DESIGN — IMPLEMENTATION NOT STARTED.**
 
 This design resolves the schema and integration gap found after the donor-aligned property-slot guard. It does not authorize a migration or runtime changes. The canonical event remains `key_calendar_events`; no new showing aggregate or calendar is proposed.
 
@@ -87,20 +87,28 @@ Calendar event read model should expose an ordered `inventoryItems` array with t
 
 The existing catalog API already lists projects and properties; no new catalog subsystem or endpoint is required. Project search can reuse `GET /api/crm/catalog/projects`; property search can continue using `GET /api/crm/catalog/properties?projectId=...`.
 
-## 5. Slot-conflict semantics — product decision required
+## 5. Appointment scheduling is not inventory reservation — OWNER-APPROVED
 
-Recommended conservative rule:
+The owner confirmed the domain boundary:
 
-- Two property-specific appointments conflict only when they target the same property and their scheduled intervals overlap.
-- A project-only appointment conflicts with any other scheduled showing targeting that project during an overlapping interval (including another project-only visit or a property-specific visit).
-- A property-specific appointment conflicts with a project-only appointment for its parent project.
-- Different properties in the same project may be shown concurrently when neither event includes a project-only target.
-- Use half-open interval comparison: `existing.starts_at < requested.ends_at AND existing.ends_at > requested.starts_at`; adjacent appointments are allowed.
-- Completed and cancelled events do not occupy a slot; current event is excluded during its own update.
+- The developer controls inventory availability and the reservation/booking process. A reservation is made and confirmed by the developer or its authorized system, not by an agent creating a showing in KEY OS.
+- KEY OS does not reserve, hold, lock, or change the availability of a property or project.
+- A project-only visit and a property-specific visit are calendar appointments, not inventory reservations.
+- A project-only appointment does **not** block all other appointments in that project. The previously proposed project-wide conflict rule is rejected.
+- A property status check in KEY OS is informational and may warn the agent that the latest known status is unavailable, stale or unknown. It must not be presented as a developer reservation confirmation.
+- Inventory status changes only from confirmed developer data or an explicitly recorded authorized update, with source and history retained.
 
-Why this default: project-only is a broad target and should not be treated as unrelated to a specific unit in that same project. This is a conservative operational assumption, not a confirmed owner policy.
+Keep calendar scheduling conflicts conceptually separate from inventory state. Any same-agent, same-resource or same-property time-overlap rule is a calendar/logistics policy, not an inventory lock; it must be validated against the actual showing workflow before being enforced. The prior project-wide serialization/conflict design is withdrawn. Do not add project-level locks merely to prevent inventory booking or to serialize all visits in a ЖК.
 
-Concurrency design must serialize all appointments for the same project. Lock project rows in stable ID order for every target; then lock specific property rows in stable ID order. Confirm lock ordering against canonical booking and property status mutation paths before implementation. The overlap query must run as a separate statement after lock acquisition so a transaction that waited for the project lock sees the committed preceding appointment under READ COMMITTED. Do not claim concurrency safety without PostgreSQL race acceptance.
+Use half-open interval comparison if a genuine calendar resource-conflict rule is later approved: `existing.starts_at < requested.ends_at AND existing.ends_at > requested.starts_at`. Completed and cancelled events do not occupy a calendar slot; current event is excluded during its own update. PostgreSQL race acceptance is still required for any transactional scheduling invariant.
+
+## 6. Availability and status policy — OWNER-APPROVED BOUNDARY; DETAILS SOURCE-DEPENDENT
+
+- A showing may reference a project or a specific property regardless of whether the latest cached status is `available`, `reserved`, `sold`, `off_market` or unknown; status is surfaced as a warning/context, not used as KEY OS's authority to accept or reject a developer reservation.
+- Remove the current hard `status === available` scheduling/relink gate from the Event Core showing path. This is a required source correction; it has not yet been implemented in this design update.
+- If an already scheduled property's status later changes, preserve the appointment and history and show a non-destructive warning; do not auto-cancel.
+- A developer reservation must be represented separately, with explicit confirmation/source and timestamp. Do not infer it from a showing, calendar overlap or agent action.
+- Project status eligibility for visiting remains a separate operational question; do not borrow booking eligibility rules. If the project is closed or access is restricted, display the known restriction and require agent coordination rather than pretending KEY OS has reserved or authorized access.
 
 ## 6. Availability and status policy
 
