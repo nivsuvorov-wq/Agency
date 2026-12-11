@@ -527,3 +527,18 @@
 .crm-property-picker-group-items .crm-contact-option{width:100%;text-align:left}
 .crm-property-picker-group-items .crm-property-picker-chip{display:inline-flex;align-items:center;gap:6px;margin:2px 6px 2px 0}
 .crm-calendar-property-picker>.crm-hint{margin:4px 0 10px}
+
+
+/* Dedicated editor for showing events and their concrete apartment targets. */
+.crm-showing-edit-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(15,23,42,.58);overflow:auto}
+.crm-showing-edit-modal{width:min(760px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--panel,#fff);color:var(--text,#172033);border:1px solid var(--border,#dbe1ea);border-radius:16px;padding:22px;box-shadow:0 24px 80px rgba(0,0,0,.24)}
+.crm-showing-edit-modal>header,.crm-showing-edit-modal form>footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.crm-showing-edit-modal h2{margin:0 0 16px}
+.crm-showing-edit-modal form{display:grid;gap:14px}
+.crm-showing-edit-modal form>label,.crm-showing-edit-dates>label{display:grid;gap:6px;font-weight:600}
+.crm-showing-edit-modal input,.crm-showing-edit-modal select{width:100%;min-width:0}
+.crm-showing-edit-dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.crm-showing-edit-modal .crm-calendar-property-picker{border:1px solid var(--border,#dbe1ea);border-radius:12px;padding:14px}
+.crm-showing-edit-modal .crm-property-picker-results{max-height:260px;overflow:auto}
+.crm-showing-edit-modal form>footer{justify-content:flex-end;padding-top:8px}
+@media(max-width:600px){.crm-showing-edit-backdrop{padding:8px}.crm-showing-edit-modal{padding:14px;max-height:calc(100vh - 16px)}.crm-showing-edit-dates{grid-template-columns:1fr}}
