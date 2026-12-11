@@ -357,3 +357,18 @@ Audit report: `docs/research/KEY_OS_TWENTY_GLOBAL_SEARCH_TRANSFER_AUDIT_2026-12-
 **Verification:** static source review only. No tests, Actions, PostgreSQL query plan, browser or load testing were performed.
 
 **Next work package:** compare Twenty's record-page/command-menu navigation and deep-link restoration with KEY OS's existing URL state, saved workspace state and record-page layouts. Reuse the current router/state model; do not introduce a parallel navigation system.
+
+
+
+## 6I. Twenty record navigation donor transfer — catalogue deep links
+
+Audit report: `docs/research/KEY_OS_TWENTY_RECORD_NAVIGATION_TRANSFER_AUDIT_2026-12-12.md`.
+
+- Inspected Twenty's contextual record-index/record-show command menus and its navigation engine commands at the pinned donor snapshot.
+- Confirmed KEY OS already has a user-scoped History API snapshot, lead/object deep links, saved-view restoration, popstate handling and keyboard-accessible global search. No parallel router or command-menu framework is justified.
+- **Confirmed gap fixed:** global-search navigation to developer/project/property records did not write a catalogue route; manual catalogue row selection did not update browser history; reload reset the selected record to the first row.
+- Extended the existing catalogue URL state with validated selected-record and query parameters; catalogue search results and manual selection now create restorable history entries; reload preserves the selected record when present in the result set.
+- Added source-contract test `crm-catalog-navigation.test.mjs`.
+- **Verification:** static source read-back only. Test not executed; Actions remain blocked by usage limits; browser/runtime acceptance remains pending.
+
+**Next work package:** inspect Twenty's file-storage/upload architecture against KEY OS's existing attachment aggregate and trusted scanning lifecycle. The signed-contract V1 path must retain agent upload → security quarantine/scan → trusted available state → manager review/confirmation. Do not introduce OCR/AI review, another document store or a second attachment aggregate.
