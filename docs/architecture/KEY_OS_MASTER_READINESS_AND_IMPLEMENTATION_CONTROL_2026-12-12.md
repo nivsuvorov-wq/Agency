@@ -596,7 +596,7 @@ Created [Authorization Negative-Test Inventory](../security/KEY_OS_AUTHORIZATION
 
 Priority gaps: attachment parent-scope and response-field tests; dedicated deal-scope and deal-document SQL-scope tests; generic native-field projection tests; wrong-agent tests across every lead-derived route; and full query/body/method negative contract coverage. The inspected test directory contains no dedicated `deal-scope-repository.test.mjs`; a new `crm-attachment-repository.test.mjs` now covers the selected agent/manager projection and deal-parent scope SQL.
 
-Tests remain NOT_RUN. No CI, PostgreSQL, migration, browser or deployment acceptance was performed. Do not encode unresolved FIELD-01..05 or cross-uploader deletion policy into tests before owner approval.
+Tests remain NOT_RUN. No CI, PostgreSQL, migration, browser or deployment acceptance was performed. Do not encode unresolved FIELD-02..05 or cross-uploader deletion policy into tests before owner approval.
 
 
 ### WP-0.3e attachment response-field minimization — 2026-12-12
