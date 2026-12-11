@@ -94,8 +94,8 @@ Deletion now commits the database tombstone and audit event before attempting ob
 6. Run the full unit suite and PostgreSQL 16 acceptance, then real S3 + ClamAV end-to-end and security tests in staging.
 7. Only after acceptance, enable uploads for real client contracts.
 
-Manager review is a separate business decision: clean scan sets `review_status='pending'`; only a manager can approve, reject or request corrections. Signed-contract confirmation requires `review_status='approved'`. AI analysis remains a separate, not-yet-connected step.
+Manager review is an optional internal completeness decision: clean scan sets `review_status='pending'`; only a manager can approve, reject or request corrections. It is not legal approval and does not gate signed-contract confirmation. AI analysis remains a separate, not-yet-connected step.
 
-Manager review is independent from malware scanning: clean files enter `review_status='pending'`; only managers can approve, reject or request corrections. Signed-contract confirmation requires an approved attachment. AI analysis remains a separate unconnected step.
+Manager review is independent from malware scanning and optional for agency-held files: clean files enter `review_status='pending'`; only managers can approve, reject or request corrections. Signed-contract confirmation no longer requires an approved attachment; it is based on developer confirmation and signed date, with an optional technically verified same-deal file reference. AI analysis remains a separate unconnected step.
 
 Do not copy Twenty's React/NestJS runtime, add a second file entity, or treat MIME sniffing as malware scanning. AI/OCR and AI contract review remain deferred.
