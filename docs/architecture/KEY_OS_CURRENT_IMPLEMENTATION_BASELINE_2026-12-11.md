@@ -577,3 +577,20 @@ No duplicate lead-assignment migration is required. Lead Lifecycle must reuse th
 Local Admin now has a shared remote property picker used in buyer matching manual shortlist additions, manager deal booking, and calendar showing creation. It searches only available properties through the authenticated catalogue API, requests 25-row pages, appends further pages, and preserves selected IDs independently of the visible result page. Booking maps the selected property to canonical property/project IDs; calendar submits multiple property IDs. Eager first-100 property loads were removed from these three surfaces.
 
 This closes the source-level first-100 picker limitation for these three consumers, subject to runtime acceptance. Main catalogue project filter options remain initially bounded; main catalogue browser-history persistence is still open. No tests/runtime were run.
+
+## 30. Buyer journey — catalogue pagination and showing feedback update
+
+This section supersedes the older first-100 catalogue/picker status in sections 28–29.
+
+- Event Core catalogue `listPage` returns filtered rows + total in one repeatable-read read-only transaction.
+- Event Core HTTP returns `items/total/limit/offset`; Local Admin BFF forwards `offset` and `projectId`.
+- Main catalogue UI has 50-row pagination, total/page navigation, search/status/project filters.
+- Buyer matching, deal booking and calendar showing now share an available-only property picker with search and 25-row pagination. Selection survives result-page changes.
+- Main catalogue project-filter options remain bounded to 100; page/filter browser-history persistence remains open.
+- Calendar UI surfaces the 500-row truncation warning; range/cursor pagination remains open.
+- Showing feedback is now captured from a completed held showing by its responsible agent. Local Admin submits the existing event-linked interaction command with constrained buyer reaction, notes and required next task. Event Core reuses the existing transaction, audit, idempotency and workflow-outbox path. No migration or duplicate feedback table was added.
+- Feedback notes can describe each linked property but are not yet structured per-property ratings. Match rationale remains coarse and not explainable.
+
+Contract: `KEY_OS_SHOWING_FEEDBACK_AND_NEXT_ACTION_CONTRACT_2026-12-11.md`. Full trace: `docs/audits/KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`.
+
+All items above are source-level implementation only. No tests, Actions, PostgreSQL, browser/runtime, worker or deployment execution occurred. Buyer journey remains NOT_ACCEPTED pending end-to-end verification.
