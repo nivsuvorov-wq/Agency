@@ -30,12 +30,12 @@ test('SQL candidate ranking is applied before LIMIT using the v2 comparator dime
 });
 
 test('SQL and evaluator retain explicit unknown/unsupported required semantics', () => {
-  assert.match(repositorySource, /required_unknown_count/);
-  assert.match(repositorySource, /required_mismatch_count/);
-  assert.match(repositorySource, /criterion_status IN \\(\x27unknown\x27,\x27unsupported\x27\\)/);
-  assert.match(evaluatorSource, /requiredUnknown/);
-  assert.match(evaluatorSource, /requiredMismatch/);
-  assert.match(evaluatorSource, /requiredCriteriaPassed/);
+  assert.ok(repositorySource.includes('required_unknown_count'));
+  assert.ok(repositorySource.includes('required_mismatch_count'));
+  assert.ok(repositorySource.includes("criterion_status IN ('unknown','unsupported')"));
+  assert.ok(evaluatorSource.includes('requiredUnknown'));
+  assert.ok(evaluatorSource.includes('requiredMismatch'));
+  assert.ok(evaluatorSource.includes('requiredCriteriaPassed'));
 });
 
 test('SQL and JS city normalization both collapse whitespace and normalize ё', () => {
