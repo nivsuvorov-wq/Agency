@@ -586,3 +586,14 @@ Created [CRM Route × Role × Action Matrix](../security/KEY_OS_CRM_ROUTE_ROLE_A
 The matrix now explicitly records six policy decisions: agent visibility of attachment review metadata; property attachment sharing scope; historical booking-agent access after reassignment; manager direct contact-detail endpoint; developer phone/email visibility; and agent deletion rights for attachments uploaded by another employee.
 
 This is not yet a full route-contract certification. Exact per-route query/body schemas, all response projections, complete runtime repository injection proof and exhaustive negative-test inventory remain open. No tests, CI, PostgreSQL, browser or deployment acceptance was run.
+
+
+### WP-0.3d authorization negative-test inventory — 2026-12-12
+
+**Status:** `EXISTING_TEST_SOURCE_MAPPED / NEGATIVE_TEST_INVENTORY_CREATED / TESTS_NOT_RUN`.
+
+Created [Authorization Negative-Test Inventory](../security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md). Inspected the existing authz, lead/contact/task scope, CRM HTTP, runtime composition, attachment scan, deal lifecycle/document, catalogue, showing-feedback and assignment test sources. Existing coverage is meaningful for trusted identity, deny-by-default roles, lead/task ownership, assignment, CSRF, selected route payloads and malware scanning.
+
+Priority gaps: attachment parent-scope and response-field tests; dedicated deal-scope and deal-document SQL-scope tests; generic native-field projection tests; wrong-agent tests across every lead-derived route; and full query/body/method negative contract coverage. The inspected test directory contains no dedicated `deal-scope-repository.test.mjs` or `crm-attachment-repository.test.mjs`.
+
+Tests remain NOT_RUN. No CI, PostgreSQL, migration, browser or deployment acceptance was performed. Do not encode unresolved FIELD-01..05 or cross-uploader deletion policy into tests before owner approval.
