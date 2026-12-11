@@ -533,3 +533,16 @@ No duplicate lead-assignment migration is required. Lead Lifecycle must reuse th
 
 Эта стратегия задаёт приоритеты исследования/адаптации; она не означает, что перечисленные функции уже реализованы или приняты. Тесты, PostgreSQL и GitHub Actions не запускались.
 \n\n## 25. Donor adoption strategy — Twenty + Topnlab\n\n- Twenty is the primary donor for generic CRM platform mechanisms: object/field metadata, record UI, views, relations, permissions architecture, workflow semantics, API and extension patterns.\n- Topnlab is the domain donor for real-estate operations: inquiry stages, property attributes, source attribution, calls, staff responsibility, MLS/listing exchange and integration edge cases. Evidence is API documentation and a third-party integration, not proprietary Topnlab source.\n- KEY OS remains the single-agency product and single writable source of truth. No wholesale runtime copy, second CRM, generic EAV conversion or duplicate domain objects.\n- Detailed plan: `KEY_OS_TWENTY_TOPNLAB_DONOR_ADOPTION_BLUEPRINT_2026-12-11.md`.\n
+
+
+## 26. Twenty source-to-source adoption audit
+
+Проведено статическое сопоставление pinned Twenty donor branch `c--fix-relation-table-widget-filtering` с текущими модулями KEY OS.
+
+Подтверждённые области сопоставления: metadata/schema, relations, record index/saved views, record pages/widgets, role/object/field/row permission layering, workflows/events, API/webhooks/files.
+
+Ключевое решение: переносить архитектурные контракты и UX-паттерны в существующие KEY OS adapters; не переносить generic ORM/workspace DDL, Enterprise RLS implementation или arbitrary front-component runtime. Не менять typed domain aggregates и не создавать второй writable CRM.
+
+Подробный crosswalk: `docs/audits/KEY_OS_TWENTY_SOURCE_TO_SOURCE_ADOPTION_AUDIT_2026-12-11.md`.
+
+Главные ближайшие пробелы: client consumption/parity capability registry, route→action→scope→field matrix, record-page widget route parity, property query contract, buyer→showing→deal acceptance path. Это статический аудит; runtime acceptance не проводился.
