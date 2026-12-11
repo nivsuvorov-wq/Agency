@@ -849,3 +849,8 @@ No tests, PostgreSQL, browser or runtime acceptance were executed. Product remai
 ## 23. Canonical booking HTTP regression tests (2026-12-11)
 
 `crm-http.test.mjs` now authors a route-level regression for the canonical deal POST. Assertions cover manager-only behavior, CSRF/mutation rejection, absent verifier fail-closed response, strict body schema, malformed lead ID, 201 creation, 200 idempotent replay, query rejection, repository 409 mapping, and trusted command argument forwarding. The test is **NOT_RUN**. The separate PostgreSQL two-lead/same-property race test is also **NOT_RUN**. No runtime or browser acceptance is claimed.
+
+
+## 24. Runtime booking beneficiary policy regression (2026-12-11)
+
+`first-slice-crm-runtime.test.mjs` now authors a runtime composition test that exercises the real booking repository and runtime policy with a fake transaction pool. It asserts a manager cannot create a booking for an active agent who is not currently responsible for the lead (403; no deal insert), while the current responsible agent succeeds (201; exact booking-agent identity reaches canonical insert). **NOT_RUN**; this is not database or browser acceptance.
