@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createBuyerMatchingRepository } from '../src/buyer-matching-repository.mjs';
+import { evaluateBuyerPropertyMatchV2 } from '../src/buyer-matching-v2-evaluator.mjs';
 
 const sql = relativePath => readFile(new URL(relativePath, import.meta.url), 'utf8');
 
@@ -141,6 +142,27 @@ export async function assertBuyerMatchingV2Migration(client) {
     result.items.map(item => item.matchingV2.preferenceScore),
     [100, 0, null, 100]
   );
+
+  // Compare every SQL-derived ranking metric with an independent JS evaluation.
+  for (const item of result.items) {
+    const expected = evaluateBuyerPropertyMatchV2(result.requirement, item);
+    const actual = item.matchingV2;
+    for (const key of [
+      'disposition',
+      'requiredCriteriaPassed',
+      'matchedCount',
+      'mismatchedCount',
+      'unknownCount',
+      'unsupportedCount',
+      'evaluatedCount',
+      'applicableCount',
+      'coveragePercent',
+      'preferenceScore',
+      'dataConfidence'
+    ]) {
+      assert.equal(actual[key], expected[key], `SQL/JS parity mismatch for ${item.unit_number}.${key}`);
+    }
+  }
 
   return {
     requirementId,
