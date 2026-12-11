@@ -499,3 +499,15 @@ The lead lifecycle contract was corrected after tracing active writers and canon
 - Therefore the lead details and assignment repositories rely on a lead-version column absent from the documented canonical migration chain. Actual deployed DB state is unknown; no DB was contacted.
 
 **Blocking order:** reconcile the assignment spike DDL and data requirements; design canonical migration(s) and acceptance fixture; only then implement lead lifecycle status on the shared lead concurrency version. Do not copy the spike migration wholesale.
+
+
+## 23. Lead Assignment — canonical source/schema reconciliation
+
+- Canonical Event Core already contains `lead-assignment-repository.mjs`; `first-slice-crm-runtime.mjs` composes its runtime and passes it into CRM HTTP handler. No dedicated assignment/preview HTTP route was found.
+- The canonical SQL chain through migration 061 does not add `key_leads.assignment_version`, `key_lead_assignments`, `key_task_assignments`, or `key_lead_assignment_commands`. Migration 010 adds only the task version.
+- Active lead details and assignment repositories both use the missing lead version. Assignment uses all three missing tables. The isolated spike SQL adds them but is explicitly not production migration.
+- Active runtime injects active-agent-only task-recipient policy. Issue #48 has an owner-decision comment approving Option A, but issue body/state and later comments still flag decision-record reconciliation. Treat this as inconsistent governance, not a cleanly closed gate.
+- Other lead writers: inbound/manual creation insert; details and assignment update; interaction/follow-up and deal creation lock/read only; migration 004 performs one-time responsible-user backfill. No other active application UPDATE writer found in bounded search.
+- Preserve legacy `responsible_id` unchanged under Issue #45. D-03/D-04/D-05, Issue #47 task lifecycle, manager preview review, idempotency retention and route/HTTP gates remain.
+- Detailed audit: `KEY_OS_LEAD_ASSIGNMENT_CANONICAL_SCHEMA_RECONCILIATION_2026-12-11.md`.
+- No migration/code/test/Actions/DB operation performed.
