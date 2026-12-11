@@ -518,3 +518,17 @@ The lead lifecycle contract was corrected after tracing active writers and canon
 The previous baseline entry incorrectly stated that the canonical migration chain omitted the lead version and assignment tables. Canonical `sql/017_lead_assignment.sql` exists and creates `key_leads.assignment_version`, lead/task assignment history, idempotency receipts and append-only/receipt triggers. The PostgreSQL acceptance harness applies 017 twice and calls `assertLeadAssignmentAtomicity()`.
 
 No duplicate lead-assignment migration is required. Lead Lifecycle must reuse the shared lead version. Remaining blockers are formal recipient-policy decision reconciliation, missing assignment HTTP/BFF/Local Admin integration, release/security gates, receipt retention, task-history relational consistency review and unexecuted PostgreSQL acceptance. See `KEY_OS_LEAD_ASSIGNMENT_MIGRATION_017_REVIEW_2026-12-11.md`.
+
+
+## 25. Donor strategy — Twenty + Topnlab
+
+Принята рабочая стратегия использования двух доноров без смены владельца данных и без второго writable CRM:
+- Twenty — основной технический донор CRM-инфраструктуры: records, metadata, relations, views, record pages/widgets, permission concepts, workflows, APIs and extension patterns.
+- Topnlab — основной предметный донор процессов агентства недвижимости: client categories/lifecycle, property catalogue, buyer matching, task/calendar delegation, listing moderation, reporting, imports and agency operations.
+- KEY OS остаётся продуктом, canonical data owner и местом реализации утверждённых доменных инвариантов.
+
+Подробные правила переноса: `KEY_OS_TWENTY_TOPNLAB_DONOR_ADOPTION_BLUEPRINT_2026-12-11.md`; backlog матрица: `KEY_OS_DONOR_TO_IMPLEMENTATION_REGISTER_2026-12-11.md`.
+
+Не копировать весь Twenty/Topnlab. Не использовать Enterprise-only Twenty код без license/entitlement gate; Topnlab proprietary source не исследован — доступны только публичные руководства/описания. Сохраняются one-agency scope, no generic EAV rewrite, no dual writable CRM, no legal subsystem, no MLS, and no workflow runtime expansion until Twenty semantics are compared.
+
+Эта стратегия задаёт приоритеты исследования/адаптации; она не означает, что перечисленные функции уже реализованы или приняты. Тесты, PostgreSQL и GitHub Actions не запускались.
