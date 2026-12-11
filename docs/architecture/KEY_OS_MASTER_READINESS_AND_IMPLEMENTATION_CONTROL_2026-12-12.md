@@ -444,3 +444,12 @@ The migration 025 column comment was corrected because it incorrectly stated tha
 The command still lacks a dedicated external developer confirmation reference/evidence artifact. This is an explicit product decision. The database audit proves who recorded the CRM event, not that the developer independently confirmed it.
 
 See [First Agency Release Control, section 15](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#15-deal-command-transaction-audit-and-lifecycle-trace--2026-12-12). Fixture AUTHORED_NOT_RUN; all runtime/browser/PostgreSQL acceptance NOT_RUN.
+
+
+## 14. Deal lifecycle inventory mutation removed — 2026-12-12
+
+The lifecycle repository still had terminal side effects that changed a reserved property to sold on `completed`, or to available on `cancelled`, and rejected terminal transitions if the catalogue did not say reserved. Removed all such inventory writes and gates. Lifecycle transitions now update only agency-side deal lifecycle/audit records.
+
+The authored PostgreSQL fixture now models an external developer status update to reserved, then checks that both deal cancellation and completion preserve that status and produce no KEY OS property history/reservation audit. AUTHORED_NOT_RUN.
+
+See [First Agency Release Control, section 16](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md#16-deal-lifecycle-inventory-side-effects-removed--2026-12-12). Runtime/PostgreSQL/browser acceptance remains NOT_RUN.
