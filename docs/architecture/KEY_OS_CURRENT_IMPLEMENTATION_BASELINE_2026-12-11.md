@@ -819,3 +819,10 @@ The active source confirms the 6Z.14–6Z.16 per-property feedback implementatio
 - Shortlist status validation is not a full state machine. `presented` requires a matching held showing; `interested` requires an active requirement and eligible available property. The remaining status transitions are not governed by an approved predecessor matrix. Keep this as an owner policy gate, not an inferred implementation task.
 
 Next source audit: showing creation/property-link path, then booking transaction and inventory re-check. No runtime, DB, browser, test or migration execution occurred. Product remains **INTERNAL_ONLY**.
+
+
+## 20. Buyer feedback history lookup index — migration 065
+
+Added 065_buyer_feedback_history_lookup_index.sql, a property-leading composite index on the append-only feedback table ordered by property, event, creation time, version and ID. This complements migration 063's event-leading unique/index path: calendar history reads remain efficient by event/property, while buyer shortlist history can begin with the exact canonical property and then constrain the event lead.
+
+The PostgreSQL acceptance harness now references migration 065 in the same isolated showing-feedback schema after 063/064. Static coverage asserts the index definition. This is a query-shape optimization hypothesis only: no EXPLAIN/ANALYZE, benchmark, migration execution or test run has occurred. The index is source-present and unapplied; verify planner use and write amplification before production rollout. Product remains INTERNAL_ONLY.
