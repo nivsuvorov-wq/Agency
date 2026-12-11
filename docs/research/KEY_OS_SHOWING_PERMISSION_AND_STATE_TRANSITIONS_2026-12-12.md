@@ -26,7 +26,7 @@ The matrix below is the proposed policy. Existing generic meeting behavior shoul
 |---|---|---|
 | View showing | If current lead owner, event-time responsible agent, or internal attendee | All showing events; optional filter by accountable agent |
 | Create showing | Only for a lead currently assigned to self; responsible agent is self | For any accessible lead; select an active agent, defaulting to current lead owner only when that owner is an active agent |
-| Assign/change responsible agent | No | Yes; target must be active `agent` |
+| Assign/change responsible agent | No | Yes, only before appointment start; target must be active `agent` |
 | Edit title/time/location/details | Only if event-time responsible agent and event is still scheduled; never by attendee/creator status alone | Yes, subject to state rules and audit |
 | Manage internal attendees | No, except manager-defined workflow if later approved | Yes |
 | Respond to internal invitation | Only own attendee row; accepted/declined | Same |
@@ -137,7 +137,7 @@ Every event update that changes purpose, responsible agent, schedule, status or 
 
 Do not store notes, contact PII or buyer financial details in audit JSON. Attendance result, accountable agent ID, state transition and correction reason are operational metadata; avoid copying free-text client notes.
 
-A responsible-agent reassignment must be auditable and must not rewrite the prior assignment history. The current event row stores the current accountable agent; append-only audit preserves who was accountable at each point in time. KPI attribution rule for an event should use the accountable agent at appointment completion time, not the latest edited value. If that requires an explicit `responsible_agent_at_occurrence_id` snapshot, decide before implementation; do not approximate from the current row after post-event corrections.
+A responsible-agent reassignment is allowed only before appointment start. Once the appointment starts, the accountable agent is frozen for this event; any genuine change of appointment/agent is represented by cancelling the original and creating a replacement event. This makes the event row's responsible agent a reliable event-time attribution value without adding a second snapshot field. Append-only audit preserves all pre-start assignment changes. Do not permit post-start edits to accountable agent, even for convenience; any data repair must be a separately reviewed manager correction that preserves the original attribution evidence and cannot silently rewrite KPI history.
 
 ## 7. Implementation order
 
