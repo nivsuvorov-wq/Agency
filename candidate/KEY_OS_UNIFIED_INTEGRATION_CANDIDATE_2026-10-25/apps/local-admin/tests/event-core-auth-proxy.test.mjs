@@ -416,3 +416,35 @@ test('per-property showing feedback routes are explicitly allowlisted with GET a
   assert.equal(calls[1].url, 'http://127.0.0.1:8787' + writePath);
   assert.equal(calls[1].options.headers['x-csrf-token'], csrfToken);
 });
+
+test('deal document register routes are explicitly allowlisted with CSRF on writes', async () => {
+  const calls = [];
+  const itemId = '223e4567-e89b-42d3-a456-426614174000';
+  const attachmentId = '323e4567-e89b-42d3-a456-426614174000';
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ items: [], item: {} }), { status: 200 });
+  }});
+  const headers = { cookie: sessionCookie, 'x-csrf-token': csrfToken };
+  const collection = '/api/crm/deals/' + leadId + '/document-items';
+  const detail = collection + '/' + itemId;
+  const transition = detail + '/transitions';
+  const attachment = detail + '/attachments';
+  assert.equal((await proxy({ method: 'GET', url: collection, headers: { cookie: sessionCookie } })).status, 200);
+  assert.equal((await proxy({ method: 'GET', url: detail, headers: { cookie: sessionCookie } })).status, 200);
+  assert.equal((await proxy({ method: 'POST', url: collection, headers: { cookie: sessionCookie }, body: { title: 'Паспорт', isRequired: true, idempotencyKey: 'document-1' } })).status, 403);
+  assert.equal((await proxy({ method: 'POST', url: collection, headers, body: { title: 'Паспорт', isRequired: true, idempotencyKey: 'document-1' } })).status, 200);
+  assert.equal((await proxy({ method: 'POST', url: transition, headers, body: { toStatus: 'requested', expectedVersion: 1, idempotencyKey: 'document-2' } })).status, 200);
+  assert.equal((await proxy({ method: 'POST', url: attachment, headers, body: { attachmentId, idempotencyKey: 'document-3' } })).status, 200);
+  assert.equal((await proxy({ method: 'GET', url: collection + '?unexpected=1', headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal((await proxy({ method: 'PUT', url: collection, headers, body: {} })).status, 405);
+  assert.equal((await proxy({ method: 'POST', url: detail + '/unknown', headers, body: {} })).status, 404);
+  assert.equal(calls.length, 5);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + collection);
+  assert.equal(calls[1].url, 'http://127.0.0.1:8787' + detail);
+  assert.equal(calls[2].url, 'http://127.0.0.1:8787' + collection);
+  assert.deepEqual(JSON.parse(calls[2].options.body), { title: 'Паспорт', isRequired: true, idempotencyKey: 'document-1' });
+  assert.equal(calls[2].options.headers['x-csrf-token'], csrfToken);
+  assert.equal(calls[3].url, 'http://127.0.0.1:8787' + transition);
+  assert.equal(calls[4].url, 'http://127.0.0.1:8787' + attachment);
+});
