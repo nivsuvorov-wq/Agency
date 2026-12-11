@@ -1418,9 +1418,14 @@ function renderCrmTimeline() {
   if (timeline.loading && !timeline.items.length) return '<p class="crm-empty">Загружаем историю…</p>';
   if (timeline.error && !timeline.items.length) return '<p class="crm-error">' + esc(timeline.error) + '</p>';
   const items = timeline.items.map(item => {
-    const details = [item.channel, item.direction === 'outbound' ? 'Исходящее' : item.direction === 'inbound' ? 'Входящее' : item.direction === 'internal' ? 'Внутреннее' : '', item.task_status].filter(Boolean).join(' · ');
+    const eventPurpose = item.event_purpose === 'showing' ? 'Показ недвижимости' : item.event_purpose === 'meeting' ? 'Встреча' : '';
+    const statusLabel = ({open:'Открыта',completed:'Завершена',cancelled:'Отменена',scheduled:'Запланирована'}[item.task_status] || item.task_status || '');
+    const details = [item.channel, item.direction === 'outbound' ? 'Исходящее' : item.direction === 'inbound' ? 'Входящее' : item.direction === 'internal' ? 'Внутреннее' : '', eventPurpose, statusLabel].filter(Boolean).join(' · ');
+    const propertyLabel = Array.isArray(item.properties) ? item.properties.map(property => [property.project_name, property.unit_number, property.building, property.section].filter(Boolean).join(' · ')).join('; ') : '';
     return '<article class="crm-timeline-item"><span class="crm-timeline-dot"></span><div class="crm-timeline-content"><header><strong>' + esc(item.title || 'Событие') + '</strong><time>' + esc(fmtDate(item.occurred_at, true)) + '</time></header>' +
       (details ? '<small>' + esc(details) + '</small>' : '') +
+      (item.location ? '<small>Место: ' + esc(item.location) + '</small>' : '') +
+      (propertyLabel ? '<small>Объекты: ' + esc(propertyLabel) + '</small>' : '') +
       (item.outcome ? '<p>' + esc(item.outcome) + '</p>' : '') +
       (item.notes ? '<p class="crm-timeline-notes">' + esc(item.notes) + '</p>' : '') +
       (item.actor_name ? '<small>Ответственный: ' + esc(item.actor_name) + '</small>' : '') + '</div></article>';
