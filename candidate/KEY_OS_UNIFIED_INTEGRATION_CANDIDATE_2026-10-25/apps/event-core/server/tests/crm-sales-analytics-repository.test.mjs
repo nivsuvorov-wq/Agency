@@ -9,7 +9,7 @@ test('sales analytics returns first-response summary from the canonical lead coh
  const pool={async query(text,values){
   queryText=text;queryValues=values;
   return {rows:[{
-   summary:{leads_received:10,leads_with_booking:2,bookings:2,leads_completed:1,completed_deals:1,cancelled_bookings:0,active_bookings:1},
+   summary:{leads_received:10,leads_with_booking:2,bookings:2,leads_won:1,won_deals:1,leads_completed:1,completed_deals:1,cancelled_bookings:0,active_bookings:1},
    response_summary:{leads_with_first_response:7,average_first_response_hours:2.4,median_first_response_hours:1.1},
    agents:[],stage_counts:[],stage_bottlenecks:[{stage:'registration',active_deals:4,average_age_hours:80,median_age_hours:48,max_age_hours:170,deals_older_than_24h:3,deals_older_than_72h:2,deals_older_than_7d:1}],stage_durations:[],stage_transitions:[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:0,transition_rate_percent:60},{stage:'documents_preparation',to_stage:null,entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:4,transition_rate_percent:null}],agent_activity:[]
   }]};
@@ -21,6 +21,10 @@ test('sales analytics returns first-response summary from the canonical lead coh
  assert.match(queryText,/row_to_json\(response_summary\) FROM response_summary\) AS response_summary/);
  assert.deepEqual(result.responseSummary,{leads_with_first_response:7,average_first_response_hours:2.4,median_first_response_hours:1.1});
  assert.match(queryText,/COALESCE\(current_event\.created_at,d\.booked_at\) AS stage_since/);
+ assert.match(queryText,/e\.to_status='contract_signed'/);
+ assert.match(queryText,/signed_event\.confirmed_at AS won_at/);
+ assert.match(queryText,/AS won_deals/);
+ assert.equal(result.summary.won_deals,1,'won is derived from the signed-contract milestone, independently of operational completion');
  assert.match(queryText,/stage_bottlenecks AS \(/);
  assert.match(queryText,/stage_age_hours >= 168/);
  assert.match(queryText,/stage_transition_events AS \(/);
@@ -38,6 +42,7 @@ test('sales analytics defaults first-response summary safely when the query retu
  const pool={async query(){return {rows:[]};}};
  const result=await createCrmSalesAnalyticsRepository(pool).getSalesAnalytics(manager,{from:'2026-01-01',to:'2026-01-31'});
  assert.deepEqual(result.responseSummary,{leads_with_first_response:0,average_first_response_hours:null,median_first_response_hours:null});
+ assert.deepEqual(result.summary,{leads_received:0,leads_with_booking:0,bookings:0,leads_won:0,won_deals:0,leads_completed:0,completed_deals:0,cancelled_bookings:0,active_bookings:0});
  assert.deepEqual(result.stageBottlenecks,[]);
  assert.deepEqual(result.stageTransitions,[]);
 });
