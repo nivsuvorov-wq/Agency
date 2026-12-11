@@ -509,3 +509,17 @@ The design has been mapped to existing canonical anchors: immutable key_deals; a
 ## 24. Owner-approved scope — manual deal-document register
 
 The first release will not ship a predefined document catalogue or templates. Employees add document requirements manually to the relevant deal; item title is authoritative and type_key optional. No universal checklist, developer/mortgage templates, template editor or lifecycle gate. Required/optional is selected per item. Status transition semantics, physical-only receipt, external acknowledgement evidence and waiver authority remain open policy decisions and are not authorized for implementation yet. This approval settles document taxonomy strategy, not the remaining state-machine policy. See design spec section 14.
+
+
+## 25. Deal document register — first implementation status
+
+The owner approved the sequence «Нужно получить» → «Запрошен» → «Получен» → «Передан застройщику» → «Застройщик подтвердил получение». The first manual register is now implemented in source on the active feature branch:
+- New migration `066_deal_document_register.sql`.
+- New repository `deal-document-register-repository.mjs`.
+- Runtime composition and Event Core routes/actions wired.
+- Local Admin has a separate «Чек-лист документов» and renamed generic attachment panel «Файлы сделки».
+- File links reuse the existing attachment subsystem and require same-deal ownership plus clean/available scan metadata.
+- Every status change is actor-attributed, audited, append-only in the item event stream and guarded by optimistic versioning/idempotency.
+- No predefined document kinds/templates, OCR, automatic matching, SLA/reminders, waive, legal approval, lifecycle gate, deal-completion gate or inventory integration.
+
+**Remaining policy and acceptance gates:** physical-only receipt semantics are not approved (current code permits «Получен» without a digital attachment); required evidence/source for developer acknowledgement is not approved (current state is a manual employee record and not independently verified). Resolve these before relying on the register as an externally evidenced control. Migration application, PostgreSQL acceptance, browser acceptance and deployment are NOT VERIFIED. The repository validation fixture is AUTHORED / NOT_RUN. No tests or CI were run.
