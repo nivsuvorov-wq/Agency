@@ -15,6 +15,11 @@ export function createAttachmentScanRecovery(pool) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
+        const table = await client.query("SELECT to_regclass('key_crm_attachments') AS relation");
+        if (!table.rows[0]?.relation) {
+          await client.query('COMMIT');
+          return Object.freeze({ recovered: 0, skipped: true });
+        }
         const result = await client.query(
           `WITH stale AS (
              SELECT id, uploaded_by
