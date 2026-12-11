@@ -1103,13 +1103,13 @@ Detailed evidence: `docs/research/KEY_OS_DONOR_ALIGNMENT_AUDIT_2026-12-12.md`. T
 - **Showings:** Twenty's generic calendar/timeline primitives and KEY OS's existing calendar/tasks/interactions are reusable foundations. No ready-made Topnlab viewing implementation was found in the reviewed API evidence. The additive showing extension may remain a small KEY-specific gap fill; no separate showing subsystem should be created. UI, analytics and inventory links remain gated on proving the operational need and the minimum implementation.
 - Do not automatically delete migrations 045–054. First establish which parts are needed by a real agency workflow and which advanced pieces can be deferred. No tests/Actions/runtime/DB/deployment were run for this audit.
 
-### First automation scope decision (2026-12-12)
+### First automation implementation checkpoint (2026-12-12)
 
-Detailed source decision: `docs/research/KEY_OS_FIRST_AUTOMATION_MINIMUM_SCOPE_2026-12-12.md`.
+Detailed source/implementation record: `docs/research/KEY_OS_FIRST_AUTOMATION_MINIMUM_SCOPE_2026-12-12.md`.
 
-- Do **not** create a task-overdue workflow: `crm-notification-repository.mjs` already derives `task_due_soon` / `task_overdue` notifications for open tasks, with agent/manager scope and existing `key_notification_receipts`.
-- First real automation gap selected: **first-response SLA inbox signal** for assigned leads with no outbound interaction after the configured `first_response` threshold.
-- The rule and manager-controlled threshold already exist in `crm-workflow-automation-repository.mjs: preview()`; only the manager preview currently surfaces it. The notification inbox can project this signal using existing read receipts.
-- Minimal implementation: add a bounded derived query to `crm-notification-repository.mjs`, preserve manager/agent visibility, use a stable lead/policy notification key and existing receipt table. No new entity/table, scheduler, queue, worker, workflow runtime, external provider, task creation or reassignment.
-- Twenty's scheduled trigger → search → filter/branch → action model is the donor behavioral reference. For this read-only inbox signal, a scheduled workflow is unnecessary; use the existing read model instead.
-- This is a scope decision and source audit only. Code implementation remains the next narrow slice; no tests/Actions/runtime/DB/deployment were run.
+- Existing task overdue notifications were confirmed in `crm-notification-repository.mjs`: do not create a duplicate task-overdue workflow, scheduler, worker or persistence table.
+- Implemented the first-response SLA signal in the existing notification inbox projection. It uses the existing enabled `first_response` policy and threshold, only assigned leads with no outbound interaction, current agent/manager visibility rules, a stable lead/policy key and existing `key_notification_receipts`.
+- No new entity/table, scheduler, queue, worker, workflow definition, external provider, task creation or reassignment was added.
+- This is a derived operational alert at inbox-read time, not an immutable SLA breach ledger and not a proactive push notification. If a lead receives an outbound interaction, the alert disappears; historical response-time measurement remains a separate future requirement.
+- Twenty's scheduled trigger → search → filter/branch → action model remains the behavioral reference for future workflows with actual side effects. For this read-only signal, the existing KEY OS read model is simpler and avoids an unnecessary scheduled workflow.
+- Static source review only. No tests/Actions/DB/runtime/deployment were run. Verify policy schema/seed and inbox UI presentation when execution testing is authorized.
