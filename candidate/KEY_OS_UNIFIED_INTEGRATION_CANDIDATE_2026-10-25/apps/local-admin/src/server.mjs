@@ -31,10 +31,29 @@ if (!eventCoreAuthProxy) {
 }
 const allowedHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 const contentTypes = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml; charset=utf-8', '.json': 'application/json; charset=utf-8' };
+function parseAttachmentUploadOrigins(raw) {
+  if (raw == null || raw.trim() === '') return [];
+  const values = raw.split(',').map(value => value.trim());
+  if (!values.length || values.some(value => !value)) throw new TypeError('invalid_attachment_upload_origins');
+  const origins = values.map(value => {
+    let parsed;
+    try { parsed = new URL(value); } catch { throw new TypeError('invalid_attachment_upload_origins'); }
+    if (parsed.protocol !== 'https:' || parsed.origin !== value || parsed.pathname !== '/' ||
+        parsed.search || parsed.hash || parsed.username || parsed.password) {
+      throw new TypeError('invalid_attachment_upload_origins');
+    }
+    return parsed.origin;
+  });
+  if (new Set(origins).size !== origins.length) throw new TypeError('duplicate_attachment_upload_origin');
+  return origins;
+}
+const attachmentUploadOrigins = parseAttachmentUploadOrigins(process.env.KEY_OS_ATTACHMENT_UPLOAD_ORIGINS);
+const connectSources = ["'self'", ...attachmentUploadOrigins].join(' ');
+const contentSecurityPolicy = `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src ${connectSources}; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 
 function send(res, status, body, extra = {}) {
   const data = typeof body === 'string' ? body : JSON.stringify(body);
-  res.writeHead(status, { 'content-type': typeof body === 'string' ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY', 'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'", ...extra });
+  res.writeHead(status, { 'content-type': typeof body === 'string' ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY', 'content-security-policy': contentSecurityPolicy, ...extra });
   res.end(data);
 }
 
