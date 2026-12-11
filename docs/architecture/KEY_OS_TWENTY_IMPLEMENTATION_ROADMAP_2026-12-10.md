@@ -1051,3 +1051,11 @@ No code/schema/runtime changes; no tests/Actions or production data access. Work
 ### Showing-to-catalog relation refinement (2026-12-12)
 
 Follow-up audit of migration 023 and `record-relation-repository.mjs` found that the generic relation store exists, but its current repository object map supports contacts, leads, tasks, interactions and deals only; calendar events are not supported relation endpoints. Catalog objects `projects` and `properties` exist, with property → project canonical linkage. Thus event-to-property attribution cannot currently be assumed to work through generic relations. Compare one bounded extension of the existing relation repository against nullable project/property references on the existing calendar event; choose based on whether one showing can cover multiple objects. Do not build a new showing aggregate and do not implement both approaches. Details in the showing audit §9.
+
+### Showing domain contract — design resolution (2026-12-12)
+
+**DESIGN PROPOSAL COMPLETE / OWNER APPROVAL REQUIRED BEFORE IMPLEMENTATION.** One calendar event is one client appointment; it may include several ЖКs and apartments. A project-only target is valid, while a property derives its parent project. Do not create one event per apartment or a separate `key_showings` aggregate.
+
+Preferred inventory link is a narrowly typed association table with FK integrity (event → project, optional property with composite property/project FK), not an expansion of generic record relations whose current object registry excludes calendar events/projects/properties. Keep employee attendee responses separate from buyer attendance. Preserve calendar scheduling state; add an explicit attendance outcome (held / buyer_no_show / other_not_held) rather than treating `completed` as proof of a held showing. Reuse interactions for post-showing result and tasks for follow-up; candidate nullable interaction → calendar_event FK. Bookings continue through canonical deal inventory references and remain distinct from showings.
+
+Initial metrics count distinct explicitly held events. Define cohort and attribution window before showing-to-booking KPI. No schema/API/UI/analytics changes are approved yet. See `docs/research/KEY_OS_SHOWING_MINIMAL_DOMAIN_CONTRACT_2026-12-12.md` and the expanded showing audit.
