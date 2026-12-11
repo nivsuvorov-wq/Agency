@@ -122,3 +122,17 @@ test('rejects traversal ZIP entries', () => {
     declaredMediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   }), /invalid_ooxml_zip/);
 });
+
+
+test('accepts a structurally valid XLSX package with required OOXML parts', () => {
+  const bytes = zip([
+    ['[Content_Types].xml', '<?xml version="1.0"?><Types><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>'],
+    ['xl/workbook.xml', '<?xml version="1.0"?><workbook xmlns="urn:test"><sheets/></workbook>']
+  ]);
+  const result = validateAttachmentContent({
+    bytes,
+    filename: 'budget.xlsx',
+    declaredMediaType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+  assert.equal(result.mediaType, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+});
