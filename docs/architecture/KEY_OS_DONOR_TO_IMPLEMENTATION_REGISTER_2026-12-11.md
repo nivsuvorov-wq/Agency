@@ -71,7 +71,7 @@
 ## 6. Catalogue pagination implementation status (2026-12-11)
 
 The first bounded implementation slice is now present in the candidate source:
-- filtered count in the typed catalogue repository;
+- shared parameterized catalogue filter builder plus a snapshot-consistent `listPage` operation that reads rows and total in one PostgreSQL `REPEATABLE READ READ ONLY` transaction;
 - Event Core page response with `total`, `limit` and `offset`;
 - BFF allowlist parity for `offset` and `projectId`;
 - 50-row page navigation and property-project filter in the Local Admin catalogue browser;
