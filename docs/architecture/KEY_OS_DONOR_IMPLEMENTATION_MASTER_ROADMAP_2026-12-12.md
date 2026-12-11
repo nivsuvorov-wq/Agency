@@ -781,7 +781,7 @@ A static trace covered the authenticated Local Admin workspace's 110 `crmRequest
 The reconciliation completed these source changes:
 - Added individually constrained management analytics, KPI, operations and marketing-spend routes.
 - Added the finance route family as explicit path/method/query-key patterns; no broad CRM wildcard was introduced.
-- Corrected saved-view `PUT`, `PATCH` and bodyless `DELETE` forwarding, including the narrowly permitted query keys. Local Admin's HTTP adapter now skips JSON parsing for bodyless `DELETE`.
+- Corrected saved-view `PUT`, `PATCH` and bodyless `DELETE` forwarding, including method-specific query keys (`PUT`: `defaults/objectKey`; `PATCH`/`DELETE`: `id`; `GET`: server-supported read keys). Local Admin's HTTP adapter now skips JSON parsing for bodyless `DELETE`.
 - Found and exposed the previously missing agent `POST /api/crm/calendar/events/:id/recontact-task` route. Event Core already enforces agent role, CSRF mutation verification, a dedicated action authorization check and a strict payload allowlist; the BFF adds only the exact path and method.
 - Added proxy tests for finance, management, saved-view mutations, bodyless deletion and the recontact-task route, plus an HTTP integration assertion that bodyless deletion reaches Event Core without a body or content type.
 
