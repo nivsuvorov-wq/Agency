@@ -3854,14 +3854,9 @@ document.addEventListener('click',async event=>{
  const action=event.target.closest('[data-deal-document-transition]');
  if(!action)return;
  const dealId=crmState.recordBrowser.selectedId,itemId=action.dataset.dealDocumentTransition,toStatus=action.dataset.toStatus;
- let note='';
- if(toStatus==='acknowledged'){
-  note=window.prompt('Укажите, на основании чего зафиксировано подтверждение застройщика (например, сообщение или номер документа):','')||'';
-  if(!note.trim()){toast('Для подтверждения получения укажите основание фиксации.','error');return;}
- }
  action.disabled=true;
  try{
-  await crmRequest('/api/crm/deals/'+encodeURIComponent(dealId)+'/document-items/'+encodeURIComponent(itemId)+'/transitions',{method:'POST',body:{toStatus,expectedVersion:Number(action.dataset.version),note,idempotencyKey:crypto.randomUUID()}});
+  await crmRequest('/api/crm/deals/'+encodeURIComponent(dealId)+'/document-items/'+encodeURIComponent(itemId)+'/transitions',{method:'POST',body:{toStatus,expectedVersion:Number(action.dataset.version),idempotencyKey:crypto.randomUUID()}});
   toast('Статус документа обновлён.');await loadCrmDealDocumentItems(dealId);renderCrmWorkspace();
  }catch(error){toast(error.message,'error');action.disabled=false;}
 });
