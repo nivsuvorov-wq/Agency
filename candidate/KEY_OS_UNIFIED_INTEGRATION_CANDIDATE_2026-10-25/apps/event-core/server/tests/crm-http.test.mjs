@@ -649,6 +649,27 @@ test('deal lifecycle endpoint validates and forwards bounded query plans',async(
  assert.equal((await handler({method:'GET',url:`/api/crm/deals/${dealId}/lifecycle?unknown=1`})).status,400);
 });
 
+test('contract_signed lifecycle request requires evidence attachment and signed date',async()=>{
+ const manager={...principal,role:'manager'},calls=[];
+ const dealId='11111111-1111-4111-8111-111111111111';
+ const evidenceAttachmentId='22222222-2222-4222-8222-222222222222';
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>manager,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  verifyMutationRequest:async()=>true,
+  dealLifecycleRepository:{async transition(p,id,input){calls.push([p.role,id,input]);return {duplicate:false,event:{id:'event-1',to_status:input.toStatus}};}}
+ });
+ const base={idempotencyKey:'signed-contract-confirmation-1',toStatus:'contract_signed'};
+ assert.equal((await handler({method:'POST',url:`/api/crm/deals/${dealId}/lifecycle`,body:base})).status,400);
+ assert.equal((await handler({method:'POST',url:`/api/crm/deals/${dealId}/lifecycle`,body:{...base,evidenceAttachmentId,signedAt:'not-a-date'}})).status,400);
+ assert.equal((await handler({method:'POST',url:`/api/crm/deals/${dealId}/lifecycle`,body:{idempotencyKey:'stage-change-1',toStatus:'documents_preparation',evidenceAttachmentId,signedAt:'2026-12-11T12:00:00.000Z'}})).status,400);
+ const signedAt='2026-12-11T12:00:00.000Z';
+ const accepted=await handler({method:'POST',url:`/api/crm/deals/${dealId}/lifecycle`,body:{...base,evidenceAttachmentId,signedAt}});
+ assert.equal(accepted.status,201);
+ assert.deepEqual(calls,[[ 'manager',dealId,{...base,evidenceAttachmentId,signedAt,note:undefined} ]].map(([role,id,input])=>[role,id,{idempotencyKey:input.idempotencyKey,toStatus:input.toStatus,note:input.note,evidenceAttachmentId:input.evidenceAttachmentId,signedAt:input.signedAt}]));
+});
+
 test('record relation endpoints validate mutations and delegate scoped access', async()=>{
  const calls=[];
  const recordRelationRepository={
