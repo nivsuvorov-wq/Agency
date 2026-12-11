@@ -65,3 +65,28 @@ test('deal lifecycle repository requires a transaction-capable pool', () => {
     /transaction_capable_pool_required/
   );
 });
+
+
+test('deal lifecycle accepts explicit developer handoff milestones before touching the database', async () => {
+  const pool = {
+    async query() { throw new Error('database_touched'); },
+    async connect() { throw new Error('database_touched'); }
+  };
+  const repository = createDealLifecycleRepository(pool, {
+    authorizeConfirmSigned: async () => true
+  });
+
+  for (const toStatus of [
+    'documents_requested',
+    'documents_received',
+    'documents_handed_to_developer'
+  ]) {
+    await assert.rejects(
+      repository.transition(manager, dealId, {
+        idempotencyKey: 'handoff-' + toStatus,
+        toStatus
+      }),
+      error => error?.message === 'database_touched'
+    );
+  }
+});
