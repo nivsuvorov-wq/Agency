@@ -2,8 +2,10 @@
  * Fail-closed authentication/authorization primitives for KEY OS.
  *
  * This module deliberately does not parse browser identity headers or cookies itself.
- * The host application must inject a trusted server-side session resolver and an
- * authoritative user lookup. No CRM HTTP route is wired to these primitives yet.
+ * The host application injects the trusted server-side session resolver and
+ * authoritative user lookup. The current first-slice Event Core runtime composes
+ * these primitives into the mounted employee-auth and CRM HTTP handlers; route-level
+ * action checks remain separate from repository-enforced record/field scope.
  */
 
 const KNOWN_ROLES = new Set(['agent', 'manager', 'admin', 'operations']);
