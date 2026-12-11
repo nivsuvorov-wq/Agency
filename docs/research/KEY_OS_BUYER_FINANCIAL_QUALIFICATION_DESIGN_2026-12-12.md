@@ -128,3 +128,10 @@ The current agent path is the existing lead record → **«Подбор»** tab 
 Semantics are currently ambiguous: budget is a property-search criterion, not verified affordability; mortgage is a preference boolean, not an application/approval status; payment methods are free text; desired move-in is not necessarily purchase/financing date; notes have no provenance/privacy guidance. The displayed matching percentage concerns property criteria (city/district/budget/rooms/area), not buyer financial readiness.
 
 A minimal UI-only proposal is recorded in `docs/research/KEY_OS_BUYER_FINANCIAL_QUALIFICATION_LOCAL_ADMIN_UI_AUDIT_2026-12-12.md`: clarify labels and helper text, add safe note guidance, and explicitly label the matching percentage. No new tab, fields, enum, score, API or schema. This remains pending owner approval; no code was changed.
+
+
+## 9. UI copy implementation status (2026-12-12)
+
+The owner approved the minimal UI-only clarification in the existing Local Admin «Подбор» panel. It is implemented in `apps/local-admin/public/app.js`: budget is labelled as purchase-cost range with buyer-stated/search-criteria helper; payment method and mortgage preference labels are clarified; mortgage helper distinguishes preference from application/approval; notes include provenance and privacy guidance; property match is labelled as criteria match and its percentage was removed from the add-to-shortlist button. No new fields, schema, API or backend behavior were introduced.
+
+This approval applies to the UI copy only. The broader financial discovery standard, any structured readiness summary and any future collection of sensitive evidence remain subject to separate review. Static source review only; tests and Actions were not run.
