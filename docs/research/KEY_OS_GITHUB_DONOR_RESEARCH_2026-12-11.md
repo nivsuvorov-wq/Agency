@@ -69,6 +69,10 @@ Current KEY OS behavior already includes:
 - existing shortlist items are excluded from fresh suggestions, preserving agent/buyer decisions;
 - suggestions are computed from current canonical requirement and current catalogue state on request, not from a stale persisted match snapshot.
 
+### Existing KEY OS acceptance gap (already documented)
+
+The separate catalogue/Matching Engine contract audit dated 2026-12-11 independently found no focused catalogue repository tests, buyer-matching repository tests, Event Core HTTP route tests, or PostgreSQL acceptance path for migration 024. This donor review does not duplicate that audit or claim runtime acceptance. Reference: `docs/architecture/KEY_OS_CATALOGUE_AND_BUYER_MATCHING_CONTRACT_AUDIT_2026-12-11.md`.
+
 ### Actual KEY OS follow-up candidate
 
 The evaluator sets evidence `observedAt: null` and labels confidence basis as `coverage_only_no_inventory_freshness_metadata`. Follow-up inspection of `real-estate-catalog-repository.mjs` and migration `023_real_estate_catalog.sql` confirms that the current catalogue contract exposes only local `created_at` / `updated_at` timestamps. The property record has no developer/provider source timestamp, last-confirmed timestamp, source identity, or import watermark. The existing catalogue donor audit also explicitly defers parser/import integrations.
