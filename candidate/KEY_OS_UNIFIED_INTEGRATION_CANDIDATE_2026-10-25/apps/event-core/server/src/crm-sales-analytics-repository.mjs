@@ -24,6 +24,7 @@ cohort_deals AS (
  SELECT d.id,d.lead_id,d.booking_agent_id,d.booked_at,
         COALESCE(current_event.to_status,'booking_confirmed') AS current_status,
         COALESCE(current_event.created_at,d.booked_at) AS stage_since,
+        signed_event.confirmed_at AS won_at,
         GREATEST(0,EXTRACT(EPOCH FROM (b.until_at-COALESCE(current_event.created_at,d.booked_at)))/3600.0) AS stage_age_hours
  FROM key_deals d
  JOIN cohort_leads l ON l.lead_id=d.lead_id
@@ -34,6 +35,12 @@ cohort_deals AS (
    WHERE e.deal_id=d.id AND e.created_at < b.until_at
    ORDER BY e.sequence_no DESC LIMIT 1
  ) current_event ON TRUE
+ LEFT JOIN LATERAL (
+   SELECT e.created_at AS confirmed_at
+   FROM key_deal_lifecycle_events e
+   WHERE e.deal_id=d.id AND e.to_status='contract_signed' AND e.created_at < b.until_at
+   ORDER BY e.sequence_no ASC LIMIT 1
+ ) signed_event ON TRUE
  WHERE d.booked_at < b.until_at
 ),
 summary AS (
@@ -41,6 +48,8 @@ summary AS (
   (SELECT count(*)::int FROM cohort_leads) AS leads_received,
   (SELECT count(DISTINCT lead_id)::int FROM cohort_deals) AS leads_with_booking,
   (SELECT count(*)::int FROM cohort_deals) AS bookings,
+  (SELECT count(DISTINCT lead_id)::int FROM cohort_deals WHERE won_at IS NOT NULL) AS leads_won,
+  (SELECT count(*)::int FROM cohort_deals WHERE won_at IS NOT NULL) AS won_deals,
   (SELECT count(DISTINCT lead_id)::int FROM cohort_deals WHERE current_status='completed') AS leads_completed,
   (SELECT count(*)::int FROM cohort_deals WHERE current_status='completed') AS completed_deals,
   (SELECT count(*)::int FROM cohort_deals WHERE current_status='cancelled') AS cancelled_bookings,
@@ -66,6 +75,7 @@ stage_bottlenecks AS (
 agents AS (
  SELECT u.id AS agent_id,u.display_name AS agent_name,
         count(d.id)::int AS bookings,
+        count(d.id) FILTER (WHERE d.won_at IS NOT NULL)::int AS won,
         count(d.id) FILTER (WHERE d.current_status='completed')::int AS completed,
         count(d.id) FILTER (WHERE d.current_status='cancelled')::int AS cancelled,
         count(d.id) FILTER (WHERE d.current_status NOT IN ('completed','cancelled'))::int AS active
@@ -268,7 +278,7 @@ export function createCrmSalesAnalyticsRepository(pool){
    const row=result.rows[0]||{};
    return Object.freeze({
     from:fromDate,to:toDate,
-    summary:row.summary||{leads_received:0,leads_with_booking:0,bookings:0,leads_completed:0,completed_deals:0,cancelled_bookings:0,active_bookings:0},
+    summary:row.summary||{leads_received:0,leads_with_booking:0,bookings:0,leads_won:0,won_deals:0,leads_completed:0,completed_deals:0,cancelled_bookings:0,active_bookings:0},
     responseSummary:row.response_summary||{leads_with_first_response:0,average_first_response_hours:null,median_first_response_hours:null},
     agents:Array.isArray(row.agents)?row.agents:[],
     stageCounts:Array.isArray(row.stage_counts)?row.stage_counts:[],
