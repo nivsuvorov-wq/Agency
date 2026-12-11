@@ -125,3 +125,15 @@ New findings:
 - Per-property feedback is explicitly responsible-agent/agent-only in the repository; manager calendar authority does not imply feedback write permission.
 
 The next implementation candidate is a narrowly scoped correction of the malformed calendar create-form string, followed by browser acceptance when available. No code change was made during this audit.
+
+## 9. Calendar selector correction and showing-feedback follow-up
+
+The Local Admin showing-create form interpolation defect reported in section 8 was corrected in `apps/local-admin/public/app.js`. The manager-only `responsibleAgentId` selector now evaluates as JavaScript. Source was fetched again: corrected interpolation present, malformed literal absent. Browser acceptance remains NOT_RUN.
+
+The showing feedback path was traced further:
+- completion and attendance are separate calendar transitions;
+- overall event reaction uses interaction + mandatory next task in one transaction;
+- per-property reactions are separate versioned writes, each with idempotency, correction reason, audit and outbox;
+- UI submits per-property changes sequentially after event summary, so the complete multi-property form is resumable/idempotent but not a single atomic transaction.
+
+The requirement that overall reaction must create a next task remains an unresolved product policy. It is not changed without owner approval. See route/UI matrix section 8.
