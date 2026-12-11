@@ -19,7 +19,7 @@ function normalizeLayout(layout,objectKey){
       !Array.isArray(section.widgets)||section.widgets.length>20)throw invalid();
     sectionKeys.add(section.key);
     const widgets=section.widgets.map(widget=>{
-      if(!widget||typeof widget!=='object'||Array.isArray(widget)||Object.keys(widget).some(k=>!['key','roles'].includes(k))||
+      if(!widget||typeof widget!=='object'||Array.isArray(widget)||Object.keys(widget).some(k=>!['key','roles','instanceId'].includes(k))||
         !isRecordPageWidgetSupported(widget.key,objectKey)||!Array.isArray(widget.roles)||widget.roles.length<1||
         widget.roles.some(role=>!ROLES.has(role)||!isRecordPageWidgetRoleAllowed(widget.key,objectKey,role))||new Set(widget.roles).size!==widget.roles.length)throw invalid();
       const instanceId=widget.instanceId===undefined?widget.key:widget.instanceId;
