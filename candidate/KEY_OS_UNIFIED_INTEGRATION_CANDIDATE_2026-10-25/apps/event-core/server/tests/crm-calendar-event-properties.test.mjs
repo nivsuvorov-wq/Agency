@@ -33,6 +33,6 @@ test('HTTP create contract accepts propertyIds and catalog list exposes project 
 
 test('calendar UI supports multi-select property targets and does not block calendar loading on catalog failure', () => {
   assert.match(ui, /name="propertyIds" multiple/);
-  assert.match(ui, /propertyIds,eventPurpose:/);
+  assert.match(ui, /propertyIds:String\\(d\\.get\\('eventPurpose'\\)/);
   assert.match(ui, /catch \{ state\.propertyOptions = \[\]; \}/);
 });
