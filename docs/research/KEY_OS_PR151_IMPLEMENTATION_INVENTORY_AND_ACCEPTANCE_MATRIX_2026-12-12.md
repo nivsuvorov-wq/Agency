@@ -438,3 +438,12 @@ Regression fixtures were updated in commit `e378fc6939211ac76623fdc7ba9437626e7e
 
 - **SCOPE CONTROL:** all-status informational selection applies only to calendar showings; booking and buyer shortlist pickers retain available-only behavior.
 - **OPEN UI GAP:** current calendar event edit is prompt-based and does not edit property links. Backend preserves omitted links and rejects targetless results; legacy targetless events require a future dedicated edit picker for repair.
+
+## Dedicated showing edit UI — 2026-12-11
+
+- **SOURCE_PRESENT / IMPLEMENTED:** scheduled showing opens a dedicated edit modal with title, start/end, status and selected property list.
+- **SOURCE_PRESENT / IMPLEMENTED:** current lot links hydrate from event `properties[]`; picker groups by ЖК and supports cross-project additions/removals; full `propertyIds[]` sent with expected version/request ID.
+- **SOURCE_PRESENT / IMPLEMENTED:** UI blocks empty selection and prevents opening editor for terminal or already-started showings; Event Core enforces frozen/target boundary and atomically audits before/after target sets.
+- **SCOPE CONTROL:** meeting editor remains separate; booking and buyer-shortlist pickers retain available-only behavior.
+- **FIXTURE AUTHORED / NOT_RUN:** audited multi-lot PATCH replacement.
+- **ACCEPTANCE NOT_RUN:** no CI, tests, PostgreSQL, browser or deployment acceptance.
