@@ -84,9 +84,12 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
      if(principal.role!=='manager'||typeof authorizeConfirmSigned!=='function')throw denied();
      let allowed=false;try{allowed=await authorizeConfirmSigned({principal,dealId})===true;}catch{allowed=false;}
      if(!allowed)throw denied();
-     const evidence=await client.query('SELECT id,parent_type,parent_id,state FROM key_crm_attachments WHERE id=$1::uuid FOR UPDATE',[evidenceAttachmentId]);
-     const attachment=evidence.rows[0];
-     if(!attachment||attachment.parent_type!=='deal'||attachment.parent_id!==dealId||attachment.state!=='available')throw conflict('signed_contract_attachment_not_available');
+     const evidence=await client.query(
+      `SELECT id,parent_type,parent_id,state FROM key_crm_attachments
+       WHERE id=$1::uuid AND parent_type='deal' AND parent_id=$2::uuid
+         AND state='available' AND scan_result='clean' AND sha256_hex IS NOT NULL AND scanned_at IS NOT NULL
+       FOR UPDATE`,[evidenceAttachmentId,dealId]);
+     if(!evidence.rowCount)throw conflict('signed_contract_attachment_not_available');
     }
     const inserted=await client.query(
      `INSERT INTO key_deal_lifecycle_events(deal_id,sequence_no,actor_id,from_status,to_status,note,idempotency_key,evidence_attachment_id,signed_at)
