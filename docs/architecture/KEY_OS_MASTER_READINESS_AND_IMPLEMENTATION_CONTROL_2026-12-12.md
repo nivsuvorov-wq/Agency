@@ -575,3 +575,14 @@ Four material owner decisions are open: (1) agent visibility of attachment revie
 Important source finding: attachment list returns `review_status`, `reviewed_by`, `reviewed_at`, `review_note` and `uploaded_by` to both permitted roles; property-parent reads currently verify property existence without an agent-specific project/deal predicate. No code change was made because the correct sharing policy is not approved. These are explicit policy gaps, not silently assumed permissions.
 
 No tests, CI, PostgreSQL, migration, browser or deployment acceptance was run. Continue WP-0.3 with exact route × method × role × action/read-policy enumeration and response-field inventory; WP-0.4 remains parallel.
+
+
+### WP-0.3c route × method × role × action inventory — 2026-12-12
+
+**Status:** `STATIC_ROUTE_INVENTORY_CREATED / REPOSITORY_AND_RESPONSE_PROOF_PARTIAL / POLICY_DECISIONS_OPEN`.
+
+Created [CRM Route × Role × Action Matrix](../security/KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md). It inventories the active CRM HTTP route families and their methods, named actions, explicit role gates, mutation verifier requirements and repository/read policies. It distinguishes named-action checks from repository-only read/mutation policy rather than treating absence of a named action as unrestricted access.
+
+The matrix now explicitly records six policy decisions: agent visibility of attachment review metadata; property attachment sharing scope; historical booking-agent access after reassignment; manager direct contact-detail endpoint; developer phone/email visibility; and agent deletion rights for attachments uploaded by another employee.
+
+This is not yet a full route-contract certification. Exact per-route query/body schemas, all response projections, complete runtime repository injection proof and exhaustive negative-test inventory remain open. No tests, CI, PostgreSQL, browser or deployment acceptance was run.
