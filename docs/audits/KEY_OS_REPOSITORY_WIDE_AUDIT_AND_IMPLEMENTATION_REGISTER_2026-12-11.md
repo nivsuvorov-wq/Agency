@@ -640,3 +640,10 @@ Additional edge correction: whitespace-only city is excluded from searchable cri
 **Data minimization:** unlike the responsible-agent calendar feedback panel, the buyer shortlist projection deliberately omits free-text notes, correction rationale and actor IDs. The lookup is constrained to the authorized lead and the exact shortlisted property; the repository first locks/checks lead scope (assigned agent or manager scope). No new manager/team history route or permission was added.
 
 **Coverage authored:** static source assertions cover lead/property/event-state scoping, ordering, omission of free text and UI rendering. The disposable-PostgreSQL fixture now exercises two showings for one lead/property, correction-version ordering, another lead's use of the same canonical property, and the buyer projection's data minimization. **NOT_RUN**. Query-plan/index review and execution remain open. No DB/runtime/browser/Actions acceptance. Product remains INTERNAL_ONLY.
+
+
+## 27.14 Buyer feedback history lookup index — migration 065
+
+**Source change:** added a property-leading composite index (property_id,event_id,created_at DESC,version DESC,id DESC) for the correlated buyer shortlist history and latest-reaction lookups. The existing event-leading (event_id,property_id,version DESC) index remains for showing-panel reads and event/property integrity paths.
+
+**Harness wiring:** the disposable PostgreSQL acceptance scenario references migration 065 after 063/064; a static source assertion checks the index definition. **NOT_RUN**. No EXPLAIN/ANALYZE or representative-volume benchmark has been run. Treat planner selection and write amplification as open validation gates; migration remains unapplied and product INTERNAL_ONLY.
