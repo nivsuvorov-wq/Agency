@@ -732,3 +732,6 @@ The PostgreSQL fixture now includes a second requirement with multiple required 
 ### 4.10 Independent SQL projection and edge-case correction
 
 Parity testing previously compared the JS evaluator to its own repository response field, so it was tautological. The repository now exposes independent `matchingV2SqlMetrics` from SQL; the PostgreSQL fixture compares this projection against the JS evaluator across all metrics. SQL also treats NULL currency as unknown and whitespace-only city as absent. Static guards and a NULL-currency fixture are added. All remain NOT_RUN.
+
+
+Whitespace-only city is now excluded by the repository's searchable-criteria gate, consistent with evaluator and SQL normalization. Static/evaluator regression cases added; NOT_RUN.
