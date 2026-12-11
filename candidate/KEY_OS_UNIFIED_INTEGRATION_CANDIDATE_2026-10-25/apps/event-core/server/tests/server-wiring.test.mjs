@@ -15,7 +15,7 @@ test('live ingress server retains the hardened canonical repository', () => {
 test('active Event Core server mounts CRM and employee login through one canonical pool', () => {
   assert.match(serverSource, /createEmployeeLoginRuntime/);
   assert.match(serverSource, /createFirstSliceCrmRuntime\(\{\s*pool,\s*authRuntime,\s*attachmentScanner\s*\}\)/);
-  assert.match(serverSource, /createClamAvScanner/);
+  assert.match(serverSource, /createClamAvScanner/);\n  assert.match(serverSource, /createAttachmentStorageFromEnv/);\n  assert.match(serverSource, /clamav_required_when_private_attachment_storage_enabled/);
   assert.match(serverSource, /process\.env\.CLAMAV_HOST/);
   assert.match(serverSource, /employeeLoginHandler:\s*authRuntime\.handleLoginRequest/);
   assert.match(serverSource, /crmHandler:\s*crmRuntime\.handleCrmRequest/);
