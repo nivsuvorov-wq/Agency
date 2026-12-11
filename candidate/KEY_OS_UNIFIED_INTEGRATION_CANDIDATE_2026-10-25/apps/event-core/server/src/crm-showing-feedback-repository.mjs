@@ -36,7 +36,8 @@ export function createCrmShowingFeedbackRepository(pool){
    if(e.responsible_agent_id!==principal.userId)throw denied();
    const result=await pool.query(
     `SELECT p.id AS property_id,p.project_id,pr.name AS project_name,p.unit_number,p.building,p.section,p.status AS property_status,
-       latest.id AS feedback_id,latest.version,latest.reaction,latest.notes,latest.created_at,latest.actor_id
+       latest.id AS feedback_id,latest.version,latest.reaction,latest.notes,latest.created_at,latest.actor_id,
+       COALESCE(history.versions,'[]'::jsonb) AS feedback_history
      FROM key_calendar_event_properties ep
      JOIN key_properties p ON p.id=ep.property_id
      JOIN key_projects pr ON pr.id=p.project_id
@@ -46,6 +47,14 @@ export function createCrmShowingFeedbackRepository(pool){
        WHERE f.event_id=ep.event_id AND f.property_id=ep.property_id
        ORDER BY f.version DESC LIMIT 1
      ) latest ON TRUE
+     LEFT JOIN LATERAL (
+       SELECT jsonb_agg(jsonb_build_object(
+         'id',f.id,'version',f.version,'reaction',f.reaction,'notes',f.notes,
+         'createdAt',f.created_at,'actorId',f.actor_id
+       ) ORDER BY f.version DESC) AS versions
+       FROM key_calendar_event_property_feedback f
+       WHERE f.event_id=ep.event_id AND f.property_id=ep.property_id
+     ) history ON TRUE
      WHERE ep.event_id=$1::uuid
      ORDER BY pr.name,p.unit_number,p.id`,[eventId]);
    return {eventId,leadId:e.lead_id,attendanceResult:e.attendance_result,hasEventSummary:e.has_event_summary===true,items:result.rows};
