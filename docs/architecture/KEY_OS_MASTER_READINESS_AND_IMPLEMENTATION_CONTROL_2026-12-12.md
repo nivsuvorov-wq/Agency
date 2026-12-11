@@ -484,3 +484,7 @@ The monthly agent compensation query groups earned commission by receipt/refund 
 - Commission refunds are deferred from first release.
 - Per-deal Finance panel is explicitly not required; Finance stays a separate workspace and `getDealFinance()` remains unmounted.
 - Unit fixture for the negative receipt path is AUTHORED / NOT_RUN. Source SHAs and details are in Release Control section 19. No CI/tests/DB/browser acceptance.
+
+## 18. Deal lifecycle and Finance separation — 2026-12-12
+
+Deal progression to contract signed, registration or completed does not automatically create commission basis, recognize cash, reconcile a receipt, allocate agent commission or pay an agent. The lifecycle repository has no Finance or property-inventory side effects. Finance remains a separate manager-entered, audited and idempotent workflow. Agent allocation requires confirmed commission basis; payout capacity uses reconciled net receipts and is checked transactionally. This prevents agency deal status from being mistaken for developer payment. No automatic coupling added. See Release Control section 20.
