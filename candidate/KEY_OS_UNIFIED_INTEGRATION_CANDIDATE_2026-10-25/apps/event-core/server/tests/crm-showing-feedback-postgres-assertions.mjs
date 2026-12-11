@@ -58,6 +58,12 @@ export async function assertCrmShowingFeedback(client,pool){
   correctionReason:'Первоначальная реакция была записана неверно',idempotencyKey:'property-a-v2'
  });
  assert.equal(correction.version,2);
+ const listed=await repository.list(principal,eventId);
+ const propertyAHistory=listed.items.find(item=>item.property_id===propertyA).feedback_history;
+ assert.equal(propertyAHistory.length,2,'GET projection must expose every immutable feedback version');
+ assert.deepEqual(propertyAHistory.map(item=>item.version),[2,1],'history must be newest-first');
+ assert.equal(propertyAHistory[0].reaction,'considering');
+ assert.equal(propertyAHistory[1].reaction,'interested');
  await assert.rejects(repository.record(principal,leadId,eventId,propertyA,{
   reaction:'interested',notes:'Подходит планировка',idempotencyKey:'property-a-v3'
  }),e=>e.message==='property_feedback_correction_reason_required');
