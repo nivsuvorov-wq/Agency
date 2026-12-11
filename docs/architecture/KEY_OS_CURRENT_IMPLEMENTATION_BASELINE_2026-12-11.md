@@ -760,11 +760,11 @@ The exact status transition graph is still **UNCONFIRMED / NOT IMPLEMENTED**. Th
 
 Source audit confirms a structural mismatch: a showing can contain multiple canonical properties through `key_calendar_event_properties`, while the feedback UI and `POST /leads/:leadId/interactions` submit one event-level reaction and notes. Migration 054 additionally enforces one linked interaction per event with `key_interactions_one_event_reaction_uq`. This is intentional for the lead-level showing summary and must not be weakened to simulate per-property feedback.
 
-Target implementation is a separate child feedback record keyed to the event/property association, with the existing reaction vocabulary, trusted responsible-agent actor, per-property notes, idempotency and explicit audited correction semantics. The endpoint must revalidate completed + held + ended showing state and exact event/property linkage server-side. The existing interaction/task/outbox transaction remains the event-level follow-up; no synthetic interaction/task fan-out per property.
+The target has since been implemented at source level: migration 063, dedicated versioned feedback repository, server-side showing/property/actor checks, HTTP GET/POST, runtime composition, workflow outbox event registrations and Local Admin per-property controls. The existing interaction/task remains the event-level summary/follow-up; no synthetic interaction/task fan-out occurs. See section 16 for current implementation detail and unverified acceptance gaps.
 
-The Local Admin form must show the event's attached properties and collect an independent reaction for each. Shortlist status auto-sync is not approved: keep it separate until the status transition graph and correction policy are decided. Showing creation may include a canonical property not yet in shortlist; feedback should bind to the event/property junction, not assume shortlist membership.
+Showing creation may include a canonical property not yet in shortlist; feedback binds to the event/property junction, not shortlist membership. Shortlist status auto-sync remains intentionally absent pending approval of the status transition graph.
 
-**Status:** source audit and target contract complete; schema/repository/HTTP/UI implementation not yet present. No tests, PostgreSQL, browser, Actions or runtime acceptance performed.
+**Status:** source implementation present; tests and all runtime acceptance remain NOT_RUN.
 
 ## 16. Per-property showing feedback — source implementation slice
 
