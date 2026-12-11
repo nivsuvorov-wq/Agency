@@ -17,7 +17,6 @@ function deepFreeze(value) {
 }
 
 const list = value => [...value];
-const unique = values => [...new Set(values)];
 
 const leadSavedViews = {
   status: 'current',
@@ -232,6 +231,8 @@ export function validateObjectCapabilityRegistryV2() {
     }
     if (capabilities.query.kind === 'catalogue_list' && (capabilities.query.fields !== null || capabilities.query.params !== null || capabilities.query.metadataStatus !== 'not_declared_by_adapter')) errors.push(`unverified_catalogue_query_metadata:${objectKey}`);
     if (capabilities.query.adapter !== definition.adapters.query) errors.push(`query_adapter_mismatch:${objectKey}`);
+    if ((capabilities.savedViews.status === 'current') !== savedViewObjects.has(objectKey)) errors.push(`saved_view_registry_membership_mismatch:${objectKey}`);
+    if ((capabilities.recordPage.status === 'current') !== widgetObjects.has(objectKey)) errors.push(`record_page_registry_membership_mismatch:${objectKey}`);
     if (capabilities.savedViews.adapter !== definition.adapters.savedView) errors.push(`saved_view_adapter_mismatch:${objectKey}`);
     if (capabilities.recordPage.status === 'current' && capabilities.recordPage.adapter !== definition.adapters.recordPage) errors.push(`record_page_adapter_mismatch:${objectKey}`);
     if (capabilities.query.filterModes && (!Array.isArray(capabilities.query.filterModes) || capabilities.query.filterModes.some(mode => !['flat', 'nested'].includes(mode)))) errors.push(`invalid_query_filter_modes:${objectKey}`);
