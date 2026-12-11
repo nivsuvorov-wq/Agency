@@ -104,3 +104,6 @@
 
 
 30. [Lead Assignment Canonical Schema Reconciliation](architecture/KEY_OS_LEAD_ASSIGNMENT_CANONICAL_SCHEMA_RECONCILIATION_2026-12-11.md) — active assignment repository is already composed in Event Core, but canonical migrations through 061 lack its lead version, history and idempotency tables; recipient-policy decision records also need reconciliation.
+
+
+31. [Lead Assignment Migration 017 Review](architecture/KEY_OS_LEAD_ASSIGNMENT_MIGRATION_017_REVIEW_2026-12-11.md) — corrects the earlier schema-gap finding: canonical migration 017 already supplies the shared lead version, assignment history and command receipts; remaining work is policy, route/UI, retention and acceptance.
