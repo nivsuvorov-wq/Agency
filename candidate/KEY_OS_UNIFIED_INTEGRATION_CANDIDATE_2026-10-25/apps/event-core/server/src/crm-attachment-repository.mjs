@@ -7,6 +7,7 @@ const ALLOWED_TYPES=new Set(['application/pdf','image/jpeg','image/png','text/pl
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code),{status:422});
 const notFound=()=>Object.assign(new Error('not_found'),{status:404});
+function textNote(value){if(typeof value!=='string'||value.trim().length>1000)throw invalid('invalid_review_note');return value.trim()||null;}
 function validate(principal){
  if(!principal||principal.active!==true||!['agent','manager'].includes(principal.role)||!UUID.test(principal.userId||''))throw denied();
 }
@@ -51,7 +52,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid('invalid_limit');
    return withTransaction(pool,async client=>{
     await authorizeParent(client,principal,parentType,parentId,false);
-    const r=await client.query(`SELECT id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,uploaded_by,created_at,verified_at,scanned_at
+    const r=await client.query(`SELECT id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,review_status,reviewed_by,reviewed_at,review_note,uploaded_by,created_at,verified_at,scanned_at
       FROM key_crm_attachments WHERE parent_type=$1 AND parent_id=$2::uuid AND state<>'deleted'
       ORDER BY created_at DESC,id DESC LIMIT $3`,[parentType,parentId,limit]);
     return r.rows;
@@ -177,7 +178,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    }
 
    const available=await withTransaction(pool,async client=>{
-    const updated=await client.query("UPDATE key_crm_attachments SET storage_key=$2,state='available',sha256_hex=$3,scan_result='clean',scan_provider_ref=$4,scanned_at=now() WHERE id=$1::uuid AND state='scanning' RETURNING id,state,byte_size,sha256_hex,scan_result,scanned_at",
+    const updated=await client.query("UPDATE key_crm_attachments SET storage_key=$2,state='available',sha256_hex=$3,scan_result='clean',scan_provider_ref=$4,scanned_at=now(),review_status='pending',reviewed_by=NULL,reviewed_at=NULL,review_note=NULL WHERE id=$1::uuid AND state='scanning' RETURNING id,state,byte_size,sha256_hex,scan_result,scanned_at",
      [attachmentId,destinationKey,scan.sha256Hex,scan.providerRef||'clamd:clean']);
     if(!updated.rowCount)throw Object.assign(new Error('attachment_scan_state_changed'),{status:409});
     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_clean',$3::jsonb)",
@@ -194,6 +195,46 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    }
    return available;
    }finally{activeAttachmentProcessing-=1;}
+  },
+  async listReviewQueue(principal,{limit=50}={}){
+   validate(principal);
+   if(principal.role!=='manager')throw denied();
+   if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid('invalid_limit');
+   const result=await pool.query(
+    `SELECT id,parent_type,parent_id,original_filename,detected_media_type,byte_size,state,
+            review_status,uploaded_by,created_at,scanned_at
+     FROM key_crm_attachments
+     WHERE state='available' AND review_status='pending'
+     ORDER BY created_at ASC,id ASC LIMIT $1`,[limit]);
+   return result.rows;
+  },
+  async review(principal,attachmentId,input={}){
+   validate(principal);
+   if(principal.role!=='manager')throw denied();
+   if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
+   const decision=input.decision;
+   if(!['approved','rejected','changes_requested'].includes(decision))throw invalid('invalid_review_decision');
+   const note=input.note==null?null:textNote(input.note);
+   if(decision!=='approved'&&!note)throw invalid('review_note_required');
+   return withTransaction(pool,async client=>{
+    const found=await client.query("SELECT * FROM key_crm_attachments WHERE id=$1::uuid FOR UPDATE",[attachmentId]);
+    if(!found.rowCount)throw notFound();
+    const row=found.rows[0];
+    await authorizeParent(client,principal,row.parent_type,row.parent_id,false);
+    if(row.state!=='available')throw Object.assign(new Error('attachment_not_available'),{status:409});
+    if(row.review_status!=='pending')throw Object.assign(new Error('attachment_review_already_resolved'),{status:409});
+    const updated=await client.query(
+     `UPDATE key_crm_attachments
+      SET review_status=$2,reviewed_by=$3::uuid,reviewed_at=now(),review_note=$4
+      WHERE id=$1::uuid AND state='available' AND review_status='pending'
+      RETURNING id,state,review_status,reviewed_by,reviewed_at,review_note`,
+     [attachmentId,decision,principal.userId,note]);
+    if(!updated.rowCount)throw Object.assign(new Error('attachment_review_state_changed'),{status:409});
+    await client.query(
+     "INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'manager_reviewed',$3::jsonb)",
+     [attachmentId,principal.userId,JSON.stringify({decision,note})]);
+    return updated.rows[0];
+   });
   },
   async createDownload(principal,attachmentId){
    validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
