@@ -120,3 +120,18 @@ In `save()`, audit projection explicitly removes `notes` from both before and af
 **Implementation:** not started.  
 **Runtime acceptance:** not run.  
 **Product status:** INTERNAL_ONLY.
+
+
+## 9. Reconciliation with the earlier Explainability Contract
+
+A subsequent cross-check of `docs/architecture/KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md` corrected the evidence boundary:
+
+- The pure `buyer-matching-explainer.mjs` exists and is composed into suggestions.
+- Earlier source audit records UI rendering of score, coverage, criterion counts and expandable reasons, plus a warning that zero-evaluated matches are not recommendations.
+- Pure evaluator unit tests were authored. They were not executed.
+- This does **not** mean focused buyer-matching repository tests, HTTP route tests or migration-024 PostgreSQL acceptance exist; those remain gaps in the inspected inventory.
+- The current implementation is therefore more complete than a bare source foundation: explainability v1 is source-implemented, but not runtime-accepted.
+
+The ranking defect in BM-01 remains: SQL applies LIMIT before the final JavaScript comparator, and coveragePercent is part of the final comparator but not the SQL pre-limit ordering. The earlier contract also records that bounded candidate selection has no snapshot/continuation guarantee.
+
+This reconciliation supersedes any reading of this document that suggests the explainability UI/evaluator were absent. V2 contract is an additive next design, not a claim that v1 was never implemented.
