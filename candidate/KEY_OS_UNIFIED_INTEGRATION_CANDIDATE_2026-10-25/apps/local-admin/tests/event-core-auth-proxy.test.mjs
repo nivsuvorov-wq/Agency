@@ -161,3 +161,20 @@ test('assigned task status updates require CSRF and forward only the exact PATCH
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/tasks/not-a-uuid/status', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { status: 'completed' } })).status, 404);
   assert.equal(calls.length, 1);
 });
+
+
+test('proxy forwards only the explicit attachment upload, completion, download and signed-contract routes', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  }});
+  const headers = { cookie: sessionCookie, 'x-csrf-token': csrfToken };
+  const upload = await proxy({ method: 'POST', url: '/api/crm/attachments/upload-intents', headers, body: { parentType: 'deal', parentId: leadId, filename: 'contract.pdf', mediaType: 'application/pdf', byteSize: 128, idempotencyKey: 'key-1' } });
+  const complete = await proxy({ method: 'POST', url: '/api/crm/attachments/' + leadId + '/complete', headers, body: {} });
+  const download = await proxy({ method: 'GET', url: '/api/crm/attachments/' + leadId + '/download', headers: { cookie: sessionCookie } });
+  const lifecycle = await proxy({ method: 'POST', url: '/api/crm/deals/' + leadId + '/lifecycle', headers, body: { idempotencyKey: 'key-2', toStatus: 'contract_signed', evidenceAttachmentId: leadId, signedAt: '2026-12-11T12:00:00Z' } });
+  assert.deepEqual([upload.status, complete.status, download.status, lifecycle.status], [200, 200, 200, 200]);
+  assert.equal(calls.length, 4);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/attachments/' + leadId + '/unknown', headers, body: {} })).status, 404);
+});
