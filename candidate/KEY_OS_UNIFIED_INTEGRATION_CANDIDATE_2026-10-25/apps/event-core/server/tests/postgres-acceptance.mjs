@@ -1800,7 +1800,7 @@ async function assertAttachmentScanGate() {
   );
   await assert.rejects(
     client.query("UPDATE key_crm_attachment_audit SET details='{}'::jsonb WHERE attachment_id=$1", [attachmentId]),
-    error => error?.code === '55000'
+    error => error?.code === 'P0001'
   );
   console.log('PASS: attachment scan-state gate requires clean evidence and keeps attachment audit append-only');
 }
