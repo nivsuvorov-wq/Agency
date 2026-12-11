@@ -131,3 +131,27 @@ test('catalog list keeps pagination bound when optional filters are absent', asy
   assert.match(captured.sql, /LIMIT \$1 OFFSET \$2$/);
   assert.deepEqual(captured.values, [10, 0]);
 });
+
+test('property search matches residential complex names without treating availability as a booking gate', async () => {
+  let captured;
+  const pool = {
+    async query(sql, values) {
+      captured = { sql, values };
+      return { rows: [{ id: 'property-1', project_name: 'ЖК Северный' }] };
+    },
+    async connect() {
+      throw new Error('connect_not_expected_for_list');
+    }
+  };
+  const repository = createRealEstateCatalogRepository(pool);
+  const items = await repository.list(principal, 'properties', {
+    limit: 25,
+    offset: 0,
+    query: 'Северный'
+  });
+
+  assert.deepEqual(items, [{ id: 'property-1', project_name: 'ЖК Северный' }]);
+  assert.match(captured.sql, /EXISTS \(SELECT 1 FROM key_projects kp WHERE kp\.id=key_properties\.project_id AND kp\.name ILIKE \$1\)/);
+  assert.deepEqual(captured.values, ['%Северный%', 25, 0]);
+  assert.doesNotMatch(captured.sql, /status\s*=\s*\$/);
+});
