@@ -72,6 +72,15 @@ test('record page layout permits repeated widget types with unique instance IDs'
 });
 
 
+test('record page layout accepts instanceId but rejects unknown widget properties',async()=>{
+ const repository=createRecordPageLayoutRepository({async query(_sql,params){return {rows:[{layout:JSON.parse(params[1]),version:1,updated_at:null}]};}});
+ const valid={sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',instanceId:'summary_primary',roles:['manager','agent']}]}]};
+ const result=await repository.upsert(manager,'contacts',valid);
+ assert.equal(result.layout.sections[0].widgets[0].instanceId,'summary_primary');
+ const invalidLayout={sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',instanceId:'summary_primary',roles:['manager'],html:'<script>'}]}]};
+ await assert.rejects(()=>repository.upsert(manager,'contacts',invalidLayout),{status:422});
+});
+
 test('legacy layout entries receive stable widget-key instance IDs',async()=>{
  const repository=createRecordPageLayoutRepository({async query(){return {rows:[{layout:{sections:[{key:'overview',label:'Обзор',widgets:[{key:'summary',roles:['manager','agent']}]}]},version:1,updated_at:null}]};}});
  const result=await repository.get(agent,'contacts');
