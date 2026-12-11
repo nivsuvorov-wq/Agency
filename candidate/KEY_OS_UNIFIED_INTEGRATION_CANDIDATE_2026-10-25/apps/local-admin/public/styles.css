@@ -510,3 +510,11 @@
 .crm-attachment-review-actions{display:flex;flex-wrap:wrap;gap:8px}
 .crm-attachment-review-actions button{min-height:38px}
 @media(max-width:680px){.crm-attachment-review-card .crm-panel-heading{flex-direction:column}.crm-attachment-review-actions{display:grid;grid-template-columns:1fr 1fr}.crm-attachment-review-actions button:first-child{grid-column:1/-1}}
+
+.crm-deal-attachments{display:grid;gap:10px}
+.crm-deal-attachment-item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border,#e5e7eb)}
+.crm-deal-attachment-item>div{display:grid;gap:4px;min-width:0}
+.crm-deal-attachment-item strong{overflow-wrap:anywhere}
+.crm-deal-attachment-item small{color:var(--muted,#667085);font-size:12px}
+.crm-deal-attachment-upload{margin-top:8px}
+@media(max-width:680px){.crm-deal-attachment-item{flex-direction:column}.crm-deal-attachment-item button{width:100%}}
