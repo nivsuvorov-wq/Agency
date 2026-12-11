@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createDealRepository } from '../src/deal-repository.mjs';
+import { createDealLifecycleRepository } from '../src/deal-lifecycle-repository.mjs';
+import { createCrmAttachmentRepository } from '../src/crm-attachment-repository.mjs';
 
 export async function assertCanonicalDealEntity(client, pool) {
   // Use synthetic, per-run phone values so this fixture cannot collide with other CRM tests.
@@ -69,6 +71,69 @@ export async function assertCanonicalDealEntity(client, pool) {
   const replay = await repository.createDeal(firstCommand);
   assert.equal(replay.duplicate, true, 'same actor/key/payload must return the original deal');
   assert.equal(replay.dealId, first.dealId);
+
+  const agentPrincipal = { userId: bookingAgentId, role: 'agent', active: true };
+  const managerPrincipal = { userId: actorId, role: 'manager', active: true };
+  const lifecycle = createDealLifecycleRepository(pool, {
+    authorizeConfirmSigned: async ({ principal }) => principal.role === 'manager'
+  });
+  await lifecycle.transition(agentPrincipal, first.dealId, {
+    idempotencyKey: 'deal-lifecycle-documents-1', toStatus: 'documents_preparation'
+  });
+  await lifecycle.transition(agentPrincipal, first.dealId, {
+    idempotencyKey: 'deal-lifecycle-contract-preparation-1', toStatus: 'contract_preparation'
+  });
+
+  const evidenceAttachmentId = randomUUID();
+  await client.query(
+    `INSERT INTO key_crm_attachments
+      (id,parent_type,parent_id,storage_key,original_filename,detected_media_type,byte_size,sha256_hex,state,uploaded_by,idempotency_key,scan_result,scanned_at)
+     VALUES($1::uuid,'deal',$2::uuid,$3,'signed-contract.pdf','application/pdf',1024,$4,'available',$5::uuid,$6,'clean',now())`,
+    [evidenceAttachmentId, first.dealId, 'test-contract/' + evidenceAttachmentId, 'a'.repeat(64), bookingAgentId, 'deal-evidence-' + randomUUID()]
+  );
+  const signedAt = new Date().toISOString();
+  const signedCommand = {
+    idempotencyKey: 'deal-contract-signed-manager-1',
+    toStatus: 'contract_signed',
+    evidenceAttachmentId,
+    signedAt
+  };
+  await assert.rejects(
+    lifecycle.transition(agentPrincipal, first.dealId, signedCommand),
+    error => error?.status === 403,
+    'assigned agent may upload evidence but cannot confirm the signed contract'
+  );
+  const signed = await lifecycle.transition(managerPrincipal, first.dealId, signedCommand);
+  assert.equal(signed.duplicate, false);
+  assert.equal(signed.event.to_status, 'contract_signed');
+  assert.equal(signed.event.evidence_attachment_id, evidenceAttachmentId);
+  assert.equal(new Date(signed.event.signed_at).toISOString(), signedAt);
+
+  const signedReplay = await lifecycle.transition(managerPrincipal, first.dealId, signedCommand);
+  assert.equal(signedReplay.duplicate, true);
+  await assert.rejects(
+    lifecycle.transition(managerPrincipal, first.dealId, {
+      ...signedCommand, signedAt: new Date(Date.now() - 60000).toISOString()
+    }),
+    error => error?.status === 409,
+    'same idempotency key cannot be reused with a different signed date'
+  );
+
+  let storageDeleteCalls = 0;
+  const attachmentRepository = createCrmAttachmentRepository(pool, {
+    storage: {
+      async createUploadUrl(){ throw new Error('not_used'); },
+      async createDownloadUrl(){ throw new Error('not_used'); },
+      async headObject(){ throw new Error('not_used'); },
+      async deleteObject(){ storageDeleteCalls += 1; }
+    }
+  });
+  await assert.rejects(
+    attachmentRepository.delete(managerPrincipal, evidenceAttachmentId),
+    error => error?.status === 409,
+    'signed-contract evidence cannot be deleted'
+  );
+  assert.equal(storageDeleteCalls, 0, 'retention guard runs before object deletion');
 
   await assert.rejects(
     repository.createDeal({ ...firstCommand, projectRef: 'different-project' }),
