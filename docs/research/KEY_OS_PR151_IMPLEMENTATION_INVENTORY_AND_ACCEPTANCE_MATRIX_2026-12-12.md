@@ -4,12 +4,12 @@
 **Repository:** `nivsuvorov-wq/Agency`  
 **Branch:** `feature/key-os-workflow-steps-integrated`  
 **PR:** #151 — draft, open, not merged  
-**Reviewed head:** `9f827900e58de4a2d30299691e580722d0006688` (documentation and date-validation hardening updates)  
+**Code review reference:** `1580e59dfceef6149df37994e5d1598a9fc21c46` (signed-date validation hardening; subsequent commits update documentation only)  
 **Base:** `feature/key-os-twenty-workspace-foundation` at `27124329e1b2cd1e0f994f1a0991fbcebb117a45`
 
 ## 1. Executive result
 
-The current PR metadata reports 138 changed files, 679 commits, 15,465 additions and 304 deletions. These are PR-level GitHub counts, not a claim that every changed line has been runtime-validated. The file inventory is:
+The current PR metadata at the latest inventory refresh reported 138 changed files, 689 commits, 15,535 additions and 306 deletions. These are PR-level GitHub counts, not a claim that every changed line has been runtime-validated. These are PR-level GitHub counts, not a claim that every changed line has been runtime-validated. The file inventory is:
 
 | Area | Files | Assessment |
 |---|---:|---|
