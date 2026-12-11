@@ -966,3 +966,17 @@ Showing creation now locks all linked property and project rows in stable `(proj
 Execution queue and capability register: [KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md).
 
 **Correction to stale booking references in this baseline:** any older text describing KEY OS as owner of canonical inventory booking, transactional property/project locks, availability rechecks for booking, or competing-booking acceptance is superseded. Developer owns availability and reservation confirmation; KEY OS records developer-confirmed evidence and agency-side deal progress only. Do not implement KEY OS holds, reservations, inventory locks or booking side effects. Showing and booking are separate. The baseline's source snapshot also predates the latest showing selector correction and must not be used as current source SHA evidence without refetching the exact active branch.
+
+
+## 38. Deal document register — active-source refresh — 2026-12-12
+
+The active source now contains a narrow manual per-deal document register; this supersedes earlier baseline text that described typed document requirements as absent.
+
+- HTTP: `crm-http.mjs` exposes deal document item list/detail/create/transition/attachment-link endpoints.
+- Runtime: `first-slice-crm-runtime.mjs` composes `createDealDocumentRegisterRepository` into the CRM handler.
+- Repository: `deal-document-register-repository.mjs` enforces agent/manager principals and current responsible-agent deal scope.
+- Migration: `server/sql/066_deal_document_register.sql` creates items, existing-attachment links and append-only item events.
+- V1 states: `needed → requested → received → handed_off → acknowledged`; manually created items, optional responsible agent/due date, optimistic version and idempotency.
+- No templates, taxonomy, legal review, automated reminders or lifecycle blocking. Existing attachments remain the only file store; linking requires a clean, available, integrity-verified deal attachment.
+
+A timestamp-regex defect that rejected valid ISO due dates was fixed in `f6feeeaa7b356d2239c8c91910300ce2d30e35aa`; a valid-date regression test was added in `ccd5ad9e0b8807e3a8dc9f2bd73a2a782046bdef`. Tests remain NOT_RUN. Migration 066, browser workflow and storage/scanner runtime are not accepted.
