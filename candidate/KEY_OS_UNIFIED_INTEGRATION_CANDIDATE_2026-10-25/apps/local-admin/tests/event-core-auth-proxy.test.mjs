@@ -276,3 +276,50 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   assert.equal(calls[7].url, 'http://127.0.0.1:8787/api/crm/finance/expenses/' + leadId + '/payments');
   assert.equal(calls[12].options.headers['x-csrf-token'], csrfToken);
 });
+
+test('saved-view defaults and deletes forward their narrowly allowed query parameters', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ personalViewId: null, teamViewId: null }), { status: 200 });
+  }});
+  const headers = { cookie: sessionCookie, 'x-csrf-token': csrfToken };
+  const defaults = await proxy({
+    method: 'PUT',
+    url: '/api/crm/saved-views?defaults=1&objectKey=leads',
+    headers,
+    body: { scope: 'personal', viewId: leadId }
+  });
+  assert.equal(defaults.status, 200);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/saved-views?defaults=1&objectKey=leads');
+  assert.deepEqual(JSON.parse(calls[0].options.body), { scope: 'personal', viewId: leadId });
+
+  const deleted = await proxy({
+    method: 'DELETE',
+    url: '/api/crm/saved-views?id=' + leadId,
+    headers
+  });
+  assert.equal(deleted.status, 200);
+  assert.equal(calls[1].url, 'http://127.0.0.1:8787/api/crm/saved-views?id=' + leadId);
+  assert.equal(calls[1].options.body, undefined);
+  assert.equal(calls[1].options.headers['content-type'], undefined);
+
+  assert.equal((await proxy({
+    method: 'PUT',
+    url: '/api/crm/saved-views?defaults=1&objectKey=leads&role=manager',
+    headers,
+    body: { scope: 'personal', viewId: leadId }
+  })).status, 400);
+  assert.equal((await proxy({
+    method: 'POST',
+    url: '/api/crm/saved-views?objectKey=leads',
+    headers,
+    body: { name: 'Invalid query mutation' }
+  })).status, 400);
+  assert.equal((await proxy({
+    method: 'DELETE',
+    url: '/api/crm/saved-views?id=' + leadId,
+    headers: { cookie: sessionCookie }
+  })).status, 403);
+  assert.equal(calls.length, 2);
+});
