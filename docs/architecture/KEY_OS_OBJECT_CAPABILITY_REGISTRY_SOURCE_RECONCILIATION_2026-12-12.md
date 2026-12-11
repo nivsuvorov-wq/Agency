@@ -102,3 +102,20 @@ Do not expose internal adapter IDs or infer role permissions from registry metad
 - No DB schema or data changes.
 - Tests authored but not executed.
 - No GitHub Actions until January 2027 and separate user authorization.
+
+
+## 7. Source-derived metadata exports and parity contract
+
+A first non-behavioral metadata-export slice is now authored:
+
+- `crm-saved-view-repository.mjs` exports immutable `LEAD_SAVED_VIEW_CAPABILITIES`, `OBJECT_VIEW_CONFIG`, and `SAVED_OBJECTS`. The generic object descriptors now include allowed presentation modes; the validator consumes `config.views` rather than a duplicated inline task-only condition. The private Set remains the runtime membership index.
+- `crm-record-scope-repository.mjs` exports `CRM_RECORD_QUERY_FIELDS`, derived directly from the native field map used by query compilation.
+- `lead-scope-repository.mjs` exports `LEAD_QUERY_CAPABILITIES`, derived from the actual filter/sort/group expression maps.
+- `record-page-widget-registry.mjs` exports `RECORD_PAGE_WIDGET_OBJECTS`, derived from its existing object allowlist.
+- `object-capability-registry.test.mjs` now compares the capability registry with those live source exports for lead fields, generic saved-view fields and view modes, native query fields, saved-view object membership, and widget object coverage. It also permits an explicitly null command adapter where no separate command handler exists.
+
+The lead saved-view column declaration was corrected: `email` is not an allowed lead saved-view column. This parity test is intended to make such drift fail visibly when tests are run.
+
+This is still a server-source parity layer, not a central registry migration. The existing source modules remain authoritative for their own behavior. The registry does not yet drive HTTP allowlists, saved-view validation, Local Admin, or permissions.
+
+**Verification status:** test assertions authored only; not executed. No runtime, browser, DB, migration, deployment, or GitHub Actions work performed.
