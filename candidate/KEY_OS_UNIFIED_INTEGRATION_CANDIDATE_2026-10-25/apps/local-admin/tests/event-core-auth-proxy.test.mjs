@@ -334,6 +334,23 @@ test('saved-view defaults and deletes forward their narrowly allowed query param
     body: { name: 'Invalid query mutation' }
   })).status, 400);
   assert.equal((await proxy({
+    method: 'PATCH',
+    url: '/api/crm/saved-views?id=' + leadId + '&objectKey=leads',
+    headers,
+    body: { name: 'Invalid method-specific query' }
+  })).status, 400);
+  assert.equal((await proxy({
+    method: 'PUT',
+    url: '/api/crm/saved-views?defaults=1&objectKey=leads&id=' + leadId,
+    headers,
+    body: { scope: 'personal', viewId: leadId }
+  })).status, 400);
+  assert.equal((await proxy({
+    method: 'DELETE',
+    url: '/api/crm/saved-views?id=' + leadId + '&objectKey=leads',
+    headers
+  })).status, 400);
+  assert.equal((await proxy({
     method: 'DELETE',
     url: '/api/crm/saved-views?id=' + leadId,
     headers: { cookie: sessionCookie }
