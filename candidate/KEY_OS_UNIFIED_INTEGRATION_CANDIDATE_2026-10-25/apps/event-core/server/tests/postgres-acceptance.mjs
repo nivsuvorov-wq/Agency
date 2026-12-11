@@ -1875,6 +1875,9 @@ try {
   await client.query(await sql('../sql/019_employee_auth_challenges.sql'));
   await client.query(await sql('../sql/020_background_job_queue.sql'));
   await client.query(await sql('../sql/040_workflow_trigger_outbox.sql'));
+  await client.query(await sql('../sql/034_crm_attachments.sql'));
+  await client.query(await sql('../sql/058_crm_attachment_scanning_state.sql'));
+  await client.query(await sql('../sql/059_crm_attachment_manager_review.sql'));
   await assertObjectRelationMetadata(client,scopedPool(freshSchema));
   await assertRecordRelations(client,scopedPool(freshSchema));
   await assertRecordPageLayouts(client,scopedPool(freshSchema));
