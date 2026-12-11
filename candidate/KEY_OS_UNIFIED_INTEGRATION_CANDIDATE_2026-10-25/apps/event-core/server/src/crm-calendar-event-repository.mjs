@@ -89,6 +89,7 @@ export function createCrmCalendarEventRepository(pool){
    if(purpose==='showing'&&principal.role!=='agent'&&input.responsibleAgentId!=null&&!UUID.test(input.responsibleAgentId))throw invalid('invalid_responsible_agent');
    if(principal.role==='agent'&&input.responsibleAgentId!=null&&input.responsibleAgentId!==principal.userId)throw denied();
    const title=text(input.title,'title',200,true),description=text(input.description??'','description',4000),location=text(input.location??'','location',500),users=attendees(input.attendeeIds),selectedPropertyIds=propertyIds(input.propertyIds);
+   if(purpose==='showing'&&!selectedPropertyIds.length)throw invalid('showing_requires_property');
    if(purpose!=='showing'&&selectedPropertyIds.length)throw invalid('properties_only_for_showings');
    const client=await pool.connect();try{await client.query('BEGIN');
     const lead=await client.query(`SELECT lead_id,contact_id,responsible_user_id FROM key_leads WHERE lead_id=$1::uuid FOR UPDATE`,[leadId]);
@@ -157,6 +158,7 @@ export function createCrmCalendarEventRepository(pool){
     const previousAttendees=await client.query('SELECT user_id FROM key_calendar_event_attendees WHERE event_id=$1::uuid ORDER BY user_id FOR UPDATE',[eventId]);
     const previousProperties=await readEventProperties(client,eventId);
     const propertiesToValidate=selectedPropertyIds??previousProperties.map(row=>row.id);
+    if(showing&&!propertiesToValidate.length)throw invalid('showing_requires_property');
     if(showing&&next.status==='scheduled'&&('propertyIds'in input||'startsAt'in input||'endsAt'in input||'status'in input))await validateShowingProperties(client,propertiesToValidate);
     const upd=await client.query(`UPDATE key_calendar_events SET title=$2,description=$3,starts_at=$4::timestamptz,ends_at=$5::timestamptz,location=$6,status=$7,
       responsible_agent_id=$8::uuid,updated_by=$9::uuid,version=version+1,updated_at=now() WHERE id=$1::uuid AND version=$10 RETURNING *`,
