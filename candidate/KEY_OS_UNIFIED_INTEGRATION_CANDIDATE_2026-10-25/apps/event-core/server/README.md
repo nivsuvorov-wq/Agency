@@ -396,3 +396,12 @@ The CRM attachment path includes a server-side ClamAV `INSTREAM` client. It stre
 See `docs/CLAMAV_ATTACHMENT_SCANNING.md` for the private-network deployment contract and release gates.
 
 **Not enabled for production:** the active server composition still defaults attachment storage to disabled, and the repository does not provision S3 credentials or a ClamAV daemon. Configure `CLAMAV_HOST` only when a private clamd service is reachable. Real PostgreSQL/S3/ClamAV end-to-end acceptance, actual-content MIME detection and DOCX/XLSX archive validation remain required.
+
+
+## Attachment content validation and recovery
+
+The candidate attachment completion path now validates actual file signatures against the declared MIME type and filename extension. DOCX/XLSX uploads are checked as bounded ZIP/OOXML packages (entry count, traversal, encryption, compression method, CRC, required parts and expansion limits) before ClamAV scans the validated bytes. The scanner SHA-256 must match the independent content-validation hash before the object can be promoted to the private final key.
+
+The background worker periodically recovers abandoned `scanning` rows to retryable `quarantined` state; it never manufactures a clean verdict. Signed deletion commits the metadata tombstone before attempting object deletion, so a storage cleanup failure cannot leave a deleted record downloadable.
+
+See `docs/CLAMAV_ATTACHMENT_SCANNING.md`. These are candidate changes, not a production enablement: S3/ClamAV provisioning, failed-object cleanup, and real PostgreSQL/S3/ClamAV end-to-end acceptance remain required.
