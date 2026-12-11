@@ -68,11 +68,12 @@ Sources: `attachment-storage-runtime.mjs`, `clamav-scanner.mjs`, `server.mjs`.
 | `KEY_ATTACHMENT_S3_ACCESS_KEY_ID` + `KEY_ATTACHMENT_S3_SECRET_ACCESS_KEY` | Optional pair; both or neither. IAM/runtime credentials may be used when supported by the environment. |
 | `KEY_ATTACHMENT_S3_SESSION_TOKEN` | Optional; requires the static access-key pair. |
 | `KEY_ATTACHMENT_S3_FORCE_PATH_STYLE` | Literal boolean; defaults to `true`. |
+| `KEY_OS_ATTACHMENT_UPLOAD_ORIGINS` | Optional comma-separated exact HTTPS origins; Local Admin adds only these origins to CSP `connect-src` for direct presigned uploads. No wildcards, paths or non-HTTPS origins are accepted. |
 | `CLAMAV_HOST` | Required whenever private S3 attachment storage is enabled; without it startup fails closed. |
 | `CLAMAV_PORT` | Defaults to 3310. |
 | `CLAMAV_TIMEOUT_MS` | Defaults to 120,000 ms; maximum 120,000 ms in scanner validation. |
 
-No production bucket, malware-scanning service, retention policy or backup/restore process has been provisioned or accepted.
+The S3 bucket CORS policy must independently allow the exact browser origin, `PUT`, and the required `content-type` request header; CSP permission alone does not grant object-store CORS access. No production bucket, malware-scanning service, retention policy or backup/restore process has been provisioned or accepted.
 
 ## 4. Local Admin development/BFF process
 
