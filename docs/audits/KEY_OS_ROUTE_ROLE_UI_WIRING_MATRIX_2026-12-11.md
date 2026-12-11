@@ -238,7 +238,7 @@ Corrected in `app.js` commit `2e040f254ca1fbcca7d7d8e10cdc01f351e8fe4a` (current
 
 ### 9.6 Remaining RC-0.3 exit work
 
-1. Produce a callsite-level matrix for all 116 calls, resolving dynamically concatenated IDs/keys and conditional branches to one BFF pattern and Event Core branch.
+1. Produce a callsite-level matrix for all 115 calls, resolving dynamically concatenated IDs/keys and conditional branches to one BFF pattern and Event Core branch.
 2. Record request method, query keys, body shape, response projection and UI consumer for every mutating/read path.
 3. Produce the role × object × record-owner × field-visibility × action negative matrix, including manager/agent cross-record cases and dormant roles.
 4. Review BFF query allowlists against Event Core validators for pagination, filter/sort JSON and per-method saved-view query exceptions.
