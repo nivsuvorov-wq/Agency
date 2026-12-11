@@ -373,3 +373,19 @@ Additional SQL/JS edge fixes: nullable currency uses `IS DISTINCT FROM 'RUB'` so
 ### 16.8 Search eligibility normalization
 
 The early `searchableCriteriaCount` gate now trims city before treating it as searchable. Whitespace-only city no longer launches a meaningless candidate scan; the evaluator already treats it as absent. Added evaluator and source-level regression coverage. NOT_RUN.
+
+### 16.9 Shortlist presentation eligibility guard — source implemented, not runtime-verified
+
+The repository PATCH path now revalidates the live buyer requirement and canonical inventory before allowing a shortlist item to enter `presented` or `interested`:
+
+- The requirement row is locked before the shortlist row, preserving the same requirement-first lock order used by `addProperty`.
+- The requirement must still be `active`.
+- The property must still be `available`; its project must be `active` or `completed`; its developer must be `active`.
+- The property, project and developer rows are share-locked during the eligibility check to prevent a concurrent inventory-state change before the shortlist update transaction completes.
+- Other shortlist edits and terminal/status updates are not blocked by this new eligibility gate.
+
+This is deliberately **not** a shortlist transition graph. The allowed status values remain validated, but source inspection confirms that arbitrary transitions between those values are still possible. The proposed transition matrix and the requirement for a presentation interaction/event remain product decisions requiring owner confirmation.
+
+A PostgreSQL acceptance fixture now exercises successful presentation, rejection when the requirement is paused, and rejection when the property is reserved. The fixture is wired but **NOT_RUN**. Runtime concurrency, SQL behavior and HTTP error mapping remain unverified.
+
+Fixture correction during review: catalogue schema migration 023 declares `key_properties.currency NOT NULL`; therefore the unknown-currency parity row uses `USD`, not NULL. The SQL still uses `IS DISTINCT FROM 'RUB'` for safe null semantics, but a NULL currency cannot be seeded against the current schema without changing that schema.
