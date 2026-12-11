@@ -1,5 +1,5 @@
 import { explainBuyerPropertyMatch } from './buyer-matching-explainer.mjs';
-import { compareBuyerMatchingV2, evaluateBuyerPropertyMatchV2 } from './buyer-matching-v2-evaluator.mjs';
+import { evaluateBuyerPropertyMatchV2 } from './buyer-matching-v2-evaluator.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code),{status:422});
@@ -308,7 +308,7 @@ export function createBuyerMatchingRepository(pool){
      const explanation=explainBuyerPropertyMatch(r,property);
      const matchingV2=evaluateBuyerPropertyMatchV2(r,property);
      return {...property,...explanation,matchingV2,matched_criteria:explanation.matchedCount,total_criteria:explanation.evaluatedCount,match_score:explanation.score};
-    }).sort((a,b)=>compareBuyerMatchingV2(a,b));
+    }); // SQL owns canonical ordering; do not reorder the limited page in JavaScript.
     const items=ranked.slice(0,limit);
     await client.query('COMMIT');return {requirement:r,matching:{contractVersion:'buyer-matching-v2',scoreVersion:'buyer-fit-v2',status:'ready',searchableCriteriaCount,unsupportedCriteria,warnings:r.districts?.length?['Район проверяется только как текстовая подсказка; принадлежность не подтверждена.']:[]},items};
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
