@@ -425,3 +425,13 @@ Regression fixtures were updated in commit `e378fc6939211ac76623fdc7ba9437626e7e
 - **NEXT IMPLEMENTATION:** require non-empty propertyIds on showing create and explicit replacement PATCH; omission on PATCH preserves links; update picker to group concrete units by ЖК and encourage cross-project alternatives.
 - **UNCHANGED:** no availability/reservation enforcement; developer owns booking. Existing attendance, overall interaction and per-property feedback are reused.
 - **NOT_IMPLEMENTED:** runtime validation/UI updates. Fixtures AUTHORED / NOT_RUN. CI prohibited; PostgreSQL and browser acceptance NOT_RUN.
+
+## Apartment-only showing implementation — 2026-12-11
+
+- **SOURCE_PRESENT / IMPLEMENTED:** Event Core create rejects targetless showings (`showing_requires_property`).
+- **SOURCE_PRESENT / IMPLEMENTED:** Event Core PATCH rejects an empty effective property set; explicit empty/null replacement cannot remove the final target; omitted `propertyIds` preserves existing links.
+- **SOURCE_PRESENT / IMPLEMENTED:** Local Admin requires a concrete lot for showing creation and groups picker results/selected lots by ЖК.
+- **SOURCE_PRESENT / IMPLEMENTED:** property catalog search includes ЖК name; picker includes all inventory statuses and shows status as informational rather than treating `available` as a booking gate.
+- **SCHEMA_UNCHANGED:** migration 057 and `propertyIds[]` remain canonical; no migration 066.
+- **FIXTURES AUTHORED / NOT_RUN:** targetless create, empty PATCH, project-name search.
+- **ACCEPTANCE NOT_RUN:** CI prohibited; tests not executed; PostgreSQL, browser and deployment acceptance not run.
