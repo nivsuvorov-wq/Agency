@@ -14,7 +14,7 @@ const bytes = Buffer.from('%PDF-1.7 private contract');
 function fixture({ verdict = 'clean', scannerError = null } = {}) {
   const calls = [];
   const row = {
-    id: attachmentId, parent_type: 'lead', parent_id: leadId, original_filename: 'contract.pdf',
+    id: attachmentId, parent_type: 'lead', parent_id: leadId, original_filename: 'contract.pdf', review_status: 'not_ready',
     storage_key: quarantineKey, byte_size: bytes.length,
     detected_media_type: 'application/pdf', state: 'quarantined'
   };
@@ -23,8 +23,8 @@ function fixture({ verdict = 'clean', scannerError = null } = {}) {
       calls.push(['db', sql, values]);
       if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rowCount: 0, rows: [] };
       if (sql.startsWith('SELECT * FROM key_crm_attachments')) {
-        return row.state === 'pending' || row.state === 'quarantined'
-          ? { rowCount: 1, rows: [{ ...row }] } : { rowCount: 0, rows: [] };
+        const eligible = sql.includes("state IN ('pending','quarantined')") ? row.state === 'pending' || row.state === 'quarantined' : true;
+        return eligible ? { rowCount: 1, rows: [{ ...row }] } : { rowCount: 0, rows: [] };
       }
       if (sql.startsWith('SELECT l.lead_id AS id FROM key_leads')) return { rowCount: 1, rows: [{ id: leadId }] };
       if (sql.includes("SET state='scanning'")) { row.state = 'scanning'; return { rowCount: 1, rows: [] }; }
@@ -33,12 +33,13 @@ function fixture({ verdict = 'clean', scannerError = null } = {}) {
         return { rowCount: 1, rows: [{ id: attachmentId, state: row.state, scan_result: row.scan_result, scanned_at: new Date().toISOString() }] };
       }
       if (sql.includes("state='available'")) {
-        row.state = 'available'; row.storage_key = values[1]; row.sha256_hex = values[2]; row.scan_result = 'clean';
+        row.state = 'available'; row.storage_key = values[1]; row.sha256_hex = values[2]; row.scan_result = 'clean'; row.review_status = 'pending';
         return { rowCount: 1, rows: [{ id: attachmentId, state: row.state, byte_size: row.byte_size, sha256_hex: row.sha256_hex, scan_result: row.scan_result, scanned_at: new Date().toISOString() }] };
       }
       if (sql.includes("SET state='quarantined',scan_result='error'")) {
         row.state = 'quarantined'; row.scan_result = 'error'; return { rowCount: 1, rows: [] };
       }
+      if (sql.includes('SET review_status=$2')) { row.review_status = values[1]; row.reviewed_by = values[2]; row.reviewed_at = new Date().toISOString(); row.review_note = values[3]; return { rowCount: 1, rows: [{ id: attachmentId, state: row.state, review_status: row.review_status, reviewed_by: row.reviewed_by, reviewed_at: row.reviewed_at, review_note: row.review_note }] }; }
       if (sql.startsWith('INSERT INTO key_crm_attachment_audit')) return { rowCount: 1, rows: [] };
       throw new Error('unexpected_sql:' + sql);
     },
@@ -46,7 +47,7 @@ function fixture({ verdict = 'clean', scannerError = null } = {}) {
   };
   const pool = {
     async connect() { return client; },
-    async query(sql, values = []) { calls.push(['pool', sql, values]); return { rowCount: 1, rows: [] }; }
+    async query(sql, values = []) { calls.push(['pool', sql, values]); if (sql.includes("WHERE state='available' AND review_status='pending'")) return { rowCount: row.state === 'available' && row.review_status === 'pending' ? 1 : 0, rows: row.state === 'available' && row.review_status === 'pending' ? [{ ...row }] : [] }; return { rowCount: 1, rows: [] }; }
   };
   const storage = {
     async createUploadUrl() { return { url: 'https://storage.invalid/upload', expiresIn: 120, storageKey: quarantineKey }; },
@@ -141,4 +142,26 @@ test('bounds the full buffer-validation and scan pipeline to one active attachme
   });
   const completed = await first;
   assert.equal(completed.state, 'available');
+});
+
+
+test('clean scan enters manager review queue and approval is separate from malware state', async () => {
+  const f = fixture();
+  const manager = { ...principal, role: 'manager' };
+  const clean = await f.repository.completeUpload(principal, attachmentId);
+  assert.equal(clean.state, 'available');
+  assert.equal(f.row.review_status, 'pending');
+  assert.equal((await f.repository.listReviewQueue(manager)).length, 1);
+  await assert.rejects(f.repository.review(principal, attachmentId, { decision: 'approved' }), error => error.status === 403);
+  await assert.rejects(f.repository.review(manager, attachmentId, { decision: 'changes_requested' }), /review_note_required/);
+  const reviewed = await f.repository.review(manager, attachmentId, { decision: 'approved', note: 'Документ проверен' });
+  assert.equal(reviewed.review_status, 'approved');
+  assert.equal(f.row.state, 'available');
+  assert.equal((await f.repository.listReviewQueue(manager)).length, 0);
+});
+
+test('manager review cannot approve an attachment before a clean scan', async () => {
+  const f = fixture();
+  const manager = { ...principal, role: 'manager' };
+  await assert.rejects(f.repository.review(manager, attachmentId, { decision: 'approved' }), error => error.status === 409);
 });
