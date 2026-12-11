@@ -750,3 +750,12 @@ Static source reconciliation extended to recursive filters, custom fields and re
 Lead query/saved-view capabilities remain distinct and flat-filter-only; lead saved-view related-field support is limited to sorting. Catalogue query remains partial and does not inherit CRM custom-field/relation extensions. Dedicated negative contract tests were added.
 
 No consumer wiring or application behavior changed. Tests remain unexecuted; no GitHub Actions, runtime, browser, database, migration, or deployment work was performed.
+
+
+### 6Z.7 — Adapter-owned capability declarations and registry composition
+
+The v2 registry no longer authors duplicate CRM query/saved-view field lists and limits. Query, lead-query and saved-view adapters export their authoritative capability declarations and share limit constants with their validators; the registry composes those declarations and validates adapter identity consistency.
+
+Reconciliation corrected lead saved-view relation sorting to unsupported and the interactions query adapter identity to `crmRecordRead`. The real-estate catalogue remains a separate list API; because it does not yet export a canonical list contract, v2 explicitly marks its query metadata undeclared rather than inventing generic CRM capabilities.
+
+No client consumer has been switched. Contract tests compare adapter exports and registry projections but remain unexecuted. No GitHub Actions, runtime, browser, database, migration, or deployment work was performed.
