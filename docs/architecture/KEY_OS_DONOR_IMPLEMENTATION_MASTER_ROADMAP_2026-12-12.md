@@ -467,3 +467,13 @@ Implemented in source on the PR branch:
 **Current verification:** source files were fetched back from the PR branch after commits. No unit test, PostgreSQL acceptance, browser test, live S3/ClamAV test or deployment has been run. The latest PR-head Actions lookup returned no workflow runs. PR #151 remains Draft/Open and unmerged.
 
 This section supersedes earlier statements in this roadmap that required a manager-approved attachment for contract_signed or described the attachment scan/UI implementation as absent. Earlier checkpoints remain historical records of the source state at their respective times.
+
+## 6O. Phase 2 sales-journey static review — won milestone UI alignment
+
+A source-only walkthrough of the deal lifecycle found one concrete mismatch between the backend analytics contract and the deal record page:
+- Sales analytics correctly derives `won` from the first manager-confirmed `contract_signed` event; later `registration` and `completed` are separate operational milestones.
+- The deal-page conversion widget previously displayed `Конвертирована` only at `completed`, leaving a signed deal labelled `В процессе`. This contradicted the established `won` definition and understated successful sales until registration/completion.
+- **Source correction committed** on `feature/key-os-phase2-won-milestone-ui` (based on PR #152 head): `contract_signed`, `registration` and `completed` now display `Выиграна`; `cancelled` remains `Не конвертирована`; earlier stages remain `В процессе`.
+- Added Local Admin source-contract assertions for the outcome mapping. These assertions are test source only and have not been executed.
+
+**Verification boundary:** static source inspection only. No test, browser, PostgreSQL, migration or GitHub Actions run was performed. The change is not yet a PR and is not merged. After the January Actions limit reset, validate the UI against the full lifecycle and analytics cohort, then integrate this small fix with the stacked handoff work.
