@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDealLifecycleRepository } from '../src/deal-lifecycle-repository.mjs';
+import { createDealLifecycleRepository, DEAL_LIFECYCLE_STATUSES, DEAL_LIFECYCLE_TRANSITIONS } from '../src/deal-lifecycle-repository.mjs';
 
 const manager = {
   userId: 'a8b0d1e2-1234-4234-9234-123456789abc',
@@ -67,26 +67,16 @@ test('deal lifecycle repository requires a transaction-capable pool', () => {
 });
 
 
-test('deal lifecycle accepts explicit developer handoff milestones before touching the database', async () => {
-  const pool = {
-    async query() { throw new Error('database_touched'); },
-    async connect() { throw new Error('database_touched'); }
-  };
-  const repository = createDealLifecycleRepository(pool, {
-    authorizeConfirmSigned: async () => true
-  });
-
-  for (const toStatus of [
-    'documents_requested',
-    'documents_received',
-    'documents_handed_to_developer'
-  ]) {
-    await assert.rejects(
-      repository.transition(manager, dealId, {
-        idempotencyKey: 'handoff-' + toStatus,
-        toStatus
-      }),
-      error => error?.message === 'database_touched'
-    );
-  }
+test('developer handoff is required before contract preparation on new and legacy paths', () => {
+  assert.deepEqual(DEAL_LIFECYCLE_TRANSITIONS.booking_confirmed, ['documents_requested','documents_preparation']);
+  assert.deepEqual(DEAL_LIFECYCLE_TRANSITIONS.documents_preparation, ['documents_requested']);
+  assert.deepEqual(DEAL_LIFECYCLE_TRANSITIONS.documents_requested, ['documents_received']);
+  assert.deepEqual(DEAL_LIFECYCLE_TRANSITIONS.documents_received, ['mortgage_approval','documents_handed_to_developer']);
+  assert.deepEqual(DEAL_LIFECYCLE_TRANSITIONS.mortgage_approval, ['documents_handed_to_developer']);
+  assert.deepEqual(DEAL_LIFECYCLE_TRANSITIONS.documents_handed_to_developer, ['contract_preparation']);
+  assert.ok(DEAL_LIFECYCLE_STATUSES.includes('documents_requested'));
+  assert.ok(DEAL_LIFECYCLE_STATUSES.includes('documents_received'));
+  assert.ok(DEAL_LIFECYCLE_STATUSES.includes('documents_handed_to_developer'));
+  assert.equal(DEAL_LIFECYCLE_TRANSITIONS.documents_received.includes('contract_preparation'), false);
+  assert.equal(DEAL_LIFECYCLE_TRANSITIONS.mortgage_approval.includes('contract_preparation'), false);
 });
