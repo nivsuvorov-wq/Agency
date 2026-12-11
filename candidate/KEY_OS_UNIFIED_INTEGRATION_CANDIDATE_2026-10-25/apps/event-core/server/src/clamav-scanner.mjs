@@ -24,7 +24,7 @@ export function createClamAvScanner({ host, port = 3310, timeoutMs = DEFAULT_TIM
   const targetHost = requiredHost(host);
   const targetPort = positiveInteger(port, 'clamav_port', 65535);
   const timeout = positiveInteger(timeoutMs, 'clamav_timeout_ms', 120_000);
-  const concurrencyLimit = positiveInteger(maxConcurrentScans, 'clamav_max_concurrent_scans', 4);
+  const concurrencyLimit = positiveInteger(maxConcurrentScans, 'clamav_max_concurrent_scans', 2);
   let activeScans = 0;
 
   return Object.freeze({
