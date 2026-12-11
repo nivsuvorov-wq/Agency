@@ -422,3 +422,7 @@ Implementation candidate on the integration branch:
 **Important boundary:** no production scanner or storage is provisioned. The active server still defaults attachment storage to disabled; the scanner is optional and fails closed if absent. This is not a production-ready document upload feature yet. Actual MIME detection and OOXML archive validation are not complete; a ClamAV clean verdict is not a legal review or document sanitization. Manual manager review remains required; AI/OCR remains deferred.
 
 **Next acceptance gate:** verify private S3 storage wiring and real clamd deployment, then run unit tests and end-to-end PostgreSQL + S3 + ClamAV tests (including EICAR, timeout, scanner outage, oversize, malformed response, promotion failure and replay). Add stale-scan/orphan reconciliation and MIME/OOXML validation before enabling uploads with real contracts.
+
+
+- Operational hardening: the clamd client now has both an absolute/inactivity deadline and a per-process concurrent-scan cap (default 2, configurable up to 16). Excess scan requests fail closed and return to quarantine; they are not queued or marked clean.
+- Added guarded PostgreSQL acceptance assertions that apply migrations 034 and 058, prove the new `scanning` state, reject `available` without clean scan evidence, accept a clean evidence tuple, and verify the attachment audit remains append-only. This acceptance source was added but not executed.
