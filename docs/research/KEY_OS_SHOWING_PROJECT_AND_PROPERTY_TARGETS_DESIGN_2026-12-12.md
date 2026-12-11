@@ -322,3 +322,13 @@ Status: source changes committed; fixtures AUTHORED / NOT_RUN. No CI, unit tests
 ### 15.1 Scope boundary and remaining UI gap
 
 The informational all-status search behavior is scoped to the calendar showing picker only. Existing booking and buyer-shortlist pickers retain their `available` filter and prior labels/behavior. The Local Admin calendar edit action remains prompt-based and does not expose property-link editing; PATCH omission preserves links and server rejects a targetless showing, but repairing a legacy targetless event through the current UI is not yet supported. Add a dedicated edit-form/picker task before operational rollout.
+
+### 15.2 Dedicated showing edit UI — implemented
+
+- Replaced the prompt-only edit path for scheduled showings with a dedicated modal form. It edits title, start/end, status and the complete selected lot set.
+- The editor initializes from the event's existing `properties[]`, groups the current and searchable lots by ЖК, permits adding/removing lots across multiple ЖК, and submits the full `propertyIds[]` replacement with `expectedVersion` and request ID.
+- The UI rejects an empty selection. Event Core remains authoritative and atomically validates lot identities, replaces junction rows, increments event version, and writes before/after `propertyIds` into the audit event in the same transaction.
+- Booking and buyer-shortlist picker behavior remains available-only; all-status informational search is limited to calendar showing and its editor.
+- The editor refuses to open for completed/cancelled showings or once the scheduled start time has passed, matching the backend frozen-details boundary. Meeting edit flow remains unchanged apart from using local datetime formatting.
+
+Additional fixture authored: multi-lot PATCH replacement returns the selected lot set and verifies audit before/after target IDs. AUTHORED / NOT_RUN. No CI, tests, PostgreSQL, browser, or deployment acceptance.
