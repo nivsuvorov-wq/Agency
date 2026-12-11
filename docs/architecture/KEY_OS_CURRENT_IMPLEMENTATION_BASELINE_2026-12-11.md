@@ -546,3 +546,14 @@ No duplicate lead-assignment migration is required. Lead Lifecycle must reuse th
 Подробный crosswalk: `docs/audits/KEY_OS_TWENTY_SOURCE_TO_SOURCE_ADOPTION_AUDIT_2026-12-11.md`.
 
 Главные ближайшие пробелы: client consumption/parity capability registry, route→action→scope→field matrix, record-page widget route parity, property query contract, buyer→showing→deal acceptance path. Это статический аудит; runtime acceptance не проводился.
+
+
+## 27. Topnlab domain workflow gap audit
+
+Проведено сопоставление публичного руководства Topnlab 2025 и официальных описаний приложения/продукта с текущими Event Core доменными модулями KEY OS.
+
+Подтверждены существующие основы buyer journey: buyer requirement/shortlist, typed property catalogue, calendar/showing events, deal lifecycle, sales/marketing analytics, KPI и notifications. Главные пробелы: фрагментированная календарная выдача, отсутствие подтверждённого PBX ingestion, ограниченный catalogue query/presentation, отсутствие metric dictionary/report tabs, неустановленная org/team hierarchy.
+
+Решение: закрыть единый buyer operating loop и менеджерский контроль; не копировать MLS, аренду, multi-agency, legal workflow, arbitrary report SQL, chat/newsfeed или matrix org ради функционального паритета.
+
+Подробности: `docs/audits/KEY_OS_TOPNLAB_DOMAIN_WORKFLOW_GAP_AUDIT_2026-12-11.md`. Источники ограничены публичным manual/product descriptions; proprietary internals не предполагаются. Статический аудит, без runtime acceptance.
