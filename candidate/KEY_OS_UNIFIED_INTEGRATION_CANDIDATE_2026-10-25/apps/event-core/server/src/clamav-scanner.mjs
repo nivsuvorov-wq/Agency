@@ -47,6 +47,12 @@ export function createClamAvScanner({ host, port = 3310, timeoutMs = DEFAULT_TIM
         settled = true;
         responseReject(error);
       };
+      const deadline = setTimeout(() => {
+        const error = new Error('clamav_timeout');
+        socket.destroy(error);
+        fail(error);
+      }, timeout);
+      deadline.unref?.();
       socket.setTimeout(timeout, () => {
         const error = new Error('clamav_timeout');
         socket.destroy(error);
@@ -103,6 +109,7 @@ export function createClamAvScanner({ host, port = 3310, timeoutMs = DEFAULT_TIM
         if (byteSize < 1) throw new Error('attachment_stream_empty');
         await write(Buffer.alloc(4));
         const result = await responsePromise;
+        clearTimeout(deadline);
         socket.end();
 
         if (/\bFOUND\b/i.test(result)) {
@@ -111,6 +118,7 @@ export function createClamAvScanner({ host, port = 3310, timeoutMs = DEFAULT_TIM
         if (!/:\s*OK$/i.test(result)) throw new Error('clamav_scan_failed');
         return Object.freeze({ result: 'clean', provider: 'clamd', providerRef: 'clamd:clean', sha256Hex: hash.digest('hex'), byteSize });
       } catch (error) {
+        clearTimeout(deadline);
         socket.destroy();
         if (error?.message === 'attachment_stream_too_large' || error?.message === 'attachment_stream_empty') throw error;
         throw Object.assign(new Error('clamav_unavailable'), { cause: error });
