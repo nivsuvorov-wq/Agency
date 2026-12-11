@@ -52,7 +52,7 @@ function buildCatalogFilters(kind,{query='',projectId=null,status=null}={}){
  const parameter=()=>String.fromCharCode(36)+(values.length+1);
  if(query.trim()){
   values.push('%'+query.trim()+'%');const p=parameter();
-  where.push(kind==='developers'?'name ILIKE '+p:kind==='projects'?'(name ILIKE '+p+' OR city ILIKE '+p+')':'(unit_number ILIKE '+p+' OR building ILIKE '+p+' OR section ILIKE '+p+')');
+  where.push(kind==='developers'?'name ILIKE '+p:kind==='projects'?'(name ILIKE '+p+' OR city ILIKE '+p+')':'(unit_number ILIKE '+p+' OR building ILIKE '+p+' OR section ILIKE '+p+' OR EXISTS (SELECT 1 FROM key_projects kp WHERE kp.id=key_properties.project_id AND kp.name ILIKE '+p+'))');
  }
  if(projectId){if(!UUID.test(projectId))throw invalid('invalid_project_id');values.push(projectId);where.push((kind==='properties'?'project_id':'id')+'='+parameter()+'::uuid');}
  if(status){values.push(status);where.push('status='+parameter());}
