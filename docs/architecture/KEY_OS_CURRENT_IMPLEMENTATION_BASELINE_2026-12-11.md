@@ -907,3 +907,12 @@ See [KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md](../security
 Source safeguards confirmed: showing attendance requires completed/ended showing, responsible-agent scope and expected version; corrections require manager/reason and are blocked after downstream effects. Property feedback is immutable per-property history with idempotent same-payload replay. Attachment processing enforces a 50 MiB cap, content validation, malware scan, quarantine/promote and parent-scoped download. Finance write paths are manager/action-gated, idempotent at command level, and cap expense payments and agent payouts against canonical balances.
 
 Open gaps: event summary and property feedback are separate sequential commands (partial completion possible); attachment review retry after a committed action returns 409 instead of duplicate success; finance idempotency keys are page-state scoped and regenerated after reload; finance read-model SQL/scope/projections and aggregate semantics remain open. No tests/CI/DB/browser/deployment acceptance was performed.
+
+
+## 29. KPI, marketing and automation contract trace — 2026-12-12
+
+See [KEY_OS_KPI_MARKETING_AUTOMATION_CONTRACT_TRACE_2026-12-12.md](../security/KEY_OS_KPI_MARKETING_AUTOMATION_CONTRACT_TRACE_2026-12-12.md). Selected UI payloads for KPI plan create/read, marketing spend create/read, workflow create/update/run and SLA policy update were compared with Event Core validators/repositories.
+
+Two source fixes applied: KPI duplicate plan requests now compare all target values before returning duplicate; marketing spend decimal validation now uses string normalization rather than binary float multiplication. Focused tests were added and remain NOT_RUN. No CI was launched.
+
+Open gaps: marketing spend has no durable request idempotency, SLA policy requestId is audit-only, KPI performance SQL/cohort/period boundaries remain unaudited. No migrations, PostgreSQL, browser acceptance or deployment were performed.
