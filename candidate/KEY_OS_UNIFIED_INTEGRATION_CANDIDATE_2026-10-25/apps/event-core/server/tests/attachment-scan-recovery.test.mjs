@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createAttachmentScanRecovery } from '../src/attachment-scan-recovery.mjs';
+
+test('recovers only stale scanning rows to retryable quarantine and appends audit evidence', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, values) {
+      calls.push({ sql, values });
+      if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') return { rowCount: 0, rows: [] };
+      return { rowCount: 2, rows: [{ attachment_id: 'a' }, { attachment_id: 'b' }] };
+    },
+    release() {}
+  };
+  const pool = { async connect() { return client; } };
+  const result = await createAttachmentScanRecovery(pool).recoverStaleScans({ limit: 25, staleAfterSeconds: 600 });
+  assert.deepEqual(result, { recovered: 2 });
+  assert.equal(calls[0].sql, 'BEGIN');
+  assert.match(calls[1].sql, /state = 'scanning'/);
+  assert.match(calls[1].sql, /state = 'quarantined'/);
+  assert.match(calls[1].sql, /scan_result = 'error'/);
+  assert.match(calls[1].sql, /FOR UPDATE SKIP LOCKED/);
+  assert.match(calls[1].sql, /stale_scan_recovered/);
+  assert.deepEqual(calls[1].values, [25, 600]);
+  assert.equal(calls[2].sql, 'COMMIT');
+});
+
+test('rejects unsafe recovery limits and stale windows', async () => {
+  const recovery = createAttachmentScanRecovery({ connect: async () => { throw new Error('must_not_connect'); } });
+  await assert.rejects(recovery.recoverStaleScans({ limit: 0 }), /invalid_recovery_limit/);
+  await assert.rejects(recovery.recoverStaleScans({ staleAfterSeconds: 1 }), /invalid_scan_stale_after_seconds/);
+});
