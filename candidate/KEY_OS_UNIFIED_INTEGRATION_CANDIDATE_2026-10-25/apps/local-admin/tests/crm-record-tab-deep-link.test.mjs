@@ -39,3 +39,18 @@ test('tab navigation creates a browser-history entry and section navigation clea
   assert.match(handler, /renderCrmWorkspace\(\)/);
   assert.match(app, /'crmRecord','crmRecordTab'\]\.forEach\(key=>url\.searchParams\.delete\(key\)\)/);
 });
+
+
+test('deal document register UI is mounted on deal records and uses the approved manual workflow', () => {
+  assert.match(app, /renderCrmDealDocumentRegister\(selected\)/);
+  assert.match(app, /loadCrmDealDocumentItems\(recordId\)/);
+  assert.match(app, /data-deal-document-create/);
+  assert.match(app, /data-deal-document-transition/);
+  assert.match(app, /data-deal-document-history/);
+  assert.match(app, /data-deal-document-link/);
+  assert.match(app, /needed:'Нужно получить',requested:'Запрошен',received:'Получен',handed_off:'Передан застройщику',acknowledged:'Застройщик подтвердил получение'/);
+  assert.match(app, /delete createForm\.dataset\.idempotencyKey/);
+  assert.match(app, /new Date\(data\.dueAt\+'T12:00:00\.000Z'\)\.toISOString\(\)/);
+  assert.match(app, /Выберите…<\/option><option value="true">Обязательный/);
+  assert.match(app, /KEY OS не проверяет юридическую достаточность/);
+});
