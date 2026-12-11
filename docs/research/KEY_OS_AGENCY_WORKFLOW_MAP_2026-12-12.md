@@ -137,3 +137,11 @@ The owner confirmed the high-level funnel as `Заявка → Квалифик�
 Static source audit confirms that the current implementation already has the right reusable primitives: `key_calendar_events` for scheduled appointments, `key_interactions` for actual communication/outcome, and `key_tasks` for the agreed follow-up. Do not create a parallel showing aggregate/calendar. Current gaps: event `completed` does not prove buyer attendance or actual showing; no explicit no-show outcome; staff attendee response is not buyer confirmation; interactions are not directly linked to calendar events; meeting analytics count logged interactions rather than held showings and booking conversion.
 
 See `docs/research/KEY_OS_SHOWING_PROCESS_AND_EXISTING_PRIMITIVES_AUDIT_2026-12-12.md` for the detailed source audit, candidate operational lifecycle, result vocabulary and implementation gates. Proposed next step is a read-only audit of existing record relations/catalog references for ЖК/property attribution, then owner review of showing result semantics. No schema/API/UI change is authorized.
+
+## 13. Showing cardinality and operating contract (2026-12-12)
+
+A showing is one client appointment in the existing calendar. It can cover multiple residential projects and multiple units; one event is counted once even if several apartments are presented. A project-only visit is supported; an apartment's parent project is derived from the canonical property record. Do not create a separate showing aggregate or one event per apartment.
+
+The appointment's calendar status does not establish client attendance. Internal attendee acceptance is staff participation only. Actual attendance must be an explicit outcome; cancelled and rescheduled appointments retain history. Post-showing feedback belongs in the existing interaction history, and the agreed next step belongs in the existing task model. Booking is a separate milestone tied to the selected canonical property/project.
+
+The preferred implementation candidate is a typed event-to-inventory association table with real foreign keys, plus a nullable event reference on the outcome interaction. These are design proposals, not approved schema changes. The detailed contract and implementation gates are in `docs/research/KEY_OS_SHOWING_MINIMAL_DOMAIN_CONTRACT_2026-12-12.md`.
