@@ -121,3 +121,8 @@ Static result: no definite UI HTTP-verb versus BFF method-allowlist mismatch was
 ## 9. Selected P0 payload contracts
 
 The next source-level pass is recorded in [KEY_OS_P0_UI_PAYLOAD_CONTRACT_TRACE_2026-12-12.md](KEY_OS_P0_UI_PAYLOAD_CONTRACT_TRACE_2026-12-12.md). Lead create, reassignment/task handoff, lead detail update, buyer requirement save, shortlist add/update, calendar event create and canonical booking payloads were compared to Event Core validation and repository normalization. The selected payloads match statically. Buyer requirement `requestId` is audit metadata only, not a save idempotency key; shortlist predecessor-state policy remains unresolved.
+
+
+## 10. Showing, attachment and finance command trace
+
+The selected downstream command contracts are now recorded in [KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md](KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md). The UI payloads match the inspected Event Core HTTP allowlists and repository contracts. This trace also records the non-atomic multi-request showing feedback flow, attachment review retry ambiguity, page-scoped finance idempotency keys and incomplete finance read-model audit.
