@@ -296,3 +296,9 @@ The lifecycle, HTTP boundary, deal-page UI and PostgreSQL acceptance fixture hav
 - PostgreSQL acceptance now applies migrations 056, 058, 059 and 060 and covers both optional evidence and no-file signing.
 
 Source changes are committed, but no unit test, PostgreSQL acceptance, browser test, production storage test or deployment is claimed. Verify current CI for the latest PR head before treating this implementation as accepted.
+
+## Implementation reconciliation — signed-contract milestone hardening (2026-12-11)
+
+Source read-back confirms the owner-approved rule was already implemented before this pass: no attachment is required; signed date is required; manager review state is not a gate; optional evidence must be same-deal and technically clean/available/integrity-verified; manager-only named authorization remains. Migration 060 is the forward correction to migration 056. The Local Admin form already supports no-file confirmation and optional evidence selection.
+
+This pass added a narrow validation guard in deal-lifecycle-repository.mjs: signed_at cannot be more than five minutes in the future (future_signed_at), with a corresponding unit-test case. The five-minute tolerance is for clock skew between systems. The test source was committed but not executed. No PostgreSQL migration, browser test, CI run, deployment or production storage activation is claimed.
