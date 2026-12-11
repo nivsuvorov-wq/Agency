@@ -443,7 +443,7 @@ Source implementation is now present:
 - Existing reaction vocabulary is reused. First feedback is version 1; later corrections append a new version and require a correction reason. Actor + idempotency key is unique; replay must match the original payload.
 - Audit events exclude per-property notes and correction free text; workflow outbox event types are registered for recorded/corrected feedback.
 - Runtime composition and HTTP GET/POST endpoints are wired. Local Admin now loads the attached property list, renders independent reactions/comments and requires a reason for corrections. Existing event-level summary/next-task remains separate and is not copied to property rows.
-- Attendance-result correction is blocked after per-property feedback exists, preserving the held-showing evidence on which those records depend.
+- A database trigger prevents changing a showing away from `showing` + `completed` + `held` after property feedback exists; the calendar repository also rejects attendance correction when property feedback is present.
 
 Tests authored: repository unit tests, static integration/source guards, workflow trigger registry expectation and an integrated PostgreSQL fixture wired into `postgres-acceptance.mjs` (migrations 001/003/005/006/020/023/024/035/040/054/057/062/063/064). All remain **NOT_RUN**. No PostgreSQL migration, browser, Actions or runtime acceptance was executed. Multi-property UI submissions are sequential per-property commands, not one all-or-nothing batch; each item is independently transactional/idempotent and a retry can continue after a partial save. Browser acceptance remains required.
 
