@@ -452,7 +452,7 @@ These changes establish policy and testable primitives only; passing CI is not p
 - Static route-path coverage does not prove request/response payload compatibility, every role/resource authorization outcome, transaction behavior, data isolation, browser UX or failure recovery.
 - Local Admin remains loopback-oriented. Its local JSON mode is synthetic-data-only; authenticated proxy mode is a candidate integration path, not an approved public multi-user deployment. No public HTTPS origin, reverse-proxy topology, production secrets, backup/restore process or production operating runbook is approved here.
 - Private attachment storage requires its configured storage runtime and fail-closed malware scanning. No production bucket, ClamAV service or retention/restore policy has been provisioned or accepted.
-- The bootstrap-first-manager utility still contains a stale completion message that should be reconciled against the current MFA runtime before it is treated as an operator runbook.
+- The bootstrap-first-manager utility's stale completion message has been corrected: password authentication yields only the MFA enrollment/login challenge, and a full manager session is issued only after the required MFA flow succeeds. This wording correction is not a substitute for operator runbook review or runtime acceptance.
 
 ### 12.3 Current release boundary and next gates
 
