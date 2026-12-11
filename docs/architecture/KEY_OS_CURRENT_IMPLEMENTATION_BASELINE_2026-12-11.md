@@ -898,3 +898,12 @@ Detailed caller route-family inventory: [KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_
 Selected P0 mutation payloads (lead create, assignment/task handoff, lead detail update, buyer requirement, shortlist add/update, calendar event create and canonical booking) were statically compared with HTTP validation and repository normalization: [P0 Payload Contract Trace](../security/KEY_OS_P0_UI_PAYLOAD_CONTRACT_TRACE_2026-12-12.md). Selected shapes match. Buyer requirement `requestId` is audit metadata, not a save idempotency key; decide retry semantics. Shortlist predecessor-state policy remains a product-owner decision.
 
 No CI, PostgreSQL, migrations, browser acceptance, deployment or tests were run.
+
+
+## 28. Showing, attachment and finance command trace — 2026-12-12
+
+See [KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md](../security/KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md). Selected UI payloads for attendance, event summary + next task, per-property feedback, attachment list/upload/complete/review/download and finance write commands were compared to Event Core HTTP validation, repository normalization and finance runtime policy injection. No definite payload mismatch was found in the selected paths.
+
+Source safeguards confirmed: showing attendance requires completed/ended showing, responsible-agent scope and expected version; corrections require manager/reason and are blocked after downstream effects. Property feedback is immutable per-property history with idempotent same-payload replay. Attachment processing enforces a 50 MiB cap, content validation, malware scan, quarantine/promote and parent-scoped download. Finance write paths are manager/action-gated, idempotent at command level, and cap expense payments and agent payouts against canonical balances.
+
+Open gaps: event summary and property feedback are separate sequential commands (partial completion possible); attachment review retry after a committed action returns 409 instead of duplicate success; finance idempotency keys are page-state scoped and regenerated after reload; finance read-model SQL/scope/projections and aggregate semantics remain open. No tests/CI/DB/browser/deployment acceptance was performed.
