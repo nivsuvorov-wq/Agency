@@ -741,3 +741,12 @@ Added a parallel `object-capability-registry-v2.mjs` and dedicated contract test
 The original v1 registry remains unchanged and no consumer has been switched. This is deliberate: v2 is a compatibility candidate until its tests and negative cases are executed and reviewed.
 
 Tests are authored but not executed. No GitHub Actions, runtime, browser, database, migration, deployment, route, permission, or UI work was performed. GitHub Actions remain prohibited until January 2027 and separate user authorization.
+
+
+### 6Z.6 — Registry v2 filter and extension boundary hardening
+
+Static source reconciliation extended to recursive filters, custom fields and relation fields. The recursive filter helper now exports its logical/filter operator contract for reuse by the registry. V2 distinguishes flat filters from nested filters, marks relation-field filtering as nested-only for generic CRM query/saved views, and exposes custom/related columns separately from native field arrays.
+
+Lead query/saved-view capabilities remain distinct and flat-filter-only; lead saved-view related-field support is limited to sorting. Catalogue query remains partial and does not inherit CRM custom-field/relation extensions. Dedicated negative contract tests were added.
+
+No consumer wiring or application behavior changed. Tests remain unexecuted; no GitHub Actions, runtime, browser, database, migration, or deployment work was performed.
