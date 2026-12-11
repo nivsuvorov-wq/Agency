@@ -44,6 +44,17 @@ test('query fields and saved-view fields are separate adapter-derived contracts'
   }
 });
 
+
+test('all generic CRM query projections match their owning adapters exactly', () => {
+  for (const objectKey of ['contacts', 'tasks', 'interactions', 'deals']) {
+    const adapter = objectKey === 'interactions' ? 'crmRecordRead' : 'crmRecord';
+    assert.deepEqual(
+      getObjectCapabilityV2(objectKey).capabilities.query,
+      { status: 'current', adapter, ...CRM_RECORD_QUERY_CAPABILITIES[objectKey] }
+    );
+  }
+});
+
 test('lead query and lead saved-view contracts remain distinct', () => {
   const capabilities = getObjectCapabilityV2('leads').capabilities;
   assert.deepEqual(capabilities.query.fields.filters, LEAD_QUERY_CAPABILITIES.filters);
