@@ -80,7 +80,7 @@ This is a release-level register, not a claim that each feature is accepted. Ref
 | Property catalogue | SOURCE_PRESENT / PARTIAL | Verify canonical hierarchy, filters, source/freshness display, history and integrity. Availability is informational and developer-confirmed. |
 | Buyer requirements and Matching v2 | SOURCE_PRESENT / WIRED / PARTIAL; fixtures AUTHORED_NOT_RUN | SQL/JS parity fixture exists but NOT_RUN; migration 062 unapplied/unaccepted; query plan and representative-volume performance unknown; freshness is not verified; close remaining requirement semantics and HTTP/browser acceptance. Do not rewrite engine. |
 | Shortlist | SOURCE_PRESENT / PARTIAL | Transition graph remains unconfirmed; verify idempotency, stale/unavailable presentation, preservation of decisions, requirement state and evidence rules. Do not invent transitions. |
-| Developer-confirmed booking evidence | SOURCE_PRESENT in booking/deal area, but policy/acceptance NOT_VERIFIED | Remove/retire any KEY OS inventory-lock or competing-booking assumptions. Define record of developer confirmation, evidence/source/time, responsible agent, retry/duplicate handling and audit. No KEY OS reservation side effect. |
+| Developer-confirmed booking record | SOURCE_PRESENT / PARTIAL; manager-only deal command records booking date, responsible agent and selected lot | The old command was actively mutating inventory; corrected in source commit `14d535e`. Current command records the manager's report of an external developer confirmation and does not lock or change inventory. The current form does not capture a developer reference or separate evidence artifact; decide whether that evidence is mandatory before adding fields. Runtime acceptance NOT_RUN. |
 | Deal lifecycle and developer handoff | SOURCE_PRESENT / PARTIAL | Verify all transitions, roles, optimistic versioning, booking vs signed-contract `won`, requested/received/handed-off/developer-processing and later registration/completion. |
 | Finance / commissions / payouts | SOURCE_PRESENT / PARTIAL / NOT_VERIFIED | Reconcile ledger/decimal invariants, idempotency, period semantics, payouts/expenses and canonical records; decide CFO Cockpit vs Event Core source of truth; close UI pagination/limitations display. |
 | Sales/KPI/marketing/operations analytics | SOURCE_PRESENT / PARTIAL | Define metrics and period boundaries; reconcile projections to canonical records; audit role scope and UI completeness. Marketing spend idempotency remains open. |
@@ -276,3 +276,27 @@ Remaining exit work:
 ### Count clarification
 
 The static scanner initially counted the `crmRequest(path, options = {})` function declaration as a call. Excluding that declaration, the current UI contains **115 actual invocations**. There are **109 distinct syntactic path-expression forms** before expanding the conditional saved-view path/method branch, and 61 distinct literal route expressions. The counts are inventory aids, not acceptance evidence.
+
+
+## 14. Critical booking-boundary correction — 2026-12-12
+
+A route-to-runtime trace found that `POST /api/crm/leads/:leadId/deals` was not merely stale documentation: it was mounted in the active Event Core runtime. `first-slice-crm-runtime.mjs` imported and instantiated `createDealRepository`, then injected it into `createCrmHttpHandler`; the UI submitted the route from the manager deal form.
+
+The old repository:
+- selected property/project status and used `FOR UPDATE OF p,pr`;
+- rejected non-`available` properties and non-bookable project statuses;
+- updated `key_properties.status='reserved'`;
+- inserted property status history and `property.reserved_by_booking` audit.
+
+This contradicted the owner-approved rule. Corrected:
+
+| File | Change | Current blob SHA |
+|---|---|---|
+| `apps/event-core/server/src/deal-repository.mjs` | Identity-only project/property lookup; removed status gates, inventory row locks, reserved status update, property history and reservation audit | `904492bbf7a0f2a787a3ae2bc5c9ae18a00881c4` |
+| `apps/event-core/server/src/first-slice-crm-runtime.mjs` | Runtime comment now states manager records developer-confirmed booking and KEY OS does not mutate inventory | `2ddabbca5e3df1dd81f6b723ff0d25a14259781d` |
+| `apps/local-admin/public/app.js` | Manager form now says it records an already developer-confirmed booking; removed false claim that KEY OS reserves the apartment | `69a40b83f005886fdd3b1f8976d308aafb4b4190` |
+| `apps/event-core/server/tests/deal-postgres-assertions.mjs` | Replaced property-reservation race expectation with assertion that multiple agency records do not mutate inventory; AUTHORED_NOT_RUN | `5bfd71d11f993aaa5e9af5ad2be58cabf359664e` |
+
+The route still creates an agency-side deal record and remains manager-only. The manager is recording that the developer has already confirmed the booking; KEY OS does not call the developer's booking system and does not claim that its own record reserves the unit. The current form stores date, responsible agent and selected lot, but not a dedicated developer confirmation reference or evidence artifact. Whether that evidence must be mandatory is an explicit open decision; do not invent new fields or block policy without owner approval.
+
+Static verification after the change: no `FOR UPDATE OF p,pr`, no property availability gate, no `status='reserved'` update, no property history insert and no `property.reserved_by_booking` audit remain in `deal-repository.mjs`. No tests, CI, PostgreSQL, browser or deployment acceptance were run. This correction is source-level only; acceptance remains NOT_RUN.
