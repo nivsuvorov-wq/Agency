@@ -3064,7 +3064,7 @@ document.addEventListener('submit', async event => {
         idempotencyKey:attachmentUploadForm.dataset.idempotencyKey||(attachmentUploadForm.dataset.idempotencyKey=crypto.randomUUID())
       }});
       const uploadUrl=intent.upload?.url;
-      const attachmentId=intent.item?.id;
+      const attachmentId=intent.attachment?.id;
       createdAttachmentId=attachmentId;
       if(!uploadUrl||!attachmentId)throw new Error('upload_intent_incomplete');
       const uploadResponse=await fetch(uploadUrl,{method:'PUT',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',headers:{'content-type':mediaType},body:file});
