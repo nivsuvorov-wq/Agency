@@ -8,17 +8,45 @@ const CRM_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 const CRM_ROUTES = [
   { pattern: new RegExp('^/api/crm/me$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/agents$'), methods: new Set(['GET']), query: new Set(['limit']) },
-  { pattern: new RegExp('^/api/crm/leads$'), methods: new Set(['GET','POST']), query: new Set(['limit','before','offset','viewId']) },
+  { pattern: new RegExp('^/api/crm/leads$'), methods: new Set(['GET','POST']), query: new Set(['limit','before','offset','viewId','groupBy']) },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/assignment$'), methods: new Set(['GET','POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/interactions$'), methods: new Set(['POST']), query: new Set() },
-  { pattern: new RegExp('^/api/crm/saved-views$'), methods: new Set(['GET','POST','PATCH','DELETE']), query: new Set(['id']) },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/details$'), methods: new Set(['PATCH']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/timeline$'), methods: new Set(['GET']), query: new Set(['limit','before']) },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/buyer-matching$'), methods: new Set(['GET','PUT']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/buyer-matching/suggestions$'), methods: new Set(['GET']), query: new Set(['limit']) },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/shortlist$'), methods: new Set(['POST']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/shortlist/(' + CRM_UUID + ')$'), methods: new Set(['PATCH']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/relations$'), methods: new Set(['GET']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/deals$'), methods: new Set(['POST']), query: new Set() },
+  { pattern: /^\/api\/crm\/contacts$/, methods: new Set(['GET']), query: new Set(['q','limit']) },
+  { pattern: new RegExp('^/api/crm/contacts/(' + CRM_UUID + ')/leads$'), methods: new Set(['GET']), query: new Set() },
+  { pattern: /^\/api\/crm\/catalog\/(developers|projects|properties)$/, methods: new Set(['GET','POST']), query: new Set(['q','limit','status']) },
+  { pattern: new RegExp('^/api/crm/catalog/(developers|projects|properties)/(' + CRM_UUID + ')$'), methods: new Set(['PATCH']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/records/([a-z][a-z0-9_]*)/columns$'), methods: new Set(['GET']), query: new Set() },
+  { pattern: /^\/api\/crm\/records\/[a-z][a-z0-9_]*$/, methods: new Set(['GET']), query: new Set(['limit','offset','viewId','filters','filterLogic','sorts','groupBy','customColumns','relatedColumns','filterGroups']) },
+  { pattern: new RegExp('^/api/crm/records/([a-z][a-z0-9_]*)/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/records/([a-z][a-z0-9_]*)/(' + CRM_UUID + ')/details$'), methods: new Set(['PATCH']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/records/([a-z][a-z0-9_]*)/(' + CRM_UUID + ')/relations$'), methods: new Set(['GET']), query: new Set(['limit']) },
+  { pattern: /^\/api\/crm\/metadata\/objects$/, methods: new Set(['GET']), query: new Set() },
+  { pattern: /^\/api\/crm\/metadata\/page-widgets$/, methods: new Set(['GET']), query: new Set(['objectKey']) },
+  { pattern: /^\/api\/crm\/metadata\/relations$/, methods: new Set(['GET']), query: new Set() },
+  { pattern: /^\/api\/crm\/metadata\/objects\/[a-z][a-z0-9_]*$/, methods: new Set(['GET']), query: new Set() },
+  { pattern: /^\/api\/crm\/metadata\/objects\/[a-z][a-z0-9_]*\/fields$/, methods: new Set(['POST']), query: new Set() },
+  { pattern: /^\/api\/crm\/metadata\/objects\/[a-z][a-z0-9_]*\/fields\/[a-z][a-z0-9_]*$/, methods: new Set(['PATCH']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/metadata/objects/[a-z][a-z0-9_]*/records/(' + CRM_UUID + ')/values$'), methods: new Set(['GET','PATCH']), query: new Set() },
+  { pattern: /^\/api\/crm\/metadata\/objects\/leads\/records\/values$/, methods: new Set(['GET']), query: new Set(['ids']) },
+  { pattern: /^\/api\/crm\/metadata\/objects\/[a-z][a-z0-9_]*\/page-layout$/, methods: new Set(['GET','PUT']), query: new Set() },
+  { pattern: /^\/api\/crm\/metadata\/objects\/[a-z][a-z0-9_]*\/widgets\/[a-z][a-z0-9_]*\/instances\/[a-zA-Z0-9_-]+\/config$/, methods: new Set(['GET','PUT']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/saved-views$'), methods: new Set(['GET','POST','PATCH','PUT','DELETE']), query: new Set(['id','objectKey','defaults']), allowMutationQueryMethods: new Set(['PUT','DELETE']) },
   { pattern: new RegExp('^/api/crm/calendar$'), methods: new Set(['GET']), query: new Set(['from','to','assigneeId']) },
   { pattern: new RegExp('^/api/crm/calendar/events$'), methods: new Set(['POST']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/calendar/events/(' + CRM_UUID + ')/attendance$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/calendar/events/(' + CRM_UUID + ')$'), methods: new Set(['PATCH']), query: new Set() },
   { pattern: new RegExp('^/api/crm/calendar/events/(' + CRM_UUID + ')/response$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/search$'), methods: new Set(['GET']), query: new Set(['q','limit']) },
-  { pattern: new RegExp('^/api/crm/deals/(' + CRM_UUID + ')/lifecycle$'), methods: new Set(['POST']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/deals/(' + CRM_UUID + ')/lifecycle$'), methods: new Set(['GET','POST']), query: new Set(['sinceDays','limit']) },
   { pattern: new RegExp('^/api/crm/attachments$'), methods: new Set(['GET']), query: new Set(['parentType','parentId','limit']) },
   { pattern: new RegExp('^/api/crm/attachments/upload-intents$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/attachments/review-queue$'), methods: new Set(['GET']), query: new Set(['limit']) },
@@ -27,6 +55,7 @@ const CRM_ROUTES = [
   { pattern: new RegExp('^/api/crm/attachments/(' + CRM_UUID + ')/review$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/attachments/(' + CRM_UUID + ')$'), methods: new Set(['DELETE']), query: new Set() },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
+  { pattern: /^\/api\/crm\/tasks$/, methods: new Set(['GET']), query: new Set(['limit','before']) },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')/status$'), methods: new Set(['PATCH']), query: new Set() },
   { pattern: new RegExp('^/api/crm/automation/policies$'), methods: new Set(['GET','PUT']), query: new Set() },
   { pattern: new RegExp('^/api/crm/automation/preview$'), methods: new Set(['GET']), query: new Set(['limit']) },
@@ -34,7 +63,29 @@ const CRM_ROUTES = [
   { pattern: new RegExp('^/api/crm/automation/workflows/(' + CRM_UUID + ')$'), methods: new Set(['PUT']), query: new Set() },
   { pattern: new RegExp('^/api/crm/automation/run$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/automation/notifications$'), methods: new Set(['GET']), query: new Set() },
-  { pattern: new RegExp('^/api/crm/notifications$'), methods: new Set(['GET','POST']), query: new Set(['limit']) }
+  { pattern: new RegExp('^/api/crm/notifications$'), methods: new Set(['GET','POST']), query: new Set(['limit']) },
+  // Finance endpoints are individually allowlisted; Event Core enforces manager role and finance action permissions.
+  { pattern: /^\/api\/crm\/finance\/overview$/, methods: new Set(['GET']), query: new Set(['from','to']) },
+  { pattern: /^\/api\/crm\/finance\/deals$/, methods: new Set(['GET']), query: new Set() },
+  { pattern: /^\/api\/crm\/finance\/unreconciled-movements$/, methods: new Set(['GET']), query: new Set(['limit','offset']) },
+  { pattern: /^\/api\/crm\/finance\/expenses$/, methods: new Set(['GET','POST']), query: new Set(['status','limit','offset']) },
+  { pattern: new RegExp('^/api/crm/finance/expenses/(' + CRM_UUID + ')/payments$'), methods: new Set(['POST']), query: new Set() },
+  { pattern: /^\/api\/crm\/finance\/agent-compensation$/, methods: new Set(['GET']), query: new Set(['limit','offset']) },
+  { pattern: /^\/api\/crm\/finance\/agent-compensation\/summary$/, methods: new Set(['GET']), query: new Set(['from','to']) },
+  { pattern: /^\/api\/crm\/finance\/agent-compensation\/allocations$/, methods: new Set(['POST']), query: new Set() },
+  { pattern: /^\/api\/crm\/finance\/agent-compensation\/payouts$/, methods: new Set(['POST']), query: new Set() },
+  { pattern: /^\/api\/crm\/finance\/commission-bases$/, methods: new Set(['POST']), query: new Set() },
+  { pattern: /^\/api\/crm\/finance\/movements$/, methods: new Set(['POST']), query: new Set() },
+  { pattern: /^\/api\/crm\/finance\/movements\/reconcile$/, methods: new Set(['POST']), query: new Set() },
+  // Explicit management routes. Event Core remains responsible for role/scope and mutation authorization.
+  { pattern: /^\/api\/crm\/analytics\/sales$/, methods: new Set(['GET']), query: new Set(['from','to']) },
+  { pattern: /^\/api\/crm\/analytics\/marketing$/, methods: new Set(['GET']), query: new Set(['from','to']) },
+  { pattern: /^\/api\/crm\/analytics\/widgets$/, methods: new Set(['GET']), query: new Set(['from','to','compare']) },
+  { pattern: /^\/api\/crm\/operations\/overview$/, methods: new Set(['GET']), query: new Set() },
+  { pattern: /^\/api\/crm\/kpi\/agents$/, methods: new Set(['GET']), query: new Set() },
+  { pattern: /^\/api\/crm\/kpi\/plans$/, methods: new Set(['GET','POST']), query: new Set(['periodMonth']) },
+  { pattern: /^\/api\/crm\/kpi\/performance$/, methods: new Set(['GET']), query: new Set(['periodMonth']) },
+  { pattern: /^\/api\/crm\/marketing\/spend$/, methods: new Set(['GET','POST']), query: new Set(['from','to']) }
 ];;;
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 const SAFE_TOKEN = /^[A-Za-z0-9_-]{43}$/;
@@ -112,7 +163,7 @@ export function createEventCoreAuthProxy({
     else if (crmMatch?.error) return { status: 405, body: { error: crmMatch.error }, headers: { allow: 'GET, POST, PATCH' } };
     else if (crmMatch?.route) {
       isCrm = true;
-      if (method !== 'GET' && target.search) return { status: 400, body: { error: 'invalid_query' }, headers: {} };
+      if (method !== 'GET' && target.search && !crmMatch.route.allowMutationQueryMethods?.has(method)) return { status: 400, body: { error: 'invalid_query' }, headers: {} };
       allowedMethods = crmMatch.route.methods;
       const seenQueryKeys = new Set();
       for (const key of target.searchParams.keys()) {
