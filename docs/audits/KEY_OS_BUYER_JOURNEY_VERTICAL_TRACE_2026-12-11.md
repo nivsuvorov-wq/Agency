@@ -1,0 +1,213 @@
+# KEY OS — Buyer journey vertical source trace
+
+**Date:** 2026-12-11  
+**Branch:** `feature/key-os-phase2-won-milestone-ui`  
+**Status:** STATIC SOURCE TRACE ONLY — no runtime or production acceptance  
+**Canonical owner:** Event Core server; Local Admin is a client/BFF only.
+
+## 1. Executive result
+
+The buyer journey is more connected in source than the earlier gap summary implied. The current candidate branch composes the buyer matching, catalogue, calendar/showing, deal booking and deal lifecycle repositories into one authenticated Event Core handler. The Local Admin BFF has explicit allowlist entries for the matching, shortlist, calendar, booking and lifecycle endpoints, and the UI calls those paths.
+
+Therefore, the main problem is not a missing backend vertical slice. It is the **last-mile completeness and scale of the operating workflow**:
+- property catalogue consumers are hard-capped at 100 records in the UI;
+- the BFF catalogue allowlist omits Event Core's `offset` and `projectId` query parameters;
+- showing outcomes capture attendance, but not the buyer's qualitative feedback / next decision;
+- the unified calendar caps the combined feed at 500 records and returns `truncated`, which the UI must surface or page;
+- buyer shortlist state is editable and audited, but no dedicated buyer-feedback event/next-action command was established in this trace.
+
+No code change is made in this audit. The above gaps require focused acceptance contracts before implementation.
+
+## 2. Source inventory and composition
+
+### Event Core
+- `apps/event-core/server/src/first-slice-crm-runtime.mjs`
+  - instantiates `createRealEstateCatalogRepository(pool)`;
+  - instantiates `createBuyerMatchingRepository(pool)`;
+  - instantiates `createCrmCalendarRepository(pool)`;
+  - instantiates `createCrmCalendarEventRepository(pool)`;
+  - instantiates `createDealRepository(pool)`;
+  - instantiates `createDealLifecycleRepository(pool)`;
+  - passes all of these into `createCrmHttpHandler`.
+- `apps/event-core/server/src/crm-http.mjs`
+  - exposes buyer matching/suggestions/shortlist;
+  - exposes catalogue list/detail writes;
+  - exposes calendar event creation, update, attendee response, attendance and recontact task;
+  - exposes deal booking and deal lifecycle routes.
+- `apps/event-core/server/src/buyer-matching-repository.mjs`
+- `apps/event-core/server/src/real-estate-catalog-repository.mjs`
+- `apps/event-core/server/src/crm-calendar-repository.mjs`
+- `apps/event-core/server/src/crm-calendar-event-repository.mjs`
+- `apps/event-core/server/src/deal-repository.mjs`
+- `apps/event-core/server/src/deal-lifecycle-repository.mjs`
+
+### Local Admin
+- `apps/local-admin/src/event-core-auth-proxy.mjs`: explicit `CRM_ROUTES` patterns and method/query allowlists.
+- `apps/local-admin/public/app.js`: buyer matching, shortlist forms, catalogue, showing calendar and deal lifecycle UI.
+
+## 3. Vertical path trace
+
+| Step | Local Admin action | BFF route | Event Core route/repository | Static result |
+|---|---|---|---|---|
+| Lead access/assignment | lead workspace | lead + assignment allowlists | scoped lead + assignment runtime | Present; assignment policy remains governed by existing issue decisions |
+| Buyer requirement | load/edit requirement | GET/PUT `/leads/:id/buyer-matching` | `buyerMatchingRepository.get/save` | Present; lead row lock and owner scope |
+| Suggestions | load up to 20 suggestions | GET `/buyer-matching/suggestions?limit` | `suggest` | Present; DB-side available-inventory search and simple criterion-count score |
+| Add/update shortlist | add property, update status/note/position | POST/PATCH `/shortlist` | `addProperty/updateItem` | Present; validates active requirement and available property; audit events |
+| Showing creation | create meeting/showing | POST `/calendar/events` | `calendarEventRepository.create` | Present; linked lead, attendees, responsible agent, property IDs |
+| Showing outcome | held/no-show/not-held | POST `/calendar/events/:id/attendance` | `recordAttendance` | Present; completed showing, after end time, versioned and audited |
+| No-show follow-up | create recontact task | POST `/recontact-task` | `createBuyerNoShowRecontactTask` | Present; idempotency and action policy |
+| Booking | manager creates deal for lead | POST `/leads/:id/deals` | `dealRepository.createDeal` | Present; manager only, current lead owner must match booking agent |
+| Signed contract | lifecycle form | POST `/deals/:id/lifecycle` | `dealLifecycleRepository.transition` | Present; manager-only signed confirmation callback and state machine |
+| Legal handoff | deal lifecycle statuses | same lifecycle event stream | `documents_handed_to_developer`, later statuses | Present as operational state; no legal subsystem |
+
+## 4. Important transaction and security facts
+
+### Buyer requirement and shortlist
+- Repository validates active principal with role agent/manager.
+- Lead is locked; managers may access agency leads, agents only their currently assigned leads.
+- Requirement update is transactional and writes a `key_audit_events` entry.
+- Adding shortlist item requires an active buyer requirement and property status `available`; the requirement and lead are locked.
+- Shortlist item update is scoped through the lead and writes before/after audit state.
+- Suggestion search considers only available properties, active/completed projects and active developers. Its score counts matching criteria; it is not a weighted or explainable recommendation model.
+
+### Showing
+- Creation accepts `meeting|showing`; showing can link property IDs and a responsible agent.
+- Agent cannot assign the showing to another agent.
+- Attendance values are `held`, `buyer_no_show`, `other_not_held`.
+- Attendance can only be recorded for a completed showing after its end time.
+- Agent can record attendance only when they are the responsible agent.
+- Manager correction requires the separate correction action and a reason; correction is blocked after downstream interaction/task records exist.
+- No-show recontact task has its own command route and idempotency key.
+
+### Booking
+- HTTP route is manager-only and mutation-protected.
+- Deal repository locks the lead and verifies active booking agent.
+- The configured policy requires the booking agent to equal the lead's current responsible agent.
+- If a property is attached, repository locks property/project, verifies property is available and project bookable, creates the deal, changes property to `reserved`, and writes property history and audit in the same transaction.
+- Deal command uses actor-scoped idempotency and verifies a single corresponding audit record on replay.
+
+### Signed contract
+- Lifecycle is an explicit transition graph, not arbitrary status update.
+- `contract_signed` requires a signed timestamp; future dates are rejected by the repository.
+- Runtime supplies a manager-only `deal.contract.confirm_signed` authorization callback.
+- The lifecycle remains an operational record. Developer legal team owns legal review, contract preparation/signing and registration.
+
+## 5. Confirmed integration gaps
+
+### G1 — Catalogue pagination is not end-to-end (P0 for real inventory)
+
+Evidence:
+- Local Admin loads properties with `limit=100` for buyer matching and booking selection.
+- Catalogue panel loads at most 100 records per kind.
+- Event Core catalogue GET supports `limit`, `offset`, `q`, `projectId`, `status`.
+- BFF `CRM_ROUTES` catalogue allowlist permits only `q`, `limit`, `status`; it rejects `offset` and `projectId`.
+
+Effect:
+- If agency inventory exceeds 100 properties, UI property pickers/catalogue cannot access all records through one request.
+- Even if Event Core supports pagination/project scoping, Local Admin cannot use those query parameters through the BFF.
+- DB-side suggestions still search all available inventory, but manual shortlist selection and deal booking selectors are incomplete.
+
+Recommended fix:
+1. Add offset/page support to Local Admin catalogue state and selectors.
+2. Extend BFF query allowlist only for the already-supported Event Core `offset` and `projectId`.
+3. Ensure UI exposes loading/empty/error/has-more states and does not silently treat the first page as the whole inventory.
+4. Keep server-side manager/agent policy and validation unchanged.
+
+No DB migration is required. This is the best first implementation candidate after static review.
+
+### G2 — Showing outcome is not the same as buyer feedback (P0)
+
+Evidence:
+- UI attendance controls capture held/no-show/not-held.
+- Repository records `attendance_result` and audit.
+- Shortlist item has status and note, but the inspected showing completion path does not establish a structured buyer-feedback command linking feedback to the showing and chosen shortlist items.
+
+Effect:
+- Agency cannot reliably answer: what did buyer think of the property, what objections arose, which alternative should be shown next, and what follow-up is due?
+- A note on a shortlist item is not a reliable showing-specific feedback record.
+
+Recommended fix:
+- Define feedback contract before code: showing ID, lead ID (derived server-side), property IDs (derived from event links), outcome/interest, objection category, concise note, next action and request ID.
+- Append an immutable interaction/audit event; do not overwrite attendance result.
+- Optionally create a follow-up task in the same transaction after owner policy and idempotency are specified.
+- Do not store sensitive financial/passport data in free-text feedback.
+
+No schema change is approved. First determine whether existing `key_interactions` can represent this with a typed event contract; only then consider a migration.
+
+### G3 — Unified calendar has a 500-item truncation boundary (P1)
+
+Evidence:
+- Event Core merges task/activity calendar rows and calendar events, sorts them, slices to 500 and returns `truncated: items.length===500`.
+- Calendar route supports date range and manager assignee filter.
+- Calendar-event repository has a separate maximum result limit.
+
+Effect:
+- Dense agency periods can silently lose agenda items if UI ignores `truncated`.
+- Need explicit range chunking or cursor/page contract.
+
+Recommended fix:
+- UI must surface `truncated` now; long-term add deterministic cursor pagination or smaller range requests.
+- Do not merely raise the limit without query cost and ordering review.
+
+### G4 — Buyer shortlist feedback state is not a complete decision history (P1)
+
+Evidence:
+- Shortlist status values: proposed, presented, interested, rejected, removed.
+- `updateItem` overwrites current status/note and writes generic audit before/after state.
+- No dedicated shortlist transition history/feedback API was established in this source trace.
+
+Effect:
+- Current state is available, but a first-class, domain-queryable chronology of presentation, response, objection and next action is not clearly exposed to the workspace.
+
+Recommended fix:
+- Reuse append-only audit/timeline if sufficient; otherwise define a dedicated domain event table only after acceptance requirements.
+- Preserve current shortlist row as projection/current state; append feedback events rather than replacing the status model.
+
+### G5 — Match score is coarse and not explainable (P1)
+
+Evidence:
+- Suggestion score is a count of matched criterion groups: city, districts, budget, rooms, area.
+- Score is a simple percentage and sorted with price/update time.
+- Property type, payment method, mortgage preference and move-in date are not part of this score in the inspected query.
+
+Effect:
+- UI may imply more precision than the algorithm provides.
+- Agent cannot see which criteria matched or which were relaxed.
+
+Recommended fix:
+- Return `matchedCriteria`, `unmatchedCriteria`, and `notEvaluatedCriteria` with every suggestion.
+- Keep hard constraints vs soft preferences explicit and manager-configurable only after a domain decision.
+- Never label this AI or smart matching.
+
+## 6. Route parity observations
+
+Confirmed Local Admin BFF allowlists exist for:
+- buyer matching GET/PUT;
+- suggestions GET;
+- shortlist POST/PATCH;
+- calendar GET and event POST/PATCH;
+- attendance, attendee response and recontact task POST;
+- deal create POST and lifecycle GET/POST.
+
+Confirmed UI calls the buyer requirement, suggestions, catalogue, shortlist, calendar, attendance, recontact, deal creation and lifecycle paths.
+
+One latent contract mismatch exists for catalogue query parameters: Event Core supports `offset` and `projectId`, but BFF rejects them. Current UI mostly uses first-page `limit=100`, so the mismatch is latent until pagination/project filter is introduced.
+
+This is a static path/method/query trace only. It does not prove browser behavior, payload round trips, deployed proxy behavior or actual authorization under live sessions.
+
+## 7. Recommended implementation order
+
+1. **Catalogue pagination end-to-end** — source code only, no migration; highest-confidence bounded fix.
+2. **Showing-specific buyer feedback** — contract first, reuse existing interaction/audit model if safe; no migration until justified.
+3. **Match rationale** — additive read response; keep scoring transparent.
+4. **Calendar truncation UX/paging** — first surface truncation, then define cursor/range pagination.
+5. **Manager buyer funnel** — metrics for requirement completeness, shortlist presented/interested, showings held/no-show, next-action overdue, bookings, signed contracts.
+
+## 8. Verification and restrictions
+
+- No tests were run.
+- No GitHub Actions, PostgreSQL, browser, worker, scheduler or deployment was run.
+- No SQL or migrations were authored/applied.
+- No lockfiles changed.
+- No PR opened.
+- All findings are static source observations, not production readiness claims.
