@@ -40,28 +40,38 @@ test('catalog list binds limit and offset as SQL parameters', async () => {
   ]);
 });
 
-test('catalog count reuses the same parameterized filters without pagination values', async () => {
-  let captured;
+test('catalog list and count share the exact parameterized filter predicates', async () => {
+  const captured = [];
   const pool = {
     async query(sql, values) {
-      captured = { sql, values };
-      return { rows: [{ total: 17 }] };
+      captured.push({ sql, values });
+      return sql.includes('COUNT(*)')
+        ? { rows: [{ total: 17 }] }
+        : { rows: [{ id: 'property-1' }] };
     },
     async connect() {
-      throw new Error('connect_not_expected_for_count');
+      throw new Error('connect_not_expected_for_catalog_reads');
     }
   };
 
   const repository = createRealEstateCatalogRepository(pool);
-  const total = await repository.count(principal, 'properties', {
+  const options = {
+    limit: 25,
+    offset: 50,
     query: 'корпус',
     projectId: '22222222-2222-4222-8222-222222222222',
     status: 'available'
-  });
+  };
+  const items = await repository.list(principal, 'properties', options);
+  const total = await repository.count(principal, 'properties', options);
 
+  assert.deepEqual(items, [{ id: 'property-1' }]);
   assert.equal(total, 17);
-  assert.match(captured.sql, /COUNT\(\*\)::int AS total/);
-  assert.deepEqual(captured.values, [
+  const listWhere = captured[0].sql.match(/ WHERE (.*) ORDER BY /)?.[1];
+  const countWhere = captured[1].sql.match(/ WHERE (.*)$/)?.[1];
+  assert.equal(listWhere, countWhere);
+  assert.deepEqual(captured[0].values.slice(0, -2), captured[1].values);
+  assert.deepEqual(captured[1].values, [
     '%корпус%',
     '22222222-2222-4222-8222-222222222222',
     'available'
