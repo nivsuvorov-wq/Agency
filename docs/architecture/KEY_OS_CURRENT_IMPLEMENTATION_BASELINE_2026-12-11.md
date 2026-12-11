@@ -434,3 +434,15 @@ Detailed contract and test-gap matrix: `docs/architecture/KEY_OS_FINANCE_UI_BFF_
 **Correction / confirmation:** the current candidate source has an explicit Finance BFF route family; older notes that describe Finance as not exposed are historical and superseded. The authenticated UI's Finance paths match the explicit BFF allowlist. BFF tests cover Finance methods/query keys/CSRF. Event Core's top-level path classifier includes Finance; handlers enforce manager role, mutation request integrity, named action checks and strict payload allowlists. Finance read models and write repositories independently require injected policy callbacks, composed against the authoritative action authorizer in `first-slice-crm-runtime.mjs`.
 
 The material gap is **not route exposure**. No Finance-specific Event Core HTTP test exists in the inspected `crm-http.test.mjs`, and `first-slice-crm-runtime.test.mjs` has no Finance actual-HTTP scenario. Repository/read-model unit tests, authz tests, BFF mock-upstream tests and PostgreSQL assertion source exist, but do not jointly prove Finance HTTP role/action/CSRF behaviour through the composed runtime. Add focused HTTP and runtime-boundary tests before acceptance. No tests were run.
+
+
+## 17. Catalogue and buyer-matching contract audit
+
+Detailed evidence and missing-test matrix: `docs/architecture/KEY_OS_CATALOGUE_AND_BUYER_MATCHING_CONTRACT_AUDIT_2026-12-11.md`.
+
+- Catalogue routes are present in UI/BFF/Event Core. Active agents/managers can read; only managers can create/update, with CSRF and strict field validation. Repository enforces parent developer/project status, transactional property history and audit writes. Catalogue mutations currently use manager-role checks rather than named `authorizeAction` keys; record this as the current authorization policy, not an assumed defect.
+- Buyer-matching routes are present. Repository enforces active agent/manager principals and lead ownership (agent's assigned lead vs manager-wide) under row lock. Suggestions filter available properties, active/completed projects and active developers. Shortlist add rechecks active requirement and available property under lock; unique requirement/property key supports duplicate handling.
+- No focused catalogue repository tests, buyer-matching repository tests, Event Core HTTP tests or migration-024 PostgreSQL acceptance were found in the inspected server test inventory. `crm-catalog-navigation.test.mjs` covers navigation only.
+- End-to-end catalogue → buyer requirement → suggestions → shortlist → booking remains **NOT_ACCEPTED** until repository, HTTP, concurrency and PostgreSQL acceptance tests exist and are run.
+
+No tests were run.
