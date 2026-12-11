@@ -577,3 +577,7 @@ Showing creation/relink currently verifies only that linked property IDs exist. 
 This is separate from feedback eligibility, which is fail-closed: only the responsible active agent can record per-property feedback, only for the matching lead, after a completed showing with `held` attendance and an elapsed event window, and only for a property linked to that event. No feedback for cancelled, scheduled, incomplete, buyer-no-show or other-not-held events. Corrections require reason and are versioned/idempotent/audited.
 
 Product decision required: reject unavailable property at scheduling/relink, and define non-destructive handling if availability changes after scheduling. Do not auto-cancel events or rewrite attendance without approval. Tests, PostgreSQL and browser acceptance NOT_RUN; CI not launched.
+
+## 16.24 Calendar warning for stale showing availability — 2026-12-11
+
+The Local Admin calendar now displays a warning on scheduled showings when one or more linked properties are not explicitly `available`; known reserved/sold/off-market statuses are labelled and unknown/missing status also warns. This is intentionally non-destructive: no event cancellation, attendance mutation, or feedback deletion. The warning supports agent revalidation but is not a transactional guard at scheduling/relink time. Browser acceptance NOT_RUN; CI not launched.
