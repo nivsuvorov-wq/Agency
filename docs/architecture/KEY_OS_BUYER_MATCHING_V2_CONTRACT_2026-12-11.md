@@ -433,3 +433,18 @@ Therefore the existing event-level interaction cannot safely represent independe
 **Known design boundary:** calendar showing creation currently permits any valid canonical property, whether or not it is already in the buyer shortlist. The per-property feedback table should bind to the showing junction, not require shortlist membership. Whether creating a showing should auto-add a proposed shortlist item or remain independent is a separate product decision; do not silently couple these workflows.
 
 Status: contract drafted from current source evidence; implementation and acceptance are outstanding.
+
+### 16.12 Per-property feedback — first implementation slice
+
+Source implementation is now present:
+
+- Migration 063 creates `key_calendar_event_property_feedback`, keyed by event/property/version, with a composite FK to the exact `key_calendar_event_properties` association. A held-showing trigger guards inserts; an append-only trigger prevents rewriting/deleting feedback history.
+- `crm-showing-feedback-repository.mjs` exposes a scoped list and record command. It locks the showing, verifies same lead, showing purpose, completed + held + ended state, responsible-agent identity, and locks the exact event/property association.
+- Existing reaction vocabulary is reused. First feedback is version 1; later corrections append a new version and require a correction reason. Actor + idempotency key is unique; replay must match the original payload.
+- Audit events exclude per-property notes and correction free text; workflow outbox event types are registered for recorded/corrected feedback.
+- Runtime composition and HTTP GET/POST endpoints are wired. Local Admin now loads the attached property list, renders independent reactions/comments and requires a reason for corrections. Existing event-level summary/next-task remains separate and is not copied to property rows.
+- Attendance-result correction is blocked after per-property feedback exists, preserving the held-showing evidence on which those records depend.
+
+Tests authored: repository unit tests and static integration/source guards; workflow trigger registry expectation updated. All remain **NOT_RUN**. No PostgreSQL migration, browser, Actions or runtime acceptance was executed. Multi-property UI submissions are sequential per-property commands, not one all-or-nothing batch; each item is independently transactional/idempotent and a retry can continue after a partial save. A dedicated integrated PostgreSQL fixture and browser acceptance remain required.
+
+Shortlist status synchronization remains intentionally absent. No automatic `interested` status transition is inferred from per-property feedback.
