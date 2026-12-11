@@ -518,3 +518,12 @@
 .crm-deal-attachment-item small{color:var(--muted,#667085);font-size:12px}
 .crm-deal-attachment-upload{margin-top:8px}
 @media(max-width:680px){.crm-deal-attachment-item{flex-direction:column}.crm-deal-attachment-item button{width:100%}}
+
+
+/* Showing inventory picker: make cross-project alternatives explicit. */
+.crm-property-picker-group{display:grid;gap:8px;padding:10px 0;border-bottom:1px solid var(--border,#e5e7eb)}
+.crm-property-picker-group>strong{font-size:13px;font-weight:700;color:var(--text-secondary,#475569)}
+.crm-property-picker-group-items{display:grid;gap:6px}
+.crm-property-picker-group-items .crm-contact-option{width:100%;text-align:left}
+.crm-property-picker-group-items .crm-property-picker-chip{display:inline-flex;align-items:center;gap:6px;margin:2px 6px 2px 0}
+.crm-calendar-property-picker>.crm-hint{margin:4px 0 10px}
