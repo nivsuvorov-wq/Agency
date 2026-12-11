@@ -517,6 +517,18 @@
 .crm-deal-attachment-item strong{overflow-wrap:anywhere}
 .crm-deal-attachment-item small{color:var(--muted,#667085);font-size:12px}
 .crm-deal-attachment-upload{margin-top:8px}
+.crm-deal-document-register{display:grid;gap:12px}
+.crm-deal-document-register>h3,.crm-deal-document-register>p{margin:0}
+.crm-deal-document-register .crm-object-custom-form{display:grid;grid-template-columns:minmax(0,2fr) minmax(150px,1fr) minmax(150px,1fr) auto;align-items:end;gap:10px;padding-top:12px;border-top:1px solid var(--border,#e5e7eb)}
+.crm-deal-document-register .crm-custom-value-field{display:grid;gap:5px;min-width:0}
+.crm-deal-document-register .crm-custom-value-field span{font-size:12px;color:var(--muted,#667085)}
+.crm-deal-document-register input,.crm-deal-document-register select{width:100%;min-width:0}
+.crm-deal-document-actions{display:flex;align-items:center;gap:8px}
+.crm-deal-document-link{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.crm-deal-document-link select{max-width:320px;min-width:180px}
+@media(max-width:760px){.crm-deal-document-register .crm-object-custom-form{grid-template-columns:1fr 1fr}.crm-deal-document-register .crm-object-custom-form label:first-child{grid-column:1/-1}.crm-deal-document-register .crm-object-custom-form button{grid-column:1/-1;width:100%}}
+@media(max-width:520px){.crm-deal-document-register .crm-object-custom-form{grid-template-columns:1fr}.crm-deal-document-register .crm-object-custom-form label:first-child{grid-column:auto}.crm-deal-document-register .crm-object-custom-form button{grid-column:auto}}
+
 @media(max-width:680px){.crm-deal-attachment-item{flex-direction:column}.crm-deal-attachment-item button{width:100%}}
 
 
