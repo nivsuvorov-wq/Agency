@@ -92,20 +92,22 @@ export function createS3CompatibleAttachmentStorage({
       if (!result?.Body || typeof result.Body[Symbol.asyncIterator] !== 'function') {
         throw new Error('attachment_storage_stream_unavailable');
       }
-      return Object.freeze({ body: result.Body, contentLength: Number(result.ContentLength) });
+      return Object.freeze({ body: result.Body, contentLength: Number(result.ContentLength), eTag: result.ETag || null });
     },
-    async promoteObject({ sourceKey, destinationKey } = {}) {
+    async promoteObject({ sourceKey, destinationKey, sourceETag } = {}) {
       const source = assertStorageKey(sourceKey);
       const destination = assertStorageKey(destinationKey);
       if (!source.endsWith('/quarantine') || !destination.endsWith('/blob') ||
           source.slice(0, -'/quarantine'.length) !== destination.slice(0, -'/blob'.length)) {
         throw new TypeError('invalid_attachment_promotion');
       }
+      if (typeof sourceETag !== 'string' || !sourceETag.trim() || /[\r\n]/.test(sourceETag)) throw new TypeError('attachment_source_etag_required');
       const copySource = bucketName + '/' + source.split('/').map(encodeURIComponent).join('/');
       return client.send(new commands.CopyObjectCommand({
         Bucket: bucketName,
         Key: destination,
         CopySource: copySource,
+        CopySourceIfMatch: sourceETag,
         ServerSideEncryption: 'AES256'
       }));
     },
