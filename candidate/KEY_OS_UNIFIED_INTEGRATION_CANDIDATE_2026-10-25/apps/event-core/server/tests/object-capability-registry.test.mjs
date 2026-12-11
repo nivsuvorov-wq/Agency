@@ -48,3 +48,17 @@ test('registry describes adapter and field capabilities without embedding author
     assert.equal(Object.hasOwn(definition, 'scope'), false);
   }
 });
+
+test('catalogue declarations do not invent reservation or lifecycle commands', () => {
+  for (const objectKey of ['developers', 'projects', 'properties']) {
+    assert.deepEqual(getObjectCapability(objectKey).capabilities.commands, []);
+    assert.equal(getObjectCapability(objectKey).adapters.commands, null);
+  }
+  assert.equal(getObjectCapability('properties').capabilities.detail, 'partial');
+  assert.equal(getObjectCapability('projects').capabilities.detail, 'partial');
+  assert.equal(getObjectCapability('developers').capabilities.detail, 'partial');
+});
+
+test('lead qualification is not advertised as an implemented command', () => {
+  assert.equal(getObjectCapability('leads').capabilities.commands.includes('qualify'), false);
+});
