@@ -35,7 +35,7 @@ const isValidGroup = value => GROUPS.has(value) || /^custom:[a-z][a-z0-9_]{1,62}
 export const OBJECT_VIEW_CONFIG = Object.freeze({
   contacts: Object.freeze({ columns: Object.freeze(['name','phone','email','created_at']), sorts: Object.freeze(['name','phone','email','created_at']), filters: Object.freeze(['name','phone','email']) }),
   tasks: Object.freeze({ columns: Object.freeze(['title','description','status','priority','due_at','created_at']), sorts: Object.freeze(['title','status','priority','due_at','created_at']), filters: Object.freeze(['title','description','status','priority']) }),
-  deals: Object.freeze({ columns: Object.freeze(['booked_at','project_ref','property_ref','booking_agent_id','created_at']), sorts: Object.freeze(['booked_at','project_ref','property_ref','created_at']), filters: Object.freeze(['project_ref','property_ref','booking_agent_id']) })
+  deals: Object.freeze({ columns: Object.freeze(['booked_at','project_ref','property_ref','booking_agent_id','created_at']), sorts: Object.freeze(['booked_at','project_ref','property_ref','booking_agent_id','created_at']), filters: Object.freeze(['project_ref','property_ref','booking_agent_id']) })
 });
 export const SAVED_OBJECTS = Object.freeze(['leads', ...Object.keys(OBJECT_VIEW_CONFIG)]);
 const SAVED_OBJECT_SET = new Set(SAVED_OBJECTS);
