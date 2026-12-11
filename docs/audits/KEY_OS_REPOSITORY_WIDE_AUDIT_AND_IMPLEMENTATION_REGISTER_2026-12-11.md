@@ -297,3 +297,21 @@ Role note refined: session store recognizes agent/manager/admin/operations; mana
 
 No tests, browser, runtime or PostgreSQL were run.
 
+
+
+## 17. P0 migration dependency audit — first full static map
+
+Created `docs/architecture/KEY_OS_POSTGRESQL_MIGRATION_DEPENDENCY_MAP_2026-12-11.md` with a per-file dependency proposal for all 65 numbered schema/change scripts and separate treatment of the four preflight/inventory assets.
+
+Newly recorded:
+- 69 SQL assets total; 65 numbered scripts + four preflight/inventory scripts.
+- Duplicate numeric prefixes 020, 021, 022, 023 make filename sorting unsafe.
+- Dependency clusters now mapped: bootstrap/CRM, audit, phone normalization, finance/deals, metadata, queue/scheduler, catalogue/booking/matching, calendar/showings, workflow execution/effects, attachment scanning/review and contract handoff.
+- 004, 007 and 009 are data-dependent and require human-reviewed preflights.
+- 002/007 rebuild phone_key; 039 performs a widget instance ID backfill; 056 is deliberately superseded in policy by 060; 061 extends lifecycle status constraints.
+- 058 and 059 have no explicit transaction boundaries while dropping/replacing constraints. A runner must wrap them atomically or a separately reviewed migration correction is required.
+- Idempotency is mixed; a subset of migrations are one-time and unguarded. Use unique migration IDs/checksums; never blind-rerun.
+- The map is a source-derived partial order, not a verified production sequence. Current DB migration history remains unknown.
+
+Next P0: validate inferred dependency edges against full SQL bodies, migration references in code/docs and actual environment history (when access is available); then produce a canonical unique-ID manifest proposal. Do not implement or execute a runner yet. No tests/PostgreSQL/Actions were run.
+
