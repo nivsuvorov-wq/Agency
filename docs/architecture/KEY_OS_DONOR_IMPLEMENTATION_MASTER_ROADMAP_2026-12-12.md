@@ -1206,3 +1206,7 @@ Do not expand scope blindly. Release gaps: no refund/reversal HTTP/UI route; dea
 ### Finance monthly compensation reporting caveat — 2026-12-12
 
 Monthly earned commission is grouped by receipt/refund date, while payouts are grouped by manager-selected compensation month. The monthly `net_due` is not a rolling carry-forward balance and can mislead when payouts occur in a later month. Clarify report semantics before payroll approval. See First Agency Release Control section 18.
+
+## 6Z.50 Finance policy decisions implemented — 2026-12-12
+
+Owner-approved: no commission receipt without a confirmed documentary basis; refunds deferred; no per-deal Finance panel. Implemented transactionally in finance repository with basis `FOR SHARE`, confirmation/amount/evidence/currency validation, and UI picker filtered to confirmed deals. Unit fixture authored, NOT_RUN. No CI or runtime acceptance. See Release Control section 19.
