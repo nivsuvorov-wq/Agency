@@ -338,3 +338,12 @@ This addendum supersedes earlier statements in this document that no workflow ru
 3. Execute Node unit tests and guarded PostgreSQL 16 acceptance against the committed source.
 4. Execute browser acceptance for agent and manager workflows.
 5. Only then decide whether PR #151 should be split before integration; keep the generic workflow runtime frozen and outside the agency's first release scope.
+
+
+### Clarification after inspecting workflow definitions and runtime imports
+
+- The AWS SDK packages must **not** be removed from `package.json` as a workaround: `src/attachment-storage-runtime.mjs` dynamically imports both packages when S3 attachment storage is explicitly enabled, and `src/s3-compatible-attachment-storage.mjs` implements the adapter contract.
+- The lockfile mismatch is a proven clean-install defect: the manifest declares both AWS packages, but the root package entry in the lockfile does not. It is not proven to be the cause of the currently observed GitHub Actions failures.
+- The current failed source-tree run contains 15 failed matrix jobs; the Local Admin and first CRM workflows also fail. All three runs finish within seconds. GitHub's job API exposes no steps, runner details or logs for these failed jobs. Therefore we cannot conclude that npm, tests, PostgreSQL, or browser steps actually started; do not attribute these failures to source-code tests without evidence.
+- The current execution environment cannot reach the npm registry (a metadata request timed out), and no npm cache contains the AWS packages. The lockfile has deliberately not been hand-edited. The correct repair requires running npm's lockfile generator in a registry-connected trusted environment, then refreshing `KEY_OS_CANDIDATE_POSTGRES16_LOCKFILES_2026-11-01.sha256`.
+- No new Actions run or test execution was started during this follow-up. Existing failure records were inspected only.
