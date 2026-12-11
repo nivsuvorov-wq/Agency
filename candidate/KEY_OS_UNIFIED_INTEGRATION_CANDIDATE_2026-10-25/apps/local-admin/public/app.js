@@ -871,7 +871,7 @@ function crmCalendarRange(monthValue, view = 'month', selectedDate = null) {
 async function loadCrmCalendar({ append = false } = {}) {
   const state = crmState.calendar;
   const range = crmCalendarRange(state.month, state.view, state.selectedDate);
-  if (state.loading || (append && !state.hasMore)) return;
+  if ((append && state.loading) || (append && !state.hasMore)) return;
   if (!append) {
     state.requestSequence += 1;
     state.nextCursor = null; state.hasMore = false; state.truncated = false; state.items = [];
