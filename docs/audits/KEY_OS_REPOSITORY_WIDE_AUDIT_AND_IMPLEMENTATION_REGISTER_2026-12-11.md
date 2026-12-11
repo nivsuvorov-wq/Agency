@@ -552,3 +552,8 @@ PostgreSQL acceptance fixture now compares production JS evaluator output agains
 
 
 The parity fixture now covers both a simple city/budget profile and a mixed profile with city, budget and unsupported payment methods all required, including mismatch-plus-unsupported and needs-review outcomes. Both profiles compare the complete metric projection. NOT_RUN.
+
+
+### 27.6 Parity-test validity correction and SQL edge cases
+
+Audit correction: the previous fixture compared JS evaluator output with itself, not SQL metrics. This invalidated the earlier claim of SQL/JS parity verification. Corrected implementation returns a distinct SQL-derived metric projection and compares it against JS in the PostgreSQL fixture. Added NULL-currency and whitespace-only-city guards/fixture. Source coverage now exists; runtime remains NOT_RUN.
