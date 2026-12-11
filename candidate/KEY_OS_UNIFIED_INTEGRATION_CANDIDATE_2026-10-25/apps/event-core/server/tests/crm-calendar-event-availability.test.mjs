@@ -68,3 +68,18 @@ test('showing creation rejects a property id that no longer resolves', async () 
   assert.equal(f.calls.some(call => call.sql.includes('INSERT INTO key_calendar_events')), false);
   assert.equal(f.calls.at(-1).sql, 'ROLLBACK');
 });
+
+test('showing creation rejects an empty property list before opening a transaction', async () => {
+  let connected = false;
+  const repository = createCrmCalendarEventRepository({
+    async connect() {
+      connected = true;
+      throw new Error('unexpected_connection');
+    }
+  });
+  await assert.rejects(
+    repository.create(principal, { ...command, propertyIds: [] }),
+    error => error.status === 400 && error.message === 'showing_requires_property'
+  );
+  assert.equal(connected, false);
+});
