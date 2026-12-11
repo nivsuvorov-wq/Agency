@@ -594,3 +594,14 @@ This section supersedes the older first-100 catalogue/picker status in sections 
 Contract: `KEY_OS_SHOWING_FEEDBACK_AND_NEXT_ACTION_CONTRACT_2026-12-11.md`. Full trace: `docs/audits/KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`.
 
 All items above are source-level implementation only. No tests, Actions, PostgreSQL, browser/runtime, worker or deployment execution occurred. Buyer journey remains NOT_ACCEPTED pending end-to-end verification.
+
+
+## 31. Unified calendar pagination — source audit (2026-12-11)
+
+- Calendar API combines task/interaction/deal rows with calendar-event rows; both repositories independently cap at 500, then HTTP merges/sorts by timestamp and slices to 500.
+- Equal timestamps have no stable global tie-breaker; API has no cursor/next-page contract; BFF permits only from/to/assigneeId; UI fetches one page and only warns on truncation.
+- Month/week cells preview three events per day; day view renders all received rows. Server-side omissions remain inaccessible.
+- The 42-day maximum is enforced by both source repositories and is retained.
+- Approved design: global keyset pagination over `(starts_at,event_type,id)`, default 100/max 200, same cursor across all source queries, BFF allowlist, UI append/dedupe and load-more; no offset and no cap increase.
+- Contract: `KEY_OS_UNIFIED_CALENDAR_PAGINATION_CONTRACT_2026-12-11.md`.
+- This is an audit/design decision only; implementation and runtime acceptance remain open.
