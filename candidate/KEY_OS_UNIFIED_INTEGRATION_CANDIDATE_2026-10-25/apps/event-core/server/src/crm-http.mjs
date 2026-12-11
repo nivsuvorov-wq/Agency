@@ -1279,7 +1279,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (body.toStatus === 'contract_signed') {
           if (typeof body.evidenceAttachmentId !== 'string' || !UUID.test(body.evidenceAttachmentId) ||
               typeof body.signedAt !== 'string' ||
-              !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(body.signedAt) ||
+              !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(body.signedAt) ||
               Number.isNaN(Date.parse(body.signedAt))) return fail(400, 'invalid_contract_signed_evidence');
         } else if (Object.hasOwn(body, 'evidenceAttachmentId') || Object.hasOwn(body, 'signedAt')) {
           return fail(400, 'unexpected_contract_signed_evidence');
