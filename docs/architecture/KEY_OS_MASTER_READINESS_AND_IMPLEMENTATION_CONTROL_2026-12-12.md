@@ -521,3 +521,35 @@ Local Admin now leaves the actual contract-signing date blank until the manager 
 Twenty's inspected Attachment object is generic and target-linked; it informs file reuse, not a document checklist. Victory's DocumentRequirement + Builder/TemplateRegistry demonstrates a separate typed requirement layer with conditional templates, lifecycle timestamps, actor responsibility and optional SLA. Victory is not Topnlab source; proprietary Topnlab internals remain NOT_INSPECTED. KEY OS has not implemented this domain layer.
 
 Design proposal: docs/architecture/KEY_OS_DEAL_DOCUMENT_CHECKLIST_DESIGN_2026-12-12.md. Status DESIGN ONLY / NOT_IMPLEMENTED. The final document kinds, applicability, responsible roles, developer receipt evidence and any stage gates require owner policy. No runtime readiness is implied.
+
+
+## 20. Active-source correction — deal document register and date validation — 2026-12-12
+
+Sections 18–19 and the linked checklist design document describe an earlier source snapshot. They are superseded on the active implementation branch for the narrow V1 manual document register: source now exists and is wired. Do not continue to report the typed per-deal register as NOT_PRESENT.
+
+### Current source evidence
+
+- Branch: `feature/key-os-phase2-won-milestone-ui`; implementation source commit before this documentation refresh: `ccd5ad9e0b8807e3a8dc9f2bd73a2a782046bdef`.
+- HTTP handler: `crm-http.mjs` blob `216501d596fa83437c1c23485cc6a6e909500b93` exposes list/detail/create/transition/attachment-link routes under `/api/crm/deals/:dealId/document-items`.
+- Runtime composition: `first-slice-crm-runtime.mjs` blob `4c6d0f314d35ffa3d58b8322da31c1a92b417b27` injects the document repository into the mounted CRM handler.
+- Repository: `deal-document-register-repository.mjs` blob `d871bf0c9193f1fecb8b5a71f3d7500a4a93abe8`.
+- Schema: `server/sql/066_deal_document_register.sql` blob `efcec3a686697ebae926d87979efb63aae9e964d`.
+- Named actions: `deal.document_item.read/create/transition/attachment.link`, granted to agent and manager; repository separately scopes agents to deals whose lead is currently assigned to them.
+
+### V1 behavior actually implemented
+
+- Staff manually create a document item on the exact deal; there is no global taxonomy or template registry.
+- Statuses are `needed → requested → received → handed_off → acknowledged`, with a versioned append-only event history and timestamps.
+- A responsible agent and optional due date can be stored. Attachments are linked to existing deal attachments; only clean, available, scanned files with integrity metadata can be linked.
+- No document item blocks contract signing, registration or completion. No legal sufficiency review, developer legal processing, OCR, e-signature or second file store is implemented.
+- This is narrower than the earlier design proposal: applicability/conditional taxonomy, `verified/rejected`, template snapshots, automated SLA/reminders and formal evidence of external receipt beyond the acknowledged status remain out of scope unless separately approved.
+
+### Defect found and corrected
+
+Static inspection found that the timestamp regex in `deal-document-register-repository.mjs` used doubled backslashes in a regex literal, so a valid ISO-8601 due date was rejected. Corrected in commit `f6feeeaa7b356d2239c8c91910300ce2d30e35aa`. Added a valid-date regression test in commit `ccd5ad9e0b8807e3a8dc9f2bd73a2a782046bdef`. The existing invalid-calendar-date test remains. Tests were authored but NOT_RUN.
+
+### Readiness status
+
+`SOURCE_PRESENT + STATICALLY_TRACED + TEST_AUTHORED_NOT_RUN + RUNTIME_NOT_VERIFIED`. Migration 066 is present as a SQL asset but has not been applied or accepted in PostgreSQL. Browser flow, attachment storage/scanner runtime, and end-to-end handoff remain NOT_RUN.
+
+The old statements in section 19 and the design document that say no typed document record exists are historical and must not be used as current source status. The remaining WP-0.3 authorization audit and WP-0.4 UI/BFF contract audit stay open. No CI, PostgreSQL, migration, browser test or deployment was run.
