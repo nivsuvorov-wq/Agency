@@ -485,3 +485,20 @@ Created `docs/architecture/KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md`
 The prior Sections 28–29 incorrectly claimed canonical migration DDL was absent. The canonical Event Core file `sql/017_lead_assignment.sql` adds `key_leads.assignment_version`, creates `key_lead_assignments`, `key_task_assignments`, `key_lead_assignment_commands`, and installs append-only/receipt triggers. PostgreSQL acceptance applies it twice and invokes `assertLeadAssignmentAtomicity()`.
 
 Do not create a duplicate migration. The existing shared version is suitable for Lead Lifecycle after product transition semantics are approved. Remaining gaps: policy decision reconciliation (Issue #48), assignment HTTP route/BFF/UI, security/release gates, receipt retention and review of task-history task↔lead referential integrity. The README migration list is stale and should be refreshed separately. Detailed corrected review: `KEY_OS_LEAD_ASSIGNMENT_MIGRATION_017_REVIEW_2026-12-11.md`. Acceptance remains unexecuted.
+
+
+## 25. Buyer matching explainability deep audit — 2026-12-11
+
+Detailed findings and implementation order: [KEY_OS_BUYER_MATCHING_EXPLAINABILITY_DEEP_AUDIT_2026-12-11.md](../architecture/KEY_OS_BUYER_MATCHING_EXPLAINABILITY_DEEP_AUDIT_2026-12-11.md).
+
+New source-level findings:
+- P1: SQL candidate LIMIT is applied before the final JS ranking, while coveragePercent participates only in the latter; candidate truncation can therefore disagree with final ranking.
+- P1: property_type/payment_methods/mortgage_preferred/desired_move_in are accepted and persisted but are not searchable; a profile containing only these fields produces no suggestions. property_type defaults to apartment and can be presented as an unsupported criterion without an explicit buyer choice.
+- P1/P2: district matching is substring matching against free-text address, not structured geography.
+- P1: score must be shown with coverage and match/mismatch/unknown/unsupported counts.
+- P2: requirement audit projection removes notes, so note edits are not represented in before/after state.
+- P2: shortlist status allowlist exists, but transition graph and state revalidation during updates are not confirmed.
+
+Preserve current repository-level agent lead scope, manager scope, active principal checks, available-inventory filters, row locks, transactional audit and unique shortlist identity.
+
+Acceptance remains NOT_VERIFIED: no focused buyer-matching repository tests, buyer-matching Event Core route tests or migration 024 PostgreSQL acceptance were found in the inspected inventory. Full catalogue → requirements → suggestions → shortlist → booking browser journey remains NOT_ACCEPTED. No tests, database, browser, server or Actions were run.
