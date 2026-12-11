@@ -2,6 +2,7 @@ import { Readable } from 'node:stream';
 import { collectAttachmentStream, validateAttachmentContent } from './attachment-content-validator.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_BYTES=50*1024*1024;
+const MAX_ACTIVE_ATTACHMENT_PROCESSING=2;
 const ALLOWED_TYPES=new Set(['application/pdf','image/jpeg','image/png','text/plain','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code),{status:422});
@@ -23,6 +24,7 @@ async function withTransaction(pool,work){
 }
 export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
  if(!pool||typeof pool.connect!=='function'||typeof pool.query!=='function')throw new TypeError('transaction_capable_pool_required');
+ let activeAttachmentProcessing=0;
  if(!storage||typeof storage.createUploadUrl!=='function'||typeof storage.createDownloadUrl!=='function'||typeof storage.headObject!=='function'||typeof storage.readObject!=='function'||typeof storage.promoteObject!=='function'||typeof storage.deleteObject!=='function')throw new TypeError('attachment_storage_adapter_required');
  async function authorizeParent(client,principal,parentType,parentId,write=false){
   if(!['lead','contact','deal','property'].includes(parentType)||!UUID.test(parentId||''))throw invalid('invalid_parent_reference');
@@ -92,6 +94,9 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
   async completeUpload(principal,attachmentId){
    validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
    if(!scanner||typeof scanner.scanStream!=='function')throw Object.assign(new Error('attachment_scanner_unavailable'),{status:503});
+   if(activeAttachmentProcessing>=MAX_ACTIVE_ATTACHMENT_PROCESSING)throw Object.assign(new Error('attachment_scan_busy'),{status:503});
+   activeAttachmentProcessing+=1;
+   try{
    const claimed=await withTransaction(pool,async client=>{
     const found=await client.query("SELECT * FROM key_crm_attachments WHERE id=$1::uuid AND state IN ('pending','quarantined') FOR UPDATE",[attachmentId]);
     if(!found.rowCount)throw notFound();
@@ -186,6 +191,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
     // object is safe but should be removed by the storage-retention reconciler.
    }
    return available;
+   }finally{activeAttachmentProcessing-=1;}
   },
   async createDownload(principal,attachmentId){
    validate(principal);if(!UUID.test(attachmentId||''))throw invalid('invalid_attachment_id');
