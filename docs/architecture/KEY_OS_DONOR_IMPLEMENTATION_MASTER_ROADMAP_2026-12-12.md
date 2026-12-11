@@ -675,3 +675,19 @@ Added the first server-side registry slice:
 This is deliberately not wired into routes, repositories, Local Admin, saved-view validation or widget rendering yet. Existing behavior and allowlists remain unchanged. The declarations are an initial contract snapshot and must be reconciled field-by-field with adapters before they become authoritative; in particular, capability status describes source-level support, not runtime/production readiness.
 
 **Validation status:** tests were authored but not executed. No local test run, GitHub Actions, runtime, browser, database, migration or deployment was performed. GitHub Actions remain prohibited until January 2027 and separate user authorization.
+
+
+### 6Z.2 — Source reconciliation of registry v1
+
+Audit: `docs/architecture/KEY_OS_OBJECT_CAPABILITY_REGISTRY_SOURCE_RECONCILIATION_2026-12-12.md`.
+
+Corrections applied after checking actual HTTP routes and repositories:
+- Catalogue item detail is partial: the inspected CRM HTTP handler exposes catalogue list/create/update, but no GET-by-ID item route.
+- Catalogue list supports only limit/offset/q/projectId/status with fixed ordering; no multi-sort, grouping, custom columns or saved views.
+- Catalogue fields aligned to actual names (including `project_id`, `project_name`, `unit_number`, `area_sqm`, `floors_total`, `layout_url`, `status`). No `availability_status` field.
+- Removed invented property reserve/release/mark-sold command declarations; booking remains lead→deal command/lifecycle path.
+- Removed lead `qualify` command declaration because a dedicated qualification mutation is not confirmed.
+- Catalogue command adapter is null; create/update are manager-only at the HTTP boundary.
+- Interactions remain generic-query capable but intentionally outside saved-view allowlists and remain timeline-first.
+
+Added contract assertions for these boundaries. Tests are authored, not run. No route/repository/UI wiring or permissions changed. No Actions, runtime, browser, DB, migration or deployment work was performed.
