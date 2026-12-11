@@ -163,3 +163,13 @@ test('rejects OOXML packages with overlapping local entries or Unix symlink entr
     declaredMediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   }), /invalid_ooxml_zip/);
 });
+
+test('rejects OOXML local-header CRC or size metadata that disagrees with the central directory', () => {
+  const bytes = Buffer.from(docx());
+  bytes.writeUInt32LE(0, 14);
+  assert.throws(() => validateAttachmentContent({
+    bytes,
+    filename: 'contract.docx',
+    declaredMediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  }), /invalid_ooxml_zip/);
+});
