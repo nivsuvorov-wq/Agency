@@ -7,7 +7,7 @@ export const LEAD_SAVED_VIEW_CAPABILITIES = Object.freeze({
   views: Object.freeze(['table','kanban','calendar'])
 });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const VIEW_TYPES = new Set(['table','kanban','calendar']);
+const VIEW_TYPES = new Set(LEAD_SAVED_VIEW_CAPABILITIES.views);
 const STATUSES = new Set(['all','new','in_progress','qualified','closed','unassigned','active','paused','inactive_exchange','completed']);
 const SORTS = new Set(['received_desc','received_asc','name_asc','name_desc']);
 const SORT_FIELDS = new Set(LEAD_SAVED_VIEW_CAPABILITIES.sorts);
@@ -33,9 +33,9 @@ const COLUMNS = new Set(LEAD_SAVED_VIEW_CAPABILITIES.columns);
 const GROUPS = new Set(['none',...LEAD_SAVED_VIEW_CAPABILITIES.groupBy]);
 const isValidGroup = value => GROUPS.has(value) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(value || '');
 export const OBJECT_VIEW_CONFIG = Object.freeze({
-  contacts: Object.freeze({ columns: Object.freeze(['name','phone','email','created_at']), sorts: Object.freeze(['name','phone','email','created_at']), filters: Object.freeze(['name','phone','email']) }),
-  tasks: Object.freeze({ columns: Object.freeze(['title','description','status','priority','due_at','created_at']), sorts: Object.freeze(['title','status','priority','due_at','created_at']), filters: Object.freeze(['title','description','status','priority']) }),
-  deals: Object.freeze({ columns: Object.freeze(['booked_at','project_ref','property_ref','booking_agent_id','created_at']), sorts: Object.freeze(['booked_at','project_ref','property_ref','booking_agent_id','created_at']), filters: Object.freeze(['project_ref','property_ref','booking_agent_id']) })
+  contacts: Object.freeze({ columns: Object.freeze(['name','phone','email','created_at']), sorts: Object.freeze(['name','phone','email','created_at']), filters: Object.freeze(['name','phone','email']), views: Object.freeze(['table']) }),
+  tasks: Object.freeze({ columns: Object.freeze(['title','description','status','priority','due_at','created_at']), sorts: Object.freeze(['title','status','priority','due_at','created_at']), filters: Object.freeze(['title','description','status','priority']), views: Object.freeze(['table','kanban','calendar']) }),
+  deals: Object.freeze({ columns: Object.freeze(['booked_at','project_ref','property_ref','booking_agent_id','created_at']), sorts: Object.freeze(['booked_at','project_ref','property_ref','booking_agent_id','created_at']), filters: Object.freeze(['project_ref','property_ref','booking_agent_id']), views: Object.freeze(['table']) })
 });
 export const SAVED_OBJECTS = Object.freeze(['leads', ...Object.keys(OBJECT_VIEW_CONFIG)]);
 const SAVED_OBJECT_SET = new Set(SAVED_OBJECTS);
@@ -59,7 +59,7 @@ function normalizeDefinition(input, objectKey = 'leads') {
     const pinnedColumns = input.pinnedColumns == null ? [] : input.pinnedColumns;
     const groupBy = input.groupBy == null ? 'none' : input.groupBy;
     const view = input.view || 'table';
-    if (!['table','kanban','calendar'].includes(view) || (view !== 'table' && objectKey !== 'tasks')) throw invalid('invalid_saved_view_type');
+    if (!config.views.includes(view)) throw invalid('invalid_saved_view_type');
     if (!Array.isArray(columns) || !columns.length || columns.length > config.columns.length + 60 || columns.some(key => !(config.columns.includes(key) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(key || '') || isRelatedSort(key))) || columns.filter(key => /^custom:[a-z][a-z0-9_]{1,62}$/.test(key || '')).length > 30 || columns.filter(key => RELATED_SORT_FIELD.test(key || '')).length > 30 || new Set(columns).size !== columns.length) throw invalid('invalid_saved_view_columns');
     if (!Array.isArray(filters) || filters.length > 8 || filters.some(item => !item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).some(key => !['field','op','value'].includes(key)) || !(config.filters.includes(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !FILTER_OPS.has(item.op) || (item.op !== 'empty' && item.op !== 'not_empty' && (typeof item.value !== 'string' || item.value.length > 120)) || (item.op === 'eq' && !item.value.trim()))) throw invalid('invalid_saved_view_filters');
     if (!FILTER_LOGICS.has(filterLogic)) throw invalid('invalid_saved_view_filter_logic');
