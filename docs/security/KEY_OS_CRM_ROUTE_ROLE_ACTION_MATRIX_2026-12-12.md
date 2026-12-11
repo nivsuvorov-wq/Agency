@@ -77,7 +77,7 @@ The role identifiers `admin` and `operations` are recognized by principal resolu
 
 ## 3. Findings requiring owner decision
 
-1. **Attachment review metadata:** current attachment list includes `review_status`, `reviewed_by`, `reviewed_at`, `review_note` and `uploaded_by` for agents and managers. Decide whether review metadata is manager-only or shared with agents.
+1. **Attachment review feedback:** deal UI explicitly displays `review_note` to authorized deal users, so preserve it as actionable feedback. The API also returns `reviewed_by` and `reviewed_at`, which the agent deal panel does not display; avoid exposing these fields in agent-facing UI unless approved.
 2. **Property attachment scope:** agent reads are currently permitted for any existing property. Decide whether all property attachments are shared catalogue collateral or whether reads must be linked to assigned lead/deal/project.
 3. **Historical booking agent:** deal reads follow current lead assignment, not `booking_agent_id`. Decide whether the original booking agent retains historical access after reassignment.
 4. **Manager contact detail:** manager can use agency-scoped lead/generic record paths, but dedicated contact detail uses an agent-assigned-lead repository. Decide whether a manager endpoint is needed.
