@@ -235,3 +235,10 @@ Boundary: developer legal team owns legal processing and registration; do not ma
 ### Follow-up UI data-quality correction — 2026-12-12
 
 Local Admin now leaves the actual contract-signing date blank until the manager enters it, rather than silently pre-filling the current time. Lifecycle history displays both the actual signed date (signed_at) and the separate time the agency recorded the milestone (created_at). This preserves the distinction between the underlying event and its later CRM entry. Source SHA: bcf9766a8907c87a1ecb15cc6ed0741aca84c10a. Static source verification only; browser acceptance NOT_RUN. No tests or CI run.
+
+## 18. Donor parity — deal document checklist
+
+- Twenty inspected: standard Attachment object, generic attachment categories, target-record relationship, shared file upload hook. Useful for generic file architecture; no typed deal checklist found in inspected files.
+- Victory inspected: DocumentRequirement model + migration, per-deal Builder/TemplateRegistry, six document states, per-kind SLA and actor timestamps, optional client-document linkage. This is a separate application and its Topnlab client is an integration adapter. It is not proprietary Topnlab CRM source.
+- KEY OS inspected: existing deal attachment pipeline is already connected to deal cards. Missing domain layer is typed requirement/checklist, conditional templates, per-document responsibility, evidence links and external handoff acknowledgement.
+- Design proposal: docs/architecture/KEY_OS_DEAL_DOCUMENT_CHECKLIST_DESIGN_2026-12-12.md. No implementation made. No document taxonomy or workflow gate inferred from donor code. Tests/CI/PostgreSQL/browser acceptance NOT_RUN.
