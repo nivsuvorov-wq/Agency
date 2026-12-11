@@ -735,3 +735,11 @@ Parity testing previously compared the JS evaluator to its own repository respon
 
 
 Whitespace-only city is now excluded by the repository's searchable-criteria gate, consistent with evaluator and SQL normalization. Static/evaluator regression cases added; NOT_RUN.
+
+## 13. Buyer Matching shortlist PATCH guard — 2026-12-11
+
+Source change: `buyer-matching-repository.mjs` now locks the buyer requirement before the shortlist row and, for target statuses `presented` and `interested`, requires an active requirement plus an available property under an active/completed project and active developer. Property/project/developer rows are share-locked during the check.
+
+Focused PostgreSQL fixture coverage is authored and wired for success, paused requirement and reserved property cases. Static source guard is authored. Neither test suite nor PostgreSQL harness was run.
+
+The exact status transition graph is still **UNCONFIRMED / NOT IMPLEMENTED**. The PATCH path continues to validate the status allowlist only; no claim is made that illegal status-to-status transitions are blocked. Presentation-event requirements also remain a product decision.
