@@ -193,3 +193,7 @@ The Local Admin `cancelled` deal status label now describes agency-side closure 
 Static trace confirms a connected manager finance workspace for commission basis, receipts, reconciliation, expenses, expense payments, agent allocation and payout. Role/action checks exist at HTTP and runtime/repository layers; writes use transactions/idempotency and migration 012 database audit triggers. The read model keeps unreconciled movements separate from verified cash and explicitly distinguishes expected commission from actual receipt.
 
 Gaps: no mounted refund/reversal command; `getDealFinance()` is not mounted by HTTP; commission-basis versioned edits have no repository/API/UI command; receipt can be recorded for deals without a basis or confirmed basis; evidence references are manager-entered strings and not independently verified; no bank feed/opening balances/statutory accounting. These are not claims of a production accounting system. Finance fixtures AUTHORED_NOT_RUN; PostgreSQL/browser/deployment acceptance NOT_RUN.
+
+### Finance monthly compensation reporting caveat — 2026-12-12
+
+Static read-model inspection shows monthly earned commission grouped by receipt/refund movement date and payout totals grouped by selected compensation month. The resulting monthly `net_due` is not a rolling carry-forward amount. Do not treat it as final payroll payable without an owner-approved reporting policy.
