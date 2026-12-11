@@ -113,3 +113,22 @@ No production code, SQL migration, lockfile, workflow or test file was changed d
 - PostgreSQL deal acceptance: **INVALID_AS_CURRENTLY_WIRED** (missing migrations and stale transition path).
 - Booking/lifecycle HTTP acceptance: **NOT_VERIFIED / FOCUSED_TEST_GAP**.
 - End-to-end real-estate sales journey: **NOT_ACCEPTED**.
+
+## 9. Superseding corrections and document workflow audit — 2026-12-12
+
+This section supersedes stale source descriptions in sections 2 and 3 above where they conflict with the current active branch. The historical harness defects in sections 4–7 remain static findings until the fixture is repaired and accepted.
+
+### Booking and inventory corrections
+- The current deal-repository.mjs is identity-only for canonical property/project references. It no longer locks or mutates developer inventory, checks availability as a booking authority, writes reserved, or records property status history. KEY OS records the manager's report of a developer-confirmed booking; it does not reserve the unit.
+- The current deal-lifecycle-repository.mjs has no property inventory writes or availability gates. Completion/cancellation are agency-side lifecycle facts and do not change developer catalogue status.
+- Therefore the old statements in sections 2 and 3 describing KEY OS reservation transactions, available → reserved, completed → sold and cancelled → available are historical and must not be used as current implementation claims.
+
+### Document and legal-processing corrections
+- Migration 060 supersedes migration 056's earlier mandatory signed-contract evidence constraint. A copied signed contract is optional. Developer legal teams own legal document processing and registration; KEY OS tracks agency-side handoff and commercial milestones.
+- contract_signed requires a past signedAt and manager authorization. Optional evidence must belong to the deal and be available/clean-scanned with hash and scan metadata. Generic manager attachment review is optional and is not a legal approval gate.
+- Generic attachments appear in the deal card, but no typed document checklist, required-file matrix, missing-document visibility, pack completeness, document owner or developer receipt acknowledgement is implemented. documents_received and documents_handed_to_developer currently record status + optional note only.
+- This is a potential agency-process capability gap, not authorization to create a parallel legal system. No document types, transition gates or retention policy should be inferred.
+
+Current source references: deal lifecycle repository 34e41be11b948b99648176732bc85c729b064379; attachment repository a4108e4f325bf8afdb7679156a1f1f36c475f42e; Local Admin 11d65b480fe770ad605d4594d7b91264245b64dd; migration 060 a1926c1a5ae3ccfbba6a75e6b205ddb95d003f97; migration 061 4779db1aad0e1048caa249931312e43a0b8d088a.
+
+No code changes, tests, CI, PostgreSQL, browser or deployment acceptance were performed as part of this update.
