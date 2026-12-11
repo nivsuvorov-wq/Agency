@@ -953,3 +953,7 @@ Attendance recording requires a completed showing and elapsed scheduled window. 
 Property feedback writes require responsible agent, matching lead, completed and held showing, ended window, and a property linked to that event. Non-held/cancelled/scheduled events cannot accept feedback. Feedback is versioned, idempotent, audited, and outboxed in the transaction. Feedback list read path is not as restrictive as write path; clients must use the write guard as authoritative.
 
 Product decision required for unavailable properties at scheduling/relink and for properties becoming unavailable after scheduling. No automatic cancellation or attendance rewrite. Tests/CI/PostgreSQL/browser acceptance NOT_RUN.
+
+## 35. Calendar availability revalidation warning — 2026-12-11
+
+Local Admin calendar renders a non-destructive warning for scheduled showings when any linked property status is not exactly `available`. Reserved, sold and off-market states are labelled; absent/unrecognized status is treated as unknown and also warns. The event remains in calendar; no cancellation or history rewrite occurs. This UI guard relies on status included in the calendar event projection. It does not enforce availability during creation/relink and does not resolve concurrent status changes transactionally. Browser acceptance NOT_RUN; CI not launched.
