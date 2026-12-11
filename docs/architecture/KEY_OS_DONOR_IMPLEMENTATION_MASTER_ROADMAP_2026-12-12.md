@@ -1242,4 +1242,9 @@ Local Admin now leaves the actual contract-signing date blank until the manager 
 
 Reuse Twenty's generic attachment pattern and KEY OS's existing secure attachment pipeline. Borrow Victory's typed DocumentRequirement + template-builder pattern (per-deal kinds, conditional applicability, actor/timestamps, optional SLA) as a design reference only. Do not copy its Russian document taxonomy or assume it describes Topnlab internals.
 
-Design proposal: docs/architecture/KEY_OS_DEAL_DOCUMENT_CHECKLIST_DESIGN_2026-12-12.md. Next work is owner policy confirmation, then schema/API/UI implementation. No second file store. No automatic document-to-requirement matching in first slice. No lifecycle stage gate until explicitly approved. Status DESIGN ONLY / NOT_IMPLEMENTED.
+Design proposal: docs/architecture/KEY_OS_DEAL_DOCUMENT_REGISTER_DESIGN_2026-12-12.md. Next work is owner policy confirmation, then schema/API/UI implementation. No second file store. No automatic document-to-requirement matching in first slice. No lifecycle stage gate until explicitly approved. Status DESIGN ONLY / NOT_IMPLEMENTED.
+
+
+### Donor implementation detail — Victory DocumentChecklist
+
+The Victory source was inspected directly (nick4man/victory, commit 12c3c0f41c24bcf49fe1a04ad94c0f983ed4760e): DocumentRequirement anchored to LeadEvent/Property, TemplateRegistry with required/conditional items, idempotent Builder, Manager transitions, actor/time fields, SLA assessor/reminders, and OCR ClientDocument auto-match. Adapt the requirement/template/manager concepts only. Do not copy its taxonomy, TelegramUser auth, OCR/PII intake, Nextcloud, auto-receive threshold or LeadEvent anchoring. KEY OS Deal + existing attachment subsystem remain canonical. Design spec: docs/architecture/KEY_OS_DEAL_DOCUMENT_REGISTER_DESIGN_2026-12-12.md. DESIGN ONLY / NOT_IMPLEMENTED.
