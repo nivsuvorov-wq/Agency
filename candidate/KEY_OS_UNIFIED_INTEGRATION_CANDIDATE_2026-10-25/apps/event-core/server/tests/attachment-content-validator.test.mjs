@@ -110,7 +110,7 @@ test('rejects arbitrary ZIP files and malformed OOXML packages', () => {
   }), /invalid_ooxml_zip/);
 });
 
-test('rejects encrypted and traversal ZIP entries', () => {
+test('rejects traversal ZIP entries', () => {
   // A central-directory filename containing a parent traversal is rejected.
   const source = zip([
     ['[Content_Types].xml', '<?xml version="1.0"?><Types><Override ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
