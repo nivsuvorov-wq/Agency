@@ -1237,3 +1237,9 @@ See First Agency Release Control section 21.
 ### Follow-up UI data-quality correction — 2026-12-12
 
 Local Admin now leaves the actual contract-signing date blank until the manager enters it, rather than silently pre-filling the current time. Lifecycle history displays both the actual signed date (signed_at) and the separate time the agency recorded the milestone (created_at). This preserves the distinction between the underlying event and its later CRM entry. Source SHA: bcf9766a8907c87a1ecb15cc6ed0741aca84c10a. Static source verification only; browser acceptance NOT_RUN. No tests or CI run.
+
+## Donor parity result — deal document checklist
+
+Reuse Twenty's generic attachment pattern and KEY OS's existing secure attachment pipeline. Borrow Victory's typed DocumentRequirement + template-builder pattern (per-deal kinds, conditional applicability, actor/timestamps, optional SLA) as a design reference only. Do not copy its Russian document taxonomy or assume it describes Topnlab internals.
+
+Design proposal: docs/architecture/KEY_OS_DEAL_DOCUMENT_CHECKLIST_DESIGN_2026-12-12.md. Next work is owner policy confirmation, then schema/API/UI implementation. No second file store. No automatic document-to-requirement matching in first slice. No lifecycle stage gate until explicitly approved. Status DESIGN ONLY / NOT_IMPLEMENTED.
