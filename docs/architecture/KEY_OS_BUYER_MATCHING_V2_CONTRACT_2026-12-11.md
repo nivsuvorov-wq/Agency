@@ -448,3 +448,52 @@ Source implementation is now present:
 Tests authored: repository unit tests, static integration/source guards, BFF allowlist/CSRF route test, workflow trigger registry expectation and an integrated PostgreSQL fixture wired into `postgres-acceptance.mjs` (migrations 001/003/005/006/020/023/024/035/040/054/057/062/063/064). All remain **NOT_RUN**. No PostgreSQL migration, browser, Actions or runtime acceptance was executed. Multi-property UI submissions are sequential per-property commands, not one all-or-nothing batch; each item is independently transactional/idempotent and a retry can continue after a partial save. Browser acceptance remains required.
 
 Shortlist status synchronization remains intentionally absent. No automatic `interested` status transition is inferred from per-property feedback.
+
+
+### 16.12 Current source reconciliation — 2026-12-11
+
+A fresh read of the active branch confirms that the v2 implementation is already integrated through the existing vertical; this work must continue as audit/acceptance and targeted gap closure, not as a new evaluator or UI rewrite.
+
+**Confirmed in current source:**
+
+- `buyer-matching-repository.mjs` imports and invokes `evaluateBuyerPropertyMatchV2` for every SQL-selected candidate.
+- PostgreSQL computes the candidate-page metrics and canonical ordering before `LIMIT`; the repository exposes a separate `matchingV2SqlMetrics` projection from SQL columns. The JS evaluator enriches the selected page with criterion-level evidence and explanations without reordering it.
+- `buyer-matching-v2-evaluator.test.mjs` contains pure evaluator and comparator regression cases.
+- `buyer-matching-v2-postgres-assertions.mjs` applies migrations 001, 003, 005, 020, 023, 024 and 062 in an isolated schema, seeds canonical catalogue/lead records, invokes the production repository and compares SQL metric projection against the independent pure evaluator. It also covers shortlist presentation eligibility cases.
+- `tests/postgres-acceptance.mjs` imports and invokes that assertion helper behind the explicit disposable-database consent guard.
+- Local Admin renders v2 disposition, preference score, coverage, data completeness, per-criterion importance and explanations. The UI does not use the legacy `match_score` field for the v2 recommendation display.
+- Event Core and BFF route coverage for buyer requirements, suggestions and shortlist is recorded in the catalogue/buyer contract audit.
+
+**Correct status:**
+
+| Layer | Status |
+|---|---|
+| Requirement metadata and validation | SOURCE_PRESENT |
+| Pure v2 evaluator and deterministic comparator | SOURCE_PRESENT |
+| SQL ranking before LIMIT | SOURCE_PRESENT |
+| Independent SQL ↔ JS metric fixture | WIRED / NOT_RUN |
+| Migration 062 isolated-schema assertion | WIRED / NOT_RUN |
+| Event Core + BFF + Local Admin v2 path | SOURCE_PRESENT / STATICALLY_TRACED |
+| Full buyer → shortlist → showing → booking browser journey | NOT_ACCEPTED |
+| Persistent migration deployment / production migration process | NOT_ESTABLISHED |
+| Production-scale query plan and index evidence | NOT_VERIFIED |
+
+**Do not regress or duplicate:**
+
+- Do not restore application-side sorting after SQL LIMIT.
+- Do not reintroduce a second matching repository/evaluator.
+- Do not reinterpret legacy v1 fields as v2 scores. Keep compatibility fields explicitly legacy until a separately reviewed removal window.
+- Do not promote district text hints to confirmed geographic matches.
+- Do not infer property type from the legacy `apartment` database default.
+- Do not equate data completeness with data freshness; inventory freshness timestamps are not present in the current evidence model.
+
+**Remaining work, in order:**
+
+1. Obtain approved disposable PostgreSQL/runtime capacity and execute the already-wired evaluator, repository, migration and SQL/JS parity fixtures; record exact commit and results. Do not apply migration 062 to a persistent database.
+2. Run representative `EXPLAIN (ANALYZE, BUFFERS)` against synthetic catalogue volumes after the isolated acceptance environment is approved. Decide on indexes only from measured plans.
+3. Reconcile the buyer-matching response and v2 evidence with the full Local Admin → BFF → Event Core → showing → booking browser journey using synthetic agent/manager accounts.
+4. Resolve the product-policy question for shortlist transition graph and whether showing creation may include properties not already in shortlist. Keep the current explicit guards; do not invent transitions.
+5. Define per-property showing feedback only after deciding how a multi-property showing should capture distinct reactions. The existing event-level interaction must not be copied to every property.
+6. Add structured district/property-type/payment/mortgage/availability attributes only after identifying canonical data sources and maintenance/import ownership.
+
+**Audit boundary:** this reconciliation is based on current source and test wiring only. No tests, PostgreSQL, EXPLAIN, browser, Actions, migrations, deployment or production access were executed. Product remains INTERNAL_ONLY.
