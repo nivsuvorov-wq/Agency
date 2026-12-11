@@ -1327,3 +1327,38 @@ The deep pass classifies evidence as API-documented, manual/UI evidence, third-p
 
 No generic Topnlab process constructor, duplicate order/property/task/note/calendar/analytics subsystem, broad client-PII import, Topnlab runtime dependency, or assumption that MLS means external comps. No implementation is authorized merely by the audit.
 
+
+
+## 10. Property publication domain design — 2026-12-11
+
+**Design artifact:** `docs/research/KEY_OS_PROPERTY_PUBLICATION_DOMAIN_DESIGN_2026-12-11.md`.
+
+### Source-level verification
+
+The current branch already has:
+- canonical `key_developers → key_projects → key_properties` catalogue (migration 023);
+- catalogue repository and authenticated API routes for list/create/update;
+- canonical `key_deals.project_id/property_id` references and booking inventory behavior (migration 025);
+- property attachments through the existing private attachment subsystem (migration 034);
+- catalogue, buyer matching and attachment repositories composed into Event Core runtime.
+
+The reviewed source does **not** establish a publication/channel domain, external listing IDs, publication states, provider sync attempts, feed export endpoint or complete property-management UI. Attachment storage defaults disabled unless explicitly enabled by deployment composition.
+
+### Architecture decision
+
+- Keep `key_properties` as the sole canonical owned-inventory record.
+- A publication is a property × channel-account relationship, not a duplicate listing/property record.
+- Keep property availability/reservation/sale separate from channel publication state.
+- Reuse property attachments; do not create a second media store.
+- Reuse the existing background queue for provider sync; do not create a second queue or generic connector platform.
+- Keep provider IDs, URL, publication status, last sync, sanitized errors and channel-specific overrides on the publication relationship.
+- Provider is authoritative for external listing identity/moderation/delivery; KEY OS is authoritative for property facts, availability and deal lifecycle.
+- A portal callback/webhook is a wake-up signal; fetch authoritative provider state before applying changes when supported. Incomplete fetches must never cause destructive archive/removal.
+
+### Implementation gate
+
+**No publication schema or adapter implementation yet.** First confirm first-release publishing scope, select one actual provider/channel, verify its API/feed contract and credentials path, define publish/pause/remove permissions and media rights, then specialize the minimal model and acceptance tests. The design intentionally excludes multi-provider framework, MLS/parser ingestion, AI content generation and bulk publishing from the first slice.
+
+### Next immediate action
+
+Prepare a provider-neutral required-field/media/operation checklist against the existing property catalogue. Once the actual first channel is selected, compare its requirements and decide whether any canonical property fields or attachment capabilities are genuinely missing. Do not invent a provider or implement a generic model ahead of that decision.
