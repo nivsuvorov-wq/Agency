@@ -419,3 +419,14 @@ Confirmed source controls: manager-only booking on behalf of assigned lead agent
 **P1 acceptance defect:** PostgreSQL acceptance harness calls `assertCanonicalDealEntity` but skips migrations 025 (canonical inventory columns/FKs/audit trigger), 026 (lifecycle table, seed and append-only guards), and 061 (developer handoff status constraints). The fixture then attempts `documents_preparation → contract_preparation`, which the current state graph rejects because document request/receipt and developer handoff are required. The fixture cannot currently validate the intended lifecycle against the fresh schema/machine. Static finding only; no PostgreSQL execution.
 
 Required order: add migrations to the isolated harness; update fixture to follow the current graph; add booking same-property concurrency and rollback tests; add actual Event Core HTTP route tests. Do not weaken the production state graph. No source code/tests were modified or run.
+
+
+## 25. Calendar, showings and reminder audit
+
+Created `docs/architecture/KEY_OS_CALENDAR_SHOWINGS_AND_REMINDERS_ACCEPTANCE_AUDIT_2026-12-11.md`.
+
+Source controls confirmed: canonical event aggregate, lead-derived contact, transactional event/attendee/property/audit/job creation and update, responsible-agent enforcement, optimistic version, showing freeze and terminal rules, attendance outcome and manager correction guard, attendee-only response, no-show follow-up task with event lock and one-active-task index, version-fenced/deduplicated reminder worker.
+
+**P1 acceptance defect:** `assertMeetingReminderEngine` applies only 020/035/036, then calls the current event repository. Repository INSERT requires 054 columns; every create/update response reads the 057 property junction; 057 depends on `key_properties` from 023. The fresh schema does not apply 023/054/057. Migration 055 is absent for recontact-task constraints. Calendar reminder PG acceptance is invalid as currently wired.
+
+Coverage correction: `crm-calendar-event-properties.test.mjs` is static regex/source inspection, not a transactional repository or HTTP test. `timeline-calendar-event-projection.test.mjs` is also static. No focused showing attendance/response/recontact repository or Event Core HTTP test found. No tests or SQL were run.
