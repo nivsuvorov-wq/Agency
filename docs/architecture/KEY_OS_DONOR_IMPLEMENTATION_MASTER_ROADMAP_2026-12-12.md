@@ -52,7 +52,7 @@ This roadmap replaces the fragmented sequence of donor-specific task lists as th
 
 | Capability | Baseline from source audit | Roadmap treatment |
 |---|---|---|
-| Contacts, leads, assignment, buyer requirements and shortlist | Core foundations exist; qualification/lifecycle details have been refined in recent work | Validate the complete agent/manager journey; do not add another buyer/order entity |
+| Contacts, leads, assignment, buyer requirements and shortlist | Buyer Matching v2 is source-integrated across the existing repository, SQL ranking, Event Core routes, BFF and Local Admin; independent SQL/JS parity + migration fixtures are wired but NOT_RUN | Do not rebuild matching. Execute approved disposable-PostgreSQL and browser acceptance; measure SQL query plans; resolve shortlist/showing policy gaps before adding new domain fields |
 | Developers → projects → properties and canonical booking | Existing domain model and booking foundation | Preserve canonical inventory and booking references |
 | CRM workspace, saved views, nested filters, list modes and history restoration | Substantial implementation exists; runtime/permission coverage remains to prove | Acceptance and gap closure, not rewrite |
 | Record pages, widgets, custom fields and relations | Metadata and configuration foundations exist | Verify per-object UX and access control |
@@ -858,3 +858,19 @@ Authorization continues through the buyer-matching repository's lead lock and sc
 Static source coverage and integrated disposable-PostgreSQL assertions are authored but NOT_RUN. The fixture now covers two held showings for one lead/property, chronological immutable versions, exclusion of a second lead's feedback for the same property, and omission of notes/correction rationale/actor IDs from the buyer projection. Query-plan/index review and execution remain open. No DB, test execution, browser, server, Actions or runtime acceptance. Product remains INTERNAL_ONLY.
 
 **Next priority:** add the buyer shortlist history assertions to the existing disposable-PostgreSQL acceptance fixture, then inspect query plan/index coverage before any broader history/reporting surfaces. Keep all reaction-to-command automation disabled.
+
+
+## 10. Buyer Matching v2 reconciliation — 2026-12-11
+
+The active branch already contains the v2 evaluator, required/preferred/informational criteria, explicit property-type intent, PostgreSQL-side canonical ranking, SQL-to-JS metric parity fixtures, Local Admin explainability and the existing Event Core/BFF path. This is source-level integration, not runtime acceptance.
+
+The v2 contract is the detailed technical record. Immediate program treatment:
+
+1. Preserve the existing implementation; no parallel matching engine or second buyer/order entity.
+2. Execute the already-wired pure and PostgreSQL acceptance tests only with approved disposable infrastructure and explicit consent.
+3. Verify query plans at representative synthetic catalogue sizes before adding indexes or changing the SQL ranking strategy.
+4. Accept the full agent journey through suggestions, shortlist, showing feedback and booking in browser tests with synthetic accounts.
+5. Keep structured district/property type/payment/mortgage/availability work behind canonical data-source and ownership decisions.
+6. Keep shortlist transition graph and per-property reaction semantics open until product policy is confirmed.
+
+No tests, PostgreSQL, query plans, browser checks, Actions or migrations were executed during this source reconciliation. KEY OS remains INTERNAL_ONLY.
