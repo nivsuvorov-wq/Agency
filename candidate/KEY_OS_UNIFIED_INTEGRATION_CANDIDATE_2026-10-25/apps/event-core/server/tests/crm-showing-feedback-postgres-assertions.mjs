@@ -81,6 +81,12 @@ export async function assertCrmShowingFeedback(client,pool){
  assert.equal(outbox.rows.filter(row=>row.event_type==='calendar_event.property_feedback_recorded').length,2);
  assert.equal(outbox.rows.filter(row=>row.event_type==='calendar_event.property_feedback_corrected').length,1);
  assert.ok(outbox.rows.every(row=>row.entity_type==='calendar_event_property_feedback'));
+ await assert.rejects(client.query(
+  `UPDATE key_calendar_events SET attendance_result='buyer_no_show' WHERE id=$1`,[eventId]),
+  e=>e.code==='23514','database guard must preserve held attendance after property feedback');
+ await assert.rejects(client.query(
+  `UPDATE key_calendar_events SET attendance_result=NULL WHERE id=$1`,[eventId]),
+  e=>e.code==='23514','database guard must reject clearing attendance after property feedback');
  const firstId=(await client.query(
   `SELECT id FROM key_calendar_event_property_feedback WHERE event_id=$1 AND property_id=$2 AND version=1`,
   [eventId,propertyA])).rows[0].id;
