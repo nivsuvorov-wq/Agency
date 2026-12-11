@@ -1,0 +1,102 @@
+# KEY OS — UI → BFF → Event Core caller matrix
+
+**Date:** 2026-12-12  
+**Branch:** \`feature/key-os-phase2-won-milestone-ui\`  
+**Status:** STATIC SOURCE TRACE / PARTIAL CONTRACT MATRIX  
+**Product:** \`INTERNAL_ONLY\`
+
+## 1. Scope and evidence
+
+This pass enumerated Local Admin CRM request call sites in:
+
+- \`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js\`
+  - source SHA: \`a7461fd8f06150096c36c814623e885009e70962\`
+- \`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs\`
+  - source SHA: \`b703583de24cfcb597e0994c64f333fb75816c71\`
+- \`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs\`
+  - source SHA: \`cecc871419edb29c2d40a892471c4c13aee14c93\`
+- \`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/http-server.mjs\`
+  - source SHA: \`80e2128bd6c7d41a4f5137c27ae7aa783d4afe0a\`
+
+The UI file has more than 100 CRM request call-site occurrences. The list below groups source line locations by API family; a single line can contain multiple requests, and shared helper/function declarations are not API calls. Dynamic path and query construction means this is not yet a complete typed contract catalogue.
+
+## 2. Static route-family crosswalk
+
+The BFF source declares 81 CRM route-pattern entries with explicit method and query-key allowlists. The following UI families were matched against corresponding BFF patterns and Event Core handler branches at source level.
+
+| UI feature / route family | UI source lines | BFF allowlist family | Event Core handler trace | Static result |
+|---|---:|---|---|---|
+| Current employee / agents | 2391, 2405 | \`/me\`, \`/agents\` | \`crm-http.mjs\` trusted principal and agent read branches | MATCHED |
+| Leads list/detail/create/update | 2376, 2415, 2498, 2919, 3508, 3471 | \`/leads\`, \`/leads/{uuid}\`, \`/leads/{uuid}/details\` | lead list/create/detail/update branches | MATCHED |
+| Lead assignment | 2931, 2960–2962 | \`/leads/{uuid}/assignment\` GET/POST | assignment preview/command branches | MATCHED |
+| Lead timeline / relations / interactions | 1592, 1643, 3041, 3256, 3544 | timeline, relations, interactions | timeline/relations/interactions branches | MATCHED |
+| Buyer requirements / matching / shortlist | 1712, 1716, 3181, 3188, 3194 | buyer-matching GET/PUT, suggestions, shortlist POST/PATCH | buyer matching and shortlist branches | MATCHED |
+| Contacts and contact-linked leads | 2984 | contacts search, contacts/{uuid}/leads | contact search/read branch | MATCHED |
+| Tasks and task status | 2409, 2739, 3565, 3589 | tasks list/detail/status | task read/status branches | MATCHED |
+| Catalogue developers/projects/properties | 303, 325, 328–329, 3204, 3217 | catalog list/detail | catalogue list/create/update branches | MATCHED |
+| Generic record lists/details/columns/relations | 521, 568, 604, 3230 | records list/columns/detail/details/relations | generic record branches | MATCHED |
+| Saved views and defaults | 461, 523, 525, 983, 985, 999, 1028, 1046, 1059, 1061, 2723, 3602, 3613 | saved-views with method-specific query allowlist | saved-view GET/POST/PATCH/PUT/DELETE branches | MATCHED |
+| Metadata, fields, page layouts, widgets | 522, 610–611, 620, 1732, 1791, 1802, 2508, 2510, 2536, 2540, 3364, 3377, 3400, 3432, 3453 | metadata objects/fields/values/page-layout/widgets/page-widgets | metadata handler branches | MATCHED |
+| Calendar and event management | 887, 2025, 2804, 2817, 2846, 2863, 3068 | calendar list/events/event detail/attendance/response/feedback/recontact-task | calendar event, attendance, response, feedback and recontact branches | MATCHED |
+| Attachments and document review | 589, 2157, 2559, 2572, 3280, 3290 | attachments list/review-queue/review/download/upload-intents/complete | attachment list/intent/complete/download/review/delete branches | MATCHED |
+| Deals and lifecycle | 3317, 3339 | lead deals, deal lifecycle | canonical deal create/list and lifecycle branches | MATCHED |
+| Notifications | 2036, 2600 | notifications GET/POST | notification list/read branch | MATCHED |
+| Automation | 2053, 2605, 2611, 3080, 3089 | policies/workflows/preview/run/automation notifications | policy/workflow/run branches | MATCHED |
+| Finance | 1904, 3104, 3111, 3121, 3129, 3140, 3149, 3159 | overview, commission-bases, movements, reconcile, compensation allocations/payouts, expenses/payments | finance overview and command branches | MATCHED |
+| Analytics / operations / KPI / marketing | 1823, 1919, 2046, 2107, 3095, 3166 | analytics widgets/marketing, operations overview, KPI agents/plans/performance, marketing spend | corresponding read and command branches | MATCHED |
+| Global search | 1475 | \`/search\` | search handler branch | MATCHED |
+
+**Meaning of MATCHED:** the visible UI route family and its observed HTTP verb(s) are represented by a BFF allowlist pattern and a corresponding Event Core handler branch. This does not certify request-body schema compatibility, response-field compatibility, successful authorization, or runtime behavior.
+
+## 3. Method and query review
+
+- The observed UI verbs are represented by the BFF method sets for the route families above, including the method-dependent saved-view operations.
+- Saved views intentionally use query keys by method: GET supports \`id/objectKey/defaults\`, PATCH supports \`id\`, PUT supports \`defaults/objectKey\`, DELETE supports \`id\`.
+- The generic record-list UI constructs paging, filtering, sorting, grouping, custom-column and related-column query keys; the BFF allowlist includes those keys.
+- Calendar list uses \`from/to/assigneeId/limit/cursor\`; the BFF allowlist includes those keys.
+- Catalogue lists use \`q/limit/offset/projectId/status\`; the BFF allowlist includes those keys.
+- Attachment list uses \`parentType/parentId/limit\`; finance and analytics date ranges use \`from/to\`; matching suggestions use \`limit\`.
+- The BFF rejects unknown or duplicate query keys and disallows mutation query strings except for explicitly supported method-specific saved-view operations.
+
+No definite UI verb-vs-BFF allowlist mismatch was identified in the statically traced call families in this pass. This is not a guarantee that every dynamic runtime value or every UI state is valid.
+
+## 4. Dynamic construction and contract gaps
+
+The following dynamic segments need explicit typed constraints in the next pass:
+
+1. \`catalog/\${kind}\`: UI \`kind\` must remain one of developers/projects/properties; BFF regex enforces this set.
+2. \`records/\${objectKey}\` and \`records/\${key}/\${id}/details\`: BFF constrains object keys to lowercase identifier syntax, but caller-specific supported-object and response projection contracts still need enumeration.
+3. \`metadata/objects/\${objectKey}\`: caller uses metadata object keys; BFF constrains syntax, while Event Core owns object/field/role policy.
+4. Saved-view PATCH/PUT/DELETE query combinations need exact negative cases for forbidden mixed keys and duplicate keys.
+5. The UI caller inventory is not yet linked to every Event Core route branch's injected repository, action policy, SQL predicate, and response projection.
+
+## 5. Confirmed integration lifecycle blockers
+
+- **BFF-01 P0:** Event Core session store has a current-session revocation primitive, but there is no logout HTTP/BFF/UI route. A future logout must revoke the server-side session and expire the host-only cookie; clearing UI state alone is insufficient.
+- **BFF-02 P1:** no safe session bootstrap/CSRF rehydration endpoint is exposed. After browser refresh the in-memory CSRF token is lost even if the cookie remains.
+- **BFF-03 P0:** request-body schemas and response-field projections have not been compared for every call site.
+- **BFF-04 P0:** runtime BFF/Event Core/browser/PostgreSQL acceptance has not been performed.
+- **BFF-05 P1:** payload and response-size caps need measurement against intended page-layout, metadata, report and attachment-list sizes.
+
+## 6. Required next pass
+
+For every call site, add a stable row with:
+- source file + line + UI feature/action;
+- exact resolved path template and HTTP method;
+- query keys and allowed values;
+- request JSON schema and idempotency/version semantics;
+- BFF pattern ID and method/query rule;
+- Event Core handler branch and injected command/query repository;
+- action policy and record/field scope;
+- response schema/projection consumed by UI;
+- matching test and evidence status.
+
+Do not infer request/response contracts from route names. Read the actual caller payload, handler validation and repository return shape.
+
+## 7. Verification boundaries
+
+- Static source review only.
+- BFF and Event Core tests: authored, **NOT_RUN**.
+- No CI/GitHub Actions launched or rerun.
+- No PostgreSQL, migrations, browser acceptance, deployment or real data.
+- No claim of production readiness or end-to-end operational integration.
