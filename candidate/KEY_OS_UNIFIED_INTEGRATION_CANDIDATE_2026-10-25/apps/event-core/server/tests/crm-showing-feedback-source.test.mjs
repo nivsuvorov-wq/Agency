@@ -11,7 +11,7 @@ test('per-property feedback is wired through migration, runtime, HTTP and Local 
   read('src/crm-showing-feedback-repository.mjs'),
   read('src/crm-http.mjs'),
   read('src/first-slice-crm-runtime.mjs'),
-  read('../public/app.js'),
+  read('../../local-admin/public/app.js'),
   read('src/crm-workflow-definition-contract.mjs')
  ]);
  assert.match(migration,/FOREIGN KEY \(event_id, property_id\)[\s\S]*REFERENCES key_calendar_event_properties\(event_id, property_id\)/);
@@ -36,7 +36,7 @@ test('per-property feedback is wired through migration, runtime, HTTP and Local 
 test('property feedback does not fan out event-level outcome into every property',async()=>{
  const [repository,ui]=await Promise.all([
   read('src/crm-showing-feedback-repository.mjs'),
-  read('../public/app.js')
+  read('../../local-admin/public/app.js')
  ]);
  assert.match(repository,/WHERE f\.event_id=ep\.event_id AND f\.property_id=ep\.property_id/);
  assert.match(ui,/\/properties\/'.*\/feedback/);
