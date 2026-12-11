@@ -549,3 +549,6 @@ The repository now preserves SQL order after LIMIT; JavaScript only enriches ret
 ### 27.5 Complete metric parity and query-plan risk
 
 PostgreSQL acceptance fixture now compares production JS evaluator output against the real repository SQL response across the full ranking metric projection, not only order/disposition/score. The fixture and static metric-coverage guard are wired but NOT_RUN. Query plan remains an open risk: available inventory candidates are evaluated and globally sorted before LIMIT; current indexes have not been validated against representative-volume EXPLAIN/ANALYZE. No new indexes were added without measured evidence.
+
+
+The parity fixture now covers both a simple city/budget profile and a mixed profile with city, budget and unsupported payment methods all required, including mismatch-plus-unsupported and needs-review outcomes. Both profiles compare the complete metric projection. NOT_RUN.
