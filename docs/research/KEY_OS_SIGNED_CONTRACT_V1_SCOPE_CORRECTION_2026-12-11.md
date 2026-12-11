@@ -42,3 +42,16 @@ The deal page should track the agency-side operational steps: document requested
 4. Agent cannot mark a deal contract_signed.
 5. Same idempotency key with changed date or evidence reference is rejected; exact retry returns the original event.
 6. Existing attachment downloads remain blocked until the technical security pipeline makes the file available.
+
+
+## Existing lifecycle is the V1 handoff checklist
+
+Do not add a separate handoff aggregate or task store for the current process. Reuse the existing append-only deal lifecycle timeline:
+
+- documents_preparation — the agency prepares the minimum required package;
+- contract_preparation (displayed as “Оформление у застройщика”) — the package has been handed to the developer and is being processed by its legal team; record handoff details in the existing event note;
+- contract_signed — an authorized manager records the developer-confirmed signing date;
+- registration — track the developer's registration update;
+- completed — operational completion is confirmed.
+
+Each transition already records its actor and timestamp. Use the existing note for a handoff reference or developer update. Add a new structured checklist only if actual agency usage shows that the single lifecycle event plus note is insufficient.
