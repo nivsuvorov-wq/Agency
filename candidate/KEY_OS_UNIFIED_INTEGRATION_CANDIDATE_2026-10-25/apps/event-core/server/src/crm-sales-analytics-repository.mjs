@@ -277,7 +277,7 @@ export function createCrmSalesAnalyticsRepository(pool){
     stageTransitions:Array.isArray(row.stage_transitions)?row.stage_transitions:[],
     agentActivity:Array.isArray(row.agent_activity)?row.agent_activity:[],
     showings:{
-     summary:row.showing_summary||{appointments:0,upcoming:0,awaiting_result:0,held:0,buyer_no_show:0,other_not_held:0,cancelled:0,held_follow_up_required:0,held_follow_up_covered:0,no_show_recontact_required:0,no_show_recontact_covered:0,overdue_follow_up_tasks:0},
+     summary:row.showing_summary||{appointments:0,upcoming:0,awaiting_result:0,held:0,buyer_no_show:0,other_not_held:0,cancelled:0,held_follow_up_denominator:0,held_follow_up_covered:0,no_show_recontact_required:0,no_show_recontact_covered:0,overdue_follow_up_tasks:0},
      agentActivity:Array.isArray(row.showing_agent_activity)?row.showing_agent_activity:[]
     }
    });
