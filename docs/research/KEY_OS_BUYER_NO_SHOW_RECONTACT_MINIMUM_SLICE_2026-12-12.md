@@ -115,3 +115,12 @@ The calendar now exposes the result action to managers for completed showings af
 The audit also rechecked the event → attendance → held reaction/next task or buyer-no-show recontact → notification resolution chain, migrations 054/055, task projections, and existing sales/KPI queries. No additional schema or analytics change was justified. Existing `meetings_logged` remains an outbound interaction count; no held-showing KPI is introduced because no reporting contract has been approved.
 
 Static source inspection only. No tests, Actions, browser interaction, migration execution, database access, runtime validation or deployment.
+
+
+### Attendance correction integrity guard (2026-12-12)
+
+A second static review identified a downstream consistency edge case: changing a previously recorded attendance result after a linked client-reaction interaction or an active event-linked task exists could leave a held-showing follow-up or no-show recontact task inconsistent with the corrected outcome.
+
+The attendance command now rejects a changed result with `409 showing_outcome_already_used` when the event already has a linked interaction or a non-cancelled event-linked task. Same-result replay remains idempotent. Managers can correct an unresolved downstream-free result with a required reason; once the workflow has produced a linked business action, the historical attendance outcome is frozen rather than silently invalidating that action. A cancelled event-linked task alone does not block correction, but a linked interaction still does.
+
+Static source review only; no tests, Actions, runtime, database or deployment validation.
