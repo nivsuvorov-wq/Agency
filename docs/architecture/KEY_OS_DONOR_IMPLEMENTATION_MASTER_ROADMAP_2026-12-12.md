@@ -232,6 +232,19 @@ Static inventory completed and recorded in `docs/research/KEY_OS_PR151_IMPLEMENT
 
 **Current program status:** WP-01 static inventory is complete; WP-01 ancestry/scope reconciliation remains open. Next is WP-02 validation of the CRM foundation and showing flow. WP-03 signed-contract completion follows the trusted attachment security path. No new donor feature work is authorized before these gates.
 
+## 6C. WP-02 static audit checkpoint — record pages, fields and relations
+
+Static source audit recorded in `docs/research/KEY_OS_CRM_RECORD_PAGES_FIELDS_RELATIONS_AUDIT_2026-12-12.md`.
+
+- Existing record-page layout, widget registry/config, metadata-field and relation subsystems are retained; no replacement subsystem is justified.
+- **Source defect fixed:** `record-page-layout-repository.mjs` read and normalized `widget.instanceId` but its allowed-key validator rejected it. It now allows exactly `key`, `roles`, and `instanceId`; arbitrary widget properties remain rejected.
+- Regression source test added for stable instance ID acceptance and rejection of unknown widget properties. Existing layout tests also cover repeated widget types and unique IDs.
+- Confirmed server-side controls: manager-only layout/configuration mutations; active manager/agent reads; object-scoped widget registry; role-filtered rendering; custom-field visibility on reads/writes; agent custom-field values limited to owned leads; relation read/write requires visibility of both linked records.
+- No new storage or object model is needed. Preserve canonical records, current custom-field value store and record-relations table.
+- No Node/PostgreSQL/browser tests were executed because GitHub Actions are unavailable due to usage limits.
+
+**WP-02 next:** review API-to-repository-to-SQL wiring and acceptance coverage for object field presentation, widget instance configuration and relation cardinality; then proceed to tasks/calendar/interactions foundation. Runtime verification remains pending.
+
 ## 7. Definition of done for any donor-derived feature
 
 Every implementation proposal must include:
