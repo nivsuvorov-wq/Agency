@@ -101,3 +101,12 @@ Finance remains a separate bounded context. General overview requires manager ro
 ## 9. Verification boundary
 
 Static source alignment only. No tests, Actions, browser/runtime checks, database access, migrations or deployment were run. This document does not claim deployed availability or data coverage.
+
+## 10. Won vs operational completion — signed-contract milestone
+
+- **Won deal:** a deal with an append-only lifecycle event `to_status='contract_signed'`. The win is counted from the manager-confirmation event's `created_at`; `signed_at` preserves the date/time written in the contract and is not substituted for the CRM confirmation timestamp.
+- **Completed deal:** a deal whose current lifecycle status is `completed`. This is a later operational/registration completion measure, not the sales win definition.
+- A booking/reservation, document upload, attachment technical scan, registration or payment/commission receipt alone does not create `won`.
+- The Sales Analytics cohort now exposes `won_deals` / `leads_won` and agent `won` counts from the signed-contract milestone, independently of `completed_deals`. A deal that later advances to registration/completed remains won because the append-only signed-contract event remains in its history.
+- No separate won status, deal aggregate, table or duplicated analytics subsystem was added. Existing stage counts continue to report the current lifecycle status.
+
