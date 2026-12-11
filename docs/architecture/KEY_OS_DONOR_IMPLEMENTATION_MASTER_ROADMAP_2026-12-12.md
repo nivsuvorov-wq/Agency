@@ -759,3 +759,10 @@ The v2 registry no longer authors duplicate CRM query/saved-view field lists and
 Reconciliation corrected lead saved-view relation sorting to unsupported and the interactions query adapter identity to `crmRecordRead`. The real-estate catalogue remains a separate list API; because it does not yet export a canonical list contract, v2 explicitly marks its query metadata undeclared rather than inventing generic CRM capabilities.
 
 No client consumer has been switched. Contract tests compare adapter exports and registry projections but remain unexecuted. No GitHub Actions, runtime, browser, database, migration, or deployment work was performed.
+
+
+### 6Z.8 — Command inventory deferred to adapter-owned contracts
+
+Removed manually authored command operation arrays from v2. Command behavior is distributed across separate lead, CRM-record, interaction and deal repositories; until those owners export a unified operation contract and route evidence is reconciled, the registry records command metadata as undeclared and exposes no operation names. The registry validates adapter identity without inventing a command inventory.
+
+List/detail/create/update/search statuses remain explicit registry-owned domain declarations. The catalogue query contract likewise remains undeclared rather than inferred.
