@@ -860,7 +860,7 @@ Static source coverage and integrated disposable-PostgreSQL assertions are autho
 **Next priority:** add the buyer shortlist history assertions to the existing disposable-PostgreSQL acceptance fixture, then inspect query plan/index coverage before any broader history/reporting surfaces. Keep all reaction-to-command automation disabled.
 
 
-## 10. Buyer Matching v2 reconciliation — 2026-12-11
+## 6Z.17 — Buyer Matching v2 reconciliation — 2026-12-11
 
 The active branch already contains the v2 evaluator, required/preferred/informational criteria, explicit property-type intent, PostgreSQL-side canonical ranking, SQL-to-JS metric parity fixtures, Local Admin explainability and the existing Event Core/BFF path. This is source-level integration, not runtime acceptance.
 
