@@ -81,7 +81,7 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
     if(!fromStatus)throw invalid('deal_lifecycle_not_initialized');
     if(!NEXT[fromStatus]?.includes(toStatus)&&!(toStatus==='cancelled'&&!['completed','cancelled'].includes(fromStatus)))throw conflict('invalid_lifecycle_transition');
     if(toStatus==='contract_signed'){
-     if(typeof authorizeConfirmSigned!=='function')throw denied();
+     if(principal.role!=='manager'||typeof authorizeConfirmSigned!=='function')throw denied();
      let allowed=false;try{allowed=await authorizeConfirmSigned({principal,dealId})===true;}catch{allowed=false;}
      if(!allowed)throw denied();
      const evidence=await client.query('SELECT id,parent_type,parent_id,state FROM key_crm_attachments WHERE id=$1::uuid FOR UPDATE',[evidenceAttachmentId]);
