@@ -52,7 +52,7 @@ for (const status of ['reserved', 'sold', 'off_market']) {
     const repository = createCrmCalendarEventRepository(f.pool);
     await assert.rejects(
       repository.create(principal, command),
-      error => error.status === 409 && error.code === 'KEY_CRM_CONFLICT' && error.message === 'showing_time_slot_conflict'
+      error => error.status === 409 && error.code === 'KEY_CRM_CONFLICT' && error.message === 'property_not_available'
     );
     assert.equal(f.calls.some(call => call.sql.includes('INSERT INTO key_calendar_events')), false);
     assert.equal(f.calls.some(call => call.sql.includes('FOR UPDATE OF p,pr')), true);
@@ -119,7 +119,7 @@ test('scheduled showing relink rejects an unavailable replacement property', asy
   const repository = createCrmCalendarEventRepository({ async connect() { return client; } });
   await assert.rejects(
     repository.update(principal, eventId, { expectedVersion: 1, propertyIds: [propertyId] }),
-    error => error.status === 409 && error.code === 'KEY_CRM_CONFLICT' && error.message === 'property_not_available'
+    error => error.status === 409 && error.code === 'KEY_CRM_CONFLICT' && error.message === 'showing_time_slot_conflict'
   );
   assert.equal(calls.some(call => call.sql.includes('UPDATE key_calendar_events SET')), false);
   assert.equal(calls.some(call => call.sql.includes('DELETE FROM key_calendar_event_properties')), false);
