@@ -272,7 +272,7 @@ new → first_contact → qualification → property_selection → presentation 
 |---|---|---|
 | Коммерческий результат | Открыт ли запрос или уже завершён результатом | open / won / lost |
 | Рабочее состояние | Где лид находится с точки зрения очереди и текущей обработки | unassigned / assigned / paused / inactive_exchange |
-| Этап продажи | На каком шаге работы с покупателем находится агентство | new / first_contact / qualification / property_selection / showing / negotiation / booking / contract |
+| Этап продажи | На каком шаге работы с покупателем находится агентство | new / first_contact / qualification / property_selection / presentation / decision / booking / contract |
 | Ответственный | Кто сейчас отвечает за лид | responsible_user_id или NULL |
 
 Это предложение уточняет первоначальную модель раздела 1: paused и inactive_exchange относятся к рабочему состоянию, а не к коммерческому результату. unassigned — состояние очереди назначения, а не статус сделки. won/lost остаются коммерческими исходами. stage остаётся независимым от всех трёх.
