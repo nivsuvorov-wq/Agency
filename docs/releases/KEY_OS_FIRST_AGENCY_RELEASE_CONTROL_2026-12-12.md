@@ -528,3 +528,6 @@ The owner approved the sequence «Нужно получить» → «Запро
 ### Static follow-up — document register route and schema coverage
 
 Added HTTP contract fixtures for collection/detail/create/transition/attachment routes, named-action authorization, CSRF and strict payload handling; added schema fixture assertions for migration 066, status graph, immutable event history and same-deal clean attachment linking. Due-date validation now rejects impossible calendar dates. These fixtures are AUTHORED / NOT_RUN. No tests, CI, PostgreSQL, browser or deployment acceptance was run.
+
+
+**Migration deployment blocker:** migration 066 is authored but unapplied. Static dependency map now records its dependencies on deals/users/audit/attachments. Event Core has no verified production migration command, and the SQL directory still has duplicate numbered prefixes and no canonical ordered manifest. Do not apply 066 based only on its filename; resolve migration ordering/history and obtain PostgreSQL acceptance first.
