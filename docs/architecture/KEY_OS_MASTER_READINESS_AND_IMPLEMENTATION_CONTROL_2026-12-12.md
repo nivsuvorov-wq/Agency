@@ -363,3 +363,16 @@ New P1 gaps:
 Existing finance read-model tests cover snapshot/policy/date/pagination logic at unit level but remain NOT_RUN. No CI, PostgreSQL, migrations, browser acceptance or deployment.
 
 **Next:** continue response projection and truncation work; then inspect remaining metadata write payloads and negative BFF cases. Runtime acceptance remains a later gated phase.
+
+
+### WP-0.4g metadata and record-page write trace — 2026-12-12
+
+**Status:** `SELECTED_METADATA_WRITES_STATICALLY_MATCHED / FIELD_POLICY_AND_CONCURRENCY_DECISIONS_OPEN`.
+
+Created [Metadata Write Contract Trace](../security/KEY_OS_METADATA_WRITE_CONTRACT_TRACE_2026-12-12.md). Compared Local Admin create custom field, update field presentation, record custom values, page-layout save and widget-config save with Event Core route validators and repositories. Selected payloads match. Page layout and widget config use manager-only optimistic versions; custom values are typed/visibility validated and agents are restricted to assigned leads.
+
+Open gaps: `is_ui_editable` is exposed in metadata but not enforced in the inspected value UI/write path (clarify policy); record-value PATCH has no expectedVersion/idempotency and concurrent edits are last-write-wins; custom-field create retry has no duplicate-success semantics; multi-select/JSON editing is raw text/JSON rather than structured UI.
+
+No tests, CI, PostgreSQL, migrations, browser acceptance or deployment were run.
+
+**Next:** consolidate exact BFF negative cases and response projections across all audited domains; then produce the release-blocker closure plan from the capability register. Runtime acceptance remains gated.
