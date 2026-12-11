@@ -22,6 +22,9 @@ test('sales analytics returns first-response summary from the canonical lead coh
  assert.deepEqual(result.responseSummary,{leads_with_first_response:7,average_first_response_hours:2.4,median_first_response_hours:1.1});
  assert.match(queryText,/COALESCE\(current_event\.created_at,d\.booked_at\) AS stage_since/);
  assert.match(queryText,/e\.to_status='contract_signed'/);
+ assert.match(queryText,/COALESCE\(e\.signed_at,e\.created_at\) AS confirmed_at/);
+ assert.match(queryText,/COALESCE\(e\.signed_at,e\.created_at\) < b\.until_at/);
+ assert.match(queryText,/signed_at is the business milestone date/);
  assert.match(queryText,/signed_event\.confirmed_at AS won_at/);
  assert.match(queryText,/AS won_deals/);
  assert.equal(result.summary.won_deals,1,'won is derived from the signed-contract milestone, independently of operational completion');
