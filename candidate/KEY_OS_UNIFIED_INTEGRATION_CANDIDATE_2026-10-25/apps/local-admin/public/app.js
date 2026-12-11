@@ -369,8 +369,13 @@ async function openShowingEditModal(item){
 function selectPropertyPickerItem(key,id){
  const picker=crmState.propertyPickers[key],property=picker?.items.find(item=>item.id===id);if(!picker||!property)return;
  const root=document.querySelector('[data-property-picker="'+key+'"]'),multiple=root?.dataset.propertyPickerMultiple==='true';
- if(multiple)picker.selected=picker.selected.some(item=>item.id===id)?picker.selected.filter(item=>item.id!==id):[...picker.selected,property];
- else picker.selected=[property];
+ if(multiple){
+  if(picker.selected.some(item=>item.id===id))picker.selected=picker.selected.filter(item=>item.id!==id);
+  else{
+   if(key.startsWith('calendar')&&picker.selected.length>=20){toast('Для одного показа можно выбрать не более 20 квартир или лотов.','error');return;}
+   picker.selected=[...picker.selected,property];
+  }
+ }else picker.selected=[property];
  syncPropertyPickerDom(key);
 }
 
