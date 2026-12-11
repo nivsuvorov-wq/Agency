@@ -597,3 +597,11 @@ Additional edge correction: whitespace-only city is excluded from searchable cri
 **Boundary:** showing properties need not already be in the shortlist; current event-property linkage is the evidence of what was shown. Whether to auto-add new showing properties to shortlist remains a separate product decision.
 
 **Status:** GAP_CONFIRMED / CONTRACT_DRAFTED / IMPLEMENTATION_PENDING. No tests or runtime verification performed. Next slice: inspect migration dependency and repository composition, then implement migration, repository command, HTTP route, UI and integrated PostgreSQL fixture without changing the existing one-interaction-per-event invariant.
+
+## 27.10 Per-property showing feedback — source implementation
+
+**Implemented:** migration 063 adds versioned append-only feedback rows constrained to the exact `key_calendar_event_properties` pair; held-showing trigger; actor/idempotency uniqueness; correction reason requirement. New repository verifies same lead, completed/held/ended showing, responsible agent and exact event/property association under locks. It appends audit + registered workflow outbox occurrence without storing feedback notes in audit. HTTP GET/POST, runtime composition and Local Admin per-property controls are wired. Existing event-level interaction/next-task stays separate. Attendance-result correction is blocked after property feedback exists.
+
+**Coverage authored:** repository tests for initial save, idempotent replay, payload conflict, correction versioning, unlinked property and invalid event/actor; static integration guard; workflow registry expected list updated. **NOT_RUN**.
+
+**Acceptance gaps:** migration not applied; no PostgreSQL, browser, Actions or runtime acceptance. UI submits per-property commands sequentially; partial success is possible but each row is independently idempotent and resumable. Integrated PostgreSQL fixture and browser acceptance required. Shortlist status synchronization remains deliberately absent.
