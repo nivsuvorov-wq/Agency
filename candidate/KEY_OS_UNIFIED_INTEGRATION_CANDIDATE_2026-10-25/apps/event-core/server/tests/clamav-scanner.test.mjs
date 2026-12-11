@@ -56,3 +56,18 @@ test('ClamAV scanner rejects empty streams and invalid configuration', async () 
     await assert.rejects(createClamAvScanner({ host: '127.0.0.1', port }).scanStream((async function*(){})()), /attachment_stream_empty/);
   } finally { await new Promise(resolve => server.close(resolve)); }
 });
+
+
+test('ClamAV scanner bounds concurrent streams and fails excess requests closed', async () => {
+  const { server, port } = await serverFor('stream: OK\\0');
+  try {
+    const scanner = createClamAvScanner({ host: '127.0.0.1', port, maxConcurrentScans: 1 });
+    const first = scanner.scanStream((async function*(){ yield Buffer.from('first'); })());
+    await assert.rejects(
+      scanner.scanStream((async function*(){ yield Buffer.from('second'); })()),
+      error => error?.status === 503 && error?.message === 'clamav_busy'
+    );
+    const result = await first;
+    assert.equal(result.result, 'clean');
+  } finally { await new Promise(resolve => server.close(resolve)); }
+});
