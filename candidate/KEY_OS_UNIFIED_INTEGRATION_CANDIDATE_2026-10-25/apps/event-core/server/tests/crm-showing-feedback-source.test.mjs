@@ -44,6 +44,7 @@ test('per-property feedback is wired through migration, runtime, HTTP and Local 
  assert.match(calendarEvents,/has_property_feedback/);
  assert.match(postgres,/assertCrmShowingFeedback/);
  assert.match(postgres,/064_workflow_outbox_property_feedback_events/);
+ assert.match(postgres,/createSchema\(showingFeedbackSchema\)[\s\S]*003_crm_interactions_tasks\.sql[\s\S]*004_responsible_user_fk\.sql/);
  assert.ok(bff.includes('property-feedback') && bff.includes('/properties/(') && bff.includes('/feedback$'));
  assert.match(bff,/properties\\/\(' \+ CRM_UUID \+ '\)\/feedback/);
 });
