@@ -579,3 +579,12 @@ Static trace: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CON
 - Не переносить generic Twenty ORM/workspace DDL, Enterprise RLS code или arbitrary front-component runtime.
 - Detailed audit: `KEY_OS_TWENTY_SOURCE_TO_SOURCE_ADOPTION_AUDIT_2026-12-11.md`.
 - Tests/runtime/PG/Actions not run.
+
+
+### 12.13 Topnlab domain workflow gap audit
+
+- Публичные процессы Topnlab сопоставлены с KEY OS: buyer lifecycle, matching, calendar/showings, deal monitoring, telephony, catalogue/publication, analytics, organization and notifications.
+- KEY OS already has substantial domain primitives; remaining work is vertical integration, unified agenda, buyer feedback/match rationale, property facets/presentation, metric definitions/report views and provider-backed telephony.
+- One-agency scope preserved; MLS/rental/legal subsystem/chat/newsfeed and generic report SQL remain excluded/deferred.
+- Detailed audit: `docs/audits/KEY_OS_TOPNLAB_DOMAIN_WORKFLOW_GAP_AUDIT_2026-12-11.md`.
+- Tests/runtime/PG/Actions not run.
