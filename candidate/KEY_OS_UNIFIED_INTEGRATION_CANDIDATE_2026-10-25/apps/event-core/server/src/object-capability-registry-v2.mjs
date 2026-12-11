@@ -30,12 +30,12 @@ const leadSavedViews = {
     sorts: list(LEAD_SAVED_VIEW_CAPABILITIES.sorts),
     groupBy: list(LEAD_SAVED_VIEW_CAPABILITIES.groupBy)
   },
+  filterModes: ['flat'],
   extensions: {
     customFields: { columns: true, filters: true, sorts: true, groupBy: true },
-    relatedFields: { columns: false, filters: false, sorts: true, groupBy: false },
-    filterModes: ['flat'],
-    limits: { maxFlatFilters: 8, maxSorts: 3, maxPinnedColumns: 3 }
-  }
+    relatedFields: { columns: false, filters: false, sorts: true, groupBy: false }
+  },
+  limits: { maxFlatFilters: 8, maxSorts: 3, maxPinnedColumns: 3 }
 };
 
 const genericSavedView = objectKey => {
@@ -50,13 +50,17 @@ const genericSavedView = objectKey => {
       sorts: list(config.sorts),
       groupBy: list(config.columns)
     },
+    filterModes: ['flat', 'nested'],
+    nestedFilterGroups: {
+      logicalOperators: list(FILTER_GROUP_LOGICAL_OPERATORS),
+      filterOperators: list(FILTER_GROUP_FILTER_OPERATORS),
+      limits: { ...FILTER_GROUP_LIMITS }
+    },
     extensions: {
       customFields: { columns: true, filters: true, sorts: true, groupBy: true },
-      relatedFields: { columns: true, filters: 'nested_only', sorts: true, groupBy: true },
-      filterModes: ['flat', 'nested'],
-      nestedFilterGroups: { logicalOperators: list(FILTER_GROUP_LOGICAL_OPERATORS), filterOperators: list(FILTER_GROUP_FILTER_OPERATORS), limits: { ...FILTER_GROUP_LIMITS } },
-      limits: { maxFlatFilters: 8, maxSorts: 3, maxPinnedColumns: 3 }
-    }
+      relatedFields: { columns: true, filters: 'nested_only', sorts: true, groupBy: true }
+    },
+    limits: { maxFlatFilters: 8, maxSorts: 3, maxPinnedColumns: 3 }
   };
 };
 
@@ -71,13 +75,18 @@ const genericQuery = objectKey => {
       sorts: fields,
       groupBy: fields
     },
-    operators: ['eq', 'contains', 'empty', 'not_empty'],
     filterModes: ['flat', 'nested'],
-    nestedOperators: ['and', 'or', 'eq', 'contains', 'empty', 'not_empty', 'has_related', 'not_related'],
+    flatFilterOperators: ['eq', 'contains', 'empty', 'not_empty'],
+    nestedFilterGroups: {
+      logicalOperators: list(FILTER_GROUP_LOGICAL_OPERATORS),
+      filterOperators: list(FILTER_GROUP_FILTER_OPERATORS),
+      limits: { ...FILTER_GROUP_LIMITS }
+    },
     extensions: {
-      customFields: { filters: true, sorts: true, groupBy: true },
-      relatedFields: { filters: false, sorts: true, groupBy: true }
-    }
+      customFields: { columns: true, filters: true, sorts: true, groupBy: true },
+      relatedFields: { columns: true, filters: 'nested_only', sorts: true, groupBy: true }
+    },
+    limits: { maxFlatFilters: 8, maxSorts: 3, maxCustomColumns: 30, maxRelatedColumns: 30 }
   };
 };
 
