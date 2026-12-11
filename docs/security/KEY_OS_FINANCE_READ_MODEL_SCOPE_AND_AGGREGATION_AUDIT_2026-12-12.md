@@ -88,3 +88,13 @@ The test file does not establish real PostgreSQL query semantics, production-sca
 - No CI/GitHub Actions launched or rerun.
 - No PostgreSQL, migrations, browser acceptance, deployment or real data.
 - No claim of production readiness or runtime acceptance.
+
+## 8. Finance UI capped-list and caveat visibility follow-up — 2026-12-12
+
+**Status:** `SOURCE_FIXED / STATIC_SOURCE_CHECKED / RUNTIME_NOT_VERIFIED`.
+
+The Local Admin finance panel now derives cap indicators for the existing response limits (100 reconciliation items; up to 200 expenses, deal-picker entries, compensation rows and payout-history rows). When a returned list reaches its configured cap, the UI warns that the list may be incomplete and that next-page loading is not yet available. The reconciliation queue no longer describes an empty rendered list as proof that all receipts are reconciled when the returned list is at its cap. The UI also renders the read model's `report.limitations` and explicitly labels commission-basis totals as a current all-deals snapshot rather than a selected-period total.
+
+Changed source: `apps/local-admin/public/app.js` blob `1ba3ae38213b07dd5baf58a32bb1a7002498ea2d`; commit `ad8f827e682979a9eb653b24e86e1cd0565a1e0e`.
+
+This is a visibility/safety improvement, not pagination. At-cap lists can still omit older records, and there is no count/hasMore signal. No automated test was added or run for this UI-only change. No CI, PostgreSQL, browser acceptance, migration or deployment was performed. FIN-READ-UI-02 remains open for actual pagination and safe selection of older deals; FIN-READ-ACCEPT-01 remains NOT_RUN.
