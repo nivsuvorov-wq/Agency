@@ -3244,8 +3244,8 @@ document.addEventListener('click', event => {
   }
   const moveGroup=event.target.closest('[data-crm-filter-group-move]');
   if(moveGroup){
-    const path=moveGroup.dataset.crmFilterGroupMove||'',parts=path.split('.'),index=Number(parts.pop()),parent=parts.length?getFilterGroupAtPath(parts.join('.')):state.nestedFilterGroups,next=index+Number(moveGroup.dataset.direction);
-    if(parent&&next>=0&&next<parent.length){[parent[index],parent[next]]=[parent[next],parent[index]];clearCrmObjectViewSelection();renderCrmWorkspace();}
+    const path=moveGroup.dataset.crmFilterGroupMove||'',parts=path.split('.'),index=Number(parts.pop()),siblings=parts.length?getFilterGroupAtPath(parts.join('.'))?.groups:state.nestedFilterGroups,next=index+Number(moveGroup.dataset.direction);
+    if(siblings&&next>=0&&next<siblings.length){[siblings[index],siblings[next]]=[siblings[next],siblings[index]];clearCrmObjectViewSelection();renderCrmWorkspace();}
     return;
   }
   const moveGroupFilter=event.target.closest('[data-crm-filter-group-filter-move]');
