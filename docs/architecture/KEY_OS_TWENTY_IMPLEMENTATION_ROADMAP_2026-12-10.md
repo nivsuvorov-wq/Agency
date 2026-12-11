@@ -1199,3 +1199,19 @@ Semantics and limits: see `docs/research/KEY_OS_SHOWING_MANAGEMENT_ANALYTICS_CON
 
 
 Implementation refinement: showing task aggregation is scoped to the selected showing cohort; upcoming is explicitly limited to scheduled starts inside the selected date range; held follow-up coverage is descriptive, not a new mandatory task policy. No legacy KPI semantics changed.
+
+
+## Management analytics integration audit — 2026-12-12
+
+Completed a static source audit across Sales Analytics, Marketing Analytics, Widget Aggregation, showing analytics, Agent KPI and Finance.
+
+Decision: retain existing domain owners and read models. Widget Aggregation remains sales + marketing + showing operations; Agent KPI remains monthly versioned plans/actuals; Finance remains a separate permission-gated read model/workspace. Do not create a mega-dashboard repository, duplicate KPI calculations, or expose finance totals through the general analytics endpoint.
+
+Critical semantic distinctions documented:
+- Lead-received cohort vs appointment-date cohort vs KPI calendar month vs finance movement/expense dates vs current all-deals commission snapshot.
+- Activity actor, booking agent, event-time showing responsible agent, current lead responsible user and task assignee are different attribution roles.
+- `meetings_logged` remains outbound meeting interactions, not held showings.
+- Marketing spend reconciliation is not campaign ROMI/profit.
+- Finance overview is not cash balance or statutory P&L; unreconciled movement is not verified cash.
+
+No code/API/schema/UI changes in this audit. No tests, Actions, browser/runtime, DB, migration or deployment. Full source and next gates: `docs/research/KEY_OS_MANAGEMENT_ANALYTICS_INTEGRATION_AUDIT_2026-12-12.md`.
