@@ -114,11 +114,13 @@ The task scope repository limits list, read, and status update operations to tas
 
 See `../AUTHORIZATION_DECISION_REGISTER_V46_8.md` for unresolved owner decisions, including the current task-visibility policy mismatch. No role policy is approved by the candidate implementation.
 
-## CRM HTTP route factory (internal-only, not wired to the running server)
+## CRM HTTP runtime (internal-only; source-wired, acceptance pending)
 
-`src/crm-http.mjs` exposes a framework-neutral handler for agent-scoped lead/task list and detail reads, contact detail reads, plus task-status updates. Contact detail requires an explicitly assigned lead for that contact and returns only ID, name, phone, email, and timestamps. Contact listing/search remains disabled. The handler accepts an injected trusted principal resolver and scoped repositories. `createAuthenticatedCrmHttpHandler` can adapt the existing trusted-session contract when the host provides a real `resolveSession` implementation and authoritative `loadUser` lookup.
+The earlier narrow route-factory note below described a historical candidate state and is superseded by the current first-slice composition. The active `src/server.mjs` creates the employee login/MFA runtime, composes `createFirstSliceCrmRuntime`, and passes `crmRuntime.handleCrmRequest` to `createKeyHttpServer({ crmHandler })`. The active handler exposes the current scoped CRM, catalogue, buyer matching, calendar/showing, deals/lifecycle, attachments, finance, KPI, analytics, operations, notifications, workflow and metadata route families.
 
-These routes are deliberately **not mounted in `src/server.mjs`**: this candidate has no verified host session provider, no approved manager/operations/admin policy, and no verified PostgreSQL acceptance run. The handler does not expose contact listing/search, exports, lead mutation, or tasks without a lead. Contact detail is exposed only through `src/contact-scope-repository.mjs`, whose SQL requires an assigned lead and omits attribution/raw metadata. Database errors are masked as `503`; resource scope is enforced by repository SQL.
+Local Admin's `EVENT_CORE_AUTH` mode calls this API through its same-origin loopback BFF. The BFF is not the authorization authority: Event Core resolves the trusted server session, enforces Origin/CSRF, role/action policy and repository-level record scope. Local Admin's separate `LOCAL_DEMO_ONLY` mode remains a synthetic Local JSON sandbox and does not initialize the Event Core runtime.
+
+This is source wiring only. Event Core migrations, secrets, browser cookie behavior, BFF-to-handler contracts, PostgreSQL acceptance and full user journeys have not been accepted on this branch. Product remains `INTERNAL_ONLY`; do not use real client data or expose either service externally. See `docs/security/KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md`.
 
 Run focused route/auth/scope tests:
 
