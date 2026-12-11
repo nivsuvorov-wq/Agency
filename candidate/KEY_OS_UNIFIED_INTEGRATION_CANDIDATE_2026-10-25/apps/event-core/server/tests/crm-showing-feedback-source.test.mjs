@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const root=new URL('../',import.meta.url);
+const read=path=>readFile(new URL(path,root),'utf8');
+
+test('per-property feedback is wired through migration, runtime, HTTP and Local Admin',async()=>{
+ const [migration,repository,http,runtime,ui,workflow]=await Promise.all([
+  read('sql/063_calendar_event_property_feedback.sql'),
+  read('src/crm-showing-feedback-repository.mjs'),
+  read('src/crm-http.mjs'),
+  read('src/first-slice-crm-runtime.mjs'),
+  read('../public/app.js'),
+  read('src/crm-workflow-definition-contract.mjs')
+ ]);
+ assert.match(migration,/FOREIGN KEY \(event_id, property_id\)[\s\S]*REFERENCES key_calendar_event_properties\(event_id, property_id\)/);
+ assert.match(migration,/BEFORE UPDATE OR DELETE[\s\S]*append_only/);
+ assert.match(migration,/property_feedback_requires_held_showing/);
+ assert.match(repository,/FOR UPDATE/);
+ assert.match(repository,/FOR SHARE/);
+ assert.match(repository,/showing_window_not_ended/);
+ assert.match(repository,/property_feedback_correction_reason_required/);
+ assert.match(repository,/appendAuditOccurrence/);
+ assert.match(http,/calendar-events\\/\(\[\^\/\]\+\)\\/properties\\/\(\[\^\/\]\+\)\\/feedback/);
+ assert.match(http,/verifyMutationRequest/);
+ assert.match(http,/authorizeAction\(principal, 'interaction\.record_and_followup'/);
+ assert.match(runtime,/createCrmShowingFeedbackRepository/);
+ assert.match(ui,/data-property-feedback/);
+ assert.match(ui,/propertyReaction/);
+ assert.match(ui,/correctionReason/);
+ assert.match(workflow,/calendar_event\.property_feedback_recorded/);
+ assert.match(workflow,/calendar_event\.property_feedback_corrected/);
+});
+
+test('property feedback does not fan out event-level outcome into every property',async()=>{
+ const [repository,ui]=await Promise.all([
+  read('src/crm-showing-feedback-repository.mjs'),
+  read('../public/app.js')
+ ]);
+ assert.match(repository,/WHERE f\.event_id=ep\.event_id AND f\.property_id=ep\.property_id/);
+ assert.match(ui,/\/properties\/'.*\/feedback/);
+ assert.doesNotMatch(repository,/INSERT INTO key_interactions/);
+ assert.doesNotMatch(repository,/INSERT INTO key_tasks/);
+});
