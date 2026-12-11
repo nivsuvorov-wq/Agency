@@ -467,3 +467,5 @@ Regression fixtures were updated in commit `e378fc6939211ac76623fdc7ba9437626e7e
 - **FIXTURE AUTHORED / NOT_RUN:** status-only post-end completion and audit.
 - **NOT_VERIFIED:** exact deployed `authorizeAction` grants for manager/responsible agent; verify role/action policy before acceptance.
 - **ACCEPTANCE NOT_RUN:** CI, tests, PostgreSQL, browser and deployment not run.
+
+- **SOURCE_PRESENT / IMPLEMENTED:** Local Admin prevents selecting more than the existing 20-lot maximum in both showing create and edit pickers.
