@@ -92,3 +92,6 @@
 25. [Booking and Deal Lifecycle Acceptance Audit](architecture/KEY_OS_BOOKING_AND_DEAL_LIFECYCLE_ACCEPTANCE_AUDIT_2026-12-11.md) — booking transaction, inventory locking, deal milestones и подтверждённые дефекты PostgreSQL acceptance sequence/state fixture.
 
 26. [Calendar, Showings and Reminders Acceptance Audit](architecture/KEY_OS_CALENDAR_SHOWINGS_AND_REMINDERS_ACCEPTANCE_AUDIT_2026-12-11.md) — календарные маршруты, права, посещаемость, recontact, reminder worker и дефекты PostgreSQL acceptance prerequisites.
+
+
+27. [Post-show Follow-up and Lead Progression Contract Audit](architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CONTRACT_AUDIT_2026-12-11.md) — сквозная проверка held/no-show paths, recontact task, atomic interaction/task, lead status lifecycle gap, idempotency and missing end-to-end acceptance.
