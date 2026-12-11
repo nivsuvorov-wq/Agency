@@ -520,3 +520,12 @@ Static trace: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CON
 - **P2 PARTIAL:** actual recontact interaction and completion of the no-show task are separate actions. Calendar-linked interaction is deliberately limited to held showings; there is no atomic command linking a later no-show follow-up call to its original task and completing it.
 - Full showing → no-show → recontact → call → task completion → next task is NOT_ACCEPTED. Existing calendar PostgreSQL acceptance remains INVALID_AS_CURRENTLY_WIRED pending migration 023/054/055/057 prerequisites.
 - Static audit only; no tests, PostgreSQL, browser or Actions run.
+
+
+### 12.7 Lead lifecycle command contract — draft 2026-12-11
+
+- Dedicated status-transition command specified in `KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md`; no generic PATCH or reuse of task status.
+- Existing status enum confirmed from manual lead creation; `qualification_status` is separate and must not be conflated.
+- Proposed graph and meanings are draft pending owner policy approval; closed-state reason and reopen semantics need approval.
+- Transaction contract includes active actor reload, lead row lock, assignment scope, expected version, actor/idempotency lock, audit and outbox atomicity.
+- No implementation or tests yet; no tests/PG/Actions run.
