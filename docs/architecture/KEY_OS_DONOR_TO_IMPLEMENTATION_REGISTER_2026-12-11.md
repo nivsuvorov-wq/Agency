@@ -148,3 +148,16 @@ The public manual/app evidence has now been mapped to exact KEY OS source module
 - PBX ingestion, call recording management, rich new-build catalogue presentation, feed staging/publication moderation and org hierarchy are not established by this source audit.
 
 Detailed source mapping and priorities: `docs/audits/KEY_OS_TOPNLAB_DOMAIN_WORKFLOW_GAP_AUDIT_2026-12-11.md`.
+
+
+## 13. Buyer journey vertical trace corrections (2026-12-11)
+
+Static trace confirms the candidate already composes the core buyer workflow end-to-end across Event Core and Local Admin. Do not mark buyer matching, calendar/showings, booking or lifecycle as absent.
+
+Concrete implementation priorities:
+1. Catalogue pagination: UI first-page limit 100; BFF currently rejects Event Core-supported `offset` and `projectId`.
+2. Showing-specific qualitative buyer feedback and next action (distinct from attendance result).
+3. Surface/paginate calendar `truncated` result at 500 combined rows.
+4. Explain matching score and disclose unscored buyer preferences.
+
+See `docs/audits/KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`.
