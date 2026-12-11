@@ -135,3 +135,21 @@ test('developer handoff milestones extend the existing append-only deal lifecycl
   assert.doesNotMatch(repository, /mortgage_approval:\[[^\]]*contract_preparation/);
   assert.doesNotMatch(repository, /documents_received:\[[^\]]*contract_preparation/);
 });
+
+
+test('deal document register migration keeps manual per-deal requirements and immutable event history', async () => {
+  const migration = await readSql('../sql/066_deal_document_register.sql');
+  const repository = await readFile(new URL('../src/deal-document-register-repository.mjs', import.meta.url), 'utf8');
+  assert.match(migration, /deal_id uuid NOT NULL REFERENCES key_deals\(id\)/i);
+  assert.match(migration, /title text NOT NULL CHECK/i);
+  assert.match(migration, /is_required boolean NOT NULL/i);
+  assert.match(migration, /status IN \('needed','requested','received','handed_off','acknowledged'\)/i);
+  assert.match(migration, /REFERENCES key_crm_attachments\(id\)/i);
+  assert.match(migration, /BEFORE UPDATE OR DELETE ON key_deal_document_item_events/i);
+  assert.match(migration, /BEFORE TRUNCATE ON key_deal_document_item_events/i);
+  assert.match(repository, /const NEXT=Object\.freeze\(\{needed:\['requested'\],requested:\['received'\],received:\['handed_off'\],handed_off:\['acknowledged'\]/);
+  assert.match(repository, /expectedVersion/);
+  assert.match(repository, /scan_result='clean'/);
+  assert.match(repository, /parent_type='deal' AND parent_id=\$2::uuid/);
+  assert.doesNotMatch(migration, /INSERT INTO key_deal_document_items|CREATE TABLE IF NOT EXISTS key_document_templates/i);
+});
