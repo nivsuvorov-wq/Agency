@@ -43,7 +43,7 @@ $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS key_tasks_one_event_follow_up_uq
   ON key_tasks(calendar_event_id)
-  WHERE calendar_event_id IS NOT NULL;
+  WHERE calendar_event_id IS NOT NULL AND status <> 'cancelled';
 
 CREATE INDEX IF NOT EXISTS key_tasks_event_lookup_idx
   ON key_tasks(calendar_event_id, status)
