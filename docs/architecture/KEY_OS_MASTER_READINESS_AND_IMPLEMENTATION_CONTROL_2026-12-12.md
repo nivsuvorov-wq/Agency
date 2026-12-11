@@ -266,3 +266,22 @@ Remaining decisions/gaps are now explicit:
 This is not a complete security audit. It is not evidence of runtime correctness. No tests, CI, PostgreSQL, browser acceptance or deployment were run.
 
 **Next work package:** WP-0.3b field/data classification and close policy decisions; in parallel, WP-0.4 map every Local Admin caller/BFF method and payload to Event Core routes. Do not start implementation changes for unresolved access policies until product owner decisions are recorded.
+
+
+### WP-0.4 Local Admin ↔ Event Core BFF integration trace — 2026-12-12
+
+**Status:** `SOURCE_WIRED / STATIC_TRACE_PARTIAL / NOT_VERIFIED_RUNTIME`.
+
+Created [Local Admin ↔ Event Core Integration Audit](../security/KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md). Corrected an outdated assumption: the current active branch does contain an optional Event Core auth mode. Local Admin chooses between `LOCAL_DEMO_ONLY` (Local JSON) and `EVENT_CORE_AUTH` (same-origin BFF). In Event Core mode, Local Admin disables demo routes, proxies a strict auth/CRM allowlist, and Event Core `server.mjs` mounts the CRM handler.
+
+Static source findings:
+- Local Admin BFF defines 81 CRM route patterns and strict method/query allowlists.
+- Browser CRM calls use same-origin credentials; mutations attach the in-memory CSRF token.
+- BFF forwards the session cookie and CSRF token, replaces Origin with the configured exact Event Core Origin, and rejects unapproved routes/methods/query keys.
+- UI feature route families were matched to BFF patterns at family level. Exhaustive caller-by-caller method/query/body/response mapping remains open.
+- Critical lifecycle gap: session store has `revokeCurrentSession`, but no logout HTTP/BFF/UI route is exposed. Session restoration/CSRF rehydration after refresh is also not implemented.
+- Local Admin README and architecture doc were reconciled to describe the two modes and their limits.
+
+No tests were run. BFF tests remain authored/not run; no CI, PostgreSQL, migrations, browser acceptance or deployment.
+
+**Next work package:** WP-0.4b exact UI caller → BFF rule → Event Core handler → repository → policy mapping, plus owner-approved logout and safe session-bootstrap design. Do not expose or deploy; keep `INTERNAL_ONLY`.
