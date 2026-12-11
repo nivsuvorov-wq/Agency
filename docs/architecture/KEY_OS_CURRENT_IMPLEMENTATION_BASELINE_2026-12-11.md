@@ -481,3 +481,8 @@ Detailed cross-command contract: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AN
 - **P1 active-surface gap:** manual lead creation accepts initial statuses, but lead details update does not include status and the inspected active CRM HTTP handler/Local Admin UI expose no lead status transition command. A dedicated lifecycle command, explicit transition graph, role/scope policy, optimistic version, idempotency, audit and outbox are required before the lead can progress through its operational lifecycle.
 - No focused repository/HTTP tests for no-show recontact and no composed full post-show journey acceptance were found. Existing calendar PostgreSQL acceptance remains invalid as wired (see section 19).
 - Static audit only; no code/SQL/tests changed or run.
+
+
+## 21. Lead lifecycle command contract draft
+
+Created `docs/architecture/KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md`. It proposes a dedicated Event Core status-transition command, separate from generic details PATCH and task status. It preserves `qualification_status` as a distinct field, uses existing `assignment_version` only after verifying all lead writers, and requires trusted actor, DB recheck, row lock, idempotency, audit and workflow outbox in one transaction. Proposed statuses are `new`, `in_progress`, `qualified`, `closed`; proposed transitions and closure reasons are explicitly draft policy, not yet owner-approved. No code or SQL changed; tests/PG/Actions not run.
