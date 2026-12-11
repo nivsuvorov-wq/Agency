@@ -568,3 +568,21 @@ A usability gap remained: the Local Admin preview rendered only the subject text
 No new SLA engine, notification channel, scheduler, policy, or data model was added. Existing authorization and record-scoped read paths remain authoritative when a manager opens the target record. A source-contract regression assertion covers both link types and their existing click handlers.
 
 **Verification boundary:** static source review and GitHub file updates only. No tests, browser session, PostgreSQL, API acceptance, or GitHub Actions were run. January acceptance should verify a manager can open a lead from first-response/inactivity candidates and a task from overdue-task candidates, while inaccessible or stale records continue to be rejected by the existing scoped endpoints.
+
+
+## 6V. Master donor coverage baseline — Twenty + Topnlab
+
+The consolidated source-level coverage matrix is now recorded in `docs/research/KEY_OS_MASTER_DONOR_COVERAGE_MATRIX_2026-12-12.md` at snapshot HEAD `3bb1ece99ee77f7627cb3327b4d3b00842c5dc14`.
+
+This supersedes any impression that the next step is simply more isolated CRM polish or immediate comprehensive testing. The donor strategy remains:
+- Twenty: CRM architecture, interaction patterns and engineering contracts, independently adapted;
+- Topnlab: evidence-bounded real-estate agency domain model and workflows;
+- KEY OS: the only product and canonical source of truth for one agency.
+
+**Program corrections:**
+1. Freeze generic workflow runtime expansion. The current worker does not register `crm.workflow.execute.v1`; contracts and persistence code do not prove operational workflow execution. Compare the whole design with Twenty's trigger/step/branch/log/retry model and retain only the minimal subset needed by concrete agency automations.
+2. Close Twenty parity at object/role level: views, filters, columns, grouping, record pages/widgets, search, permissions, activity/calendar/timeline and file lifecycle.
+3. Close Topnlab domain decisions: lead qualification/stage/outcome, buyer requirements and matching, own-property publication projection, provider call records, service-request scope, agency hierarchy and import/export. Keep conditional capabilities out of schema until the agency use case/provider is confirmed.
+4. Keep current source-level regression assertions as development safeguards, but defer comprehensive system acceptance until the target architecture and core agency workflows are stable.
+
+No existing subsystem is automatically deleted by this decision. First map dependencies, migrations and data contracts, then propose a bounded simplification/migration plan. No tests, migrations, deployment or GitHub Actions were run for this documentation update.
