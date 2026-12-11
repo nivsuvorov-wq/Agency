@@ -486,3 +486,16 @@ Detailed cross-command contract: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AN
 ## 21. Lead lifecycle command contract draft
 
 Created `docs/architecture/KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md`. It proposes a dedicated Event Core status-transition command, separate from generic details PATCH and task status. It preserves `qualification_status` as a distinct field, uses existing `assignment_version` only after verifying all lead writers, and requires trusted actor, DB recheck, row lock, idempotency, audit and workflow outbox in one transaction. Proposed statuses are `new`, `in_progress`, `qualified`, `closed`; proposed transitions and closure reasons are explicitly draft policy, not yet owner-approved. No code or SQL changed; tests/PG/Actions not run.
+
+
+## 22. Lead version schema mismatch — blocking finding
+
+The lead lifecycle contract was corrected after tracing active writers and canonical SQL:
+
+- `lead-details-command-repository.mjs` reads/increments `key_leads.assignment_version`.
+- `lead-assignment-repository.mjs` reads/compare-and-increments the same field and is composed by `first-slice-crm-runtime.mjs` into the CRM handler.
+- Canonical Event Core migration chain documented in its README contains migrations 001, 003–012; migration 010 adds `key_tasks.assignment_version`, not `key_leads.assignment_version`.
+- The only located DDL adding the lead version is `spikes/lead-assignment/sql/001_lead_assignment.sql`, explicitly marked non-production/not part of canonical source archive. It also creates assignment history and idempotency tables.
+- Therefore the lead details and assignment repositories rely on a lead-version column absent from the documented canonical migration chain. Actual deployed DB state is unknown; no DB was contacted.
+
+**Blocking order:** reconcile the assignment spike DDL and data requirements; design canonical migration(s) and acceptance fixture; only then implement lead lifecycle status on the shared lead concurrency version. Do not copy the spike migration wholesale.
