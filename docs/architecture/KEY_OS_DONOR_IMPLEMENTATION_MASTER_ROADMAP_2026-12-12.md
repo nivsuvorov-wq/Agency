@@ -1087,3 +1087,7 @@ Local Admin now opens a dedicated editor for scheduled showings, initializes cur
 Added a fixture for audited multi-lot PATCH replacement. Fixture AUTHORED / NOT_RUN. CI/tests not run; PostgreSQL/browser/deployment acceptance NOT_RUN.
 
 **6Z.36 follow-up — showing edit UI source implemented:** calendar click opens a dedicated modal for eligible scheduled/future showings. It preloads and groups existing lots by ЖК, permits cross-project add/remove/replace, includes all inventory statuses as informational, and edits event details/attendees plus manager-only responsible agent. PATCH retains optimistic versioning and Event Core audit/authorization/freeze rules. No inventory reservation side effect. Source present; browser/tests/CI/PostgreSQL acceptance NOT_RUN.
+
+### 6Z.38 — Re-audit of dedicated showing editor — 2026-12-11
+
+Re-fetched current source confirms 6Z.37's dedicated scheduled-showing editor is wired from calendar click action to modal, initialized from the event's `properties[]`, backed by all-status calendar-only lot search, and submits a versioned full target replacement. Event Core returns the new property projection and writes before/after property ID arrays into `calendar_event.updated` audit within the transaction. Existing fixture for multi-lot replacement/audit is AUTHORED / NOT_RUN. Showing picker status labels are now localized and explicitly marked as catalog data; no booking authority is implied. The old 6Z.36 prompt-only edit follow-up is superseded by 6Z.37/6Z.38. No CI/tests/PostgreSQL/browser/deployment acceptance.
