@@ -248,3 +248,29 @@ Corrected in `app.js` commit `2e040f254ca1fbcca7d7d8e10cdc01f351e8fe4a` (current
 ### Count clarification
 
 The static scanner initially counted the `crmRequest(path, options = {})` function declaration as a call. Excluding that declaration, the current UI contains **115 actual invocations**. There are **109 distinct syntactic path-expression forms** before expanding the conditional saved-view path/method branch, and 61 distinct literal route expressions. The counts are inventory aids, not acceptance evidence.
+
+
+## 10. Active deal creation route: booking boundary violation found and corrected — 2026-12-12
+
+The route trace followed the manager UI call `POST /api/crm/leads/:leadId/deals` through:
+1. Local Admin deal form in `public/app.js`;
+2. BFF explicit CRM route pattern;
+3. Event Core `crm-http.mjs` route branch;
+4. `first-slice-crm-runtime.mjs` composition, which constructs and injects `createDealRepository`;
+5. `deal-repository.mjs` transaction.
+
+This proved the old inventory mutation was reachable from the active composed API, not an unused module. The previous command locked property/project rows, required `available`, changed status to `reserved`, and wrote property history/audit. This was incompatible with developer-owned booking.
+
+Corrected in source commit `14d535e74dab530fdb7ecc110995eca3f2eccac9`:
+- retain manager-only agency deal creation and lead/agent authorization;
+- resolve property/project identity without inventory row locks;
+- do not gate on cached property or project status;
+- do not update property status;
+- do not write property reservation history or `property.reserved_by_booking` audit;
+- retain deal transaction, idempotency, canonical lead/contact identity and deal audit.
+
+The UI form now explicitly says it records a booking already confirmed by the developer and that KEY OS does not reserve the apartment or change catalogue status. Runtime comment and PostgreSQL acceptance fixture were aligned. Fixture is AUTHORED_NOT_RUN.
+
+**Open evidence detail:** current manager form records date, responsible agent and selected property, but no dedicated developer booking reference or evidence artifact. Owner decision required before making any such field mandatory. This does not authorize KEY OS to reserve inventory.
+
+Static source re-fetch confirms the reservation side effect is absent. Browser, PostgreSQL, tests and CI acceptance NOT_RUN.
