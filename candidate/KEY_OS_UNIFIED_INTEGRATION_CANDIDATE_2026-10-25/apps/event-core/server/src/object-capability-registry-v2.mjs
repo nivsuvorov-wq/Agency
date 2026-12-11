@@ -88,7 +88,6 @@ const definitions = {
       query: leadQuery,
       savedViews: leadSavedViews,
       recordPage: { status: widgetObjects.has('leads') ? 'current' : 'unsupported', adapter: 'recordPageWidgets' },
-      commands: ['assign', 'status_change']
     }
   },
   contacts: {
@@ -99,7 +98,6 @@ const definitions = {
       query: genericQuery('contacts'),
       savedViews: genericSavedView('contacts'),
       recordPage: { status: widgetObjects.has('contacts') ? 'current' : 'unsupported', adapter: 'recordPageWidgets' },
-      commands: []
     }
   },
   tasks: {
@@ -110,7 +108,6 @@ const definitions = {
       query: genericQuery('tasks'),
       savedViews: genericSavedView('tasks'),
       recordPage: { status: widgetObjects.has('tasks') ? 'current' : 'unsupported', adapter: 'recordPageWidgets' },
-      commands: ['assign', 'status_change', 'complete']
     }
   },
   interactions: {
@@ -121,7 +118,6 @@ const definitions = {
       query: genericQuery('interactions'),
       savedViews: { status: 'unsupported', adapter: null, views: [], fields: null, extensions: null },
       recordPage: { status: widgetObjects.has('interactions') ? 'current' : 'unsupported', adapter: 'recordPageWidgets' },
-      commands: ['append_interaction']
     }
   },
   deals: {
@@ -132,7 +128,6 @@ const definitions = {
       query: genericQuery('deals'),
       savedViews: genericSavedView('deals'),
       recordPage: { status: widgetObjects.has('deals') ? 'current' : 'unsupported', adapter: 'recordPageWidgets' },
-      commands: ['booking', 'lifecycle_transition']
     }
   },
   developers: {
@@ -198,7 +193,19 @@ const registry = deepFreeze({
   registryVersion: 2,
   objects: Object.fromEntries(Object.entries(definitions).map(([objectKey, definition]) => [
     objectKey,
-    { objectKey, ...definition }
+    {
+      objectKey,
+      ...definition,
+      capabilities: {
+        ...definition.capabilities,
+        commands: {
+          status: 'partial',
+          adapter: definition.adapters.commands,
+          operations: null,
+          metadataStatus: 'not_declared_by_adapter'
+        }
+      }
+    }
   ]))
 });
 
@@ -221,7 +228,7 @@ export function validateObjectCapabilityRegistryV2() {
     for (const key of ['list', 'detail', 'create', 'update', 'search']) {
       if (!STATUS.has(capabilities[key])) errors.push(`invalid_status:${objectKey}:${key}`);
     }
-    for (const [key, capability] of [['query', capabilities.query], ['savedViews', capabilities.savedViews], ['recordPage', capabilities.recordPage]]) {
+    for (const [key, capability] of [['query', capabilities.query], ['savedViews', capabilities.savedViews], ['recordPage', capabilities.recordPage], ['commands', capabilities.commands]]) {
       if (!capability || !STATUS.has(capability.status)) errors.push(`invalid_contract_status:${objectKey}:${key}`);
     }
     if ((capabilities.query.status === 'current' || capabilities.query.status === 'partial') && capabilities.query.kind !== 'catalogue_list') {
@@ -231,6 +238,7 @@ export function validateObjectCapabilityRegistryV2() {
     }
     if (capabilities.query.kind === 'catalogue_list' && (capabilities.query.fields !== null || capabilities.query.params !== null || capabilities.query.metadataStatus !== 'not_declared_by_adapter')) errors.push(`unverified_catalogue_query_metadata:${objectKey}`);
     if (capabilities.query.adapter !== definition.adapters.query) errors.push(`query_adapter_mismatch:${objectKey}`);
+    if (capabilities.commands.adapter !== definition.adapters.commands || capabilities.commands.operations !== null || capabilities.commands.metadataStatus !== 'not_declared_by_adapter') errors.push(`unverified_command_metadata:${objectKey}`);
     if ((capabilities.savedViews.status === 'current') !== savedViewObjects.has(objectKey)) errors.push(`saved_view_registry_membership_mismatch:${objectKey}`);
     if ((capabilities.recordPage.status === 'current') !== widgetObjects.has(objectKey)) errors.push(`record_page_registry_membership_mismatch:${objectKey}`);
     if (capabilities.savedViews.adapter !== definition.adapters.savedView) errors.push(`saved_view_adapter_mismatch:${objectKey}`);
