@@ -149,3 +149,18 @@ Corrected in `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/loc
 - preserved visible status labels and all existing property identity/selection behavior.
 
 This does not change Matching Engine ranking, developer availability, reservation ownership or showing rules. It does not create any inventory hold or booking side effect. Static source verification confirms the filter is absent and the informational hint is present. Browser acceptance NOT_RUN; no tests or CI run.
+
+
+## 10. Active deal command booking-boundary correction — 2026-12-12
+
+A complete static route-to-composition trace proved the manager deal-create endpoint was connected to the active runtime. The old `deal-repository.mjs` acquired property/project row locks, gated on `available` and project status, changed the property to `reserved`, and wrote property history/audit. That was a direct violation of the owner-approved developer-owned reservation boundary.
+
+Corrected in commit `14d535e74dab530fdb7ecc110995eca3f2eccac9`:
+- deal creation still records an agency-side deal after manager action;
+- property/project reads now resolve identity only;
+- no availability/bookability status gate, property/project row lock, inventory status update, property status history or reservation audit remains;
+- UI language now makes clear that the developer has already confirmed booking and KEY OS only records it.
+
+The runtime composition comment and PostgreSQL acceptance fixture were aligned. Fixture AUTHORED_NOT_RUN. Static re-fetch confirms removal; runtime/browser/PostgreSQL/tests/CI NOT_RUN.
+
+The current deal-create form does not persist a dedicated developer reference/evidence artifact. Treat evidence capture as an open owner decision, not an excuse to reintroduce KEY OS inventory control.
