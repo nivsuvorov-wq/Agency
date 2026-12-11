@@ -91,22 +91,14 @@ export async function assertCanonicalDealEntity(client, pool) {
      VALUES($1::uuid,'deal',$2::uuid,$3,'pending-contract.pdf','application/pdf',1024,$4,'available',$5::uuid,$6,'clean',now(),'pending')`,
     [pendingEvidenceId, first.dealId, 'test-contract/' + pendingEvidenceId, 'b'.repeat(64), bookingAgentId, 'deal-pending-evidence-' + randomUUID()]
   );
-  await assert.rejects(
-    lifecycle.transition(managerPrincipal, first.dealId, {
-      idempotencyKey: 'deal-contract-pending-review-1', toStatus: 'contract_signed',
-      evidenceAttachmentId: pendingEvidenceId, signedAt: new Date().toISOString()
-    }),
-    error => error?.status === 409,
-    'a clean but not manager-approved attachment cannot confirm a signed contract'
-  );
+  const pendingReviewSigned = await lifecycle.transition(managerPrincipal, first.dealId, {
+    idempotencyKey: 'deal-contract-pending-review-1', toStatus: 'contract_signed',
+    evidenceAttachmentId: pendingEvidenceId, signedAt: new Date().toISOString()
+  });
+  assert.equal(pendingReviewSigned.event.evidence_attachment_id, pendingEvidenceId,
+    'clean available evidence does not require the optional internal manager review');
 
-  const evidenceAttachmentId = randomUUID();
-  await client.query(
-    `INSERT INTO key_crm_attachments
-      (id,parent_type,parent_id,storage_key,original_filename,detected_media_type,byte_size,sha256_hex,state,uploaded_by,idempotency_key,scan_result,scanned_at,review_status,reviewed_by,reviewed_at)
-     VALUES($1::uuid,'deal',$2::uuid,$3,'signed-contract.pdf','application/pdf',1024,$4,'available',$5::uuid,$6,'clean',now(),'approved',$7::uuid,now())`,
-    [evidenceAttachmentId, first.dealId, 'test-contract/' + evidenceAttachmentId, 'a'.repeat(64), bookingAgentId, 'deal-evidence-' + randomUUID(), actorId]
-  );
+  const evidenceAttachmentId = pendingEvidenceId;
   const signedAt = new Date().toISOString();
   const signedCommand = {
     idempotencyKey: 'deal-contract-signed-manager-1',
@@ -182,6 +174,18 @@ export async function assertCanonicalDealEntity(client, pool) {
   });
   assert.equal(second.duplicate, false);
   assert.notEqual(second.dealId, first.dealId);
+  await lifecycle.transition(agentPrincipal, second.dealId, {
+    idempotencyKey: 'deal-two-documents-1', toStatus: 'documents_preparation'
+  });
+  await lifecycle.transition(agentPrincipal, second.dealId, {
+    idempotencyKey: 'deal-two-contract-preparation-1', toStatus: 'contract_preparation'
+  });
+  const noFileSigned = await lifecycle.transition(managerPrincipal, second.dealId, {
+    idempotencyKey: 'deal-two-contract-signed-no-file', toStatus: 'contract_signed',
+    signedAt: new Date().toISOString()
+  });
+  assert.equal(noFileSigned.event.evidence_attachment_id, null,
+    'developer confirmation may mark the deal won without copying the contract into agency storage');
 
   const concurrentCommand = {
     ...firstCommand,
