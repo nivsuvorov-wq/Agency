@@ -1271,13 +1271,22 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         catch (error) { if (error?.status === 503) throw error; }
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
         const body = request?.body;
-        const allowed = ['idempotencyKey','toStatus','note'];
+        const allowed = ['idempotencyKey','toStatus','note','evidenceAttachmentId','signedAt'];
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !allowed.includes(key)) ||
             typeof body.idempotencyKey !== 'string' || typeof body.toStatus !== 'string' ||
             (body.note != null && typeof body.note !== 'string')) return fail(400, 'invalid_lifecycle_payload');
+        if (body.toStatus === 'contract_signed') {
+          if (typeof body.evidenceAttachmentId !== 'string' || !UUID.test(body.evidenceAttachmentId) ||
+              typeof body.signedAt !== 'string' ||
+              !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(body.signedAt) ||
+              Number.isNaN(Date.parse(body.signedAt))) return fail(400, 'invalid_contract_signed_evidence');
+        } else if (Object.hasOwn(body, 'evidenceAttachmentId') || Object.hasOwn(body, 'signedAt')) {
+          return fail(400, 'unexpected_contract_signed_evidence');
+        }
         const result = await dealLifecycleRepository.transition(principal, dealLifecycleMatch[1], {
-          idempotencyKey: body.idempotencyKey, toStatus: body.toStatus, note: body.note
+          idempotencyKey: body.idempotencyKey, toStatus: body.toStatus, note: body.note,
+          evidenceAttachmentId: body.evidenceAttachmentId, signedAt: body.signedAt
         });
         return json(result.duplicate ? 200 : 201, { item: result.event, duplicate: result.duplicate });
       }
