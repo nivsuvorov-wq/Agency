@@ -394,3 +394,22 @@ The main PostgreSQL acceptance harness and its imported assertion modules static
 ### 14.2 Cross-layer test coverage classification
 
 The 18 numbered migrations not explicitly applied by the PostgreSQL acceptance harness were cross-checked against unit, repository-contract, HTTP and schema-static tests. Some are partially covered at application level (e.g. deal lifecycle, saved-view filter behaviour, workflow graph condition nodes, calendar event-property contracts, developer handoff), but that does not validate their SQL constraints or full persistence behaviour. Highest-priority focused gaps are buyer matching (024), catalogue/booking integrity (023/025), marketing spend and commission allocations (027/028), KPI plan persistence (029), notification receipts (030), workflow policy/wake/claim persistence (031/052/053), showing integrity/recontact (054/055), and personal/team saved-view defaults (044). See the migration map section 9 for the per-file matrix.
+
+
+## 15. Workflow end-to-end runtime status — 2026-12-11
+
+Detailed trace: `docs/architecture/KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md`.
+
+**Correction to any implication that the workflow execution stack is operational:** workflow definition, graph compiler, versions, activation, transactional outbox producer, outbox repository, durable queue, execution repository, action-effect repository and provider/reconciliation contracts exist. But the inspected runtime does not connect them into a general worker.
+
+- Transactional outbox producers are confirmed in `crm-repository.mjs` (interaction/task and buyer-no-show recontact events) and `lead-assignment-repository.mjs` (lead assignment/reassignment). This is selective event coverage, not every business event.
+- Outbox `enqueuePending` exists and has tests, but no runtime dispatcher loop/caller was found in the inspected runtime entry points.
+- `first-slice-crm-runtime.mjs` composes workflow automation and legacy workflow engine repositories; it does not compose workflow execution/effect repositories or provider adapter runtime.
+- `background-worker.mjs` registers only `system.noop.v1` and `calendar.meeting_reminder.v1`; attachment scan recovery is a separate periodic routine. It does not register `crm.workflow.execute.v1`.
+- Unknown job types are failed permanently as `unknown_job_handler`.
+- Execution repository supports queue lease/fencing, immutable snapshots, step claims and wake-receipt validation. Effect repository supports durable effect persistence. Executor contract explicitly builds a command without I/O and expects a separately deployed adapter.
+- Scheduler materializes recurring schedules; it is not the outbox dispatcher or workflow step runner.
+
+Therefore general end-to-end Workflow automation is **NOT_OPERATIONAL_AS_A_GENERAL_RUNTIME / NOT_ACCEPTED**, despite substantial component-level implementation and PostgreSQL assertion source. Do not mark the Workflow engine complete until outbox dispatch, worker handler, action adapter, wake/resume and end-to-end crash/retry tests are connected.
+
+No tests, PostgreSQL, worker, scheduler or server were run.
