@@ -111,3 +111,17 @@ Inspected current-branch source SHAs:
 - `task-scope-repository.mjs`: `e5378364fd7cff677066da76ece7d2cdbaee6bd1`
 
 **Not performed:** tests, CI, PostgreSQL acceptance, browser acceptance, deployment, production configuration validation. All new or existing fixtures remain NOT_RUN unless separately evidenced. Product remains INTERNAL_ONLY.
+
+
+## 8. Route × role × UI wiring follow-up
+
+A deeper static trace of `crm-http.mjs`, `authz.mjs`, selected repositories and Local Admin `public/app.js` is recorded in [KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md](KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md).
+
+New findings:
+- Local Admin `crmRequest()` uses same-origin credentials and sends the CSRF token for non-GET requests; the handler is mounted directly in Event Core. This is a confirmed client request wrapper, not proof of browser acceptance.
+- The task runtime injects a `statusTransitionPolicy` that always returns true, but the task repository still enforces the owner-approved agent-only open → completed/cancelled graph and current task-assignee SQL predicate under row lock. This is not a transition bypass; the hard-coded repository policy remains decisive.
+- `admin` and `operations` are valid principal roles but have no first-slice named action grants. Domain repositories generally accept only agent/manager. Keep fail-closed; do not infer manager powers.
+- **Confirmed P1 UI defect:** in Local Admin `renderCrmCalendar()`, the manager-only responsible-agent selector for showing creation is embedded as literal text inside the HTML string rather than evaluated. The selector will not render. Source line is in `apps/local-admin/public/app.js` near the `createForm` construction (current source SHA recorded in the route/UI matrix).
+- Per-property feedback is explicitly responsible-agent/agent-only in the repository; manager calendar authority does not imply feedback write permission.
+
+The next implementation candidate is a narrowly scoped correction of the malformed calendar create-form string, followed by browser acceptance when available. No code change was made during this audit.
