@@ -15,7 +15,6 @@ import {
 } from '../src/crm-saved-view-repository.mjs';
 import { CRM_RECORD_QUERY_FIELDS, CRM_RECORD_QUERY_CAPABILITIES, CRM_RECORD_QUERY_LIMITS } from '../src/crm-record-scope-repository.mjs';
 import { LEAD_QUERY_CAPABILITIES, LEAD_QUERY_LIMITS } from '../src/lead-scope-repository.mjs';
-import { REAL_ESTATE_CATALOG_LIST_CAPABILITIES, REAL_ESTATE_CATALOG_LIST_LIMITS } from '../src/real-estate-catalog-repository.mjs';
 import { RECORD_PAGE_WIDGET_OBJECTS } from '../src/record-page-widget-registry.mjs';
 import { FILTER_GROUP_LIMITS, FILTER_GROUP_LOGICAL_OPERATORS, FILTER_GROUP_FILTER_OPERATORS } from '../src/crm-filter-group.mjs';
 
@@ -146,14 +145,10 @@ test('catalogue partial query does not claim generic CRM custom or relation exte
     const query = getObjectCapabilityV2(objectKey).capabilities.query;
     assert.equal(query.status, 'partial');
     assert.equal(query.extensions, null);
-    assert.deepEqual(query.operators, []);
-    assert.deepEqual(query.fields.filters, []);
     assert.equal(query.kind, 'catalogue_list');
-    assert.deepEqual(query.fields.columns, REAL_ESTATE_CATALOG_LIST_CAPABILITIES[objectKey].columns);
-    assert.deepEqual(query.params.searchFields, REAL_ESTATE_CATALOG_LIST_CAPABILITIES[objectKey].searchFields);
-    assert.deepEqual(query.params.filterParams, REAL_ESTATE_CATALOG_LIST_CAPABILITIES[objectKey].filterParams);
-    assert.deepEqual(query.fixedSort, REAL_ESTATE_CATALOG_LIST_CAPABILITIES[objectKey].fixedSort);
-    assert.deepEqual(query.limits, REAL_ESTATE_CATALOG_LIST_LIMITS);
+    assert.equal(query.metadataStatus, 'not_declared_by_adapter');
+    assert.equal(query.fields, null);
+    assert.equal(query.params, null);
   }
 });
 
