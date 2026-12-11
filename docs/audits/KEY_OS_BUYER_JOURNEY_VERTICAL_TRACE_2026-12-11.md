@@ -313,3 +313,26 @@ The former independent/final 500-row caps and timestamp-only merge are removed. 
 Static source review confirmed that both repository cursor predicates and limits are present, HTTP emits `nextCursor/hasMore`, BFF allows only the documented pagination parameters, and UI supports continuation and stale-request suppression. This was not a runtime test.
 
 No tests, GitHub Actions, PostgreSQL, browser automation, workers or deployment were run. Calendar and Buyer Journey remain NOT_ACCEPTED pending end-to-end verification.
+
+## 14. Buyer matching explainability — source audit (2026-12-11)
+
+Audited the canonical `buyer-matching-repository.mjs`, catalogue repository, migrations 023/024, runtime composition, HTTP routes, BFF allowlist and Local Admin rendering.
+
+The subsystem is genuinely wired into the first-slice runtime: requirement GET/PUT, suggestions GET and shortlist POST/PATCH routes are present, BFF routes are allowlisted, and Local Admin displays the requirement, suggestions and shortlist. Requirement and shortlist mutations use transactions and audit events.
+
+However, matching is not yet a trustworthy explainable recommendation:
+- SQL calculates equal-weight matches across only city, district text, budget, rooms and area. UI displays only “N из M”.
+- No per-criterion evidence/value/reason is returned.
+- Missing property values are counted as non-matches instead of unknown.
+- Requirement captures property type, payment methods, mortgage preference and desired move-in, but inventory has no corresponding fields and suggestions do not evaluate these criteria.
+- District matching is a substring search against free-text project address.
+- Ranges and city/district contribute score but do not filter; zero-match inventory can still appear in the recommendation list.
+- No explicit must-have/preferred semantics or weighting exists.
+- Suggestions are limited to 20 in the UI / max 50 in API and have no continuation contract.
+- No dedicated buyer-matching repository test file was found in the candidate server test directory; catalogue tests exist. No tests were run.
+
+Decision: preserve the existing requirement, catalogue and shortlist domains; add a pure deterministic explanation evaluator and a versioned per-criterion response. Unknown and unsupported must be separate from mismatch. Do not infer mandatory constraints from filled fields. Keep solvency, mortgage approval and purchase probability outside the matching score.
+
+Contract: `../architecture/KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`.
+
+Static audit only. No tests, Actions, PostgreSQL, browser/runtime, workers or deployment run. Matching explainability remains NOT_ACCEPTED.
