@@ -10,7 +10,7 @@ function deepFreeze(value) {
 const definitions = {
   leads: {
     domain: 'crm',
-    adapters: { query: 'leadWorkspace', detail: 'leadWorkspace', commands: 'leadCommands', savedView: 'leadSavedView' },
+    adapters: { query: 'leadWorkspace', detail: 'leadWorkspace', commands: 'leadWorkspace', savedView: 'leadSavedView' },
     capabilities: {
       list: 'current', detail: 'current', create: 'current', update: 'partial', search: 'current',
       savedViews: 'current', views: ['table', 'kanban', 'calendar'],
@@ -20,12 +20,12 @@ const definitions = {
         sorts: ['received', 'contact_name', 'status', 'source', 'owner', 'next_action_at'],
         groupBy: ['status', 'source', 'owner']
       },
-      widgets: 'current', relations: 'partial', commands: ['assign', 'qualify', 'status_change']
+      widgets: 'current', relations: 'partial', commands: ['assign', 'status_change']
     }
   },
   contacts: {
     domain: 'crm',
-    adapters: { query: 'crmRecord', detail: 'crmRecord', commands: 'contactCommands', savedView: 'crmSavedView' },
+    adapters: { query: 'crmRecord', detail: 'crmRecord', commands: 'crmRecordCommand', savedView: 'crmSavedView' },
     capabilities: {
       list: 'current', detail: 'current', create: 'partial', update: 'partial', search: 'current',
       savedViews: 'current', views: ['table'],
@@ -40,7 +40,7 @@ const definitions = {
   },
   tasks: {
     domain: 'crm',
-    adapters: { query: 'crmRecord', detail: 'crmRecord', commands: 'taskCommands', savedView: 'crmSavedView' },
+    adapters: { query: 'crmRecord', detail: 'crmRecord', commands: 'crmRecordCommand', savedView: 'crmSavedView' },
     capabilities: {
       list: 'current', detail: 'current', create: 'current', update: 'partial', search: 'current',
       savedViews: 'current', views: ['table', 'kanban', 'calendar'],
@@ -55,7 +55,7 @@ const definitions = {
   },
   interactions: {
     domain: 'crm',
-    adapters: { query: 'crmRecordRead', detail: 'activityTimeline', commands: 'interactionCommands', savedView: null },
+    adapters: { query: 'crmRecordRead', detail: 'activityTimeline', commands: 'leadInteractionCommand', savedView: null },
     capabilities: {
       list: 'partial', detail: 'current', create: 'current', update: 'partial', search: 'current',
       savedViews: 'unsupported', views: [],
@@ -85,9 +85,9 @@ const definitions = {
   },
   developers: {
     domain: 'real_estate',
-    adapters: { query: 'realEstateCatalog', detail: 'realEstateCatalog', commands: 'developerCommands', savedView: null },
+    adapters: { query: 'realEstateCatalog', detail: 'realEstateCatalog', commands: null, savedView: null },
     capabilities: {
-      list: 'current', detail: 'current', create: 'current', update: 'current', search: 'current',
+      list: 'current', detail: 'partial', create: 'current', update: 'current', search: 'current',
       savedViews: 'unsupported', views: ['table'],
       fields: { columns: ['name', 'legal_name', 'website', 'phone', 'email', 'description', 'status'], filters: ['status'], sorts: [], groupBy: [] },
       widgets: 'unsupported', relations: 'partial', commands: ['status_change']
@@ -95,27 +95,27 @@ const definitions = {
   },
   projects: {
     domain: 'real_estate',
-    adapters: { query: 'realEstateCatalog', detail: 'realEstateCatalog', commands: 'projectCommands', savedView: null },
+    adapters: { query: 'realEstateCatalog', detail: 'realEstateCatalog', commands: null, savedView: null },
     capabilities: {
       list: 'current', detail: 'current', create: 'current', update: 'current', search: 'current',
       savedViews: 'unsupported', views: ['table'],
-      fields: { columns: ['developer', 'name', 'city', 'address', 'description', 'website', 'status'], filters: ['status'], sorts: [], groupBy: [] },
+      fields: { columns: ['developer_id', 'name', 'city', 'address', 'description', 'website', 'status'], filters: ['status'], sorts: [], groupBy: [] },
       widgets: 'unsupported', relations: 'partial', commands: ['status_change']
     }
   },
   properties: {
     domain: 'real_estate',
-    adapters: { query: 'realEstateCatalog', detail: 'realEstateCatalog', commands: 'propertyCommands', savedView: null },
+    adapters: { query: 'realEstateCatalog', detail: 'realEstateCatalog', commands: null, savedView: null },
     capabilities: {
-      list: 'current', detail: 'current', create: 'current', update: 'current', search: 'current',
+      list: 'current', detail: 'partial', create: 'current', update: 'current', search: 'current',
       savedViews: 'planned', views: ['table'],
       fields: {
-        columns: ['project', 'building', 'section', 'unit', 'rooms', 'area', 'floor', 'total_floors', 'price', 'currency', 'finishing', 'layout_url', 'availability_status'],
+        columns: ['project_id', 'project_name', 'building', 'section', 'unit_number', 'rooms', 'area_sqm', 'floor', 'floors_total', 'price', 'currency', 'finishing', 'layout_url', 'status', 'description'],
         filters: ['projectId', 'status'],
         sorts: [],
         groupBy: []
       },
-      widgets: 'planned', relations: 'partial', commands: ['reserve', 'release_reservation', 'mark_sold', 'availability_change']
+      widgets: 'planned', relations: 'partial', commands: []
     }
   }
 };
@@ -150,7 +150,7 @@ export function validateObjectCapabilityRegistry() {
   if (new Set(keys).size !== keys.length) errors.push('duplicate_object_key');
   for (const [objectKey, definition] of Object.entries(registry.objects)) {
     if (definition.objectKey !== objectKey) errors.push(`object_key_mismatch:${objectKey}`);
-    if (!definition.adapters || !definition.adapters.query || !definition.adapters.detail || !definition.adapters.commands) {
+    if (!definition.adapters || !definition.adapters.query || !definition.adapters.detail || !Object.hasOwn(definition.adapters, 'commands')) {
       errors.push(`missing_adapter:${objectKey}`);
     }
     for (const [key, value] of Object.entries(definition.capabilities)) {
