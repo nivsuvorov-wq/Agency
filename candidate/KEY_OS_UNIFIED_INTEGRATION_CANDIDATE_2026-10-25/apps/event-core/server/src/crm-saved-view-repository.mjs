@@ -33,9 +33,9 @@ const COLUMNS = new Set(LEAD_SAVED_VIEW_CAPABILITIES.columns);
 const GROUPS = new Set(['none',...LEAD_SAVED_VIEW_CAPABILITIES.groupBy]);
 const isValidGroup = value => GROUPS.has(value) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(value || '');
 export const OBJECT_VIEW_CONFIG = Object.freeze({
-  contacts: { columns: ['name','phone','email','created_at'], sorts: ['name','phone','email','created_at'], filters: ['name','phone','email'] },
-  tasks: { columns: ['title','description','status','priority','due_at','created_at'], sorts: ['title','status','priority','due_at','created_at'], filters: ['title','description','status','priority'] },
-  deals: { columns: ['booked_at','project_ref','property_ref','booking_agent_id','created_at'], sorts: ['booked_at','project_ref','property_ref','booking_agent_id','created_at'], filters: ['project_ref','property_ref','booking_agent_id'] }
+  contacts: Object.freeze({ columns: Object.freeze(['name','phone','email','created_at']), sorts: Object.freeze(['name','phone','email','created_at']), filters: Object.freeze(['name','phone','email']) }),
+  tasks: Object.freeze({ columns: Object.freeze(['title','description','status','priority','due_at','created_at']), sorts: Object.freeze(['title','status','priority','due_at','created_at']), filters: Object.freeze(['title','description','status','priority']) }),
+  deals: Object.freeze({ columns: Object.freeze(['booked_at','project_ref','property_ref','booking_agent_id','created_at']), sorts: Object.freeze(['booked_at','project_ref','property_ref','created_at']), filters: Object.freeze(['project_ref','property_ref','booking_agent_id']) })
 });
 export const SAVED_OBJECTS = Object.freeze(['leads', ...Object.keys(OBJECT_VIEW_CONFIG)]);
 const SAVED_OBJECT_SET = new Set(SAVED_OBJECTS);
@@ -149,7 +149,7 @@ export function createCrmSavedViewRepository(pool) {
           (input.id != null && !UUID.test(input.id)) ||
           typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 60 ||
           (input.visibility != null && !['personal','shared'].includes(input.visibility)) ||
-          (input.objectKey != null && !SAVED_OBJECTS.has(input.objectKey))) throw invalid();
+          (input.objectKey != null && !SAVED_OBJECT_SET.has(input.objectKey))) throw invalid();
       const visibility = input.visibility || 'personal';
       if (visibility === 'shared' && principal.role !== 'manager') throw denied();
       const objectKey = input.objectKey || 'leads';
@@ -187,7 +187,7 @@ export function createCrmSavedViewRepository(pool) {
     },
     async getDefaults(principal, objectKey) {
       validatePrincipal(principal);
-      if (!SAVED_OBJECTS.has(objectKey)) throw invalid('invalid_saved_view_object');
+      if (!SAVED_OBJECT_SET.has(objectKey)) throw invalid('invalid_saved_view_object');
       const [personal, team] = await Promise.all([
         pool.query(`SELECT d.saved_view_id FROM key_crm_user_view_defaults d
           JOIN key_crm_saved_views v ON v.id=d.saved_view_id
@@ -206,7 +206,7 @@ export function createCrmSavedViewRepository(pool) {
     },
     async setDefault(principal, objectKey, scope, viewId) {
       validatePrincipal(principal);
-      if (!SAVED_OBJECTS.has(objectKey) || !['personal','team'].includes(scope)) throw invalid('invalid_saved_view_default');
+      if (!SAVED_OBJECT_SET.has(objectKey) || !['personal','team'].includes(scope)) throw invalid('invalid_saved_view_default');
       if (scope === 'team' && principal.role !== 'manager') throw denied();
       if (viewId !== null && !UUID.test(viewId || '')) throw invalid('invalid_saved_view_id');
       if (viewId === null) {
