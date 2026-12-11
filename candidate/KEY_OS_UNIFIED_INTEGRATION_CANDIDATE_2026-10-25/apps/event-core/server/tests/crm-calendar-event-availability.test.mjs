@@ -176,3 +176,42 @@ test('showing PATCH replaces concrete lot links and audits before and after targ
   assert.match(audit.params[3], /"propertyIds":\["44444444-4444-4444-8444-444444444444","55555555-5555-4555-8555-555555555555"\]/);
   assert.equal(calls.at(-1).query, 'COMMIT');
 });
+
+test('scheduled showing can be completed after its end with a status-only PATCH', async () => {
+  const eventId = '77777777-7777-4777-8777-777777777777';
+  const property = { id: propertyId, project_id: '88888888-8888-4888-8888-888888888888', project_name: 'ЖК Тест', unit_number: '42', building: '1', section: 'А', status: 'available' };
+  const old = {
+    id: eventId, lead_id: leadId, version: 5, event_purpose: 'showing', status: 'scheduled',
+    responsible_agent_id: agentId, created_by: managerId,
+    starts_at: new Date('2026-12-10T10:00:00.000Z'),
+    ends_at: new Date('2026-12-10T11:00:00.000Z'),
+    title: 'Показ квартиры', description: '', location: '', attendance_result: null
+  };
+  const calls = [];
+  const client = {
+    async query(sql, params = []) {
+      const query = String(sql);
+      calls.push({ query, params });
+      if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT') return { rows: [], rowCount: 0 };
+      if (query.includes('SELECT e.* FROM key_calendar_events')) return { rows: [old], rowCount: 1 };
+      if (query.includes('SELECT clock_timestamp() AS now')) return { rows: [{ now: new Date('2026-12-10T12:00:00.000Z') }], rowCount: 1 };
+      if (query.includes('SELECT user_id FROM key_calendar_event_attendees')) return { rows: [], rowCount: 0 };
+      if (query.includes('FROM key_calendar_event_properties ep')) return { rows: [property], rowCount: 1 };
+      if (query.startsWith('UPDATE key_calendar_events')) return { rows: [{ ...old, status: 'completed', version: 6 }], rowCount: 1 };
+      if (query.startsWith('INSERT INTO key_audit_events')) return { rows: [], rowCount: 1 };
+      throw new Error('unexpected_query: ' + query);
+    },
+    release() {}
+  };
+  const repository = createCrmCalendarEventRepository({ async connect() { return client; } });
+  const result = await repository.update(principal, eventId, {
+    expectedVersion: 5, status: 'completed', requestId: 'showing-complete-after-end'
+  });
+  assert.equal(result.status, 'completed');
+  assert.equal(result.version, 6);
+  assert.deepEqual(result.properties.map(row => row.id), [propertyId]);
+  const audit = calls.find(call => call.query.startsWith('INSERT INTO key_audit_events'));
+  assert.ok(audit);
+  assert.match(audit.params[3], /"status":"completed"/);
+  assert.equal(calls.at(-1).query, 'COMMIT');
+});
