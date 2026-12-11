@@ -68,11 +68,11 @@ No endpoint may mark an attachment available solely because the browser reports 
 
 ## API routes present in source (runtime acceptance pending)
 
-- `GET /api/crm/attachments?parentType=&parentId=&limit=&cursor=` — scoped metadata list.
+- `GET /api/crm/attachments?parentType=&parentId=&limit=` — scoped metadata list; cursor pagination is not currently exposed.
 - `POST /api/crm/attachments/upload-intents` — authorized, idempotent upload-intent creation.
-- `POST /api/crm/attachments/:id/complete` — trusted completion/verification; not a client assertion.
-- `GET /api/crm/attachments/:id/download` — scoped download or short-lived capability.
-- `DELETE /api/crm/attachments/:id` — audited soft delete and asynchronous object cleanup.
+- `POST /api/crm/attachments/:id/complete` — authenticated client-triggered object-size verification that leaves the record quarantined; it is not a trusted scan completion and cannot make the file available.
+- `GET /api/crm/attachments/:id/download` — scoped download capability; repository permits it only for `available` attachments.
+- `DELETE /api/crm/attachments/:id` — audited soft-delete path; current implementation calls storage deletion synchronously inside the database transaction and must be replaced with retryable cleanup/outbox handling.
 
 The Event Core source currently exposes scoped list, upload-intent, completion, download and delete routes with mutation verification on writes. The Local Admin proxy and browser UI still require end-to-end verification and deal-page controls. Routes must continue rejecting unknown query/body keys, cap list sizes, enforce CSRF/mutation verification on writes, and avoid revealing whether an inaccessible parent or attachment exists.
 
