@@ -80,3 +80,5 @@
 19. [Контракт Workflow Trigger Outbox](architecture/KEY_OS_WORKFLOW_TRIGGER_OUTBOX_CONTRACT_DRAFT_2026-12-10.md) — PostgreSQL Outbox, immutable event payload, producer instrumentation и атомарный handoff в существующую очередь; retention policy и runtime dispatcher пока не подключены.
 
 20. [Матрица покрытия Workflow Trigger Producers](architecture/KEY_OS_WORKFLOW_TRIGGER_PRODUCER_COVERAGE_MATRIX_DRAFT_2026-12-10.md) — пять trigger types, три canonical producer modules, transaction/idempotency semantics и оставшиеся gaps; Outbox wiring добавлен.
+
+21. [PostgreSQL Migration Dependency Map](architecture/KEY_OS_POSTGRESQL_MIGRATION_DEPENDENCY_MAP_2026-12-11.md) — инвентаризация 69 SQL assets, зависимости 65 миграций, preflight gates, дублирующиеся номера, транзакционные и rerun-риски; статическая карта, не production manifest.
