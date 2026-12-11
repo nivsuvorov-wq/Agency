@@ -119,7 +119,7 @@ test('object replacement between HEAD and GET cannot be scanned or promoted', as
 });
 
 
-test('bounds the full buffer-validation and scan pipeline to two active attachments', async () => {
+test('bounds the full buffer-validation and scan pipeline to one active attachment', async () => {
   const f = fixture();
   let enterScan;
   let finishScan;
