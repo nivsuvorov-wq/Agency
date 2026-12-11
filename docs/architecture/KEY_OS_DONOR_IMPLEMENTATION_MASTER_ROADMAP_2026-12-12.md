@@ -1202,3 +1202,7 @@ Changed the Local Admin lifecycle and analytics label for `cancelled` from reser
 Confirmed mounted manager path for commission basis → commission receipt → reconciliation → agent allocation → agent payout, plus expenses and partial expense payments. Runtime and repository action checks are explicit; finance writes are transactional/idempotent; database triggers audit changes. Unreconciled movements are separated from reconciled cash and expected commission is labelled non-cash.
 
 Do not expand scope blindly. Release gaps: no refund/reversal HTTP/UI route; deal finance read model not mounted; no commission-basis correction API/UI; receipt can be recorded against a deal with no/unconfirmed basis (owner policy); evidence references are not independently verified; no bank import/opening balance/statutory accounting. See First Agency Release Control section 18. Finance PostgreSQL fixtures AUTHORED_NOT_RUN; no CI/tests/DB/browser acceptance.
+
+### Finance monthly compensation reporting caveat — 2026-12-12
+
+Monthly earned commission is grouped by receipt/refund date, while payouts are grouped by manager-selected compensation month. The monthly `net_due` is not a rolling carry-forward balance and can mislead when payouts occur in a later month. Clarify report semantics before payroll approval. See First Agency Release Control section 18.
