@@ -73,6 +73,7 @@ test('registry saved-view fields match the live saved-view validator metadata', 
   assert.deepEqual(leads.fields.filters, LEAD_QUERY_CAPABILITIES.filters);
   assert.deepEqual(leads.fields.sorts, LEAD_QUERY_CAPABILITIES.sorts);
   assert.deepEqual(leads.fields.groupBy, LEAD_QUERY_CAPABILITIES.groupBy);
+  assert.deepEqual(getObjectCapability('leads').capabilities.views, LEAD_SAVED_VIEW_CAPABILITIES.views);
 
   for (const objectKey of ['contacts', 'tasks', 'deals']) {
     const capability = getObjectCapability(objectKey).capabilities;
@@ -81,6 +82,7 @@ test('registry saved-view fields match the live saved-view validator metadata', 
     assert.deepEqual(capability.fields.filters, source.filters, objectKey + ':filters');
     assert.deepEqual(capability.fields.sorts, source.sorts, objectKey + ':sorts');
     assert.deepEqual(capability.fields.groupBy, source.columns, objectKey + ':groupBy');
+    assert.deepEqual(capability.views, source.views, objectKey + ':views');
   }
   assert.deepEqual([...SAVED_OBJECTS].sort(), ['contacts', 'deals', 'leads', 'tasks']);
 });
