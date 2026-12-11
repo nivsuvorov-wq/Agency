@@ -84,3 +84,5 @@
 21. [PostgreSQL Migration Dependency Map](architecture/KEY_OS_POSTGRESQL_MIGRATION_DEPENDENCY_MAP_2026-12-11.md) — инвентаризация 69 SQL assets, зависимости 65 миграций, preflight gates, дублирующиеся номера, транзакционные и rerun-риски; статическая карта, не production manifest.
 
 22. [Workflow Runtime End-to-End Audit](architecture/KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md) — сквозная проверка outbox → queue → worker → execution → effect → provider; фиксирует отсутствие работающей общей runtime-связки при наличии значительной части контрактов и репозиториев.
+
+23. [Finance UI → BFF → Event Core Contract Audit](architecture/KEY_OS_FINANCE_UI_BFF_EVENT_CORE_CONTRACT_AUDIT_2026-12-11.md) — подтверждённые Finance routes и authorization layers; фиксирует недостающие Event Core HTTP/runtime acceptance tests.
