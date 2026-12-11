@@ -2015,7 +2015,7 @@ try {
 
   await createSchema(buyerMatchingSchema);
   await assertBuyerMatchingV2Migration(client);
-  console.log('PASS: buyer matching v2 metadata migration preserves legacy defaults and enforces JSON object shape');
+  console.log('PASS: buyer matching v2 migration constraints and seeded SQL repository ranking fixtures');
 
   console.log('PostgreSQL acceptance: PASS (including workflow trigger outbox, immutable workflow versions, activation, execution handoff and buyer matching v2 metadata)');
 } catch (error) {
