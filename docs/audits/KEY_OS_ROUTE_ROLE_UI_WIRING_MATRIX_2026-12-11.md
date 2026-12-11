@@ -300,3 +300,8 @@ Removed the entire inventory status update, property history and property lifecy
 The PostgreSQL fixture now simulates developer setting a property to `reserved`, then records cancellation and completion for two agency deals linked to that property and asserts the status remains `reserved`; it also checks no property history/reservation audit. Fixture AUTHORED_NOT_RUN, SHA `ec348fb136770264da86d1f516f6e403120e2ea4`.
 
 No tests, CI, PostgreSQL, browser or deployment acceptance were run. The change is statically verified only.
+
+
+## 13. Deal cancellation wording aligned with agency-only lifecycle — 2026-12-12
+
+The lifecycle `cancelled` status remains an agency-side deal workflow state. The Local Admin label `Бронь отменена` incorrectly implied that KEY OS cancels the developer's reservation. Updated it to `Сделка закрыта без результата`; stage analytics and manager summary now use `Закрыта без результата` / `Закрыто без результата`. Source blob SHA `fbb423b01e77fb36eaa535d7fcdc1b42e0a75dbf`. Browser acceptance NOT_RUN.
