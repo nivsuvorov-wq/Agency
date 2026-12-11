@@ -61,9 +61,9 @@ BEGIN
     SELECT 1 FROM key_calendar_event_property_feedback
     WHERE event_id = OLD.id
   ) AND (
-    NEW.event_purpose <> 'showing'
-    OR NEW.status <> 'completed'
-    OR NEW.attendance_result <> 'held'
+    NEW.event_purpose IS DISTINCT FROM 'showing'
+    OR NEW.status IS DISTINCT FROM 'completed'
+    OR NEW.attendance_result IS DISTINCT FROM 'held'
   ) THEN
     RAISE EXCEPTION 'showing_feedback_requires_held_showing_integrity'
       USING ERRCODE = '23514';
