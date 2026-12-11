@@ -170,3 +170,15 @@ No migration is required merely to add server-side filters, sorting, count or sa
 - Added focused repository pagination tests.
 - No tests, GitHub Actions, PostgreSQL, browser, migration or deployment were run.
 - No PR opened.
+
+
+## 8. Catalogue pagination implementation progress (2026-12-11)
+
+Implemented on the current feature branch:
+- Event Core repository has a filtered count operation alongside its existing parameterized list query.
+- Event Core catalogue GET returns the total count for the exact query/project/status filter set together with the requested page.
+- Local Admin BFF allowlist admits `offset` and `projectId` while retaining the existing explicit query allowlist.
+- The main Local Admin catalogue browser uses 50-row pages, total/page navigation and a project filter for properties.
+- Focused tests were added for repository count parameterization, Event Core page response and BFF query forwarding. They have not been run.
+
+Remaining acceptance work: buyer matching, deal booking and calendar property selectors still use bounded initial catalogue requests; catalogue page/project filter state is not yet fully restored through browser history. The current implementation is therefore a partial closure of the P0 list contract, not full inventory pagination across every buyer-journey picker. No Actions, test runner, PostgreSQL, browser, migration or deployment was run.
