@@ -296,3 +296,20 @@ Decision: implement a global keyset cursor over `(starts_at,event_type,id)`, sha
 Contract: `docs/architecture/KEY_OS_UNIFIED_CALENDAR_PAGINATION_CONTRACT_2026-12-11.md`.
 
 No calendar pagination code has been changed in this step. Source-only audit and contract documentation only; tests, Actions, PostgreSQL, browser/runtime, workers and deployment remain unrun.
+
+## 13. Calendar keyset pagination — source implementation (2026-12-11)
+
+The approved global keyset contract is now wired through:
+- `crm-calendar-repository.mjs` (tasks, interactions and deals);
+- `crm-calendar-event-repository.mjs` (calendar events);
+- `crm-http.mjs` (strict query validation, cursor scope validation, merge and next cursor);
+- `event-core-auth-proxy.mjs` (BFF query allowlist);
+- Local Admin `app.js` (100-row pages, append/dedupe, deterministic client ordering, load-more action and stale-request protection).
+
+The shared tuple is `(starts_at,event_type,id)`. SQL normalizes timestamp comparison/order to millisecond precision to match JavaScript Date cursor precision. Both source repositories fetch at most `limit + 1` (maximum 201) rows; HTTP merges the two bounded windows and emits a next cursor only when another merged row exists. Cursor scope is bound to the exact date range and assignee filter. Existing repository-level row authorization and the 42-day maximum remain unchanged.
+
+The former independent/final 500-row caps and timestamp-only merge are removed. Month/week view still previews three events per day, with the day-opening control providing access to the full selected day after pages are loaded.
+
+Static source review confirmed that both repository cursor predicates and limits are present, HTTP emits `nextCursor/hasMore`, BFF allows only the documented pagination parameters, and UI supports continuation and stale-request suppression. This was not a runtime test.
+
+No tests, GitHub Actions, PostgreSQL, browser automation, workers or deployment were run. Calendar and Buyer Journey remain NOT_ACCEPTED pending end-to-end verification.
