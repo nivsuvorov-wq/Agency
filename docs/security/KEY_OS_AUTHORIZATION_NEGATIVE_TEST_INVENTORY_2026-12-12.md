@@ -95,3 +95,6 @@ Define which authorization boundaries already have test source and which negativ
 ## 6. Attachment field-projection test update — 2026-12-12
 
 Added `crm-attachment-repository.test.mjs` to cover the role-specific attachment list projection. The agent test asserts that actionable review feedback remains available and `reviewed_by`, `reviewed_at`, `uploaded_by` and `verified_at` are not selected or returned. The manager test asserts the existing extended projection remains. It also checks the deal parent scope predicate and rejects the operations role before database access. Test NOT_RUN.
+
+
+Current regression test blob: `2cca03298309549c3960145e4de8d14a20e514ed`.
