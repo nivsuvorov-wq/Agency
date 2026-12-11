@@ -724,3 +724,6 @@ Removed the post-LIMIT JavaScript re-sort: candidate ordering is preserved from 
 ### 4.9 Complete metric parity fixture and performance review
 
 The isolated PostgreSQL fixture now compares the real repository SQL result against the production JS evaluator for all seeded properties and all ranking metrics: disposition, required pass, status counts, evaluated/applicable counts, coverage, score and confidence. Static guard protects metric assertion coverage. It remains NOT_RUN. Query shape indicates a global candidate-ranking cost before LIMIT; existing catalogue indexes were inventoried, but no EXPLAIN plan or representative-volume benchmark has been run. No speculative indexes added.
+
+
+The PostgreSQL fixture now includes a second requirement with multiple required criteria, including an unsupported payment-method requirement, to cover mismatch + unsupported/unknown combinations. Full metric parity assertions apply to both requirement profiles. NOT_RUN.
