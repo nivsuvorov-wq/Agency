@@ -488,3 +488,11 @@ The monthly agent compensation query groups earned commission by receipt/refund 
 ## 18. Deal lifecycle and Finance separation — 2026-12-12
 
 Deal progression to contract signed, registration or completed does not automatically create commission basis, recognize cash, reconcile a receipt, allocate agent commission or pay an agent. The lifecycle repository has no Finance or property-inventory side effects. Finance remains a separate manager-entered, audited and idempotent workflow. Agent allocation requires confirmed commission basis; payout capacity uses reconciled net receipts and is checked transactionally. This prevents agency deal status from being mistaken for developer payment. No automatic coupling added. See Release Control section 20.
+
+## Deal documents and legal milestone readiness — 2026-12-12
+
+Current source supports an append-only agency deal lifecycle plus generic deal attachments. Lifecycle stages include document preparation/request/receipt/handoff, mortgage approval, contract preparation/signing and registration/completion. Stage changes are not a document checklist: there is no typed per-deal document record, per-document owner, requested/received timestamp, version/supersession or external acceptance receipt.
+
+Generic attachment flow includes scoped upload intents, technical content validation, malware scanning/quarantine, manager review metadata, download authorization and audit. Storage/scanner runtime remains configuration-dependent and NOT_VERIFIED. Internal review is explicitly separate from legal review and optional. A manager may record contract_signed with a signed date and no attachment; if a copy is attached, it must belong to the deal and be technically clean/available. The file's internal review_status is not a lifecycle gate. Do not reinterpret this as legal verification or impose a universal checklist.
+
+**Readiness:** SOURCE_PRESENT / STATICALLY_TRACED / PARTIAL. The business requirement for document checklist contents and external evidence is not yet specified. Runtime, PostgreSQL, storage/scanner, browser and release acceptance NOT_RUN. See Release Control section 21.
