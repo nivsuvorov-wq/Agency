@@ -635,6 +635,18 @@ async function openCrmRelatedObject(objectKey, recordId) {
   await loadCrmObjectRecords(objectKey);
   await loadCrmObjectRecord(objectKey,recordId);
 }
+function renderCrmDealAttachmentsPanel(selected) {
+  const state=crmState.recordAttachments;
+  if(state.parentId!==selected.id)return '<section class="crm-related-links"><h3>Документы сделки</h3><p class="crm-hint">Загружаем вложения…</p></section>';
+  const scanLabels={pending:'Ожидает загрузки',quarantined:'В карантине',scanning:'Проверяется',available:'Антивирусная проверка пройдена',rejected:'Отклонён проверкой',deleted:'Удалён'};
+  const reviewLabels={not_ready:'Ожидает антивирусной проверки',pending:'Ожидает решения руководителя',approved:'Одобрено руководителем',rejected:'Отклонено руководителем',changes_requested:'Требует исправления'};
+  const items=state.items.map(item=>'<article class="crm-deal-attachment-item"><div><strong>'+esc(item.original_filename||'Файл без имени')+'</strong><small>'+esc(scanLabels[item.state]||item.state)+' · '+esc(reviewLabels[item.review_status]||'')+'</small>'+(item.review_note?'<p class="crm-hint">Комментарий: '+esc(item.review_note)+'</p>':'')+'<small>Загружен: '+esc(fmtDate(item.created_at,true))+'</small></div>'+(item.state==='available'?'<button type="button" class="outline-button" data-attachment-download="'+esc(item.id)+'">Открыть</button>':'')+'</article>').join('');
+  return '<section class="crm-related-links crm-deal-attachments"><h3>Документы сделки</h3><p class="crm-hint">Файлы сначала проходят проверку содержимого и ClamAV. Затем руководитель отдельно принимает решение. AI-анализ документов пока не подключён.</p>'+
+    (state.error?'<p class="crm-error">'+esc(state.error)+'</p>':'')+
+    (state.loading?'<p class="crm-hint">Загружаем документы…</p>':items||'<p class="crm-hint">Документов пока нет.</p>')+
+    '<form class="crm-object-custom-form crm-deal-attachment-upload" data-deal-attachment-upload data-deal-id="'+esc(selected.id)+'"><label class="crm-custom-value-field"><span>Добавить документ (PDF, DOCX, XLSX, PNG, JPG, TXT; до 50 МБ)</span><input type="file" name="file" accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg,.txt" required></label><button class="primary-button" type="submit" '+(state.uploading?'disabled':'')+'>'+(state.uploading?'Загружаем…':'Загрузить и отправить на проверку')+'</button></form></section>';
+}
+
 function renderCrmObjectRecordsPanel() {
   const state = crmState.recordBrowser, key = state.objectKey, manager = crmState.user?.role === 'manager';
   const items = state.items || [], selected = state.detail;
