@@ -242,3 +242,46 @@ The three buyer-journey selection surfaces now use one shared Local Admin proper
 The shared picker calls the existing authenticated BFF catalogue route with `q`, `limit=25`, `offset` and `status=available`. It relies on the filtered `total` response established in the previous slice.
 
 Remaining: project filter option list in the main catalogue is still initially bounded to 100; page/filter browser-history persistence for the main catalogue remains open. Search is issued on input and is sequence-guarded against stale responses. No frontend/runtime/test execution was performed; this is source-level implementation only.
+
+## 11. Source implementation update — catalogue and showing feedback (2026-12-11)
+
+This section supersedes the earlier open-status statements in sections 5–7 where they conflict with the implementation recorded below.
+
+### Catalogue/picker status
+
+- Main catalogue pagination is implemented across Event Core repository → HTTP → Local Admin BFF → Local Admin UI.
+- The repository page operation returns rows and filtered total in one `REPEATABLE READ READ ONLY` transaction.
+- Main catalogue UI uses 50-row pages, total/page navigation and project/status/search filters.
+- Buyer matching, deal booking and calendar showing use the shared available-only property picker with remote search and 25-row append pagination.
+- Selected property IDs are retained independently of the visible page; calendar supports multiple selections and booking resolves canonical project ID from the selected property.
+
+Remaining catalogue limitations:
+- Main catalogue project-filter options are still loaded with a bounded 100-project request.
+- Main catalogue page offset and project filter are not fully represented in browser back/forward state.
+- Source implementation is not runtime acceptance.
+
+### Showing feedback status
+
+A source-level implementation now adds a dedicated feedback action to completed held showings in the calendar. It is shown only to the event's responsible agent. The form captures:
+- constrained reaction: interested / considering / not interested / wants another showing;
+- interaction direction;
+- buyer impression, objections and comments on the showing's linked properties;
+- required next task and due date.
+
+The form reuses `POST /api/crm/leads/:leadId/interactions` with `calendarEventId`. Event Core already derives actor/contact identity, verifies lead/showing identity, held/completed/elapsed status and responsible-agent ownership, and atomically writes the event-linked interaction, next task, audit and workflow outbox. No new table or migration was added.
+
+The first increment stores property-specific remarks in the interaction notes while the canonical property set remains derived from the showing. Structured per-property ratings and objection taxonomy are deliberately deferred. No-show continues to use its separate event-linked recontact task; it does not create a fabricated interaction.
+
+Contract: `docs/architecture/KEY_OS_SHOWING_FEEDBACK_AND_NEXT_ACTION_CONTRACT_2026-12-11.md`.
+
+### Remaining buyer-journey gaps
+
+1. Calendar: UI now surfaces the `truncated` warning when the combined feed reaches 500 records. Cursor/range pagination remains open.
+2. Matching: score remains a coarse five-group match percentage; matched/unmatched/not-evaluated rationale is not yet returned.
+3. Main catalogue project option list and browser-history persistence remain open.
+
+### Verification boundary
+
+- Source code and documentation only.
+- No tests, GitHub Actions, PostgreSQL, browser automation, workers or deployment were run.
+- Do not mark the buyer journey accepted or production-ready until the frozen verification gates are reopened and end-to-end acceptance passes.
