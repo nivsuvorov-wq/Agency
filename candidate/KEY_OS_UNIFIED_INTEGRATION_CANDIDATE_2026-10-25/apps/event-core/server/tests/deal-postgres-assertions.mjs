@@ -29,8 +29,8 @@ export async function assertCanonicalDealEntity(client, pool) {
     [leadId, contact.rows[0].id, bookingAgentId]
   );
 
-  // This test-only policy explicitly permits this manager/agent pairing. No
-  // production policy is implied; active HTTP routes remain unmounted.
+  // This fixture uses a narrow test policy for direct repository assertions.
+  // The active runtime separately wires the manager/current-responsible-agent policy.
   const repository = createDealRepository(pool, {
     authorizeCreateDeal: ({ actor, lead, bookingAgent }) =>
       actor.role === 'manager' &&
