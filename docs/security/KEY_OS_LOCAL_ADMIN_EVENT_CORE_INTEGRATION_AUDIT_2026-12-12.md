@@ -109,3 +109,10 @@ The proxy source contains 81 CRM route pattern entries. The test file contains f
 - No CI/GitHub Actions launched or rerun.
 - No PostgreSQL, migrations, browser acceptance, deployment or real data.
 - No claim of production readiness or end-to-end operational integration.
+
+
+## 8. Caller-by-caller route-family matrix follow-up
+
+Created [KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md](KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md). It records more than 100 UI CRM request call-site occurrences grouped by feature, the relevant UI source line locations, BFF route-family patterns and Event Core handler branches. The BFF currently declares 81 CRM route-pattern entries.
+
+Static result: no definite UI HTTP-verb versus BFF method-allowlist mismatch was identified in the traced route families. This is deliberately not called a complete contract match: request JSON schemas, response projections, dynamic values, every handler's injected repository/policy, and exhaustive negative cases remain open. The next pass must trace these contracts rather than infer them from route names.
