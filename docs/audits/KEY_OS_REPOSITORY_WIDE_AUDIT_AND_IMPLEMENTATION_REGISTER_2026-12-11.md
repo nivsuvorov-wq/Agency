@@ -408,3 +408,14 @@ Material evidence gap:
 - The full end-to-end real-estate path through suggestions, shortlist and booking is not accepted.
 
 Catalogue and buyer matching currently rely on manager-only role checks (catalogue mutations) and active agent/manager + record scope (buyer matching), not separate named action keys. This should remain an explicit policy decision; do not add new permissions speculatively.
+
+
+## 24. Booking and deal lifecycle acceptance audit
+
+Created `docs/architecture/KEY_OS_BOOKING_AND_DEAL_LIFECYCLE_ACCEPTANCE_AUDIT_2026-12-11.md`.
+
+Confirmed source controls: manager-only booking on behalf of assigned lead agent; trusted actor and lead-derived contact; active user validation; locked property/project availability; atomic deal insert + property reservation + history + audit; idempotency lock/replay; append-only lifecycle; record scope; signed-contract manager/action gate; optional clean evidence; completion/cancellation inventory status updates.
+
+**P1 acceptance defect:** PostgreSQL acceptance harness calls `assertCanonicalDealEntity` but skips migrations 025 (canonical inventory columns/FKs/audit trigger), 026 (lifecycle table, seed and append-only guards), and 061 (developer handoff status constraints). The fixture then attempts `documents_preparation → contract_preparation`, which the current state graph rejects because document request/receipt and developer handoff are required. The fixture cannot currently validate the intended lifecycle against the fresh schema/machine. Static finding only; no PostgreSQL execution.
+
+Required order: add migrations to the isolated harness; update fixture to follow the current graph; add booking same-property concurrency and rollback tests; add actual Event Core HTTP route tests. Do not weaken the production state graph. No source code/tests were modified or run.
