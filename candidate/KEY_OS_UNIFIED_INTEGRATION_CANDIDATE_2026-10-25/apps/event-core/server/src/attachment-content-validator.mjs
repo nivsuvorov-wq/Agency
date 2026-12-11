@@ -5,6 +5,7 @@ const MAX_BYTES = 50 * 1024 * 1024;
 const MAX_ENTRIES = 2048;
 const MAX_EXPANDED_BYTES = 100 * 1024 * 1024;
 const MAX_ENTRY_BYTES = 50 * 1024 * 1024;
+const MAX_XML_PART_BYTES = 10 * 1024 * 1024;
 const EXTENSIONS = new Map([
   ['.pdf','application/pdf'],['.jpg','image/jpeg'],['.jpeg','image/jpeg'],
   ['.png','image/png'],['.txt','text/plain'],['.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
@@ -59,7 +60,9 @@ function parseOoxml(buffer, kind) {
       entryCount === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff ||
       centralOffset + centralSize > eocd) throw invalid('invalid_ooxml_zip');
 
-  const entries = new Map();
+  const seen = new Set();
+  const requiredParts = new Map();
+  const requiredNames = new Set(['[Content_Types].xml', kind === 'docx' ? 'word/document.xml' : 'xl/workbook.xml']);
   let cursor = centralOffset;
   let expandedTotal = 0;
   for (let index = 0; index < entryCount; index++) {
@@ -83,7 +86,8 @@ function parseOoxml(buffer, kind) {
     let name;
     try { name = new TextDecoder('utf-8', { fatal: true }).decode(nameBytes); }
     catch { throw invalid('invalid_ooxml_zip'); }
-    if (!safeZipName(name) || entries.has(name)) throw invalid('invalid_ooxml_zip');
+    if (!safeZipName(name) || seen.has(name)) throw invalid('invalid_ooxml_zip');
+    seen.add(name);
     expandedTotal += expandedSize;
     if (expandedTotal > MAX_EXPANDED_BYTES || (compressedSize === 0 && expandedSize > 0) ||
         (compressedSize > 0 && expandedSize / compressedSize > 200)) throw invalid('ooxml_expansion_limit_exceeded');
@@ -102,13 +106,16 @@ function parseOoxml(buffer, kind) {
       expanded = method === 0 ? Buffer.from(compressed) : inflateRawSync(compressed, { maxOutputLength: MAX_ENTRY_BYTES });
     } catch { throw invalid('invalid_ooxml_zip'); }
     if (expanded.length !== expandedSize || crc32(expanded) !== expectedCrc) throw invalid('invalid_ooxml_zip');
-    entries.set(name, expanded);
+    if (requiredNames.has(name)) {
+      if (expanded.length > MAX_XML_PART_BYTES) throw invalid('ooxml_xml_part_too_large');
+      requiredParts.set(name, expanded);
+    }
     cursor = next;
   }
   if (cursor !== centralOffset + centralSize) throw invalid('invalid_ooxml_zip');
 
-  const contentTypes = entries.get('[Content_Types].xml');
-  const mainPart = entries.get(kind === 'docx' ? 'word/document.xml' : 'xl/workbook.xml');
+  const contentTypes = requiredParts.get('[Content_Types].xml');
+  const mainPart = requiredParts.get(kind === 'docx' ? 'word/document.xml' : 'xl/workbook.xml');
   if (!contentTypes || !mainPart) throw invalid('invalid_ooxml_document');
   for (const xmlBytes of [contentTypes, mainPart]) {
     let xml;
