@@ -13,8 +13,10 @@ function importanceFor(policy, key, fallback = 'preferred') {
   return IMPORTANCE.has(value) ? value : fallback;
 }
 
+const EVIDENCE_FIELDS = Object.freeze({ city: 'city', districts: 'address', budget: 'price', rooms: 'rooms', area: 'area_sqm' });
+
 function result({ key, label, importance, status, buyerValue = null, propertyValue = null, reasonCode, explanation, evidenceQuality = 'catalogue' }) {
-  return { key, label, importance, status, buyerValue, propertyValue, reasonCode, explanation, evidence: { entity: 'property', quality: evidenceQuality } };
+  return { key, label, importance, status, buyerValue, propertyValue, reasonCode, explanation, evidence: { entity: 'property', field: EVIDENCE_FIELDS[key] || null, observedAt: null, quality: evidenceQuality } };
 }
 
 function rangeCriterion({ key, label, min, max, value, importance, unit = null }) {
@@ -164,6 +166,7 @@ export function evaluateBuyerPropertyMatchV2(requirement = {}, property = {}) {
     coveragePercent,
     preferenceScore,
     dataConfidence,
+    dataConfidenceBasis: 'coverage_only_no_inventory_freshness_metadata',
     dataQualityWarnings: criteria.filter(item => item.status === 'unknown' || item.status === 'unsupported').map(item => ({
       criterion: item.key, reasonCode: item.reasonCode, message: item.explanation
     }))
