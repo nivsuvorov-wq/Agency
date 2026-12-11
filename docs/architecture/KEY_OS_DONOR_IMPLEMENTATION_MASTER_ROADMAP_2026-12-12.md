@@ -1115,3 +1115,24 @@ Decision: keep KEY OS Buyer Matching v2; no rewrite and no third-party code port
 Follow-up inspection of `real-estate-catalog-repository.mjs` and migration `023_real_estate_catalog.sql` confirms that the catalogue stores only local `created_at` / `updated_at`; no developer/provider source timestamp, last-confirmed timestamp, source identity or import watermark is present. The evaluator emits `observedAt: null` and explicitly identifies confidence as coverage-only. **Source freshness is not currently computable.** Generic local `updated_at` must not be represented as developer confirmation. A provider-neutral observation/import contract would need explicit product/source approval before implementation; until then freshness is unknown.
 
 No product source changes. No tests, CI, PostgreSQL, browser or deployment acceptance run.
+
+
+## 6Z.41 Cross-module source/wiring audit and corrected readiness sequence — 2026-12-11
+
+A current-branch static trace confirms that `server.mjs` composes employee authentication and the first-slice CRM runtime, then mounts `crmRuntime.handleCrmRequest` in the active Event Core HTTP server. The runtime constructs and injects repositories for leads/contacts/tasks/interactions, buyer matching, catalogue, showings/feedback, deals, finance, sales/marketing/agent/operations analytics, notifications/workflow, metadata, saved views/relations and attachments.
+
+This supersedes older blanket statements that the CRM HTTP handler is not mounted. It does **not** establish that every route is authorized correctly, every UI control reaches the route, or that the system has passed runtime acceptance.
+
+Detailed evidence and statuses: [KEY_OS_CROSS_MODULE_SOURCE_WIRING_AUDIT_2026-12-11.md](../audits/KEY_OS_CROSS_MODULE_SOURCE_WIRING_AUDIT_2026-12-11.md).
+
+**Execution order updated:**
+1. Route × role × record-scope × action matrix.
+2. Local Admin/BFF → Event Core route coverage and orphaned-control audit.
+3. Full buyer journey trace from intake through developer-confirmed booking and signed milestone.
+4. Migration/release chain reconciliation.
+5. Catalogue source provenance and honest last-confirmed freshness.
+6. Attachment storage/scanner/retention acceptance, finance source-of-truth reconciliation and metric correctness.
+
+**Owner boundary correction:** replace “inventory availability protection” in the CRM booking requirement with “record developer-confirmed booking evidence”. Developer owns reservation and inventory availability; KEY OS must not reserve, lock or block inventory. No cached-availability scheduling gate or reservation side effect.
+
+Generic workflow expansion remains frozen until the complete producer → dispatcher → queue → worker → effect chain is proven. Matching Engine rewrite remains out of scope. No CI, tests, PostgreSQL, browser or deployment acceptance was run.
