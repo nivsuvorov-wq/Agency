@@ -1293,3 +1293,37 @@ Twenty's source confirms the complete behavioral path: active trigger/version va
 5. Keep workflow W0/W1 conditional; no workflow runtime expansion solely for architectural completeness.
 
 This is a static source-level audit. No implementation, tests, Actions, migrations, runtime or deployment validation were performed.
+
+
+## 9. Topnlab deep audit — 2026-12-11
+
+**Audit artifact:** `docs/research/KEY_OS_TOPNLAB_DOMAIN_API_DEEP_AUDIT_2026-12-11.md`.
+
+The deep pass classifies evidence as API-documented, manual/UI evidence, third-party implementation evidence or not established. The API materials are PDF-derived extracts stored in the third-party `nick4man/victory` repository; they are not Topnlab source and were not live-tested against the vendor.
+
+### Findings that change implementation priorities
+
+1. **Buyer/order domain is not a gap requiring a new aggregate.** Topnlab `order` maps to existing KEY OS lead + qualification + buyer requirement + shortlist. Keep canonical KEY OS lifecycle decisions.
+2. **Owned property inventory is already represented.** Existing developers → projects → properties catalogue remains canonical.
+3. **Publication is the strongest conditional domain gap.** If first-release scope includes publishing owned listings, design property-to-channel state, external listing IDs, sync health and conflict ownership before implementation.
+4. **Topnlab MLS is not evidence of cross-agency inventory.** Third-party source inspection says the MLS endpoint returns the agency's own cards in MLS projection. Parser data is a separate external source and must remain provenance/freshness-aware.
+5. **Provider call records are distinct from manual interactions.** API documents call direction, timestamps, answered state, links and recording path. Implement only after PBX/provider selection.
+6. **Service requests are a separate family but remain conditional.** Do not create a service-case aggregate until post-sale/mortgage/legal services are explicitly in product scope.
+7. **Topnlab team hierarchy is richer than current KEY OS directory foundations.** Map actual agency roles/reporting first; do not copy departments/positions wholesale.
+8. **Sensitive legal-party fields must not be imported by default.** Child, signer, passport, bank and identity data require a concrete transaction purpose and dedicated access/retention controls.
+9. **Topnlab report API is a menu/callback integration, not proof of a general report builder.** Existing KEY OS analytics remain canonical.
+10. **Import/export remains a candidate gap.** Reuse the donor's mapping, idempotency, rate-limit and incomplete-sweep safeguards when a real migration/import source is selected.
+
+### Revised sequence
+
+- **T0 — Current contracts:** finish and validate lead lifecycle, qualification, property catalogue, showing/calendar/task and existing analytics. No duplicate domain entities.
+- **T1 — Product-scope decision:** decide whether publication channels are first-release scope. If yes, write the narrow channel model and conflict/sync contract.
+- **T2 — One selected provider integration:** only after provider selection, implement an adapter on the existing Event Core API/queue with authenticated durable receipts, idempotent upsert, sync runs, row errors and safe reconciliation.
+- **T3 — Telephony:** conditional on PBX selection; call ledger + timeline projection, recording reference and retention controls.
+- **T4 — Service cases and transaction documents:** only after service ownership and deal-document workflows are approved.
+- **T5 — Import/export and configurable reporting:** only when a concrete source/management use case is selected.
+
+### Explicit freeze list
+
+No generic Topnlab process constructor, duplicate order/property/task/note/calendar/analytics subsystem, broad client-PII import, Topnlab runtime dependency, or assumption that MLS means external comps. No implementation is authorized merely by the audit.
+
