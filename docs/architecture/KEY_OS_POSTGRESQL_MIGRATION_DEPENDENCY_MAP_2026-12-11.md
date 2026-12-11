@@ -329,3 +329,12 @@ Migration 063 depends on the calendar event/property association from migration 
 Migration 064 follows migration 040 and expands both the outbox event-type CHECK and event/entity CHECK to admit `calendar_event.property_feedback_recorded` and `calendar_event.property_feedback_corrected` for entity type `calendar_event_property_feedback`. Existing event types and entity mappings remain unchanged. This additive migration is required because the JS workflow registry alone cannot bypass the canonical PostgreSQL constraints.
 
 The integrated acceptance fixture now applies the dependency chain 001/003/005/006/020/023/024/035/040/054/057/062/063/064 and seeds a completed held showing with multiple canonical properties. It checks independent reactions, correction versioning, replay/conflict, unlinked property rejection, append-only enforcement, held-showing trigger rejection and outbox rows. Wired but NOT_RUN.
+
+
+## 10. Buyer feedback history lookup index — additive migration 065
+
+| File | Primary change | Required prior objects / dependency | Classification and caution |
+|---|---|---|---|
+| 065_buyer_feedback_history_lookup_index.sql | Adds a property-leading composite index for buyer shortlist feedback-history lookups | 063 per-property feedback table; key_calendar_event_property_feedback(property_id,event_id,created_at,version,id) | Additive, guarded with IF NOT EXISTS. Supports the correlated buyer-history lookup's exact property filter and latest-per-property ordering. It does not replace the existing event/property/version uniqueness/index. |
+
+The index is a source-level query-support hypothesis based on the correlated lookup shape. No EXPLAIN (ANALYZE, BUFFERS) or representative-volume benchmark has been run. Confirm planner selection and write overhead on disposable PostgreSQL before production adoption. Migration 065 is source-present only; no environment schema state is inferred.
