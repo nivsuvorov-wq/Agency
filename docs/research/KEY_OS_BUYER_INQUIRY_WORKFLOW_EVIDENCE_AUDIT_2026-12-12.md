@@ -119,7 +119,7 @@ KEY OS уже содержит заметно больше реального CR
 
 ## 8. Implementation gate and next decision
 
-The source gap is confirmed, but implementation is **blocked by D-INT-06**, which explicitly requires owner approval of the lifecycle vocabulary/transitions and legacy-value inventory. The repository already contains `KEY_OS_LEAD_LIFECYCLE_PROPOSAL_2026-12-09.md`; its state machine remains PROPOSED. Do not treat the existence of this proposal or the earlier user request to continue work as approval of every transition.
+The source gap is confirmed. The owner has since **partially approved D-INT-06**: the conceptual split into commercial outcome, operational work state, sales stage, qualification outcome and responsible agent/assignment is approved. Exact enum values, transition graph, reasons, permissions and legacy-value inventory remain unapproved. The repository proposal records this limited scope; do not treat it as approval of every transition.
 
 A further reconciliation found incompatible drafts:
 - the proposal starts with `open / paused / won / lost`, then separates commercial outcome and work state;
@@ -129,7 +129,7 @@ A further reconciliation found incompatible drafts:
 
 Existing business rules remain valid: `won` after signed contract; booking is not won; three qualifying unanswered outbound phone calls on three distinct calendar days move a lead to inactive exchange; do-not-contact never routes to exchange; assignment/reassignment preserves history and open tasks require explicit individual handoff.
 
-**Next safe action:** approve/reconcile the conceptual dimensions and transitions, then run the existing read-only data preflight against the target database. Only after D-INT-06 is explicitly approved should a versioned/idempotent/audited Event Core mutation command and role-aware UI be implemented. Reuse existing qualification columns; do not create a parallel qualification aggregate.
+**Next safe action:** finalize the exact values/transitions and dependent permission decisions under D-INT-06, then run the existing read-only data preflight against the target database. Only after those remaining gates are approved should a versioned/idempotent/audited Event Core mutation command and role-aware UI be implemented. Reuse existing qualification columns; do not create a parallel qualification aggregate. Exchange allocation is manager-only; agent self-claim is prohibited by the later explicit owner-approved decision in the lifecycle proposal.
 
 See `docs/research/KEY_OS_LEAD_LIFECYCLE_DECISION_RECONCILIATION_2026-12-12.md` for the detailed decision brief.
 
