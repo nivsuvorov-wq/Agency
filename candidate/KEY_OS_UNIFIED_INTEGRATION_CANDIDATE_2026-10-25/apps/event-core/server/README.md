@@ -405,3 +405,6 @@ The candidate attachment completion path now validates actual file signatures ag
 The background worker periodically recovers abandoned `scanning` rows to retryable `quarantined` state; it never manufactures a clean verdict. Signed deletion commits the metadata tombstone before attempting object deletion, so a storage cleanup failure cannot leave a deleted record downloadable.
 
 See `docs/CLAMAV_ATTACHMENT_SCANNING.md`. These are candidate changes, not a production enablement: S3/ClamAV provisioning, failed-object cleanup, and real PostgreSQL/S3/ClamAV end-to-end acceptance remain required.
+
+
+The candidate also has a separate manager review state and review queue for clean attachments. Malware scanning never implies business approval; signed-contract confirmation requires a manager-approved attachment. The basic manager queue is present in Local Admin, while agent-side upload UI and AI document analysis are not yet connected.
