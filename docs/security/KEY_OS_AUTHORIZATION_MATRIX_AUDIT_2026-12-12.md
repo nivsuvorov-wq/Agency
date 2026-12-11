@@ -135,3 +135,19 @@ Key results:
 - Custom-field visibility is enforced by `agentVisible`/`managerVisible`; native field projections do not use that same policy and require data classification.
 - Deal visibility for agents follows the lead's current responsible agent, while the deal preserves `booking_agent_id`; product owner must decide whether historical booking agents retain read access after reassignment.
 - The exact route × method × role × action matrix and response-field classification remain open. No security certification is implied.
+
+
+## 10. Active action-policy refresh — 2026-12-12
+
+The active `authz.mjs` blob is `c5540390192876b3114a2ffb4a56df601b9ebd23` on branch HEAD `ccd5ad9e0b8807e3a8dc9f2bd73a2a782046bdef`. In addition to the earlier first-slice actions, the current policy includes four deal-document actions:
+
+- `deal.document_item.read` — agent, manager.
+- `deal.document_item.create` — agent, manager.
+- `deal.document_item.transition` — agent, manager.
+- `deal.document_item.attachment.link` — agent, manager.
+
+These actions are wired from the current `crm-http.mjs` document-item route family and are not present in the earlier route-scope snapshot. Repository SQL independently enforces the deal's current responsible-agent scope. The four known role identifiers remain `agent`, `manager`, `admin`, `operations`; the latter two still receive no first-slice CRM grants. This refresh does not resolve AUTH-01 or certify the complete role matrix.
+
+Current `crm-http.mjs` blob: `216501d596fa83437c1c23485cc6a6e909500b93`; current runtime composition blob: `4c6d0f314d35ffa3d58b8322da31c1a92b417b27`.
+
+Verification remains static only; no tests or CI were run.
