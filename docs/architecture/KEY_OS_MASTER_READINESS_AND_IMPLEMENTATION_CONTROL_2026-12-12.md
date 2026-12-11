@@ -416,3 +416,11 @@ The P1 calendar showing-create manager selector interpolation defect has been co
 The complete feedback flow is now statically traced: completion → attendance → overall interaction with mandatory next task → per-property feedback. Event summary/task are atomic together; property feedback writes are independent, sequential, idempotent and resumable, not one atomic multi-property transaction.
 
 **Owner decision still open:** whether an overall showing reaction may be saved without a mandatory next task. Current UI, HTTP and repository require the task. Do not relax this rule without explicit approval. See [route × role × UI matrix, section 8](../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md).
+
+## 11. First-agency release control — 2026-12-12
+
+The ordered release backlog and capability register have been consolidated into [KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Use it as the single execution queue and first-release acceptance index. This document remains the detailed readiness diagnosis; specialist contracts remain authoritative for domain semantics.
+
+**Important supersession:** older Phase 2 WP 2.5 text in the donor roadmap describing canonical KEY OS booking, inventory row locks, availability recheck and competing-booking races is withdrawn for this product. The owner-approved boundary is: developer owns availability and reservation confirmation; KEY OS records developer-confirmed booking evidence and manages agency-side deal progress. KEY OS must not reserve, hold, lock or block inventory. No booking concurrency/locking implementation is in the release scope. Any source/document claim that contradicts this boundary must be treated as stale and reconciled before implementation.
+
+The release control also consolidates the required path from employee login through buyer intake, matching, multi-apartment showing, developer-confirmed booking, signed-contract `won`, finance and management reporting. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; all runtime acceptance remains NOT_RUN under current restrictions.
