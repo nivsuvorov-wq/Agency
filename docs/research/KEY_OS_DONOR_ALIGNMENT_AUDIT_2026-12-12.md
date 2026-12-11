@@ -84,3 +84,11 @@ The branch already implements this with the existing SLA policy, canonical lead/
 Detailed evidence, donor comparison and future acceptance checklist: `docs/research/KEY_OS_FIRST_RESPONSE_SLA_AUTOMATION_MINIMUM_SLICE_2026-12-12.md`.
 
 This confirms the intended method: inspect the actual agency process first, then reuse the smallest existing KEY OS primitives and compare the more general Twenty mechanism only as a future extensibility reference.
+
+## Second concrete agency process — post-showing follow-up
+
+The existing showing command already links one post-showing interaction to the calendar event and atomically creates the next task. The operational gap was that incomplete showing steps were not surfaced in the notification read model.
+
+The minimum extension adds three query-driven reminders (past scheduled → complete event; completed without attendance → record attendance; held without linked interaction → record reaction and next task). It reuses calendar, interaction, task and notification receipt primitives; no new entity, queue, scheduler or workflow node.
+
+Implementation and limitations: `docs/research/KEY_OS_POST_SHOWING_FOLLOW_UP_MINIMUM_SLICE_2026-12-12.md`. This is a fixed agency rule, not a reason to expand the generic workflow runtime.
