@@ -93,6 +93,9 @@ function parseOoxml(buffer, kind) {
         (compressedSize > 0 && expandedSize / compressedSize > 200)) throw invalid('ooxml_expansion_limit_exceeded');
 
     if (localOffset + 30 > centralOffset || buffer.readUInt32LE(localOffset) !== 0x04034b50) throw invalid('invalid_ooxml_zip');
+    const localFlags = buffer.readUInt16LE(localOffset + 6);
+    const localMethod = buffer.readUInt16LE(localOffset + 8);
+    if (localFlags !== flags || localMethod !== method) throw invalid('invalid_ooxml_zip');
     const localNameLength = buffer.readUInt16LE(localOffset + 26);
     const localExtraLength = buffer.readUInt16LE(localOffset + 28);
     const dataStart = localOffset + 30 + localNameLength + localExtraLength;
