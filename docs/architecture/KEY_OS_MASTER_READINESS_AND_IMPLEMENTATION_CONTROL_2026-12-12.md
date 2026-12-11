@@ -617,3 +617,13 @@ Traced the exact Local Admin notification list and mark-read contract. UI consum
 Added focused Event Core HTTP and BFF regression tests for principal propagation, response fields consumed by UI, strict query/body validation, CSRF rejection and method denial. Sources are authored but NOT_RUN. The notification repository's SQL predicates and its runtime wiring still require separate evidence; no claim is made here about complete notification isolation.
 
 No CI, tests, PostgreSQL, migrations, browser acceptance or deployment were run. Continue WP-0.4 with the remaining exact response projections and repository scope; keep logout/session bootstrap and finance pagination/caveats open.
+
+### WP-0.4i finance capped-list and report-caveat visibility — 2026-12-12
+
+**Status:** `SOURCE_FIXED / STATIC_SOURCE_CHECKED / RUNTIME_NOT_VERIFIED`.
+
+Static cross-check of the Local Admin caller, Event Core finance routes and read model confirmed hard caps with no UI offset/next-page controls: reconciliation queue 100; expenses and agent compensation up to 200; deal picker 200; payout history 200. The UI previously treated an empty first page as an empty queue and did not render the read model's `report.limitations`. Updated the finance panel to flag potentially incomplete capped lists, avoid a false “all reconciled” implication at the reconciliation cap, render report limitations and label commission basis as a current all-deals snapshot.
+
+Changed source: `apps/local-admin/public/app.js` blob `1ba3ae38213b07dd5baf58a32bb1a7002498ea2d`; commit `ad8f827e682979a9eb653b24e86e1cd0565a1e0e`.
+
+This does not implement pagination or total/hasMore metadata. FIN-READ-UI-02 remains open; safe search/selection of older deals is still required. No test was run, no CI/GitHub Actions launched, and no PostgreSQL, browser, migration or deployment acceptance was performed.
