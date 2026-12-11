@@ -545,3 +545,10 @@ A runtime-level test now sends requests through the actual Node HTTP server, `cr
 ## 16.18 Unit-test CI status and package-lock discrepancy — 2026-12-11
 
 The Node 22 Event Core unit-test workflow has been added. GitHub run `48849757130` and retry ended with `failure`, but GitHub exposed no job steps/logs; therefore test execution is **NOT_VERIFIED**, not a test assertion failure. The package manifest also declares two AWS SDK dependencies absent from the lockfile root dependency list. Regenerate the lockfile before treating CI as reproducible; PostgreSQL race acceptance remains independently **NOT_RUN**.
+
+
+## 16.19 Static source/test review: booking path and SQL/evaluator ranking parity — 2026-12-11
+
+Static comparison covered the active Event Core booking route, runtime policy, canonical repository, three booking fixtures, Buyer Matching v2 SQL ranking, pure evaluator, and comparator. The booking route forwards the trusted principal identity and strict allowlisted payload; runtime policy requires manager role and current responsible-agent beneficiary; canonical inventory booking serializes on the property/project rows and keeps deal/reservation/history/audit writes transactional. No confirmed source-level mismatch was found in the reviewed fixture contracts.
+
+Buyer Matching v2 SQL and evaluator agree on reviewed disposition, required-criteria, preference score, coverage, confidence, and deterministic tie-break ordering. SQL owns order before `LIMIT`; JS does not re-sort the limited result. Static review only: unit tests and PostgreSQL fixtures remain **NOT_RUN**, concurrency is not accepted, and browser buyer-journey acceptance remains **NOT_RUN**. Project operating rule: no CI/GitHub Actions launch or rerun while runner limits are exhausted; do not treat a workflow run as the next gate unless the user explicitly reauthorizes it.
