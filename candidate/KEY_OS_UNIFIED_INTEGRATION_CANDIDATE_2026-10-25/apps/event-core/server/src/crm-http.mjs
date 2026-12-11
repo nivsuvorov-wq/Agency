@@ -1309,13 +1309,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (!actionAllowed) return fail(403, 'forbidden');
 
         const body = request?.body;
-        const allowedBodyKeys = ['idempotencyKey', 'channel', 'direction', 'occurredAt', 'outcome', 'notes', 'nextTask'];
+        const allowedBodyKeys = ['idempotencyKey', 'channel', 'direction', 'occurredAt', 'outcome', 'notes', 'nextTask', 'calendarEventId'];
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !allowedBodyKeys.includes(key)) ||
             typeof body.idempotencyKey !== 'string' || !body.idempotencyKey.trim() ||
             body.idempotencyKey.length > 200 ||
             typeof body.channel !== 'string' || typeof body.direction !== 'string' ||
             typeof body.occurredAt !== 'string' ||
+            (body.calendarEventId != null && (typeof body.calendarEventId !== 'string' || !UUID.test(body.calendarEventId))) ||
             (body.outcome != null && typeof body.outcome !== 'string') ||
             (body.notes != null && typeof body.notes !== 'string')) {
           return fail(400, 'invalid_interaction_payload');
@@ -1332,14 +1333,21 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
 
         // This read is the record-level scope check. The repository repeats the
         // ownership check under a row lock before committing any write.
-        const lead = await leadRepository.getAssignedLead(principal, interactionMatch[1]);
-        if (!lead) return fail(404, 'not_found');
-        if (typeof lead.contact_id !== 'string' || !UUID.test(lead.contact_id)) {
-          throw new Error('assigned_lead_contact_contract_invalid');
+        let contactId = null;
+        if (!body.calendarEventId) {
+          const lead = await leadRepository.getAssignedLead(principal, interactionMatch[1]);
+          if (!lead) return fail(404, 'not_found');
+          if (typeof lead.contact_id !== 'string' || !UUID.test(lead.contact_id)) {
+            throw new Error('assigned_lead_contact_contract_invalid');
+          }
+          contactId = lead.contact_id;
+        } else if (!['interested','considering','not_interested','wants_another_showing'].includes(body.outcome)) {
+          return fail(400, 'invalid_showing_reaction');
         }
 
         const result = await crmRepository.recordInteractionAndCreateTask({
-          contactId: lead.contact_id,
+          contactId,
+          calendarEventId: body.calendarEventId,
           leadId: interactionMatch[1],
           actorId: principal.userId,
           idempotencyKey: body.idempotencyKey,
@@ -1414,8 +1422,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
         let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
         if(!allowed)return fail(403,'mutation_request_rejected');
+        let actionAllowed=false;try{actionAllowed=typeof authorizeAction==='function'&&await authorizeAction(principal,'calendar.event.create')===true;}catch{}
+        if(!actionAllowed)return fail(403,'forbidden');
         const body=request?.body;
-        if(!body||typeof body!=='object'||Array.isArray(body)||typeof body.leadId!=='string'||typeof body.title!=='string'||typeof body.startsAt!=='string'||typeof body.endsAt!=='string')return fail(400,'invalid_calendar_event_payload');
+        const allowed=['leadId','startsAt','endsAt','title','description','location','attendeeIds','requestId','eventPurpose','responsibleAgentId'];
+        if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k))||
+           typeof body.leadId!=='string'||typeof body.title!=='string'||typeof body.startsAt!=='string'||typeof body.endsAt!=='string'||
+           (body.eventPurpose!=null&&!['meeting','showing'].includes(body.eventPurpose))||
+           (body.responsibleAgentId!=null&&typeof body.responsibleAgentId!=='string'))return fail(400,'invalid_calendar_event_payload');
         const item=await calendarEventRepository.create(principal,body);return json(201,{item});
       }
       const calendarEventMatch=path.match(/^\/api\/crm\/calendar\/events\/([0-9a-f-]{36})$/i);
@@ -1425,7 +1439,30 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
         let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
         if(!allowed)return fail(403,'mutation_request_rejected');
-        const item=await calendarEventRepository.update(principal,calendarEventMatch[1],request?.body);return json(200,{item});
+        let actionAllowed=false;try{actionAllowed=typeof authorizeAction==='function'&&await authorizeAction(principal,'calendar.event.update',{resourceType:'calendar_event',resourceId:calendarEventMatch[1]})===true;}catch{}
+        if(!actionAllowed)return fail(403,'forbidden');
+        const patchBody=request?.body;
+        if(patchBody?.responsibleAgentId!=null){
+          let assignAllowed=false;try{assignAllowed=typeof authorizeAction==='function'&&await authorizeAction(principal,'calendar.event.assign',{resourceType:'calendar_event',resourceId:calendarEventMatch[1]})===true;}catch{}
+          if(!assignAllowed)return fail(403,'forbidden');
+        }
+        const item=await calendarEventRepository.update(principal,calendarEventMatch[1],patchBody);return json(200,{item});
+      }
+      const attendanceMatch=path.match(/^\\/api\\/crm\\/calendar\\/events\\/([0-9a-f-]{36})\\/attendance$/i);
+      if(attendanceMatch&&method==='POST'){
+        if(!calendarEventRepository||typeof calendarEventRepository.recordAttendance!=='function')return fail(404,'not_found');
+        if(url.search)return fail(400,'invalid_query');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let mutationAllowed=false;try{mutationAllowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+        if(!mutationAllowed)return fail(403,'mutation_request_rejected');
+        let actionAllowed=false;try{actionAllowed=typeof authorizeAction==='function'&&await authorizeAction(principal,'calendar.event.attendance.record',{resourceType:'calendar_event',resourceId:attendanceMatch[1]})===true;}catch{}
+        if(!actionAllowed)return fail(403,'forbidden');
+        if(principal.role==='manager'){
+          let correctionAllowed=false;try{correctionAllowed=typeof authorizeAction==='function'&&await authorizeAction(principal,'calendar.event.attendance.correct',{resourceType:'calendar_event',resourceId:attendanceMatch[1]})===true;}catch{}
+          if(!correctionAllowed)return fail(403,'forbidden');
+        }
+        const item=await calendarEventRepository.recordAttendance(principal,attendanceMatch[1],request?.body);
+        return json(200,{item});
       }
       const calendarResponseMatch=path.match(/^\\/api\\/crm\\/calendar\\/events\\/([0-9a-f-]{36})\\/response$/i);
       if(calendarResponseMatch&&method==='POST'){
