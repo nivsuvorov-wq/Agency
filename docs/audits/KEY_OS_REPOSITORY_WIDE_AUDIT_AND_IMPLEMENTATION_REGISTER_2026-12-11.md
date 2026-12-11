@@ -513,3 +513,17 @@ Evidence reconciliation: explainability v1 evaluator/UI and pure evaluator unit 
 V2 is a proposed additive contract only. It defines explicit-vs-default requirement semantics, required/preferred/informational criteria, candidate dispositions, separate preference score/coverage/data confidence, deterministic ranking before SQL limit, honest geography evidence, backward-compatible response evolution and shortlist transition review.
 
 Implementation not started. Product decisions are explicitly listed in the contract. Acceptance gaps remain focused repository/HTTP tests, migration 024 PostgreSQL coverage and end-to-end buyer → shortlist → booking acceptance. Runtime remains unverified.
+
+
+## 27. Buyer Matching v2 — partial source implementation
+
+Implementation checkpoint and limitations are recorded in [Buyer Matching v2 Contract](../architecture/KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md).
+
+Source changes:
+- Pure evaluator module and dedicated evaluator tests authored.
+- Migration 062 adds explicit property-type intent and JSONB criterion importance; legacy rows remain non-explicit.
+- Repository integrates v2 result envelope and canonical comparator; SQL pre-LIMIT truncation removed.
+- Local Admin exposes required/preferred controls, explicit type confirmation and v2 evidence/disposition UI.
+- District text is treated as an unverified hint, never a confirmed district match.
+
+Not accepted: candidate ranking currently requires an unbounded inventory read/sort in memory; no database-equivalent ordering/index strategy yet. Migration 062 not applied or included in PostgreSQL harness. Tests authored but not run. No runtime, HTTP, browser or Actions acceptance. Do not mark ready for production.
