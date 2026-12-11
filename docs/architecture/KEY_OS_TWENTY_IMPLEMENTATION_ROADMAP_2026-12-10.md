@@ -1113,3 +1113,16 @@ Detailed source/implementation record: `docs/research/KEY_OS_FIRST_AUTOMATION_MI
 - This is a derived operational alert at inbox-read time, not an immutable SLA breach ledger and not a proactive push notification. If a lead receives an outbound interaction, the alert disappears; historical response-time measurement remains a separate future requirement.
 - Twenty's scheduled trigger → search → filter/branch → action model remains the behavioral reference for future workflows with actual side effects. For this read-only signal, the existing KEY OS read model is simpler and avoids an unnecessary scheduled workflow.
 - Static source review only. No tests/Actions/DB/runtime/deployment were run. Verify policy schema/seed and inbox UI presentation when execution testing is authorized.
+
+### First concrete agency automation — first-response SLA alert (2026-12-12)
+
+The selected first real workflow for scope validation is: **if an assigned lead has no recorded outbound interaction after the manager-configured first-response threshold, show an unread in-app alert to the responsible agent and managers.**
+
+Audit result: this behavior is already implemented in the current branch using the existing `first_response` policy, canonical `key_leads`/`key_interactions`, notification read model and `key_notification_receipts`. It is query-driven when the notification list is read/refreshed; it is not a background push, task creation or external client contact.
+
+- No new workflow graph, delay node, queue, scheduler, SLA execution table, notification store or action-effect ledger is needed for this fixed rule.
+- Twenty's Delay, If/Else, Find Records and Logic Function actions demonstrate how a future configurable graph could represent similar behavior. For this single bounded rule, KEY OS's existing fixed policy + query/read-receipt path is smaller and directly reuses current domain primitives.
+- Keep this implementation; do not extend PR #151's generic runtime for this use case.
+- Future enhancement only if agency operation demonstrates missed alerts: scheduled durable delivery through the existing scheduler/queue and notification primitives. No second queue or generic engine expansion.
+- Evidence and acceptance checklist: `docs/research/KEY_OS_FIRST_RESPONSE_SLA_AUTOMATION_MINIMUM_SLICE_2026-12-12.md`.
+- Tests/Actions/runtime/DB validation were not run.
