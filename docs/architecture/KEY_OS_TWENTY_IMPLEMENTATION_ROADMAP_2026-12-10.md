@@ -933,3 +933,14 @@ A dedicated decision brief was added: `docs/research/KEY_OS_LEAD_LIFECYCLE_DECIS
 The owner approved the conceptual separation of five independent dimensions: commercial outcome, operational work state, sales stage, qualification outcome and responsible agent/assignment. D-INT-06 is **PARTIALLY APPROVED**. The lifecycle proposal and decision register record this exact scope.
 
 This does not approve final enum values, transition graph, close/reopen reasons, qualification rules, permissions, legacy mapping, migration or mutation APIs. Continue with read-only design and inventory only until those gates are closed. Exchange distribution is manager-only; agent self-claim is prohibited per the explicit owner-approved rule in lifecycle proposal §13.9.
+
+
+### Buyer lifecycle — proposed stage dictionary (2026-12-12)
+
+A reconciled stage dictionary is now documented in the lifecycle proposal and decision brief:
+
+`new → first_contact → qualification → property_selection → presentation → decision → booking → contract`.
+
+This maps the owner-confirmed operating process into eight sales stages. Viewing is an activity/event within presentation; negotiation is covered by decision support; post-signature completion/aftercare is a separate service process, not an active sales stage. Assignment does not advance stage; first outbound attempt is required for first_contact; all later advancement requires recorded outcome evidence. Backward movement requires reason + audit. Work-state changes (pause, exchange, assignment) preserve stage. Booking is not won; signed contract triggers won.
+
+**Status: PROPOSED — owner approval required.** This is a design reconciliation only. No stage schema, status mutation, Kanban transition, migration or automation is authorized. The stage dictionary remains a D-INT-06 gate.
