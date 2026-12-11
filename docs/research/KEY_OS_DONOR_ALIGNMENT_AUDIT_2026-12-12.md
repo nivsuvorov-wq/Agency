@@ -74,3 +74,13 @@ For each feature:
 - Static source and public documentation review only.
 - No tests, GitHub Actions, database migration, runtime, deployment or production access.
 - No code changes are made by this audit record itself.
+
+## First concrete agency automation selected
+
+The first scope-control example is the existing first-response SLA alert: assigned lead + no recorded outbound interaction after the manager-configured threshold → unread in-app alert for the responsible agent and managers.
+
+The branch already implements this with the existing SLA policy, canonical lead/interaction data, notification read model and read receipts. It is query-driven, not a durable scheduled push or an automatic task/client action. No generic workflow runtime is needed for this fixed rule.
+
+Detailed evidence, donor comparison and future acceptance checklist: `docs/research/KEY_OS_FIRST_RESPONSE_SLA_AUTOMATION_MINIMUM_SLICE_2026-12-12.md`.
+
+This confirms the intended method: inspect the actual agency process first, then reuse the smallest existing KEY OS primitives and compare the more general Twenty mechanism only as a future extensibility reference.
