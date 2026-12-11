@@ -36,9 +36,12 @@ cohort_deals AS (
    ORDER BY e.sequence_no DESC LIMIT 1
  ) current_event ON TRUE
  LEFT JOIN LATERAL (
-   SELECT e.created_at AS confirmed_at
+   -- signed_at is the business milestone date; created_at is when the
+   -- manager recorded that milestone. Fall back for pre-signed_at history.
+   SELECT COALESCE(e.signed_at,e.created_at) AS confirmed_at
    FROM key_deal_lifecycle_events e
-   WHERE e.deal_id=d.id AND e.to_status='contract_signed' AND e.created_at < b.until_at
+   WHERE e.deal_id=d.id AND e.to_status='contract_signed'
+     AND COALESCE(e.signed_at,e.created_at) < b.until_at
    ORDER BY e.sequence_no ASC LIMIT 1
  ) signed_event ON TRUE
  WHERE d.booked_at < b.until_at
