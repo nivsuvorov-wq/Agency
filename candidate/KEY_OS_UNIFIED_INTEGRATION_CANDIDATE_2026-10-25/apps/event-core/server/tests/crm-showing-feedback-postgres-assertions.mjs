@@ -11,7 +11,7 @@ export async function assertCrmShowingFeedback(client,pool){
   [actorId,email]);
  await client.query(
   `INSERT INTO key_contacts(id,name,phone,email) VALUES($1,'Showing Feedback Contact',$2,$3)`,
-  [contactId,'+7 999 '+randomUUID().replace(/\\D/g,'').slice(0,7).padStart(7,'0'),email]);
+  [contactId,'+7 999 '+randomUUID().replace(/\D/g,'').slice(0,7).padStart(7,'0'),email]);
  await client.query(
   `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at,source,channel)
    VALUES($1,$2,'showing-feedback-test',$3,now(),'test','calendar')`,
