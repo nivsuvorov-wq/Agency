@@ -895,3 +895,12 @@ The next source pass reconciled roadmap sections 6Z.14–6Z.16 against the activ
 4. Obtain owner policy for shortlist transitions before implementing a graph or feedback-driven commands.
 
 No tests, PostgreSQL, browser, Actions, migrations or deployment were executed in this reconciliation. KEY OS remains **INTERNAL_ONLY**.
+
+
+## 6Z.18 — Buyer feedback history lookup index
+
+Added source migration 065 with a property-leading composite index to support the buyer shortlist's per-property cross-showing feedback lookup. It complements rather than replaces migration 063's event-leading index, because the calendar panel and buyer shortlist enter the feedback table through different leading predicates.
+
+The isolated PostgreSQL acceptance harness now references migration 065 after the feedback schema migrations, and a static source guard checks the index definition. All tests remain NOT_RUN; migration is not applied. The index is a candidate based on SQL shape only: EXPLAIN (ANALYZE, BUFFERS), realistic catalogue/feedback volume, and write-amplification review remain mandatory before production. Product INTERNAL_ONLY.
+
+**Next priority:** obtain explicit permission for disposable PostgreSQL/runtime verification; then benchmark buyer matching with realistic synthetic lead/property/showing counts. Do not infer the index is beneficial in production from source inspection alone.
