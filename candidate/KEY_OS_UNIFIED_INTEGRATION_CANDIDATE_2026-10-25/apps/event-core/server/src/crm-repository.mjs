@@ -114,7 +114,7 @@ export function createCrmRepository(pool) {
           `SELECT i.id AS interaction_id, t.id AS task_id,
                   i.contact_id, i.lead_id, i.calendar_event_id, i.channel, i.direction, i.outcome, i.notes,
                   i.occurred_at, t.contact_id AS task_contact_id, t.lead_id AS task_lead_id,
-                  t.created_by AS task_created_by, t.title AS task_title, t.description AS task_description,
+                  t.created_by AS task_created_by, t.calendar_event_id AS task_calendar_event_id, t.title AS task_title, t.description AS task_description,
                   t.assigned_to, t.due_at, t.priority,
                   audit.interaction_audit_count, audit.task_audit_count
            FROM key_interactions i
@@ -146,6 +146,7 @@ export function createCrmRepository(pool) {
           const samePayload =
             existing.contact_id === resolvedContactId &&
             (existing.calendar_event_id ?? null) === calendarEventId &&
+            (existing.task_calendar_event_id ?? null) === calendarEventId &&
             (existing.lead_id ?? null) === leadId &&
             existing.channel === channel &&
             existing.direction === direction &&
@@ -211,11 +212,11 @@ export function createCrmRepository(pool) {
         );
         const task = await client.query(
           `INSERT INTO key_tasks
-             (contact_id, lead_id, interaction_id, title, description,
+             (contact_id, lead_id, interaction_id, calendar_event_id, title, description,
               assigned_to, created_by, due_at, priority)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
            RETURNING id`,
-          [resolvedContactId, leadId, interaction.rows[0].id, taskTitle, taskDescription,
+          [resolvedContactId, leadId, interaction.rows[0].id, calendarEventId, taskTitle, taskDescription,
             assignedTo, actorId, dueAt, priority]
         );
 
@@ -242,7 +243,7 @@ export function createCrmRepository(pool) {
            RETURNING id::text AS id, event_type, entity_type, entity_id::text AS entity_id,
                      occurred_at, after_state`,
           [actorId, task.rows[0].id, JSON.stringify({
-            contactId: resolvedContactId, leadId, interactionId: interaction.rows[0].id,
+            contactId: resolvedContactId, leadId, interactionId: interaction.rows[0].id, calendarEventId,
             assignedTo, dueAt, priority, status: 'open'
           }), idempotencyKey]
         );
@@ -260,5 +261,120 @@ export function createCrmRepository(pool) {
         client.release();
       }
     }
+
+    async createBuyerNoShowRecontactTask(command) {
+      const calendarEventId = requiredUuid(command.calendarEventId, 'calendar_event_id');
+      const actorId = requiredUuid(command.actorId, 'actor_id');
+      const idempotencyKey = requiredText(command.idempotencyKey, 'idempotency_key', 200);
+      const dueAt = validDate(command.dueAt, 'due_at');
+      const priority = command.priority || 'normal';
+      if (!allowedPriorities.has(priority)) throw badInput('invalid_priority');
+      const title = 'Повторно связаться с клиентом после неявки';
+      const description = optionalText(command.description, 'task_description', 2000);
+
+      if (typeof pool.connect !== 'function') throw new TypeError('transaction_capable_pool_required');
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(
+          'SELECT pg_advisory_xact_lock(hashtextextended($1, 0))',
+          [`crm-no-show-task:${calendarEventId}`]
+        );
+
+        // Read identity first, then use the shared lead -> event lock order.
+        const identity = await client.query(
+          'SELECT lead_id FROM key_calendar_events WHERE id=$1::uuid',
+          [calendarEventId]
+        );
+        if (!identity.rowCount) throw badInput('showing_event_not_found');
+        const leadId = identity.rows[0].lead_id;
+        const lead = await client.query(
+          'SELECT lead_id, contact_id FROM key_leads WHERE lead_id=$1::uuid FOR UPDATE',
+          [leadId]
+        );
+        if (!lead.rowCount || !lead.rows[0].contact_id) throw badInput('showing_lead_not_found');
+
+        const eventResult = await client.query(
+          `SELECT id, lead_id, contact_id, event_purpose, status, attendance_result,
+                  responsible_agent_id, (ends_at <= clock_timestamp()) AS window_ended
+           FROM key_calendar_events WHERE id=$1::uuid FOR UPDATE`,
+          [calendarEventId]
+        );
+        const event = eventResult.rows[0];
+        if (!event || event.lead_id !== leadId || event.contact_id !== lead.rows[0].contact_id) {
+          throw badInput('showing_event_identity_mismatch');
+        }
+        if (event.event_purpose !== 'showing' || event.status !== 'completed' ||
+            event.attendance_result !== 'buyer_no_show' || !event.window_ended) {
+          throw forbidden('buyer_no_show_recontact_not_available');
+        }
+        if (event.responsible_agent_id !== actorId) {
+          throw forbidden('only_event_responsible_agent_can_create_recontact_task');
+        }
+
+        const actor = await client.query(
+          "SELECT id FROM key_users WHERE id=$1::uuid AND active=true AND role='agent'",
+          [actorId]
+        );
+        if (!actor.rowCount) throw forbidden('active_responsible_agent_required');
+
+        const existing = await client.query(
+          `SELECT id, contact_id, lead_id, interaction_id, calendar_event_id,
+                  created_by, assigned_to, title, description, due_at, priority, status
+           FROM key_tasks WHERE calendar_event_id=$1::uuid FOR UPDATE`,
+          [calendarEventId]
+        );
+        if (existing.rowCount) {
+          const task = existing.rows[0];
+          const sameDate = value => new Date(value).toISOString() === dueAt;
+          const samePayload = task.contact_id === event.contact_id &&
+            task.lead_id === event.lead_id && task.interaction_id === null &&
+            task.calendar_event_id === calendarEventId && task.created_by === actorId &&
+            task.assigned_to === actorId && task.title === title &&
+            task.description === description && sameDate(task.due_at) &&
+            task.priority === priority;
+          if (!samePayload) {
+            const conflict = new Error('idempotency_key_reused_with_different_payload');
+            conflict.code = 'KEY_CRM_IDEMPOTENCY_CONFLICT';
+            conflict.status = 409;
+            throw conflict;
+          }
+          await client.query('COMMIT');
+          return { duplicate: true, taskId: task.id, leadId, calendarEventId };
+        }
+
+        const taskResult = await client.query(
+          `INSERT INTO key_tasks
+             (contact_id, lead_id, interaction_id, calendar_event_id, title, description,
+              assigned_to, created_by, due_at, priority)
+           VALUES ($1,$2,NULL,$3,$4,$5,$6,$7,$8,$9)
+           RETURNING id`,
+          [event.contact_id, leadId, calendarEventId, title, description,
+            actorId, actorId, dueAt, priority]
+        );
+        const taskId = taskResult.rows[0].id;
+        const audit = await client.query(
+          `INSERT INTO key_audit_events
+             (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id)
+           VALUES ($1::uuid, 'task.created', 'task', $2::uuid,
+                   '{}'::jsonb, $3::jsonb, $4)
+           RETURNING id::text AS id, event_type, entity_type, entity_id::text AS entity_id,
+                     occurred_at, after_state`,
+          [actorId, taskId, JSON.stringify({
+            contactId: event.contact_id, leadId, calendarEventId,
+            interactionId: null, assignedTo: actorId, priority, status: 'open',
+            source: 'buyer_no_show_recontact'
+          }), idempotencyKey]
+        );
+        await workflowOutbox.appendAuditOccurrence({ auditEvent: audit.rows[0], transactionClient: client });
+        await client.query('COMMIT');
+        return { duplicate: false, taskId, leadId, calendarEventId };
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw error;
+      } finally {
+        client.release();
+      }
+    },
   };
 }
