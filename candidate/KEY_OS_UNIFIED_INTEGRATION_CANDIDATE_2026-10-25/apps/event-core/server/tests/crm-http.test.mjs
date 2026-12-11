@@ -1156,3 +1156,44 @@ test('deal document register HTTP routes enforce named actions, CSRF, strict pay
   assert.equal((await handler({method:'GET',url:collection+'?unexpected=1'})).status,400);
   assert.equal((await handler({method:'PATCH',url:collection,body:createBody})).status,405);
 });
+
+test('notification list and mark-read delegate to the principal-scoped repository with strict contracts', async () => {
+  const calls = [];
+  const agent = { userId: agentId, role: 'agent', active: true };
+  const notificationRepository = {
+    async list(principal, options) {
+      calls.push(['list', principal.userId, principal.role, options]);
+      return [{ notification_key: 'n-1', title: 'Задача', subject: 'Лид', message: 'Нужно связаться', read: false, created_at: '2026-12-12T10:00:00.000Z' }];
+    },
+    async markRead(principal, key) {
+      calls.push(['read', principal.userId, principal.role, key]);
+      return { notification_key: key, read: true };
+    }
+  };
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => agent,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    notificationRepository,
+    verifyMutationRequest: async () => true
+  });
+  const list = await handler({ method: 'GET', url: '/api/crm/notifications?limit=100' });
+  assert.equal(list.status, 200);
+  assert.equal(list.body.items[0].notification_key, 'n-1');
+  assert.deepEqual(calls[0], ['list', agentId, 'agent', { limit: 100 }]);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/notifications?role=manager' })).status, 400);
+  const read = await handler({ method: 'POST', url: '/api/crm/notifications', body: { notificationKey: 'n-1' } });
+  assert.equal(read.status, 200);
+  assert.deepEqual(calls[1], ['read', agentId, 'agent', 'n-1']);
+  assert.equal(read.body.item.read, true);
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/notifications', body: { notificationKey: 'n-1', userId: otherId } })).status, 400);
+  const denied = createCrmHttpHandler({
+    resolvePrincipal: async () => agent,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    notificationRepository,
+    verifyMutationRequest: async () => false
+  });
+  assert.equal((await denied({ method: 'POST', url: '/api/crm/notifications', body: { notificationKey: 'n-1' } })).status, 403);
+  assert.equal((await handler({ method: 'DELETE', url: '/api/crm/notifications' })).status, 405);
+});
