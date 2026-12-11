@@ -152,6 +152,7 @@ export const KEY_OS_FIRST_SLICE_ACTION_POLICY = Object.freeze({
   'calendar.event.recontact_task.create': Object.freeze(['agent']),
   'task.status.complete': Object.freeze(['agent']),
   'task.status.cancel': Object.freeze(['agent']),
+  'deal.contract.confirm_signed': Object.freeze(['manager']),
   'finance.read': Object.freeze(['manager']),
   'finance.commission_basis.record': Object.freeze(['manager']),
   'finance.agent_compensation.configure': Object.freeze(['manager']),
