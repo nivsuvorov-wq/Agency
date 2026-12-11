@@ -541,3 +541,17 @@ A static review of `crm-sales-analytics-repository.mjs`, `agent-kpi-repository.m
 Added source-contract assertions to the sales analytics tests and a validation regression assertion to the CRM repository tests. No schema migration is required.
 
 **Verification boundary:** source inspection and repository updates only. Tests, browser, PostgreSQL, and GitHub Actions were not run. January acceptance should include a lead received on the last day of one month and first contacted on the first day of the next, an older lead answered during the current month, a lead already answered in a prior month, a future timestamp rejection, and a historically backdated interaction. Confirm source-cohort response coverage changes retrospectively while monthly agent activity remains attributed to the actual first-response month.
+
+## 6T. Qualification state is a separate, currently unwired lead dimension
+
+A focused source audit of the lead qualification path found that the base lead schema contains `qualification_status` (default `pending`) and `disqualification_reason`, and the scoped lead read model returns both fields. However:
+- manual lead creation writes the operational `status` only and leaves qualification at its database default;
+- the manager lead-details command allowlists source, channel, property, interest type, interest and next action, but not qualification fields;
+- the Local Admin lead workspace does not render a qualification control;
+- no dedicated qualification mutation command or corresponding audit event was found in the reviewed Event Core source.
+
+This means the existing lead `status` (new / in progress / qualified / closed) must not be mistaken for the separate `qualification_status` field. The latter is presently visible in the read model but has no verified write/UI lifecycle. This is a confirmed product gap, not a confirmed data-corruption defect.
+
+**Next design step:** add a dedicated qualification command rather than silently extending generic lead details. Proposed minimal states are `pending`, `qualified`, and `disqualified`; require a non-empty reason when disqualifying; preserve the operational lead status independently; allow the assigned agent to qualify their own lead and the manager to correct any lead; enforce assignment/version checks and append an auditable before/after record. Before implementation, inspect the current database constraints and action-policy catalog and decide whether qualification changes should emit workflow triggers. Do not invent a large qualification questionnaire or auto-qualify from free-text notes.
+
+No code or migration was changed for this gap in this pass because the allowed state values and correction policy need to be explicit. The existing column can likely be reused without schema expansion once its current constraints are verified.
