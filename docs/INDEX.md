@@ -133,5 +133,5 @@
 
 39. [Buyer Matching Explainability Contract](architecture/KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md) — records the source audit and a safe v1 contract for per-criterion match evidence, unknown/unsupported handling, score coverage, and candidate pagination.
 
-40. [Buyer Matching v2 Contract](architecture/KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md) — additive next-version design for required/preferred criteria, deterministic ranking, disposition, evidence quality and backward-compatible API rollout. Not implemented yet.
+40. [Buyer Matching v2 Contract](architecture/KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md) — additive contract and source implementation status for required/preferred criteria, deterministic ranking, evidence quality and per-property showing feedback. Runtime acceptance remains pending.
 41. [Buyer Matching Explainability Deep Audit](architecture/KEY_OS_BUYER_MATCHING_EXPLAINABILITY_DEEP_AUDIT_2026-12-11.md) — reconciles v1 implementation evidence with remaining ranking, requirement semantics, audit and acceptance gaps.
