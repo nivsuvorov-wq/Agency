@@ -103,10 +103,8 @@ export function createCrmRepository(pool) {
           );
           if (!event.rowCount) throw badInput('showing_event_not_found');
           const showing = event.rows[0];
-          if (showing.lead_id !== leadId || showing.contact_id !== resolvedContactId ||
-              showing.event_purpose !== 'showing' || showing.status !== 'completed' ||
-              showing.attendance_result !== 'held' || showing.responsible_agent_id !== actorId || !showing.window_ended) {
-            throw forbidden('showing_outcome_not_recordable');
+          if (showing.lead_id !== leadId || showing.contact_id !== resolvedContactId) {
+            throw forbidden('showing_event_identity_mismatch');
           }
         } else if (lead.rows[0].responsible_user_id !== actorId) {
           throw forbidden('lead_not_assigned_to_actor');
@@ -174,6 +172,20 @@ export function createCrmRepository(pool) {
             interactionId: prior.rows[0].interaction_id,
             taskId: prior.rows[0].task_id
           };
+        }
+
+        if (calendarEventId) {
+          const showing = await client.query(
+            `SELECT event_purpose, status, attendance_result, responsible_agent_id,
+                    (ends_at <= clock_timestamp()) AS window_ended
+             FROM key_calendar_events WHERE id=$1::uuid`,
+            [calendarEventId]
+          );
+          const current = showing.rows[0];
+          if (!current || current.event_purpose !== 'showing' || current.status !== 'completed' ||
+              current.attendance_result !== 'held' || current.responsible_agent_id !== actorId || !current.window_ended) {
+            throw forbidden('showing_outcome_not_recordable');
+          }
         }
 
         // Lock contact row so deletion/identity mutation cannot race this command.
