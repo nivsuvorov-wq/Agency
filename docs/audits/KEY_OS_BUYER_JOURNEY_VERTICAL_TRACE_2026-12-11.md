@@ -229,3 +229,16 @@ Still open in the same catalogue slice:
 - No runtime, browser, test runner, GitHub Actions, PostgreSQL, migration or deployment was run.
 
 This is source implementation progress, not acceptance or production readiness.
+
+## 10. Shared paginated property picker implementation (2026-12-11)
+
+The three buyer-journey selection surfaces now use one shared Local Admin property-picker implementation:
+- Buyer matching manual shortlist add: remote search, available-only scope, 25-row pages, append pagination, selected property ID submission.
+- Deal booking: same remote picker, optional legacy unlinked booking remains supported; selected property supplies canonical `propertyId` and `projectId`.
+- Calendar showing: same picker in multi-select mode; selected property IDs are submitted as an array.
+- Picker selection state is kept separately from the result page, so paging/search does not discard selected items. Changing buyer lead resets the buyer picker; successful booking/showing clears the relevant selection.
+- Removed the previous eager first-100 property catalogue reads from these three selection surfaces.
+
+The shared picker calls the existing authenticated BFF catalogue route with `q`, `limit=25`, `offset` and `status=available`. It relies on the filtered `total` response established in the previous slice.
+
+Remaining: project filter option list in the main catalogue is still initially bounded to 100; page/filter browser-history persistence for the main catalogue remains open. Search is issued on input and is sequence-guarded against stale responses. No frontend/runtime/test execution was performed; this is source-level implementation only.
