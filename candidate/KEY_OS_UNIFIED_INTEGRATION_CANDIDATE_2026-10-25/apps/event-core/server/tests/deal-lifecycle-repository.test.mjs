@@ -79,4 +79,6 @@ test('developer handoff is required before contract preparation on new and legac
   assert.ok(DEAL_LIFECYCLE_STATUSES.includes('documents_handed_to_developer'));
   assert.equal(DEAL_LIFECYCLE_TRANSITIONS.documents_received.includes('contract_preparation'), false);
   assert.equal(DEAL_LIFECYCLE_TRANSITIONS.mortgage_approval.includes('contract_preparation'), false);
+  assert.equal(Object.isFrozen(DEAL_LIFECYCLE_TRANSITIONS), true);
+  assert.ok(Object.values(DEAL_LIFECYCLE_TRANSITIONS).every(Object.isFrozen));
 });
