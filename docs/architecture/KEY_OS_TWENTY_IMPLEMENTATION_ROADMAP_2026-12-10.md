@@ -1172,3 +1172,16 @@ Evidence: `docs/research/KEY_OS_BUYER_NO_SHOW_RECONTACT_MINIMUM_SLICE_2026-12-12
 
 
 - **Correction consistency guard:** a manager may correct attendance only before a linked client-reaction interaction or non-cancelled event-linked task exists. Once downstream business action has been recorded, the outcome is frozen to avoid leaving a follow-up/recontact task inconsistent with the corrected attendance. Same-result replay remains idempotent. This is enforced under the calendar-event row lock.
+
+
+### Existing analytics reuse audit — showing reporting (2026-12-12)
+
+Confirmed the current KEY OS branch already has Sales Analytics, Widget Aggregation, Marketing Analytics, monthly agent KPI plans/actuals, operations overview and finance contours. Local Admin already contains Sales Analytics, Marketing Analytics, finance and “Планы и KPI агентов” panels. The dashboard aggregator composes the existing Sales and Marketing read models and supplies metric cards, lead → booking → completed-deal funnel, source/campaign rows, agent activity, stage bottlenecks/transitions and previous-period comparison.
+
+**Do not create a separate showing analytics subsystem.** The current funnel is not the complete buyer journey and does not include qualification or held showing. Existing `meetings_logged` remains outbound `channel='meeting'` interactions, despite the UI label “Встречи”; it is not a showing count or attendance result.
+
+After source implementation of migrations 054/055, the minimum operational showing measures can be added to the existing Sales Analytics contract / Widget Aggregation: showing-purpose appointments by schedule/attendance result, held, buyer-no-show, other-not-held, unresolved/cancelled, and event-linked follow-up task coverage/overdue. The event-time responsible-agent field supports attribution once migrations are applied and data coverage is established.
+
+Still blocked: qualification-to-showing timing (no verified qualification timestamp), project/property breakdown (no typed event-inventory association), buyer confirmation (no client RSVP), and direct showing-to-booking attribution (deal is lead-linked only). A lead-cohort conversion may later be reported as observational, never causal. Do not alter legacy KPI plans; a held-showing target requires a separately versioned metric and baseline.
+
+Evidence and detailed metric mapping: `docs/research/KEY_OS_SHOWING_MANAGEMENT_ANALYTICS_CONTRACT_2026-12-12.md` §9. No code/schema/API/UI changes in this audit. Static inspection only; no tests, Actions, browser/runtime checks, migration execution, DB or deployment.
