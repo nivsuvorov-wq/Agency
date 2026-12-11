@@ -371,3 +371,5 @@ Correction implemented:
 - After completion, calendar reload exposes the existing attendance and per-property feedback controls.
 
 Fixture authored for status-only completion after end, including returned lot links and audit status. AUTHORED / NOT_RUN. The exact deployed `authorizeAction` policy grants for manager/responsible agent were not independently resolved in this static pass; route fails closed if the action is not granted. CI/tests/PostgreSQL/browser/deployment acceptance remain NOT_RUN.
+
+UI parity correction: calendar showing picker now enforces the existing 20-lot maximum before adding a selection, so the user receives immediate feedback rather than a server-side validation error on save. This applies to create and edit showing pickers only.
