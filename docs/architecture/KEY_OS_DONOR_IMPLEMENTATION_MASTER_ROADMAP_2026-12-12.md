@@ -438,3 +438,12 @@ Implementation candidate on the integration branch:
 - Added unit/source-contract and PostgreSQL acceptance coverage for content validation, scan recovery, migration gating and audit evidence.
 
 **Verification boundary:** code and test sources were committed and fetched back for inspection; no test suite or PostgreSQL acceptance run has been executed in this environment. No S3 bucket or ClamAV daemon is provisioned. Stale quarantine/blob cleanup after storage failures, actual PDF/image decoding and OOXML active-content sanitization remain outstanding. This does not enable production uploads.
+
+
+## 6M. Attachment manager review workflow
+
+- Added migration 059 with separate `review_status`, reviewer identity/time/note and a pending-review partial index. Malware scan state remains independent.
+- A clean ClamAV result moves the attachment to `available` and `review_status='pending'`. Managers can query the review queue and approve, reject or request corrections; every decision is append-only audited.
+- Deal lifecycle transition to `contract_signed` now requires an available, clean, SHA-256 verified and manager-approved deal attachment.
+- Local Admin has a manager review workspace with open-document, approve, reject and return-for-correction actions. Agent-side upload/list/download controls and AI document analysis remain outstanding.
+- PostgreSQL acceptance fixture now applies migrations 034, 058 and 059 and exercises the review status; the suite remains unexecuted pending a working CI runner.
