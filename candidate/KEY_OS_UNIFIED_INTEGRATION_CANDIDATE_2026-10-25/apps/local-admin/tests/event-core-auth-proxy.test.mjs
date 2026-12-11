@@ -294,15 +294,25 @@ test('saved-view defaults and deletes forward their narrowly allowed query param
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/saved-views?defaults=1&objectKey=leads');
   assert.deepEqual(JSON.parse(calls[0].options.body), { scope: 'personal', viewId: leadId });
 
+  const updated = await proxy({
+    method: 'PATCH',
+    url: '/api/crm/saved-views?id=' + leadId,
+    headers,
+    body: { name: 'Updated view', visibility: 'personal', definition: { view: 'table' } }
+  });
+  assert.equal(updated.status, 200);
+  assert.equal(calls[1].url, 'http://127.0.0.1:8787/api/crm/saved-views?id=' + leadId);
+  assert.deepEqual(JSON.parse(calls[1].options.body), { name: 'Updated view', visibility: 'personal', definition: { view: 'table' } });
+
   const deleted = await proxy({
     method: 'DELETE',
     url: '/api/crm/saved-views?id=' + leadId,
     headers
   });
   assert.equal(deleted.status, 200);
-  assert.equal(calls[1].url, 'http://127.0.0.1:8787/api/crm/saved-views?id=' + leadId);
-  assert.equal(calls[1].options.body, undefined);
-  assert.equal(calls[1].options.headers['content-type'], undefined);
+  assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/saved-views?id=' + leadId);
+  assert.equal(calls[2].options.body, undefined);
+  assert.equal(calls[2].options.headers['content-type'], undefined);
 
   assert.equal((await proxy({
     method: 'PUT',
@@ -321,5 +331,5 @@ test('saved-view defaults and deletes forward their narrowly allowed query param
     url: '/api/crm/saved-views?id=' + leadId,
     headers: { cookie: sessionCookie }
   })).status, 403);
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
 });
