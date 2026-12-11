@@ -201,3 +201,7 @@ Static read-model inspection shows monthly earned commission grouped by receipt/
 ## 15. Finance owner decisions and enforcement — 2026-12-12
 
 Receipt path now requires a confirmed, evidenced commission basis at repository level and filters the UI selector to eligible deals. Refund workflow is deferred; per-deal Finance panel is not part of the product scope. No new refund or per-deal UI route added. Fixture AUTHORED / NOT_RUN; no CI, DB or browser acceptance. See Release Control section 19.
+
+## 16. Deal lifecycle → Finance handoff — 2026-12-12
+
+Static trace: no automatic Finance side effect on deal lifecycle transition. Deal `completed` is not treated as developer cash received. Finance operations remain separate; confirmed basis gates agent allocation and commission receipt, reconciliation gates usable cash and payout capacity. No lifecycle/Finance coupling added. See Release Control section 20.
