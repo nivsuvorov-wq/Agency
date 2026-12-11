@@ -12,7 +12,7 @@ This pass enumerated Local Admin CRM request call sites in:
 - \`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js\`
   - source SHA: \`a7461fd8f06150096c36c814623e885009e70962\`
 - \`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs\`
-  - source SHA: \`b703583de24cfcb597e0994c64f333fb75816c71\`
+  - source SHA: \`00e69b68d811fb84f73c10e2ab1357f09357e111\`
 - \`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs\`
   - source SHA: \`cecc871419edb29c2d40a892471c4c13aee14c93\`
 - \`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/http-server.mjs\`
@@ -22,7 +22,7 @@ The UI file has more than 100 CRM request call-site occurrences. The list below 
 
 ## 2. Static route-family crosswalk
 
-The BFF source declares 81 CRM route-pattern entries with explicit method and query-key allowlists. The following UI families were matched against corresponding BFF patterns and Event Core handler branches at source level.
+The BFF source declares 85 CRM route-pattern entries with explicit method and query-key allowlists. The following UI families were matched against corresponding BFF patterns and Event Core handler branches at source level.
 
 | UI feature / route family | UI source lines | BFF allowlist family | Event Core handler trace | Static result |
 |---|---:|---|---|---|
@@ -40,6 +40,7 @@ The BFF source declares 81 CRM route-pattern entries with explicit method and qu
 | Calendar and event management | 887, 2025, 2804, 2817, 2846, 2863, 3068 | calendar list/events/event detail/attendance/response/feedback/recontact-task | calendar event, attendance, response, feedback and recontact branches | MATCHED |
 | Attachments and document review | 589, 2157, 2559, 2572, 3280, 3290 | attachments list/review-queue/review/download/upload-intents/complete | attachment list/intent/complete/download/review/delete branches | MATCHED |
 | Deals and lifecycle | 3317, 3339 | lead deals, deal lifecycle | canonical deal create/list and lifecycle branches | MATCHED |
+| Deal document register | 660–686, 783–805, 3850–3875 | deal document-items collection/detail/transitions/attachments | document register list/detail/create/transition/link branches | MATCHED AFTER BFF FIX; regression test authored, NOT_RUN |
 | Notifications | 2036, 2600 | notifications GET/POST | notification list/read branch | MATCHED |
 | Automation | 2053, 2605, 2611, 3080, 3089 | policies/workflows/preview/run/automation notifications | policy/workflow/run branches | MATCHED |
 | Finance | 1904, 3104, 3111, 3121, 3129, 3140, 3149, 3159 | overview, commission-bases, movements, reconcile, compensation allocations/payouts, expenses/payments | finance overview and command branches | MATCHED |
@@ -100,3 +101,14 @@ Do not infer request/response contracts from route names. Read the actual caller
 - No CI/GitHub Actions launched or rerun.
 - No PostgreSQL, migrations, browser acceptance, deployment or real data.
 - No claim of production readiness or end-to-end operational integration.
+
+
+## 8. Deal document register caller follow-up — 2026-12-12
+
+A fresh active-branch inspection found that the Local Admin deal card already calls the document register endpoints and renders the manual checklist, but the BFF allowlist did not contain those paths. This meant the browser requests were rejected before reaching Event Core.
+
+Corrected by adding four explicit BFF patterns for collection GET/POST, item detail GET, status transition POST and attachment-link POST. The proxy now has 85 route patterns. The new BFF regression test verifies the five supported calls, requires cookie + CSRF for mutations, and rejects unknown query keys, methods and subpaths.
+
+Current source blobs: Local Admin app.js `8ca61339c6191f00d9f8b06a0220d2b6efcf5f20`; BFF event-core-auth-proxy.mjs `00e69b68d811fb84f73c10e2ab1357f09357e111`; BFF test `event-core-auth-proxy.test.mjs` `79fbbef4d20978dffa6632cdf3696e1f5b848fc4`; Event Core crm-http.mjs `216501d596fa83437c1c23485cc6a6e909500b93`.
+
+Static regex and route-count inspection confirms all four patterns match their intended path templates. The Node test was authored but NOT_RUN. No CI, browser or Event Core runtime request was executed.
