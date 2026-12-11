@@ -22,7 +22,7 @@ const CRM_ROUTES = [
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/deals$'), methods: new Set(['POST']), query: new Set() },
   { pattern: /^\/api\/crm\/contacts$/, methods: new Set(['GET']), query: new Set(['q','limit']) },
   { pattern: new RegExp('^/api/crm/contacts/(' + CRM_UUID + ')/leads$'), methods: new Set(['GET']), query: new Set() },
-  { pattern: /^\/api\/crm\/catalog\/(developers|projects|properties)$/, methods: new Set(['GET','POST']), query: new Set(['q','limit','status']) },
+  { pattern: /^\/api\/crm\/catalog\/(developers|projects|properties)$/, methods: new Set(['GET','POST']), query: new Set(['q','limit','offset','projectId','status']) },
   { pattern: new RegExp('^/api/crm/catalog/(developers|projects|properties)/(' + CRM_UUID + ')$'), methods: new Set(['PATCH']), query: new Set() },
   { pattern: new RegExp('^/api/crm/records/([a-z][a-z0-9_]*)/columns$'), methods: new Set(['GET']), query: new Set() },
   { pattern: /^\/api\/crm\/records\/[a-z][a-z0-9_]*$/, methods: new Set(['GET']), query: new Set(['limit','offset','viewId','filters','filterLogic','sorts','groupBy','customColumns','relatedColumns','filterGroups']) },
