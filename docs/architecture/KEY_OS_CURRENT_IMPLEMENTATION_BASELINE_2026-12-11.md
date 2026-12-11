@@ -501,15 +501,15 @@ The lead lifecycle contract was corrected after tracing active writers and canon
 **Blocking order:** reconcile the assignment spike DDL and data requirements; design canonical migration(s) and acceptance fixture; only then implement lead lifecycle status on the shared lead concurrency version. Do not copy the spike migration wholesale.
 
 
-## 23. Lead Assignment — canonical source/schema reconciliation
+## 23. Lead Assignment — canonical source/schema reconciliation (SUPERSEDED SCHEMA CONCLUSION)
 
 - Canonical Event Core already contains `lead-assignment-repository.mjs`; `first-slice-crm-runtime.mjs` composes its runtime and passes it into CRM HTTP handler. No dedicated assignment/preview HTTP route was found.
-- The canonical SQL chain through migration 061 does not add `key_leads.assignment_version`, `key_lead_assignments`, `key_task_assignments`, or `key_lead_assignment_commands`. Migration 010 adds only the task version.
-- Active lead details and assignment repositories both use the missing lead version. Assignment uses all three missing tables. The isolated spike SQL adds them but is explicitly not production migration.
+- **SUPERSEDED:** this inspection missed canonical `sql/017_lead_assignment.sql`, which adds the lead version and creates assignment history/receipt tables. See Section 24 and the dedicated migration 017 review.
+- The active repositories use the structures supplied by migration 017. The spike is not the sole DDL source.
 - Active runtime injects active-agent-only task-recipient policy. Issue #48 has an owner-decision comment approving Option A, but issue body/state and later comments still flag decision-record reconciliation. Treat this as inconsistent governance, not a cleanly closed gate.
 - Other lead writers: inbound/manual creation insert; details and assignment update; interaction/follow-up and deal creation lock/read only; migration 004 performs one-time responsible-user backfill. No other active application UPDATE writer found in bounded search.
 - Preserve legacy `responsible_id` unchanged under Issue #45. D-03/D-04/D-05, Issue #47 task lifecycle, manager preview review, idempotency retention and route/HTTP gates remain.
-- Detailed audit: `KEY_OS_LEAD_ASSIGNMENT_CANONICAL_SCHEMA_RECONCILIATION_2026-12-11.md`.
+- Corrected review: `KEY_OS_LEAD_ASSIGNMENT_MIGRATION_017_REVIEW_2026-12-11.md`.
 - No migration/code/test/Actions/DB operation performed.
 
 
@@ -532,3 +532,4 @@ No duplicate lead-assignment migration is required. Lead Lifecycle must reuse th
 Не копировать весь Twenty/Topnlab. Не использовать Enterprise-only Twenty код без license/entitlement gate; Topnlab proprietary source не исследован — доступны только публичные руководства/описания. Сохраняются one-agency scope, no generic EAV rewrite, no dual writable CRM, no legal subsystem, no MLS, and no workflow runtime expansion until Twenty semantics are compared.
 
 Эта стратегия задаёт приоритеты исследования/адаптации; она не означает, что перечисленные функции уже реализованы или приняты. Тесты, PostgreSQL и GitHub Actions не запускались.
+\n\n## 25. Donor adoption strategy — Twenty + Topnlab\n\n- Twenty is the primary donor for generic CRM platform mechanisms: object/field metadata, record UI, views, relations, permissions architecture, workflow semantics, API and extension patterns.\n- Topnlab is the domain donor for real-estate operations: inquiry stages, property attributes, source attribution, calls, staff responsibility, MLS/listing exchange and integration edge cases. Evidence is API documentation and a third-party integration, not proprietary Topnlab source.\n- KEY OS remains the single-agency product and single writable source of truth. No wholesale runtime copy, second CRM, generic EAV conversion or duplicate domain objects.\n- Detailed plan: `KEY_OS_DONOR_ADOPTION_BLUEPRINT_TWENTY_TOPNLAB_2026-12-11.md`.\n
