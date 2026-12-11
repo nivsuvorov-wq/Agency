@@ -109,7 +109,7 @@ export function createCrmWidgetAggregationRepository({salesAnalyticsRepository,m
    const medianFirstResponseHours=responseSummary.median_first_response_hours==null?null:numeric(responseSummary.median_first_response_hours);
    const showings=sales.showings||{summary:{},agentActivity:[]};
    const showingSummary=showings.summary||{};
-   const showingComparisonKeys=['appointments','upcoming','awaiting_result','held','buyer_no_show','other_not_held','cancelled','held_follow_up_required','held_follow_up_covered','no_show_recontact_required','no_show_recontact_covered','overdue_follow_up_tasks'];
+   const showingComparisonKeys=['appointments','upcoming','awaiting_result','held','buyer_no_show','other_not_held','cancelled','held_follow_up_denominator','held_follow_up_covered','no_show_recontact_required','no_show_recontact_covered','overdue_follow_up_tasks'];
    const showingsComparison=previous?{
     period:previous,
     summary:Object.fromEntries(showingComparisonKeys.map(key=>[key,compareCount(showingSummary[key],previousSales.showings?.summary?.[key])])),
