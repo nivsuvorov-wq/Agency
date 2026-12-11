@@ -47,9 +47,11 @@ test('first-response cohort includes responses after the reporting period closes
   readFile(new URL('../src/crm-sales-analytics-repository.mjs', import.meta.url), 'utf8'),
   readFile(new URL('../src/agent-kpi-repository.mjs', import.meta.url), 'utf8')
  ]);
- assert.match(salesSource,/l\.received_at >= b\.from_at AND l\.received_at < b\.until_at/);
- assert.match(salesSource,/i\.occurred_at >= l\.received_at/);
- assert.doesNotMatch(salesSource,/i\.occurred_at < b\.until_at/);
+ const cohortSql=salesSource.split('first_responses AS (')[1].split('period_first_responses AS (')[0];
+ assert.match(cohortSql,/l\.received_at >= b\.from_at AND l\.received_at < b\.until_at/);
+ assert.match(cohortSql,/i\.occurred_at >= l\.received_at/);
+ assert.match(cohortSql,/i\.occurred_at <= now\(\)/);
+ assert.doesNotMatch(cohortSql,/i\.occurred_at < b\.until_at/);
  assert.match(salesSource,/period_first_responses AS \(/);
  assert.match(salesSource,/i\.occurred_at >= b\.from_at AND i\.occurred_at < b\.until_at/);
  assert.match(salesSource,/FROM period_first_responses/);
