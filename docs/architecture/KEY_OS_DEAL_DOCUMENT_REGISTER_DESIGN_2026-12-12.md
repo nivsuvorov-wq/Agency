@@ -300,3 +300,16 @@ Implemented on branch `feature/key-os-phase2-won-milestone-ui`:
 - No templates, taxonomy, OCR, auto-match, SLA/reminders, waiver, legal review, lifecycle gate, deal completion gate or inventory integration were added.
 - Validation fixtures were authored but **NOT RUN**. No test suite, CI, PostgreSQL, browser or deployment acceptance was run. Migration application and runtime acceptance remain NOT VERIFIED.
 
+
+
+## 16. Migration integration blocker — verified 2026-12-12
+
+Static inspection compared the Event Core server startup, its SQL directory and the only checked-in internal migration runner:
+
+- Event Core startup (apps/event-core/server/src/server.mjs) constructs the PostgreSQL pool and runtime but does not apply schema migrations.
+- The Event Core server package has no migration script in apps/event-core/server/package.json.
+- The internal Local Admin runner (apps/local-admin/scripts/migrate-postgres.mjs) reads only apps/local-admin/docs/db/migrations; it does not enumerate or apply apps/event-core/server/sql/.
+- Therefore migration 066_deal_document_register.sql is not wired into that runner. It is an authored SQL asset, not an applied schema change.
+- The Event Core SQL directory has duplicate numbered prefixes and no canonical ordered migration manifest, as already recorded in the PostgreSQL dependency map.
+
+Decision: do not alter the Local Admin runner to consume Event Core SQL and do not execute migration 066. Before any DB change, establish a separate, reviewed Event Core migration manifest/runner and reconcile its existing schema history. PostgreSQL execution and migration acceptance remain NOT RUN. The document register is source-wired but cannot be called database-operational until this blocker is resolved.
