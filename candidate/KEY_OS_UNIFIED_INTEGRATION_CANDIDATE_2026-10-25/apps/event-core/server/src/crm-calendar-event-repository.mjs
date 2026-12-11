@@ -150,7 +150,6 @@ export function createCrmCalendarEventRepository(pool){
    const client=await pool.connect();try{await client.query('BEGIN');
     const q=await client.query('SELECT * FROM key_calendar_events WHERE id=$1::uuid FOR UPDATE',[eventId]);
     if(!q.rowCount)throw notFound();const old=q.rows[0];
-    if(old.version!==input.expectedVersion)throw Object.assign(new Error('calendar_event_version_conflict'),{status:409});
     if(old.event_purpose!=='showing'||old.status!=='completed')throw Object.assign(new Error('showing_not_completed'),{status:409});
     const clock=await client.query('SELECT clock_timestamp() AS now');
     if(clock.rows[0].now<old.ends_at)throw Object.assign(new Error('showing_window_not_ended'),{status:409});
@@ -160,6 +159,7 @@ export function createCrmCalendarEventRepository(pool){
     }else if(principal.role==='agent'&&old.responsible_agent_id!==principal.userId)throw denied();
     else if(principal.role!=='manager'&&principal.role!=='agent')throw denied();
     if(old.attendance_result===input.attendanceResult){await client.query('COMMIT');return {...old,duplicate:true};}
+    if(old.version!==input.expectedVersion)throw Object.assign(new Error('calendar_event_version_conflict'),{status:409});
     const upd=await client.query(`UPDATE key_calendar_events SET attendance_result=$2,updated_by=$3::uuid,version=version+1,updated_at=now()
       WHERE id=$1::uuid AND version=$4 RETURNING *`,[eventId,input.attendanceResult,principal.userId,input.expectedVersion]);
     if(!upd.rowCount)throw Object.assign(new Error('calendar_event_version_conflict'),{status:409});
