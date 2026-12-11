@@ -34,7 +34,7 @@ function harness(overrides = {}) {
     async recordInteractionAndCreateTask(command) { crmCalls.push(command); return { duplicate: false, interactionId: 'interaction-1', taskId: 'task-1' }; },
     ...overrides.crmRepository
   };
-  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), workflowEngineRepository: overrides.workflowEngineRepository }) };
+  return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, authorizeAction: overrides.authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), workflowEngineRepository: overrides.workflowEngineRepository, attachmentRepository: overrides.attachmentRepository }) };
 }
 
 test('widget analytics endpoint validates range and delegates aggregated dashboard',async()=>{
@@ -53,6 +53,40 @@ test('widget analytics endpoint validates range and delegates aggregated dashboa
  assert.equal((await handler({method:'GET',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31&extra=1'})).status,400);
  assert.equal((await handler({method:'GET',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31&compare=arbitrary'})).status,400);
  assert.equal((await handler({method:'POST',url:'/api/crm/analytics/widgets?from=2026-01-01&to=2026-01-31'})).status,405);
+});
+
+
+test('manager attachment review queue and decisions enforce role, CSRF and strict payloads', async () => {
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const calls = [];
+  const attachmentRepository = {
+    async listReviewQueue(principal, options) { calls.push(['queue', principal.role, options]); return [{ id: taskId, review_status: 'pending' }]; },
+    async review(principal, id, body) { calls.push(['review', principal.role, id, body]); return { id, review_status: body.decision }; }
+  };
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    attachmentRepository,
+    verifyMutationRequest: async () => true
+  });
+  const queue = await handler({ method: 'GET', url: '/api/crm/attachments/review-queue?limit=25' });
+  assert.equal(queue.status, 200);
+  assert.equal(queue.body.items[0].review_status, 'pending');
+  assert.deepEqual(calls[0], ['queue', 'manager', { limit: 25 }]);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/attachments/review-queue?role=manager' })).status, 400);
+  const review = await handler({ method: 'POST', url: '/api/crm/attachments/' + taskId + '/review', body: { decision: 'approved', note: 'Checked' } });
+  assert.equal(review.status, 200);
+  assert.deepEqual(calls[1], ['review', 'manager', taskId, { decision: 'approved', note: 'Checked' }]);
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/attachments/' + taskId + '/review', body: { decision: 'approved', extra: true } })).status, 400);
+  const noGuard = createCrmHttpHandler({
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    attachmentRepository,
+    verifyMutationRequest: async () => false
+  });
+  assert.equal((await noGuard({ method: 'POST', url: '/api/crm/attachments/' + taskId + '/review', body: { decision: 'approved' } })).status, 403);
 });
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
