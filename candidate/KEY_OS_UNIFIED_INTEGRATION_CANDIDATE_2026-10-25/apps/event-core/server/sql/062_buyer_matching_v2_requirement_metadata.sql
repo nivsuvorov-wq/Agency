@@ -31,7 +31,7 @@ BEGIN
         )
       );
   END IF;
-END $;
+END $$;
 
 COMMENT ON COLUMN key_buyer_requirements.property_type_explicit IS
   'True only when the buyer/agent explicitly confirmed property_type; legacy defaults are false.';
