@@ -117,3 +117,12 @@ test('required pass ranks ahead of unconfirmed requirements before preference sc
   const unconfirmed = { id: 'a', matchingV2: { disposition: 'qualified', requiredCriteriaPassed: null, preferenceScore: 100, coveragePercent: 100, dataConfidence: 'high' } };
   assert.deepEqual([unconfirmed, passed].sort(compareBuyerMatchingV2), [passed, unconfirmed]);
 });
+
+test('criterion evidence identifies catalogue field and discloses missing freshness metadata', () => {
+  const result = evaluateBuyerPropertyMatchV2(baseRequirement, baseProperty);
+  const city = result.criteria.find(item => item.key === 'city');
+  assert.equal(city.evidence.entity, 'property');
+  assert.equal(city.evidence.field, 'city');
+  assert.equal(city.evidence.observedAt, null);
+  assert.equal(result.dataConfidenceBasis, 'coverage_only_no_inventory_freshness_metadata');
+});
