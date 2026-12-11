@@ -122,6 +122,11 @@ export async function assertCanonicalDealEntity(client, pool) {
   const signedReplay = await lifecycle.transition(managerPrincipal, first.dealId, signedCommand);
   assert.equal(signedReplay.duplicate, true);
   await assert.rejects(
+    lifecycle.transition({ ...managerPrincipal, role: 'agent' }, first.dealId, signedCommand),
+    error => error?.status === 403,
+    'an idempotent replay cannot bypass current manager permission or record scope'
+  );
+  await assert.rejects(
     lifecycle.transition(managerPrincipal, first.dealId, {
       ...signedCommand, signedAt: new Date(Date.now() - 60000).toISOString()
     }),
