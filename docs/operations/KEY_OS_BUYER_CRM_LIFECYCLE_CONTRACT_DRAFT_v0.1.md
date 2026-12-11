@@ -37,15 +37,14 @@ Do not create separate lifecycle statuses for every call outcome. Call outcomes 
 
 | Stage key | Label | Purpose |
 |---|---|---|
-| `intake` | Новая заявка | Capture source, request and received time |
-| `first_contact` | Первый контакт | Establish contact and agree a next step |
-| `qualification` | Выявление потребности | Understand purchase task and criteria |
-| `search` | Подбор вариантов | Verify offers and prepare a relevant shortlist |
-| `presentation` | Презентация / просмотр | Present alternatives and record feedback |
-| `decision` | Принятие решения | Resolve questions and compare options |
-| `reservation` | Бронирование | Confirm reservation terms and deadlines |
-| `transaction` | Сделка | Coordinate signing, payment and required steps |
-| `aftercare` | Завершение / сопровождение | Confirm completion and agreed aftercare |
+| `new` | Новая заявка | Capture source, request and received time |
+| `first_contact` | Первый контакт | Record first outbound attempt and its outcome |
+| `qualification` | Выявление потребности | Establish two-way contact and structure buyer requirements |
+| `property_selection` | Подбор объектов | Verify current offers and prepare a relevant shortlist |
+| `presentation` | Презентация / просмотр | Present suitable alternatives, arrange/conduct viewings and record feedback |
+| `decision` | Поддержка решения | Resolve questions, compare options and record buyer decision |
+| `booking` | Бронирование | Record confirmed reservation against the canonical deal/property |
+| `contract` | Договор | Coordinate contract preparation and signing; signed contract triggers commercial won |
 
 Stage is a business-progress marker, not a forecast or a conversion score. A lead may remain at the same stage for multiple activities. Moving stage requires an evidenced outcome, not merely elapsed time or a sent message.
 
@@ -65,7 +64,7 @@ When status becomes `closed`, a structured reason is mandatory:
 
 ## 3. Initial status and stage
 
-- A newly accepted inbound request is created as `status=unassigned`, `stage=intake`.
+- A newly accepted inbound request is created in the unassigned work queue with `stage=new`. Manager assignment changes ownership/work state, not the sales stage. The first recorded outbound attempt advances the stage to `first_contact`.
 - It becomes `status=active`, `stage=first_contact` only when a manager assigns an eligible agent.
 - The initial source, original provider payload reference, received timestamp and submitted request text are preserved.
 - A request with an invalid or prohibited contact is not silently discarded; it is recorded with an explicit outcome and handled under the applicable close reason.
@@ -91,14 +90,15 @@ The transition table is proposed. Final permission to close/reopen and the exact
 
 ## 5. Stage transition rules
 
-1. `intake → first_contact`: manager assignment has succeeded.
-2. `first_contact → qualification`: two-way contact established and buyer agrees to discuss the request; a missed call does not qualify.
-3. `qualification → search`: sufficient requirements are recorded to begin a meaningful search. Unknown values remain unknown; do not invent a budget or urgency.
-4. `search → presentation`: at least one option has been checked against current available source information and selected for presentation.
+1. `new → first_contact`: first outbound attempt is recorded with its outcome; manager assignment alone does not advance the stage.
+2. `first_contact → qualification`: two-way contact is established and the buyer agrees to discuss the request; a missed call does not qualify.
+3. `qualification → property_selection`: sufficient structured requirements and qualification outcome are recorded to begin a meaningful search. Unknown values remain unknown; do not invent a budget or urgency.
+4. `property_selection → presentation`: at least one option has been verified against current available source information and selected for actual presentation/viewing.
 5. `presentation → decision`: buyer feedback on presented options is recorded.
-6. `decision → reservation`: buyer explicitly chooses an option and requests/accepts reservation steps.
-7. `reservation → transaction`: reservation is confirmed by the developer/provider and its terms/deadline are recorded.
-8. `transaction → aftercare`: the agency's agreed completion milestone is confirmed and recorded.
+6. `decision → booking`: buyer explicitly chooses an option and requests reservation; a canonical booking/deal record is created when reservation is confirmed.
+7. `booking → contract`: the contract preparation/signing process is underway and its responsible parties and milestones are recorded.
+
+The former `aftercare` stage is removed from the buyer sales funnel. Post-signature aftercare belongs to a separate post-sale service process. Signing the contract sets commercial outcome to `won`; booking alone does not.
 
 Backward movement is allowed when facts change (for example, a selected unit becomes unavailable or requirements change), but it requires a reason and audit event. Stage may remain unchanged while status changes to `paused` or `inactive_exchange`.
 
@@ -369,3 +369,11 @@ Successful claim changes ownership only through the atomic Event Core command. T
 ### 14.3. Superseding assignment rule — manager-only (2026-12-09)
 
 This owner decision supersedes any earlier draft rows or prose that describe agent self-claim, agent access to the inactive-exchange queue, or first-agent-claim-wins behavior. The current rule is: manager-only queue access and manager-only manual assignment to a selected active agent. No agent claim permission, claim endpoint, or agent queue UI is permitted. Assignment must be atomic, versioned, idempotent and audited.
+
+## 15. Stage vocabulary alignment note (2026-12-12)
+
+The stage keys in §2.2 and §5 have been aligned to the canonical proposal in `KEY_OS_LEAD_LIFECYCLE_PROPOSAL_2026-12-09.md`: new, first_contact, qualification, property_selection, presentation, decision, booking, contract.
+
+This alignment is a design proposal, not owner approval of the exact stage enum or transition graph. The conceptual separation of lifecycle dimensions is owner-approved; the stage dictionary remains PROPOSED under D-INT-06. Do not implement or migrate from this draft alone.
+
+The former aftercare stage is intentionally outside the sales funnel. Post-sale service work must not turn a signed-contract win back into an active sales lead.
