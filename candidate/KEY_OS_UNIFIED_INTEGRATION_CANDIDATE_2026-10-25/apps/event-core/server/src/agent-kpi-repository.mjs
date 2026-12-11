@@ -52,9 +52,16 @@ export function createAgentKpiRepository(pool){
     first_response AS (
       SELECT DISTINCT ON(i.lead_id) i.lead_id,i.actor_id,i.occurred_at,l.received_at
       FROM key_interactions i JOIN key_leads l ON l.lead_id=i.lead_id CROSS JOIN bounds b
-      WHERE i.direction='outbound' AND l.received_at>=b.from_at AND l.received_at<b.until_at
+      WHERE i.direction='outbound'
         AND i.occurred_at>=l.received_at
+        AND i.occurred_at>=b.from_at AND i.occurred_at<b.until_at
         AND i.occurred_at<=now()
+        AND NOT EXISTS (
+          SELECT 1 FROM key_interactions prior
+          WHERE prior.lead_id=i.lead_id AND prior.direction='outbound'
+            AND prior.occurred_at>=l.received_at
+            AND (prior.occurred_at,prior.id)<(i.occurred_at,i.id)
+        )
       ORDER BY i.lead_id,i.occurred_at,i.id
     ),
     response_actual AS (
