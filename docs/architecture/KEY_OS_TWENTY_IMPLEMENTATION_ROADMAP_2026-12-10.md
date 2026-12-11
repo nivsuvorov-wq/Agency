@@ -1102,3 +1102,14 @@ Detailed evidence: `docs/research/KEY_OS_DONOR_ALIGNMENT_AUDIT_2026-12-12.md`. T
 - **Topnlab:** public third-party API evidence distinguishes realty, buyer/tenant order and service records and exposes stages, notes, change logs and call records. The reviewed extracts do not establish a dedicated viewing API or a general workflow engine. These are not Topnlab proprietary source.
 - **Showings:** Twenty's generic calendar/timeline primitives and KEY OS's existing calendar/tasks/interactions are reusable foundations. No ready-made Topnlab viewing implementation was found in the reviewed API evidence. The additive showing extension may remain a small KEY-specific gap fill; no separate showing subsystem should be created. UI, analytics and inventory links remain gated on proving the operational need and the minimum implementation.
 - Do not automatically delete migrations 045–054. First establish which parts are needed by a real agency workflow and which advanced pieces can be deferred. No tests/Actions/runtime/DB/deployment were run for this audit.
+
+### First automation scope decision (2026-12-12)
+
+Detailed source decision: `docs/research/KEY_OS_FIRST_AUTOMATION_MINIMUM_SCOPE_2026-12-12.md`.
+
+- Do **not** create a task-overdue workflow: `crm-notification-repository.mjs` already derives `task_due_soon` / `task_overdue` notifications for open tasks, with agent/manager scope and existing `key_notification_receipts`.
+- First real automation gap selected: **first-response SLA inbox signal** for assigned leads with no outbound interaction after the configured `first_response` threshold.
+- The rule and manager-controlled threshold already exist in `crm-workflow-automation-repository.mjs: preview()`; only the manager preview currently surfaces it. The notification inbox can project this signal using existing read receipts.
+- Minimal implementation: add a bounded derived query to `crm-notification-repository.mjs`, preserve manager/agent visibility, use a stable lead/policy notification key and existing receipt table. No new entity/table, scheduler, queue, worker, workflow runtime, external provider, task creation or reassignment.
+- Twenty's scheduled trigger → search → filter/branch → action model is the donor behavioral reference. For this read-only inbox signal, a scheduled workflow is unnecessary; use the existing read model instead.
+- This is a scope decision and source audit only. Code implementation remains the next narrow slice; no tests/Actions/runtime/DB/deployment were run.
