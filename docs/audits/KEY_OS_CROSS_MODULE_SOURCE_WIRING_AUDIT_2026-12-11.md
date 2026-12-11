@@ -1,0 +1,113 @@
+# KEY OS — cross-module source and wiring audit
+
+**Audit date:** 2026-12-11  
+**Repository:** `nivsuvorov-wq/Agency`  
+**Branch:** `feature/key-os-phase2-won-milestone-ui`  
+**Product status:** INTERNAL_ONLY  
+**Scope:** static source inspection of current Event Core composition, CRM HTTP handler, selected repositories and readiness documents. This is not runtime, PostgreSQL, browser or production acceptance.
+
+## 1. Executive result
+
+KEY OS already contains a broad, composed Event Core backend. The active server creates employee-auth runtime, creates the first-slice CRM runtime, and passes `crmRuntime.handleCrmRequest` into the HTTP server. The CRM runtime constructs and injects repositories for leads, contacts, tasks, interactions, calendar/showings, buyer matching, real-estate catalogue, deals, finance, analytics, notifications, workflow, metadata and attachments.
+
+Therefore, the older blanket statement that the CRM HTTP handler is not mounted is stale for this branch. The current source proves composition and mount intent, not that every route is correctly authorized, reachable from the UI, or accepted in a running environment.
+
+The main engineering risk is no longer simply “missing modules”. It is **coverage and closure**: route × role × record scope × repository × SQL × UI, together with migrations and operational acceptance.
+
+## 2. Source evidence inspected
+
+| Layer | Current source | Static finding |
+|---|---|---|
+| Server composition | `apps/event-core/server/src/server.mjs` | Creates PostgreSQL pool, employee login runtime, CRM runtime and HTTP server; passes `crmHandler: crmRuntime.handleCrmRequest`. |
+| Employee auth | `src/employee-login-runtime.mjs` | Composes password verification, PostgreSQL rate limiter/session store, MFA, trusted principal resolver, mutation integrity verifier and action authorizer. Runtime config is explicit. |
+| CRM composition | `src/first-slice-crm-runtime.mjs` | Constructs and injects the domain repositories listed below into one `createCrmHttpHandler`. |
+| HTTP boundary | `src/crm-http.mjs` | Framework-neutral handler recognizes CRM path families, resolves principal before dispatch, and delegates to scoped repositories. Route-by-route policy and UI coverage still require a dedicated matrix. |
+| Buyer matching | `src/buyer-matching-repository.mjs`, `buyer-matching-v2-evaluator.mjs`, `buyer-matching-explainer.mjs` | Requirement normalization, importance levels, matching evaluation, explainability, shortlist and showing feedback projection exist in source. |
+| Calendar/showing | `src/crm-calendar-event-repository.mjs`, `src/crm-showing-feedback-repository.mjs` | Showing lifecycle, concrete property links, attendance and per-property feedback are implemented in source; detailed owner-approved semantics are recorded in the specialist showing design. |
+| Real-estate catalogue | `src/real-estate-catalog-repository.mjs` | Developer/project/property reads and manager writes are composed and routed. Availability freshness/source-confirmation contract remains a gap; generic `updated_at` is not proof of developer confirmation. |
+| Deals / lifecycle | `src/deal-repository.mjs`, `src/deal-lifecycle-repository.mjs` | Deal creation and lifecycle repositories are constructed and injected. Exact end-to-end sales journey and signed-contract evidence still need route/UI acceptance. |
+| Tasks / interactions | `src/task-scope-repository.mjs`, `src/crm-repository.mjs` | Scoped task reads/status mutations and atomic interaction + follow-up command foundation exist. Do not treat every task/read path as complete without route and role verification. |
+| Analytics / operations | `src/crm-sales-analytics-repository.mjs`, `src/agent-kpi-repository.mjs`, `src/crm-operations-repository.mjs`, `src/crm-marketing-analytics-repository.mjs`, `src/crm-widget-aggregation-repository.mjs`, `src/crm-marketing-spend-repository.mjs` | Read models are constructed and injected. Metric correctness, access scope and UI coverage are not accepted here. |
+| Workflow / notifications | `src/crm-workflow-automation-repository.mjs`, `src/crm-workflow-engine-repository.mjs`, `src/crm-notification-repository.mjs` | Repositories are composed. This does not prove a complete producer → dispatcher → queue → worker → effect chain. Generic workflow expansion remains frozen. |
+| Attachments | `src/crm-attachment-repository.mjs`, `src/s3-compatible-attachment-storage.mjs` | API/repository is composed. Server defaults to disabled S3-compatible storage when no storage runtime is enabled; enabling private storage requires scanner configuration. Storage lifecycle and browser acceptance remain open. |
+| Metadata/workspace | object field, page layout/widget, relation metadata, saved view, record scope/command repositories | Backend foundations are composed. This audit does not certify full Twenty-parity UI or every object/view path. |
+
+## 3. Capability register — current static status
+
+Statuses are deliberately conservative. `SOURCE_PRESENT` means code exists and composition was traced; it does not mean production-ready.
+
+| Capability | Status | What is already there | Remaining proof / gap |
+|---|---|---|---|
+| Employee login/session/MFA | SOURCE_PRESENT + NOT_RUNTIME_ACCEPTED | Auth runtime composed in active server | Exact env configuration, browser login/logout/expiry/revocation, CSRF/Origin, recovery, rate-limit and security acceptance |
+| Lead/contact/interaction | SOURCE_PRESENT + PARTIAL | Scoped repositories, CRM command repository, timeline and HTTP handler | Full route × role × scope matrix; contact shared-identity edge cases; UI → BFF → Event Core trace |
+| Assignment/reassignment | SOURCE_PRESENT + PARTIAL | Assignment runtime composed | Manager-only action, task handoff semantics, full history and concurrent ownership acceptance |
+| Tasks/follow-up | SOURCE_PRESENT + PARTIAL | Task scope repository and interaction/follow-up foundation | Standalone task policy, route coverage, recipient policy, due-date/timezone and reminders acceptance |
+| Buyer requirements/matching/shortlist | SOURCE_PRESENT + TEST_AUTHORED_NOT_RUN | V2 evaluator, canonical repository, explanation, shortlist and feedback projection | SQL/JS parity, query plan, pagination, stale inventory policy, full browser buyer journey |
+| Catalogue | SOURCE_PRESENT + PARTIAL | Developer/project/property repository and HTTP route family | External source contract, import/reconciliation, data quality, source freshness and last-confirmed timestamps |
+| Showings/feedback | SOURCE_PRESENT + TEST_AUTHORED_NOT_RUN | Calendar events, concrete lot links, completion/attendance, per-property feedback and dedicated edit UI | Browser acceptance, all route authorization paths, notification/reminder behavior and full buyer journey |
+| Deals / signed milestone | SOURCE_PRESENT + PARTIAL | Deal repository, lifecycle repository, manager authorization seam | Booking evidence contract, transition policy, document handoff, won semantics and finance linkage acceptance |
+| Finance | SOURCE_PRESENT + PARTIAL | Finance read/write repositories and named action authorization seams | Reconcile source of truth with separate CFO Cockpit, accounting invariants, negative role tests and end-to-end acceptance |
+| Sales/marketing/agent/operations analytics | SOURCE_PRESENT + PARTIAL | Multiple read models and widget aggregation are composed | Metric dictionary parity, date boundaries, role scope, aggregation correctness and UI acceptance |
+| Notifications/workflow | SOURCE_PRESENT + PARTIAL | Repositories are constructed and injected | No claim of operational dispatcher/worker/effect chain until producer-to-effect trace is proven; freeze expansion |
+| Attachments | SOURCE_PRESENT + PARTIAL | API, metadata, review/download/upload-intent repository | Storage disabled by default unless explicitly configured; scanner, signed URL, retention, restore, malware and browser acceptance |
+| Metadata / saved views / relations | SOURCE_PRESENT + PARTIAL | Backend repositories and route families | UI authoring and all object/role combinations, version conflicts and relation access acceptance |
+| Import/export, Avito, PBX, partner inventory | DEFERRED / NOT ESTABLISHED | No accepted end-to-end capability established in this pass | Keep deferred until provider and business scope are approved |
+
+## 4. Important product-boundary correction
+
+The readiness document currently lists “canonical booking with inventory availability protection” as a required capability. That wording conflicts with the owner's explicit product decision and must not be used as an implementation requirement.
+
+- The developer owns inventory availability and reservation confirmation.
+- KEY OS records the developer-confirmed booking and manages the agency's buyer workflow.
+- KEY OS must not reserve, lock, block or independently guarantee a property/unit.
+- A showing is not a reservation. Availability is informational and freshness must be represented honestly.
+- No cached availability gate, inventory lock or booking side effect may be introduced without a new owner decision.
+
+Use “record developer-confirmed booking evidence” rather than “inventory availability protection” in the agency CRM release scope.
+
+## 5. Donor reuse decisions
+
+| Area | Donor direction | Decision |
+|---|---|---|
+| Matching | Keystone scoring examples | Do not replace KEY OS v2 with fixed additive scoring; retain only useful explanation/UI ideas after parity review. |
+| CRM platform | Twenty | Use as architecture and behavior donor for object workspace, views, relations, record pages and permissions; do not copy AGPL source into closed KEY OS. |
+| Real-estate workflow | Topnlab / Victory integration evidence | Borrow domain distinctions and source-mapping patterns; do not infer proprietary Topnlab internals from Victory's client/integration code. |
+| Lead routing / follow-up | InsulaCRM and OpenEstate patterns | Compare only after current assignment and workflow path audit; no second routing/worker subsystem. |
+| Transactional outbox | pg-trx-outbox / existing Event Core outbox | Keep existing Event Core outbox unless a proven gap is demonstrated; no library adoption based on feature lists alone. |
+
+## 6. Ordered work packages
+
+### P0 — finish the evidence map before new feature work
+1. Build route × role × record scope × action × repository matrix from the full current `crm-http.mjs` and action policy.
+2. Trace Local Admin/BFF requests to every core Event Core route; classify reachable, partially wired and orphaned UI controls.
+3. Reconcile canonical migrations, migration runner/archive and runtime schema assumptions.
+4. Trace lead intake → assignment → requirements → matching → shortlist → showing → attendance → feedback → developer-confirmed booking → signed milestone → finance event as one sequence.
+5. Freeze generic workflow engine expansion; prove or reject the existing worker chain.
+6. Reconcile CFO Cockpit and Event Core finance so only one canonical ledger is authoritative.
+
+### P1 — close proven blockers
+1. Define catalogue source provenance and `last_confirmed_at` / freshness semantics before displaying “current” availability.
+2. Complete secure attachment storage/scanner/retention/restore acceptance if attachments remain in MVP.
+3. Close route-level and browser acceptance for agent and manager daily workflows.
+4. Stabilize metric definitions before adding configurable reports.
+
+### Explicitly not to do
+- Do not rewrite Matching Engine.
+- Do not rebuild Twenty-style metadata, saved views, relations or analytics before exact gap proof.
+- Do not create a second CRM, task store, calendar, workflow runtime, event bus or finance ledger.
+- Do not add developer inventory reservation/locking to KEY OS.
+- Do not run CI or tests under the current owner instruction.
+
+## 7. Evidence and acceptance boundary
+
+Inspected current-branch source SHAs:
+- `server.mjs`: `32da2942f9be10fb3116d4df8c891ca935b1e4b8`
+- `employee-login-runtime.mjs`: `31d628b2673ee9f927bbcf59ad16c1579151b853`
+- `first-slice-crm-runtime.mjs`: `159b82f3a8dc46e4f16caac1b4a9e96deae5d73c`
+- `crm-http.mjs`: `cecc871419edb29c2d40a892471c4c13aee14c93`
+- `buyer-matching-repository.mjs`: `0df9f6e01b89e136d6aaec6e7d6aa10a57fb16fa`
+- `crm-showing-feedback-repository.mjs`: `dc7856c7abac688eb121cdf28b1bc2a00994de80`
+- `crm-record-scope-repository.mjs`: `bcd037ac2b6915a36d04e1e9b8421dfa35e9fe83`
+- `task-scope-repository.mjs`: `e5378364fd7cff677066da76ece7d2cdbaee6bd1`
+
+**Not performed:** tests, CI, PostgreSQL acceptance, browser acceptance, deployment, production configuration validation. All new or existing fixtures remain NOT_RUN unless separately evidenced. Product remains INTERNAL_ONLY.
