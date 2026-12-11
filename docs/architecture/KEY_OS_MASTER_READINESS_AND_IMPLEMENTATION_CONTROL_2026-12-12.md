@@ -311,3 +311,22 @@ Two important qualifications:
 This pass does not yet cover every mutation payload, response projection or UI error/retry path. No tests, CI, PostgreSQL, migrations, browser acceptance or deployment were run.
 
 **Next:** continue payload tracing for interaction, showing attendance/feedback, attachment intent/complete/review, finance, KPI, automation and metadata writes; then trace consumed response projections and error handling. Keep P0 logout and P1 session bootstrap open.
+
+
+### WP-0.4d showing, attachment and finance payload trace — 2026-12-12
+
+**Status:** `SELECTED_COMMAND_PAYLOADS_STATICALLY_MATCHED / RECOVERY_AND_READ_ACCEPTANCE_OPEN`.
+
+Created [Showing, Attachment and Finance Contract Trace](../security/KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md). Compared UI payloads, Event Core HTTP allowlists, repository validation and selected runtime policy injection for attendance, event summary + next task, per-property feedback, attachment list/upload/complete/review/download, commission basis/receipt, reconciliation, allocation/payout and expense/payment.
+
+Confirmed safeguards include: showing must be completed and its window ended; attendance correction is manager-only with a reason and is blocked after downstream effects; per-property feedback is responsible-agent scoped and immutable/idempotent; attachments have a 50 MiB limit, private signed upload, content validation, malware scan, quarantine/promote and parent-scoped download; finance writes are manager/action-gated and repository idempotent, with expense/payout capacity checks.
+
+Open product/engineering gaps:
+- Event summary + next-task and per-property feedback are separate commands; the UI processes property feedback sequentially. Partial completion is possible and needs explicit recovery UX acceptance.
+- Attachment review has no idempotency key; a retry after a committed review can return 409 rather than duplicate success. Reconcile current state on conflict or add same-decision replay semantics.
+- Finance write keys survive same-page retries but are recreated after reload; decide if durable command-intent recovery is needed for receipts, expenses and payouts.
+- Finance read-model SQL, scope, projections and aggregate semantics remain incompletely audited.
+
+No CI, tests, PostgreSQL, migrations, browser acceptance or deployment were run.
+
+**Next:** trace KPI, marketing spend and automation mutation payloads and their response/error handling; then complete finance read-model SQL and exact BFF negative cases.
