@@ -63,7 +63,17 @@ const CRM_ROUTES = [
   { pattern: new RegExp('^/api/crm/automation/workflows/(' + CRM_UUID + ')$'), methods: new Set(['PUT']), query: new Set() },
   { pattern: new RegExp('^/api/crm/automation/run$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/automation/notifications$'), methods: new Set(['GET']), query: new Set() },
-  { pattern: new RegExp('^/api/crm/notifications
+  { pattern: new RegExp('^/api/crm/notifications$'), methods: new Set(['GET','POST']), query: new Set(['limit']) },
+  // Read-only management dashboards. Event Core remains responsible for role/scope authorization.
+  { pattern: /^\/api\/crm\/analytics\/sales$/, methods: new Set(['GET']), query: new Set(['from','to']) },
+  { pattern: /^\/api\/crm\/analytics\/marketing$/, methods: new Set(['GET']), query: new Set(['from','to']) },
+  { pattern: /^\/api\/crm\/analytics\/widgets$/, methods: new Set(['GET']), query: new Set(['from','to','compare']) },
+  { pattern: /^\/api\/crm\/operations\/overview$/, methods: new Set(['GET']), query: new Set() },
+  { pattern: /^\/api\/crm\/kpi\/agents$/, methods: new Set(['GET']), query: new Set() },
+  { pattern: /^\/api\/crm\/kpi\/plans$/, methods: new Set(['GET','POST']), query: new Set(['periodMonth']) },
+  { pattern: /^\/api\/crm\/kpi\/performance$/, methods: new Set(['GET']), query: new Set(['periodMonth']) },
+  { pattern: /^\/api\/crm\/marketing\/spend$/, methods: new Set(['GET','POST']), query: new Set(['from','to']) }
+];
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 const SAFE_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
