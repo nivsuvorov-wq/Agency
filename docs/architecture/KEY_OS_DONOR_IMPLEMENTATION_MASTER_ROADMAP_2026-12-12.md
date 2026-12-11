@@ -316,4 +316,16 @@ Audit report: `docs/research/KEY_OS_TWENTY_ACTIVITY_TASK_CALENDAR_TIMELINE_TRANS
 - Added source-contract test `timeline-calendar-event-projection.test.mjs`.
 - **Verification:** static source review only. Tests and Actions were not run; migration 057 is not applied; runtime and browser behavior remain unverified.
 
-**Next work package:** donor-compare Twenty's task/activity UI with KEY OS task list, record-page task widgets and task assignment/status flows. Preserve the current task aggregate, owner-approved transition graph, assignee scope and optimistic concurrency contract. Do not introduce generic activity storage or expand task assignment without an approved policy.
+**Next work package:** compare Twenty's permission/record-visibility enforcement with KEY OS's existing record-scope, field-visibility, relation-scope and action-authorization code. Produce an explicit gap matrix and acceptance coverage; do not broaden roles, agency/team scope or manager/agent permissions without approved policy.
+
+
+## 6F. Task and interaction donor comparison — retain existing implementation
+
+Audit report: `docs/research/KEY_OS_TWENTY_ACTIVITY_TASK_CALENDAR_TIMELINE_TRANSFER_AUDIT_2026-12-12.md` (sections 7–8).
+
+- Compared Twenty's `TaskGroupsContent`, `TaskList`, `TaskRow`, `useTasks` and `useCompleteTask` with KEY OS task record browser and mutation path.
+- Confirmed KEY OS already has table, Kanban and calendar task views, status lanes, task record navigation, due-date/priority display, completion/cancellation actions, scoped record reads and an owner-approved transition/concurrency contract.
+- Compared Twenty's generic Activity model with KEY OS's `recordInteractionAndCreateTask` command. KEY OS already creates an interaction and its next task atomically and idempotently, and validates showing-linked interactions against the canonical calendar event and lead/contact.
+- **No new task/interaction code was justified.** The current task and interaction aggregates are retained; no generic Activity table or duplicate status engine is added.
+
+**Next work package:** inspect Twenty's permission and record-visibility implementation as the donor baseline. Map it against KEY OS's current record scope, custom-field visibility, relation scope and action authorization. Keep the existing manager/agent boundary and unresolved admin/operations role decisions frozen while preparing an evidence-based gap matrix.
