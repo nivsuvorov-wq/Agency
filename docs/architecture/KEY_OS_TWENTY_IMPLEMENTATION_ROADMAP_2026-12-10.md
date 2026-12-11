@@ -1169,3 +1169,6 @@ Static review of the current branch traced the full implemented path across cale
 - No new aggregate, workflow engine, scheduler, queue, notification store or analytics layer was justified.
 
 Evidence: `docs/research/KEY_OS_BUYER_NO_SHOW_RECONTACT_MINIMUM_SLICE_2026-12-12.md`. Static source review only; no tests, Actions, browser/runtime checks, migration execution, DB access or deployment.
+
+
+- **Correction consistency guard:** a manager may correct attendance only before a linked client-reaction interaction or non-cancelled event-linked task exists. Once downstream business action has been recorded, the outcome is frozen to avoid leaving a follow-up/recontact task inconsistent with the corrected attendance. Same-result replay remains idempotent. This is enforced under the calendar-event row lock.
