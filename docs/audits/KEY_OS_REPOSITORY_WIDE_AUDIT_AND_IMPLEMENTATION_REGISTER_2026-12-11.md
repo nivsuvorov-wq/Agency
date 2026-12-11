@@ -541,3 +541,7 @@ This closes the source-level scalability design gap, but NOT acceptance: evaluat
 ### 27.3 SQL/JS parity source guard
 
 The evaluator test suite now covers city normalization edge cases, mixed required mismatch/unknown, unsupported required criteria, inclusive range boundaries and coverage. A new static SQL parity guard checks that the SQL comparator dimensions are ordered consistently with the JS comparator and that LIMIT follows ORDER BY. This is source-level protection only; PostgreSQL execution and actual SQL-vs-JS fixture parity remain NOT_RUN.
+
+### 27.4 Real repository SQL ordering fixture
+
+The repository now preserves SQL order after LIMIT; JavaScript only enriches returned candidates with evaluator explanations. PostgreSQL acceptance setup seeds four catalog properties across Voronezh and Lipetsk projects, invokes the real repository suggestion method, and asserts canonical result order, dispositions and scores. Wired in the isolated buyer-matching schema, NOT_RUN. No runtime acceptance is claimed.
