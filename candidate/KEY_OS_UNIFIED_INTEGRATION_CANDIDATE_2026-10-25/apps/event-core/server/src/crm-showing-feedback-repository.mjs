@@ -50,7 +50,7 @@ export function createCrmShowingFeedbackRepository(pool){
      LEFT JOIN LATERAL (
        SELECT jsonb_agg(jsonb_build_object(
          'id',f.id,'version',f.version,'reaction',f.reaction,'notes',f.notes,
-         'createdAt',f.created_at,'actorId',f.actor_id
+         'createdAt',f.created_at,'actorId',f.actor_id,'correctionReason',f.correction_reason
        ) ORDER BY f.version DESC) AS versions
        FROM key_calendar_event_property_feedback f
        WHERE f.event_id=ep.event_id AND f.property_id=ep.property_id
