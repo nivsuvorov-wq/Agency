@@ -423,3 +423,18 @@ Source SHAs:
 - Unit fixture: `c8bd2d7482b8c1e095dee41d12a5d8bb96856db9`.
 
 Fixture adds a negative case for receipt without a confirmed basis. AUTHORED / NOT_RUN. No CI, tests, PostgreSQL, browser or deployment acceptance were run.
+
+## 20. Deal lifecycle ↔ Finance boundary — 2026-12-12
+
+Static end-to-end trace confirms that deal lifecycle and Finance are deliberately separate:
+- Deal lifecycle transitions are `booking_confirmed → documents → developer handoff / mortgage → contract preparation → contract signed → registration → completed`, with a separate terminal `cancelled` path.
+- `deal-lifecycle-repository.mjs` contains no Finance or commission writes and no property inventory writes. A deal reaching `contract_signed`, `registration` or `completed` does not automatically create a commission basis, cash receipt, reconciliation, agent allocation or payout.
+- Finance operations are manager-entered, independently permissioned, idempotent and audited. Commission receipts require the owner-approved confirmed documentary basis; they remain unreconciled until separate evidence-based reconciliation.
+- Agent commission allocation requires a confirmed basis and uses the booking agent. Agent payout is limited transactionally to the agent's share of net reconciled commission receipts (refunds are currently deferred from the UI workflow). The deal row and allocation are locked during payout capacity calculation.
+- This is intentional separation: a completed agency deal is not proof that the developer paid the agency. No automatic revenue recognition or payout is inferred from deal status.
+
+No lifecycle/Finance automation was added. Whether a deal may reach `completed` without a confirmed commission basis remains independent; current code permits it, and no new gate is imposed without owner policy approval.
+
+Lifecycle source SHA: `34e41be11b948b99648176732bc85c729b064379`.
+Finance source SHA: `09cd2d0e243cc5064441e7a59227fff6a9680fd1`.
+STATICALLY_TRACED; no CI/tests/PostgreSQL/browser/deployment acceptance.
