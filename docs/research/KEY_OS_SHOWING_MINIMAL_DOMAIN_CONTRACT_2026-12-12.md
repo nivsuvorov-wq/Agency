@@ -119,3 +119,8 @@ Static source files inspected:
 - `src/record-relation-repository.mjs`
 
 This is static code inspection only. No tests, GitHub Actions, runtime, production DB, deployment or external provider calls were performed.
+
+
+## 10. Management analytics companion
+
+The reporting semantics, three dashboard layers, current attribution gaps, cohort policy and KPI safeguards are specified in `docs/research/KEY_OS_SHOWING_MANAGEMENT_ANALYTICS_CONTRACT_2026-12-12.md`. The two documents are complementary: this contract defines the showing operational data model; the companion defines what management may safely conclude from that data. Analytics implementation and KPI targets remain unapproved.
