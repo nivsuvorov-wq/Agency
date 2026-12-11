@@ -6,6 +6,7 @@ import {
 import { CRM_RECORD_QUERY_CAPABILITIES } from './crm-record-scope-repository.mjs';
 import { LEAD_QUERY_CAPABILITIES } from './lead-scope-repository.mjs';
 import { RECORD_PAGE_WIDGET_OBJECTS } from './record-page-widget-registry.mjs';
+import { REAL_ESTATE_CATALOG_LIST_CAPABILITIES } from './real-estate-catalog-repository.mjs';
 
 const STATUS = new Set(['current', 'partial', 'planned', 'unsupported', 'conditional']);
 
@@ -141,11 +142,19 @@ const definitions = {
     adapters: { query: 'realEstateCatalog', detail: 'realEstateCatalog', commands: null, savedView: null, recordPage: null },
     capabilities: {
       list: 'current', detail: 'partial', create: 'current', update: 'current', search: 'current',
-      query: {
-        status: 'partial', adapter: 'realEstateCatalog',
-        fields: { columns: ['name', 'legal_name', 'website', 'phone', 'email', 'description', 'status'], filters: ['status'], sorts: [], groupBy: [] },
-        operators: [], extensions: null
-      },
+      query: (() => {
+        const catalog = REAL_ESTATE_CATALOG_LIST_CAPABILITIES.developers;
+        return {
+          status: 'partial',
+          adapter: 'realEstateCatalog',
+          kind: catalog.kind,
+          fields: { columns: catalog.columns, filters: [], sorts: [], groupBy: [] },
+          params: { searchFields: catalog.searchFields, filterParams: catalog.filterParams, projectIdColumn: catalog.projectIdColumn },
+          fixedSort: catalog.fixedSort,
+          limits: catalog.limits,
+          extensions: null
+        };
+      })(),
       savedViews: { status: 'unsupported', adapter: null, views: [], fields: null, extensions: null },
       recordPage: { status: 'unsupported', adapter: null },
       commands: []
@@ -156,11 +165,19 @@ const definitions = {
     adapters: { query: 'realEstateCatalog', detail: 'realEstateCatalog', commands: null, savedView: null, recordPage: null },
     capabilities: {
       list: 'current', detail: 'partial', create: 'current', update: 'current', search: 'current',
-      query: {
-        status: 'partial', adapter: 'realEstateCatalog',
-        fields: { columns: ['developer_id', 'name', 'city', 'address', 'description', 'website', 'status'], filters: ['status'], sorts: [], groupBy: [] },
-        operators: [], extensions: null
-      },
+      query: (() => {
+        const catalog = REAL_ESTATE_CATALOG_LIST_CAPABILITIES.projects;
+        return {
+          status: 'partial',
+          adapter: 'realEstateCatalog',
+          kind: catalog.kind,
+          fields: { columns: catalog.columns, filters: [], sorts: [], groupBy: [] },
+          params: { searchFields: catalog.searchFields, filterParams: catalog.filterParams, projectIdColumn: catalog.projectIdColumn },
+          fixedSort: catalog.fixedSort,
+          limits: catalog.limits,
+          extensions: null
+        };
+      })(),
       savedViews: { status: 'unsupported', adapter: null, views: [], fields: null, extensions: null },
       recordPage: { status: 'unsupported', adapter: null },
       commands: []
@@ -171,11 +188,19 @@ const definitions = {
     adapters: { query: 'realEstateCatalog', detail: 'realEstateCatalog', commands: null, savedView: null, recordPage: null },
     capabilities: {
       list: 'current', detail: 'partial', create: 'current', update: 'current', search: 'current',
-      query: {
-        status: 'partial', adapter: 'realEstateCatalog',
-        fields: { columns: ['project_id', 'project_name', 'building', 'section', 'unit_number', 'rooms', 'area_sqm', 'floor', 'floors_total', 'price', 'currency', 'finishing', 'layout_url', 'status', 'description'], filters: ['projectId', 'status'], sorts: [], groupBy: [] },
-        operators: [], extensions: null
-      },
+      query: (() => {
+        const catalog = REAL_ESTATE_CATALOG_LIST_CAPABILITIES.properties;
+        return {
+          status: 'partial',
+          adapter: 'realEstateCatalog',
+          kind: catalog.kind,
+          fields: { columns: catalog.columns, filters: [], sorts: [], groupBy: [] },
+          params: { searchFields: catalog.searchFields, filterParams: catalog.filterParams, projectIdColumn: catalog.projectIdColumn },
+          fixedSort: catalog.fixedSort,
+          limits: catalog.limits,
+          extensions: null
+        };
+      })(),
       savedViews: { status: 'planned', adapter: null, views: [], fields: null, extensions: null },
       recordPage: { status: 'planned', adapter: null },
       commands: []
