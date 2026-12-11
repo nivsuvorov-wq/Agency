@@ -112,3 +112,10 @@ Corrected by adding four explicit BFF patterns for collection GET/POST, item det
 Current source blobs: Local Admin app.js `8ca61339c6191f00d9f8b06a0220d2b6efcf5f20`; BFF event-core-auth-proxy.mjs `00e69b68d811fb84f73c10e2ab1357f09357e111`; BFF test `event-core-auth-proxy.test.mjs` `79fbbef4d20978dffa6632cdf3696e1f5b848fc4`; Event Core crm-http.mjs `216501d596fa83437c1c23485cc6a6e909500b93`.
 
 Static regex and route-count inspection confirms all four patterns match their intended path templates. The Node test was authored but NOT_RUN. No CI, browser or Event Core runtime request was executed.
+
+
+## 9. Notification request/response contract follow-up — 2026-12-12
+
+Traced the exact UI contract: `GET /api/crm/notifications?limit=100` consumes `items[]` fields `notification_key`, `title`, `subject`, `message`, `read`, and `created_at`; `POST /api/crm/notifications` sends only `{ notificationKey }` and consumes `{ item }`. Event Core validates GET query keys and limit bounds, rejects unknown POST body fields, runs the mutation integrity guard, and delegates both operations with the trusted principal to `notificationRepository`. The BFF has the matching GET/POST route with `limit` query allowlist and CSRF enforcement on POST.
+
+Added an Event Core HTTP regression test for principal propagation, consumed response shape, strict body/query validation, mutation rejection and unsupported method; added a BFF regression test for GET/POST forwarding, query rejection, CSRF and method denial. Test sources: `crm-http.test.mjs` blob `d5c766e4189d85cfafa7b481d407f9daafb38b64`; `event-core-auth-proxy.test.mjs` blob `b2b2bc11603202b3014ba1228773fc1e8d5dff89`. Both authored, **NOT_RUN**. This closes a source-level test gap only; it does not prove notification repository SQL scope or browser/runtime behavior.
