@@ -39,7 +39,7 @@ const CRM_ROUTES = [
   { pattern: /^\/api\/crm\/metadata\/objects\/leads\/records\/values$/, methods: new Set(['GET']), query: new Set(['ids']) },
   { pattern: /^\/api\/crm\/metadata\/objects\/[a-z][a-z0-9_]*\/page-layout$/, methods: new Set(['GET','PUT']), query: new Set() },
   { pattern: /^\/api\/crm\/metadata\/objects\/[a-z][a-z0-9_]*\/widgets\/[a-z][a-z0-9_]*\/instances\/[a-zA-Z0-9_-]+\/config$/, methods: new Set(['GET','PUT']), query: new Set() },
-  { pattern: new RegExp('^/api/crm/saved-views$'), methods: new Set(['GET','POST','PATCH','PUT','DELETE']), query: new Set(['id','objectKey','defaults']), allowMutationQueryMethods: new Set(['PUT','DELETE']) },
+  { pattern: new RegExp('^/api/crm/saved-views$'), methods: new Set(['GET','POST','PATCH','PUT','DELETE']), query: new Set(['id','objectKey','defaults']), allowMutationQueryMethods: new Set(['PUT','PATCH','DELETE']) },
   { pattern: new RegExp('^/api/crm/calendar$'), methods: new Set(['GET']), query: new Set(['from','to','assigneeId']) },
   { pattern: new RegExp('^/api/crm/calendar/events$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/calendar/events/(' + CRM_UUID + ')/attendance$'), methods: new Set(['POST']), query: new Set() },
