@@ -23,7 +23,7 @@ function text(value,name,max,{required=false}={}){
 }
 function status(value){if(typeof value!=='string'||!STATUSES.includes(value))throw invalid('invalid_status');return value;}
 function signedTimestamp(value){
- if(typeof value!=='string'||!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value))throw invalid('invalid_signed_at');
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value))throw invalid('invalid_signed_at');
  const parsed=new Date(value);if(Number.isNaN(parsed.getTime()))throw invalid('invalid_signed_at');return parsed.toISOString();
 }
 const SELECT=`SELECT e.id,e.deal_id,e.actor_id,e.from_status,e.to_status,e.note,e.evidence_attachment_id,e.signed_at,e.created_at,
