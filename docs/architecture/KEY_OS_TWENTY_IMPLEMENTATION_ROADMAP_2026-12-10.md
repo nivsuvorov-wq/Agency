@@ -944,3 +944,10 @@ A reconciled stage dictionary is now documented in the lifecycle proposal and de
 This maps the owner-confirmed operating process into eight sales stages. Viewing is an activity/event within presentation; negotiation is covered by decision support; post-signature completion/aftercare is a separate service process, not an active sales stage. Assignment does not advance stage; first outbound attempt is required for first_contact; all later advancement requires recorded outcome evidence. Backward movement requires reason + audit. Work-state changes (pause, exchange, assignment) preserve stage. Booking is not won; signed contract triggers won.
 
 **Status: PROPOSED — owner approval required.** This is a design reconciliation only. No stage schema, status mutation, Kanban transition, migration or automation is authorized. The stage dictionary remains a D-INT-06 gate.
+
+
+## Product gate — lead closure and work-state semantics (2026-12-12)
+
+**Status: RESEARCH COMPLETE / OWNER DECISIONS REQUIRED.** A focused audit found incompatible legacy status vocabularies and no canonical close-reason enum. The new proposal `docs/research/KEY_OS_LEAD_CLOSURE_AND_WORK_STATE_PROPOSAL_2026-12-12.md` separates commercial outcome (`open/won/lost`), operational work state, qualification, contact restriction and assignment. It explicitly keeps unreachable leads open in manager-controlled exchange, treats do-not-contact as a hard contact restriction, does not map `completed` or `reserved` to `won` without signed-contract evidence, and requires manual review for ambiguous legacy values.
+
+The proposed eight-stage dictionary remains unapproved. Close-reason taxonomy, qualification outcomes, work-state persistence/derivation, contact restriction, reopen/correction rules and D-INT-04/D-INT-05 permissions remain owner gates. Production read-only legacy inventory has not been run. No lifecycle mutation, migration, Kanban action or automation is authorized. The next safe step is owner review of the proposed dictionaries, followed by a separately authorized read-only inventory plan; do not expand workflow runtime while these product semantics are unresolved.
