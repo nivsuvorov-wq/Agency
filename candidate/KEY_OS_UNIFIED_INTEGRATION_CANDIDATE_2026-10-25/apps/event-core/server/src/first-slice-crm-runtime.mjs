@@ -1,5 +1,6 @@
 import { createCrmHttpHandler } from './crm-http.mjs';
 import { createCrmRepository } from './crm-repository.mjs';
+import { createCrmShowingFeedbackRepository } from './crm-showing-feedback-repository.mjs';
 import { createLeadAssignmentRuntime } from './lead-assignment-repository.mjs';
 import { createLeadScopeRepository } from './lead-scope-repository.mjs';
 import { createTaskScopeRepository } from './task-scope-repository.mjs';
@@ -60,6 +61,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
 
   const leadRepository = createLeadScopeRepository(pool);
   const crmRepository = createCrmRepository(pool);
+  const showingFeedbackRepository = createCrmShowingFeedbackRepository(pool);
   const assignmentRuntime = createLeadAssignmentRuntime({
     pool,
     authRuntime,
@@ -171,6 +173,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
     taskRepository,
     contactRepository,
     crmRepository,
+    showingFeedbackRepository,
     assignmentRuntime,
     manualLeadRepository,
     leadDetailsCommandRepository,
