@@ -1186,3 +1186,8 @@ Extended the corrected booking-boundary trace through schema:
 - Migration 025's stale comment that said the deal property reference reserves the apartment was corrected to describe an informational canonical reference to a developer-confirmed booking.
 
 This is source-level trace only. PostgreSQL fixture AUTHORED_NOT_RUN. Dedicated developer confirmation reference/evidence remains an owner decision. See First Agency Release Control section 15.
+
+
+## 6Z.47 Deal lifecycle no longer mutates developer inventory — 2026-12-12
+
+Removed the lifecycle repository's `completed → sold` and `cancelled → available` property status updates and its `booked_property_not_reserved` guard. The agency lifecycle is now independent of catalogue inventory status. Updated PostgreSQL fixture to preserve a simulated developer-owned `reserved` status across cancellation and completion (AUTHORED_NOT_RUN). Source commit `9bb0d8115543c178a58344cf8475959d33af34c6`. No tests/CI/PostgreSQL/browser acceptance.
