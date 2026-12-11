@@ -29,3 +29,10 @@ This scoped approval does not finalize D-INT-06 or authorize schema/migration/AP
 ## D-INT-06 qualification sub-decision — PROPOSED (2026-12-12)
 
 Reuse existing `qualification_status` and `disqualification_reason`; no new qualification aggregate or duplicate field. Proposed outcomes: `pending / qualified / disqualified`. Proposed disqualification reason keys: `outside_service_area`, `unsupported_property_type`, `unsupported_transaction_type`, `below_minimum_budget` (conditional on explicit agency policy), `other_service_scope_mismatch` (written explanation and manager review). These values and rules are not owner-approved. Qualification describes service-scope fit, not buyer intent or likelihood to purchase. No matching inventory, buyer refusal, unreachable, paused, duplicate, invalid contact and do-not-contact are not qualification reasons. Qualification must not implicitly close a lead, advance stage or alter work state/assignment. See `docs/research/KEY_OS_LEAD_CLOSURE_AND_WORK_STATE_PROPOSAL_2026-12-12.md` §6.
+
+
+## D-INT-06 qualification proposal corrected against company philosophy (2026-12-12)
+
+Source of business scope: `docs/strategy/source/Выжимка_KEY.md`. Company focus: new-builds and developer cooperation; not secondary-market transactions or private sellers. The agent performs qualification, KЭВ and financial qualification as part of the buyer journey. Financial qualification is not a minimum-budget gate: no hard budget threshold is stated. Voronezh is the target city but no formal hard geographic exclusion rule is stated.
+
+Proposed outcomes (not approved): `pending / qualified / disqualified`. Candidate reason keys (not approved): `secondary_market_request`, `private_seller_request`, `unsupported_transaction_type`, `other_company_scope_mismatch` (written explanation + manager review). No current matching inventory is not itself disqualification. The earlier speculative reason keys `outside_service_area`, `unsupported_property_type`, `below_minimum_budget` are withdrawn. Do not infer stage, commercial closure, work state or assignment from qualification. No implementation authorized.
