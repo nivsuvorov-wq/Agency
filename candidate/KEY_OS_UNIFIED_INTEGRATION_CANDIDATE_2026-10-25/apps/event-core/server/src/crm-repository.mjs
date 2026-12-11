@@ -39,6 +39,11 @@ function validDate(value, name) {
   if (!value || Number.isNaN(date.getTime())) throw badInput(`invalid_${name}`);
   return date.toISOString();
 }
+function validOccurredAt(value) {
+  const occurredAt = validDate(value, 'occurred_at');
+  if (new Date(occurredAt).getTime() > Date.now()) throw badInput('future_occurred_at');
+  return occurredAt;
+}
 
 /**
  * Atomic command for the first CRM vertical slice.
@@ -60,7 +65,7 @@ export function createCrmRepository(pool) {
       if (!allowedChannels.has(channel)) throw badInput('invalid_channel');
       if (!allowedDirections.has(direction)) throw badInput('invalid_direction');
 
-      const occurredAt = validDate(command.occurredAt, 'occurred_at');
+      const occurredAt = validOccurredAt(command.occurredAt);
       const taskTitle = requiredText(command.nextTask?.title, 'next_task_title', 200);
       const dueAt = validDate(command.nextTask?.dueAt, 'next_task_due_at');
       const assignedTo = requiredUuid(command.nextTask?.assignedTo || actorId, 'assigned_to');
