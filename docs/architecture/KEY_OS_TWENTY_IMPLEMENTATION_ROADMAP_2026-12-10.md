@@ -870,3 +870,17 @@ Static failure-path review found a lease-recovery gap in the new wake resume pat
 The repository now treats only the exact consumed receipt bound by `lockCurrentLease` to the same successor queue row as an idempotent resume when the execution is already queued and exactly one condition step remains pending with that receipt's wake generation. It returns the current execution revision and a refreshed lease without consuming the receipt again or changing state. Any mismatched state still fails closed.
 
 This closes the post-commit/pre-claim retry gap at the repository contract level. The worker handler is still not registered; trigger/condition orchestration, terminal paths and commit-before-completion-marker integration remain outstanding. Migration 052 is not applied. Tests and Actions were not run.
+
+## Queue-attempt recovery of an already-running step — required before handler registration
+
+A further failure-path review found a separate recovery gap from wake-receipt consumption. `claimNextStep` currently selects only `pending` steps. If a worker commits a step claim (step becomes `running`) and then loses its queue lease before persisting the step result, a later attempt of the same queue delivery can acquire a fresh queue lease but cannot reclaim or resume that running step. The execution remains nonterminal and the claim query reports no eligible pending step.
+
+The handler must not paper over this with a blind status reset. Before registration, the repository needs an explicit lease-fenced running-step recovery contract:
+
+- A new queue attempt may resume only a running step belonging to the same execution and current queue delivery, after the current queue row has been claimed under a new attempt generation and the old lease is no longer valid.
+- The repository must lock the execution and step, verify the expected execution revision, and return the existing step identity/config/result/effect key without silently incrementing or resetting its state.
+- Trigger and condition steps can be re-evaluated from immutable execution evidence; their persistence still uses a fresh revision and current lease.
+- Action steps are different: if a durable effect is `dispatching` or `unknown`, the handler must not invoke the adapter again. It must resume through effect-state inspection and signed reconciliation gates. Only a durable `prepared` effect may enter the reviewed dispatch path.
+- A queue retry after a step claim must not create a second logical step or bypass action-effect fencing.
+
+Until this is implemented, even the new idempotent `resumeWake` recovery only covers the interval between wake-resume commit and step claim. It does not cover crashes after a step has entered `running`. Handler registration remains blocked. Tests/Actions remain disabled by instruction.
