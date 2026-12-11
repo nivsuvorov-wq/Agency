@@ -456,3 +456,14 @@ Created `docs/architecture/KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md`
 - Contract proposes assignment-version concurrency, actor-scoped idempotency, row-level assignment scope, manager reopen with reason, structured closure reason, immutable audit + same-transaction workflow outbox.
 - Transition graph/meanings are marked draft and require explicit owner policy approval before implementation. Need verify every lead writer increments the shared version before relying on `assignment_version`.
 - No production code/SQL/tests changed. No tests, PG or Actions run.
+
+
+## 28. Lead version schema mismatch — confirmed source-level blocker
+
+- Active `lead-details-command-repository.mjs` and `lead-assignment-repository.mjs` read/increment `key_leads.assignment_version`.
+- Assignment runtime is composed in `first-slice-crm-runtime.mjs` and passed to the CRM HTTP handler.
+- Canonical Event Core migration chain does not add `key_leads.assignment_version`; migration 010 adds the task version only.
+- Only located lead-version DDL is isolated `spikes/lead-assignment/sql/001_lead_assignment.sql`, explicitly non-production and outside the canonical source archive; it includes additional assignment history/command tables.
+- This is a confirmed source/schema contract mismatch and a likely SQL runtime failure on a DB built strictly from canonical migrations. Actual DB state is unverified.
+- **Do not implement Lead Lifecycle yet.** First reconcile the assignment spike schema into reviewed canonical migration(s), preserve data, and repair PostgreSQL acceptance. Then use the single lead version consistently across details, assignment and status transitions.
+- No migrations/tests/Actions were run or changed.
