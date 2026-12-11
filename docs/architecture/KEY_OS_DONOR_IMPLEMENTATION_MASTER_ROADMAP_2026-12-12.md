@@ -788,3 +788,16 @@ The reconciliation completed these source changes:
 The first route-path pass found one missing client-facing route and that gap is now fixed in source. A second static comparison of the observed client URL templates against the rebuilt route table found no further unmatched client paths; this is path coverage only, not request/response contract acceptance. A subsequent integrity review also found duplicate module sections and truncated calendar route declarations in the proxy file left by earlier scripted edits. The module was restored from a clean single-module revision and rebuilt with 79 explicit route declarations; static checks confirm one route table, one proxy export, and complete non-duplicated attendance, response and recontact-task patterns. The Local Admin HTTP adapter's bodyless-DELETE handling and its integration assertion remain present. This is source integrity evidence only, not runtime correctness: tests are authored but not executed, and request/response semantics, database migrations, role-specific browser flows, storage/scanner configuration, and full end-to-end acceptance remain open.
 
 No GitHub Actions, PR, test execution, runtime, browser, database, migration, or deployment work was performed. GitHub Actions remain prohibited until January 2027 and separate user authorization.
+
+
+## 6Z.11 — Trusted proxy and login rate-limit topology gate
+
+A separate security audit found that the current authentication boundary is suitable for loopback development but not yet a complete multi-user reverse-proxy topology.
+
+- Event Core's `resolveSocketClientKey` trusts only the TCP peer address and deliberately ignores forwarding headers.
+- The PostgreSQL login limiter consumes username, client-address and username/client-pair HMAC buckets. Behind one shared BFF/reverse proxy, the Event Core TCP peer would be the same for all employees, so the shared client bucket could throttle unrelated users.
+- Local Admin currently binds to loopback, restricts Host/Origin to loopback and proxies only to a loopback Event Core URL. No public HTTPS origin or trusted proxy contract is configured.
+- Do not solve this by trusting arbitrary `X-Forwarded-For`, `X-Real-IP` or custom client-key headers. A trusted edge must strip caller-supplied headers, and Event Core must accept any propagated client key only from an explicitly trusted private peer.
+- Before implementation, choose one request topology: browser → HTTPS edge → Event Core API directly with Local Admin static UI served separately, or browser → HTTPS edge → Local Admin BFF → private Event Core. The trusted client-key, Origin and CSRF contracts differ and must not be mixed.
+
+No trusted-proxy code, public-origin support, deployment, migration or real-data access was added. This is a release blocker for multi-user public exposure, not for continued source-only development. The product remains `INTERNAL_ONLY`.
