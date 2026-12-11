@@ -14,11 +14,11 @@ KEY OS has moved beyond a collection of isolated backend experiments: the active
 However, **the current repository does not yet demonstrate an integrated, usable agency CRM**. The principal blocker is no longer simply the absence of backend code. It is the gap between the Event Core API and the Local Admin client:
 
 - Local Admin contains two distinct client paths: the legacy local-demo workspace and a substantial authenticated Event Core CRM workspace in `public/app.js`. At startup, the client checks `/api/runtime`; it calls the demo `loadAll()` only when the Event Core proxy is disabled. After successful authentication, it listens for `keyos:authenticated` and calls `loadCrmWorkspace()`.
-- When the Event Core auth proxy is enabled, Local Admin disables the demo API and forwards an explicit allowlist. It already covers the core agent journey (leads, contacts, generic records, catalogue, buyer matching, shortlist, tasks, calendar/showings, booking, deal lifecycle, metadata, saved views and attachments) and has now been extended with analytics, KPI, operations-overview and marketing-spend routes. Finance routes remain outside the BFF allowlist.
-- The authenticated CRM workspace in `app.js` contains role-aware UI implementations for lead management, generic CRM records, catalogue, buyer matching, calendar/showings, deal booking/lifecycle, analytics, KPI, operations, finance, marketing, automation, notifications and attachment review. This is source-level UI coverage; not all sections are reachable through the BFF allowlist, and none were browser-accepted in this audit.
+- When the Event Core auth proxy is enabled, Local Admin disables the demo API and forwards an explicit allowlist. It already covers the core agent journey (leads, contacts, generic records, catalogue, buyer matching, shortlist, tasks, calendar/showings, booking, deal lifecycle, metadata, saved views and attachments) and has explicit analytics, KPI, operations-overview, marketing-spend and finance route families. The finance family was just added as 12 individually constrained route patterns; execution remains unverified.
+- The authenticated CRM workspace in `app.js` contains role-aware UI implementations for lead management, generic CRM records, catalogue, buyer matching, calendar/showings, deal booking/lifecycle, analytics, KPI, operations, finance, marketing, automation, notifications and attachment review. This is source-level UI coverage. BFF route patterns now cover the finance endpoints used by the client as well as the previously added management endpoints; no section has been browser-accepted in this audit.
 - The authenticated panel copy in `index.html` was updated to say that the CRM workspace is loading; the actual event listener in `app.js` starts it after authentication.
 
-Consequently, a successful login is not evidence that an agent can complete the sales journey. The client-to-Event-Core integration exists in source, but route coverage, database migrations, runtime configuration, role-based browser flows and end-to-end acceptance remain unverified. The principal source-level gap is now selective BFF route coverage and integration acceptance, not absence of a CRM interface.
+Consequently, a successful login is not evidence that an agent can complete the sales journey. The client-to-Event-Core integration exists in source, but route coverage, database migrations, runtime configuration, role-based browser flows and end-to-end acceptance remain unverified. The principal remaining gap is route-by-route contract verification and integration acceptance, not absence of a CRM interface.
 
 **The next development priority must be the integrated user-facing vertical slice, not further expansion of the capability registry or another architecture abstraction.**
 
@@ -50,7 +50,7 @@ The old 2026-11-01 estimate of approximately 40% MVP readiness is not reused as 
 | Showings | Calendar-event repository was extended for showing purpose, accountable agent, attendance and linked reaction | Calendar event and attendance routes are in Event Core and the BFF allowlist; migrations 054/055 exist | Calendar/showing UI and attendance controls exist in `app.js` | Source/UI present; migrations explicitly pending and browser acceptance unverified |
 | Booking / inventory reservation | Deal command repository creates canonical booking and reserves available inventory transactionally | Lead-to-deal booking route is composed in Event Core and allowlisted by the BFF | Manager deal workspace includes booking controls and canonical property selection | Source/UI present; transactional database acceptance unverified |
 | Contract signed / won milestone | Deal lifecycle repository and lifecycle migration family exist | Deal lifecycle route is composed in Event Core and allowlisted by the BFF | Deal record workspace includes lifecycle timeline/actions | Source/UI present; status model still needs reconciliation with the approved developer/legal boundary |
-| Sales, agent and management analytics | Sales analytics, KPI, operations, marketing and finance read models are composed | Analytics sales/marketing/widgets, KPI agents/plans/performance, operations overview and marketing spend are explicitly allowlisted | Corresponding analytics, KPI, operations and marketing UI code exists; finance UI lacks BFF access | Source/UI present; finance route gap and metric acceptance remain |
+| Sales, agent and management analytics | Sales analytics, KPI, operations, marketing and finance read models are composed | Analytics sales/marketing/widgets, KPI agents/plans/performance, operations overview, marketing spend and finance routes are explicitly allowlisted | Corresponding analytics, KPI, operations, marketing and finance UI code exists | Source/UI present; metric semantics and finance transaction acceptance remain |
 | Secure attachments | Attachment repository, private storage adapter and scanning/review logic exist | Attachment routes are in Event Core and BFF allowlist | Record attachments and manager review UI exist in `app.js` | Source/UI present; storage/scanner configuration and lifecycle acceptance pending |
 | Workflow automation | Many workflow contracts, repositories and migrations exist | Some automation endpoints exist | No proven end-user automation authoring/operations journey | Freeze generic expansion; not a prerequisite for the first sales cycle |
 | Avito / external publication | No complete publication integration established | No approved live provider integration | No UI | Deferred by owner |
@@ -93,9 +93,9 @@ The browser application checks `/api/runtime` and calls the legacy demo endpoint
 
 The proxy currently includes explicit routes for the core agent sales journey: login/MFA, leads, contacts, generic records, catalogue, buyer matching, shortlist, tasks, calendar/showings, booking, deal lifecycle, metadata, saved views, attachments, automation and notifications. A follow-up change added read-only analytics, KPI, operations overview and marketing-spend routes.
 
-The remaining known BFF gap includes the finance route family and any additional endpoints not yet individually matched to the client. A route present in Event Core but absent from the BFF is not available to the current browser client through this architecture.
+The finance route family has now been added explicitly: overview, deals, unreconciled movements, expenses and expense payments, agent compensation and summary, commission allocations and payouts, commission bases, receipts and reconciliation. The allowlist now includes the known finance endpoints used by `app.js`; remaining route completeness still requires a full UI-to-handler trace and runtime acceptance.
 
-Do not solve this by opening a broad `/api/crm/*` proxy wildcard. Extend the allowlist deliberately, route by route, with methods, query keys, body limits and mutation protections.
+Do not solve this by opening a broad `/api/crm/*` proxy wildcard. Every finance route is constrained by path, method and query-key allowlist; all mutations still require the BFF CSRF token. Event Core independently enforces manager role, finance action authorization, mutation verification and payload validation. A proxy test covering six read routes and seven mutation routes was added, but was not run.
 
 ### 4.4 Agent and manager workspaces exist in source but are not yet acceptance-proven
 
@@ -145,7 +145,7 @@ The repository contains a large workflow contract and migration surface, but the
 |---|---|---|
 | Canonical backend ownership | Event Core is the only CRM write/persistence owner | Source-level composition present |
 | Employee identity and session | Login/MFA, trusted principal, active-user lookup, revocation and failure handling verified | Source present; runtime acceptance not performed |
-| API surface | Required routes exist with authorization, scope and mutation protection | Many routes exist; complete journey and BFF allowlist gap remain |
+| API surface | Required routes exist with authorization, scope and mutation protection | Explicit client-facing BFF routes now include finance; complete UI-to-handler trace and runtime acceptance remain |
 | Agent UI | Agent can complete the entire core journey without demo APIs or manual database work | Not met |
 | Manager UI | Manager can assign leads, maintain catalogue and inspect team pipeline | Not met |
 | Database | Required migrations applied in order and rollback/recovery understood | Not verified; recent showing migrations explicitly pending |
@@ -171,7 +171,7 @@ This is the order that most directly converts the existing backend into a usable
 
 1. Reconcile deal lifecycle statuses with the developer/legal handoff boundary.
 2. Surface signed-contract confirmation as the `won` milestone and keep later registration/completion facts distinct.
-3. Complete manager-side BFF route coverage for analytics/KPI/operations/finance only after reviewing exact server contracts and authorization.
+3. Complete the UI-to-Event-Core-to-BFF route trace for all manager sections, then verify finance transaction semantics, analytics metrics and role enforcement.
 4. Connect operational analytics only after the underlying event definitions and UI flows are stable.
 
 ### P2 — Acceptance and operational readiness
