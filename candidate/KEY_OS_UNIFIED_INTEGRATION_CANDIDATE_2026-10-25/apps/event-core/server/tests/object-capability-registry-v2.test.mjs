@@ -17,6 +17,7 @@ import { CRM_RECORD_QUERY_FIELDS, CRM_RECORD_QUERY_CAPABILITIES, CRM_RECORD_QUER
 import { LEAD_QUERY_CAPABILITIES, LEAD_QUERY_LIMITS } from '../src/lead-scope-repository.mjs';
 import { RECORD_PAGE_WIDGET_OBJECTS } from '../src/record-page-widget-registry.mjs';
 import { FILTER_GROUP_LIMITS, FILTER_GROUP_LOGICAL_OPERATORS, FILTER_GROUP_FILTER_OPERATORS } from '../src/crm-filter-group.mjs';
+import { getClientObjectCapabilityMetadataV2, listClientObjectCapabilityMetadataV2 } from '../src/object-capability-client-metadata-v2.mjs';
 
 test('v2 registry is complete, immutable and structurally valid', () => {
   assert.deepEqual(Object.keys(OBJECT_CAPABILITY_REGISTRY_V2.objects).sort(), [
@@ -172,6 +173,37 @@ test('command inventories remain undeclared until command adapters export contra
     assert.equal(definition.capabilities.commands.operations, null);
     assert.equal(definition.capabilities.commands.metadataStatus, 'not_declared_by_adapter');
   }
+});
+
+
+function hasOwnKeyDeep(value, key) {
+  if (!value || typeof value !== 'object') return false;
+  return Object.hasOwn(value, key) || Object.values(value).some(child => hasOwnKeyDeep(child, key));
+}
+
+test('client metadata projection excludes adapters and authorization details', () => {
+  const metadata = getClientObjectCapabilityMetadataV2('contacts');
+  assert.equal(metadata.objectKey, 'contacts');
+  assert.equal(metadata.capabilities.query.status, 'current');
+  assert.equal(metadata.capabilities.savedViews.status, 'current');
+  assert.equal(metadata.capabilities.commands.operations, undefined);
+  for (const key of ['adapter', 'roles', 'permissions', 'scope']) {
+    assert.equal(hasOwnKeyDeep(metadata, key), false);
+  }
+  assert.equal(listClientObjectCapabilityMetadataV2().length, 8);
+});
+
+test('client metadata projection preserves undeclared boundaries and returns defensive copies', () => {
+  const catalogue = getClientObjectCapabilityMetadataV2('properties');
+  assert.equal(catalogue.capabilities.query.metadataStatus, 'not_declared_by_adapter');
+  assert.equal(catalogue.capabilities.query.fields, null);
+  assert.equal(catalogue.capabilities.commands.metadataStatus, 'not_declared_by_adapter');
+
+  const first = getClientObjectCapabilityMetadataV2('contacts');
+  first.capabilities.query.fields.columns.push('client_mutation');
+  const second = getClientObjectCapabilityMetadataV2('contacts');
+  assert.equal(second.capabilities.query.fields.columns.includes('client_mutation'), false);
+  assert.equal(getClientObjectCapabilityMetadataV2('unknown_object'), null);
 });
 
 test('registry metadata never embeds authorization policy', () => {
