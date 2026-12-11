@@ -85,5 +85,14 @@ test('repository exposes independent SQL metrics for evaluator parity', async ()
     assert.ok(repository.includes(field), 'missing SQL metric projection: ' + field);
   }
   const postgresAssertions = await readFile(new URL('./buyer-matching-v2-postgres-assertions.mjs', import.meta.url), 'utf8');
-  assert.equal((postgresAssertions.match(/const actual = item\\.matchingV2SqlMetrics;/g) || []).length, 2);
+  assert.equal(postgresAssertions.split('const actual = item.matchingV2SqlMetrics;').length - 1, 2);
+});
+
+test('SQL treats NULL currency as unknown and whitespace-only city as absent', async () => {
+  const repository = await readFile(new URL('../src/buyer-matching-repository.mjs', import.meta.url), 'utf8');
+  assert.ok(repository.includes("c.currency IS DISTINCT FROM 'RUB'"));
+  assert.ok(repository.includes("NULLIF(btrim(regexp_replace($2::text,'[[:space:]]+',' ','g')),'') IS NULL"));
+  assert.ok(repository.includes("NULLIF(btrim(regexp_replace(c.city,'[[:space:]]+',' ','g')),'') IS NULL"));
+  const postgresAssertions = await readFile(new URL('./buyer-matching-v2-postgres-assertions.mjs', import.meta.url), 'utf8');
+  assert.ok(postgresAssertions.includes("unit: 'MATCH-UNKNOWN', city: 'Воронеж', price: 7000000, currency: null"));
 });
