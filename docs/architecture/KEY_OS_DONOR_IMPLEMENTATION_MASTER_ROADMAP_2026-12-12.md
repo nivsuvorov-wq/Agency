@@ -603,3 +603,22 @@ Confirmed differences:
 **Architecture decision:** design a shared typed query/view DTO and object capability registry. Keep one domain aggregate and repository adapter per real business object; do not convert the entire product into a generic metadata/EAV system. Preserve separate lead lifecycle and property availability/booking invariants. Share UI primitives only after contracts and role scopes are explicit.
 
 **Next design artifact before implementation:** object capability registry + manager/agent scope matrix + shared query/view DTO compatibility plan + property catalogue view requirements + decision on interaction saved views. No code change, tests, Actions, migrations or deployment were performed for this audit.
+
+
+## 6X. Unified object/view/permission/catalogue target architecture v0.1
+
+Architecture proposal: `docs/architecture/KEY_OS_UNIFIED_OBJECT_VIEW_PERMISSION_AND_CATALOG_ARCHITECTURE_2026-12-12.md`.
+
+The proposal defines four deliverables requested by the donor audit:
+1. A server-owned object capability registry that describes supported features without granting permissions.
+2. A backward-compatible shared view-definition DTO and typed query adapters, preserving dedicated lead, CRM-record and real-estate repositories.
+3. A role × object × action × record-scope matrix, with current behavior distinguished from proposed policy and unresolved owner decisions.
+4. A property-first catalogue view architecture with safe filters/sorts/columns/grouping and typed detail widgets, keeping booking/availability separate from future channel publication state.
+
+Key source-grounded constraints:
+- Current catalogue repository permits active agents and managers to list/read developers/projects/properties; create/update is manager-only. This is existing code behavior, not a fully owner-approved access policy.
+- Generic saved views cover leads, contacts, tasks and deals; interactions are absent from saved-view allowlists.
+- The generic record browser and catalogue remain distinct adapters. No universal EAV model or generic repository rewrite.
+- Manager contact/interaction access and agent mutation/booking rights remain denied/open until owner decisions are explicit.
+
+**Implementation remains paused at design stage.** Next work should close the owner decision register and produce a migration-compatible DTO mapping. Do not change runtime permissions or stored saved-view JSON before approval. No code, tests, Actions, migrations or deployment were performed for this proposal.
