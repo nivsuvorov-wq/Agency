@@ -95,7 +95,15 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
   const buyerMatchingRepository = createBuyerMatchingRepository(pool);
   const resolvedAttachmentStorage = attachmentStorage || createS3CompatibleAttachmentStorage({ enabled: false });
   const attachmentRepository = createCrmAttachmentRepository(pool, { storage: resolvedAttachmentStorage });
-  const dealLifecycleRepository = createDealLifecycleRepository(pool);
+  const dealLifecycleRepository = createDealLifecycleRepository(pool, {
+    authorizeConfirmSigned: async ({ principal, dealId }) =>
+      principal.role === 'manager' &&
+      await authRuntime.authorizeAction(
+        principal,
+        'deal.contract.confirm_signed',
+        { resourceType: 'deal', resourceId: dealId }
+      ) === true
+  });
   const salesAnalyticsRepository = createCrmSalesAnalyticsRepository(pool);
   const agentKpiRepository = createAgentKpiRepository(pool);
   const operationsRepository = createCrmOperationsRepository(pool);
