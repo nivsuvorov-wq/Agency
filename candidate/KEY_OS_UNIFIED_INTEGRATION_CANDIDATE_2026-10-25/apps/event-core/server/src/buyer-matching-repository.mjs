@@ -1,4 +1,5 @@
 import { explainBuyerPropertyMatch } from './buyer-matching-explainer.mjs';
+import { compareBuyerMatchingV2, evaluateBuyerPropertyMatchV2 } from './buyer-matching-v2-evaluator.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=code=>Object.assign(new Error(code),{status:422});
@@ -173,8 +174,11 @@ export function createBuyerMatchingRepository(pool){
     const requirement=await client.query('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE',[leadId]);
     if(!requirement.rowCount||requirement.rows[0].status!=='active'){await client.query('COMMIT');return {requirement:requirement.rows[0]||null,items:[]};}
     const r=requirement.rows[0];
-    const hasCriteria=Boolean(r.city||r.districts?.length||r.budget_min!=null||r.budget_max!=null||r.rooms_min!=null||r.rooms_max!=null||r.area_min_sqm!=null||r.area_max_sqm!=null);
-    if(!hasCriteria){await client.query('COMMIT');return {requirement:r,items:[]};}
+    const hasSearchableCriteria=Boolean(r.city||r.budget_min!=null||r.budget_max!=null||r.rooms_min!=null||r.rooms_max!=null||r.area_min_sqm!=null||r.area_max_sqm!=null);
+    if(!hasSearchableCriteria){
+     await client.query('COMMIT');
+     return {requirement:r,matching:{contractVersion:'buyer-matching-v2',scoreVersion:'buyer-fit-v2',status:'insufficient_criteria',searchableCriteriaCount:0,unsupportedCriteria:['districts','propertyType','paymentMethods','mortgagePreferred','desiredMoveIn'].filter(key=>key==='districts'?Boolean(r.districts?.length):key==='propertyType'?Boolean(r.property_type_explicit):key==='paymentMethods'?Boolean(r.payment_methods?.length):key==='mortgagePreferred'?r.mortgage_preferred!=null:Boolean(r.desired_move_in)),warnings:['Нет критериев, которые каталог может использовать для поиска кандидатов.']},items:[]};
+    }
     const result=await client.query(
      `WITH candidates AS (
        SELECT p.id,p.project_id,p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.status,p.updated_at,
@@ -193,21 +197,16 @@ export function createBuyerMatchingRepository(pool){
        WHERE p.status='available' AND pr.status IN ('active','completed') AND d.status='active'
         AND NOT EXISTS(SELECT 1 FROM key_buyer_shortlist_items si WHERE si.requirement_id=$1::uuid AND si.property_id=p.id AND si.status<>'removed')
       )
-      SELECT *,CASE WHEN total_criteria=0 THEN 0 ELSE round(100.0*matched_criteria/total_criteria)::int END AS match_score
-      FROM candidates ORDER BY match_score DESC,matched_criteria DESC,price ASC NULLS LAST,updated_at DESC,id LIMIT $10`,
-     [r.id,r.city,r.districts,r.budget_min,r.budget_max,r.rooms_min,r.rooms_max,r.area_min_sqm,r.area_max_sqm,limit]);
-    const items=result.rows.map(property=>{
+      SELECT * FROM candidates`,
+     [r.id,r.city,r.districts,r.budget_min,r.budget_max,r.rooms_min,r.rooms_max,r.area_min_sqm,r.area_max_sqm]);
+    const ranked=result.rows.map(property=>{
      const explanation=explainBuyerPropertyMatch(r,property);
-     return {...property,...explanation,matched_criteria:explanation.matchedCount,total_criteria:explanation.evaluatedCount,match_score:explanation.score};
-    }).sort((a,b)=>
-     (b.match_score??-1)-(a.match_score??-1) ||
-     b.matchedCount-a.matchedCount ||
-     b.coveragePercent-a.coveragePercent ||
-     (a.price??Number.MAX_SAFE_INTEGER)-(b.price??Number.MAX_SAFE_INTEGER) ||
-     new Date(b.updated_at).getTime()-new Date(a.updated_at).getTime() ||
-     String(a.id).localeCompare(String(b.id))
-    );
-    await client.query('COMMIT');return {requirement:r,items};
+     const matchingV2=evaluateBuyerPropertyMatchV2(r,property);
+     return {...property,...explanation,matchingV2,matched_criteria:explanation.matchedCount,total_criteria:explanation.evaluatedCount,match_score:explanation.score};
+    }).sort((a,b)=>compareBuyerMatchingV2(a,b));
+    const items=ranked.slice(0,limit);
+    const unsupportedCriteria=[...new Set(items.flatMap(item=>item.matchingV2.criteria.filter(c=>c.status==='unsupported').map(c=>c.key)))];
+    await client.query('COMMIT');return {requirement:r,matching:{contractVersion:'buyer-matching-v2',scoreVersion:'buyer-fit-v2',status:'ready',searchableCriteriaCount:1,unsupportedCriteria,warnings:[]},items};
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
   async updateItem(principal,leadId,itemId,input){
