@@ -450,3 +450,11 @@ Regression fixtures were updated in commit `e378fc6939211ac76623fdc7ba9437626e7e
 
 - **SOURCE_PRESENT / IMPLEMENTED:** dedicated calendar modal for scheduled future showings; preloads linked lots, groups and searches cross-ЖК alternatives, edits lot links and event details, sends optimistic `expectedVersion`, and uses existing audited Event Core PATCH. Completed/cancelled/started showings are not editable in this UI.
 - **ACCEPTANCE NOT_RUN:** modal has not been exercised in a browser; tests/CI/PostgreSQL not run.
+
+## Showing editor re-audit — 2026-12-11
+
+- **SOURCE_PRESENT / STATICALLY_TRACED:** dedicated showing editor is wired from calendar event click; reads current `properties[]`; supports multi-lot, multi-ЖК replacement; guards terminal/started events and empty selection.
+- **SOURCE_PRESENT / STATICALLY_TRACED:** Event Core update validates identities, synchronizes relation rows, returns updated properties, and writes before/after property IDs to audit in the same transaction.
+- **SOURCE_PRESENT:** picker labels inventory states in Russian as catalog information only; booking and buyer-shortlist pickers retain available-only filters.
+- **FIXTURE AUTHORED / NOT_RUN:** multi-lot PATCH replacement and audit before/after IDs.
+- **ACCEPTANCE NOT_RUN:** no CI, tests, PostgreSQL, browser, or deployment acceptance.
