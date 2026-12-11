@@ -537,3 +537,7 @@ The buyer matching migration assertion is now wired into the Event Core PostgreS
 The previous unbounded in-memory inventory ranking has been replaced in source by PostgreSQL criteria aggregation, canonical ORDER BY and LIMIT. The JS evaluator is retained for detailed explanations on the returned page. The JS comparator required-pass precedence was corrected to match SQL. Migration 062 now constrains criterion importance values.
 
 This closes the source-level scalability design gap, but NOT acceptance: evaluator/SQL parity tests and PostgreSQL harness remain NOT_RUN; no EXPLAIN/ANALYZE, index review under realistic volume, HTTP or browser acceptance has been performed.
+
+### 27.3 SQL/JS parity source guard
+
+The evaluator test suite now covers city normalization edge cases, mixed required mismatch/unknown, unsupported required criteria, inclusive range boundaries and coverage. A new static SQL parity guard checks that the SQL comparator dimensions are ordered consistently with the JS comparator and that LIMIT follows ORDER BY. This is source-level protection only; PostgreSQL execution and actual SQL-vs-JS fixture parity remain NOT_RUN.
