@@ -192,21 +192,21 @@ Source inspection confirms candidate migration 024 already stores buyer search r
 Proposed default: no new table, aggregate, enum, score or migration. Capture the minimum relevant buyer-stated facts through existing requirement fields and interaction/audit context, mark unknowns explicitly, and defer any structured extension until a concrete operating need, privacy/access policy and owner approval exist. No implementation authorized.
 
 
-## 15. Owner clarification — КЭВ is a distinct key sales-funnel stage (2026-12-12)
 
-The owner explicitly corrected the proposed eight-stage funnel: **КЭВ is a key, distinct stage of the sales funnel**, not a synonym for generic qualification and not a detail to be hidden inside a qualification form.
+## 15. Owner correction — unified qualification and showings as the key funnel stage (2026-12-12)
 
-The authoritative company journey in `docs/strategy/source/Выжимка_KEY.md` orders the buyer path as:
+**SUPERSEDES THE PREVIOUS SECTION 15.** The owner clarified the intended operating model:
 
-`Lead → Contact → Qualification → КЭВ / задача клиента → финансовая квалификация → подбор новостроек → презентация ЖК → презентация квартиры → показ/экскурсия → возражения → сравнение → переговоры/условия → бронирование → ипотека/одобрение → договор с застройщиком → контроль сделки → ожидание/новости строительства → приёмка → ключи → постпродажный сервис → рекомендации/повторное обращение`.
+1. **Qualification and financial qualification are one combined qualification process.** Do not create two separate funnel stages, modules, aggregates or parallel CRM concepts. Financial context is part of understanding the buyer's request and preparing a responsible property search. Collect progressively, only what is relevant; no minimum budget threshold, scoring or automatic rejection.
+2. **КЭВ is not a separate CRM funnel stage.** It is part of the agent's qualification/discovery work and should not become a standalone status, entity or mandatory screen. Preserve the substance of understanding the client's task/value in the conversation and the existing interaction/qualification context without multiplying entities.
+3. **Showings (встреча/показ) are the key stage of the sales funnel.** This is the central conversion milestone to design, operate and measure. The source strategy explicitly summarizes the funnel as `заявки → квалификация → встреча/показ → бронирование → сделка`.
 
-This confirms three separate concepts in the active buyer journey:
-- **Qualification** establishes whether the request fits KEY's service scope and captures enough initial context; it is not the КЭВ stage.
-- **КЭВ / client task** is an explicit, key sales stage and must have its own purpose, agent actions, completion evidence and next-step criteria in the eventual Client Journey contract.
-- **Financial qualification** is a subsequent distinct discovery stage; it must not be merged into КЭВ or used as a budget-based rejection gate.
+Therefore, the canonical high-level funnel for further design is:
 
-The earlier proposed eight-stage dictionary `new → first_contact → qualification → property_selection → presentation → decision → booking → contract` is therefore **withdrawn as incomplete** and must not be treated as the canonical funnel or implemented. It omitted КЭВ and financial qualification as distinct stages and compressed several source-journey milestones without owner approval.
+`Заявка → Квалификация (включая финансовый контекст и КЭВ) → Встреча/показ → Бронирование → Сделка`.
 
-Next design task: specify the stage contracts from the source journey, starting with Qualification → КЭВ → Financial qualification. For КЭВ define objective, entry conditions, agent conversation/actions, client-confirmed outcome, CRM evidence, exit criteria, exceptions/revisit conditions, linked skills and measurable quality. Do not invent the expansion of the acronym or a scoring formula; use the owner's terminology and existing Academy source material. Only after the owner reviews the complete stage map may a canonical CRM stage dictionary be finalized.
+The detailed source journey (selection, presentation of ЖК/apartment, showing, objections, comparison and negotiation) describes activities and substeps within the buyer journey; do not automatically turn every activity into a persisted CRM stage. In particular, selection and presentations prepare the buyer for the key showing stage; they are not reasons to multiply top-level funnel statuses without evidence of a separate management need.
 
-This clarification approves the **distinct-stage principle for КЭВ**, not a final enum, stage count, exact transition graph, CRM fields, KPI formula, migration, API/UI mutation or automation. Existing lead lifecycle implementation gates remain in force. No code/schema changes are authorized by this clarification.
+**Design priority:** define the operational contract for the combined qualification process and, above all, the showing stage: entry criteria, responsible agent actions, what constitutes a held showing versus a scheduled/no-show/cancelled event, client feedback, next step, CRM evidence, manager visibility, quality standards and conversion metrics. Keep booking and signed-contract deal outcome distinct; `won` remains only after verified signed contract.
+
+This owner correction supersedes the earlier statement that КЭВ and financial qualification are distinct consecutive funnel stages. The earlier eight-stage proposal remains withdrawn. This decision authorizes the conceptual funnel above for product design only; exact CRM fields/enums, stage transitions, KPI formulas, permissions, migration, API/UI mutation and automation remain unapproved. No code/schema changes are authorized.
