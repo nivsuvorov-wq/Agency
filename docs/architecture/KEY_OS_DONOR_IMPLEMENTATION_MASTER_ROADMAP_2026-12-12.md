@@ -2,7 +2,7 @@
 
 **Status:** owner-review baseline; strategic sequencing proposal, not deployment approval.  
 **Product:** KEY OS only. Twenty is the primary platform/CRM architecture donor; Topnlab is the real-estate domain donor. Neither is embedded as a runtime or built as a parallel product.  
-**Branch baseline:** `feature/key-os-workflow-steps-integrated`, PR #151. All source-presence claims below are static-review claims unless an acceptance gate explicitly says otherwise.
+**Current implementation branch:** `feature/key-os-phase2-won-milestone-ui` (source-only continuation; PR #151 is historical context, not the current branch head). All source-presence claims below are static-review claims unless an acceptance gate explicitly says otherwise.
 
 ## 1. Executive decision
 
@@ -827,3 +827,12 @@ This is a required agency-operations vertical slice, not optional polish. Implem
 Before wiring the runtime, select the password breach-check mechanism, token delivery/handoff and manager/admin MFA recovery method. The current repository tests inject a length-only password predicate; that does not satisfy the approved policy. No new employee provisioning route or credential store was added by this audit.
 
 See `docs/audits/KEY_OS_EMPLOYEE_ACCOUNT_LIFECYCLE_INTEGRATION_GAP_2026-12-11.md`. This gate remains open and the product remains `INTERNAL_ONLY`.
+
+
+## 6Z.14 — Per-property showing feedback connected to buyer workspace
+
+The per-property showing feedback source slice is now connected to the buyer shortlist read model. Each shortlist card can display the latest reaction for the same lead/property across completed showings, plus a non-mutating next-step prompt. This closes the context-switch gap between the calendar feedback panel and the buyer workspace.
+
+The implementation deliberately does not automate shortlist status transitions, interaction creation or task creation from a reaction. Those behaviors require an approved status graph and explicit workflow policy. The read-model query and Local Admin rendering have source-level static coverage, but tests remain NOT_RUN; migrations 063/064 are not applied, and PostgreSQL/browser/runtime acceptance remains open. Product remains INTERNAL_ONLY.
+
+**Next implementation priority:** add a dedicated per-property feedback history view and an integrated disposable-PostgreSQL fixture that proves the complete calendar event → property feedback → buyer shortlist read path. Only after that, review owner-approved rules for turning a reaction into a suggested or explicit agent command. Do not auto-execute these transitions.
