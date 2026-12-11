@@ -187,3 +187,70 @@ This register becomes the controlling implementation backlog. Do not start anoth
 - No migration, tests, PostgreSQL, browser, deployment or GitHub Actions were run.
 - GitHub Actions remain prohibited until January 2027 quota restoration and separate user authorization.
 - No PR opened.
+
+
+## 9. Expanded Topnlab API and integration evidence (2026-12-11)
+
+The donor evidence has now been expanded beyond the public product manual. The third-party Victory repository contains a Topnlab API documentation set converted from four PDF manuals (README records approximately 98% coverage, dated 2026-05-09), plus an operational integration layer. This still does not expose Topnlab's proprietary internals.
+
+### 9.1 API capabilities confirmed by the manuals
+
+- Entity ID discovery and bulk entity fetch for `realty`, `order` and `service`.
+- Incremental discovery by creation/update dates and filters including action, realty type, stage, deal state and advertising flags.
+- Optional appended business data for stages, deals and statuses.
+- Configurable/custom fields with field metadata, available options and selected values.
+- Staff/user lists and organization structure.
+- Public notes and report create/update/delete endpoints.
+- Webhooks for created/updated entity IDs and types.
+- Call-centre API for creating inquiries, property cards and call records; transferring responsibility; linking calls to inquiry/property; and using short property IDs.
+- External listing credentials and property lookup by listing-board identifiers.
+
+### 9.2 Integration patterns confirmed in the Victory implementation
+
+- Webhook receiver validates a shared secret, deduplicates events, enqueues bounded jobs and tracks last-seen health.
+- Webhook payload is treated as an identifier/signal; the worker fetches authoritative entity data from the provider.
+- Property and order importers use explicit mappers and upsert by external identity.
+- Full synchronization is rate-limited and chunked; partial fetch errors prevent destructive archive sweeps.
+- The implementation maintains sync-run records and reports observed IDs, upserts, archive counts and errors.
+- Staff ownership is resolved through normalized email mapping with an explicit fallback.
+- Property normalization handles provider enum IDs, mixed payload shapes, units, room-count edge cases, metro station structures, image eligibility and channel flags.
+- A separate CRM intake job converts synced buyer orders into the agency's own lead intake path; provider sync and internal lead creation are not the same operation.
+
+### 9.3 Domain semantics to preserve in KEY OS
+
+1. **Inquiry and contact are separate.** A single person may have multiple distinct buyer/seller/tenant requests. Do not merge separate inquiries just because phone/email matches.
+2. **Property inventory and advertising are separate.** Internal availability and external channel publication must be separate state dimensions.
+3. **Provider stages and KEY OS lifecycle are not interchangeable.** Map provider state through an explicit versioned adapter; never persist opaque external stage IDs as canonical business status.
+4. **Custom fields are provider metadata, not permission to create arbitrary KEY OS fields.** Each field needs a domain owner, type, validation, sensitivity classification and migration decision.
+5. **Webhook delivery is at-least-once in practice.** Deduplication, idempotent upsert and replay must be explicit; a short Redis TTL alone is not a durable command receipt.
+6. **A failed sync must not archive records.** Archive only after a complete successful sweep and an observed non-empty inventory; otherwise preserve current records and raise a sync warning.
+7. **Units must be canonicalized by property type.** Land area and land price-per-area use different units from apartments/houses; store normalized values with explicit unit semantics.
+8. **Missing provider values remain missing.** Do not invent area, room count, price or description to satisfy a downstream display requirement.
+9. **Staff mapping is security-sensitive.** Unmapped provider staff must be quarantined or assigned only by an approved fallback policy; never silently grant a random agent ownership.
+10. **Call capture requires identity review.** Normalize numbers and correlate call, contact, lead and property, but do not auto-merge records or silently promote unverified caller data.
+
+### 9.4 What not to copy from the integration example
+
+The Victory project contains implementation choices that are specific to its own product, geography and operations: Rails/ActiveJob/Redis, Telegram staff bot, website publishing, MLS feed generation, local district parsing, valuation, Yandex Real Estate, and a migration-away-from-Topnlab plan. These are not automatically KEY OS requirements.
+
+We should reuse the domain insight and failure-prevention patterns, not transplant that stack or its assumptions.
+
+## 10. Updated first implementation slice
+
+The first P0 slice remains:
+
+**Contact → Lead → assignment → interaction/call → next task → lead timeline → manager view.**
+
+Before implementation, perform one focused static reconciliation of:
+- the existing lead/contact/task/interaction repositories and commands;
+- assignment route and preview gaps;
+- role/action/record-scope/CSRF/BFF parity;
+- manager UI action contracts;
+- canonical lead version and idempotency receipts;
+- the active-agent recipient policy decision.
+
+The next vertical slice is:
+
+**Buyer requirement → property selection item → showing → feedback → next action.**
+
+Only after that should property import, telephony provider adapters, listing publication and reporting expansion be scheduled.
