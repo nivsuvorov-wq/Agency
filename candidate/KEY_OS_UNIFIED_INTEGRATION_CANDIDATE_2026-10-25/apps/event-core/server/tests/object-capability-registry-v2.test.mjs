@@ -8,11 +8,14 @@ import {
 } from '../src/object-capability-registry-v2.mjs';
 import {
   OBJECT_VIEW_CONFIG,
+  OBJECT_SAVED_VIEW_CAPABILITIES,
+  CRM_SAVED_VIEW_LIMITS,
   SAVED_OBJECTS,
   LEAD_SAVED_VIEW_CAPABILITIES
 } from '../src/crm-saved-view-repository.mjs';
-import { CRM_RECORD_QUERY_FIELDS } from '../src/crm-record-scope-repository.mjs';
-import { LEAD_QUERY_CAPABILITIES } from '../src/lead-scope-repository.mjs';
+import { CRM_RECORD_QUERY_FIELDS, CRM_RECORD_QUERY_CAPABILITIES, CRM_RECORD_QUERY_LIMITS } from '../src/crm-record-scope-repository.mjs';
+import { LEAD_QUERY_CAPABILITIES, LEAD_QUERY_LIMITS } from '../src/lead-scope-repository.mjs';
+import { REAL_ESTATE_CATALOG_LIST_CAPABILITIES, REAL_ESTATE_CATALOG_LIST_LIMITS } from '../src/real-estate-catalog-repository.mjs';
 import { RECORD_PAGE_WIDGET_OBJECTS } from '../src/record-page-widget-registry.mjs';
 import { FILTER_GROUP_LIMITS, FILTER_GROUP_LOGICAL_OPERATORS, FILTER_GROUP_FILTER_OPERATORS } from '../src/crm-filter-group.mjs';
 
@@ -35,6 +38,10 @@ test('query fields and saved-view fields are separate adapter-derived contracts'
     assert.deepEqual(capabilities.savedViews.fields.sorts, OBJECT_VIEW_CONFIG[objectKey].sorts);
     assert.deepEqual(capabilities.savedViews.fields.groupBy, OBJECT_VIEW_CONFIG[objectKey].columns);
     assert.deepEqual(capabilities.savedViews.views, OBJECT_VIEW_CONFIG[objectKey].views);
+    assert.deepEqual(capabilities.savedViews.fields, OBJECT_SAVED_VIEW_CAPABILITIES[objectKey].fields);
+    assert.deepEqual(capabilities.savedViews.extensions, OBJECT_SAVED_VIEW_CAPABILITIES[objectKey].extensions);
+    assert.deepEqual(capabilities.savedViews.limits, CRM_SAVED_VIEW_LIMITS);
+    assert.deepEqual(capabilities.query, { status: 'current', adapter: 'crmRecord', ...CRM_RECORD_QUERY_CAPABILITIES[objectKey] });
   }
 });
 
@@ -47,6 +54,11 @@ test('lead query and lead saved-view contracts remain distinct', () => {
   assert.deepEqual(capabilities.savedViews.fields.filters, LEAD_SAVED_VIEW_CAPABILITIES.filters);
   assert.deepEqual(capabilities.savedViews.fields.sorts, LEAD_SAVED_VIEW_CAPABILITIES.sorts);
   assert.deepEqual(capabilities.savedViews.fields.groupBy, LEAD_SAVED_VIEW_CAPABILITIES.groupBy);
+  assert.deepEqual(capabilities.savedViews.extensions, LEAD_SAVED_VIEW_CAPABILITIES.extensions);
+  assert.deepEqual(capabilities.savedViews.limits, LEAD_SAVED_VIEW_CAPABILITIES.limits);
+  assert.deepEqual(capabilities.query.operators, LEAD_QUERY_CAPABILITIES.operators);
+  assert.deepEqual(capabilities.query.extensions, LEAD_QUERY_CAPABILITIES.extensions);
+  assert.deepEqual(capabilities.query.limits, LEAD_QUERY_LIMITS);
 });
 
 test('interactions can be queried but cannot be saved as views', () => {
@@ -87,6 +99,7 @@ test('generic CRM query distinguishes flat filters from nested relation filters'
     assert.deepEqual(query.nestedFilterGroups.logicalOperators, FILTER_GROUP_LOGICAL_OPERATORS);
     assert.deepEqual(query.nestedFilterGroups.filterOperators, FILTER_GROUP_FILTER_OPERATORS);
     assert.deepEqual(query.nestedFilterGroups.limits, FILTER_GROUP_LIMITS);
+    assert.deepEqual(query.limits, CRM_RECORD_QUERY_LIMITS);
     assert.equal(query.extensions.customFields.columns, true);
     assert.equal(query.extensions.customFields.filters, true);
     assert.equal(query.extensions.relatedFields.columns, true);
@@ -107,6 +120,7 @@ test('saved-view nested filter support and relation extensions match validator b
     assert.equal(savedViews.extensions.customFields.filters, true);
     assert.equal(savedViews.extensions.relatedFields.columns, true);
     assert.equal(savedViews.extensions.relatedFields.filters, 'nested_only');
+    assert.deepEqual(savedViews.limits, CRM_SAVED_VIEW_LIMITS);
     assert.equal(savedViews.extensions.relatedFields.sorts, true);
     assert.equal(savedViews.extensions.relatedFields.groupBy, true);
   }
@@ -114,7 +128,7 @@ test('saved-view nested filter support and relation extensions match validator b
   assert.deepEqual(leadSavedViews.filterModes, ['flat']);
   assert.equal(leadSavedViews.extensions.relatedFields.columns, false);
   assert.equal(leadSavedViews.extensions.relatedFields.filters, false);
-  assert.equal(leadSavedViews.extensions.relatedFields.sorts, true);
+  assert.equal(leadSavedViews.extensions.relatedFields.sorts, false);
   assert.equal(leadSavedViews.extensions.relatedFields.groupBy, false);
 });
 
@@ -133,7 +147,13 @@ test('catalogue partial query does not claim generic CRM custom or relation exte
     assert.equal(query.status, 'partial');
     assert.equal(query.extensions, null);
     assert.deepEqual(query.operators, []);
-    assert.deepEqual(query.fields.filters, ['status']);
+    assert.deepEqual(query.fields.filters, []);
+    assert.equal(query.kind, 'catalogue_list');
+    assert.deepEqual(query.fields.columns, REAL_ESTATE_CATALOG_LIST_CAPABILITIES[objectKey].columns);
+    assert.deepEqual(query.params.searchFields, REAL_ESTATE_CATALOG_LIST_CAPABILITIES[objectKey].searchFields);
+    assert.deepEqual(query.params.filterParams, REAL_ESTATE_CATALOG_LIST_CAPABILITIES[objectKey].filterParams);
+    assert.deepEqual(query.fixedSort, REAL_ESTATE_CATALOG_LIST_CAPABILITIES[objectKey].fixedSort);
+    assert.deepEqual(query.limits, REAL_ESTATE_CATALOG_LIST_LIMITS);
   }
 });
 
