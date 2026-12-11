@@ -310,3 +310,9 @@ The first implementation slice is now present in source:
 A dedicated `buyer-matching-v2-postgres-assertions.mjs` helper is now imported and called by the existing isolated PostgreSQL acceptance harness. It applies the prerequisite SQL assets in a dedicated schema, creates a pre-062 legacy requirement, applies migration 062 and asserts the default/backfill and JSON-object constraint.
 
 This assertion is authored and wired but **not executed**. Migration 062 remains unapplied to any persistent environment.
+
+### 16.2 Evidence and importance UI refinement
+
+The v2 evaluator now returns evidence field identifiers for catalogue-backed criteria (`city`, `address`, `price`, `rooms`, `area_sqm`) and an explicit `observedAt: null` where the catalogue does not yet retain freshness timestamps. The UI describes the confidence value as data completeness, not verified freshness.
+
+Local Admin importance controls now cover searchable and currently unsupported buyer criteria. Unsupported criteria can therefore be explicitly marked required; the evaluator will place such candidates in `needs_review` rather than silently passing them.
