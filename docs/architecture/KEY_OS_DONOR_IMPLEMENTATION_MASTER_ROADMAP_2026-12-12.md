@@ -231,13 +231,13 @@ Static source audit: `docs/research/KEY_OS_CRM_FOUNDATION_SAVED_VIEWS_FILTERS_PE
 Static inventory completed and recorded in `docs/research/KEY_OS_PR151_IMPLEMENTATION_INVENTORY_AND_ACCEPTANCE_MATRIX_2026-12-12.md`.
 
 - Current PR #151 inventory: 88 changed files, 443 commits, 11,516 additions and 157 deletions; draft/open/unmerged.
-- 12 SQL migrations: 045–053 are workflow infrastructure; 054–055 are showing; 056 is signed-contract evidence.
+- 16 SQL migrations: 045–053 are workflow infrastructure; 054–055 are showing; 056 is signed-contract evidence schema; 057 is calendar; 058–059 are attachment scan/review; 060 makes signed-contract file evidence optional.
 - Showing/follow-up/reporting changes are product-aligned and reuse existing calendar/task/notification/analytics primitives.
-- Signed-contract business semantics are correct, but the end-to-end path is incomplete: attachment completion remains quarantined, no trusted scan-to-available path was found, and deal-page attachment controls are absent.
+- Signed-contract flow has been corrected to manager-confirmed developer status + signed date, with optional file evidence. The source includes the technical scan path and deal-page attachment controls; production S3/ClamAV provisioning and end-to-end/browser acceptance remain unverified.
 - Workflow infrastructure is substantial but not operational: the background worker does not register `crm.workflow.execute.v1`, no generic end-to-end runner is connected, and no live provider/KMS integration is present. Freeze further expansion and make an explicit scope/split decision for migrations 045–053.
 - The current head's pull-request workflow-run lookup returned no runs. No unit suite, PostgreSQL acceptance or browser acceptance was executed in this checkpoint.
 
-**Current program status:** WP-01 static inventory is complete; WP-01 ancestry/scope reconciliation remains open. Next is WP-02 validation of the CRM foundation and showing flow. WP-03 signed-contract completion follows the trusted attachment security path. No new donor feature work is authorized before these gates.
+**Current program status:** WP-01 static inventory and scope correction are complete. Next is WP-02 validation of the CRM foundation and showing flow. WP-03 validates developer handoff and manager-confirmed signing; private file security is a separate acceptance gate only for documents the agency elects to retain. No new donor feature work is authorized before these gates.
 
 ## 6C. WP-02 static audit checkpoint — record pages, fields and relations
 
@@ -447,6 +447,23 @@ Implementation candidate on the integration branch:
 
 - Added migration 059 with separate `review_status`, reviewer identity/time/note and a pending-review partial index. Malware scan state remains independent.
 - A clean ClamAV result moves the attachment to `available` and `review_status='pending'`. Managers can query the review queue and approve, reject or request corrections; every decision is append-only audited.
-- Deal lifecycle transition to `contract_signed` retains its existing evidence guard in source. Product policy is under scope correction: do not treat manager review of every attachment as legal approval; any relaxation of the code-level attachment/approval gate requires a separate migration, authorization and acceptance decision.
+- Deal lifecycle transition to contract_signed now requires signed_at; a clean, available, SHA-256-verified same-deal attachment is optional. Manager review status no longer gates the transition. Migration 060 supersedes the mandatory-evidence constraint from migration 056.
 - Local Admin has a manager review workspace with open-document, approve, reject and return-for-correction actions, plus deal-page upload/list/download and status controls for agents/managers. AI document analysis remains outstanding and is explicitly shown as not connected.
-- PostgreSQL acceptance fixture now applies migrations 034, 058 and 059 and exercises the review status; the suite remains unexecuted pending a working CI runner.
+- PostgreSQL acceptance fixture now applies migrations 034, 056, 058, 059 and 060; it covers optional pending-review evidence and signing without a copied contract. The suite remains unexecuted because no Actions run is available.
+
+
+## 6N. Developer legal handoff and optional signed-contract evidence — owner decision implemented
+
+The owner confirmed KEY OS serves only the agency's own team and the developer has its own legal structure. The developer's legal team owns legal document preparation, review and registration. KEY OS records the agency's commercial progress and handoff status; it is not a legal-document management platform.
+
+Implemented in source on the PR branch:
+- contract_signed remains the first won milestone and remains manager-only through the existing named authorization.
+- A manager confirms the developer's signing status and records signed_at; an uploaded contract is not required.
+- evidence_attachment_id is optional. If supplied, it must belong to the same deal and be available, malware-clean, SHA-256 verified and scanned. The optional manager review state is not a gate.
+- Migration 060 replaces migration 056's mandatory attachment check while preserving the foreign key and requiring signed_at.
+- Event Core HTTP validation, lifecycle repository, Local Admin form and PostgreSQL acceptance assertions now reflect the same rule.
+- Manager review remains available only as an optional internal completeness check for files the agency chooses to retain. Technical security gates remain mandatory for all retained uploads.
+
+**Current verification:** source files were fetched back from the PR branch after commits. No unit test, PostgreSQL acceptance, browser test, live S3/ClamAV test or deployment has been run. The latest PR-head Actions lookup returned no workflow runs. PR #151 remains Draft/Open and unmerged.
+
+This section supersedes earlier statements in this roadmap that required a manager-approved attachment for contract_signed or described the attachment scan/UI implementation as absent. Earlier checkpoints remain historical records of the source state at their respective times.
