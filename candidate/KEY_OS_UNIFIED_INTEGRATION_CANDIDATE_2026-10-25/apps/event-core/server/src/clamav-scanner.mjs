@@ -1,7 +1,7 @@
 import net from 'node:net';
 import { createHash } from 'node:crypto';
 
-const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_TIMEOUT_MS = 120_000;
 const MAX_STREAM_BYTES = 50 * 1024 * 1024;
 
 function requiredHost(value) {
