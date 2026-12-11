@@ -15,7 +15,7 @@ function text(value,name,max,{required=false}={}){
 function timestamp(value,name){
  if(value==null)return null;
  if(typeof value!=='string')throw invalid('invalid_'+name);
- const match=value.match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,3}))?(Z|([+-])(\\d{2}):(\\d{2}))$/);
+ const match=value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(Z|([+-])(\d{2}):(\d{2}))$/);
  if(!match)throw invalid('invalid_'+name);
  const year=match[1],month=match[2],day=match[3],hour=match[4],minute=match[5],second=match[6],fraction=match[7],offsetHour=match[10],offsetMinute=match[11];
  const parts=[year,month,day,hour,minute,second].map(Number);
