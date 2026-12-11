@@ -1149,3 +1149,11 @@ Key findings:
 - Confirmed P1: calendar showing creation manager-assignment conditional is accidentally inside an HTML string and renders literally, so the responsible-agent selector is absent.
 
 **Next scoped source change:** fix the malformed string concatenation only, preserving existing owner-approved assignment behavior. Then browser-accept the manager and agent create flows when an approved environment is available. Do not run CI/tests under the current instruction.
+
+## 6Z.43 Calendar form fix and showing feedback path — 2026-12-11
+
+Corrected the malformed manager-only responsible-agent selector interpolation in Local Admin showing creation. Source statically re-fetched; browser acceptance NOT_RUN.
+
+Completed a static trace of showing completion → attendance → overall event reaction + next task → per-property feedback. Overall event summary and follow-up task are atomic; per-property feedback writes are independent, sequential and idempotent/resumable, not one multi-property transaction.
+
+Keep the current mandatory next-task rule until the owner explicitly decides whether event-level reaction can exist without a follow-up task. No tests, CI, PostgreSQL, browser or deployment acceptance.
