@@ -1,0 +1,158 @@
+# KEY OS — Repository-wide audit baseline and implementation register
+
+**Audit snapshot:** 2026-12-11  
+**Repository:** `nivsuvorov-wq/Agency`  
+**Audited ref:** `feature/key-os-phase2-won-milestone-ui`  
+**Audited commit:** `8219161b8378e4b84511932254273c9e722af796`  
+**Status:** BASELINE INVENTORY COMPLETE; DEEP SOURCE/BEHAVIOUR AUDIT IN PROGRESS  
+**Release status:** INTERNAL_ONLY. No production approval.
+
+> This document is a source-tree inventory and audit control register, not a claim that every file or user journey has passed review. Source presence, unit tests, historical CI evidence and current runtime acceptance are separate evidence classes.
+
+## 1. Executive conclusion
+
+The repository already contains a substantial KEY OS implementation. It is incorrect to plan new implementations merely because a feature has not yet been verified end-to-end. Work must begin by locating the existing implementation and recording its exact evidence.
+
+The active product candidate is the Event Core + Local Admin source tree under:
+`candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/`.
+
+The root-level CFO Cockpit is a separate application/kernel and must not be mistaken for the Event Core finance domain. `spikes/`, `archive/`, `releases/internal/` and historical documents are provenance or experiments, not automatically active product paths.
+
+The current candidate has source-level composition of employee login/MFA, CRM HTTP handler, CRM repositories, finance, real-estate catalogue, buyer matching, analytics, workflow components and attachment storage/scanning. It also contains substantial PostgreSQL schema and test assets. This does not establish production readiness.
+
+## 2. Reproducible repository inventory
+
+Recursive Git tree was read from the audited ref. GitHub returned 688 tracked blob files and `truncated=false`.
+
+| Area | Files | Interpretation |
+|---|---:|---|
+| `candidate/` | 448 | Main preserved integration candidate and evidence |
+| `docs/` | 139 | Architecture, decisions, audits, research and operating material |
+| `archive/` | 30 | Historical material and preserved bootstrap artefacts |
+| `spikes/` | 36 | Isolated proofs and experiments, not canonical runtime |
+| `releases/internal/` | 12 | Internal snapshots and checksums |
+| Root `apps/` | 4 | Separate CFO Cockpit UI |
+| Root `src/` | 4 | CFO kernel/adapters and object capability registry |
+| Root `tests/` | 4 | Root CFO tests |
+| `.github/workflows/` | 5 | Workflow definitions; do not run before owner authorization |
+
+Other tree-level observations:
+- 428 files belong to the candidate `apps/` tree: 365 Event Core and 63 Local Admin.
+- Event Core server has 107 source modules and 103 test/acceptance files in its `src/` and `tests/` directories.
+- Event Core contains SQL assets numbered through migration 061, plus preflight SQL. This is a source inventory only; migration ordering/application and schema acceptance still require dedicated validation.
+- Repository extension counts include 259 `.mjs`, 74 `.sql`, 224 `.md`, 26 `.json`, 14 `.zip`, and 13 workflow `.yml` files (including archived workflow assets).
+- The repository contains both current implementation and extensive drafts/research. Document existence does not imply owner approval.
+
+## 3. Canonical product boundaries already established
+
+1. Event Core is the single CRM backend/API/persistence owner.
+2. Local Admin is the authenticated client/BFF interface; it must not become a second CRM write owner.
+3. The product serves one own agency. Do not introduce multi-tenant SaaS, billing, marketplace or a second legal system.
+4. The developer's legal team performs legal document preparation, signing arrangements and registration. KEY OS records agency-side request/receipt/handoff and relevant commercial lifecycle milestones.
+5. The signed contract is a commercial `won` milestone; later registration/completion are distinct subsequent states.
+6. No generic EAV rewrite, duplicate file store or parallel workflow engine should be introduced.
+7. Property availability is a domain state, distinct from channel publication state; booking remains transactional.
+8. Avito provider integration remains deferred.
+9. GitHub Actions remain prohibited until the user separately authorizes them after quota restoration. Do not run workflows, rerun jobs, open PRs or trigger CI as part of this audit.
+
+## 4. Functional inventory — source presence confirmed
+
+The following capabilities are present in the candidate composition and/or dedicated repositories. They are marked **SOURCE PRESENT / NOT YET ACCEPTED END-TO-END**, not “production ready”.
+
+| Domain | Source evidence | Current audit classification |
+|---|---|---|
+| Employee authentication | `employee-login-runtime.mjs`, credential/session/MFA services, auth HTTP handlers | Implemented source; operational/security acceptance outstanding |
+| CRM HTTP/API | `crm-http.mjs`, `first-slice-crm-runtime.mjs`, `server.mjs` | Mounted in current candidate composition; route/permission matrix needs full audit |
+| Leads and assignment | lead scope, manual lead, lead details, assignment repositories | Source present; lifecycle and all scope/write paths require acceptance |
+| Contacts and tasks | scoped repositories and CRM record query/command adapters | Source present; verify role × resource scope × action |
+| Interactions/timeline | timeline repository and interaction APIs | Source present; verify UI/API and access consistency |
+| Deals and lifecycle | deal repository, lifecycle repository, migrations 011/026 and later lifecycle evidence | Source present; booking/signature/handoff acceptance required |
+| Real-estate catalogue | `real-estate-catalog-repository.mjs`, migration 023 | Source present; catalogue UI/API and inventory invariants require acceptance |
+| Buyer matching | `buyer-matching-repository.mjs`, migration 024 | Source present; matching quality and workflow acceptance required |
+| Booking/inventory | migration 025 and deal command integration | Source present; transactional concurrency and availability transitions need acceptance |
+| Finance | finance read model/repository, migrations 012 and 027–030, UI/API | Source present; accounting invariants and permission matrix need audit |
+| KPI/analytics/operations | sales analytics, agent KPI, operations, marketing analytics/spend, widget aggregation | Source present; metric semantics and UI/API consistency need audit |
+| Workflow automation | policies, engine, condition, trigger/outbox, version, activation, execution, steps and effects modules; migrations 031–053 | Large source foundation present; do not equate contracts/repositories with fully operational automation |
+| Calendar/showings | calendar repositories and migrations 035–036, 054–057 | Source present; route and end-to-end showing/recontact behaviour require acceptance |
+| Attachments | attachment repository, S3-compatible storage, scanner, scan recovery, migrations 034/058/059 | Source present; secure production storage, scanning and recovery acceptance outstanding |
+| Object metadata / Twenty patterns | field/relation metadata, saved views, record layouts/widgets, global search, capability registry | Source present; object-by-object coverage is uneven and registry metadata is not the same as authorization |
+| CFO Cockpit | root `apps/cfo-cockpit`, `src/finance`, root tests | Separate finance dashboard/kernel; reconcile with Event Core finance domain before claiming unified integration |
+
+## 5. Important evidence distinctions
+
+Use these labels throughout the follow-up audit:
+
+- **SOURCE_PRESENT** — implementation file/module exists and is referenced by current composition.
+- **CONTRACT_ONLY** — types, pure contracts, design docs or validators exist; operational runtime is not proven.
+- **PARTIAL** — a slice is implemented but known dimensions or scenarios are missing.
+- **TEST_AUTHORED_NOT_RUN** — test exists, but no current execution evidence.
+- **HISTORICAL_TEST_EVIDENCE** — prior output/CI result exists for a different commit or historical source snapshot.
+- **CURRENT_TEST_PASS** — exact audited commit has current passing test evidence. Do not use this label without actually running/reading evidence tied to the exact commit.
+- **RUNTIME_ACCEPTED** — exact current candidate passed browser + API + PostgreSQL end-to-end acceptance.
+- **MISSING** — required capability has no implementation after checking current source and all relevant modules.
+- **NOT_REQUIRED** — excluded by approved product boundary.
+
+## 6. Confirmed repository hygiene / documentation risks
+
+1. `docs/architecture/REPOSITORY_STATUS.md` still contains historical claims that CRM routes are not mounted and that the CRM runtime is not composed. The current audited candidate's `server.mjs` visibly composes employee login/MFA and `createFirstSliceCrmRuntime`, then passes `crmRuntime.handleCrmRequest` into the HTTP server. The status document must be reconciled, preserving historical chronology rather than silently rewriting history.
+2. Candidate `README.md`, `BRANCH_MANIFEST.json`, old implementation status and root status docs describe different historical snapshots. They must be tagged as historical or updated with a current-ref addendum.
+3. The repo has 5 active root workflow definitions plus archived workflows. The workflow count is not permission to run them.
+4. Open draft PR stack exists, including PR #151 (workflow execution/effects) and PR #152 (developer handoff). Their source changes must be reconciled with the audited branch and must not be double-counted or cherry-picked blindly.
+5. Root CFO Cockpit is separate from Event Core finance. The product architecture should explicitly map shared data contracts and avoid treating the root prototype as the canonical live finance UI.
+
+## 7. High-priority audit queue
+
+No new feature implementation should begin until the following audit slices are completed.
+
+| Priority | Audit slice | Required evidence / output |
+|---|---|---|
+| P0 | Current-ref / PR / commit topology | Exact graph of branch, PR #151/#152 stack, current main and source lineage; identify which commits are included where |
+| P0 | Authentication and trusted HTTP boundary | Login/MFA/session lifecycle, cookies, CSRF/Origin, proxy trust, rate limiting, secrets/config fail-closed behaviour |
+| P0 | Authorization matrix | Every route × HTTP method × action permission × role × record scope × field policy; negative tests and resource ownership |
+| P0 | PostgreSQL/migrations | Full ordered migration chain, duplicate numeric prefixes, preflight scripts, idempotency, rollback, constraints, grants, transaction semantics |
+| P0 | Runtime/deployment topology | Process composition, worker/scheduler, health/shutdown, environment validation, secrets, storage, backup/restore and deployment path |
+| P1 | Complete UI → BFF → Event Core route matrix | Static extraction of every app.js/auth-ui.js API call, including dynamic paths, methods, body/query and server match |
+| P1 | Agent/manager journeys | Lead intake → assignment → contact → interaction/task → showing → booking → signed contract/handoff → won → finance reporting |
+| P1 | Finance correctness | Exact decimal arithmetic, ledger invariants, commission basis/allocation/payout/reconciliation, audit/idempotency and CFO Cockpit boundary |
+| P1 | Workflow automation runtime | Trigger producer coverage, outbox, scheduler/worker, retries, lease fencing, action effects, reconciliation, idempotency and dead-letter/recovery |
+| P1 | Attachments and privacy | S3 storage, presigned URLs, scanner fail-closed, quarantines, retention, access checks, no duplicate legal document system |
+| P2 | Twenty parity | Reconcile implemented features against current donor audit and object-by-object matrix; no duplicate implementation |
+| P2 | Topnlab domain parity | Keep evidence-bounded domain concepts; implement only agency-relevant gaps, not wholesale clone |
+| P2 | Observability/performance/accessibility | Structured logs, request IDs, metrics, alerting, pagination/indexes, browser/device QA |
+
+## 8. First source-level findings requiring focused review
+
+- `first-slice-crm-runtime.mjs` composes many repositories and wires finance, CRM, catalogue, matching, analytics, workflow and attachment services. This is a real source integration seam and must be treated as such.
+- The task repository is composed with a status transition policy callback that currently returns `true`; inspect whether the repository's own immutable transition graph and authorization are sufficient, and whether this callback is intended as a placeholder. Do not call it a vulnerability without tracing its call path.
+- Finance repository has explicit manager/action authorization callbacks for allocation, commission basis, expense, movement, payout and reconciliation. Verify all corresponding HTTP routes and read models use these guards.
+- Deal lifecycle has a manager-only signed-contract authorization callback. Verify every transition and legacy path, including developer handoff milestones, remains consistent.
+- Attachment runtime refuses enabled private storage if no scanner is configured. Verify production storage/scanner configuration, access isolation and failure recovery.
+- Workflow source spans many pure contracts, repositories, SQL migrations and worker/scheduler files. Verify what is actually mounted and running; do not infer full automation from module count.
+- Catalogue and other object capability declarations are intentionally uneven. Preserve dedicated domain repositories; do not force every entity into generic CRUD or saved views.
+
+## 9. Audit execution protocol
+
+For every feature row, record:
+1. Current source paths and symbols.
+2. Whether it is imported by the active runtime composition.
+3. UI entry points and exact API route/method/body/query.
+4. HTTP handler and permission callback.
+5. Repository, SQL tables and migration dependencies.
+6. Existing tests and their exact commit/evidence date.
+7. Known gaps, severity and reproduction/acceptance criterion.
+8. Final status label from section 5.
+
+Never infer “missing” from a search result alone. Follow imports, route dispatch, repository calls, SQL and UI usage. Never infer “working” from a file, test name or historical CI badge alone.
+
+## 10. Verification and change restrictions
+
+- This inventory used GitHub tree/file read operations only.
+- No tests, builds, PostgreSQL, browser, deployment or Actions workflows were run in this audit step.
+- No schema, lockfile, application code, workflow or runtime configuration was changed.
+- No PR was opened.
+- Continue to honor the user's prohibition on GitHub Actions until separately authorized after January quota restoration.
+- Any future code change must cite the relevant row in this register and update its status only with evidence from the exact commit.
+
+## 11. Next action
+
+Continue the P0 audit in this order: (1) commit/PR topology and current-source lineage, (2) auth/session/HTTP boundary, (3) route-by-route authorization/resource-scope matrix, (4) migration and PostgreSQL acceptance chain. Then complete UI route matrix and user journeys. Only after the register shows a confirmed gap should implementation begin.
