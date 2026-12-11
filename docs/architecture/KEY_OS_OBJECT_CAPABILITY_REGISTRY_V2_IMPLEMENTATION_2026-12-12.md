@@ -123,3 +123,12 @@ The real-estate catalogue currently has a dedicated list API, not the generic CR
 ### Integration gate
 
 V2 is now a composition layer for declared adapter capabilities, not a second hand-maintained copy of CRM query and saved-view configuration. The registry remains unwired. Contract tests have been extended to compare registry projections against adapter exports and to reject adapter mismatches. Tests remain authored but unexecuted.
+
+
+### Command inventory boundary
+
+The command names previously authored directly in v2 were not a reliable unified contract: task/contact edits, lead assignment/details, interaction append, deal creation and deal lifecycle transitions are implemented through different repositories and routes. A manually curated array would conceal that fragmentation and risk claiming operations that are not exposed through the same adapter.
+
+V2 no longer publishes those operation names. It records the command capability as partial with `metadataStatus: not_declared_by_adapter`, mirrors only the adapter identity, and leaves `operations: null`. A future command inventory must be exported by the owning command adapters and reconciled with the actual HTTP routes before it is surfaced to clients.
+
+The `list/detail/create/update/search` status fields remain registry-owned domain declarations for now; they are not represented as adapter-derived metadata. The registry validator now also checks query, saved-view, record-page and command adapter identity/membership consistency.
