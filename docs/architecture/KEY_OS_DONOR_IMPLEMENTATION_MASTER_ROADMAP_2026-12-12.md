@@ -1039,3 +1039,12 @@ Created `docs/research/KEY_OS_SHOWING_PROJECT_AND_PROPERTY_TARGETS_DESIGN_2026-1
 Still unresolved before migration 066: whether every showing must have at least one project/property target; project visit/access eligibility; and how overall client reaction is captured for a project-only visit. The typed inventory-target schema remains a proposed implementation direction, not yet implemented.
 
 No runtime or migration changes were made in this documentation update. No CI, tests, PostgreSQL, browser or deployment acceptance was run. CI remains prohibited under the current instruction.
+
+
+### 6Z.32 — Event Core showing reservation-boundary correction — 2026-12-11
+
+The owner-approved boundary is now implemented in Event Core. Commit `55494d75ecdf57764c20d927a7f80d3802c9d0d9` changes showing target validation to identity resolution only (`key_properties.id`): no cached availability predicate, no `FOR UPDATE` lock on property/project inventory rows, and no same-property time-overlap rejection. Therefore KEY OS does not behave as developer inventory reservation or as an unapproved appointment-slot arbiter. Unknown property IDs still return the existing validation error. The legacy `key_calendar_event_properties` link table remains unchanged.
+
+Regression fixtures were rewritten in commit `e378fc6939211ac76623fdc7ba9437626e7e0bf0`: they cover cached status labels (`available`, `reserved`, `sold`, `off_market`, `unknown`) without status-dependent rejection and preserve unknown-ID validation. Fixtures are **AUTHORED / NOT_RUN**. The fixture intentionally stops after inventory identity resolution; it is a boundary regression fixture, not an end-to-end create acceptance test. CI remains prohibited; no Node test, PostgreSQL, browser or deployment acceptance was run.
+
+The former same-property overlap guard is removed along with the inventory lock. A genuine calendar/logistics conflict policy remains **NOT OWNER-APPROVED**; before reintroducing any overlap rule, specify the real constrained resource and whether it is agent, access slot, room, vehicle, or property. No project-wide blocking or inventory reservation semantics are authorized. Project-only target migration 066 remains gated on the still-open target/read-model/feedback decisions recorded in the design document.
