@@ -1016,3 +1016,23 @@ The unverified project-status restriction (active|completed) inherited from book
 **Parity/gap matrix:** Victory provides status lifecycle, date/end-time validation, overlap validation and notification hooks; KEY OS reuses its canonical calendar lifecycle, reminders, attendance/feedback and property junction, and now has a transactional property-slot conflict check. Topnlab's proprietary viewing implementation remains unverified; no dedicated showing API was found in the reviewed public integration files. KEY OS still lacks project-only appointment targets even though the showing domain contract allows a project-only visit; current junction represents property IDs only. This must be reconciled before claiming full showing-domain parity.
 
 Regression fixtures updated for unavailable inventory, unknown property IDs, overlapping create and relink; authored but **NOT_RUN**. No CI, PostgreSQL, concurrency or browser acceptance was run. Do not trigger CI. A real PostgreSQL race acceptance remains required before claiming concurrency correctness.
+
+### 6Z.31 — Project-only showing target parity audit and implementation design — 2026-12-11
+
+A full source trace was completed across migration 057, calendar event repository, CRM HTTP routes, runtime composition, real-estate catalog API and Local Admin.
+
+Confirmed gap:
+- migration 057 and Event Core store only `property_id` targets;
+- the domain proposal allows project-only visits and multiple projects/properties in one client appointment;
+- the Local Admin picker only searches available properties; calendar create/edit and read projections have no project-only target representation;
+- generic record relations are not a safe drop-in because the repository registry excludes calendar_events/projects/properties, relation values are UUID-only and target-specific FKs/visibility are absent.
+
+Created `docs/research/KEY_OS_SHOWING_PROJECT_AND_PROPERTY_TARGETS_DESIGN_2026-12-12.md` with the proposed typed junction, migration/backfill strategy, API/read-model contract, UI impact, parity matrix and acceptance sequence.
+
+**No runtime or migration changes were made.** The domain contract is explicitly marked NOT OWNER-APPROVED. Before migration 066, owner confirmation is required for:
+1. whether a project-only appointment blocks all overlapping showings within that project (recommended conservative default);
+2. project status eligibility for project-only visits (do not reuse booking status rules without approval);
+3. whether a showing must have at least one target;
+4. how overall client reaction is recorded when the appointment has only a project target.
+
+No CI, tests, PostgreSQL, browser or deployment acceptance was run. CI remains prohibited under the current instruction.
