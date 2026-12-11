@@ -3,7 +3,7 @@
 **Audit snapshot:** 2026-12-11  
 **Repository:** `nivsuvorov-wq/Agency`  
 **Audited ref:** `feature/key-os-phase2-won-milestone-ui`  
-**Audited commit:** `8219161b8378e4b84511932254273c9e722af796`  
+**Source commit before latest register update:** `2e31cd6d6507680907b932d98109c54f0ab94df5`  
 **Status:** BASELINE INVENTORY COMPLETE; DEEP SOURCE/BEHAVIOUR AUDIT IN PROGRESS  
 **Release status:** INTERNAL_ONLY. No production approval.
 
@@ -605,3 +605,18 @@ Additional edge correction: whitespace-only city is excluded from searchable cri
 **Coverage authored:** repository tests for initial save, idempotent replay, payload conflict, correction versioning, unlinked property and invalid event/actor; static integration guard; BFF allowlist/CSRF route test; workflow registry expected list updated; integrated PostgreSQL fixture wired through the acceptance runner. **NOT_RUN**.
 
 **Acceptance gaps:** migrations not applied; no PostgreSQL, browser, Actions or runtime acceptance. UI submits per-property commands sequentially; partial success is possible but each row is independently idempotent and resumable. Integrated PostgreSQL fixture is wired but NOT_RUN; browser acceptance remains required. Shortlist status synchronization remains deliberately absent.
+
+
+## 27.11 Per-property feedback surfaced in buyer shortlist — source implementation
+
+**Finding:** per-property feedback was persisted and visible in the calendar feedback panel, but the buyer-matching read model did not expose it on shortlist items. Agents had to leave the buyer workspace and reopen the showing to recover the property's latest reaction.
+
+**Source fix:** buyer-matching repository read now uses a lead/property-scoped lateral lookup across linked calendar events and returns the latest feedback reaction, timestamp and source event ID for each shortlist property. The lookup orders by feedback creation time, version and ID to choose a deterministic latest record. Feedback free text is not added to the shortlist response.
+
+**UI fix:** Local Admin shortlist cards show the latest buyer reaction and a non-mutating next-step prompt for all four reaction types. Missing feedback is explicitly labelled. These prompts do not change shortlist status, create interactions or create tasks. Event-level summary/follow-up remains a separate command.
+
+**Coverage authored:** the per-property feedback static integration test now asserts repository query scoping/order and UI reaction/next-action rendering. **NOT_RUN**. No PostgreSQL, browser, server, Actions or runtime acceptance was run. Migrations 063/064 remain unapplied in any persistent environment.
+
+**Residual gaps:** no dedicated per-property feedback history UI; latest reaction is a read-model projection only. The status transition graph remains unapproved/unimplemented. No automatic shortlist progression or task fan-out. A full integrated PostgreSQL fixture covering calendar event, per-property feedback and buyer shortlist is still required and has not been executed.
+
+**Status:** SOURCE_PRESENT / NOT_RUNTIME_VERIFIED / INTERNAL_ONLY.
