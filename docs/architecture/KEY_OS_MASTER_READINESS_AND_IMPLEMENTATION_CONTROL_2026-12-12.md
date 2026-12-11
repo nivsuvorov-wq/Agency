@@ -511,3 +511,7 @@ The active lifecycle and attachment implementation was statically traced through
 Readiness: lifecycle state machine and generic attachments are SOURCE_PRESENT / STATICALLY_TRACED; typed document checklist and missing-document visibility are NOT_PRESENT; developer legal work is intentionally OUT_OF_SCOPE. Do not invent required document types, handoff gates, retention policy or registration evidence. Obtain an owner-approved agency/developer document process before implementation. See Release Control section 21.
 
 No code or migration changes; no tests, CI, PostgreSQL, browser or deployment acceptance.
+
+### Follow-up UI data-quality correction — 2026-12-12
+
+Local Admin now leaves the actual contract-signing date blank until the manager enters it, rather than silently pre-filling the current time. Lifecycle history displays both the actual signed date (signed_at) and the separate time the agency recorded the milestone (created_at). This preserves the distinction between the underlying event and its later CRM entry. Source SHA: bcf9766a8907c87a1ecb15cc6ed0741aca84c10a. Static source verification only; browser acceptance NOT_RUN. No tests or CI run.
