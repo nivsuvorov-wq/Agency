@@ -54,6 +54,16 @@ export function createCrmGlobalSearchRepository(pool) {
           WHERE ($2::boolean = false OR t.assigned_to=$3::uuid OR l.responsible_user_id=$3::uuid)
             AND position(lower($1) in lower(concat_ws(' ',t.title,t.description,c.name,c.phone,c.email))) > 0
           UNION ALL
+          SELECT 'interaction', i.id, i.lead_id,
+                 COALESCE(NULLIF(c.name,''), 'Взаимодействие'),
+                 concat_ws(' · ', 'Взаимодействие', i.channel, i.direction, NULLIF(i.outcome,''), NULLIF(i.notes,''), to_char(i.occurred_at AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI')),
+                 i.occurred_at
+          FROM key_interactions i
+          JOIN key_leads l ON l.lead_id=i.lead_id
+          LEFT JOIN key_contacts c ON c.id=i.contact_id
+          WHERE ($2::boolean = false OR l.responsible_user_id=$3::uuid)
+            AND position(lower($1) in lower(concat_ws(' ',c.name,c.phone,c.email,i.channel,i.direction,i.outcome,i.notes))) > 0
+          UNION ALL
           SELECT 'deal', d.id, d.lead_id,
                  COALESCE(NULLIF(c.name,''), 'Бронирование'),
                  concat_ws(' · ', 'Сделка', NULLIF(d.project_ref,''), NULLIF(d.property_ref,''), to_char(d.booked_at AT TIME ZONE 'UTC','YYYY-MM-DD')),
