@@ -159,8 +159,8 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
       ) === true
   });
   const dealCommandRepository = createDealRepository(pool, {
-    // Booking is recorded by a manager on behalf of the agent currently responsible for the lead.
-    // The booking-agent identity remains immutable in the canonical deal record.
+    // A manager records a booking already confirmed by the developer on behalf
+    // of the agent responsible for the lead. KEY OS never reserves or mutates inventory.
     authorizeCreateDeal: ({ actor, lead, bookingAgent }) =>
       actor.role === 'manager' && lead.responsibleUserId === bookingAgent.id
   });
