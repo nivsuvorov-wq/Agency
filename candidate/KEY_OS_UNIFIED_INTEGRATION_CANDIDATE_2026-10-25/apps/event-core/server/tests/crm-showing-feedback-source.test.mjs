@@ -48,6 +48,20 @@ test('per-property feedback is wired through migration, runtime, HTTP and Local 
  assert.match(bff,/properties\\/\(' \+ CRM_UUID \+ '\)\/feedback/);
 });
 
+test('per-property feedback GET exposes immutable version history to the responsible agent UI',async()=>{
+ const [repository,ui]=await Promise.all([
+  read('src/crm-showing-feedback-repository.mjs'),
+  read('../../local-admin/public/app.js')
+ ]);
+ assert.match(repository,/COALESCE\(history\.versions,'\[\]'::jsonb\) AS feedback_history/);
+ assert.match(repository,/jsonb_agg\(jsonb_build_object\([\s\S]*'version',f\.version[\s\S]*'reaction',f\.reaction[\s\S]*'createdAt',f\.created_at/);
+ assert.match(repository,/ORDER BY f\.version DESC\) AS versions/);
+ assert.match(ui,/feedback_history/);
+ assert.match(ui,/История реакций/);
+ assert.match(ui,/Версия /);
+ assert.match(ui,/entry\.notes/);
+});
+
 test('property feedback does not fan out event-level outcome into every property',async()=>{
  const [repository,ui]=await Promise.all([
   read('src/crm-showing-feedback-repository.mjs'),
