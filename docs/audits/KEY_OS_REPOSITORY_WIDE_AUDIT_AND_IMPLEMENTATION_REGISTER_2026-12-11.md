@@ -327,3 +327,23 @@ The main fresh-schema path deliberately applies 010 and 011–019 twice. Dedicat
 
 **Audit conclusion:** PostgreSQL coverage is meaningful and broad, not absent; remaining weakness is lack of a single complete migration-chain acceptance scenario and explicit SQL application coverage for 18 numbered migrations. Static source only; tests not run.
 
+
+
+## 19. Cross-layer test coverage for the 18 migrations outside PostgreSQL acceptance
+
+A second static pass checked relevant unit, repository-contract, HTTP and schema tests. The earlier count of 18 means "not explicitly applied in the PostgreSQL acceptance harness", not "untested application feature".
+
+Confirmed partial application-level coverage:
+- Saved-view record workspace filtering/related columns: `crm-http.test.mjs`.
+- Catalogue navigation: `crm-catalog-navigation.test.mjs` (browser navigation only, not catalogue repository persistence).
+- Deal booking input: `deal-repository.test.mjs`; lifecycle transitions: `deal-lifecycle-repository.test.mjs` and `crm-http.test.mjs`.
+- Workflow condition-node graph structure: `crm-workflow-graph-validator.test.mjs`; workflow engine persistence contract: `crm-workflow-engine-repository.test.mjs`.
+- Calendar multi-property junction contract: `crm-calendar-event-properties.test.mjs`.
+- Workflow step fencing at contract level: `crm-workflow-execution-repository-contract.test.mjs`.
+- Developer handoff: `deal-lifecycle-repository.test.mjs` plus static SQL assertion in `schema.test.mjs`.
+- Finance repository tests cover commission basis, expenses, movements and reconciliation, but not the separate commission allocation migration.
+
+No focused tests were found in the inspected server test inventory for buyer matching (024), marketing spend ledger persistence (027), agent commission allocations (028), KPI plan/target persistence (029), notification receipt persistence (030), workflow policy table (031), saved-view default precedence (044), wake receipt persistence (052), showing recontact task uniqueness (055). Catalogue repository persistence (023), booking FK/concurrency constraints (025), migration 054 DB-level showing constraints and DB application of 057 also lack focused PostgreSQL acceptance in the inspected harness.
+
+The detailed 18-row coverage matrix and proposed missing tests are in migration map section 9. These are source inventory findings, not test execution results.
+
