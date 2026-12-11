@@ -765,3 +765,9 @@ Target implementation is a separate child feedback record keyed to the event/pro
 The Local Admin form must show the event's attached properties and collect an independent reaction for each. Shortlist status auto-sync is not approved: keep it separate until the status transition graph and correction policy are decided. Showing creation may include a canonical property not yet in shortlist; feedback should bind to the event/property junction, not assume shortlist membership.
 
 **Status:** source audit and target contract complete; schema/repository/HTTP/UI implementation not yet present. No tests, PostgreSQL, browser, Actions or runtime acceptance performed.
+
+## 16. Per-property showing feedback — source implementation slice
+
+Migration 063 and `crm-showing-feedback-repository.mjs` now implement append-only, versioned reactions tied by composite FK to the exact event/property junction. The command verifies completed + held + ended showing, same lead, responsible agent and exact attached property; corrections require a reason and idempotency replays require an identical payload. Audit/outbox events are registered; notes and correction free text are excluded from audit payloads. Runtime, HTTP GET/POST and Local Admin per-property controls are wired. Existing event-level interaction + next-task remains distinct and is not fanned out. Attendance correction now refuses to invalidate a showing after property feedback exists.
+
+Repository unit tests and static integration guards are authored, including workflow registry coverage. **NOT_RUN**. Migration, PostgreSQL, browser, Actions and runtime acceptance are unverified. Local Admin submits property rows sequentially; each is independently transactional/idempotent, so a failed multi-property save may be partially committed and can be safely resumed by reopening the form. An integrated calendar/catalogue/buyer-matching PostgreSQL fixture remains outstanding. Shortlist auto-sync is not implemented.
