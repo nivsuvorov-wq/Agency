@@ -300,3 +300,33 @@ This contradicted the owner-approved rule. Corrected:
 The route still creates an agency-side deal record and remains manager-only. The manager is recording that the developer has already confirmed the booking; KEY OS does not call the developer's booking system and does not claim that its own record reserves the unit. The current form stores date, responsible agent and selected lot, but not a dedicated developer confirmation reference or evidence artifact. Whether that evidence must be mandatory is an explicit open decision; do not invent new fields or block policy without owner approval.
 
 Static verification after the change: no `FOR UPDATE OF p,pr`, no property availability gate, no `status='reserved'` update, no property history insert and no `property.reserved_by_booking` audit remain in `deal-repository.mjs`. No tests, CI, PostgreSQL, browser or deployment acceptance were run. This correction is source-level only; acceptance remains NOT_RUN.
+
+
+## 15. Deal command transaction, audit and lifecycle trace — 2026-12-12
+
+The corrected deal command has now been traced beyond the repository into schema triggers and the active HTTP/runtime composition.
+
+**Connected path (STATICALLY_TRACED):**
+1. Local Admin manager form submits `POST /api/crm/leads/:leadId/deals`.
+2. Event Core checks manager role, CSRF/mutation verification, strict body allowlist and UUID route.
+3. Runtime injects the trusted principal ID; the repository re-reads active actor, lead and assigned booking agent, locks only the lead row, and applies the manager/current-responsible-agent policy.
+4. The repository resolves selected property/project canonical identity without locking inventory or reading its availability status.
+5. The deal insert is the canonical agency-side record. Database trigger `key_deals_audit_insert_trigger` appends `deal.booked` to `key_audit_events` in the same transaction. Migration 026 seeds the initial `booking_confirmed` lifecycle event in the same insert transaction.
+6. Repository commits and returns the canonical deal ID; idempotent retries use an advisory transaction lock scoped to actor + idempotency key and verify the original payload/audit.
+
+**Important distinction:** the repository does not issue the `deal.booked` audit insert itself; migration 011 installs the database trigger, and migration 025 replaces its audit payload to include canonical project/property IDs. Migration 026 adds the lifecycle seed trigger. Do not remove or bypass these triggers when changing the repository.
+
+**Schema comment corrected:** migration 025 previously said that a deal's property reference reserves the property. Its comment now accurately states that the reference points to the apartment/property in a developer-confirmed booking and does not reserve or change inventory. Source commit: `143a6ee1ed334e6cfde0bd71ad209b5f5900940f`; current migration blob SHA: `5978c1fb3947f0e4b88bd78dd43178773458dd52`.
+
+**Static source evidence:**
+- `deal-repository.mjs`: `904492bbf7a0f2a787a3ae2bc5c9ae18a00881c4`.
+- `first-slice-crm-runtime.mjs`: `2ddabbca5e3df1dd81f6b723ff0d25a14259781d`.
+- `crm-http.mjs`: `cecc871419edb29c2d40a892471c4c13aee14c93`.
+- `011_crm_deals.sql`: `8271dd030ae3be4aa3e98e179db6f6474349e778`.
+- `025_canonical_booking_inventory.sql`: `5978c1fb3947f0e4b88bd78dd43178773458dd52`.
+- `026_deal_lifecycle.sql`: `95c6257dd86467d82b0a0742c07f4fc0d21e441f`.
+- PostgreSQL fixture: `5bfd71d11f993aaa5e9af5ad2be58cabf359664e`, AUTHORED_NOT_RUN.
+
+**Still open:** the manager form does not capture a developer booking confirmation number, external booking reference or evidence artifact. Decide whether this is required for the first agency release before adding fields or blocking deal creation. Do not mistake the CRM record or its audit event for proof that the developer's external system confirmed the unit.
+
+No tests, CI, PostgreSQL, browser or deployment acceptance were run. RC-0.3 remains partial; the release remains INTERNAL_ONLY / NOT_RELEASE_READY.
