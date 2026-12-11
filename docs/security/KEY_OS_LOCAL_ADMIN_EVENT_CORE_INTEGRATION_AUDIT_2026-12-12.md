@@ -126,3 +126,12 @@ The next source-level pass is recorded in [KEY_OS_P0_UI_PAYLOAD_CONTRACT_TRACE_2
 ## 10. Showing, attachment and finance command trace
 
 The selected downstream command contracts are now recorded in [KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md](KEY_OS_SHOWING_ATTACHMENT_FINANCE_CONTRACT_TRACE_2026-12-12.md). The UI payloads match the inspected Event Core HTTP allowlists and repository contracts. This trace also records the non-atomic multi-request showing feedback flow, attachment review retry ambiguity, page-scoped finance idempotency keys and incomplete finance read-model audit.
+
+
+## 11. Deal document register BFF route correction — 2026-12-12
+
+The current Local Admin app.js includes document register callers in the deal record card (list/detail, create, transition, attachment link), and Event Core crm-http.mjs exposes the matching handlers. The BFF allowlist was missing all four document-items route patterns, so those UI calls were rejected locally.
+
+Fixed by adding four explicit route patterns to event-core-auth-proxy.mjs (current blob `00e69b68d811fb84f73c10e2ab1357f09357e111`). The BFF now has 85 CRM route patterns. A regression test covers collection/detail GET, create/transition/attachment POST, CSRF enforcement, unknown query rejection, unsupported methods and unknown subpaths (test blob `79fbbef4d20978dffa6632cdf3696e1f5b848fc4`).
+
+This closes the statically identified BFF allowlist gap. It does not establish runtime success: tests NOT_RUN, browser acceptance NOT_RUN, Event Core/PostgreSQL acceptance NOT_RUN, and no CI was launched.
