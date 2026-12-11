@@ -50,9 +50,14 @@ test('first-response cohort includes responses after the reporting period closes
  assert.match(salesSource,/l\.received_at >= b\.from_at AND l\.received_at < b\.until_at/);
  assert.match(salesSource,/i\.occurred_at >= l\.received_at/);
  assert.doesNotMatch(salesSource,/i\.occurred_at < b\.until_at/);
- assert.match(kpiSource,/l\.received_at>=b\.from_at AND l\.received_at<b\.until_at/);
- assert.match(kpiSource,/i\.occurred_at>=l\.received_at/);
- assert.doesNotMatch(kpiSource,/i\.occurred_at<b\.until_at/);
+ assert.match(salesSource,/period_first_responses AS \(/);
+ assert.match(salesSource,/i\.occurred_at >= b\.from_at AND i\.occurred_at < b\.until_at/);
+ assert.match(salesSource,/FROM period_first_responses/);
+ assert.match(salesSource,/prior\.occurred_at,prior\.id\) < \(i\.occurred_at,i\.id/);
+ assert.match(kpiSource,/i\.occurred_at>=b\.from_at AND i\.occurred_at<b\.until_at/);
+ assert.match(kpiSource,/NOT EXISTS \(/);
+ assert.match(kpiSource,/prior\.occurred_at,prior\.id\)<\(i\.occurred_at,i\.id/);
+ assert.doesNotMatch(kpiSource,/l\.received_at>=b\.from_at AND l\.received_at<b\.until_at/);
 });
 
 test('sales analytics defaults first-response summary safely when the query returns no row',async()=>{
