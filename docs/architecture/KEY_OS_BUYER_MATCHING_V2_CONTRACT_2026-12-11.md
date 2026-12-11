@@ -539,4 +539,4 @@ The Event Core HTTP unit fixture now covers the canonical deal creation route: a
 
 ## 16.17 Runtime booking-beneficiary policy regression — 2026-12-11
 
-A runtime-level test now composes the actual `createFirstSliceCrmRuntime` and canonical deal repository using a fake transaction pool. It asserts manager booking on behalf of a non-responsible active agent is rejected before deal insertion, while booking on behalf of the lead's current responsible agent is accepted and forwarded unchanged. Test is **NOT_RUN**; fake-pool evidence does not establish PostgreSQL concurrency or browser acceptance.
+A runtime-level test now sends requests through the actual Node HTTP server, `createFirstSliceCrmRuntime` and canonical deal repository using a fake transaction pool. It asserts manager booking on behalf of a non-responsible active agent is rejected before deal insertion, while booking on behalf of the lead's current responsible agent is accepted and forwarded unchanged. Origin/CSRF checks and JSON body parsing are exercised. Test is **NOT_RUN**; fake-pool evidence does not establish PostgreSQL concurrency or browser acceptance.
