@@ -167,3 +167,95 @@ The missing layer is narrower than initially thought: adapt Victory's DocumentRe
 
 - Victory: app/models/document_requirement.rb; app/services/document_checklist/builder.rb; app/services/document_checklist/template_registry.rb; app/services/document_checklist/manager.rb; app/services/document_checklist/sla_assessor.rb; app/services/document_checklist/auto_match_to_requirement.rb; db/migrate/20260528006000_create_document_requirements.rb; app/models/client_document.rb.
 - Twenty: packages/twenty-front/src/modules/activities/files/components/AttachmentList.tsx; packages/twenty-server/src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-attachment-standard-flat-field-metadata.util.ts.
+
+## 12. KEY OS technical fit — repository/schema/API blueprint
+
+This section is based on current KEY OS source at branch feature/key-os-phase2-won-milestone-ui. It is a design blueprint, not implementation authorization.
+
+### Existing canonical anchors
+- Deal identity is immutable in key_deals (migration 011); lifecycle is append-only in key_deal_lifecycle_events (026, extended by 061). The new register must reference key_deals.id, not lead_id, property_id, or a duplicate deal record.
+- key_crm_attachments (034) is the existing file metadata/security record. It is polymorphically scoped by parent_type/parent_id; deal attachments use parent_type='deal' and parent_id=deal_id.
+- Attachment repository already enforces parent scope, idempotent upload intent, scan/quarantine, manager review, download authorization and audit. Runtime defaults storage disabled unless configured.
+- Deal lifecycle route is /api/crm/deals/:dealId/lifecycle. Attachments use /api/crm/attachments. Do not overload either endpoint with checklist CRUD.
+
+### Proposed first-slice persistence
+
+A. key_deal_document_items — one row per document requirement instantiated on one deal:
+- id UUID PK; deal_id UUID NOT NULL FK key_deals(id) ON DELETE RESTRICT.
+- type_key TEXT nullable (allows an ad-hoc item before a global taxonomy exists).
+- title TEXT NOT NULL, length 1..160 (snapshot for this deal).
+- is_required BOOLEAN NOT NULL (must be explicit at creation; no implicit application default).
+- status TEXT NOT NULL CHECK in ('needed','requested','received','handed_off','acknowledged','waived').
+- responsible_employee_id UUID nullable FK key_users(id) ON DELETE RESTRICT.
+- due_at TIMESTAMPTZ nullable.
+- received_at, handed_off_at, acknowledged_at, waived_at TIMESTAMPTZ nullable; set by repository transitions, never accepted as arbitrary client timestamps.
+- external_recipient_label TEXT nullable (plain label, not a foreign identity or integration).
+- external_reference TEXT nullable (bounded string).
+- version INTEGER NOT NULL DEFAULT 1 CHECK(version > 0).
+- created_by UUID NOT NULL FK key_users; created_at, updated_at TIMESTAMPTZ NOT NULL.
+- idempotency key scoped to actor, unique constraint.
+- indexes: (deal_id,status,created_at,id), (responsible_employee_id,status,due_at) where active.
+
+Do not put file bytes, storage_key, scan state, legal approval, or a second copy of attachment metadata in this table.
+
+B. key_deal_document_item_attachments — many-to-many link:
+- item_id FK key_deal_document_items(id) ON DELETE RESTRICT.
+- attachment_id FK key_crm_attachments(id) ON DELETE RESTRICT.
+- linked_by FK key_users(id), linked_at TIMESTAMPTZ; primary key (item_id,attachment_id).
+- Repository must verify in the same transaction that attachment parent_type='deal', parent_id equals item.deal_id, state='available', scan_result='clean', sha256_hex present and scanned_at present. The parent-equality rule cannot be expressed by the current polymorphic attachment FK alone; enforce it in the authoritative repository.
+- An attachment can evidence multiple items; an item can link multiple files. No cross-deal linking.
+
+C. key_deal_document_item_events — append-only history:
+- id UUID PK; item_id FK item; sequence_no positive; actor_id FK user.
+- event_type; from_status/to_status nullable as appropriate.
+- note/reason bounded; external_recipient_label/reference snapshots where relevant.
+- idempotency_key scoped by actor; created_at.
+- UNIQUE(item_id,sequence_no), UNIQUE(actor_id,idempotency_key).
+- Database trigger rejects UPDATE/DELETE/TRUNCATE, matching lifecycle event convention.
+- Current item row is a query projection; events explain who changed state and why. Update projection + append event + key_audit_events in one transaction.
+
+### State and command semantics (proposal)
+- Create item → needed.
+- needed → requested or received (physical/previously obtained path subject to owner policy).
+- requested → received.
+- received → handed_off.
+- handed_off → acknowledged.
+- Reopen/correct only through an explicit correction command with reason and version check; never silently edit history.
+- waived is a terminal exception requiring reason and manager authorization (proposal; owner must confirm).
+- No auto-state changes from attachment upload, scan, manager review, lifecycle stage, deal completion or external inventory.
+- received means an agency employee recorded possession/receipt; it does not mean legal sufficiency. acknowledged means the agency recorded an external party's receipt confirmation, not that an API independently verified it.
+- Do not require a file link for every received item until owner decides whether physical-only documents count. A received item may have no digital file, but UI must show that evidence is not attached.
+
+### Proposed API surface
+Keep commands in Event Core and use the established /api/crm/deals/:dealId/... namespace:
+- GET /api/crm/deals/:dealId/document-items — scoped list, current projection plus linked attachment metadata.
+- POST /api/crm/deals/:dealId/document-items — create ad-hoc item; payload: title, typeKey?, isRequired, responsibleEmployeeId?, dueAt?, idempotencyKey. Actor always from trusted principal.
+- GET /api/crm/deals/:dealId/document-items/:itemId — detail + events + linked files.
+- PATCH /api/crm/deals/:dealId/document-items/:itemId — descriptive fields only, expectedVersion; no status writes through generic patch.
+- POST /api/crm/deals/:dealId/document-items/:itemId/transitions — status command with expectedVersion, toStatus, note/reason, optional external recipient/reference, idempotencyKey.
+- POST /api/crm/deals/:dealId/document-items/:itemId/attachments — link an existing attachment ID; upload remains POST /api/crm/attachments/upload-intents with parentType='deal' and parentId.
+- Unlink is a separately audited command, not hard deletion of file or item; do not erase the only evidence for an acknowledged/handoff item without correction reason.
+
+Repository must assert deal scope for every operation, enforce same-deal attachment scope, active employee identity, optimistic version and actor-scoped idempotency. HTTP validates exact payload keys and CSRF/mutation proof. Add explicit action grants; do not infer manager powers from role name. Current role map has deal.contract.confirm_signed but no document-register action grants, so new grants are required before routes can be exposed.
+
+### UI placement and data flow
+Place a Документы сделки section inside the existing deal detail/card, separate from lifecycle timeline and generic attachment list. Show requirement rows, responsible employee, due date, status, linked-file count and last event. Reuse existing attachment upload and download APIs. Add file-to-item linking from already-uploaded deal attachments. Do not put finance data in the deal card; owner has explicitly declined per-deal Finance display.
+
+Progress summary is operational only: required items received / total required; waived items excluded from denominator but visible. Never label this юридически проверено, комплект полный or застройщик согласовал.
+
+### Rollout order
+1. Confirm owner policies in section 10 (actual document types, conditional packs, physical-only receipt, external acknowledgement and waiver authority).
+2. Inspect existing Local Admin deal detail loading/state and employee directory selectors; produce a route × role × UI matrix.
+3. Add migration and repository first, with same-deal attachment integrity and immutable events.
+4. Add HTTP routes/action grants and read projection.
+5. Add UI and reuse attachment pipeline.
+6. Author unit/contract fixtures; label AUTHORED / NOT_RUN. No CI, tests, PostgreSQL, browser or deployment acceptance under current instruction.
+
+### Explicitly excluded from first slice
+- Global template editor / developer-specific packs until taxonomy and conditions are approved.
+- OCR, auto-classification and automatic matching.
+- SLA escalation/reminders until response targets and owner are defined.
+- External Topnlab/developer/bank/registrar integrations.
+- Legal validation or e-signature.
+- Hard gates on lifecycle transitions.
+- Automatic document state changes.
