@@ -606,3 +606,14 @@ Tests remain NOT_RUN. No CI, PostgreSQL, migration, browser or deployment accept
 UI inspection confirmed that the deal attachment panel intentionally renders manager review note/status as actionable feedback, while it does not consume reviewer identity, reviewer timestamp, uploader identity or internal verification timestamp. Updated `crm-attachment-repository.mjs` so agents receive only the required fields; manager projection is unchanged. Added `crm-attachment-repository.test.mjs` for agent/manager projection, role denial and deal-parent scope SQL.
 
 No test was run, no CI launched, no PostgreSQL/browser/migration/deployment acceptance performed. Property attachment read scope and cross-uploader deletion remain policy-dependent.
+
+
+### WP-0.4h notifications UI → BFF → Event Core contract — 2026-12-12
+
+**Status:** `SOURCE_CONTRACT_MATCHED / HTTP_AND_BFF_REGRESSION_TESTS_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED`.
+
+Traced the exact Local Admin notification list and mark-read contract. UI consumes `notification_key`, `title`, `subject`, `message`, `read`, and `created_at`; mark-read sends only `notificationKey`. BFF route/method/query/CSRF behavior matches Event Core; Event Core validates query/body, applies request-integrity verification on writes, and passes the trusted principal to `notificationRepository` for both list and mark-read.
+
+Added focused Event Core HTTP and BFF regression tests for principal propagation, response fields consumed by UI, strict query/body validation, CSRF rejection and method denial. Sources are authored but NOT_RUN. The notification repository's SQL predicates and its runtime wiring still require separate evidence; no claim is made here about complete notification isolation.
+
+No CI, tests, PostgreSQL, migrations, browser acceptance or deployment were run. Continue WP-0.4 with the remaining exact response projections and repository scope; keep logout/session bootstrap and finance pagination/caveats open.
