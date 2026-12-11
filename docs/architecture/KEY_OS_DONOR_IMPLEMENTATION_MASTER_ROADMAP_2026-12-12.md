@@ -1218,3 +1218,18 @@ Lifecycle status changes do not automatically recognize commission or cash. Fina
 ## Deal document management gap — 2026-12-12
 
 Do not create a second attachment subsystem: reuse the existing KEY OS attachment pipeline. The missing domain layer is a deal-specific checklist/evidence projection above generic attachments. Before implementation, define with the owner: document categories required by the agency; which are conditional on mortgage/developer/deal type; whether a checklist item means requested, received, reviewed internally, handed to developer, or externally accepted; responsible agency role; dates and evidence references; and replacement/version behavior. Keep developer legal processing outside KEY OS. The lifecycle stage remains a high-level agency milestone, not proof of document completeness. No universal document list or new transition gate is approved. See Release Control section 21.
+
+## 6Z.52 Deal document workflow audit — 2026-12-12
+
+Static trace completed for lifecycle events, generic deal attachments, upload/scan/review, lifecycle HTTP route, runtime action authorization and migrations 026/056/060/061.
+
+Findings:
+- Migration 060 intentionally makes the signed contract copy optional and documents that developer legal teams own legal preparation/processing. Do not restore migration 056's former mandatory-evidence constraint.
+- contract_signed remains manager-authorized and requires signedAt. Optional evidence, if supplied, must be a clean-scanned available attachment belonging to that deal. Manager review of generic attachments is separate and optional; it is not developer legal review.
+- Generic deal attachments are visible in the deal card, but they are not classified into document types. No checklist, required-document matrix, missing-file projection, pack-completeness calculation or required attachment gate exists for documents_received / documents_handed_to_developer.
+- Lifecycle status transitions store actor, event time, note and (for signed contract) signed date/evidence. No dedicated document-pack assignee or developer acknowledgement is modeled.
+- This is a real scope/readiness gap only if the first agency needs KEY OS to manage document-pack completeness. It is not a reason to build a parallel legal document system or to move developer legal work into KEY OS.
+
+No source implementation was changed. Next work is policy discovery only: define the agency's exact document pack, who checks it, what “received” means, how developer handoff is evidenced, and whether a developer acknowledgement is needed. Do not add a checklist or block transitions until those rules are approved. Static only; no tests/CI/PostgreSQL/browser/deployment acceptance.
+
+See First Agency Release Control section 21.
