@@ -1256,3 +1256,40 @@ This extends, rather than replaces, the prior Twenty engineering audit, Topnlab 
 5. Only then publish the prioritized implementation roadmap with dependencies, acceptance criteria, test/migration gates and explicit defer list.
 
 No feature implementation, tests, Actions, migrations, runtime validation or deployment were performed by this audit checkpoint.
+
+
+## Twenty workflow runtime deep audit — source-level result (2026-12-11)
+
+Detailed audit: `docs/research/KEY_OS_TWENTY_WORKFLOW_RUNTIME_DEEP_AUDIT_2026-12-11.md` (commit `39b8d4edbf722df1d1c082967add81a2f3f0709c`).
+
+### Critical clarification
+
+KEY OS currently has substantial workflow persistence and safety contracts, but a connected general-purpose workflow execution runtime is **not established** in the reviewed Event Core source:
+
+- The graph validator/compiler support only a linear schema-v1 graph with one trigger, one terminal action and condition nodes; no branching/iterator graph semantics.
+- Trigger registry currently contains five event types; action registry contains only `notify_manager` and `notify_assignee`.
+- Generic background worker currently registers `system.noop.v1` and `calendar.meeting_reminder.v1`; no `crm.workflow.execute.v1` handler is registered.
+- `crm-workflow-execution-repository.mjs` persists the execution and initial queue handoff; its contract explicitly says it does not run jobs.
+- Migration 045 states no worker is registered. Migration 052 states wake-receipt persistence exists while scheduling/resume wiring is later.
+- Effect ledger, provider registry pinning, lease fencing and reconciliation contracts are present, but no provider adapter/live dispatch path is established.
+
+Twenty's source confirms the complete behavioral path: active trigger/version validation, persisted run creation, queue handoff, run job, step executor/action factory, actor/application permission context, step results/logs, branch/wait/retry and stale-run monitoring.
+
+### Decision
+
+- Keep existing KEY OS queue, execution/version/step/effect/receipt contracts; do not create another queue, scheduler or event bus.
+- Freeze further generic workflow and cryptographic-control-plane expansion.
+- Do not port Twenty's branch/iterator/delay/HTTP/code/AI action catalog as parity work.
+- First select one real agency automation not already solved by fixed SLA, calendar or showing behavior.
+- If an actual use case justifies workflow execution, implement W0 (behavior contract) then W1 (one linear internal workflow handler in existing worker, using existing domain services and authorization) with end-to-end duplicate-delivery, lease-loss and failure tests.
+- Add branching, waits, provider adapters and reconciliation operations only when a validated workflow requires them.
+
+### Updated immediate sequence
+
+1. **Complete Topnlab domain/API audit** and classify each capability as manual-only, API-supported, third-party integration evidence or unknown.
+2. **Choose the highest-value actual KEY OS domain gap** using the full donor capability audit and existing agency workflow map.
+3. **Validate scope and acceptance** against current KEY OS code, avoiding duplicate entities and features.
+4. **Implement one narrow donor-derived slice** and update this roadmap after code/test evidence.
+5. Keep workflow W0/W1 conditional; no workflow runtime expansion solely for architectural completeness.
+
+This is a static source-level audit. No implementation, tests, Actions, migrations, runtime or deployment validation were performed.
