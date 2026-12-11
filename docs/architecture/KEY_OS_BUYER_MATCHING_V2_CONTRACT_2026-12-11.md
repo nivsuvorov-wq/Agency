@@ -336,3 +336,11 @@ The pure evaluator remains responsible for detailed, human-readable criterion ex
 A comparator defect was caught during source review: the pure JS comparator previously placed passed required criteria after unconfirmed ones. It is corrected to match SQL, and a focused regression test already exists.
 
 **Verification boundary:** this is source-level alignment, not proven database equivalence. Unit and PostgreSQL tests have not been run. City normalization still needs parity tests across Unicode normalization and locale edge cases. No query-plan/index performance acceptance has been performed.
+
+### 16.4 SQL/JS parity guard and edge-case coverage
+
+City normalization was aligned across SQL and JavaScript: trim, collapse whitespace, lowercase, and normalize Russian `ё` to `е`. SQL performs the `ё` replacement after lowercasing so uppercase `Ё` follows the same rule. The explicit property-type SQL check now trims whitespace before deciding whether the criterion is present.
+
+Evaluator coverage has been expanded for uppercase/lowercase `ё`, whitespace normalization, mixed required mismatch + unknown, unsupported required criteria, inclusive numeric range boundaries, and coverage when required unsupported criteria exist.
+
+A source-level SQL parity guard test now asserts the canonical ORDER BY dimensions and order, SQL LIMIT placement, required unknown/mismatch handling, and normalization expressions. This is a static source contract guard; it does not execute PostgreSQL or prove runtime result equivalence. Both test files remain NOT_RUN.
