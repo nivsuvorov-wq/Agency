@@ -1,0 +1,84 @@
+# KEY OS — Object Capability Registry v2 Implementation
+
+Date: 2026-12-12  
+Status: source-only implementation, not authoritative  
+Branch: `feature/key-os-phase2-won-milestone-ui`
+
+## Summary
+
+Added a parallel, versioned registry module that separates three contracts:
+1. native query capabilities;
+2. saved-view capabilities;
+3. record-page widget capabilities.
+
+The original v1 module remains unchanged and is not silently reinterpreted. No existing consumer imports v2 yet.
+
+## Files
+
+- `apps/event-core/server/src/object-capability-registry-v2.mjs`
+- `apps/event-core/server/tests/object-capability-registry-v2.test.mjs`
+
+The v2 module derives CRM and lead metadata from existing adapter exports:
+- `CRM_RECORD_QUERY_FIELDS`;
+- `LEAD_QUERY_CAPABILITIES`;
+- `OBJECT_VIEW_CONFIG`;
+- `LEAD_SAVED_VIEW_CAPABILITIES`;
+- `SAVED_OBJECTS`;
+- `RECORD_PAGE_WIDGET_OBJECTS`.
+
+It uses deep-frozen declarations and exposes lookup/list/structural-validation helpers. It does not contain role grants, record scope, or authorization decisions.
+
+## Contract mapping
+
+### Leads
+
+The specialized lead query contract and saved-view contract are separate. Query filters/sorts/grouping are derived from SQL expression maps. Saved-view columns, filters, sorts, grouping and presentation modes are derived from the saved-view validator metadata. Custom fields are represented as extensions, not silently mixed into native field arrays.
+
+### Contacts, tasks and deals
+
+Each object has:
+- query columns/filter/sort/group fields derived from the generic query compiler's native field map;
+- saved-view columns/filter/sort/group fields and presentation modes derived from its saved-view config;
+- explicit custom-field and related-field extension support;
+- explicit flat/nested filter modes where the underlying query and saved-view adapters support them.
+
+Generic query grouping is supported for native fields as well as approved custom/related fields. Saved-view grouping is validated against that object's saved-view columns plus approved custom/related keys. These are similar but not interchangeable contracts.
+
+### Interactions
+
+Generic query support remains current. Saved views remain explicitly unsupported with a null adapter. Record-page widgets are independently current. This prevents query support from accidentally enabling saved views.
+
+### Real-estate catalogue
+
+Developers, projects and properties retain a separate partial catalogue query contract with the currently exposed columns and basic filters. Sorting/grouping arrays remain empty. No CRM saved-view or record-page adapter is assigned. Property saved views and record pages remain planned, not current. No booking or availability commands are declared.
+
+## Important boundaries
+
+- `query.status = partial` for catalogue means a basic list/query surface exists, not a fully featured typed CRM query adapter.
+- Query metadata does not grant authorization or expand record scope.
+- Saved-view support does not imply a corresponding generic query feature, and vice versa.
+- Widget coverage does not imply query or saved-view support.
+- The v2 registry is not wired into HTTP, Local Admin, repositories, routes, or permissions.
+- v1 remains in place for compatibility and comparison until v2 has passed validation and an explicit migration plan is accepted.
+
+## Tests
+
+Added source-contract tests for:
+- exact object coverage and structural validity;
+- query-vs-saved-view separation;
+- adapter-derived field parity;
+- interaction query support with saved views denied;
+- independent widget support;
+- catalogue partial-query boundaries;
+- absence of authorization data.
+
+Tests are authored only and have not been executed. No runtime, browser, database, migration, deployment, or GitHub Actions operation was performed.
+
+## Next gate
+
+Before wiring any consumer:
+1. Run the new and existing registry tests when test execution is authorized.
+2. Fix source parity failures.
+3. Add direct negative tests for nested filter operators and custom/related field extensions.
+4. Review whether catalogue's partial query descriptor should be modeled as a separate `catalogueList` contract rather than a generic `query` contract.
+5. Only then derive read-only capability metadata for one UI consumer.
