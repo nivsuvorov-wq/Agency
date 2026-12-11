@@ -425,3 +425,12 @@ A direct comparison of `WORKFLOW_TRIGGER_REGISTRY` with producer call sites conf
 This corrects the earlier incomplete producer inventory that omitted manual lead creation. Other domain audit events are not automatically triggers and should remain outside the registry until a concrete agency use case is approved.
 
 The outbox creates `crm.workflow.trigger.dispatch.v1`; the execution repository later creates `crm.workflow.execute.v1`. The current worker registers neither. Full runtime remains not operational.
+
+
+## 16. Finance UI → BFF → Event Core audit
+
+Detailed contract and test-gap matrix: `docs/architecture/KEY_OS_FINANCE_UI_BFF_EVENT_CORE_CONTRACT_AUDIT_2026-12-11.md`.
+
+**Correction / confirmation:** the current candidate source has an explicit Finance BFF route family; older notes that describe Finance as not exposed are historical and superseded. The authenticated UI's Finance paths match the explicit BFF allowlist. BFF tests cover Finance methods/query keys/CSRF. Event Core's top-level path classifier includes Finance; handlers enforce manager role, mutation request integrity, named action checks and strict payload allowlists. Finance read models and write repositories independently require injected policy callbacks, composed against the authoritative action authorizer in `first-slice-crm-runtime.mjs`.
+
+The material gap is **not route exposure**. No Finance-specific Event Core HTTP test exists in the inspected `crm-http.test.mjs`, and `first-slice-crm-runtime.test.mjs` has no Finance actual-HTTP scenario. Repository/read-model unit tests, authz tests, BFF mock-upstream tests and PostgreSQL assertion source exist, but do not jointly prove Finance HTTP role/action/CSRF behaviour through the composed runtime. Add focused HTTP and runtime-boundary tests before acceptance. No tests were run.
