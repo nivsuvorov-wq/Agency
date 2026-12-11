@@ -82,3 +82,57 @@
 ## Verification / constraints
 
 This is a static register derived from inspected docs and source paths. Several exact repository paths and full UI→BFF→Event Core traces remain to be confirmed in focused follow-up audits. No code or SQL changed; no tests, PostgreSQL, browser, deployment or GitHub Actions were run. GitHub Actions remain prohibited until January 2027 quota restoration and separate authorization.
+
+
+## 9. Donor source deepening — Topnlab API and integration reference
+
+A deeper static inspection of the Topnlab API manuals and the Victory integration adds the following implementation evidence. It does not change the donor strategy or imply that the proprietary Topnlab runtime was inspected.
+
+| Evidence area | Newly confirmed donor capability/pattern | KEY OS consequence | Priority |
+|---|---|---|---|
+| Entity discovery | Separate ID discovery and full entity fetch for realty/order/service; incremental date/state filters; bulk fetch limits and rate limits | Build provider adapter with cursor/watermark, bounded chunking, retry/backoff and explicit sync-run state | P1, only after source/provider approval |
+| Stage metadata | Optional appended stages/deals/statuses; configured stage lists | Map provider stages to versioned KEY OS state dictionaries; never use external numeric IDs as canonical state | P0 for lifecycle design |
+| Custom fields | Provider-defined fields include type, options and value | Import only allowlisted fields with type, validation, sensitivity and owner; no automatic EAV expansion | P1 |
+| Staff/org | User list and organization tree; payload may include assigned user by email | Explicit staff identity mapping and quarantine for unmapped users; no silent arbitrary fallback | P0 security requirement |
+| Telephony | Create inquiry/property/call; transfer owner; link call to inquiry/property; short IDs | Normalize provider call into interaction and lead intake; dedupe, preserve source and actor attribution | P1 / provider deferred |
+| Webhooks | Entity type+ID notifications | Authenticated webhook → dedupe → enqueue → fetch canonical current entity; webhook payload is a signal, not truth | P1 |
+| Full sync | Rate-limited entity ID sweeps and bulk fetch | Failed/partial sweep must never trigger mass archive; require complete success and non-empty observed set | P1 |
+| Property mapping | Type-specific area/price units, enum room IDs, multiple metro payload shapes, photo flags/resolutions | Canonical typed mapper with unit conversions and raw payload quarantine; missing facts stay null | P0 domain correctness |
+| Listing channels | Independent in_ad/in_mls flags and deal_state | Separate property availability, commercial deal status and external publication status | P0 domain boundary |
+| Reports | Report API supports create/update/delete | Governed KEY OS analytics read models and curated report definitions; do not expose arbitrary SQL | P1 |
+| Document requirements | Third-party workflow example has typed document requirements and lifecycle | Reuse only minimal typed attachment metadata where agency needs it; legal approval and contract handling remain with developer legal team | P2 / narrow |
+
+### 9.1 Source provenance
+
+- Topnlab API manuals are documented in the Victory repository under `.claude/docs/topnlab/`; README says four PDF manuals were converted to Markdown and dated 2026-05-09.
+- The Victory repository implements a third-party integration using explicit mappers/importers/jobs/webhooks. It is an implementation reference, not Topnlab source and not an approved code donor.
+- The API manual documents request/response semantics but not internal DB schema, authorization model, transaction guarantees or proprietary workflow runtime.
+- The Twenty donor remains the pinned private snapshot in `nivsuvorov-wq/Agency-twenty`; license and Enterprise gates remain.
+
+## 10. First-slice acceptance checklist
+
+Before coding the first donor-derived slice, verify these contracts against current source:
+
+1. Contact can have multiple independent leads without accidental merge.
+2. Lead create/update/status/assignment use canonical commands and shared `assignment_version`.
+3. Assignment and task handoff are accessible only through named authenticated routes with role/action, record scope, CSRF/Origin and BFF checks.
+4. Interaction write and next-task creation are atomic and idempotent.
+5. Agent sees only permitted lead/task/contact fields through list, detail, search, count, relation, widget and direct-ID paths.
+6. Manager sees team workload and can assign/reassign with durable history.
+7. Timeline presentation is distinct from immutable audit.
+8. Retry/replay does not create duplicate leads, interactions, tasks, history or outbox events.
+
+The second slice acceptance checklist is buyer requirement → selection item → property → showing → feedback → next action, with explicit many-to-many selection records and role-safe related-record navigation.
+
+## 11. Immediate next static audit
+
+The next audit should not be another generic donor survey. It should trace the first slice end-to-end in current KEY OS source and compare each boundary to the donor-derived target:
+- Local Admin UI event handlers and rendered controls;
+- BFF allowlist, methods, query/body and CSRF behavior;
+- Event Core HTTP routes and action authorization;
+- principal/session and record scope;
+- repository transaction, idempotency, audit and outbox;
+- migration/harness coverage and response DTO;
+- negative tests for cross-agent direct-ID, list/search/count/relation/widget access.
+
+No runtime tests, PostgreSQL, Actions or browser execution is permitted under the current gate.
