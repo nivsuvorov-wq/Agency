@@ -128,3 +128,12 @@ These are product scope decisions, not blockers to current reliability work. Unt
 - Topnlab domain observations come from third-party public integration code and copied API documentation, not a live vendor account or private source.
 - A missing search result is classified unknown/likely gap, not proven absence.
 - No production schema, code, tests, Actions, live provider calls or deployment were changed as part of this domain map.
+
+
+## 12. Owner clarification and showing-process audit (2026-12-12)
+
+The owner confirmed the high-level funnel as `Заявка → Квалификация (КЭВ + финансовый контекст внутри) → Встреча/показ → Бронирование → Сделка`. Qualification is one process; КЭВ is not a separate CRM stage/entity; showing is the key funnel stage.
+
+Static source audit confirms that the current implementation already has the right reusable primitives: `key_calendar_events` for scheduled appointments, `key_interactions` for actual communication/outcome, and `key_tasks` for the agreed follow-up. Do not create a parallel showing aggregate/calendar. Current gaps: event `completed` does not prove buyer attendance or actual showing; no explicit no-show outcome; staff attendee response is not buyer confirmation; interactions are not directly linked to calendar events; meeting analytics count logged interactions rather than held showings and booking conversion.
+
+See `docs/research/KEY_OS_SHOWING_PROCESS_AND_EXISTING_PRIMITIVES_AUDIT_2026-12-12.md` for the detailed source audit, candidate operational lifecycle, result vocabulary and implementation gates. Proposed next step is a read-only audit of existing record relations/catalog references for ЖК/property attribution, then owner review of showing result semantics. No schema/API/UI change is authorized.
