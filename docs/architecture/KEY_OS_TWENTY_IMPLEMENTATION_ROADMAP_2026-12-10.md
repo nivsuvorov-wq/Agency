@@ -1362,3 +1362,16 @@ The reviewed source does **not** establish a publication/channel domain, externa
 ### Next immediate action
 
 Prepare a provider-neutral required-field/media/operation checklist against the existing property catalogue. Once the actual first channel is selected, compare its requirements and decide whether any canonical property fields or attachment capabilities are genuinely missing. Do not invent a provider or implement a generic model ahead of that decision.
+
+
+### Provider-neutral publication readiness checklist
+
+Added `docs/research/KEY_OS_PROPERTY_PUBLICATION_PROVIDER_NEUTRAL_CHECKLIST_2026-12-11.md` comparing current catalogue/attachments with generic publication capability categories.
+
+Current assessment:
+- Present: canonical property identity, developer/project relation, basic unit attributes, price/currency, internal availability state, property history and property-linked private attachments.
+- Partial: location normalization, content/title, media management, publisher contact, floor plan URL and sync operational primitives.
+- Absent: channel accounts, per-channel publication state/overrides, external listing IDs/URLs, provider moderation/sync state, publication UI and provider export.
+- Provider-dependent: taxonomy, required fields, media constraints, allowed operations, rate limits, webhook/reconciliation and moderation semantics.
+
+No generic property-field expansion is approved. Select the first channel and map its actual contract against the checklist before changing canonical inventory or adding publication schema.
