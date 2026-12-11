@@ -107,3 +107,7 @@
 
 
 31. [Lead Assignment Migration 017 Review](architecture/KEY_OS_LEAD_ASSIGNMENT_MIGRATION_017_REVIEW_2026-12-11.md) — corrects the earlier schema-gap finding: canonical migration 017 already supplies the shared lead version, assignment history and command receipts; remaining work is policy, route/UI, retention and acceptance.
+
+
+32. [Twenty + Topnlab Donor Adoption Blueprint](architecture/KEY_OS_TWENTY_TOPNLAB_DONOR_ADOPTION_BLUEPRINT_2026-12-11.md) — фиксирует двухдонорную стратегию: Twenty как техническая CRM-платформа, Topnlab как источник real-estate процессов; не является переходом на две системы.
+33. [Donor-to-Implementation Register](architecture/KEY_OS_DONOR_TO_IMPLEMENTATION_REGISTER_2026-12-11.md) — начальная матрица функций доноров, текущих модулей KEY OS, зрелости, приоритетов и acceptance gaps.
