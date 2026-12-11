@@ -889,3 +889,12 @@ Documentation reconciled on this branch:
 - Event Core server README no longer states that the current CRM handler is unmounted; it distinguishes historical narrow route-factory notes from current source wiring.
 
 **Verification remains:** source-only. BFF and Event Core tests are authored but not run. No CI/GitHub Actions, PostgreSQL, migrations, browser acceptance, deployment or real data were used. Product remains `INTERNAL_ONLY`.
+
+
+## 27. UI caller and P0 payload contract addendum — 2026-12-12
+
+Detailed caller route-family inventory: [KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md](../security/KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md). More than 100 UI CRM request call-site occurrences were grouped and statically matched against the 81 BFF CRM allowlist patterns and Event Core handler branches. No definite UI verb-vs-BFF allowlist mismatch was identified in the traced families; request/response contract and runtime acceptance remain open.
+
+Selected P0 mutation payloads (lead create, assignment/task handoff, lead detail update, buyer requirement, shortlist add/update, calendar event create and canonical booking) were statically compared with HTTP validation and repository normalization: [P0 Payload Contract Trace](../security/KEY_OS_P0_UI_PAYLOAD_CONTRACT_TRACE_2026-12-12.md). Selected shapes match. Buyer requirement `requestId` is audit metadata, not a save idempotency key; decide retry semantics. Shortlist predecessor-state policy remains a product-owner decision.
+
+No CI, PostgreSQL, migrations, browser acceptance, deployment or tests were run.
