@@ -63,7 +63,7 @@ function fixture({ verdict = 'clean', scannerError = null } = {}) {
       return { result: verdict, provider: 'clamd', providerRef: verdict === 'infected' ? 'stream: Test FOUND' : 'clamd:clean', sha256Hex: createHash('sha256').update(bytes).digest('hex'), byteSize: bytes.length };
     }
   };
-  return { repository: createCrmAttachmentRepository(pool, { storage, scanner }), row, calls, storage };
+  return { repository: createCrmAttachmentRepository(pool, { storage, scanner }), row, calls, storage, scanner };
 }
 
 test('clean ClamAV result plus exact byte count promotes attachment and records server SHA-256', async () => {
@@ -116,4 +116,29 @@ test('object replacement between HEAD and GET cannot be scanned or promoted', as
   );
   assert.equal(f.row.state, 'quarantined');
   assert.equal(f.calls.some(call => call[0] === 'promote'), false);
+});
+
+
+test('bounds the full buffer-validation and scan pipeline to two active attachments', async () => {
+  const f = fixture();
+  let enterScan;
+  let finishScan;
+  const entered = new Promise(resolve => { enterScan = resolve; });
+  const resultPromise = new Promise(resolve => { finishScan = resolve; });
+  f.scanner.scanStream = async () => {
+    enterScan();
+    return resultPromise;
+  };
+  const first = f.repository.completeUpload(principal, attachmentId);
+  await entered;
+  await assert.rejects(
+    f.repository.completeUpload(principal, attachmentId),
+    error => error.status === 503 && error.message === 'attachment_scan_busy'
+  );
+  finishScan({
+    result: 'clean', provider: 'clamd', providerRef: 'clamd:clean',
+    sha256Hex: createHash('sha256').update(bytes).digest('hex'), byteSize: bytes.length
+  });
+  const completed = await first;
+  assert.equal(completed.state, 'available');
 });
