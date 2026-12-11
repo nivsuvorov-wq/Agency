@@ -1174,3 +1174,15 @@ The manager route `POST /api/crm/leads/:leadId/deals` was statically traced thro
 Corrected in commit `14d535e74dab530fdb7ecc110995eca3f2eccac9`: the deal command now resolves only canonical property/project identity; it does not lock or mutate inventory, gate on availability, or write property reservation history/audit. Manager UI copy now says it records an already developer-confirmed booking. The PostgreSQL acceptance fixture was updated to assert no inventory mutation (AUTHORED_NOT_RUN).
 
 This supersedes any older source or roadmap language that treats KEY OS as reservation authority. The current command still does not store a dedicated developer confirmation reference/evidence artifact; that remains an owner decision.
+
+
+## 6Z.46 Deal trigger and lifecycle chain reconciled — 2026-12-12
+
+Extended the corrected booking-boundary trace through schema:
+- Migration 011 installs the immutable deal insert audit trigger.
+- Migration 025 replaces its audit payload to include canonical project/property IDs.
+- Migration 026 seeds the first `booking_confirmed` lifecycle event after deal insert.
+- All of these triggers execute in the same database transaction as the deal insert; the repository's advisory idempotency lock protects retries.
+- Migration 025's stale comment that said the deal property reference reserves the apartment was corrected to describe an informational canonical reference to a developer-confirmed booking.
+
+This is source-level trace only. PostgreSQL fixture AUTHORED_NOT_RUN. Dedicated developer confirmation reference/evidence remains an owner decision. See First Agency Release Control section 15.
