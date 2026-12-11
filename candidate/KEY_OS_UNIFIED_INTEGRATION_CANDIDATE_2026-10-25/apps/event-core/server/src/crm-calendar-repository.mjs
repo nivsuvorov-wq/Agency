@@ -21,11 +21,13 @@ function validateRange(from, to) {
 export function createCrmCalendarRepository(pool) {
   if (!pool || typeof pool.query !== 'function') throw new TypeError('query_capable_pool_required');
   return Object.freeze({
-    async listCalendarTasks(principal, { from, to, assigneeId = null } = {}) {
+    async listCalendarTasks(principal, { from, to, assigneeId = null, limit = 100, after = null } = {}) {
       validatePrincipal(principal);
       validateRange(from, to);
       if (principal.role === 'agent' && assigneeId != null) throw denied();
       if (assigneeId != null && !UUID.test(assigneeId)) throw invalid();
+      if (!Number.isInteger(limit) || limit < 1 || limit > 201) throw invalid('invalid_calendar_limit');
+      if (after && (!Number.isFinite(Date.parse(after.startsAt)) || !['deal','interaction','task'].includes(after.eventType) || !UUID.test(after.id || ''))) throw invalid('invalid_calendar_cursor');
       const taskScope = principal.role === 'manager'
         ? "($4::uuid IS NULL OR (t.assigned_to = $4::uuid AND EXISTS (SELECT 1 FROM key_users selected_agent WHERE selected_agent.id = $4::uuid AND selected_agent.role = 'agent' AND selected_agent.active = true)))"
         : '(t.assigned_to = $3::uuid OR l.responsible_user_id = $3::uuid)';
@@ -35,7 +37,7 @@ export function createCrmCalendarRepository(pool) {
       const dealScope = principal.role === 'manager'
         ? "($4::uuid IS NULL OR (d.booking_agent_id = $4::uuid AND EXISTS (SELECT 1 FROM key_users selected_agent WHERE selected_agent.id = $4::uuid AND selected_agent.role = 'agent' AND selected_agent.active = true)))"
         : 'l.responsible_user_id = $3::uuid';
-      const values = [from, to, principal.userId, assigneeId];
+      const values = [from, to, principal.userId, assigneeId, after?.startsAt || null, after?.eventType || null, after?.id || null, limit];
       const result = await pool.query(
         `SELECT *
          FROM (
@@ -82,8 +84,9 @@ export function createCrmCalendarRepository(pool) {
              AND d.booked_at < ($2::date + interval '1 day')
              AND ${dealScope}
          ) AS crm_events
+         WHERE $5::timestamptz IS NULL OR (starts_at, event_type, id) > ($5::timestamptz, $6::text, $7::uuid)
          ORDER BY starts_at ASC, event_type ASC, id ASC
-         LIMIT 500`,
+         LIMIT $8`,
         values
       );
       return result.rows;
