@@ -1185,3 +1185,14 @@ After source implementation of migrations 054/055, the minimum operational showi
 Still blocked: qualification-to-showing timing (no verified qualification timestamp), project/property breakdown (no typed event-inventory association), buyer confirmation (no client RSVP), and direct showing-to-booking attribution (deal is lead-linked only). A lead-cohort conversion may later be reported as observational, never causal. Do not alter legacy KPI plans; a held-showing target requires a separately versioned metric and baseline.
 
 Evidence and detailed metric mapping: `docs/research/KEY_OS_SHOWING_MANAGEMENT_ANALYTICS_CONTRACT_2026-12-12.md` §9. No code/schema/API/UI changes in this audit. Static inspection only; no tests, Actions, browser/runtime checks, migration execution, DB or deployment.
+
+
+### First operational showing analytics — implemented in existing reporting path (2026-12-12)
+
+Implemented the minimum operational showing report by extending existing components only:
+- `crm-sales-analytics-repository.mjs`: query showing-purpose calendar events in the selected appointment-date cohort; derive upcoming, past-awaiting-result, held, buyer-no-show, other-not-held, cancelled, held-follow-up coverage, no-show recontact coverage and overdue event-linked tasks; group by event-time `responsible_agent_id`.
+- `crm-widget-aggregation-repository.mjs`: pass through showing summary/agent rows and provide equal-length previous-period count comparisons using the existing comparison mode.
+- Local Admin `app.js`: render the operational showing panel within the existing Sales Analytics page, preserving 30/90-day controls and refresh. The showing cohort is explicitly separate from the lead-received deal funnel.
+- No new endpoint, table, aggregate, repository, queue, scheduler, analytics subsystem or KPI definition.
+
+Semantics and limits: see `docs/research/KEY_OS_SHOWING_MANAGEMENT_ANALYTICS_CONTRACT_2026-12-12.md` §10. The query requires migrations 054/055, which remain unapplied. No historical inference, buyer RSVP, inventory analysis, qualification timing or direct event→booking attribution. Existing `meetings_logged` remains unchanged. Static source review only; no tests, Actions, browser/runtime checks, migration execution, DB or deployment.
