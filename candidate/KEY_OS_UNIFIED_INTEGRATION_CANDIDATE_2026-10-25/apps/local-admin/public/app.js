@@ -828,7 +828,7 @@ function renderCrmCalendar() {
       const showingActions = task.event_type === 'calendar_event' && task.event_purpose === 'showing'
         ? (task.status === 'completed' && !task.attendance_result && (manager || task.responsible_agent_id === crmState.user?.id)
           ? '<div class="crm-calendar-response"><button type="button" data-calendar-attendance="' + esc(task.id) + '">Зафиксировать результат показа</button></div>' : '') +
-          (task.attendance_result === 'buyer_no_show' && (manager || task.responsible_agent_id === crmState.user?.id)
+          (task.attendance_result === 'buyer_no_show' && task.responsible_agent_id === crmState.user?.id
           ? '<div class="crm-calendar-response"><button type="button" data-calendar-recontact="' + esc(task.id) + '">Создать задачу повторного контакта</button></div>' : '')
         : '';
       return '<div class="crm-calendar-event-wrap"><button type="button" class="crm-calendar-event crm-calendar-event-' + esc(task.event_type || 'task') + '"' + openAction + ' title="' + esc((task.contact_name ? task.contact_name + ' · ' : '') + (task.title || eventLabel)) + '">' + content + '</button>' + responseControls + showingActions + '</div>';
