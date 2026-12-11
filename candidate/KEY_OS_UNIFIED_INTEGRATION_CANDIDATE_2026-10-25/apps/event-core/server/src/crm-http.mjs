@@ -60,6 +60,15 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
     }
 
     try {
+      if (path === '/api/crm/attachments/review-queue' && method === 'GET') {
+        if (!attachmentRepository) return fail(404,'not_found');
+        const keys=[...url.searchParams.keys()];
+        if(keys.some(key=>key!=='limit')||new Set(keys).size!==keys.length)return fail(400,'invalid_query');
+        const limit=parseLimit(url.searchParams.get('limit'));
+        if(!Number.isInteger(limit)||limit<1||limit>100)return fail(400,'invalid_query');
+        const items=await attachmentRepository.listReviewQueue(principal,{limit});
+        return json(200,{items});
+      }
       if (path === '/api/crm/attachments' && method === 'GET') {
         if (!attachmentRepository) return fail(404, 'not_found');
         const keys = [...url.searchParams.keys()];
@@ -89,6 +98,16 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           if(url.search)return fail(400,'invalid_query');
           const result=await attachmentRepository.createDownload(principal,attachmentId);
           return json(200,{download:result});
+        }
+        if(action==='review'&&method==='POST'){
+          if(url.search)return fail(400,'invalid_query');
+          if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+          let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
+          if(!allowed)return fail(403,'mutation_request_rejected');
+          const body=request?.body;
+          if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['decision','note'].includes(k))||typeof body.decision!=='string')return fail(400,'invalid_attachment_review_payload');
+          const item=await attachmentRepository.review(principal,attachmentId,body);
+          return json(200,{item});
         }
         if(action==='complete'&&method==='POST'){
           if(url.search)return fail(400,'invalid_query');
