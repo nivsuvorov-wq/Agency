@@ -374,7 +374,7 @@ Audit report: `docs/research/KEY_OS_TWENTY_RECORD_NAVIGATION_TRANSFER_AUDIT_2026
 - Added source-contract test `crm-catalog-navigation.test.mjs`.
 - **Verification:** static source read-back only. Test not executed; Actions remain blocked by usage limits; browser/runtime acceptance remains pending.
 
-**Next work package:** inspect Twenty's file-storage/upload architecture against KEY OS's existing attachment aggregate and trusted scanning lifecycle. The signed-contract V1 path must retain agent upload → security quarantine/scan → trusted available state → manager review/confirmation. Do not introduce OCR/AI review, another document store or a second attachment aggregate.
+**Next work package:** inspect Twenty's file-storage/upload architecture against KEY OS's existing attachment aggregate and trusted scanning lifecycle. This historical implementation note is superseded by the single-agency developer-handoff decision above: retain secure upload → quarantine/scan → trusted available state when the agency has a legitimate file-retention need; manager confirmation records the sales milestone and is not a mandatory legal review of every file. Do not introduce OCR/AI review, another document store or a second attachment aggregate.
 
 
 ## 6J. Twenty file-storage donor audit — preserve the KEY OS attachment aggregate
@@ -386,7 +386,7 @@ Audit report: `docs/research/KEY_OS_TWENTY_FILE_STORAGE_TRANSFER_AUDIT_2026-12-1
 - Confirmed KEY OS already has a stronger domain-specific parent-scoped attachment aggregate, idempotent upload intent, private S3 quarantine key, short-lived encrypted upload URL, append-only audit and clean-state gates for downloads and signed-contract confirmation. Keep it; do not copy Twenty's generic FileEntity/storage subsystem.
 - **Critical gap confirmed:** KEY OS upload completion currently verifies only object existence/size and changes state to `quarantined`. No inspected scanner, content-read/hash/sniff, quarantine promotion or scan-result transition can make the attachment `available`. The deal lifecycle correctly rejects signed-contract evidence until clean scan, server SHA-256 and scan timestamp exist.
 - Twenty's generic upload path does not itself provide malware scanning or legal manager approval. Its MIME sniffing/sanitization is not an antivirus substitute.
-- Owner-approved scope remains agent upload → technical security checks → manual manager review/confirmation. AI/OCR/document understanding stays deferred.
+- Historical scope note superseded: technical security checks remain mandatory for retained uploads; manager review is optional internal completeness control, not legal approval and not a default prerequisite for signed-contract confirmation. AI/OCR/document understanding stays deferred.
 
 **Decision:** do not mark attachments available through a browser command, manual SQL or a fabricated clean result. Do not write a fake scanner. Before implementing the clean-state transition, select/provision the actual malware-scanning service/runtime; then add server-only read/stream, content sniffing, server SHA-256, scanner invocation, fail-closed error handling, private quarantine-to-blob promotion and append-only scan audit. Downloads and contract confirmation remain gated on `available`.
 
@@ -422,7 +422,7 @@ Implementation candidate on the integration branch:
 - Added scanner protocol, storage promotion, schema and source-contract tests.
 - Added server-side optional `CLAMAV_HOST/PORT/TIMEOUT` wiring and deployment documentation.
 
-**Important boundary:** no production scanner or storage is provisioned. The active server still defaults attachment storage to disabled; the scanner is optional and fails closed if absent. This is not a production-ready document upload feature yet. Actual MIME detection and OOXML archive validation are not complete; a ClamAV clean verdict is not a legal review or document sanitization. Manual manager review remains required; AI/OCR remains deferred.
+**Important boundary:** no production scanner or storage is provisioned. The active server still defaults attachment storage to disabled; the scanner is optional and fails closed if absent. This is not a production-ready document upload feature yet. Actual MIME detection and OOXML archive validation are not complete; a ClamAV clean verdict is not a legal review or document sanitization. Manager review is optional internal completeness control, not legal review and not a default prerequisite for signing confirmation; AI/OCR remains deferred.
 
 **Next acceptance gate:** verify private S3 storage wiring and real clamd deployment, then run unit tests and end-to-end PostgreSQL + S3 + ClamAV tests (including EICAR, timeout, scanner outage, oversize, malformed response, promotion failure and replay). Add stale-scan/orphan reconciliation and MIME/OOXML validation before enabling uploads with real contracts.
 
@@ -447,6 +447,6 @@ Implementation candidate on the integration branch:
 
 - Added migration 059 with separate `review_status`, reviewer identity/time/note and a pending-review partial index. Malware scan state remains independent.
 - A clean ClamAV result moves the attachment to `available` and `review_status='pending'`. Managers can query the review queue and approve, reject or request corrections; every decision is append-only audited.
-- Deal lifecycle transition to `contract_signed` now requires an available, clean, SHA-256 verified and manager-approved deal attachment.
+- Deal lifecycle transition to `contract_signed` retains its existing evidence guard in source. Product policy is under scope correction: do not treat manager review of every attachment as legal approval; any relaxation of the code-level attachment/approval gate requires a separate migration, authorization and acceptance decision.
 - Local Admin has a manager review workspace with open-document, approve, reject and return-for-correction actions, plus deal-page upload/list/download and status controls for agents/managers. AI document analysis remains outstanding and is explicitly shown as not connected.
 - PostgreSQL acceptance fixture now applies migrations 034, 058 and 059 and exercises the review status; the suite remains unexecuted pending a working CI runner.
