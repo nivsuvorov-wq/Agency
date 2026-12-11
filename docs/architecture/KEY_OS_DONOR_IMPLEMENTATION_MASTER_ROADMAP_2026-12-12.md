@@ -3,6 +3,7 @@
 **Status:** owner-review baseline; strategic sequencing proposal, not deployment approval.  
 **Product:** KEY OS only. Twenty is the primary platform/CRM architecture donor; Topnlab is the real-estate domain donor. Neither is embedded as a runtime or built as a parallel product.  
 **Current implementation branch:** `feature/key-os-phase2-won-milestone-ui` (source-only continuation; PR #151 is historical context, not the current branch head). All source-presence claims below are static-review claims unless an acceptance gate explicitly says otherwise.
+**Readiness control index:** see [`KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md`](KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md) for the consolidated audit status, required release scope, implementation work packages, dependencies and acceptance gates.
 
 ## 1. Executive decision
 
