@@ -10,7 +10,7 @@ const manager = {
 const dealId = '11111111-1111-4111-8111-111111111111';
 const attachmentId = '22222222-2222-4222-8222-222222222222';
 
-test('deal lifecycle repository validates signed-contract evidence before database access', async () => {
+test('deal lifecycle repository requires a signed date but allows no attachment', async () => {
   let connectCalls = 0;
   const pool = {
     async query() { throw new Error('database_must_not_be_touched'); },
@@ -25,10 +25,10 @@ test('deal lifecycle repository validates signed-contract evidence before databa
 
   await assert.rejects(
     repository.transition(manager, dealId, {
-      idempotencyKey: 'signed-contract-no-evidence',
+      idempotencyKey: 'signed-contract-no-date',
       toStatus: 'contract_signed'
     }),
-    error => error?.status === 422 && error.message === 'contract_signed_evidence_required'
+    error => error?.status === 422 && error.message === 'contract_signed_signed_at_required'
   );
   await assert.rejects(
     repository.transition(manager, dealId, {
