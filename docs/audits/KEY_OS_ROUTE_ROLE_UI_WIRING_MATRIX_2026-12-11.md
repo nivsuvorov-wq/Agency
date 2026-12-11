@@ -166,3 +166,80 @@ The overall reaction currently cannot be saved without creating a next task. The
 
 - Calendar selector: source corrected and statically re-fetched; browser acceptance NOT_RUN.
 - Showing feedback: static path traced; no tests, CI, PostgreSQL, browser or deployment acceptance.
+
+
+## 9. Expanded UI → BFF → Event Core route inventory — 2026-12-12
+
+### 9.1 Refreshed source evidence
+
+The following files were re-fetched from the active branch:
+
+| Layer | Path | Blob SHA |
+|---|---|---|
+| Local Admin UI callers | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js` | `1d0621a500ffc025bffd76881a841c9e9063bb5a` |
+| Local Admin BFF route allowlist | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs` | `b703583de24cfcb597e0994c64f333fb75816c71` |
+| Local Admin server/BFF mount | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/server.mjs` | `d9aa625530be4b99374623a8646227ffaf935a62` |
+| Event Core HTTP routing | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs` | `cecc871419edb29c2d40a892471c4c13aee14c93` |
+| Action policy | `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/authz.mjs` | `f1776f0c6d8da2b0b7dfbdd59571e1f2e09930ed` |
+
+### 9.2 Inventory counts and route families
+
+Static scan of the current UI source found **116 `crmRequest()` call sites** and **61 distinct literal route expressions**. Dynamic route construction adds parameterized paths for IDs, object keys, catalogue kinds, event feedback, attachments and metadata. The BFF contains **81 explicit CRM route patterns**, plus four explicit authentication POST routes. Event Core has matching route families and more detailed per-route validation/authorization branches.
+
+Observed UI route families:
+- identity and employee directory;
+- leads, assignment, details, interactions, timeline and relations;
+- contacts and contact-to-lead relations;
+- generic records, columns, details and record relations;
+- metadata objects, custom fields, page layouts, widgets and relations;
+- saved views;
+- developer/project/apartment catalogue;
+- buyer requirements, matching suggestions and shortlist;
+- calendar/showings, attendance, overall response and per-apartment feedback;
+- deal lifecycle;
+- attachments and review queue;
+- tasks;
+- workflow definitions, policies, preview and manual run;
+- notifications;
+- finance expenses, expense payments, commission bases, movements/reconciliation, allocations and payouts;
+- sales/marketing analytics, widgets, KPI, operations overview and marketing spend.
+
+At family level, every observed UI route family is represented in the explicit BFF allowlist and Event Core route tree. This is not yet a machine-generated one-to-one proof for every dynamic callsite. Exact caller → method → query → payload → response mapping remains open for dynamic paths and conditional branches; do not mark RC-0.3 complete from counts alone.
+
+### 9.3 BFF transport and request controls
+
+Static source confirms:
+- Local Admin serves CRM requests through the same-origin `/api/crm/*` path and mounts the Event Core proxy only when both `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` are configured.
+- The Local Admin HTTP server is loopback-only; when the Event Core proxy is configured, the demo API is disabled.
+- The proxy accepts only explicit auth and CRM patterns; unknown paths fail closed.
+- Route-specific method allowlists and query-key allowlists are enforced; duplicate and unknown query keys are rejected.
+- Non-GET CRM mutations require a same-origin cookie and a CSRF token matching the expected token format. The Local Admin server requires an Origin header for non-GET requests and the proxy replaces upstream Origin with the configured HTTPS Event Core origin.
+- Request and response size limits, timeout, no-store, manual redirect handling and JSON response validation are present.
+- The browser wrapper uses same-origin credentials, no-store and the CSRF token for non-GET requests.
+
+These are static source findings, not proof of deployed proxy headers, TLS termination, cookie flags or browser behavior.
+
+### 9.4 Role and record-scope interpretation
+
+- First-slice named action policy defines 26 action grants across agent and manager roles. The HTTP handler has explicit action checks for sensitive command families; repositories separately enforce record ownership/scope and transaction invariants.
+- Manager-only areas confirmed in route code include employee directory/assignment support, lead creation and detail editing, contact search for lead creation, finance read/write and finance reconciliation/configuration.
+- Agent and manager can create/update/complete/cancel calendar events subject to action policy; calendar assignment and attendance correction are manager-only; attendance recording is agent/manager.
+- Interaction + follow-up is agent-only and checks assigned-lead scope; repository repeats the ownership check under a row lock.
+- Task completion/cancellation is agent-only in the first-slice action policy; task repository additionally enforces current assignee and allowed state transition.
+- Deal signed-contract confirmation is manager-only.
+- Admin and operations are recognized role identifiers but have no first-slice grants. They must fail closed; do not infer elevated access from their names.
+- Saved views, metadata, attachments, catalogue, KPI, analytics, operations and notifications also rely on repository-specific scope or explicit role checks. A full negative-access matrix still needs to be recorded and accepted.
+
+### 9.5 Confirmed UI/product-boundary correction
+
+The refreshed UI scan found that `loadPropertyPicker()` added `status=available` to every non-calendar property picker, hiding all other statuses from the buyer/shortlist picker. The calendar picker showed all statuses and labelled them informational. This conflicted with the approved rule that cached availability is informational and must not be presented as a guarantee of bookability.
+
+Corrected in `app.js` commit `2e040f254ca1fbcca7d7d8e10cdc01f351e8fe4a` (current blob SHA in section 9.1): all property pickers now request the full matching catalogue set, and their hint consistently says status is informational. Existing status labels remain visible. No backend reservation/availability behavior was added or changed. Browser acceptance NOT_RUN.
+
+### 9.6 Remaining RC-0.3 exit work
+
+1. Produce a callsite-level matrix for all 116 calls, resolving dynamically concatenated IDs/keys and conditional branches to one BFF pattern and Event Core branch.
+2. Record request method, query keys, body shape, response projection and UI consumer for every mutating/read path.
+3. Produce the role × object × record-owner × field-visibility × action negative matrix, including manager/agent cross-record cases and dormant roles.
+4. Review BFF query allowlists against Event Core validators for pagination, filter/sort JSON and per-method saved-view query exceptions.
+5. Keep all runtime/browser/negative-access acceptance marked NOT_RUN until the approved environment is available.
