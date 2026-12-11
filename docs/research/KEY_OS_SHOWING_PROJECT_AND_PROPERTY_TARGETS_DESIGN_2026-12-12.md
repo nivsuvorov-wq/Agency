@@ -342,3 +342,12 @@ Additional fixture authored: multi-lot PATCH replacement returns the selected lo
 - The editor refuses to open for completed/cancelled showings or once the scheduled start time has passed, matching the backend frozen-details boundary. Meeting edit flow remains separate.
 
 Additional fixture authored: multi-lot PATCH replacement returns the selected lot set and verifies audit before/after target IDs. AUTHORED / NOT_RUN. No CI, tests, PostgreSQL, browser, or deployment acceptance.
+
+### 15.2 Showing edit UI completed in source — 2026-12-11
+
+- Calendar event click for an editable scheduled showing now opens a dedicated modal instead of prompt-only edits.
+- Modal preloads the event's linked concrete lots, grouped by ЖК; supports adding/removing/replacing lots across projects and searches all inventory statuses with status shown as informational context.
+- Modal edits title, date/time, status, location, description, attendees, and (manager only) responsible agent. PATCH sends `expectedVersion` and request ID; server remains authoritative for role, freeze, terminal-state, and target invariants.
+- Save uses the existing PATCH path; property relation synchronization and before/after audit remain in Event Core. It does not reserve or change developer inventory.
+- Completed/cancelled or already-started showings are not offered for editing in the calendar UI, consistent with the server freeze rules.
+- Source inspection only. No browser interaction, tests, CI, or PostgreSQL acceptance executed.
