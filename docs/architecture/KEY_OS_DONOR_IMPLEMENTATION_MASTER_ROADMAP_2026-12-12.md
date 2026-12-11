@@ -477,3 +477,19 @@ A source-only walkthrough of the deal lifecycle found one concrete mismatch betw
 - Added Local Admin source-contract assertions for the outcome mapping. These assertions are test source only and have not been executed.
 
 **Verification boundary:** static source inspection only. No test, browser, PostgreSQL, migration or GitHub Actions run was performed. The change is not yet a PR and is not merged. After the January Actions limit reset, validate the UI against the full lifecycle and analytics cohort, then integrate this small fix with the stacked handoff work.
+
+## 6P. Phase 2 sales-journey static review — use actual contract signing date
+
+A second cross-check of the deal lifecycle and sales analytics found that the system collects two distinct timestamps for the signed-contract milestone:
+- `key_deal_lifecycle_events.signed_at`: the actual date/time the parties signed, entered by the manager and validated against future dates.
+- `created_at`: when the manager recorded the milestone in KEY OS.
+
+The analytics query previously used `created_at` as `won_at`. A delayed manager confirmation could therefore attribute a sale to the wrong reporting period even though the actual signed date was captured. This contradicted the schema comment and the explicit signed-date field.
+
+**Source correction committed** on `feature/key-os-phase2-won-milestone-ui`:
+- The won milestone now uses `COALESCE(signed_at, created_at)` and period-end filtering uses the same expression.
+- The fallback preserves historical `contract_signed` events created before `signed_at` was introduced.
+- Lifecycle stage as-of-period-end still uses event `created_at`; only the commercial won-date attribution uses the actual signed date.
+- Added source-contract assertions to the analytics repository test.
+
+**Verification boundary:** static SQL/source review only. No test suite or PostgreSQL query was executed. Validate historical fallback, delayed manager confirmation, cohort boundaries and agent attribution in PostgreSQL acceptance after January. No migration is required because `signed_at` already exists in the append-only lifecycle table.
