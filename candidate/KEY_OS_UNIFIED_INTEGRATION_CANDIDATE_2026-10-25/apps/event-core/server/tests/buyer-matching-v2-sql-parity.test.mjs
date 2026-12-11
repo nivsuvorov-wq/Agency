@@ -39,8 +39,8 @@ test('SQL and evaluator retain explicit unknown/unsupported required semantics',
 });
 
 test('SQL and JS city normalization both collapse whitespace and normalize ё', () => {
-  assert.ok(repositorySource.includes("replace(lower(regexp_replace(trim(c.city)"));
-  assert.ok(repositorySource.includes("replace(lower(regexp_replace(trim($2::text)"));
+  assert.ok(repositorySource.includes("replace(lower(btrim(regexp_replace(c.city"));
+  assert.ok(repositorySource.includes("replace(lower(btrim(regexp_replace($2::text"));
   assert.ok(evaluatorSource.includes('toLowerCase()'));
   assert.ok(evaluatorSource.includes(".replace(/[ё]/g, 'е')"));
 });
