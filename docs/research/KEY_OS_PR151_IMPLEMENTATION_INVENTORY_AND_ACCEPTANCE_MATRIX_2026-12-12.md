@@ -306,3 +306,35 @@ Source changes are committed, but no unit test, PostgreSQL acceptance, browser t
 Source read-back confirms the owner-approved rule was already implemented before this pass: no attachment is required; signed date is required; manager review state is not a gate; optional evidence must be same-deal and technically clean/available/integrity-verified; manager-only named authorization remains. Migration 060 is the forward correction to migration 056. The Local Admin form already supports no-file confirmation and optional evidence selection.
 
 This pass added a narrow validation guard in deal-lifecycle-repository.mjs: signed_at cannot be more than five minutes in the future (future_signed_at), with a corresponding unit-test case. The five-minute tolerance is for clock skew between systems. The test source was committed but not executed. No PostgreSQL migration, browser test, CI run, deployment or production storage activation is claimed.
+
+## Current verification refresh — 2026-12-11 12:15 UTC
+
+This addendum supersedes earlier statements in this document that no workflow runs were returned.
+
+### Live PR facts
+
+- PR #151 is still Draft / Open / unmerged. Current head `a264226d51da2dca69623a38fe184e0d147af0f0`; base `27124329e1b2cd1e0f994f1a0991fbcebb117a45`; GitHub reports 694 commits and 139 changed files.
+- PR #152 is a separate Draft / Open PR stacked directly on PR #151. It adds the V1 developer handoff milestones using migration 061 and the existing append-only lifecycle; current inspected diff is 9 files. It must not be merged independently.
+- PR #151's description has been corrected to match the live 694-commit / 139-file metadata. Its implementation inventory table has also been refreshed to 139 files.
+
+### CI evidence and source-level blocker
+
+- All three workflows fail on the exact PR #151 head and also fail on PR #152. Rerunning the three failed workflows on the PR #151 head produced the same failures.
+- GitHub returns `logs_url: null` and `steps: null` for the failed jobs; downloading logs returns storage 404 and no artifacts exist. The exact runtime failure messages are unavailable.
+- One independent deterministic source issue is confirmed: Event Core server `package.json` declares `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner`, while the matching `package-lock.json` root dependency set contains only `argon2` and `pg`. The canonical source-tree workflow runs `npm ci`, so the lockfile must be regenerated and the lockfile checksum manifest refreshed before this source baseline can pass clean installation. Do not hand-edit transitive lock metadata.
+- No local unit, PostgreSQL 16, browser or production migration acceptance was executed. No database was changed and no deployment occurred.
+
+### Handoff lifecycle correction in stacked PR #152
+
+- New and legacy pre-contract paths now require `documents_handed_to_developer` before `contract_preparation`.
+- Legacy `documents_preparation` and `mortgage_approval` states continue through the handoff path; already-progressed deals at `contract_preparation` or later are unaffected.
+- Transition policy is exported as deeply frozen constants for direct unit assertions. A test verifies the exact allowed path and rejects the previous bypass.
+- PR #152 remains draft and runtime-unverified.
+
+### Next release gates
+
+1. Regenerate Event Core server `package-lock.json` from the exact declared `package.json` using npm, then update the lockfile checksum manifest.
+2. Diagnose the CI runner/job failure from actual job logs once GitHub exposes them; rerun the canonical workflow.
+3. Execute Node unit tests and guarded PostgreSQL 16 acceptance against the committed source.
+4. Execute browser acceptance for agent and manager workflows.
+5. Only then decide whether PR #151 should be split before integration; keep the generic workflow runtime frozen and outside the agency's first release scope.
