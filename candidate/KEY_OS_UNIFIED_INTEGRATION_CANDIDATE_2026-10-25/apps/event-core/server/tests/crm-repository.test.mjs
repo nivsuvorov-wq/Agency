@@ -126,6 +126,7 @@ test('showing feedback rejects non-showing, uncompleted, not-held, and wrong-age
     [{ event_purpose: 'meeting', status: 'completed', attendance_result: 'held', responsible_agent_id: showingCommand.actorId, window_ended: true }, 'interaction_event_not_showing'],
     [{ event_purpose: 'showing', status: 'scheduled', attendance_result: null, responsible_agent_id: showingCommand.actorId, window_ended: false }, 'showing_not_completed'],
     [{ event_purpose: 'showing', status: 'completed', attendance_result: 'buyer_no_show', responsible_agent_id: showingCommand.actorId, window_ended: true }, 'showing_not_held'],
+    [{ event_purpose: 'showing', status: 'completed', attendance_result: 'held', responsible_agent_id: showingCommand.actorId, window_ended: false }, 'showing_window_not_ended'],
     [{ event_purpose: 'showing', status: 'completed', attendance_result: 'held', responsible_agent_id: 'c8b0d1e2-1234-4234-9234-123456789abc', window_ended: true }, 'showing_outcome_requires_responsible_agent']
   ];
   for (const [calendarEvent, expected] of invalidEvents) {
