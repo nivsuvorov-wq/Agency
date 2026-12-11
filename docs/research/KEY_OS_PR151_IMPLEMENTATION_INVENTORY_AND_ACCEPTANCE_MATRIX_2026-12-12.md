@@ -13,10 +13,10 @@ The current PR contains 88 changed files, 443 commits, 11,516 additions and 157 
 
 | Area | Files | Assessment |
 |---|---:|---|
-| Event Core SQL migrations | 12 | Nine workflow-infrastructure migrations (045–053), two showing migrations (054–055), one signed-contract evidence migration (056) |
+| Event Core SQL migrations | 16 | Workflow (045–053), showing (054–055), signed-contract evidence (056), calendar (057), attachment scan/review (058–059), optional signed-contract evidence correction (060) |
 | Event Core source | 22 | Domain changes plus a disproportionately large workflow execution/effect/reconciliation implementation |
 | Tests / PostgreSQL assertions | 11 | Test source exists; current PR head has no associated pull-request workflow runs returned by GitHub |
-| Local Admin UI | 1 | Showing, analytics and signed-contract-related UI changes; attachment upload/review UI is not present |
+| Local Admin UI | 1 | Showing, analytics, deal-page attachment upload/list/download and optional manager review controls; browser acceptance remains unverified |
 | Project documentation | 38 | Extensive audits, designs, contracts and roadmap updates |
 | Candidate documentation | 3 | Workflow/security contracts and lead lifecycle proposal |
 | Decision register | 1 | Decision status updates |
@@ -173,7 +173,7 @@ The PR contains a large set of valuable audits and design records. The risk is t
 | A4 | Permissions | Object, record, field and named action matrix for actual roles | Positive and negative tests per route/repository |
 | A5 | Showing | Create/edit/cancel/complete; attendance; manager correction; follow-up idempotency; no-show reopen | PostgreSQL + browser walkthrough |
 | A6 | Analytics | Lead cohort vs appointment cohort; agent attribution; won vs completed | SQL fixtures + API/UI assertions |
-| A7 | Signed contract | Upload → quarantine → trusted scan → available → manager review → confirm; unauthorized and replay attempts denied | Storage/scanner integration + PostgreSQL + browser |
+| A7 | Signed contract | Authorized manager confirms developer signing status + signed date; optional file evidence must be clean/available; internal review is not required | PostgreSQL + browser + optional storage/scanner integration |
 | A8 | Regression | Search, workspace history, record pages, tasks/calendar unaffected | Browser acceptance |
 | A9 | Workflow scope | Confirm no user-facing automation is represented as available until handler and approved use case exist | Architecture review; no runtime pass claim |
 
@@ -186,7 +186,7 @@ Do not merge PR #151 as one 88-file feature bundle without an explicit scope rev
 Preferred delivery split:
 1. **CRM foundation baseline** — existing Twenty-derived workspace foundation, validated separately against its own acceptance gates.
 2. **Agency workflow slice** — showing, follow-up and related analytics; migrations 054/055 and associated source/tests/UI.
-3. **Signed-contract slice** — migration 056 and related lifecycle/auth/analytics changes, but only when secure attachment scanning and deal-page controls are included and tested.
+3. **Signed-contract slice** — migrations 056/060 and related lifecycle/auth/analytics changes; manager confirmation must work without file upload, while any retained attachment remains subject to secure scanning.
 4. **Workflow infrastructure** — migrations 045–053 and cryptographic provider control-plane contracts: separate architectural decision; frozen, not presented as an agency feature.
 
 This is a proposed decomposition, not an instruction to rewrite branch history or delete commits immediately. First identify which PR ancestry already contains the CRM foundation and which changes can be isolated without destabilizing dependencies.
@@ -196,7 +196,7 @@ This is a proposed decomposition, not an instruction to rewrite branch history o
 1. **WP-01a — inventory correction:** reconcile PR ancestry and the current base branch; determine which CRM capabilities are inherited from earlier PRs versus added here.
 2. **WP-01b — scope decision:** freeze workflow expansion and decide whether migrations 045–053 remain in this delivery or are split into a separate dormant foundation PR.
 3. **WP-02 — validation:** obtain a working CI runner/log; run unit suite and guarded PostgreSQL 16 acceptance. Then browser acceptance for CRM workspace, permissions and showing.
-4. **WP-03 — signed-contract completion:** trusted attachment scanning/hash/promotion, deal-page attachment controls and manager confirmation; then end-to-end acceptance.
+4. **WP-03 — signed-contract completion:** developer handoff/status, manager-confirmed signing with signed date, optional secure file evidence and end-to-end acceptance.
 5. **Only after these gates:** reopen import/export or publication work according to the master roadmap.
 
 ## 8. Review limitations
