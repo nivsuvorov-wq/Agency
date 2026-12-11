@@ -184,7 +184,7 @@ The following files were re-fetched from the active branch:
 
 ### 9.2 Inventory counts and route families
 
-Static scan of the current UI source found **116 `crmRequest()` call sites** and **61 distinct literal route expressions**. Dynamic route construction adds parameterized paths for IDs, object keys, catalogue kinds, event feedback, attachments and metadata. The BFF contains **81 explicit CRM route patterns**, plus four explicit authentication POST routes. Event Core has matching route families and more detailed per-route validation/authorization branches.
+Static scan of the current UI source found **115 `crmRequest()` call sites** and **61 distinct literal route expressions**. Dynamic route construction adds parameterized paths for IDs, object keys, catalogue kinds, event feedback, attachments and metadata. The BFF contains **81 explicit CRM route patterns**, plus four explicit authentication POST routes. Event Core has matching route families and more detailed per-route validation/authorization branches.
 
 Observed UI route families:
 - identity and employee directory;
@@ -243,3 +243,8 @@ Corrected in `app.js` commit `2e040f254ca1fbcca7d7d8e10cdc01f351e8fe4a` (current
 3. Produce the role × object × record-owner × field-visibility × action negative matrix, including manager/agent cross-record cases and dormant roles.
 4. Review BFF query allowlists against Event Core validators for pagination, filter/sort JSON and per-method saved-view query exceptions.
 5. Keep all runtime/browser/negative-access acceptance marked NOT_RUN until the approved environment is available.
+
+
+### Count clarification
+
+The static scanner initially counted the `crmRequest(path, options = {})` function declaration as a call. Excluding that declaration, the current UI contains **115 actual invocations**. There are **109 distinct syntactic path-expression forms** before expanding the conditional saved-view path/method branch, and 61 distinct literal route expressions. The counts are inventory aids, not acceptance evidence.
