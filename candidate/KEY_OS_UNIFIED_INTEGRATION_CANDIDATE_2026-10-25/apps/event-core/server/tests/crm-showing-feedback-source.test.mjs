@@ -6,18 +6,22 @@ const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
 
 test('per-property feedback is wired through migration, runtime, HTTP and Local Admin',async()=>{
- const [migration,repository,http,runtime,ui,workflow,calendarEvents]=await Promise.all([
+ const [migration,outboxMigration,repository,http,runtime,ui,workflow,calendarEvents,postgres]=await Promise.all([
   read('sql/063_calendar_event_property_feedback.sql'),
+  read('sql/064_workflow_outbox_property_feedback_events.sql'),
   read('src/crm-showing-feedback-repository.mjs'),
   read('src/crm-http.mjs'),
   read('src/first-slice-crm-runtime.mjs'),
   read('../../local-admin/public/app.js'),
   read('src/crm-workflow-definition-contract.mjs'),
-  read('src/crm-calendar-event-repository.mjs')
+  read('src/crm-calendar-event-repository.mjs'),
+  read('tests/postgres-acceptance.mjs')
  ]);
  assert.match(migration,/FOREIGN KEY \(event_id, property_id\)[\s\S]*REFERENCES key_calendar_event_properties\(event_id, property_id\)/);
  assert.match(migration,/BEFORE UPDATE OR DELETE[\s\S]*append_only/);
  assert.match(migration,/property_feedback_requires_held_showing/);
+ assert.match(outboxMigration,/calendar_event\.property_feedback_recorded/);
+ assert.match(outboxMigration,/calendar_event\.property_feedback_corrected/);
  assert.match(repository,/FOR UPDATE/);
  assert.match(repository,/FOR SHARE/);
  assert.match(repository,/showing_window_not_ended/);
@@ -33,6 +37,8 @@ test('per-property feedback is wired through migration, runtime, HTTP and Local 
  assert.match(workflow,/calendar_event\.property_feedback_recorded/);
  assert.match(workflow,/calendar_event\.property_feedback_corrected/);
  assert.match(calendarEvents,/has_property_feedback/);
+ assert.match(postgres,/assertCrmShowingFeedback/);
+ assert.match(postgres,/064_workflow_outbox_property_feedback_events/);
 });
 
 test('property feedback does not fan out event-level outcome into every property',async()=>{
