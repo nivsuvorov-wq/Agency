@@ -301,7 +301,7 @@ function renderPropertyPicker(key,{name,multiple=false,placeholder='Поиск �
  const rows=renderPropertyPickerGroups(key,picker.items);
  const results=picker.loading?'<p class="crm-hint">Ищем объекты…</p>':picker.error?'<p class="crm-error">'+esc(picker.error)+'</p>':rows||'<p class="crm-hint">Введите запрос для поиска объектов.</p>';
  const more=picker.items.length<picker.total?'<button type="button" class="text-button" data-property-picker-more="'+key+'">Загрузить ещё</button>':'';
- return '<div class="crm-property-picker" data-property-picker="'+key+'" data-property-picker-multiple="'+(multiple?'true':'false')+'"><label class="crm-custom-value-field"><span>'+(multiple?'Выбрать объекты':'Выбрать объект')+'</span><input type="search" data-property-picker-search="'+key+'" value="'+esc(picker.query)+'" placeholder="'+esc(placeholder)+'" autocomplete="off"></label><div class="crm-property-picker-selected">'+(selected||'<span class="crm-muted">Ничего не выбрано</span>')+'</div><div class="crm-property-picker-hidden">'+hidden+'</div><div class="crm-property-picker-results" role="listbox">'+results+'</div>'+more+'<small class="crm-hint">'+(key.startsWith('calendar')?picker.total+' объектов; статус — справочная информация':picker.total+' доступных объектов')+'</small></div>';
+ return '<div class="crm-property-picker" data-property-picker="'+key+'" data-property-picker-multiple="'+(multiple?'true':'false')+'"><label class="crm-custom-value-field"><span>'+(multiple?'Выбрать объекты':'Выбрать объект')+'</span><input type="search" data-property-picker-search="'+key+'" value="'+esc(picker.query)+'" placeholder="'+esc(placeholder)+'" autocomplete="off"></label><div class="crm-property-picker-selected">'+(selected||'<span class="crm-muted">Ничего не выбрано</span>')+'</div><div class="crm-property-picker-hidden">'+hidden+'</div><div class="crm-property-picker-results" role="listbox">'+results+'</div>'+more+'<small class="crm-hint">'+picker.total+' объектов; статус — справочная информация</small></div>';
 }
 function syncPropertyPickerDom(key){
  const root=document.querySelector('[data-property-picker="'+key+'"]'),picker=crmState.propertyPickers[key];if(!root||!picker)return;
@@ -311,7 +311,7 @@ function syncPropertyPickerDom(key){
  if(results){const rows=renderPropertyPickerGroups(key,picker.items);results.innerHTML=picker.loading?'<p class="crm-hint">Ищем объекты…</p>':picker.error?'<p class="crm-error">'+esc(picker.error)+'</p>':rows||'<p class="crm-hint">Совпадений не найдено.</p>';}
  const oldMore=root.querySelector('[data-property-picker-more]');if(oldMore)oldMore.remove();
  if(picker.items.length<picker.total){const button=document.createElement('button');button.type='button';button.className='text-button';button.dataset.propertyPickerMore=key;button.disabled=picker.loading;button.textContent='Загрузить ещё';root.insertBefore(button,root.querySelector('small.crm-hint'));}
- const hint=root.querySelector('small.crm-hint');if(hint)hint.textContent=key.startsWith('calendar')?picker.total+' объектов в текущем поиске; статус — справочная информация':picker.total+' доступных объектов в текущем поиске';
+ const hint=root.querySelector('small.crm-hint');if(hint)hint.textContent=picker.total+' объектов в текущем поиске; статус — справочная информация';
 }
 async function loadPropertyPicker(key,{query,append=false}={}){
  const picker=crmState.propertyPickers[key];if(!picker)return;
@@ -319,7 +319,6 @@ async function loadPropertyPicker(key,{query,append=false}={}){
  const sequence=++picker.sequence;picker.loading=true;picker.error='';if(!append){picker.offset=0;picker.items=[];}syncPropertyPickerDom(key);
  try{
   const offset=append?picker.items.length:0,params=new URLSearchParams({limit:String(CRM_PROPERTY_PICKER_LIMIT),offset:String(offset)});
-  if(!key.startsWith('calendar'))params.set('status','available');
   if(picker.query.trim())params.set('q',picker.query.trim());
   const response=await crmRequest('/api/crm/catalog/properties?'+params.toString());if(sequence!==picker.sequence)return;
   const items=Array.isArray(response.items)?response.items:[];
