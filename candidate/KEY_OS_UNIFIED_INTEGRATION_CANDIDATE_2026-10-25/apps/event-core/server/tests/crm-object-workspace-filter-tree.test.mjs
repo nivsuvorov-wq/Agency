@@ -22,6 +22,6 @@ test('workspace snapshots preserve all groups and restore legacy single-group sn
 
 test('filter editor resolves and reorders top-level siblings through the root array', () => {
   assert.match(source, /state\.nestedFilterGroups\[rootIndex\]/);
-  assert.match(source, /parent=parts\.length\?getFilterGroupAtPath\(parts\.join\('\.'\)\):state\.nestedFilterGroups/);
+  assert.match(source, /siblings=parts\.length\?getFilterGroupAtPath\(parts\.join\('\.'\)\)\?\.groups:state\.nestedFilterGroups/);
   assert.match(source, /state\.nestedFilterGroups\.map\(\(group,index\)=>renderNestedFilterGroup\(group,String\(index\)\)\)/);
 });
