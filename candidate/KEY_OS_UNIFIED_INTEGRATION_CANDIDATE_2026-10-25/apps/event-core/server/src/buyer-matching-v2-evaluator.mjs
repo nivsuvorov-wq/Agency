@@ -175,7 +175,7 @@ export function compareBuyerMatchingV2(a, b) {
   const right = b.matchingV2 || b.evaluation || b;
   const disposition = (DISPOSITION_ORDER[left.disposition] ?? 99) - (DISPOSITION_ORDER[right.disposition] ?? 99);
   if (disposition) return disposition;
-  const required = Number(right.requiredCriteriaPassed === true) - Number(left.requiredCriteriaPassed === true);
+  const required = Number(left.requiredCriteriaPassed === true) - Number(right.requiredCriteriaPassed === true);
   if (required) return required;
   const score = (right.preferenceScore ?? -1) - (left.preferenceScore ?? -1);
   if (score) return score;
