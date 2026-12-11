@@ -527,3 +527,7 @@ Source changes:
 - District text is treated as an unverified hint, never a confirmed district match.
 
 Not accepted: candidate ranking currently requires an unbounded inventory read/sort in memory; no database-equivalent ordering/index strategy yet. Migration 062 not applied or included in PostgreSQL harness. Tests authored but not run. No runtime, HTTP, browser or Actions acceptance. Do not mark ready for production.
+
+### 27.1 Migration test harness update
+
+The buyer matching migration assertion is now wired into the Event Core PostgreSQL acceptance harness through a dedicated schema. It remains NOT_RUN. The earlier note that it was not wired is superseded; it is now wired but not executed.
