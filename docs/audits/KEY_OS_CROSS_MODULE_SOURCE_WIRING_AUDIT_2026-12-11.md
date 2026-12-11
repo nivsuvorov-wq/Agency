@@ -137,3 +137,15 @@ The showing feedback path was traced further:
 - UI submits per-property changes sequentially after event summary, so the complete multi-property form is resumable/idempotent but not a single atomic transaction.
 
 The requirement that overall reaction must create a next task remains an unresolved product policy. It is not changed without owner approval. See route/UI matrix section 8.
+
+
+## 9. Property picker availability semantics correction — 2026-12-12
+
+The current Local Admin UI source was re-fetched and found to add `status=available` to all non-calendar property-picker requests. That hid reserved/sold/off-market/unknown units from the buyer/shortlist picker, even though availability is informational and does not guarantee developer confirmation.
+
+Corrected in `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js`, commit `2e040f254ca1fbcca7d7d8e10cdc01f351e8fe4a`, blob SHA `1d0621a500ffc025bffd76881a841c9e9063bb5a`:
+- removed the implicit `status=available` filter from all property-picker requests;
+- made the result hint consistent: property status is informational;
+- preserved visible status labels and all existing property identity/selection behavior.
+
+This does not change Matching Engine ranking, developer availability, reservation ownership or showing rules. It does not create any inventory hold or booking side effect. Static source verification confirms the filter is absent and the informational hint is present. Browser acceptance NOT_RUN; no tests or CI run.
