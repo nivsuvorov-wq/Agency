@@ -351,10 +351,16 @@ export function createFinanceRepository(pool, {
         }
         if (['commission_receipt', 'commission_refund'].includes(movementType) && dealId) {
           const basisResult = await client.query(
-            'SELECT currency FROM key_finance_commission_bases WHERE deal_id=$1',
+            'SELECT currency, expected_commission, expected_commission_confirmed, evidence_refs FROM key_finance_commission_bases WHERE deal_id=$1 FOR SHARE',
             [dealId]
           );
-          if (basisResult.rows[0] && basisResult.rows[0].currency !== moneyCurrency) throw invalid('commission_currency');
+          const commissionBasis = basisResult.rows[0];
+          if (!commissionBasis || commissionBasis.expected_commission_confirmed !== true ||
+              !commissionBasis.expected_commission || !Array.isArray(commissionBasis.evidence_refs) ||
+              commissionBasis.evidence_refs.length === 0) {
+            throw invalid('commission_basis_not_confirmed');
+          }
+          if (commissionBasis.currency !== moneyCurrency) throw invalid('commission_currency');
         }
         if (expenseId) {
           const result = await client.query('SELECT id, deal_id, currency, amount, status FROM key_finance_expenses WHERE id=$1 FOR UPDATE', [expenseId]);
