@@ -1,0 +1,169 @@
+# KEY OS — CRM foundation audit: saved views, filters and permissions
+
+**Review date:** 2026-12-12  
+**Repository:** `nivsuvorov-wq/Agency`  
+**Branch:** `feature/key-os-workflow-steps-integrated`  
+**PR:** #151 (open, Draft, unmerged)  
+**Reviewed PR head:** `41e90f12baf00fa2eff8c7e4f1b02ac36eb8c07d`  
+**Base:** `feature/key-os-twenty-workspace-foundation` at `27124329e1b2cd1e0f994f1a0991fbcebb117a45`
+
+## 1. Executive conclusion
+
+The Twenty-derived CRM foundation is materially implemented at source level. KEY OS already has:
+- persistent personal and shared saved views;
+- personal and agency/team defaults;
+- server-side recursive AND/OR filter groups;
+- filters over native, custom and related fields;
+- role-aware custom-field visibility;
+- record-scope enforcement that remains outside and ANDed with user filters;
+- parameterized SQL with server-owned object/field adapters.
+
+The core backend design is coherent and should be retained. No replacement subsystem or new entity is justified.
+
+**One confirmed UI completeness defect:** the object-workspace frontend stores only one child group at the root of a recursive filter tree. When it loads a saved view, it reads only `definition.filterGroups.groups[0]`; when it saves, it serializes only `[state.nestedFilterGroup]`. Any additional sibling groups are silently discarded on load/save. The backend accepts up to 16 total groups, so the UI does not preserve the full backend contract.
+
+**Verification boundary:** this is a static source review. GitHub Actions are unavailable due to usage limits; no tests, PostgreSQL, browser, migration or runtime execution was performed. Existing test files are inspected as test intent only, not as passing evidence.
+
+## 2. Source map
+
+| Concern | Source |
+|---|---|
+| Saved view persistence and access rules | `src/crm-saved-view-repository.mjs` |
+| Saved-view schema | `sql/022_crm_saved_views.sql` |
+| Personal/team defaults | `sql/044_crm_saved_view_defaults.sql` |
+| Recursive filter normalization | `src/crm-filter-group.mjs` |
+| Recursive SQL compiler | `src/crm-filter-group-sql.mjs` |
+| Record-level scoping, columns, filters, sorts, groups | `src/crm-record-scope-repository.mjs` |
+| Authentication and named-action policy | `src/authz.mjs` |
+| HTTP routing and mutation guard | `src/crm-http.mjs` |
+| Object workspace state, save/restore and editor | `apps/local-admin/public/app.js` |
+| Relevant tests | `tests/crm-filter-group.test.mjs`, `tests/crm-filter-group-sql.test.mjs`, `tests/crm-record-scope-filter-groups.test.mjs`, `tests/crm-http.test.mjs`, `tests/authz.test.mjs` |
+
+## 3. What is already implemented
+
+### 3.1 Saved views
+
+The repository supports:
+- personal and shared views;
+- agent and manager principals only (other known roles are denied by this repository);
+- managers may create shared views; agents may create personal views;
+- personal views are readable by their owner; shared views are readable by all authorized CRM principals;
+- personal views may be updated/deleted by their owner;
+- shared views may be updated/deleted by managers;
+- team defaults are manager-only and must point to a shared view;
+- personal defaults may point to an owned personal view or a shared view;
+- object type is checked when applying a view;
+- definitions are normalized server-side before persistence;
+- default views are ordered before ordinary views in the list, so they are not lost behind the 100-row cap.
+
+Migration 022 defines saved-view ownership, visibility, object key and JSON-object definition. Migration 044 adds one personal default per user/object and one agency-wide team default per object. Both default tables use foreign keys with cascade on saved-view deletion.
+
+The API requires the configured browser mutation-integrity/CSRF verifier for create, update, delete and default changes. Reads are principal-scoped.
+
+### 3.2 Recursive filters
+
+The backend normalizer:
+- accepts AND/OR groups recursively;
+- limits depth to 4, total groups to 16, total filters to 32 and string values to 120 characters;
+- rejects unknown keys/operators, malformed values and empty nested groups;
+- requires a server-owned allowlist for ordinary fields;
+- accepts syntactically valid custom-field keys and relation-field keys, which are further constrained during SQL compilation.
+
+The SQL compiler:
+- uses server-owned native column maps and static related-object adapters;
+- binds user values and relation keys as SQL parameters;
+- keeps identifiers/table names out of client control;
+- supports equality, contains, empty/not-empty, related existence and related-field comparisons;
+- applies related-record visibility rules for agents and validates active manager identity for manager relation predicates.
+
+### 3.3 Record-level scope
+
+The record repository builds the principal's scope as the mandatory first WHERE clause, then appends the user filter expression with AND. Therefore an OR inside a filter tree cannot escape the assigned-record boundary.
+
+Current object scopes:
+- contacts: agent sees contacts linked to at least one lead assigned to that agent;
+- tasks: agent sees tasks assigned to them or attached to their assigned leads;
+- interactions: agent sees interactions on their assigned leads;
+- deals: agent sees deals on their assigned leads;
+- manager scope: active manager identity is checked against `key_users`, and the manager receives agency-wide scope.
+
+Custom-field reads, filters, sorts and groupings check active metadata and the field's role visibility setting. Related-record filters, sorts and displayed related columns use canonical object adapters and relation metadata.
+
+### 3.4 Authentication and action policy
+
+The principal is resolved from the trusted server session and authoritative user record. Browser-supplied identity/role headers are ignored. Inactive, unknown-role or mismatched users are rejected.
+
+The named-action policy is deny-by-default and intentionally separates role capability from record/field scope. Repository-level SQL scope remains necessary; the named-action policy is not a replacement for it.
+
+## 4. Confirmed gap: frontend loses sibling filter groups
+
+In `apps/local-admin/public/app.js`:
+
+- `applySavedCrmObjectView` restores the nested tree using only the first entry in `definition.filterGroups.groups`.
+- `saveCrmObjectView` serializes the UI state as either an empty groups array or a one-element array containing `state.nestedFilterGroup`.
+- The UI state model contains one `nestedFilterGroup` property, not the complete root `groups[]` collection.
+
+The backend contract permits up to 16 groups and supports multiple sibling groups at any level. The frontend cannot faithfully round-trip all valid backend definitions. A view created through another client/API, or a future UI version that creates sibling groups, can be silently simplified when loaded and saved in the current UI.
+
+**Required fix:** replace the single-child `nestedFilterGroup` state with the full normalized root filter tree (or at minimum an array of root child groups). Render, edit, reorder, snapshot, restore, apply, and save the entire tree. Do not silently drop unsupported branches: until the UI can preserve them, either render them read-only or prevent destructive save with a clear error.
+
+This is a small adaptation of existing state/editor logic, not a new filter engine.
+
+## 5. Boundaries / decisions to record
+
+1. **Agency-wide manager scope:** current manager queries are agency-wide; the team-default table has no team identifier. This is consistent with the present single-agency scope, but it is not multi-team/branch isolation. Do not claim branch-level segmentation.
+2. **Supported roles:** CRM saved-view and record-scope repositories currently accept only `agent` and `manager`, although the shared auth layer knows `admin` and `operations`. Treat this as an explicit deny-by-default boundary until the owner approves a role matrix; do not silently grant access.
+3. **Leads versus generic objects:** leads retain a legacy saved-view definition/path. Recursive object filters are currently used by contacts, tasks and deals. Do not assume the lead saved-view path has identical nested-filter capabilities.
+4. **No dedicated end-to-end browser proof:** HTTP tests cover route forwarding and selected related fields, but a full browser round-trip of create → save → reload → edit → save → delete/default remains unverified.
+
+## 6. Existing test intent found in source
+
+- `crm-filter-group.test.mjs`: normalization, nested AND/OR, limits, malformed operators, relation operators and allowlist behavior.
+- `crm-filter-group-sql.test.mjs`: parameterized SQL, mandatory scope parameter preservation, custom field visibility, relation existence and related-field predicates.
+- `crm-record-scope-filter-groups.test.mjs`: record scope remains mandatory AND, saved-view filter persistence, mixed-mode rejection, related sorting/grouping/display columns and metadata discovery.
+- `crm-http.test.mjs`: HTTP route forwarding, saved-view restoration of related fields and filter groups, column discovery and mutation guard coverage.
+- `authz.test.mjs`: trusted-session principal resolution, deny-by-default permissions, resource-level checks and named-action policy.
+
+These files show intended assertions only. They were not executed during this review.
+
+## 7. Acceptance matrix for when a runner is available
+
+| ID | Scenario | Expected result |
+|---|---|---|
+| SV-01 | Agent lists/reads own personal view | Allowed |
+| SV-02 | Agent reads another agent's personal view | 404/denied; no data disclosure |
+| SV-03 | Agent creates shared view | Denied |
+| SV-04 | Manager creates/updates/deletes shared view | Allowed |
+| SV-05 | Agent updates/deletes shared view | Denied |
+| SV-06 | Agent sets personal default to own/shared view | Allowed |
+| SV-07 | Agent sets team default | Denied |
+| SV-08 | Manager sets team default to shared view | Allowed |
+| SV-09 | Default points to wrong object or another user's personal view | Rejected |
+| SV-10 | Personal default takes precedence over team default | Personal view selected |
+| FL-01 | Four-level AND/OR tree with multiple siblings | Exact logical tree preserved |
+| FL-02 | Tree with 17 groups / 33 filters / depth 5 | Rejected before SQL |
+| FL-03 | Unknown field/operator or extra client key | Rejected |
+| FL-04 | SQL injection strings in field/value | No identifier injection; values remain bound |
+| FL-05 | Agent OR filter attempts to include another agent's records | Still excluded by mandatory scope |
+| FL-06 | Related filter references another agent's contact/task/deal | Related row excluded from predicate |
+| FL-07 | Hidden custom field used in filter/sort/display | Hidden consistently |
+| FL-08 | Empty related relation and inverse relation | Correct has_related/not_related result |
+| UI-01 | Load saved view containing two sibling root groups | Both groups retained |
+| UI-02 | Edit one nested branch and save | All untouched branches remain unchanged |
+| UI-03 | Snapshot/restore workspace with full filter tree | Exact tree retained |
+| UI-04 | Reload through URL viewId and personal/team default | Correct view and complete tree restored |
+| UI-05 | Save a tree at max supported depth/groups/filters | No silent truncation; clear validation if over limit |
+| ROLE-01 | Admin/operations access attempt | Denied until role matrix is explicitly approved |
+| ROLE-02 | Manager reads agency-wide records | Allowed only within approved single-agency scope |
+
+## 8. Recommended work order
+
+1. Fix the frontend root-group truncation and make the UI state represent the full filter tree.
+2. Add focused regression tests for multi-sibling round-trip and saved-view permission/default matrix.
+3. Keep the existing backend compiler and record-scope design; do not create a second filter subsystem.
+4. Later, when a runner is available, execute the existing Node suite, guarded PostgreSQL acceptance and browser scenarios from this matrix.
+5. Keep the agency-wide manager scope and agent/manager-only role boundary documented; expand only after an approved team/role model exists.
+
+## 9. Review limitations
+
+Inspected the source files and test intent listed above, plus migrations 022 and 044. Did not run Node tests, apply SQL, provision PostgreSQL, launch a browser, inspect production data or deploy. Findings are static-source conclusions, not runtime verification.
