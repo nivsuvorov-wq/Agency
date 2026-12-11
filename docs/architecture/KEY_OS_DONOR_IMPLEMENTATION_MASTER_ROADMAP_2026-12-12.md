@@ -207,17 +207,17 @@ Exit gate:
 
 ## 6B. WP-02 static audit checkpoint — CRM saved views, filters and permissions
 
-Static source audit recorded in `docs/research/KEY_OS_CRM_FOUNDATION_SAVED_VIEWS_FILTERS_PERMISSION_AUDIT_2026-12-12.md`.
+Static source audit: `docs/research/KEY_OS_CRM_FOUNDATION_SAVED_VIEWS_FILTERS_PERMISSION_AUDIT_2026-12-12.md`.
 
-- Existing backend foundation is substantial: personal/shared saved views, personal and agency-wide defaults, recursive AND/OR filters (depth 4, 16 groups, 32 filters), parameterized SQL, static field adapters, custom-field role visibility, mandatory record scope and scoped related-record predicates.
+- Existing backend foundation retained: personal/shared saved views, personal and agency-wide defaults, recursive AND/OR filters (depth 4, 16 total groups, 32 filters), parameterized SQL, static field adapters, custom-field role visibility, mandatory record scope and scoped related-record predicates.
 - No replacement filter engine or new entity is required.
-- **Confirmed UI defect fixed at source:** object workspace now stores `nestedFilterGroups[]`, restores/saves/requests the complete root group array, snapshots all siblings, and supports root/nested group edits and reordering. Legacy in-session snapshots with the former single-group property remain restorable.
-- Added regression source for multi-sibling saved-view persistence and UI source-contract coverage. These tests have **not** been executed.
-- Manager record scope is agency-wide; no team/branch isolation exists in the defaults schema. This matches the current single-agency scope but must not be represented as multi-team isolation.
+- **Source fix committed:** Local Admin now stores the complete root `nestedFilterGroups[]` array; loads all sibling groups from a saved view; renders, applies, moves and deletes root/nested groups; snapshots/restores the full array; and saves/queries the full filter tree rather than truncating to the first group.
+- **Regression source test updated:** `apps/local-admin/tests/local-admin.test.mjs` now asserts full-tree load/save/query/render/delete wiring and rejects the former single-root serialization pattern.
+- Manager record scope remains agency-wide; the defaults schema has no team/branch identifier. Do not claim branch-level isolation.
 - Saved-view and record-scope repositories currently allow only `agent` and `manager`; `admin` and `operations` remain denied by default pending explicit role-matrix approval.
-- GitHub Actions remain unavailable due to usage limits. PostgreSQL/browser acceptance remains pending; no runtime verification is claimed.
+- Existing backend tests cover normalization, SQL parameterization, scope preservation and multi-root persistence. The Local Admin test is source-contract coverage. **None of these tests have been executed** because GitHub Actions are unavailable due to usage limits; PostgreSQL/browser acceptance remains pending.
 
-**Next implementation slice:** continue static audit of record pages, metadata-driven fields and relations. Do not rebuild backend filtering.
+**Next:** continue static audit of record pages, metadata-driven fields, relations and role-aware layout. Do not rebuild existing subsystems or claim runtime verification.
 
 ## 6A. WP-01 inventory checkpoint — 2026-12-12
 
