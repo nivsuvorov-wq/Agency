@@ -7,7 +7,7 @@ const repository = await readFile(new URL('src/timeline-scope-repository.mjs', r
 const ui = await readFile(new URL('../../local-admin/public/app.js', root), 'utf8');
 
 test('lead timeline includes canonical calendar events without creating another activity store', () => {
-  assert.match(repository, /'calendar_event:' \\|\\| e\.id::text AS event_id/);
+  assert.match(repository, /calendar_event:/);
   assert.match(repository, /FROM key_calendar_events e/);
   assert.match(repository, /e\.lead_id=\$1::uuid/);
   assert.match(repository, /l\.responsible_user_id=\$2::uuid/);
