@@ -486,3 +486,11 @@ No document types, required checklist, retention schedule, mandatory attachment 
 ### Follow-up UI data-quality correction — 2026-12-12
 
 Local Admin now leaves the actual contract-signing date blank until the manager enters it, rather than silently pre-filling the current time. Lifecycle history displays both the actual signed date (signed_at) and the separate time the agency recorded the milestone (created_at). This preserves the distinction between the underlying event and its later CRM entry. Source SHA: bcf9766a8907c87a1ecb15cc6ed0741aca84c10a. Static source verification only; browser acceptance NOT_RUN. No tests or CI run.
+
+## 22. Deal document checklist design and donor parity — 2026-12-12
+
+Inspected Twenty's standard Attachment object and upload hooks: attachments are generic records linked to target business records and reuse a shared file upload field. This supports reusing KEY OS's existing attachment subsystem rather than adding another file store. No typed per-deal checklist was found in the inspected Twenty path.
+
+Inspected Victory's DocumentRequirement model, migration, Builder/TemplateRegistry pattern and Topnlab API client. Victory provides a useful separate requirement layer: typed kinds, per-deal template initialization, conditional requirements, status timestamps, responsible actors and SLA/reminder concepts. Its taxonomy and workflow are not automatically KEY OS policy. Victory is a separate application; proprietary Topnlab CRM source was not inspected. The Topnlab API client does not prove Topnlab has an equivalent internal document subsystem.
+
+A design proposal was added at docs/architecture/KEY_OS_DEAL_DOCUMENT_CHECKLIST_DESIGN_2026-12-12.md. Proposed architecture: deal-scoped requirement rows, links to existing attachment records, append-only requirement events, versioned checklist templates, separate agency handoff and developer receipt acknowledgement. This is DESIGN ONLY / NOT IMPLEMENTED. No document taxonomy, transition gate, SLA, or legal approval policy is owner-approved. No tests, CI, PostgreSQL, browser or deployment acceptance run.
