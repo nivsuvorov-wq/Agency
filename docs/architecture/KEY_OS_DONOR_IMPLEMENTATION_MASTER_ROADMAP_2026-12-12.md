@@ -773,3 +773,18 @@ List/detail/create/update/search statuses remain explicit registry-owned domain 
 Added a pure client-metadata projection over the v2 registry. It returns UI capability metadata without adapter identities, roles, permissions or record scopes; command operation names remain withheld until adapter contracts exist, and catalogue query metadata remains explicitly undeclared. Returned objects are defensive copies.
 
 The projection is not an HTTP endpoint and is not wired to Local Admin. It establishes a safe serialization boundary for a future authenticated metadata route; server-side authorization and record scope remain mandatory.
+
+### 6Z.10 — Authenticated workspace BFF route reconciliation
+
+A static trace covered the authenticated Local Admin workspace's 110 `crmRequest()` call sites and compared their route paths, methods and query parameters with the Event Core handler and the explicit Local Admin BFF allowlist.
+
+The reconciliation completed these source changes:
+- Added individually constrained management analytics, KPI, operations and marketing-spend routes.
+- Added the finance route family as explicit path/method/query-key patterns; no broad CRM wildcard was introduced.
+- Corrected saved-view `PUT`, `PATCH` and bodyless `DELETE` forwarding, including the narrowly permitted query keys. Local Admin's HTTP adapter now skips JSON parsing for bodyless `DELETE`.
+- Found and exposed the previously missing agent `POST /api/crm/calendar/events/:id/recontact-task` route. Event Core already enforces agent role, CSRF mutation verification, a dedicated action authorization check and a strict payload allowlist; the BFF adds only the exact path and method.
+- Added proxy tests for finance, management, saved-view mutations, bodyless deletion and the recontact-task route, plus an HTTP integration assertion that bodyless deletion reaches Event Core without a body or content type.
+
+The first route-path pass found one missing client-facing route and that gap is now fixed in source. This does not establish runtime correctness: tests are authored but not executed, and request/response semantics, database migrations, role-specific browser flows, storage/scanner configuration, and full end-to-end acceptance remain open.
+
+No GitHub Actions, PR, test execution, runtime, browser, database, migration, or deployment work was performed. GitHub Actions remain prohibited until January 2027 and separate user authorization.
