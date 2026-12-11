@@ -438,3 +438,18 @@ No lifecycle/Finance automation was added. Whether a deal may reach `completed` 
 Lifecycle source SHA: `34e41be11b948b99648176732bc85c729b064379`.
 Finance source SHA: `09cd2d0e243cc5064441e7a59227fff6a9680fd1`.
 STATICALLY_TRACED; no CI/tests/PostgreSQL/browser/deployment acceptance.
+
+## 21. Deal documents, developer handoff and legal milestones audit — 2026-12-12
+
+Static source trace across migrations 011/025/026/056/059/060/061, deal-lifecycle-repository.mjs, crm-attachment-repository.mjs, crm-http.mjs and Local Admin app.js:
+
+- Deal lifecycle is an append-only event stream. It records stage, actor, time, note, and (for contract_signed) the signed date plus an optional attachment reference. It does not store a mutable document checklist or document-level receipt/handoff facts.
+- Available stages include documents_preparation, documents_requested, documents_received, documents_handed_to_developer, mortgage_approval, contract_preparation, contract_signed, registration and completed. The transition graph prevents bypassing developer handoff before contract preparation, but stage labels are employee-entered milestones, not proof that each required document exists or was accepted by the developer/bank/registrar.
+- Generic deal attachments are connected to the deal card. Upload intents, private storage adapter, content validation, malware scan/quarantine, manager review metadata, scoped download and audit are present in source. The runtime defaults storage disabled unless configured; scanner/storage runtime and retention/recovery remain release gates.
+- A clean scan makes an attachment technically available and sets internal review to pending. Internal manager review is a separate workflow. The deal card labels technical scan and internal review separately and explicitly says internal completeness review is optional and is not legal review by the developer.
+- contract_signed is a manager-only commercial milestone and requires a valid past signed_at. A copied contract attachment is optional by migration 060 and UI. If supplied, repository verifies that it belongs to this deal and is technically clean/available; it does not assert legal validity. Manager confirmation is the actor/action authorization, not a legal opinion.
+- The attachment review_status is not a transition prerequisite. This matches the explicit optional-evidence behavior in migration 060 and current UI copy; do not silently make it mandatory.
+- No dedicated checklist exists for passport, mortgage, consent, developer forms, signed contract originals, payment receipts or registration outputs. These are examples only, not an approved universal list; requirements vary by deal, buyer, lender and developer.
+- No per-document responsible party, requested/received timestamps, version/supersession semantics, expiry, rejection reason taxonomy, or developer/bank/registrar receipt confirmation is modeled. The lifecycle event actor is the employee who records a stage, not necessarily the person who prepared or accepted the document.
+
+**Release conclusion:** deal lifecycle and generic attachment handling are SOURCE_PRESENT / PARTIALLY WIRED / STATICALLY TRACED, not a document-management or legal-approval system. Do not add a universal checklist or gate transitions on guessed documents. Next design step is to define a small, configurable per-deal document checklist and evidence semantics only after owner confirms which documents and external confirmations the agency must track. Runtime, storage, scanner, PostgreSQL and browser acceptance NOT_RUN; no tests or CI run.
