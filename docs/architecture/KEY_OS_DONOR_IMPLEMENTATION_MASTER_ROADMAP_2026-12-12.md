@@ -1275,3 +1275,8 @@ Owner approved the linear status sequence: `needed → requested → received �
 ### Static follow-up — API and schema fixture coverage
 
 Added focused source fixtures to `crm-http.test.mjs` for all document-register routes, named-action authorization, CSRF rejection, strict payloads and repository delegation; added `schema.test.mjs` assertions for migration 066, the approved state graph, append-only event triggers and same-deal clean-file boundary. Tightened due-date parsing to reject impossible calendar dates and updated its fixture. All fixtures remain AUTHORED / NOT_RUN; no tests or CI were executed.
+
+
+### Migration integration blocker — static verification (2026-12-12)
+
+The document-register migration is not connected to an executable Event Core migration path. apps/event-core/server/src/server.mjs starts the runtime without applying migrations; apps/event-core/server/package.json has no migration script. The internal runner at apps/local-admin/scripts/migrate-postgres.mjs only scans apps/local-admin/docs/db/migrations, not apps/event-core/server/sql/. Event Core SQL also has duplicate numeric prefixes and no canonical manifest. Consequently migration 066 remains AUTHORED / NOT_APPLIED. Do not route it through the Local Admin migrator or apply it by filename. Next engineering prerequisite: design and review an Event Core migration manifest/history mechanism against the existing SQL inventory, then obtain a disposable PostgreSQL acceptance environment. No DB operation was performed.
