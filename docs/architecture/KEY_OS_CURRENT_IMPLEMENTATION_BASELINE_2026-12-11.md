@@ -569,4 +569,4 @@ No duplicate lead-assignment migration is required. Lead Lifecycle must reuse th
 - unified calendar возвращает максимум 500 объединённых записей и флаг `truncated`;
 - match score считает совпадение пяти групп критериев и не объясняет результат; часть buyer preferences не участвует в scoring.
 
-Подробная трассировка и приоритеты: `docs/audits/KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`. Рекомендованный первый кодовый slice — каталог/picker pagination без миграции. Тесты/runtime не запускались.
+Подробная трассировка и приоритеты: `docs/audits/KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`. Рекомендованный первый кодовый slice — каталог/picker pagination без миграции. Текущий progress: Event Core repository/API возвращает filtered total; Local Admin BFF пропускает `offset` и `projectId`; основной каталог Local Admin использует 50-row pagination и project filter. Buyer-matching, booking и calendar property pickers ещё ограничены первыми 100 записями; page/filter browser-history persistence также остаётся открытой. Тесты/runtime не запускались.
