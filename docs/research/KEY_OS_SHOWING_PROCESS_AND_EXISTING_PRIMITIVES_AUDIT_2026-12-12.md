@@ -140,3 +140,16 @@ Reuse `key_interactions` for the post-showing client result and `key_tasks` for 
 Initial metrics should count distinct events explicitly marked held, not calendar events completed or free-text meeting interactions. Conversion attribution window and policy must be defined before KPI implementation. Detailed proposal: `docs/research/KEY_OS_SHOWING_MINIMAL_DOMAIN_CONTRACT_2026-12-12.md`.
 
 **Status remains proposal only:** no migration, API, UI, repository or analytics implementation is authorized by this design note.
+
+## 11. Implementation follow-up — donor parity guard (2026-12-11)
+
+The earlier sections record the read-only design gate at the time of that audit. A later owner-directed implementation pass extended the existing canonical calendar-event repository without creating a separate showing aggregate:
+
+- linked property inventory is locked and checked for current availability inside the create/relink/reschedule transaction;
+- another scheduled showing for the same property is rejected when its time interval overlaps; adjacent intervals are permitted;
+- the current event is excluded during its own update;
+- the project active|completed booking restriction was removed because it is not established as a viewing policy by the reviewed donor evidence.
+
+Remaining domain gap: the approved showing cardinality allows a project-only appointment, but the current event-property junction only represents property IDs. The new overlap guard is therefore property-targeted, not complete for project-only appointments. Project viewing eligibility and project-level slot-conflict semantics remain open.
+
+Implementation source and acceptance state are recorded in the Event Core README, donor alignment audit and master roadmap. Fixtures are authored but NOT_RUN; CI, PostgreSQL concurrency and browser acceptance remain NOT_RUN.
