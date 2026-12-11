@@ -187,3 +187,9 @@ This correction does not change lifecycle transition rules, manager-only contrac
 ## 13. Agency deal cancellation wording clarified — 2026-12-12
 
 The Local Admin `cancelled` deal status label now describes agency-side closure (`Сделка закрыта без результата`) rather than implying KEY OS cancelled the developer reservation. Analytics and manager summary labels were aligned. Browser acceptance NOT_RUN.
+
+## 14. Finance UI → HTTP → runtime → repository → PostgreSQL trace — 2026-12-12
+
+Static trace confirms a connected manager finance workspace for commission basis, receipts, reconciliation, expenses, expense payments, agent allocation and payout. Role/action checks exist at HTTP and runtime/repository layers; writes use transactions/idempotency and migration 012 database audit triggers. The read model keeps unreconciled movements separate from verified cash and explicitly distinguishes expected commission from actual receipt.
+
+Gaps: no mounted refund/reversal command; `getDealFinance()` is not mounted by HTTP; commission-basis versioned edits have no repository/API/UI command; receipt can be recorded for deals without a basis or confirmed basis; evidence references are manager-entered strings and not independently verified; no bank feed/opening balances/statutory accounting. These are not claims of a production accounting system. Finance fixtures AUTHORED_NOT_RUN; PostgreSQL/browser/deployment acceptance NOT_RUN.
