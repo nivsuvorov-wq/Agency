@@ -506,3 +506,19 @@ The showing path uses the existing calendar-event aggregate rather than a separa
 No new source defect was confirmed in this pass. One reporting nuance remains for acceptance: follow-up coverage currently treats any non-cancelled linked task (including a completed task) as evidence that follow-up was covered. That is defensible for a coverage metric, but the UI/metric wording must not imply that such a task is still open. Keep this distinction explicit in acceptance examples.
 
 **Verification boundary:** static source inspection only. No tests, browser checks, PostgreSQL, or GitHub Actions were run. Next inspect lead qualification and assignment through the first-response/task creation path, then complete a synthetic lead-to-showing-to-booking walkthrough after January validation becomes available.
+
+## 6R. Lead ownership handoff — close the manager UI gap
+
+The server-side lead assignment capability was already composed into the authenticated CRM runtime and exposed at `/api/crm/leads/:id/assignment`. It supports initial assignment, manager reassignment with a mandatory reason, optimistic lead/task versions, an exact open-task-set check, append-only assignment history, audit and idempotent command receipts.
+
+The Local Admin interface did not expose the reassignment path: assigned leads showed only a static owner label, while the select control existed only for unassigned leads. The backend therefore had a safe reassignment mechanism that managers could not use from the normal lead workspace.
+
+**Source correction committed** on `feature/key-os-phase2-won-milestone-ui`:
+- Added one shared manager assignment control to list, table and kanban lead views. Unassigned leads retain the initial-assignment path; assigned leads now expose a current-owner selector.
+- Reassignment first loads the server preview and verifies the displayed owner is still current.
+- The manager must enter a reason and explicitly confirm the handoff. The confirmation states how many open tasks will move.
+- Every open task returned by the preview is included in the command with its expected assignee/version and the new agent as recipient. This satisfies the repository's exact-task-set and optimistic-concurrency contract; it does not silently leave open tasks with the previous owner.
+- The backend remains authoritative for permissions, eligible active agents, stale lead/task versions and concurrent changes. A failed command leaves the UI selection reset to the current owner.
+- Added Local Admin source-contract assertions for the manager control, reason, preview, confirmation and complete task handoff payload.
+
+**Verification boundary:** source inspection only. No browser, test, API integration, PostgreSQL or GitHub Actions run was performed. After January, validate initial assignment, reassignment with zero/one/multiple open tasks, cancelled tasks excluded from preview, stale preview conflicts, unauthorized users and idempotent retries. No schema migration is required for this UI integration.
