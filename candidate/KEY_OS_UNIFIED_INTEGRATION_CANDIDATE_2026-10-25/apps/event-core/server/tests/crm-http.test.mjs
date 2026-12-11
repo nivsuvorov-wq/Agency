@@ -1099,3 +1099,60 @@ test('canonical deal booking route is manager-only, mutation-protected and valid
   assert.equal((await duplicateHandler({ method: 'POST', url, body: bookingBody })).status, 200);
   assert.equal((await malformedHandler({ method: 'POST', url: url + '?unexpected=1', body: bookingBody })).status, 400);
 });
+
+
+test('deal document register HTTP routes enforce named actions, CSRF, strict payloads and scoped delegation', async () => {
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const dealId = '11111111-1111-4111-8111-111111111111';
+  const itemId = '22222222-2222-4222-8222-222222222222';
+  const attachmentId = '33333333-3333-4333-8333-333333333333';
+  const calls = [];
+  const allowed = new Set([
+    'deal.document_item.read','deal.document_item.create',
+    'deal.document_item.transition','deal.document_item.attachment.link'
+  ]);
+  const makeHandler = ({ denyAction = false, csrf = true } = {}) => createCrmHttpHandler({
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    authorizeAction: async (_principal, action, scope) => {
+      calls.push(['authorize',action,scope.resourceId]);
+      return !denyAction && allowed.has(action);
+    },
+    verifyMutationRequest: async () => csrf,
+    dealDocumentRegisterRepository: {
+      async list(p,id){calls.push(['list',p.role,id]);return [{id:itemId,status:'needed'}];},
+      async detail(p,id,item){calls.push(['detail',p.role,id,item]);return {item:{id:item},events:[],attachments:[]};},
+      async create(p,id,body){calls.push(['create',p.role,id,body]);return {duplicate:false,item:{id:itemId}};},
+      async transition(p,id,item,body){calls.push(['transition',p.role,id,item,body]);return {duplicate:false,item:{id:itemId}};},
+      async linkAttachment(p,id,item,attachment,key){calls.push(['link',p.role,id,item,attachment,key]);return {duplicate:false};}
+    }
+  });
+  const handler=makeHandler();
+  const collection='/api/crm/deals/'+dealId+'/document-items';
+  assert.equal((await handler({method:'GET',url:collection})).status,200);
+  assert.deepEqual(calls.at(-1),['list','manager',dealId]);
+  assert.equal((await handler({method:'GET',url:collection+'/'+itemId})).status,200);
+  assert.deepEqual(calls.at(-1),['detail','manager',dealId,itemId]);
+
+  const createBody={title:'Паспорт покупателя',isRequired:true,idempotencyKey:'doc-create-http-1'};
+  assert.equal((await handler({method:'POST',url:collection,body:createBody})).status,201);
+  assert.equal(calls.at(-1)[0],'create');
+  assert.equal((await handler({method:'POST',url:collection,body:{...createBody,unexpected:true}})).status,400);
+
+  const transitionUrl=collection+'/'+itemId+'/transitions';
+  const transitionBody={toStatus:'requested',expectedVersion:1,idempotencyKey:'doc-transition-http-1'};
+  assert.equal((await handler({method:'POST',url:transitionUrl,body:transitionBody})).status,201);
+  assert.equal(calls.at(-1)[0],'transition');
+
+  const linkUrl=collection+'/'+itemId+'/attachments';
+  assert.equal((await handler({method:'POST',url:linkUrl,body:{attachmentId,idempotencyKey:'doc-link-http-1'}})).status,201);
+  assert.deepEqual(calls.at(-1),['link','manager',dealId,itemId,attachmentId,'doc-link-http-1']);
+
+  const denied=makeHandler({denyAction:true});
+  assert.equal((await denied({method:'GET',url:collection})).status,403);
+  const csrfRejected=makeHandler({csrf:false});
+  assert.equal((await csrfRejected({method:'POST',url:collection,body:createBody})).status,403);
+  assert.equal((await handler({method:'GET',url:collection+'?unexpected=1'})).status,400);
+  assert.equal((await handler({method:'PATCH',url:collection,body:createBody})).status,405);
+});
