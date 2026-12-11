@@ -43,12 +43,15 @@ function sameDate(value, expected) {
 }
 
 /**
- * Canonical CRM booking command.
+ * Records a developer-confirmed booking in the agency CRM.
+ *
+ * KEY OS is not the inventory or reservation authority. This command records
+ * the manager's report of an external developer confirmation; it never locks,
+ * reserves, or changes the status/history of a property or project.
  *
  * actorId MUST be copied from the trusted server-side principal, never request JSON.
- * contactId is deliberately not accepted: it is resolved from the locked canonical lead.
+ * contactId is deliberately not accepted: it is resolved from the canonical lead.
  * A domain permission callback is mandatory and receives only DB-loaded identities.
- * No HTTP route is mounted by this module.
  */
 export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
   if (!pool || typeof pool.connect !== 'function') {
@@ -166,28 +169,26 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
         let projectId = requestedProjectId;
         let resolvedProjectRef = projectRef;
         let resolvedPropertyRef = propertyRef;
-        let propertyBefore = null;
         if (propertyId) {
+          // Resolve canonical identity only. Inventory availability belongs to
+          // the developer and is informational in KEY OS; do not lock or gate
+          // this record on a cached status value.
           const inventory = await client.query(
-            `SELECT p.id,p.project_id,p.unit_number,p.status,p.building,p.section,
-                    pr.name AS project_name,pr.status AS project_status
+            `SELECT p.id,p.project_id,p.unit_number,p.building,p.section,
+                    pr.name AS project_name
              FROM key_properties p JOIN key_projects pr ON pr.id=p.project_id
-             WHERE p.id=$1::uuid FOR UPDATE OF p,pr`,
+             WHERE p.id=$1::uuid`,
             [propertyId]
           );
           const property = inventory.rows[0];
           if (!property) throw badInput('property_not_found');
-          if (property.status !== 'available') throw Object.assign(new Error('property_not_available'), { code: 'KEY_CRM_CONFLICT', status: 409 });
-          if (!['active','completed'].includes(property.project_status)) throw badInput('project_not_bookable');
           if (projectId && projectId !== property.project_id) throw badInput('property_project_mismatch');
           projectId = property.project_id;
           resolvedProjectRef = property.project_name;
           resolvedPropertyRef = [property.building,property.section,property.unit_number].filter(Boolean).join(' / ');
-          propertyBefore = { status: property.status };
         } else if (projectId) {
-          const project = await client.query('SELECT id,name,status FROM key_projects WHERE id=$1::uuid FOR SHARE',[projectId]);
+          const project = await client.query('SELECT id,name FROM key_projects WHERE id=$1::uuid',[projectId]);
           if (!project.rowCount) throw badInput('project_not_found');
-          if (!['active','completed'].includes(project.rows[0].status)) throw badInput('project_not_bookable');
           resolvedProjectRef = project.rows[0].name;
         }
 
@@ -201,12 +202,6 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
             resolvedProjectRef, resolvedPropertyRef, projectId, propertyId, actor.id, idempotencyKey]
         );
         const deal = inserted.rows[0];
-        if (propertyId) {
-          const reserved = await client.query("UPDATE key_properties SET status='reserved',updated_at=now() WHERE id=$1::uuid AND status='available' RETURNING id,status",[propertyId]);
-          if (!reserved.rowCount) throw Object.assign(new Error('property_not_available'), { code: 'KEY_CRM_CONFLICT', status: 409 });
-          await client.query("INSERT INTO key_property_history(property_id,actor_id,event_type,before_state,after_state) VALUES($1::uuid,$2::uuid,'status_changed',$3::jsonb,$4::jsonb)",[propertyId,actor.id,JSON.stringify(propertyBefore),JSON.stringify({status:'reserved',dealId:deal.id})]);
-          await client.query("INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at) VALUES($1::uuid,'property.reserved_by_booking','property',$2::uuid,$3::jsonb,$4::jsonb,$5,now())",[actor.id,propertyId,JSON.stringify(propertyBefore),JSON.stringify({status:'reserved',dealId:deal.id}),idempotencyKey]);
-        }
         await client.query('COMMIT');
         return Object.freeze({
           duplicate: false,
