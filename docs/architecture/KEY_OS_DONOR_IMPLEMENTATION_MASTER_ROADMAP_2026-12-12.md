@@ -1034,7 +1034,7 @@ Created `docs/research/KEY_OS_SHOWING_PROJECT_AND_PROPERTY_TARGETS_DESIGN_2026-1
 - A showing of a project does not block all other showings in that project. The previously proposed project-wide overlap/serialization rule is rejected.
 - Property availability is contextual information/warning from the latest known developer data, not a KEY OS booking authority. The hard `status === available` guard in the current Event Core showing path must be removed in a separate source change.
 - A reservation is recorded only after explicit confirmation by the developer or its authorized system, retaining source and timestamp. A showing is never evidence of a reservation.
-- Calendar/logistics overlap rules, if needed, must be specified independently from inventory reservation; no project-wide inventory lock is authorized.
+- Calendar/logistics overlap rules, if needed, must be specified independently from inventory reservation; no project-wide inventory lock is authorized. The current same-property overlap rejection remains provisional until its real scheduling-resource meaning is confirmed; it is not an owner-approved inventory rule.
 
 Still unresolved before migration 066: whether every showing must have at least one project/property target; project visit/access eligibility; and how overall client reaction is captured for a project-only visit. The typed inventory-target schema remains a proposed implementation direction, not yet implemented.
 
