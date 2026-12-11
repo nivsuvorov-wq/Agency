@@ -55,3 +55,17 @@ Owner approved the minimal UI-only clarification in the existing lead → «По
 The authoritative source journey in `docs/strategy/source/Выжимка_KEY.md` places the sequence as `Lead → Contact → Qualification → КЭВ / задача клиента → финансовая квалификация → подбор новостроек → ...`. Qualification, КЭВ and financial qualification are separate consecutive parts of the journey. The previously proposed eight-stage dictionary that omitted КЭВ and financial qualification is withdrawn as incomplete and must not be used as the canonical CRM funnel.
 
 This approval establishes only the distinct-stage principle. Exact stage count, names/enums, entry/exit evidence, transition rules, CRM capture, KPIs, permissions, migration and runtime/UI implementation remain open. No schema/API/UI/automation change is authorized. See section 15 of `docs/research/KEY_OS_LEAD_LIFECYCLE_DECISION_RECONCILIATION_2026-12-12.md`.
+
+
+## D-INT-06 — owner correction: qualification unified; showing is the key funnel stage (2026-12-12)
+
+**SUPERSEDES the prior KЭВ distinct-stage clarification.** Owner decision for the product model:
+
+- Qualification and financial qualification form **one combined qualification process**. Do not create separate funnel stages, modules, aggregates or duplicated CRM concepts.
+- КЭВ is **not** a separate CRM funnel stage; it belongs within the agent's qualification/discovery work.
+- **Встреча/показ is the key sales-funnel stage** and the central milestone for operating standards, management visibility and conversion analysis.
+- Canonical high-level funnel for further design: `Заявка → Квалификация (КЭВ и финансовый контекст внутри) → Встреча/показ → Бронирование → Сделка`.
+
+This follows the strategy source's summary funnel `заявки → квалификация → встреча/показ → бронирование → сделка`. Selection, ЖК/apartment presentation, objections, comparison and negotiation are activities/substeps in the client journey; do not create a top-level CRM status for each without a demonstrated management need.
+
+The approval is conceptual only. Exact CRM enum/fields, entry/exit evidence, showings lifecycle (scheduled/held/no-show/cancelled), KPI formulas, permissions, migration, API/UI mutations and automation remain open. No schema/API/UI/automation change is authorized. See section 15 of `docs/research/KEY_OS_LEAD_LIFECYCLE_DECISION_RECONCILIATION_2026-12-12.md`.
