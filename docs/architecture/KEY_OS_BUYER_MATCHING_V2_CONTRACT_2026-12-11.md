@@ -510,3 +510,16 @@ The active branch source has advanced beyond the earlier target-only description
 - `updateItem` does not implement a complete shortlist transition graph. It validates status vocabulary, requires held-showing evidence for `presented`, and checks current active/available eligibility for `interested`; other transitions remain unconstrained by predecessor state. This is a known product-policy gap already reserved for owner approval. Do not invent a transition matrix or trigger state changes from buyer reactions.
 
 The next source audit must trace showing creation and property attachment, then booking command transaction/concurrency/availability. Runtime acceptance and PostgreSQL execution remain separate gates and require an explicitly approved disposable database. No tests, DB, browser, Actions or migrations were executed during this reconciliation.
+
+
+## 16.14 Showing creation and canonical booking integration — 2026-12-11
+
+The active Event Core runtime composition confirms the canonical booking command is wired, rather than only existing as an isolated repository:
+- `server.mjs` creates `createFirstSliceCrmRuntime` and mounts its CRM handler.
+- `first-slice-crm-runtime.mjs` creates `dealCommandRepository` with a fail-closed policy requiring a manager actor and the lead's current responsible agent as booking agent, then passes it to `createCrmHttpHandler`.
+- The lead/deals POST handler is manager-only and verifies mutation integrity.
+- `deal-repository.mjs` serializes actor/idempotency-key retries, locks the lead and canonical property/project, checks availability/bookability, creates the canonical deal, updates inventory `available → reserved`, and appends property history/audit in the same transaction.
+
+Showing creation is also wired in the same runtime. It validates canonical property existence and links up to 20 properties transactionally, but does not require shortlist membership or availability. Whether a showing may introduce a not-yet-shortlisted property remains an owner policy decision.
+
+The current deal PostgreSQL fixture does not exercise `propertyId` booking or two distinct commands racing for one property; its concurrency assertion covers identical idempotency retries. Add a property-level competing-booking acceptance case before claiming booking concurrency accepted. No runtime, DB, browser, test or migration execution was performed.
