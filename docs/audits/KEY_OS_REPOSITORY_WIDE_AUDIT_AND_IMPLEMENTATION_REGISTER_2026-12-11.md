@@ -254,3 +254,16 @@ The worker and scheduler have bounded polling/lease/concurrency settings and gra
 | PostgreSQL acceptance harness | SOURCE_PRESENT | Verify exact audited commit after Actions quota restored / authorized local run |
 | Workflow worker handler coverage | PARTIAL | Compare workflow execution job types with actual worker registry and producers |
 | API/worker/scheduler deployment | PARTIAL | Add approved deployment topology, process supervision, monitoring and restore drill |
+
+
+## 14. P1 audit update — authenticated UI route and finance exposure
+
+- Static inspection of current `apps/local-admin/public/app.js` found 111 `crmRequest(...)` call sites and 62 distinct literal route expressions, plus dynamic resource paths.
+- The authenticated request wrapper uses same-origin credentials and requires a CSRF token for non-GET calls.
+- The BFF `CRM_ROUTES` allowlist explicitly covers the reviewed route families, including finance. Finance is not a missing BFF subsystem on this ref: overview, deals, unreconciled movements, expenses, expense payments, compensation, allocations, payouts, commission bases, movements and reconciliation have explicit method/query rules.
+- `event-core-auth-proxy.test.mjs` contains 16 test cases, including a dedicated finance test covering allowed GET/POST routes, method/query restrictions, CSRF rejection and unknown finance path rejection. All remain **authored, not run**.
+- Event Core finance HTTP branches inspected enforce manager role and named action permissions on mutations; finance read model uses `finance.read`. This is source-level authorization evidence, not proof of correct financial accounting or runtime behavior.
+- The prior statement in this register that finance routes remain unexposed is superseded for the audited ref. Finance business logic/accounting correctness remains an open P1 audit.
+- Open role design question: the UI supports only `agent` and `manager`, while auth principal validation recognizes additional roles such as `admin` and `operations`; first-slice action grants currently focus on agent/manager. Owner decision required before exposing more roles.
+- The exhaustive generated UI path + method + query-key comparison against BFF and Event Core remains incomplete. No tests or browser/runtime were run.
+
