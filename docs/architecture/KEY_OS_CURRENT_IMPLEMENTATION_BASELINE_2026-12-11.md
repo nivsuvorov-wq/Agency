@@ -835,3 +835,12 @@ Showing creation is transactionally connected to the calendar repository: lead r
 Canonical booking is now confirmed wired in source: `server.mjs` mounts `createFirstSliceCrmRuntime`; the runtime composes the manager/current-responsible-agent policy, injects `dealCommandRepository` into the CRM HTTP handler, and the lead/deals POST route is manager-only with mutation protection. The repository locks lead + property/project, rechecks availability, inserts the canonical deal, conditionally changes inventory `available → reserved`, and records property history/audit in one transaction. Idempotency protects same-command retries.
 
 **Not proven:** existing PostgreSQL deal fixture covers reference-only bookings and same-key concurrent retries, not two distinct booking commands racing for the same canonical property. Add that test before accepting concurrency behavior. No tests, DB, browser or runtime execution occurred; product remains **INTERNAL_ONLY**.
+
+
+## 22. Booking UI route and competing-property fixture update (2026-12-11)
+
+Local Admin has a manager-only booking form and posts to same-origin `/api/crm/leads/:leadId/deals` with CSRF protection and a generated idempotency key. It submits the canonical selected `propertyId`; the selected lead's current responsible agent is used as `bookingAgentId`. Event Core enforces manager role, mutation verification and the runtime manager/current-responsible-agent policy, then invokes the canonical transaction.
+
+The deal PostgreSQL fixture now contains a competing-property race: two different leads and different command keys target one canonical property concurrently. Assertions require one winner, one 409 conflict, one deal audit, reserved inventory, one property audit and one property-history entry. The expected same-lead booking count accounts for the winning lead. **AUTHORED / NOT_RUN**; this does not establish runtime concurrency acceptance. The Event Core README's old claim that the deal HTTP route was unmounted has been corrected.
+
+No tests, PostgreSQL, browser or runtime acceptance were executed. Product remains **INTERNAL_ONLY**.
