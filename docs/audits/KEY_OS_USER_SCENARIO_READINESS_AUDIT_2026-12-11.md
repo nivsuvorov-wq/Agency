@@ -40,18 +40,18 @@ The old 2026-11-01 estimate of approximately 40% MVP readiness is not reused as 
 
 | Business scenario | Event Core source | HTTP / integration | Local Admin client | Current assessment |
 |---|---|---|---|---|
-| Employee login and MFA | Login, session, MFA and principal-resolution modules exist; active Event Core server composes the auth runtime | Login/MFA handlers are mounted; CRM handler is passed to the HTTP server | Login UI and loopback BFF proxy exist | Foundation present; full authenticated workspace is not connected |
-| Lead intake | Lead ingress, manual lead and lead repositories exist | CRM lead routes and external form webhook path exist | Demo lead screen uses legacy `/api/leads`; no canonical CRM lead workspace | Backend present; real agent journey not integrated |
-| Lead assignment / reassignment | Assignment runtime and scoped lead repositories exist | Assignment route is in Event Core and in the BFF allowlist | No working manager assignment UI found | Backend/API present; operator workflow incomplete |
-| Contact management | Contact scope repository and generic CRM record support exist | Contacts and generic records are exposed by Event Core | Contacts/records are not in the BFF allowlist or visible navigation | Backend/API present; client missing |
-| Tasks and follow-up | Scoped task repository, task commands, lead interaction follow-up and calendar foundations exist | Task detail/status routes exist; task collection is not in the current BFF allowlist | Demo task UI calls legacy `/api/tasks` | Backend present; no integrated task workspace |
-| Developers / projects / properties | Dedicated catalogue repository supports list/create/update and inventory statuses | Catalogue routes exist in Event Core | Catalogue routes are absent from BFF and no catalogue UI exists | Backend/API present; client missing |
-| Buyer requirements and property matching | Buyer-matching repository supports requirement data, shortlist items and suggestions | Runtime composes the repository; route-level user journey needs explicit acceptance | No buyer requirement or matching UI exists | Domain foundation present; end-to-end journey unproven |
-| Showings | Calendar-event repository was extended for showing purpose, accountable agent, attendance and linked reaction | Event Core route logic and migrations 054/055 exist | No calendar/showing screen; BFF does not expose the attendance endpoint | Source/API slice present; migrations pending and client missing |
-| Booking / inventory reservation | Deal command repository creates canonical booking and reserves available inventory transactionally | Deal command is composed into CRM runtime; booking route is not in the BFF allowlist | No booking flow in Local Admin | Backend command present; end-to-end booking unavailable |
-| Contract signed / won milestone | Deal lifecycle repository and lifecycle migration family exist | Lifecycle command route exists in Event Core; BFF has a narrow lifecycle route | No deal workspace or lifecycle controls | Partial backend; business-state semantics and handoff scope need reconciliation |
-| Sales, agent and management analytics | Sales analytics, KPI, operations, marketing and finance read models are composed | Multiple analytics and KPI routes exist | No connected analytics workspace | Backend foundations present; client and metric acceptance missing |
-| Secure attachments | Attachment repository, private storage adapter and scanning/review logic exist | Attachment routes exist in Event Core | Upload/review/download UI is not connected to CRM client | Partial; storage/scanner configuration and lifecycle acceptance pending |
+| Employee login and MFA | Login, session, MFA and principal-resolution modules exist; active Event Core server composes the auth runtime | Login/MFA handlers are mounted; CRM handler is passed to the HTTP server | Login UI dispatches `keyos:authenticated`; `app.js` starts `loadCrmWorkspace()` | Source-level integration present; runtime/browser acceptance unverified |
+| Lead intake | Lead ingress, manual lead and lead repositories exist | CRM lead routes and external form webhook path exist | Authenticated CRM workspace renders scoped leads and lead details; lead creation is wired in the client | Source/UI present; real inbound provider and end-to-end acceptance unverified |
+| Lead assignment / reassignment | Assignment runtime and scoped lead repositories exist | Assignment route is in Event Core and in the BFF allowlist | Manager UI renders assignment controls and agent directory | Source/UI present; role acceptance unverified |
+| Contact management | Contact scope repository and generic CRM record support exist | Contacts and generic records are exposed by Event Core and allowlisted by the BFF | Generic CRM record browser and contact record widgets are present in `app.js` | Source/UI present; full route coverage and acceptance unverified |
+| Tasks and follow-up | Scoped task repository, task commands, lead interaction follow-up and calendar foundations exist | Task collection, detail and status routes are in the BFF allowlist | Agent task workspace, task calendar/Kanban and interaction follow-up UI exist | Source/UI present; browser acceptance unverified |
+| Developers / projects / properties | Dedicated catalogue repository supports list/create/update and inventory statuses | Dedicated catalogue routes are in Event Core and allowlisted by the BFF | Manager catalogue UI exists in `app.js` | Source/UI present; CRUD acceptance and inventory concurrency tests pending |
+| Buyer requirements and property matching | Buyer-matching repository supports requirement data, shortlist items and suggestions | Buyer-matching, suggestion and shortlist routes are in Event Core and the BFF allowlist | Lead workspace includes buyer requirements, matching suggestions and shortlist UI | Source/UI present; matching quality and complete flow unverified |
+| Showings | Calendar-event repository was extended for showing purpose, accountable agent, attendance and linked reaction | Calendar event and attendance routes are in Event Core and the BFF allowlist; migrations 054/055 exist | Calendar/showing UI and attendance controls exist in `app.js` | Source/UI present; migrations explicitly pending and browser acceptance unverified |
+| Booking / inventory reservation | Deal command repository creates canonical booking and reserves available inventory transactionally | Lead-to-deal booking route is composed in Event Core and allowlisted by the BFF | Manager deal workspace includes booking controls and canonical property selection | Source/UI present; transactional database acceptance unverified |
+| Contract signed / won milestone | Deal lifecycle repository and lifecycle migration family exist | Deal lifecycle route is composed in Event Core and allowlisted by the BFF | Deal record workspace includes lifecycle timeline/actions | Source/UI present; status model still needs reconciliation with the approved developer/legal boundary |
+| Sales, agent and management analytics | Sales analytics, KPI, operations, marketing and finance read models are composed | Event Core endpoints exist, but analytics/KPI/operations/finance/marketing routes are not yet in the current BFF allowlist | Analytics, KPI, operations, finance and marketing UI code exists | UI/API source present; BFF blocks these sections in proxy mode until narrow routes are added |
+| Secure attachments | Attachment repository, private storage adapter and scanning/review logic exist | Attachment routes are in Event Core and BFF allowlist | Record attachments and manager review UI exist in `app.js` | Source/UI present; storage/scanner configuration and lifecycle acceptance pending |
 | Workflow automation | Many workflow contracts, repositories and migrations exist | Some automation endpoints exist | No proven end-user automation authoring/operations journey | Freeze generic expansion; not a prerequisite for the first sales cycle |
 | Avito / external publication | No complete publication integration established | No approved live provider integration | No UI | Deferred by owner |
 
@@ -161,17 +161,17 @@ This is the order that most directly converts the existing backend into a usable
 ### P0 — Make the canonical CRM visible and usable
 
 1. Freeze capability-registry expansion and generic workflow work.
-2. Define the first client shell around the actual daily roles: agent and manager.
-3. Connect authentication state to a real CRM bootstrap call (`/api/crm/me`) and load the user's permitted workspace.
-4. Replace demo API calls in the active client path; do not leave the demo JSON store as a fallback that can be mistaken for real CRM data.
-5. Add the required explicit BFF routes for the first vertical slice, beginning with leads, contacts, tasks, catalogue, buyer requirements/matching, calendar/showings and booking.
-6. Build one complete lead-to-booking flow, with authorization and empty/error/loading states.
+2. Preserve the existing role-aware authenticated CRM workspace; do not create a parallel UI.
+3. Complete an exact UI-to-Event-Core-to-BFF route matrix for the first sales cycle, including methods and query keys.
+4. Add only missing allowlist entries after confirming the Event Core handler's own validation, authorization and mutation checks.
+5. Run the existing agent/manager UI against synthetic accounts and a disposable database when test/runtime capacity is available.
+6. Fix only the concrete data-contract, navigation, loading/error and transaction defects revealed by acceptance.
 
 ### P1 — Complete the commercial lifecycle and manager operations
 
 1. Reconcile deal lifecycle statuses with the developer/legal handoff boundary.
 2. Surface signed-contract confirmation as the `won` milestone and keep later registration/completion facts distinct.
-3. Add manager lead assignment, catalogue maintenance and team pipeline views.
+3. Complete manager-side BFF route coverage for analytics/KPI/operations/finance only after reviewing exact server contracts and authorization.
 4. Connect operational analytics only after the underlying event definitions and UI flows are stable.
 
 ### P2 — Acceptance and operational readiness
