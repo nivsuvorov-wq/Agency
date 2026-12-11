@@ -391,3 +391,20 @@ This establishes **SOURCE_PRESENT + STATICALLY_TRACED composition**, not runtime
 - Do not rewrite Matching Engine or add inventory reservation/locking.
 
 The source audit did not run tests, CI, PostgreSQL, browser acceptance or deployment. Product remains INTERNAL_ONLY.
+
+
+## 9. Route × role × UI wiring audit — 2026-12-11
+
+Detailed route/role/repository/UI evidence is recorded in [KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md](../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md).
+
+**New confirmed P1:** Local Admin calendar showing creation contains a malformed HTML string interpolation: manager-only responsible-agent selector is rendered as literal source text and does not become a selector. Fix as a narrowly scoped UI change, then perform browser acceptance when available.
+
+**Authorization interpretation:** task runtime's injected transition callback returns true, but the repository enforces its own hard-coded agent-only open → completed/cancelled graph and current task-assignee SQL predicate under row lock. This is not a bypass; preserve the repository invariant. The roles `admin` and `operations` have no first-slice action grants and must not inherit manager permissions by assumption.
+
+Updated P1 work queue:
+1. Correct calendar showing-create manager selector interpolation.
+2. Complete remaining route × role × record-scope inventory.
+3. Reconcile all Local Admin controls with HTTP routes and role outcomes.
+4. Browser acceptance for lead assignment, buyer matching, showing lifecycle and deal milestones when an approved environment is available.
+
+No source code, tests, CI, PostgreSQL, browser or deployment was changed/run in this audit.
