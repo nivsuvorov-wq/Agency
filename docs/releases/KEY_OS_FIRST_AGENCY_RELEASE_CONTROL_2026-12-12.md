@@ -396,3 +396,10 @@ The first-slice Finance surface is connected as a manager-only workflow:
 **Release assessment:** the operational happy path for recording an expected commission, recording actual receipt, reconciling it, configuring an agent share and recording a payout is source-connected. It is not yet a complete finance lifecycle because refunds/corrections and deal-level read integration are missing, and evidence remains manually attested. Do not describe it as accepted or production-ready.
 
 No tests, CI, PostgreSQL, browser or deployment acceptance were run.
+
+
+### Additional Finance read-model caveat
+
+8. **Monthly compensation statement is not a rolling balance.** Monthly `earned` is grouped by the month in which commission receipts/refunds were recorded; monthly `paid_total` is grouped by the explicitly selected compensation month. Therefore a payout in a later month for commission earned earlier can make the earlier month show unpaid balance and the later month show negative `net_due`. The all-time totals query is separate. Before using this as payroll approval, define whether the monthly view should be a cash-period report, accrual-period report, or rolling carry-forward statement. Current UI calls it `Помесячная ведомость`; do not present its `net_due` as a final payable balance without that policy.
+
+Local Admin finance UI source SHA: `fbb423b01e77fb36eaa535d7fcdc1b42e0a75dbf`.
