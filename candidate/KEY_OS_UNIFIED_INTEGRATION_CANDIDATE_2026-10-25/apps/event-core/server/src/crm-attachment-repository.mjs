@@ -103,7 +103,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
       [attachmentId,principal.userId,JSON.stringify({reason:'size_mismatch',expectedSize:Number(row.byte_size),actualSize:Number.isSafeInteger(actualSize)?actualSize:null})]);
      return {rejected:true,id:attachmentId,state:'rejected'};
     }
-    await client.query("UPDATE key_crm_attachments SET state='scanning',scan_result=NULL,scanned_at=NULL WHERE id=$1::uuid",[attachmentId]);
+    await client.query("UPDATE key_crm_attachments SET state='scanning',verified_at=now(),scan_result=NULL,scanned_at=NULL WHERE id=$1::uuid",[attachmentId]);
     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'verified',$3::jsonb)",
       [attachmentId,principal.userId,JSON.stringify({verifiedSize:actualSize})]);
     return {id:row.id,storageKey:row.storage_key,byteSize:Number(row.byte_size),declaredMediaType:row.detected_media_type};
@@ -137,7 +137,15 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
      return updated.rows[0];
     });
    }
-   if(scan.result!=='clean'||!/^[0-9a-f]{64}$/i.test(scan.sha256Hex||''))throw Object.assign(new Error('invalid_scanner_result'),{status:503});
+   if(scan.result!=='clean'||!/^[0-9a-f]{64}$/i.test(scan.sha256Hex||'')){
+    await withTransaction(pool,async client=>{
+     await client.query("UPDATE key_crm_attachments SET state='quarantined',scan_result='error',scanned_at=now(),scan_provider_ref=$2 WHERE id=$1::uuid AND state='scanning'",
+      [attachmentId,scanner.provider||'clamd']);
+     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_rejected',$3::jsonb)",
+      [attachmentId,principal.userId,JSON.stringify({reason:'invalid_scanner_result'})]);
+    });
+    throw Object.assign(new Error('attachment_scan_temporarily_unavailable'),{status:503});
+   }
 
    const destinationKey=claimed.storageKey.replace(/\/quarantine$/,'/blob');
    try{
