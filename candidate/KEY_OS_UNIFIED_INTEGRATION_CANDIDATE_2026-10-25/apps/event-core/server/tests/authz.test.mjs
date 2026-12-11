@@ -130,6 +130,8 @@ test('owner-approved first-slice named action policy is least-privilege and expl
   assert.equal(hasPermission(agent, 'task.status.complete', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(agent, 'task.status.cancel', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'lead.create', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'deal.contract.confirm_signed', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(agent, 'deal.contract.confirm_signed', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(manager, 'lead.assign', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'lead.reassign', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'task.status.complete', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
