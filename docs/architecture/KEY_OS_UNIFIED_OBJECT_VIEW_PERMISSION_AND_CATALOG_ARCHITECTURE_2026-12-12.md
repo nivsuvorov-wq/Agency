@@ -83,24 +83,20 @@ Never expose arbitrary SQL identifiers, table names, policy expressions or field
 
 ### 3.2 Shared view-definition contract v1
 
-The shared definition is a stable DTO persisted in saved views. Each adapter validates its own allowed fields/operators and compiles the DTO to parameterized SQL.
+The canonical in-memory definition is a stable DTO used by the query layer. Its exact compatibility and persistence rollout is specified in `KEY_OS_SAVED_VIEW_COMPATIBILITY_AND_CANONICAL_DTO_DESIGN_2026-12-12.md`. Each adapter validates its own allowed fields/operators and compiles the DTO to parameterized SQL.
 
 ```json
 {
   "schemaVersion": 1,
-  "view": "table",
-  "columns": ["name", "status", "updatedAt"],
-  "pinnedColumns": ["name"],
-  "filters": [],
-  "filterLogic": "and",
-  "filterGroups": {
-    "logic": "and",
-    "groups": []
+  "objectKey": "properties",
+  "presentation": {"type": "table"},
+  "columns": {"visible": ["name", "status", "updatedAt"], "pinned": ["name"]},
+  "query": {
+    "filter": {"operator": "and", "filters": [], "groups": []},
+    "sort": [{"field": "updatedAt", "direction": "desc"}],
+    "groupBy": "none"
   },
-  "sorts": [
-    {"field": "updatedAt", "direction": "desc"}
-  ],
-  "groupBy": "none",
+  "domainState": {},
   "calendar": null
 }
 ```
