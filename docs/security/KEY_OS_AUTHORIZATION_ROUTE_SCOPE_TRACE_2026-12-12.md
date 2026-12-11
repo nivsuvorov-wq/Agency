@@ -99,3 +99,40 @@ Paths are relative to:
 The active candidate's host composition was separately traced in [KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md](KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md): Event Core `server.mjs` composes and mounts `crmRuntime.handleCrmRequest`; Local Admin optionally selects `EVENT_CORE_AUTH` and proxies approved CRM routes through a same-origin BFF. Older repository notes that the handler was unmounted describe historical commits and must not be used as current-ref evidence.
 
 This confirms source wiring only. The BFF/UI exact caller-method-query-body-response matrix is partial, and logout/session-bootstrap routes are absent. Tests, browser, PostgreSQL and runtime acceptance remain NOT_RUN.
+
+
+## 9. Active source refresh — 2026-12-12
+
+The previous route-family trace referenced an older crm-http source snapshot. The active branch now resolves to `ccd5ad9e0b8807e3a8dc9f2bd73a2a782046bdef`.
+
+Refreshed source blobs:
+- `crm-http.mjs`: `216501d596fa83437c1c23485cc6a6e909500b93` (1,760 lines).
+- `authz.mjs`: `c5540390192876b3114a2ffb4a56df601b9ebd23`.
+- `first-slice-crm-runtime.mjs`: `4c6d0f314d35ffa3d58b8322da31c1a92b417b27`.
+- `deal-document-register-repository.mjs`: `d871bf0c9193f1fecb8b5a71f3d7500a4a93abe8`.
+- `server/sql/066_deal_document_register.sql`: `efcec3a686697ebae926d87979efb63aae9e964d`.
+
+### Deal document register route and scope
+
+The current `crm-http.mjs` contains four deal-scoped route patterns:
+- `GET /api/crm/deals/:dealId/document-items` — list.
+- `GET /api/crm/deals/:dealId/document-items/:itemId` — detail with append-only events and linked attachments.
+- `POST /api/crm/deals/:dealId/document-items` — create a manually named requirement.
+- `POST /api/crm/deals/:dealId/document-items/:itemId/transitions` — status transition.
+- `POST /api/crm/deals/:dealId/document-items/:itemId/attachments` — link an existing deal attachment.
+
+The HTTP handler maps these operations to `deal.document_item.read`, `.create`, `.transition` and `.attachment.link`; mutations also require the request-integrity verifier. The active `authz.mjs` grants these four named actions to agent and manager only. The repository independently validates active agent/manager principals and enforces deal scope by joining `key_deals` to the lead's current `responsible_user_id`; managers receive agency scope, agents only their currently assigned lead's deals.
+
+Migration 066 adds the deal-scoped item table, attachment join, append-only item event table, version, due/request/receipt/handoff/acknowledgement timestamps and idempotency constraints. The implemented one-way item states are `needed → requested → received → handed_off → acknowledged`. No template taxonomy is seeded, and no document item automatically blocks signing, registration or completion. Linking accepts only an existing attachment belonging to that deal whose scan state is available/clean and whose hash/scan metadata exists.
+
+### Lifecycle boundary
+
+The separate deal lifecycle route remains append-only. The repository rechecks current deal scope under lock. `contract_signed` is manager-only through the injected `deal.contract.confirm_signed` action and can reference an optional clean deal attachment; other lifecycle transitions use the repository's transition graph. No lifecycle transition writes developer-owned property inventory.
+
+### Remaining authorization work
+
+- ROUTE-01 remains open: the complete route × method × role × action/read-policy × repository matrix is not yet enumerated.
+- ROUTE-02/03/04/05 remain policy or UX decisions: native field classification, historical booking-agent visibility after reassignment, manager direct contact detail access, and property attachment read scope.
+- Response-field classification and exhaustive negative-test inventory remain incomplete.
+
+Static source review only. No tests, CI, PostgreSQL, browser, migration or deployment acceptance was run.
