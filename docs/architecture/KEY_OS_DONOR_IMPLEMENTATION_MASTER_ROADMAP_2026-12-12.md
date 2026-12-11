@@ -129,7 +129,7 @@ Canonical journey:
    - Manager-confirmed signed contract is the `won` milestone; registration/completion remains a later operational measure.
 4. **Document handoff — not an in-house legal workflow**
    - The agency works with developers whose legal teams prepare and process transaction documents. KEY OS must not duplicate that legal department or build a legal-document approval platform.
-   - Keep a lightweight deal checklist and explicit operational states: required / requested / received / handed to developer / developer processing / signing confirmed / registration confirmed, with timestamps, responsible agent and notes.
+   - Keep a lightweight deal checklist. The source-audited minimum slice is documented in `docs/research/KEY_OS_DEVELOPER_HANDOFF_MINIMUM_SLICE_2026-12-11.md`: record requested / received / handed-off / developer-processing events against the exact deal; reuse the existing lifecycle for signed-contract confirmation. Decide whether registration confirmation maps to `completed` or needs a distinct handoff event before implementing that control.
    - Keep the existing attachment capability only for files the agency genuinely needs to receive or retain. If files are uploaded, private storage, server-side content validation, malware scanning, integrity checks and scoped access remain mandatory; never make quarantined files available.
    - Manager confirmation of a signed contract records the business milestone and may reference evidence/status received from the developer. It is not a legal review of the document. Do not require a separate manager approval of every uploaded document unless a real agency control need is demonstrated.
    - Do not collect or retain passports, bank statements or other sensitive documents merely because the developer's legal team needs them. Define the minimum agency copy, lawful purpose, access and retention before enabling such collection.
@@ -198,7 +198,7 @@ Exit gate:
 | Twenty CRM parity | Substantial source foundations, runtime acceptance incomplete | Phase 1 acceptance matrix and test execution |
 | Topnlab agency domain | Core buyer/property journey represented; optional domain gaps identified | Phase 2 core journey acceptance |
 | Workflow runtime | Persistence/contracts are extensive; generic handler execution not established and may be overbuilt | Freeze; do not add more runtime code |
-| Signed contract / document handoff | Lifecycle and attachment controls exist in source; production storage and runtime acceptance are unverified | Keep handoff checklist and manager-confirmed signing milestone; legal processing remains with developer |
+| Signed contract / document handoff | Signed-contract rule is source-present; a minimum deal-scoped handoff design exists; runtime acceptance and production storage remain unverified | Implement the four repeatable handoff events after deciding registration semantics; preserve manager-confirmed signing and developer-owned legal processing |
 | Avito/publication | Designed and selected as future channel, explicitly deferred | No implementation until owner reopens |
 | Import/export | Clear candidate gap; source and dedup rules not selected | Defer until Phase 3 source is named |
 | PBX/calls | Provider call ledger not established | Wait for provider decision |
