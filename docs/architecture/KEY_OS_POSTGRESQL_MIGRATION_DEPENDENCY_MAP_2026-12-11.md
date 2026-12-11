@@ -162,3 +162,59 @@ Before production migration tooling is designed or applied:
 - No PostgreSQL connection, schema introspection, migration execution, browser test, GitHub Actions run or deployment acceptance was performed.
 - Production database migration history and current schema version are unknown.
 - The dependency map is a source-derived proposal; unresolved/inferred edges must be validated before becoming a release manifest.
+
+
+## 8. PostgreSQL acceptance harness coverage cross-check
+
+Static inspection of `tests/postgres-acceptance.mjs` and the PostgreSQL assertion modules it imports found direct SQL-file references for **47 of the 65 numbered schema/change scripts**. The harness is not a single all-migrations-from-empty-schema test; it creates named isolated schemas for different scenarios and applies selected files in each scenario.
+
+### 8.1 Numbered scripts explicitly referenced by PostgreSQL acceptance
+
+- Bootstrap/CRM/auth: 001–019 (with 002 and 007 exercised in dedicated legacy/collision paths; 004 and 009 have preflight scenarios).
+- Queue/metadata: 020 background queue, 020 object metadata, 021 custom field values, 021 scheduler, 022 relation metadata, 023 record relations.
+- Workflow: 032 engine, 040 trigger outbox, 041 versions, 042 activation, 043 executions, 045–051 execution steps/effects/reconciliation evidence.
+- Attachments/contracts: 034 attachments, 056 signed-contract evidence, 058 scan state, 059 manager review, 060 optional evidence.
+- Calendar: 035 calendar events and 036 reminder notifications.
+- Record pages: 037 layouts, 038 widget configs, 039 widget instance IDs.
+
+### 8.2 Numbered scripts not explicitly referenced by this PostgreSQL acceptance harness
+
+18 files are not directly referenced in the inspected harness or its imported PostgreSQL assertion modules:
+- 022_crm_saved_views.sql
+- 023_real_estate_catalog.sql
+- 024_buyer_matching.sql
+- 025_canonical_booking_inventory.sql
+- 026_deal_lifecycle.sql
+- 027_marketing_spend_ledger.sql
+- 028_agent_commission_allocations.sql
+- 029_agent_kpi_plans.sql
+- 030_notification_receipts.sql
+- 031_crm_workflow_policies.sql
+- 033_crm_workflow_conditions.sql
+- 044_crm_saved_view_defaults.sql
+- 052_crm_workflow_execution_wake_receipts.sql
+- 053_crm_workflow_step_claim_fencing.sql
+- 054_crm_showing_integrity.sql
+- 055_crm_showing_recontact_tasks.sql
+- 057_calendar_event_properties.sql
+- 061_deal_developer_document_handoff.sql
+
+This statement is scoped narrowly: it means **not explicitly referenced by this PostgreSQL acceptance harness**, not that no unit/static test exists anywhere. Separate unit tests, repository tests and static schema assertions may cover related application contracts, but they do not prove these SQL migrations apply correctly to PostgreSQL.
+
+### 8.3 Re-run evidence inside the harness source
+
+The main fresh-schema scenario deliberately applies 010 and 011–019 twice in sequence (the repeated set is 010, 011, 012, 013, 014, 015, 016, 017, 018 and 019). This is source-level evidence that those scripts are intended to tolerate the tested repeat path. It does not establish uniform idempotency for the remaining migration set.
+
+Other targeted paths exercise:
+- 002 on a legacy table with duplicate normalized keys and verify rollback/preservation;
+- 007 on fresh/legacy phone data and collision rollback;
+- 004 with UUID and non-UUID legacy responsible IDs;
+- 009 with relational mismatch preflight and fail-closed behaviour;
+- 040 outbox, 041/042 workflow version/activation and 043/045–051 execution/effect/evidence slices;
+- 058/059 attachment scanning and manager review; 056/060 signed-contract evidence policy.
+
+### 8.4 What this changes
+
+The PostgreSQL acceptance suite is more substantial than a few isolated smoke checks: it covers 47 migration assets and many transactional invariants. However, **18 numbered migrations remain outside this harness's explicit SQL application path**, and the harness still does not apply all 65 numbered scripts in one canonical order. The next acceptance milestone should add missing migration coverage and a fresh-install/upgrade manifest scenario, after the dependency graph and release design are approved.
+
+No test was run during this audit. Coverage above is derived from static references in test source only.
