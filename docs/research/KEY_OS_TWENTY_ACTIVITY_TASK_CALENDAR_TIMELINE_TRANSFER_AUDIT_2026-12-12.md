@@ -78,3 +78,35 @@ Before deployment, acceptance must verify:
 ## 6. Next donor-transfer work
 
 Continue with Twenty's Task/Activity target and task-list behavior versus KEY OS's existing task assignment and record-page widgets. First determine which parts are already present in the current UI and which are missing. Do not introduce a generic Activity table, replace the existing task aggregate, broaden assignment permissions, or change task transition policy without explicit approval.
+
+
+## 7. Task UI and interaction command comparison — no duplicate subsystem required
+
+### Task UI
+
+Twenty's `TaskGroupsContent` groups tasks by status; `TaskList` renders grouped rows; `TaskRow` opens the task record and supports inline completion, due-date display and linked target display.
+
+KEY OS already has equivalent or broader task workspace coverage:
+- The task record browser supports table, Kanban and calendar views.
+- Kanban groups canonical task rows into open, completed and cancelled lanes.
+- Task cards open the existing task record; cards expose description, priority and due date.
+- Open tasks support completion and cancellation actions through the existing status endpoint.
+- Task record browsing uses the existing record-scope repository; agent visibility is constrained to assigned tasks or tasks on owned leads, while manager access is separately scoped.
+- The task status repository preserves the owner-approved transition graph, assignee authorization, row locking, optimistic assignment version and atomic audit record.
+
+**Decision:** retain the current KEY OS task aggregate and UI. No task table, Activity entity, duplicate status engine or replacement list UI is justified by this donor comparison.
+
+### Interaction write path
+
+Twenty's generic Activity model provides a reusable platform pattern, but KEY OS has a more specific and already-integrated real-estate interaction command:
+- `crm-repository.mjs` exposes `recordInteractionAndCreateTask`.
+- The command records the interaction and its next task in one transaction, with an idempotency key and advisory lock for safe retries.
+- When the interaction follows a showing, the command validates the referenced calendar event, lead/contact identity, showing purpose and outcome.
+- The existing `key_interactions` and `key_tasks` rows remain canonical; the lead relation projection exposes both without duplicating their storage.
+- The lead timeline now projects interactions, task/lead audit entries and calendar events together.
+
+**Decision:** preserve the domain command and canonical records. Do not replace them with a generic Activity table. Provider-synchronized calls remain deferred until a PBX provider is selected.
+
+## 8. Task/interaction transfer conclusion
+
+The donor comparison did not identify a high-value task implementation gap requiring code changes. KEY OS already has table/Kanban/calendar task views, record navigation, task status transitions and atomic interaction-plus-next-task creation. The next donor work should focus on the remaining platform foundations and explicit permission acceptance, not task feature parity for its own sake.
