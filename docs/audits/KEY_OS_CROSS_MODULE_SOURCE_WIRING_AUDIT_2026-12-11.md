@@ -218,3 +218,16 @@ Static trace covers deal-lifecycle-repository.mjs, crm-attachment-repository.mjs
 - No document type/category, checklist item, per-document owner, external handoff receipt, version/supersession or expiry model was found in the traced deal path.
 
 **Status:** route/UI/repository source is STATICALLY_TRACED; no runtime claim. The feature is milestone tracking plus generic attachments, not legal document management. Do not invent a universal required document list or legal approval logic. Tests, CI, PostgreSQL, storage/scanner runtime and browser acceptance NOT_RUN.
+
+## 17. Deal lifecycle ↔ generic attachments ↔ developer legal boundary — 2026-12-12
+
+Static wiring trace:
+- Local Admin loads /api/crm/attachments?parentType=deal&parentId=... in the deal card and uploads through upload-intent → object storage PUT → complete/scan. HTTP mounts list, upload, complete, download and manager review actions; repository authorizes the parent deal and agent/manager scope.
+- Uploads undergo content validation and ClamAV scanning before state becomes available. Generic manager review (approved / rejected / changes_requested) is separate, optional and audited. It is not developer legal review.
+- Lifecycle history is loaded from /api/crm/deals/:id/lifecycle. Ordinary transitions are available to scoped agents/managers; contract_signed requires manager role plus deal.contract.confirm_signed and a past signed date.
+- If a contract attachment is supplied, repository verifies same-deal parent, available state, clean scan, hash and scan timestamp. It does not require generic review_status='approved'; the manager-authorized lifecycle action is the confirmation. Attachment remains optional by migration 060.
+- Migration 061 adds the document-preparation/request/receipt/developer-handoff milestones. They are lifecycle events, not typed documents or checklist rows.
+
+Confirmed cross-module gap: no typed deal document catalogue/checklist, missing-document visibility, pack-completeness calculation, attachment-to-required-type relation, document-pack owner, or developer handoff acknowledgement is wired. Current “documents received/handed to developer” values are actor-attributed operational assertions with optional note only.
+
+Boundary: developer legal team owns legal processing and registration; do not make contract copies mandatory or implement legal approval. If agency document-pack control is needed, obtain approved document types, ownership, completeness and handoff evidence rules first. No source changes or tests/CI/PostgreSQL/browser acceptance.
