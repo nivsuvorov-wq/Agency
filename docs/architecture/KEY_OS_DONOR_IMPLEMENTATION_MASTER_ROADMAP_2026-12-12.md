@@ -664,3 +664,14 @@ Product/architecture recommendations:
 5. Keep leads specialized, CRM objects typed, and catalogue domain-specific. No EAV conversion or generic CRUD rewrite.
 
 **Design-only:** no application source, tests, Actions, migrations, runtime or deployment were changed/run. GitHub Actions remain prohibited until January 2027 and separate user authorization.
+
+
+### 6Z.1 — Stage 1 implementation started (source-only)
+
+Added the first server-side registry slice:
+- `apps/event-core/server/src/object-capability-registry.mjs` — immutable version-1 declarations for leads, contacts, tasks, interactions, deals, developers, projects and properties; typed adapter identifiers; explicit current/partial/planned/unsupported status; safe lookup helpers; structural consistency validator.
+- `apps/event-core/server/tests/object-capability-registry.test.mjs` — contract tests for exact object coverage, deep immutability, status semantics, timeline-first interactions, planned property saved views, adapter presence and separation from authorization.
+
+This is deliberately not wired into routes, repositories, Local Admin, saved-view validation or widget rendering yet. Existing behavior and allowlists remain unchanged. The declarations are an initial contract snapshot and must be reconciled field-by-field with adapters before they become authoritative; in particular, capability status describes source-level support, not runtime/production readiness.
+
+**Validation status:** tests were authored but not executed. No local test run, GitHub Actions, runtime, browser, database, migration or deployment was performed. GitHub Actions remain prohibited until January 2027 and separate user authorization.
