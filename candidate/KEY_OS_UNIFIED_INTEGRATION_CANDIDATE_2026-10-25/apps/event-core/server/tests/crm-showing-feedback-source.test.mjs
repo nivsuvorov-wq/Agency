@@ -6,13 +6,14 @@ const root=new URL('../',import.meta.url);
 const read=path=>readFile(new URL(path,root),'utf8');
 
 test('per-property feedback is wired through migration, runtime, HTTP and Local Admin',async()=>{
- const [migration,repository,http,runtime,ui,workflow]=await Promise.all([
+ const [migration,repository,http,runtime,ui,workflow,calendarEvents]=await Promise.all([
   read('sql/063_calendar_event_property_feedback.sql'),
   read('src/crm-showing-feedback-repository.mjs'),
   read('src/crm-http.mjs'),
   read('src/first-slice-crm-runtime.mjs'),
   read('../../local-admin/public/app.js'),
-  read('src/crm-workflow-definition-contract.mjs')
+  read('src/crm-workflow-definition-contract.mjs'),
+  read('src/crm-calendar-event-repository.mjs')
  ]);
  assert.match(migration,/FOREIGN KEY \(event_id, property_id\)[\s\S]*REFERENCES key_calendar_event_properties\(event_id, property_id\)/);
  assert.match(migration,/BEFORE UPDATE OR DELETE[\s\S]*append_only/);
