@@ -411,3 +411,6 @@ See `docs/CLAMAV_ATTACHMENT_SCANNING.md`. These are candidate changes, not a pro
 
 
 The candidate also has a separate, optional manager review state and queue for clean attachments. Malware scanning never implies legal or business approval. Under the agency's developer-handoff model, signed-contract confirmation requires a manager-confirmed developer status and signed date; a clean same-deal attachment may be retained as optional evidence, but manager review is not a prerequisite. The deal-page upload/list/download controls and optional manager review queue are present in Local Admin. AI document analysis remains unconnected.
+
+
+The repository also contains `.github/workflows/event-core-unit-tests.yml`, targeting Node 22 and `npm test`. The first push run and one retry failed before GitHub exposed any job steps or logs; test execution is therefore **NOT_VERIFIED**, not a confirmed test failure. See [run 48849757130](https://github.com/nivsuvorov-wq/Agency/actions/runs/48849757130). `package.json` currently declares AWS SDK dependencies not listed in the lockfile root dependency set; regenerate the lockfile and switch CI to `npm ci` when a working Node/npm runner is available.
