@@ -169,3 +169,12 @@ Unknown or contradictory rows must be quarantined for manual review, not silentl
 8. Read-only legacy inventory has not been run against the production database.
 
 Until the remaining gates close: no lifecycle mutation, migration, Kanban drag/drop, automatic stage progression, exchange automation or production-data mapping. This document records a partial owner approval of commercial outcome/close-reason vocabulary and a separate, unapproved qualification proposal.
+
+
+## 10. Financial qualification — proposed service standard (2026-12-12)
+
+The detailed design is recorded in `docs/research/KEY_OS_BUYER_FINANCIAL_QUALIFICATION_DESIGN_2026-12-12.md`. It is **PROPOSED, not owner-approved**. Financial discovery is a client-service conversation, not a minimum-budget gate, credit score or conversion prediction. The KEY philosophy defines no minimum budget, income, down-payment or monthly-payment threshold.
+
+The agent should progressively clarify the buyer-stated purchase range, funding route, own contribution when relevant, mortgage process/status when applicable, comfortable payment constraints when useful, timing dependencies, and which facts are buyer-stated versus source-confirmed or unknown. Unknown and “prefer not to disclose” remain valid states; the agent must not infer income, approval, funds or readiness.
+
+Candidate schema 024 already provides `budget_min/max`, `payment_methods`, `mortgage_preferred`, `desired_move_in` and `notes` on `key_buyer_requirements`. These support a basic search brief but do not prove financial readiness; in particular, `mortgage_preferred` is not approval. Reuse these fields where their semantics fit. Do not add a finance aggregate, readiness enum, score or columns now. Use existing interaction/audit context for relevant details pending privacy and field-contract review. No schema/API/UI/automation work is authorized.
