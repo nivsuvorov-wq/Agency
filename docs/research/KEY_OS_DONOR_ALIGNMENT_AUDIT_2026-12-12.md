@@ -92,3 +92,21 @@ The existing showing command already links one post-showing interaction to the c
 The minimum extension adds three query-driven reminders (past scheduled → complete event; completed without attendance → record attendance; held without linked interaction → record reaction and next task). It reuses calendar, interaction, task and notification receipt primitives; no new entity, queue, scheduler or workflow node.
 
 Implementation and limitations: `docs/research/KEY_OS_POST_SHOWING_FOLLOW_UP_MINIMUM_SLICE_2026-12-12.md`. This is a fixed agency rule, not a reason to expand the generic workflow runtime.
+
+
+## Third donor check — property availability and viewing appointments (2026-12-11)
+
+A focused read-only check was made against the accessible Topnlab integration evidence and the nick4man/victory application repository at commit 12c3c0f41c24bcf49fe1a04ad94c0f983ed4760e.
+
+**Evidence boundary:** this is not Topnlab's proprietary application source. The Victory repository contains a Topnlab API client/integration and its own real-estate website/application. It is useful domain evidence, but must not be described as the implementation inside Topnlab CRM.
+
+Findings:
+- The reviewed Topnlab API client exposes property/order/service entity fetches, stage lookup, notes, change logs and webhook-driven entity refresh. The inspected webhook handler handles realty and order; no dedicated Topnlab showing/appointment API contract was found in the reviewed files.
+- Victory has a ViewingSchedule model linked to Property, with pending/confirmed/completed/cancelled/no_show lifecycle, scheduled start/end, duration, and notification hooks.
+- Its schedule model validates that the date is not in the past, that end follows start, and that active pending/confirmed viewing slots do not overlap for the same property. Slot validation runs on creation, rescheduling, activation and property/time-boundary changes.
+- That model does not establish a transactional property inventory-availability rule (available vs reserved/sold) in the inspected implementation. It therefore supplies a useful appointment/slot-overlap pattern, not a ready-made answer to KEY OS's inventory race.
+- Victory's Topnlab importer separates external CRM deal_state (lead/active/ad/prepayment/deferred/deal/archive/denied) from its own website publication status (draft/pending/active/sold/rented/archived/rejected/pending_consent). It derives publication through publish_if_ready!; do not collapse external sales stage and publication status into one KEY OS status field.
+
+**Disposition for KEY OS:** reuse the existing canonical calendar/event aggregate; compare the Victory schedule's slot validation, status lifecycle and notifications before adding more showing-specific logic. The new Event Core transactional availability guard is a KEY OS-specific protection not found in the reviewed donor code. However, the active|completed project-status gate currently reused from canonical booking is not established by Topnlab/Victory viewing semantics and needs a separate owner/domain check before it is treated as final. Keep this guard provisional until the exact property/project status contract is verified. Do not create a second viewing subsystem or copy Victory/Topnlab source wholesale.
+
+Static source review only; no donor application runtime or tests executed.
