@@ -280,3 +280,14 @@ A further acceptance wiring defect is confirmed:
 - Migration 055 is also not applied; it is required to exercise the recontact-task FK/uniqueness constraints.
 
 Thus calendar reminder PostgreSQL acceptance is **INVALID_AS_CURRENTLY_WIRED** until the helper's isolated schema includes the prerequisites in dependency order. The 055 recontact path has no focused repository/HTTP/PG test found. No PostgreSQL execution was attempted.
+
+
+## 7. Buyer Matching v2 metadata migration added after the audited range
+
+| File | Primary change | Required prior objects / dependency | Classification and caution |
+|---|---|---|---|
+| 062_buyer_matching_v2_requirement_metadata.sql | Adds `property_type_explicit` and JSONB `criterion_importance` to `key_buyer_requirements` | 024 buyer requirements table | Additive; legacy property_type defaults are deliberately backfilled as non-explicit. Does not alter inventory or shortlist rows. |
+
+Migration 062 was chosen because this repository already contains multiple duplicated prefixes 020–023 and a distinct 025 canonical booking inventory script. Do not assign another file to a duplicated prefix.
+
+**Execution status:** migration 062 is source-present only. The Event Core package does not expose a verified general-purpose production migration runner, and the PostgreSQL acceptance harness does not currently apply migration 024/062 in its fresh-schema path. Do not infer that the migration has been applied. A dedicated migration assertion and explicit test-harness wiring are still required before PostgreSQL acceptance.
