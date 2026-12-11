@@ -4,7 +4,9 @@ import { createCrmRepository } from '../src/crm-repository.mjs';
 import { normalizePhoneKey } from '../src/repository.mjs';
 
 function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null,
-  leadOwnerId = 'b8b0d1e2-1234-4234-9234-123456789abc', leadExists = true } = {}) {
+  leadOwnerId = 'b8b0d1e2-1234-4234-9234-123456789abc', leadExists = true,
+  calendarEvent = { event_purpose: 'showing', status: 'completed', attendance_result: 'held',
+    responsible_agent_id: 'b8b0d1e2-1234-4234-9234-123456789abc', window_ended: true } } = {}) {
   const calls = [];
   let interactionCount = 0;
   let taskCount = 0;
@@ -21,13 +23,16 @@ function mockPool({ failTask = false, failAuditAt = 0, priorInteraction = null,
           rows: priorInteraction ? [priorInteraction] : []
         };
       }
+      if (String(sql).includes('FROM key_calendar_events WHERE id=$1::uuid FOR UPDATE')) {
+        return { rowCount: calendarEvent ? 1 : 0, rows: calendarEvent ? [calendarEvent] : [] };
+      }
       if (String(sql).includes('FROM key_contacts WHERE id=$1 FOR UPDATE')) {
         return { rowCount: 1, rows: [{ id: values[0] }] };
       }
       if (String(sql).includes('FROM key_leads') && String(sql).includes('FOR UPDATE')) {
         return {
           rowCount: leadExists ? 1 : 0,
-          rows: leadExists ? [{ lead_id: values[0], responsible_user_id: leadOwnerId }] : []
+          rows: leadExists ? [{ lead_id: values[0], contact_id: 'a8b0d1e2-1234-4234-9234-123456789abc', responsible_user_id: leadOwnerId }] : []
         };
       }
       if (String(sql).includes('FROM key_users WHERE id=$1 AND active=true')) {
@@ -96,6 +101,43 @@ const command = {
     priority: 'normal'
   }
 };
+
+
+const showingCommand = {
+  ...command,
+  contactId: null,
+  calendarEventId: 'd8b0d1e2-1234-4234-9234-123456789abc',
+  channel: 'meeting',
+  direction: 'inbound',
+  outcome: 'interested'
+};
+
+test('showing feedback is accepted only for the responsible agent after a held completed showing', async () => {
+  const pool = mockPool();
+  const repo = createCrmRepository(pool);
+  const result = await repo.recordInteractionAndCreateTask(showingCommand);
+  assert.equal(result.duplicate, false);
+  assert.ok(pool.calls.some(call => call.sql.includes('FROM key_calendar_events') && call.sql.includes('FOR UPDATE')));
+  assert.equal(pool.interactionCount, 1);
+});
+
+test('showing feedback rejects non-showing, uncompleted, not-held, and wrong-agent events before writes', async () => {
+  const invalidEvents = [
+    [{ event_purpose: 'meeting', status: 'completed', attendance_result: 'held', responsible_agent_id: showingCommand.actorId, window_ended: true }, 'interaction_event_not_showing'],
+    [{ event_purpose: 'showing', status: 'scheduled', attendance_result: null, responsible_agent_id: showingCommand.actorId, window_ended: false }, 'showing_not_completed'],
+    [{ event_purpose: 'showing', status: 'completed', attendance_result: 'buyer_no_show', responsible_agent_id: showingCommand.actorId, window_ended: true }, 'showing_not_held'],
+    [{ event_purpose: 'showing', status: 'completed', attendance_result: 'held', responsible_agent_id: 'c8b0d1e2-1234-4234-9234-123456789abc', window_ended: true }, 'showing_outcome_requires_responsible_agent']
+  ];
+  for (const [calendarEvent, expected] of invalidEvents) {
+    const pool = mockPool({ calendarEvent });
+    const repo = createCrmRepository(pool);
+    await assert.rejects(repo.recordInteractionAndCreateTask(showingCommand), error =>
+      error.message === expected || (expected === 'showing_outcome_requires_responsible_agent' && error.code === 'KEY_CRM_PERMISSION_DENIED'));
+    assert.equal(pool.interactionCount, 0);
+    assert.equal(pool.taskCount, 0);
+    assert.equal(pool.calls.some(call => call.sql.includes('INSERT INTO key_audit_events')), false);
+  }
+});
 
 test('CRM command rejects tasks without a lead before opening a database connection', async () => {
   const pool = mockPool();
