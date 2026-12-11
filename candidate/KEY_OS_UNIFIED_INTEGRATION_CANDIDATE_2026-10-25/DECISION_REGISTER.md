@@ -46,3 +46,12 @@ Financial discovery is part of the buyer journey, but no minimum budget, income,
 ## D-INT-06 — Local Admin financial qualification copy (OWNER APPROVED, 2026-12-12)
 
 Owner approved the minimal UI-only clarification in the existing lead → «Подбор» panel. Budget is explicitly a buyer-stated property-search range, planned funding route and mortgage preference are labelled accurately, notes carry provenance/privacy guidance, and property matching is distinguished from financial readiness. No new fields, schema, API, score, enum or migration. Implementation: `apps/local-admin/public/app.js`. This approval does not approve the broader financial qualification standard, structured readiness states or collection of sensitive evidence. Static review only; no tests/Actions.
+
+
+## D-INT-06 — owner clarification: КЭВ is a distinct sales-funnel stage (2026-12-12)
+
+**APPROVED PRINCIPLE:** КЭВ is a key, distinct stage of the buyer sales journey. It must not be collapsed into generic qualification, a notes field or financial qualification.
+
+The authoritative source journey in `docs/strategy/source/Выжимка_KEY.md` places the sequence as `Lead → Contact → Qualification → КЭВ / задача клиента → финансовая квалификация → подбор новостроек → ...`. Qualification, КЭВ and financial qualification are separate consecutive parts of the journey. The previously proposed eight-stage dictionary that omitted КЭВ and financial qualification is withdrawn as incomplete and must not be used as the canonical CRM funnel.
+
+This approval establishes only the distinct-stage principle. Exact stage count, names/enums, entry/exit evidence, transition rules, CRM capture, KPIs, permissions, migration and runtime/UI implementation remain open. No schema/API/UI/automation change is authorized. See section 15 of `docs/research/KEY_OS_LEAD_LIFECYCLE_DECISION_RECONCILIATION_2026-12-12.md`.
