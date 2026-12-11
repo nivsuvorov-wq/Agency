@@ -189,20 +189,24 @@ agent_activity AS (
  WHERE u.role='agent'
    AND (ia.actor_id IS NOT NULL OR ra.actor_id IS NOT NULL OR ta.agent_id IS NOT NULL)
 ),
+showing_task_rollup AS (
+ SELECT t.calendar_event_id,
+        count(*) FILTER (WHERE t.status<>'cancelled')::int AS active_task_count,
+        count(*) FILTER (WHERE t.status='open' AND t.due_at<now())::int AS overdue_task_count
+ FROM key_tasks t
+ JOIN key_calendar_events e ON e.id=t.calendar_event_id
+ CROSS JOIN bounds b
+ WHERE e.event_purpose='showing'
+   AND e.starts_at>=b.from_at AND e.starts_at<b.until_at
+ GROUP BY t.calendar_event_id
+),
 showing_events AS (
  SELECT e.id,e.responsible_agent_id,e.status,e.starts_at,e.ends_at,e.attendance_result,
         COALESCE(t.active_task_count,0) AS active_task_count,
         COALESCE(t.overdue_task_count,0) AS overdue_task_count
  FROM key_calendar_events e
  CROSS JOIN bounds b
- LEFT JOIN (
-   SELECT calendar_event_id,
-          count(*) FILTER (WHERE status<>'cancelled')::int AS active_task_count,
-          count(*) FILTER (WHERE status='open' AND due_at<now())::int AS overdue_task_count
-   FROM key_tasks
-   WHERE calendar_event_id IS NOT NULL
-   GROUP BY calendar_event_id
- ) t ON t.calendar_event_id=e.id
+ LEFT JOIN showing_task_rollup t ON t.calendar_event_id=e.id
  WHERE e.event_purpose='showing'
    AND e.starts_at>=b.from_at AND e.starts_at<b.until_at
 ),
@@ -215,7 +219,7 @@ showing_summary AS (
   count(*) FILTER (WHERE attendance_result='buyer_no_show')::int AS buyer_no_show,
   count(*) FILTER (WHERE attendance_result='other_not_held')::int AS other_not_held,
   count(*) FILTER (WHERE status='cancelled')::int AS cancelled,
-  count(*) FILTER (WHERE attendance_result='held')::int AS held_follow_up_required,
+  count(*) FILTER (WHERE attendance_result='held')::int AS held_follow_up_denominator,
   count(*) FILTER (WHERE attendance_result='held' AND active_task_count>0)::int AS held_follow_up_covered,
   count(*) FILTER (WHERE attendance_result='buyer_no_show')::int AS no_show_recontact_required,
   count(*) FILTER (WHERE attendance_result='buyer_no_show' AND active_task_count>0)::int AS no_show_recontact_covered,
