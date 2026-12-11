@@ -143,20 +143,21 @@ test('list API supports keyset pagination and rejects invalid query parameters',
 });
 
 
-test('Local Admin workspace exposes nested filter groups and relation existence predicates', async () => {
+test('Local Admin workspace preserves the complete recursive filter tree and relation predicates', async () => {
   const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
   assert.match(app, /data-crm-object-filter-group-add/);
-  assert.match(app, /data-crm-object-nested-filter-add/);
-  assert.match(app, /crmObjectNestedFilterLogic/);
   assert.match(app, /has_related/);
   assert.match(app, /not_related/);
-  assert.match(app, /nestedFilterGroup/);
-  assert.match(app, /crmObjectNestedFilterField/);
-  assert.match(app, /crmObjectNestedFilterLogic/);
   assert.match(app, /relationExistenceChoices/);
-  assert.match(app, /updateFilterOperators/);
   assert.match(app, /filterGroups/);
-  assert.match(app, /hasNestedGroup\?\[state\.nestedFilterGroup\]:\[\]/);
+  assert.match(app, /nestedFilterGroups:\s*\[\]/);
+  assert.match(app, /state\.nestedFilterGroups=Array\.isArray\(definition\.filterGroups\?\.groups\)\?JSON\.parse\(JSON\.stringify\(definition\.filterGroups\.groups\)\):\[\]/);
+  assert.match(app, /groups:JSON\.parse\(JSON\.stringify\(state\.nestedFilterGroups\)\)/);
+  assert.match(app, /groups:state\.nestedFilterGroups/);
+  assert.match(app, /state\.nestedFilterGroups\.map\(\(group,index\)=>renderNestedFilterGroup/);
+  assert.match(app, /state\.nestedFilterGroups\.splice\(index,1\)/);
+  assert.match(app, /countFilterTrees\(state\.nestedFilterGroups\)\.groups<15/);
+  assert.doesNotMatch(app, /hasNestedGroup\?\[state\.nestedFilterGroup\]:\[\]/);
 });
 
 
