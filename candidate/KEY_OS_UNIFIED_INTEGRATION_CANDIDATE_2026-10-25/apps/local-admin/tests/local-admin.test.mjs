@@ -334,3 +334,20 @@ test('Local Admin shows spend attribution reconciliation without automatic sourc
   assert.match(app, /без автоматического переименования/);
   assert.match(app, /Частичное совпадение не считается полной атрибуцией/);
 });
+
+test('Local Admin lets managers reassign leads and explicitly hands off all open tasks', async () => {
+  const app = await readFile(path.join(root, 'public', 'app.js'), 'utf8');
+  assert.match(app, /function renderCrmLeadAssignmentControl\(lead, manager\)/);
+  assert.match(app, /data-crm-reassign/);
+  assert.match(app, /data-current-agent=/);
+  assert.match(app, /preview\.item\.currentAssigneeId !== currentAgentId/);
+  assert.match(app, /Укажи причину переназначения лида/);
+  assert.match(app, /Открытые задачи/);
+  assert.match(app, /expectedCurrentAssigneeId: currentAgentId/);
+  assert.match(app, /expectedLeadVersion: preview\.item\.leadVersion/);
+  assert.match(app, /taskHandoffs: tasks\.map\(task =>/);
+  assert.match(app, /expectedAssigneeId: task\.assignedTo/);
+  assert.match(app, /expectedVersion: task\.taskVersion/);
+  assert.match(app, /newAssigneeId: targetAgentId/);
+  assert.match(app, /reason: reason\.trim\(\)/);
+});
