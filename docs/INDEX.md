@@ -118,3 +118,6 @@
 
 
 34. [Twenty Source-to-Source Adoption Audit](audits/KEY_OS_TWENTY_SOURCE_TO_SOURCE_ADOPTION_AUDIT_2026-12-11.md) — сопоставляет конкретные механизмы Twenty с существующими модулями KEY OS и определяет, что адаптировать, что оставить доменным и что не переносить.
+
+
+35. [Topnlab Domain Workflow Gap Audit](audits/KEY_OS_TOPNLAB_DOMAIN_WORKFLOW_GAP_AUDIT_2026-12-11.md) — сопоставляет публично подтверждённые процессы Topnlab с конкретными доменными репозиториями KEY OS, фиксирует пробелы и порядок реализации.
