@@ -113,4 +113,4 @@ Before runtime implementation or real client files:
 8. **Next:** connect AI document analysis as a separate provider-backed step; do not treat antivirus or manager review as AI analysis.
 9. **Next:** execute real PostgreSQL/S3/ClamAV end-to-end and security acceptance in staging.
 
-Until steps 4–7 are complete, keep the Files capability unavailable. This is intentional fail-closed behavior, not a partially working upload feature.
+Until production storage, reconciliation, AI-provider decision and staging acceptance gates are complete, keep the Files capability unavailable. This is intentional fail-closed behavior, not a partially working upload feature.
