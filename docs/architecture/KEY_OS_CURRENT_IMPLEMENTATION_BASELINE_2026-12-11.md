@@ -605,3 +605,21 @@ All items above are source-level implementation only. No tests, Actions, Postgre
 - Approved design: global keyset pagination over `(starts_at,event_type,id)`, default 100/max 200, same cursor across all source queries, BFF allowlist, UI append/dedupe and load-more; no offset and no cap increase.
 - Contract: `KEY_OS_UNIFIED_CALENDAR_PAGINATION_CONTRACT_2026-12-11.md`.
 - This is an audit/design decision only; implementation and runtime acceptance remain open.
+
+## 32. Unified calendar pagination — source implementation
+
+The calendar pagination design is now implemented in source across both calendar repositories, Event Core HTTP, authenticated BFF and Local Admin UI.
+
+- Global keyset order: `(starts_at,event_type,id)`.
+- Default UI page size 100; API maximum 200; repositories fetch only limit+1 (max 201).
+- Cursor is versioned and bound to normalized from/to dates and assignee filter.
+- SQL timestamps are normalized to millisecond precision for cursor comparison/order, matching JavaScript Date precision.
+- HTTP merges both source windows deterministically and returns `nextCursor` and `hasMore`.
+- BFF strict allowlist includes only from/to/assigneeId/limit/cursor.
+- UI appends pages, de-duplicates by event_type+id, sorts deterministically, and prevents stale responses from overwriting a changed range.
+- The old 500-row source and merged caps are removed; the 42-day range and repository authorization remain.
+- Month/week cells retain the three-event preview; opening a day reveals all currently loaded events for that day.
+
+Contract: `KEY_OS_UNIFIED_CALENDAR_PAGINATION_CONTRACT_2026-12-11.md`.
+
+Static source review only. No tests, Actions, PostgreSQL, browser/runtime, worker or deployment run. Calendar and Buyer Journey remain NOT_ACCEPTED.
