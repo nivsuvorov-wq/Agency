@@ -1375,3 +1375,41 @@ Current assessment:
 - Provider-dependent: taxonomy, required fields, media constraints, allowed operations, rate limits, webhook/reconciliation and moderation semantics.
 
 No generic property-field expansion is approved. Select the first channel and map its actual contract against the checklist before changing canonical inventory or adding publication schema.
+
+
+## 11. Avito selected as first publication channel — 2026-12-11
+
+**Provider-specific design:** `docs/research/KEY_OS_AVITO_PUBLICATION_INTEGRATION_DESIGN_2026-12-11.md`.
+
+### Architecture decision
+
+Avito is the first channel. Its integration is **feed-first**:
+- KEY OS hosts a stable HTTPS XML feed generated from canonical property + approved media + channel-specific overrides.
+- Avito Autoload fetches/processes the feed on its configured schedule.
+- Avito Business API is the control/observation plane: Autoload profile configuration, upload trigger, v4 upload history/current/last-successful results, category tree/fields and feed-ID ↔ Avito-item-ID mapping.
+- No direct REST listing CRUD. The reviewed API reference says ordinary item API does not create/edit/remove listing content or upload photos; only a narrow direct price update is listed. KEY OS v1 will keep the feed as the only listing write path and will not use direct price mutation.
+- New integration must use Autoload v4 upload status methods. Legacy v2/v3 report methods are deprecated; reviewed docs describe removal on 2027-03-08.
+
+### Current KEY OS gaps for Avito
+
+- Existing canonical inventory already has developer/project/property, rooms/area/floor/price/finishing/status/description and property attachments.
+- No publication record, stable feed ID, Avito item ID/URL, publication state, per-item upload diagnostics or feed endpoint.
+- Canonical property schema lacks explicit offer type and property type in reviewed source; address is only partially represented through project address plus building/section/unit.
+- Attachment storage is disabled by default runtime composition; media ordering/cover and controlled public delivery are not established.
+- Agency-vs-agent-vs-developer publisher contact and publication rights/consent are unresolved.
+
+### Revised next steps
+
+**A0 — Account/template discovery (blocking):** obtain target Avito professional account access, confirm Autoload eligibility for Real Estate, select exact leaf category, download current account-specific official XML template, verify live API schemas/security and perform XML-checker validation. No credentials in source/chat.
+
+**A1 — Canonical field mapping:** agree offer type, property type, normalized address, publisher contact, price and availability mapping, description approval, photo rights/ordering. Add only domain-wide canonical fields where justified; keep Avito category mapping and overrides in provider adapter/publication.
+
+**A2 — Minimal publication persistence:** one property × Avito account relationship with immutable feed ID, provider state, external Avito item ID/URL, channel overrides, submitted revision/hash and last-known sync result. Confirm existing queue attempt history before adding any publication-specific attempt table.
+
+**A3 — Feed renderer/endpoint:** deterministic streaming XML, stable opaque URL, account isolation, no partial/truncated feed, versioned category mapping, tests and safe feed failure behavior.
+
+**A4 — Business API control plane:** secure token cache, profile configuration, manual trigger with rate limit, v4 upload status polling and item-level error mapping. No legacy report endpoints and no second worker/queue.
+
+**A5 — Operator UI and acceptance:** preview/validation, explicit publish approval, per-item status/error, external URL, pause/remove confirmation, and tests for partial uploads, retries, malformed XML, token expiry, 429, ambiguous response and removal.
+
+Implementation remains gated. The provider-specific design is not authorization to create migrations until A0 and A1 are completed.
