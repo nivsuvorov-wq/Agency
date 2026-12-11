@@ -191,7 +191,6 @@ export function createBuyerMatchingRepository(pool){
     const r=requirement.rows[0];
     const searchableCriteriaCount=[r.city,r.budget_min!=null||r.budget_max!=null,r.rooms_min!=null||r.rooms_max!=null,r.area_min_sqm!=null||r.area_max_sqm!=null].filter(Boolean).length;
     const unsupportedCriteria=[];
-    if(r.districts?.length)unsupportedCriteria.push('districts');
     if(r.property_type_explicit)unsupportedCriteria.push('propertyType');
     if(r.payment_methods?.length)unsupportedCriteria.push('paymentMethods');
     if(r.mortgage_preferred!=null)unsupportedCriteria.push('mortgagePreferred');
@@ -199,7 +198,7 @@ export function createBuyerMatchingRepository(pool){
     const hasSearchableCriteria=searchableCriteriaCount>0;
     if(!hasSearchableCriteria){
      await client.query('COMMIT');
-     return {requirement:r,matching:{contractVersion:'buyer-matching-v2',scoreVersion:'buyer-fit-v2',status:'insufficient_criteria',searchableCriteriaCount,unsupportedCriteria,warnings:['Нет критериев, которые каталог может использовать для поиска кандидатов.']},items:[]};
+     return {requirement:r,matching:{contractVersion:'buyer-matching-v2',scoreVersion:'buyer-fit-v2',status:'insufficient_criteria',searchableCriteriaCount,unsupportedCriteria,warnings:[...(r.districts?.length?['Район не имеет структурированного идентификатора и не используется как подтверждённый фильтр.']:[]),'Нет критериев, которые каталог может использовать для поиска кандидатов.']},items:[]};
     }
     const result=await client.query(
      `WITH candidates AS (
@@ -227,7 +226,7 @@ export function createBuyerMatchingRepository(pool){
      return {...property,...explanation,matchingV2,matched_criteria:explanation.matchedCount,total_criteria:explanation.evaluatedCount,match_score:explanation.score};
     }).sort((a,b)=>compareBuyerMatchingV2(a,b));
     const items=ranked.slice(0,limit);
-    await client.query('COMMIT');return {requirement:r,matching:{contractVersion:'buyer-matching-v2',scoreVersion:'buyer-fit-v2',status:'ready',searchableCriteriaCount,unsupportedCriteria,warnings:[]},items};
+    await client.query('COMMIT');return {requirement:r,matching:{contractVersion:'buyer-matching-v2',scoreVersion:'buyer-fit-v2',status:'ready',searchableCriteriaCount,unsupportedCriteria,warnings:r.districts?.length?['Район проверяется только как текстовая подсказка; принадлежность не подтверждена.']:[]},items};
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
   async updateItem(principal,leadId,itemId,input){
