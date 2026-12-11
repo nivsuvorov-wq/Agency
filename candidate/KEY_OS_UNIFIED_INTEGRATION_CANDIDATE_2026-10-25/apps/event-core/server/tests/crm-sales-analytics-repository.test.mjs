@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { createCrmSalesAnalyticsRepository } from '../src/crm-sales-analytics-repository.mjs';
 
 const manager={userId:'c8b0d1e2-1234-4234-9234-123456789abc',role:'manager',active:true};
@@ -39,6 +40,19 @@ test('sales analytics returns first-response summary from the canonical lead coh
  assert.deepEqual(result.stageTransitions,[{stage:'documents_preparation',to_stage:'mortgage_approval',entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:0,transition_rate_percent:60},{stage:'documents_preparation',to_stage:null,entered_deals:10,transitioned_deals:6,not_advanced_by_period_end:4,transition_rate_percent:null}]);
  assert.match(queryText,/current_status NOT IN \('completed','cancelled'\)/);
  assert.deepEqual(result.stageBottlenecks,[{stage:'registration',active_deals:4,average_age_hours:80,median_age_hours:48,max_age_hours:170,deals_older_than_24h:3,deals_older_than_72h:2,deals_older_than_7d:1}]);
+});
+
+test('first-response cohort includes responses after the reporting period closes', async () => {
+ const [salesSource,kpiSource] = await Promise.all([
+  readFile(new URL('../src/crm-sales-analytics-repository.mjs', import.meta.url), 'utf8'),
+  readFile(new URL('../src/agent-kpi-repository.mjs', import.meta.url), 'utf8')
+ ]);
+ assert.match(salesSource,/l\.received_at >= b\.from_at AND l\.received_at < b\.until_at/);
+ assert.match(salesSource,/i\.occurred_at >= l\.received_at/);
+ assert.doesNotMatch(salesSource,/i\.occurred_at < b\.until_at/);
+ assert.match(kpiSource,/l\.received_at>=b\.from_at AND l\.received_at<b\.until_at/);
+ assert.match(kpiSource,/i\.occurred_at>=l\.received_at/);
+ assert.doesNotMatch(kpiSource,/i\.occurred_at<b\.until_at/);
 });
 
 test('sales analytics defaults first-response summary safely when the query returns no row',async()=>{
