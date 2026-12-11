@@ -743,3 +743,15 @@ Source change: `buyer-matching-repository.mjs` now locks the buyer requirement b
 Focused PostgreSQL fixture coverage is authored and wired for success, paused requirement and reserved property cases. Static source guard is authored. Neither test suite nor PostgreSQL harness was run.
 
 The exact status transition graph is still **UNCONFIRMED / NOT IMPLEMENTED**. The PATCH path continues to validate the status allowlist only; no claim is made that illegal status-to-status transitions are blocked. Presentation-event requirements also remain a product decision.
+
+## 14. Buyer journey — shortlist, showing, feedback (2026-12-11)
+
+**Implemented in source:**
+- `presented` PATCH requires a completed, attendance-held calendar showing for the same lead and property via `key_calendar_event_properties`.
+- UI copy explains that the status requires recorded attendance `held`.
+- `recordInteractionAndCreateTask` now validates the linked event server-side: showing purpose, completed status, held attendance, ended time window and responsible-agent identity. It no longer relies solely on the Local Admin conditional UI.
+- Added CRM repository unit cases for valid held showing and invalid meeting/scheduled/no-show/wrong-agent events. Added a Buyer Matching static guard for event evidence.
+
+**Not verified:** no tests, PostgreSQL, browser, Actions or runtime acceptance were run. The Buyer Matching PostgreSQL fixture intentionally does not install calendar schema and therefore does not prove the positive presentation integration path.
+
+**Open product decisions:** whether showing events must select only shortlist properties; per-property feedback schema for multi-property showings; shortlist status transition graph; whether `interested` should require prior `presented` and what evidence should support that transition.
