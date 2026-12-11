@@ -14,6 +14,7 @@ import {
 import { CRM_RECORD_QUERY_FIELDS } from '../src/crm-record-scope-repository.mjs';
 import { LEAD_QUERY_CAPABILITIES } from '../src/lead-scope-repository.mjs';
 import { RECORD_PAGE_WIDGET_OBJECTS } from '../src/record-page-widget-registry.mjs';
+import { FILTER_GROUP_LIMITS, FILTER_GROUP_LOGICAL_OPERATORS, FILTER_GROUP_FILTER_OPERATORS } from '../src/crm-filter-group.mjs';
 
 test('v2 registry is complete, immutable and structurally valid', () => {
   assert.deepEqual(Object.keys(OBJECT_CAPABILITY_REGISTRY_V2.objects).sort(), [
@@ -74,6 +75,65 @@ test('catalogue query remains partial and does not inherit CRM saved-view capabi
     assert.equal(capabilities.savedViews.adapter, null);
     assert.deepEqual(capabilities.query.fields.sorts, []);
     assert.deepEqual(capabilities.query.fields.groupBy, []);
+  }
+});
+
+
+test('generic CRM query distinguishes flat filters from nested relation filters', () => {
+  for (const objectKey of ['contacts', 'tasks', 'deals', 'interactions']) {
+    const query = getObjectCapabilityV2(objectKey).capabilities.query;
+    assert.deepEqual(query.filterModes, ['flat', 'nested']);
+    assert.deepEqual(query.flatFilterOperators, ['eq', 'contains', 'empty', 'not_empty']);
+    assert.deepEqual(query.nestedFilterGroups.logicalOperators, FILTER_GROUP_LOGICAL_OPERATORS);
+    assert.deepEqual(query.nestedFilterGroups.filterOperators, FILTER_GROUP_FILTER_OPERATORS);
+    assert.deepEqual(query.nestedFilterGroups.limits, FILTER_GROUP_LIMITS);
+    assert.equal(query.extensions.customFields.columns, true);
+    assert.equal(query.extensions.customFields.filters, true);
+    assert.equal(query.extensions.relatedFields.columns, true);
+    assert.equal(query.extensions.relatedFields.filters, 'nested_only');
+    assert.equal(query.extensions.relatedFields.sorts, true);
+    assert.equal(query.extensions.relatedFields.groupBy, true);
+  }
+});
+
+test('saved-view nested filter support and relation extensions match validator boundaries', () => {
+  for (const objectKey of ['contacts', 'tasks', 'deals']) {
+    const savedViews = getObjectCapabilityV2(objectKey).capabilities.savedViews;
+    assert.deepEqual(savedViews.filterModes, ['flat', 'nested']);
+    assert.deepEqual(savedViews.nestedFilterGroups.logicalOperators, FILTER_GROUP_LOGICAL_OPERATORS);
+    assert.deepEqual(savedViews.nestedFilterGroups.filterOperators, FILTER_GROUP_FILTER_OPERATORS);
+    assert.deepEqual(savedViews.nestedFilterGroups.limits, FILTER_GROUP_LIMITS);
+    assert.equal(savedViews.extensions.customFields.columns, true);
+    assert.equal(savedViews.extensions.customFields.filters, true);
+    assert.equal(savedViews.extensions.relatedFields.columns, true);
+    assert.equal(savedViews.extensions.relatedFields.filters, 'nested_only');
+    assert.equal(savedViews.extensions.relatedFields.sorts, true);
+    assert.equal(savedViews.extensions.relatedFields.groupBy, true);
+  }
+  const leadSavedViews = getObjectCapabilityV2('leads').capabilities.savedViews;
+  assert.deepEqual(leadSavedViews.filterModes, ['flat']);
+  assert.equal(leadSavedViews.extensions.relatedFields.columns, false);
+  assert.equal(leadSavedViews.extensions.relatedFields.filters, false);
+  assert.equal(leadSavedViews.extensions.relatedFields.sorts, true);
+  assert.equal(leadSavedViews.extensions.relatedFields.groupBy, false);
+});
+
+test('lead query custom fields do not imply nested relation filters', () => {
+  const query = getObjectCapabilityV2('leads').capabilities.query;
+  assert.deepEqual(query.filterModes, ['flat']);
+  assert.equal(query.extensions.customFields.columns, true);
+  assert.equal(query.extensions.customFields.filters, true);
+  assert.equal(query.extensions.relatedFields.filters, false);
+  assert.equal(query.nestedFilterGroups, undefined);
+});
+
+test('catalogue partial query does not claim generic CRM custom or relation extensions', () => {
+  for (const objectKey of ['developers', 'projects', 'properties']) {
+    const query = getObjectCapabilityV2(objectKey).capabilities.query;
+    assert.equal(query.status, 'partial');
+    assert.equal(query.extensions, null);
+    assert.deepEqual(query.operators, []);
+    assert.deepEqual(query.fields.filters, ['status']);
   }
 });
 
