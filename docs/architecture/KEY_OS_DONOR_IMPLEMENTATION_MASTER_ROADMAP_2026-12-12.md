@@ -1091,3 +1091,9 @@ Added a fixture for audited multi-lot PATCH replacement. Fixture AUTHORED / NOT_
 ### 6Z.38 — Re-audit of dedicated showing editor — 2026-12-11
 
 Re-fetched current source confirms 6Z.37's dedicated scheduled-showing editor is wired from calendar click action to modal, initialized from the event's `properties[]`, backed by all-status calendar-only lot search, and submits a versioned full target replacement. Event Core returns the new property projection and writes before/after property ID arrays into `calendar_event.updated` audit within the transaction. Existing fixture for multi-lot replacement/audit is AUTHORED / NOT_RUN. Showing picker status labels are now localized and explicitly marked as catalog data; no booking authority is implied. The old 6Z.36 prompt-only edit follow-up is superseded by 6Z.37/6Z.38. No CI/tests/PostgreSQL/browser/deployment acceptance.
+
+### 6Z.38 — Post-end showing completion path — implemented, policy acceptance open
+
+Static audit identified an unreachable state transition: showing details freeze at start in UI, while Event Core allows completion only after end; the edit modal's completed option therefore could never work and no separate card action existed. Added a post-end **«Завершить показ»** action for scheduled events, sending status-only PATCH with optimistic version and request ID. The route requires mutation verification, `calendar.event.update`, and `calendar.event.complete`; Event Core validates end time, increments version and records audit in transaction. Removed the dead completed option from the pre-start editor. Calendar reload then exposes existing attendance/per-property feedback actions.
+
+Added status-only completion fixture (AUTHORED / NOT_RUN). Exact runtime grants for manager/responsible agent still need explicit permission-policy verification. No CI/tests/PostgreSQL/browser/deployment acceptance.
