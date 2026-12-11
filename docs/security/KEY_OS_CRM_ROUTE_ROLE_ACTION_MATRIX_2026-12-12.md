@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-12  
 **Branch:** `feature/key-os-phase2-won-milestone-ui`  
-**Status:** STATIC ROUTE INVENTORY — initial exhaustive dispatch inventory from the active CRM HTTP handler; repository predicate and response-field acceptance remain separate gates.
+**Status:** STATIC ROUTE INVENTORY — initial dispatch inventory of active route families from the CRM HTTP handler; exact per-route contracts remain open; repository predicate and response-field acceptance remain separate gates.
 
 ## 1. Source and interpretation
 
@@ -30,7 +30,7 @@ The role identifiers `admin` and `operations` are recognized by principal resolu
 | `GET /api/crm/leads/:id/timeline` | GET | Authenticated route | Timeline repository currently agent-only and current-lead scoped | Manager timeline access is not exposed by this repository |
 | `GET /api/crm/leads/:id/buyer-matching/suggestions` | GET | Agent/manager repository policy | Buyer matching repository locks/scopes lead by current owner or manager agency scope | SOURCE_TRACED |
 | `/api/crm/leads/:id/buyer-matching` | GET, PUT | Agent/manager; PUT + verifier | Buyer matching repository current-lead scope | SOURCE_TRACED |
-| `/api/crm/leads/:id/shortlist[/:itemId]` | GET/POST/PATCH | Agent/manager; writes + verifier | Buyer matching repository current-lead scope and shortlist item/transition checks | SOURCE_TRACED; transition policy remains separate |
+| `/api/crm/leads/:id/shortlist[/:itemId]` | POST collection, PATCH item | Agent/manager; writes + verifier | Buyer matching repository current-lead scope and shortlist item/transition checks | SOURCE_TRACED; transition policy remains separate |
 | `GET /api/crm/leads/:id/relations` | GET | Agent/manager repository policy | Relation repository checks source and target record scope | SOURCE_TRACED |
 | `POST /api/crm/leads/:id/deals` | POST | Manager + verifier | Deal command repository validates lead, booking agent and property/project under transaction/lock | SOURCE_TRACED |
 | `GET /api/crm/leads/:id/deals` | GET | Agent/manager repository policy | Agent current lead assignment; manager agency scope | Historical booking-agent access decision open |
