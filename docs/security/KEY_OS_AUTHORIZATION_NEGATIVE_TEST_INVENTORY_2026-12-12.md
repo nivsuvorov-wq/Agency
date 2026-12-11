@@ -22,7 +22,7 @@ Define which authorization boundaries already have test source and which negativ
 | `deal-document-register-repository.test.mjs` | Transaction pool requirement; due-date validation; invalid input/status; unsupported roles denied | Agent wrong-deal and wrong-item scope; manager agency scope; attachment same-deal enforcement; idempotency/replay and version conflicts |
 | `deal-lifecycle-repository.test.mjs` | Signed-date requirement, optional evidence, lifecycle graph and legacy handoff rules | Wrong-agent deal scope, manager/agent transition matrix, evidence attachment ownership and cross-deal denial |
 | `deal-repository.test.mjs` | Transaction pool and explicit creation policy; command input validation | No dedicated `deal-scope-repository.test.mjs` exists in the inspected test directory; booking wrong-role/lead/property/project conflict matrix needs explicit evidence |
-| `crm-attachment-repository-scan.test.mjs` | Clean/infected scan, scanner outage, integrity mismatch, quarantine, manager review after clean scan | Parent record scope, property reads, cross-uploader delete, field projection and signed-download parent isolation |
+| `crm-attachment-repository.test.mjs` | Agent vs manager list projection; preserves actionable review note/status for agents while omitting reviewer/uploader/verification metadata; role denial; deal-parent scope SQL | Property reads, cross-uploader delete, signed-download parent isolation and full attachment HTTP negative cases |\n| `crm-attachment-repository-scan.test.mjs` | Clean/infected scan, scanner outage, integrity mismatch, quarantine, manager review after clean scan | Parent record scope, property reads, cross-uploader delete, field projection and signed-download parent isolation |
 | `crm-attachment-scan-gate.test.mjs` | Scan/promote state gate, S3 prefix isolation, delete tombstone and active-scan behavior | Does not establish route/repository role scope or property/lead/deal parent authorization |
 | `real-estate-catalog-repository.test.mjs` | SQL parameterization, repeatable-read page/count, filtering and property search | Agent/manager role matrix and developer phone/email projection |
 | `crm-showing-feedback-repository.test.mjs` | Idempotent feedback, versioned correction, property belongs to showing, responsible agent and completed showing | HTTP route negative role/CSRF cases and response-field classification |
@@ -53,7 +53,7 @@ Define which authorization boundaries already have test source and which negativ
 - AUTH-N22: agent tries to review an attachment or access review queue → deny; manager can review only a clean available attachment.
 - AUTH-N23: agent tries to delete an attachment uploaded by another employee on an otherwise accessible parent → expected result is blocked on attachment deletion policy approval.
 - AUTH-N24: attachment parent changes/mismatches between list, detail, download and deal-document link → deny; a deal document item may link only a clean existing attachment on that same deal.
-- AUTH-N25: authorized deal agent receives attachment list → assert `review_note` is available as actionable feedback, while reviewer identity/timestamp are not rendered in the agent UI; manager review queue remains manager-only.
+- AUTH-N25: authorized deal agent receives attachment list → assert `review_note` and status are available as actionable feedback, while reviewer/uploader/verification identifiers are absent from the response; manager projection remains extended. Regression test authored in `crm-attachment-repository.test.mjs`, NOT_RUN.
 - AUTH-N26: signed-contract evidence attachment cannot be deleted while referenced by lifecycle event.
 - AUTH-N27: document item create/transition/link require CSRF verifier, named action, deal scope, strict payload and idempotency/version behavior.
 
@@ -89,3 +89,8 @@ Define which authorization boundaries already have test source and which negativ
 - No CI/GitHub Actions were launched; owner instruction against CI remains in force.
 - No PostgreSQL, migration, browser or deployment acceptance was performed.
 - Convert each approved policy decision into an explicit expected result before adding or changing tests. Do not write tests that encode an unapproved business/security rule.
+
+
+## 6. Attachment field-projection test update — 2026-12-12
+
+Added `crm-attachment-repository.test.mjs` to cover the role-specific attachment list projection. The agent test asserts that actionable review feedback remains available and `reviewed_by`, `reviewed_at`, `uploaded_by` and `verified_at` are not selected or returned. The manager test asserts the existing extended projection remains. It also checks the deal parent scope predicate and rejects the operations role before database access. Test NOT_RUN.
