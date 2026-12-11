@@ -1191,3 +1191,8 @@ This is source-level trace only. PostgreSQL fixture AUTHORED_NOT_RUN. Dedicated 
 ## 6Z.47 Deal lifecycle no longer mutates developer inventory — 2026-12-12
 
 Removed the lifecycle repository's `completed → sold` and `cancelled → available` property status updates and its `booked_property_not_reserved` guard. The agency lifecycle is now independent of catalogue inventory status. Updated PostgreSQL fixture to preserve a simulated developer-owned `reserved` status across cancellation and completion (AUTHORED_NOT_RUN). Source commit `9bb0d8115543c178a58344cf8475959d33af34c6`. No tests/CI/PostgreSQL/browser acceptance.
+
+
+## 6Z.48 Agency-side deal closure wording — 2026-12-12
+
+Changed the Local Admin lifecycle and analytics label for `cancelled` from reservation cancellation language to `Сделка закрыта без результата` / `Закрыта без результата`. KEY OS records agency workflow closure only; developer reservation status is external. Browser acceptance NOT_RUN. Source commit `c1e5b250d93afa1e618fabafb8b0adb423fb0a91`.
