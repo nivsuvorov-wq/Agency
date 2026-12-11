@@ -1280,3 +1280,8 @@ Added focused source fixtures to `crm-http.test.mjs` for all document-register r
 ### Migration integration blocker — static verification (2026-12-12)
 
 The document-register migration is not connected to an executable Event Core migration path. apps/event-core/server/src/server.mjs starts the runtime without applying migrations; apps/event-core/server/package.json has no migration script. The internal runner at apps/local-admin/scripts/migrate-postgres.mjs only scans apps/local-admin/docs/db/migrations, not apps/event-core/server/sql/. Event Core SQL also has duplicate numeric prefixes and no canonical manifest. Consequently migration 066 remains AUTHORED / NOT_APPLIED. Do not route it through the Local Admin migrator or apply it by filename. Next engineering prerequisite: design and review an Event Core migration manifest/history mechanism against the existing SQL inventory, then obtain a disposable PostgreSQL acceptance environment. No DB operation was performed.
+
+
+### UI follow-up — idempotent manual creation
+
+Static review found that the manual checklist form retained its idempotency key even after the user edited fields following an ambiguous failed request. The UI now clears that key on form input: unchanged retries retain the key and remain idempotent; an edited payload receives a fresh key. Added a static Local Admin UI contract fixture covering deal-record mounting, approved labels/actions, required-vs-optional choice, date serialization and this idempotency behavior. Fixture AUTHORED / NOT_RUN; no tests or browser acceptance.
