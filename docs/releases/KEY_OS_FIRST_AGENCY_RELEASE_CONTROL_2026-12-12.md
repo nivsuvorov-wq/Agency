@@ -247,3 +247,27 @@ Paths above are relative to `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026
 - RC-0.5 is still open: complete read-only SQL dependency map and runtime operations inventory before designing a migration runner or deployment change.
 
 **Next execution item:** RC-0.3, starting with the existing UI caller matrix and route/role audit. Do not repeat the already completed family-level route audit; close the exact unresolved paths and negative-access cases. After RC-0.3, close RC-0.5. No source feature implementation should begin until the resulting blocker list is reconciled.
+
+
+## 13. RC-0.3 progress update — 2026-12-12
+
+**Status: PARTIAL / STATICALLY_TRACED. Not closed.**
+
+Refreshed scan:
+- Local Admin UI: 116 `crmRequest()` call sites, 61 distinct literal route expressions.
+- BFF: 81 explicit CRM route patterns plus four auth POST routes.
+- Event Core: corresponding route families and route-specific validators/authorization branches.
+- Family-level source comparison found no UI route family missing from the explicit BFF/Event Core route tree. This does not yet prove every dynamic callsite or conditional branch one-to-one.
+
+Source snapshot and security controls are recorded in [route × role × UI wiring audit, section 9](../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md#9-expanded-ui--bff--event-core-route-inventory--2026-12-12).
+
+**Correction made during the audit:** non-calendar property pickers previously forced `status=available`, hiding other inventory statuses. Removed the filter and made the hint state that status is informational. Source commit: `2e040f254ca1fbcca7d7d8e10cdc01f351e8fe4a`. Browser acceptance NOT_RUN.
+
+Remaining exit work:
+1. 116 callsite → BFF pattern → Event Core branch mapping, including dynamic IDs/object keys.
+2. Per-call method/query/body/response contract matrix.
+3. Negative role × record × field scope matrix.
+4. Query-validator parity review for list filters, saved-view method exceptions and pagination.
+5. Browser/runtime acceptance after an approved environment is available.
+
+**Next execution:** finish callsite-level route/contract mapping; do not start feature implementation until route mismatches and negative-scope cases are explicitly classified.
