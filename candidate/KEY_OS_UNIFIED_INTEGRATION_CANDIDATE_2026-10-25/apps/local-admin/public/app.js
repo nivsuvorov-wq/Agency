@@ -1644,7 +1644,7 @@ function renderBuyerMatching(){
 }
 async function loadBuyerMatching(){
  const leadId=crmState.selectedLeadId;if(!leadId)return;
- const state=crmState.buyerMatching;if(state.leadId!==leadId){state.item=null;state.properties=[];state.suggestions=[];}state.leadId=leadId;state.loading=true;state.error='';renderCrmWorkspace();
+ const state=crmState.buyerMatching;if(state.leadId!==leadId){state.item=null;state.properties=[];state.suggestions=[];crmState.propertyPickers.buyer.selected=[];crmState.propertyPickers.buyer.query='';crmState.propertyPickers.buyer.items=[];crmState.propertyPickers.buyer.total=0;crmState.propertyPickers.buyer.offset=0;}state.leadId=leadId;state.loading=true;state.error='';renderCrmWorkspace();
  try{
   const matching=await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/buyer-matching');
   if(crmState.selectedLeadId!==leadId)return;
@@ -3072,6 +3072,7 @@ document.addEventListener('submit', async event => {
   const addShortlistForm=event.target.closest('[data-shortlist-add]');
   if(addShortlistForm){
     event.preventDefault();const leadId=addShortlistForm.dataset.leadId,data=Object.fromEntries(new FormData(addShortlistForm).entries());
+    if(!data.propertyId){toast('Сначала найдите и выберите объект.','error');return;}
     try{await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/shortlist',{method:'POST',body:{...data,requestId:crypto.randomUUID()}});toast('Объект добавлен в подборку.');crmState.buyerMatching.leadId=null;await loadBuyerMatching();}
     catch(error){toast(error.message,'error');}return;
   }
@@ -3212,6 +3213,7 @@ document.addEventListener('submit', async event => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(dealForm).entries());
     const selectedLead = dealForm.querySelector('[name="leadId"] option:checked');
+    if(data.propertyId&&!crmState.propertyPickers.booking.selected.some(item=>item.id===data.propertyId)){toast('Выбранный объект не найден в актуальном списке. Повторите поиск.','error');return;}
     const body = {
       idempotencyKey: dealForm.dataset.idempotencyKey || (dealForm.dataset.idempotencyKey = crypto.randomUUID()),
       bookingAgentId: selectedLead?.dataset.bookingAgent,
