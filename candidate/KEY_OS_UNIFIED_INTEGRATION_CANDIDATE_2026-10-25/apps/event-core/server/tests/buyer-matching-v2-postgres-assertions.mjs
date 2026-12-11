@@ -164,8 +164,51 @@ export async function assertBuyerMatchingV2Migration(client) {
     }
   }
 
+  // A second requirement exercises mixed required mismatch + unknown + unsupported.
+  const secondLeadId = randomUUID();
+  await client.query(
+    `INSERT INTO key_leads(lead_id,contact_id,provider,submission_id,received_at)
+     VALUES($1,$2,'buyer-matching-parity',$3,now())`,
+    [secondLeadId, contactId, randomUUID()]
+  );
+  const secondRequirementId = (await client.query(
+    `INSERT INTO key_buyer_requirements(
+       lead_id,city,budget_min,payment_methods,criterion_importance,created_by,updated_by
+     ) VALUES($1,'Воронеж',5000000,ARRAY['cash']::text[],
+       $2::jsonb,$3,$3) RETURNING id`,
+    [secondLeadId, JSON.stringify({
+      city: 'required',
+      budget: 'required',
+      paymentMethods: 'required'
+    }), actorId]
+  )).rows[0].id;
+  const mixed = await repository.suggest(principal, secondLeadId, { limit: 10 });
+  assert.equal(mixed.items.length, fixture.length);
+  for (const item of mixed.items) {
+    const expected = evaluateBuyerPropertyMatchV2(mixed.requirement, item);
+    const actual = item.matchingV2;
+    for (const key of [
+      'disposition','requiredCriteriaPassed','matchedCount','mismatchedCount',
+      'unknownCount','unsupportedCount','evaluatedCount','applicableCount',
+      'coveragePercent','preferenceScore','dataConfidence'
+    ]) {
+      assert.equal(actual[key], expected[key], `mixed SQL/JS parity mismatch for ${item.unit_number}.${key}`);
+    }
+  }
+  const mismatchAndUnknown = mixed.items.find(item =>
+    item.matchingV2.mismatchedCount > 0 && item.matchingV2.unsupportedCount > 0
+  );
+  assert.ok(mismatchAndUnknown, 'fixture must contain required mismatch plus unsupported required evidence');
+  assert.equal(mismatchAndUnknown.matchingV2.disposition, 'near_match');
+  assert.equal(mismatchAndUnknown.matchingV2.requiredCriteriaPassed, false);
+  assert.ok(mixed.items.some(item =>
+    item.matchingV2.disposition === 'needs_review' && item.matchingV2.unsupportedCount > 0
+  ));
+
   return {
     requirementId,
+    mixedRequirementId: secondRequirementId,
+    mixedRequiredCombinationVerified: true,
     legacyDefaultPreserved: true,
     explicitIntentWritable: true,
     importanceObjectConstrained: true,
