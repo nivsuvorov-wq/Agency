@@ -1,0 +1,111 @@
+# KEY OS — Local Admin ↔ Event Core integration and BFF audit
+
+**Date:** 2026-12-12  
+**Branch:** `feature/key-os-phase2-won-milestone-ui`  
+**Status:** STATIC SOURCE TRACE / PARTIAL CONTRACT MATCH. No runtime acceptance performed.  
+**Product status:** `INTERNAL_ONLY`.
+
+## 1. Corrected architecture finding
+
+The earlier statement that Local Admin has no Event Core integration and that Event Core CRM routes are unmounted is stale for the current active branch.
+
+Current source contains an explicit optional integration path:
+
+- Local Admin `src/server.mjs` creates `createEventCoreAuthProxy` only when both `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` are configured.
+- When the proxy is active, Local Admin does not initialize `LocalJsonRepository`; demo API routes return `404 demo_api_disabled`.
+- Local Admin routes approved `/api/auth/*` and `/api/crm/*` calls through the BFF proxy.
+- Event Core `server/src/server.mjs` composes employee login runtime and first-slice CRM runtime, then passes `crmRuntime.handleCrmRequest` to `createKeyHttpServer({ crmHandler })`.
+- Event Core `http-server.mjs` dispatches `/api/crm/*` to that handler.
+
+Therefore the correct architecture is **two mutually exclusive Local Admin modes**:
+1. `LOCAL_DEMO_ONLY`: local JSON adapter, synthetic data, no employee authentication.
+2. `EVENT_CORE_AUTH`: Local Admin is a browser/UI + same-origin BFF; Event Core owns employee authentication, CRM authorization, repositories and PostgreSQL persistence.
+
+This proves source wiring exists. It does not prove that the configured processes, database, migrations, secrets, browser cookie behavior or end-to-end flows work.
+
+## 2. Source evidence snapshot
+
+| Layer | File | Source SHA | Finding |
+|---|---|---|---|
+| Local Admin process selection | `apps/local-admin/src/server.mjs` | `d9aa625530be4b99374623a8646227ffaf935a62` | Requires both Event Core env vars together; otherwise initializes Local JSON repository |
+| Local Admin BFF | `apps/local-admin/src/event-core-auth-proxy.mjs` | `b703583de24cfcb597e0994c64f333fb75816c71` | Explicit auth + CRM route/method/query allowlist; cookie/CSRF forwarding |
+| Browser CRM client | `apps/local-admin/public/app.js` | `a7461fd8f06150096c36c814623e885009e70962` | Same-origin `crmRequest`, credentials included, CSRF added to non-GET |
+| Browser authentication | `apps/local-admin/public/auth-ui.js` | `3bee565c0e59b57274c1527d8b72fc87afc99355` | Login + MFA enrollment/verification; CSRF kept in memory |
+| Event Core entrypoint | `apps/event-core/server/src/server.mjs` | `32da2942f9be10fb3116d4df8c891ca935b1e4b8` | Composes auth + CRM runtimes and mounts CRM handler |
+| Event Core HTTP transport | `apps/event-core/server/src/http-server.mjs` | `80e2128bd6c7d41a4f5137c27ae7aa783d4afe0a` | Dispatches `/api/crm/*` to mounted handler |
+| Event Core auth composition | `apps/event-core/server/src/employee-login-runtime.mjs` | `31d628b2673ee9f927bbcf59ad16c1579151b853` | Principal resolver, action authorizer, session mutation verifier and auth handlers |
+| BFF tests | `apps/local-admin/tests/event-core-auth-proxy.test.mjs` | `1f4f45b5568e70f9ee7dd5939f4dab61d5116bf2` | Tests authored for selected allowlist, cookie, CSRF, query, method, redirects, attachments, finance and analytics |
+
+All paths above are relative to `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/`.
+
+## 3. BFF security boundary traced
+
+- Upstream URL must be loopback HTTP(S); credentials, query, hash and non-root paths are rejected.
+- Event Core Origin must be an exact HTTPS origin.
+- Local Admin is loopback-only and validates browser Host/Origin.
+- BFF replaces the browser Origin with configured `KEY_EVENT_CORE_ORIGIN`; it does not forward arbitrary Origin values.
+- CRM requests require a session cookie; mutations additionally require a 43-character CSRF token.
+- Cookie and CSRF are forwarded to Event Core; BFF does not persist them.
+- Unknown CRM routes, methods and query parameters are rejected before upstream forwarding.
+- Redirects are manual (not followed); upstream JSON response is size-limited.
+- BFF request body limit is 16 KiB for CRM; proxy defaults to 16 KiB request and 256 KiB response, with a 10-second timeout.
+- Authentication routes are separately allowlisted: login, MFA enrollment start/confirm and MFA verify.
+- Session cookie Set-Cookie is passed back to the browser. Browser CRM fetch uses same-origin credentials.
+- CSRF token is held in page memory, not localStorage/sessionStorage.
+- Attachment binary PUT is made directly to the returned presigned object-storage URL with `credentials: omit`; Event Core receives intent and completion calls.
+
+## 4. UI-to-BFF route-family parity
+
+Static inspection of the UI's `crmRequest` call sites found use of these route families, all represented by one or more explicit patterns in the BFF allowlist:
+
+| UI feature family | BFF allowlist coverage | Static result |
+|---|---|---|
+| Current user, agents, leads, assignment, details, timeline, interactions | `/me`, `/agents`, lead root and scoped lead subroutes | MATCHED at route-family level |
+| Buyer matching and shortlist | lead buyer-matching, suggestions and shortlist patterns | MATCHED |
+| Contacts and contact-to-leads | contacts search and contact leads pattern | MATCHED |
+| Tasks and status | tasks root/detail/status | MATCHED |
+| Generic record pages, columns, details, relations | records object list/detail/columns/details/relations patterns | MATCHED |
+| Metadata, custom fields, page layouts, widgets | metadata object/field/values/page-layout/widget patterns | MATCHED |
+| Saved views | GET/POST/PATCH/PUT/DELETE with method-specific query allowlists | MATCHED |
+| Catalogue | developers/projects/properties list and ID detail patterns | MATCHED |
+| Calendar, attendance, responses, feedback, recontact tasks | calendar and event subroute patterns | MATCHED |
+| Deals and lifecycle | lead deal creation and deal lifecycle patterns | MATCHED |
+| Attachments | list, upload intent, complete, download, review queue/review/delete | MATCHED |
+| Finance and payments | finance overview, deals, expenses, payments, compensation, commission bases, movements and reconciliation | MATCHED |
+| KPI, operations, analytics, marketing | explicit read/write patterns | MATCHED |
+| Notifications and automation | explicit notification/workflow/policy/preview/run patterns | MATCHED |
+
+**Important limitation:** this is a route-family comparison, not a fully enumerated 1:1 matrix of every UI call expression against every Event Core handler branch. Dynamic path construction, exact HTTP method per call, query key/value constraints, request body schema, response projection and UI error handling still require exhaustive tracing. Do not treat `MATCHED` as runtime compatibility.
+
+The proxy source contains 81 CRM route pattern entries. The test file contains focused representative tests, not evidence that all 81 patterns and all UI callers passed.
+
+## 5. Confirmed gaps and risks
+
+| ID | Gap | Priority | Required action |
+|---|---|---|---|
+| BFF-01 | No logout route is exposed by the Local Admin auth UI, BFF allowlist or Event Core HTTP auth handlers, although session store exposes `revokeCurrentSession` | P0 security/UX | Add an authenticated logout command that revokes the current session, emits an expired host-only cookie and clears in-memory CSRF; add negative and replay tests |
+| BFF-02 | No session restoration/CSRF rehydration endpoint is exposed; after refresh the cookie may remain but the in-memory CSRF token is lost and the UI presents login again | P1 UX/security | Decide on safe session bootstrap/rotation contract; do not expose raw session token |
+| BFF-03 | Current allowlist/UI comparison is route-family level; exact method/query/body/response matrix is incomplete | P0 integration | Enumerate every UI caller and pair with proxy rule + Event Core handler + repository + test |
+| BFF-04 | BFF and proxy request body caps are 16 KiB; some metadata/page-layout/custom-field payloads may exceed this as the UI grows | P1 robustness | Measure maximum intended payloads and align limits with explicit schemas |
+| BFF-05 | Response cap is 256 KiB; large record pages, attachment lists or reports may exceed it | P1 robustness | Measure realistic bounded responses and define pagination/limits |
+| BFF-06 | Runtime requires a matching exact configured HTTPS Origin, loopback Event Core URL, allowed-origin environment, PostgreSQL and secret configuration; no deployment/config acceptance evidence | P0 release gate | Add non-destructive configuration validation checklist and local acceptance plan |
+| BFF-07 | The README and Local Admin architecture document contain older statements that conflict with the later Event Core auth-mode section | P1 documentation | Reconcile top-level docs to clearly describe two modes and mark historical local-only statements |
+| BFF-08 | Auth/BFF tests exist but were not executed; no browser, HTTP, PostgreSQL or end-to-end verification is claimed | P0 release gate | Maintain authored/not-run status until explicitly authorized to run checks |
+
+## 6. Required follow-up
+
+1. Close BFF-01 logout and BFF-02 session restore design.
+2. Produce a complete caller inventory: caller location, method, path template, query keys, body schema, expected response fields, UI state/error path.
+3. Match each caller to BFF allowlist rule, Event Core HTTP branch, injected repository and authorization policy.
+4. Add contract tests for every route rule and all UI call families; author tests only for now.
+5. Reconcile Local Admin README and architecture docs so their first-page architecture statements match the optional Event Core auth mode.
+6. Keep `INTERNAL_ONLY`; do not connect real client data or expose either service externally.
+
+## 7. Execution restrictions and verification status
+
+- Static source inspection only.
+- BFF tests: authored, **NOT RUN**.
+- Event Core unit tests: **NOT RUN**.
+- No CI/GitHub Actions launched or rerun.
+- No PostgreSQL, migrations, browser acceptance, deployment or real data.
+- No claim of production readiness or end-to-end operational integration.
