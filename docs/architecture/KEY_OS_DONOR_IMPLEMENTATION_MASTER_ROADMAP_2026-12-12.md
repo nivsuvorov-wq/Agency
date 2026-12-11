@@ -855,6 +855,6 @@ Added a source-only buyer shortlist history projection for every shortlisted pro
 
 Authorization continues through the buyer-matching repository's lead lock and scope rule: assigned agents can read their leads and managers retain manager scope. The lateral history query additionally binds both the lead and shortlist property and filters to completed held showings. It does not create tasks, interactions or shortlist state changes.
 
-Static source coverage is authored but NOT_RUN. The integrated PostgreSQL fixture must still prove the full calendar → append-only feedback versions → buyer shortlist history path, including isolation from another lead and exclusion of non-showing/not-held events. No DB, test execution, browser, server, Actions or runtime acceptance. Product remains INTERNAL_ONLY.
+Static source coverage and integrated disposable-PostgreSQL assertions are authored but NOT_RUN. The fixture now covers two held showings for one lead/property, chronological immutable versions, exclusion of a second lead's feedback for the same property, and omission of notes/correction rationale/actor IDs from the buyer projection. Query-plan/index review and execution remain open. No DB, test execution, browser, server, Actions or runtime acceptance. Product remains INTERNAL_ONLY.
 
 **Next priority:** add the buyer shortlist history assertions to the existing disposable-PostgreSQL acceptance fixture, then inspect query plan/index coverage before any broader history/reporting surfaces. Keep all reaction-to-command automation disabled.
