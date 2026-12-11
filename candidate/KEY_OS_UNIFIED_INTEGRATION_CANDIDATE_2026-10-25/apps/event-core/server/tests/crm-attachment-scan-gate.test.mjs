@@ -11,7 +11,7 @@ test('attachment availability requires an injected scanner and verified storage 
   assert.match(repository, /if\(!scanner\|\|typeof scanner\.scanStream!=='function'\)throw[\s\S]*attachment_scanner_unavailable/);
   assert.match(repository, /storage\.readObject\(\{storageKey:claimed\.storageKey\}\)/);
   assert.match(repository, /activeAttachmentProcessing>=MAX_ACTIVE_ATTACHMENT_PROCESSING/);
-  assert.match(repository, /MAX_ACTIVE_ATTACHMENT_PROCESSING=2/);
+  assert.match(repository, /MAX_ACTIVE_ATTACHMENT_PROCESSING=1/);
   assert.match(repository, /collectAttachmentStream\(object\.body/);
   assert.match(repository, /validateAttachmentContent\(/);
   assert.match(repository, /scanner\.scanStream\(Readable\.from\(\[bytes\]\)\)/);
