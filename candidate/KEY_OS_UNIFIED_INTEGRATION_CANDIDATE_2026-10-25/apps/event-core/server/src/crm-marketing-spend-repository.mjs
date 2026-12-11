@@ -17,7 +17,7 @@ function parseDate(value){
 }
 function amount(value){
  const normalized=typeof value==='number'&&Number.isFinite(value)?String(value):value;
- if(typeof normalized!=='string'||! /^(?:0|[1-9][0-9]{0,12})(?:\\.[0-9]{1,2})?$/.test(normalized))throw invalid('amount');
+ if(typeof normalized!=='string'||!/^(?:0|[1-9][0-9]{0,12})(?:\.[0-9]{1,2})?$/.test(normalized))throw invalid('amount');
  const n=Number(normalized);
  if(!Number.isFinite(n)||n<=0||n>1e12)throw invalid('amount');
  const [whole,fraction='']=normalized.split('.');
