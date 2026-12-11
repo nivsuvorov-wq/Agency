@@ -81,3 +81,43 @@ test('showing creation rejects a property id that no longer resolves', async () 
   assert.equal(f.calls.some(call => call.sql.includes('INSERT INTO key_calendar_events')), false);
   assert.equal(f.calls.at(-1).sql, 'ROLLBACK');
 });
+
+
+test('scheduled showing relink rejects an unavailable replacement property', async () => {
+  const calls = [];
+  const eventId = '55555555-5555-4555-8555-555555555555';
+  const client = {
+    async query(sql, params = []) {
+      const query = String(sql);
+      calls.push({ sql: query, params });
+      if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT') return { rows: [], rowCount: 0 };
+      if (query.includes('SELECT e.* FROM key_calendar_events')) {
+        return { rows: [{
+          id: eventId, lead_id: leadId, event_purpose: 'showing', status: 'scheduled',
+          responsible_agent_id: agentId, created_by: managerId, version: 1,
+          starts_at: new Date('2026-12-20T10:00:00.000Z'),
+          ends_at: new Date('2026-12-20T11:00:00.000Z'),
+          title: 'Показ объекта', description: '', location: '', attendance_result: null
+        }], rowCount: 1 };
+      }
+      if (query.includes('SELECT clock_timestamp() AS now')) {
+        return { rows: [{ now: new Date('2026-12-11T10:00:00.000Z') }], rowCount: 1 };
+      }
+      if (query.includes('SELECT user_id FROM key_calendar_event_attendees')) return { rows: [], rowCount: 0 };
+      if (query.includes('SELECT p.id,p.project_id,pr.name AS project_name')) return { rows: [], rowCount: 0 };
+      if (query.includes('SELECT p.id,p.status,pr.status AS project_status')) {
+        return { rows: [{ id: propertyId, status: 'reserved', project_status: 'active' }], rowCount: 1 };
+      }
+      throw new Error('unexpected_query: ' + query);
+    },
+    release() {}
+  };
+  const repository = createCrmCalendarEventRepository({ async connect() { return client; } });
+  await assert.rejects(
+    repository.update(principal, eventId, { expectedVersion: 1, propertyIds: [propertyId] }),
+    error => error.status === 409 && error.code === 'KEY_CRM_CONFLICT' && error.message === 'property_not_available'
+  );
+  assert.equal(calls.some(call => call.sql.includes('UPDATE key_calendar_events SET')), false);
+  assert.equal(calls.some(call => call.sql.includes('DELETE FROM key_calendar_event_properties')), false);
+  assert.equal(calls.at(-1).sql, 'ROLLBACK');
+});
