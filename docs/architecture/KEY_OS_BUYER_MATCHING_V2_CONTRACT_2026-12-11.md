@@ -352,3 +352,9 @@ The repository no longer re-sorts the SQL-limited candidate page in JavaScript. 
 The PostgreSQL acceptance helper now seeds four canonical inventory cases through the real catalogue tables and calls `createBuyerMatchingRepository().suggest()`: a fully matching preferred budget, a preferred-budget mismatch, an unknown budget value, and a required-city near match in a separate project. It asserts the returned IDs, dispositions and preference scores in canonical order. This exercises the actual SQL query and repository mapping rather than a copied SQL fragment.
 
 The harness is wired into `tests/postgres-acceptance.mjs`, but has NOT_RUN. Until explicitly authorized and executed against a disposable PostgreSQL database, no runtime SQL-vs-evaluator parity claim is accepted. The static source guard remains complementary.
+
+### 16.6 Full SQL-to-evaluator metric parity assertions
+
+The PostgreSQL repository fixture now imports the production `evaluateBuyerPropertyMatchV2` and compares its independent result with the actual repository response for every seeded property. The asserted projection includes disposition, required pass, matched/mismatched/unknown/unsupported counts, evaluated/applicable counts, coverage, preference score and data confidence. This closes the previous gap where only ordering, disposition and score were checked.
+
+The fixture also has a static guard ensuring each metric remains covered. It is still NOT_RUN. The source inspection identified likely query-plan pressure points: candidate selection spans available properties, joins projects/developers, computes per-candidate criteria metrics and globally sorts before LIMIT. Existing indexes include property status/updated and project/status/price paths, but no measured plan or workload supports adding further indexes yet. Do not add speculative covering indexes before EXPLAIN (ANALYZE, BUFFERS) on representative catalogue volumes.
