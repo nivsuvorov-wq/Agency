@@ -557,3 +557,6 @@ The parity fixture now covers both a simple city/budget profile and a mixed prof
 ### 27.6 Parity-test validity correction and SQL edge cases
 
 Audit correction: the previous fixture compared JS evaluator output with itself, not SQL metrics. This invalidated the earlier claim of SQL/JS parity verification. Corrected implementation returns a distinct SQL-derived metric projection and compares it against JS in the PostgreSQL fixture. Added NULL-currency and whitespace-only-city guards/fixture. Source coverage now exists; runtime remains NOT_RUN.
+
+
+Additional edge correction: whitespace-only city is excluded from searchable criteria before SQL candidate scanning, matching evaluator behavior. Regression coverage added; NOT_RUN.
