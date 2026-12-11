@@ -263,3 +263,20 @@ The earlier section 8 list is specifically about **SQL application in the Postgr
 - **NO_FOCUSED_TEST_FOUND:** no focused test found in inspected server test inventory. This is not a claim that no external/manual test exists.
 
 No tests were executed in this audit. Findings are based on static source inspection only.
+
+
+## 10. Calendar acceptance follow-up — migration prerequisites and test classification correction
+
+The dedicated calendar audit is recorded in `docs/architecture/KEY_OS_CALENDAR_SHOWINGS_AND_REMINDERS_ACCEPTANCE_AUDIT_2026-12-11.md`.
+
+The earlier table entry for migration 057 overstated the evidence: `crm-calendar-event-properties.test.mjs` reads SQL/repository/HTTP/UI source as text and asserts regex fragments. It is a **SCHEMA_STATIC_ASSERTION**, not a transactional repository or HTTP test. The same applies to the showing-related portions of that test. The timeline projection test is also source-text/static.
+
+A further acceptance wiring defect is confirmed:
+- `assertMeetingReminderEngine` applies 020, 035 and 036 (each twice), then calls the current `createCrmCalendarEventRepository`.
+- Current repository INSERT requires columns from 054 (`event_purpose`, `responsible_agent_id`).
+- The repository always reads `key_calendar_event_properties` after create/update, introduced by 057.
+- Migration 057 references `key_properties`, created by 023.
+- The fresh acceptance migration sequence does not apply 023, 054 or 057 before invoking the reminder assertion.
+- Migration 055 is also not applied; it is required to exercise the recontact-task FK/uniqueness constraints.
+
+Thus calendar reminder PostgreSQL acceptance is **INVALID_AS_CURRENTLY_WIRED** until the helper's isolated schema includes the prerequisites in dependency order. The 055 recontact path has no focused repository/HTTP/PG test found. No PostgreSQL execution was attempted.
