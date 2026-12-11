@@ -13,12 +13,12 @@ KEY OS has moved beyond a collection of isolated backend experiments: the active
 
 However, **the current repository does not yet demonstrate an integrated, usable agency CRM**. The principal blocker is no longer simply the absence of backend code. It is the gap between the Event Core API and the Local Admin client:
 
-- Local Admin still renders the original demo workspace and its `app.js` requests `/api/health`, `/api/dashboard`, `/api/leads`, `/api/tasks`, `/api/events` and `/api/audit`.
-- When the Event Core auth proxy is enabled, Local Admin disables the demo API. Its proxy forwards only an explicit, incomplete subset of `/api/crm/*` routes.
-- The current Local Admin navigation contains only Overview, Leads, Tasks, Event Log and Audit. It does not expose the real-estate catalogue, buyer requirements/matching, showings, booking, deal lifecycle, CRM record workspace, contacts, analytics or management workspace.
-- The authenticated screen itself says that working CRM sections will be connected in a later phase.
+- Local Admin contains two distinct client paths: the legacy local-demo workspace and a substantial authenticated Event Core CRM workspace in `public/app.js`. At startup, the client checks `/api/runtime`; it calls the demo `loadAll()` only when the Event Core proxy is disabled. After successful authentication, it listens for `keyos:authenticated` and calls `loadCrmWorkspace()`.
+- When the Event Core auth proxy is enabled, Local Admin disables the demo API and forwards an explicit allowlist of CRM routes. The allowlist already covers the core agent journey (leads, lead details/assignment/interactions, buyer matching, shortlist, catalogue, generic records, contacts, tasks, calendar/showings, booking, deal lifecycle, metadata, saved views and attachments), but it does not yet cover all management analytics, KPI, operations, finance and marketing routes used by the full client.
+- The authenticated CRM workspace in `app.js` contains role-aware UI implementations for lead management, generic CRM records, catalogue, buyer matching, calendar/showings, deal booking/lifecycle, analytics, KPI, operations, finance, marketing, automation, notifications and attachment review. This is source-level UI coverage; not all sections are reachable through the BFF allowlist, and none were browser-accepted in this audit.
+- The authenticated panel in `auth-ui.js` still contains outdated copy saying that CRM sections will be connected later. However, the actual event listener in `app.js` already starts the CRM workspace after authentication; the copy should be corrected separately.
 
-Consequently, a successful login is not evidence that an agent can perform the agency's sales work. In the configured proxy mode, the existing demo client calls paths that are disabled rather than the canonical CRM endpoints.
+Consequently, a successful login is not evidence that an agent can complete the sales journey. The client-to-Event-Core integration exists in source, but route coverage, database migrations, runtime configuration, role-based browser flows and end-to-end acceptance remain unverified. The principal source-level gap is now selective BFF route coverage and integration acceptance, not absence of a CRM interface.
 
 **The next development priority must be the integrated user-facing vertical slice, not further expansion of the capability registry or another architecture abstraction.**
 
@@ -80,14 +80,14 @@ The active `server.mjs`:
 
 This corrects older repository documentation that described the CRM handler as unmounted. It establishes source-level runtime composition only. It does not prove that the current environment has all required configuration, migrations, valid employee bootstrap data, reachable storage, browser compatibility or successful end-to-end behavior.
 
-### 4.2 Local Admin has two different modes, neither yet proves the complete CRM
+### 4.2 Local Admin has two modes; authenticated CRM client is already implemented in source
 
 The Local Admin manifest still identifies the active storage as local JSON and marks production as disconnected. Its server has two modes:
 
 - Without Event Core proxy configuration: the local JSON demo API is active.
 - With Event Core proxy configuration: the demo API is disabled and only explicit auth/CRM proxy routes are forwarded.
 
-The current browser application still calls the legacy demo endpoints. Its authenticated panel explicitly says the CRM sections are a future connection. Therefore the proxy/auth work should be treated as an integration foundation, not a completed CRM UI.
+The browser application checks `/api/runtime` and calls the legacy demo endpoints only in local-demo mode. With the Event Core proxy enabled, it waits for the authentication event and then starts `loadCrmWorkspace()`. The authenticated panel's future-phase copy is stale. Treat the CRM UI as implemented source that still needs selective route completion and runtime/browser acceptance.
 
 ### 4.3 The BFF allowlist is narrower than the Event Core API
 
@@ -97,9 +97,9 @@ It does not currently expose the complete set of routes needed for the planned p
 
 Do not solve this by opening a broad `/api/crm/*` proxy wildcard. Extend the allowlist deliberately, route by route, with methods, query keys, body limits and mutation protections.
 
-### 4.4 No coherent agent or manager workspace exists yet
+### 4.4 Agent and manager workspaces exist in source but are not yet acceptance-proven
 
-The current HTML navigation and client code are still the small demo workspace. There is no connected set of screens for:
+The authenticated renderer in `public/app.js` already generates role-aware screens for:
 
 - agent daily work and personal pipeline;
 - lead qualification and buyer requirements;
@@ -109,7 +109,7 @@ The current HTML navigation and client code are still the small demo workspace. 
 - manager assignment, catalogue maintenance and team oversight;
 - operational and sales analytics.
 
-This is the most visible product gap and should become the immediate delivery target.
+The remaining gap is not creating these screens from scratch; it is validating each route through the BFF, checking data contracts and completing browser acceptance.
 
 ## 5. Domain and scope issues to reconcile before UI implementation
 
@@ -184,9 +184,9 @@ This is the order that most directly converts the existing backend into a usable
 
 ## 8. Immediate next deliverable
 
-The next implementation should be **the first connected Local Admin CRM workspace**, not another architecture document or metadata endpoint.
+The next implementation should be **close the verified client-to-BFF gaps and accept the existing authenticated CRM workspace**, not create a second workspace or another metadata endpoint.
 
-A suitable first vertical slice is:
+A suitable first acceptance slice is:
 
 - manager creates or receives a lead and assigns it;
 - agent opens the lead, qualifies the buyer and records requirements;
@@ -196,7 +196,7 @@ A suitable first vertical slice is:
 - manager confirms booking, which reserves canonical inventory;
 - deal appears in the manager's pipeline with a clear pending-contract / signed-contract outcome.
 
-The exact UI should be built against existing Event Core commands and repository contracts. Any missing route or domain command should be implemented narrowly where this scenario proves it is needed.
+The existing UI should be exercised against Event Core commands and repository contracts. Add only exact BFF route patterns that the UI needs, with method and query-key constraints; never replace the allowlist with a broad wildcard. Any missing domain command should be implemented narrowly where this scenario proves it is needed.
 
 ## 9. Evidence paths inspected
 
