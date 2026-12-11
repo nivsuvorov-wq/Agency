@@ -21,7 +21,7 @@ No row or sub-scope is considered approved without explicit owner confirmation. 
 
 ## D-INT-06 scoped owner decision — commercial closure vocabulary (2026-12-12)
 
-**APPROVED as design baseline only:** commercial outcome values `open / won / lost`; `won` only after verified signed-contract evidence; `lost` requires a controlled reason. Approved close-reason keys: `buyer_declined`, `request_no_longer_relevant`, `chose_alternative`, `budget_or_financing_unavailable`, `no_matching_inventory`, `service_scope_mismatch`, `duplicate_request`, `invalid_contact`, `do_not_contact`.
+**APPROVED as design baseline only:** commercial outcome values `open / won / lost`; `won` only after an authorized manager confirms signing based on a trusted developer status and signed date; a file copy is optional evidence, not a prerequisite; `lost` requires a controlled reason. Approved close-reason keys: `buyer_declined`, `request_no_longer_relevant`, `chose_alternative`, `budget_or_financing_unavailable`, `no_matching_inventory`, `service_scope_mismatch`, `duplicate_request`, `invalid_contact`, `do_not_contact`.
 
 This scoped approval does not finalize D-INT-06 or authorize schema/migration/API/UI implementation. Eight-stage sales dictionary remains proposed; qualification outcomes, work-state persistence/derivation, contact-restriction implementation, reopen/correction policy, permissions, legacy mapping and production read-only inventory remain open. Unreachable remains open in manager-controlled exchange; do-not-contact is a hard restriction and never routes to exchange. D-INT-06 overall status remains PARTIALLY APPROVED.
 
@@ -78,3 +78,8 @@ The approval is conceptual only. Exact CRM enum/fields, entry/exit evidence, sho
 **SOURCE AUDIT:** Existing Event Core already provides `key_calendar_events`, internal attendees, meeting reminders, `key_interactions`, `key_tasks` and booking/deal links. Reuse these primitives; do not create a second showing/appointment aggregate or calendar. The detailed gaps and proposed minimum contract are in `docs/research/KEY_OS_SHOWING_PROCESS_AND_EXISTING_PRIMITIVES_AUDIT_2026-12-12.md`.
 
 **OPEN / NOT APPROVED:** exact distinction of generic meeting vs showing, event result values (held/no-show/cancelled), buyer attendance evidence, event↔interaction linkage, canonical ЖК/property reference, follow-up completion rules, attribution window and KPI formulas. No schema/API/UI/migration/automation change is authorized until these semantics are reviewed. Static audit only; no tests/Actions/runtime.
+
+
+## D-INT-06 signed-contract confirmation clarification — OWNER APPROVED (2026-12-11)
+
+For the agency's own operating model, the developer's legal team owns legal document preparation, review and registration. KEY OS records the commercial milestone when an authorized manager confirms the developer's signing status and records the signing date. A copy of the signed contract may be retained as optional evidence only where the agency has a legitimate operational need. Mandatory contract upload and mandatory manager review of each attachment are not required. Any retained file still must pass the existing technical security gate before download. This clarifies the evidence method without changing the owner-approved rule that booking is not won and signed contract is the win milestone.
