@@ -225,3 +225,54 @@ test('management analytics routes are explicit, read methods stay read-only, and
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/analytics/sales?from=2026-12-01&to=2026-12-31');
   assert.equal(calls[8].options.headers['x-csrf-token'], csrfToken);
 });
+
+test('finance routes are explicit, method-scoped, query-scoped and CSRF-protected', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ items: [], report: {}, summary: {} }), { status: 200 });
+  }});
+  const get = url => proxy({ method: 'GET', url, headers: { cookie: sessionCookie } });
+  const post = url => proxy({
+    method: 'POST', url,
+    headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
+    body: { idempotencyKey: 'finance-proxy-test' }
+  });
+
+  assert.equal((await get('/api/crm/finance/overview?from=2026-12-01&to=2026-12-31')).status, 200);
+  assert.equal((await get('/api/crm/finance/deals')).status, 200);
+  assert.equal((await get('/api/crm/finance/unreconciled-movements?limit=100')).status, 200);
+  assert.equal((await get('/api/crm/finance/expenses?limit=200')).status, 200);
+  assert.equal((await get('/api/crm/finance/agent-compensation?limit=200')).status, 200);
+  assert.equal((await get('/api/crm/finance/agent-compensation/summary?from=2026-12-01&to=2026-12-31')).status, 200);
+
+  assert.equal((await post('/api/crm/finance/expenses')).status, 200);
+  assert.equal((await post('/api/crm/finance/expenses/' + leadId + '/payments')).status, 200);
+  assert.equal((await post('/api/crm/finance/agent-compensation/allocations')).status, 200);
+  assert.equal((await post('/api/crm/finance/agent-compensation/payouts')).status, 200);
+  assert.equal((await post('/api/crm/finance/commission-bases')).status, 200);
+  assert.equal((await post('/api/crm/finance/movements')).status, 200);
+  assert.equal((await post('/api/crm/finance/movements/reconcile')).status, 200);
+
+  assert.equal((await proxy({
+    method: 'POST', url: '/api/crm/finance/expenses',
+    headers: { cookie: sessionCookie }, body: { idempotencyKey: 'no-csrf' }
+  })).status, 403);
+  assert.equal((await get('/api/crm/finance/overview?role=manager')).status, 400);
+  assert.equal((await get('/api/crm/finance/unreconciled-movements?limit=100&limit=50')).status, 400);
+  assert.equal((await proxy({
+    method: 'POST', url: '/api/crm/finance/movements?unexpected=1',
+    headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
+    body: { idempotencyKey: 'query-on-mutation' }
+  })).status, 400);
+  assert.equal((await proxy({
+    method: 'PATCH', url: '/api/crm/finance/overview',
+    headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {}
+  })).status, 405);
+  assert.equal((await get('/api/crm/finance/private-admin-export')).status, 404);
+
+  assert.equal(calls.length, 13);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/finance/overview?from=2026-12-01&to=2026-12-31');
+  assert.equal(calls[7].url, 'http://127.0.0.1:8787/api/crm/finance/expenses/' + leadId + '/payments');
+  assert.equal(calls[12].options.headers['x-csrf-token'], csrfToken);
+});
