@@ -304,3 +304,9 @@ The first implementation slice is now present in source:
 5. **Shortlist transition policy:** status transition graph remains unimplemented pending product policy confirmation.
 
 **Status:** partial source implementation; not runtime-accepted; not production-ready.
+
+### 16.1 PostgreSQL migration assertion wired
+
+A dedicated `buyer-matching-v2-postgres-assertions.mjs` helper is now imported and called by the existing isolated PostgreSQL acceptance harness. It applies the prerequisite SQL assets in a dedicated schema, creates a pre-062 legacy requirement, applies migration 062 and asserts the default/backfill and JSON-object constraint.
+
+This assertion is authored and wired but **not executed**. Migration 062 remains unapplied to any persistent environment.
