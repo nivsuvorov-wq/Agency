@@ -407,4 +407,4 @@ The background worker periodically recovers abandoned `scanning` rows to retryab
 See `docs/CLAMAV_ATTACHMENT_SCANNING.md`. These are candidate changes, not a production enablement: S3/ClamAV provisioning, failed-object cleanup, and real PostgreSQL/S3/ClamAV end-to-end acceptance remain required.
 
 
-The candidate also has a separate manager review state and review queue for clean attachments. Malware scanning never implies business approval; signed-contract confirmation requires a manager-approved attachment. The basic manager queue is present in Local Admin, while agent-side upload UI and AI document analysis are not yet connected.
+The candidate also has a separate manager review state and review queue for clean attachments. Malware scanning never implies business approval; signed-contract confirmation requires a manager-approved attachment. The deal-page upload/list/download controls and manager review queue are present in Local Admin. AI document analysis remains unconnected.
