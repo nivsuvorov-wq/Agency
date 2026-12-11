@@ -836,3 +836,14 @@ The per-property showing feedback source slice is now connected to the buyer sho
 The implementation deliberately does not automate shortlist status transitions, interaction creation or task creation from a reaction. Those behaviors require an approved status graph and explicit workflow policy. The read-model query and Local Admin rendering have source-level static coverage, but tests remain NOT_RUN; migrations 063/064 are not applied, and PostgreSQL/browser/runtime acceptance remains open. Product remains INTERNAL_ONLY.
 
 **Next implementation priority:** add a dedicated per-property feedback history view and an integrated disposable-PostgreSQL fixture that proves the complete calendar event → property feedback → buyer shortlist read path. Only after that, review owner-approved rules for turning a reaction into a suggested or explicit agent command. Do not auto-execute these transitions.
+
+
+## 6Z.15 — Immutable per-property feedback history in the showing workspace
+
+The existing per-showing feedback GET response now exposes the complete append-only version history for every linked property, including reaction, notes, timestamp, actor attribution and correction rationale. Local Admin renders a collapsed history section for each property. Corrections continue to append a new version; no historical feedback row is edited or deleted.
+
+The history endpoint retains its current responsible-agent authorization boundary. A manager/team-wide view is not implicitly granted by this change and requires a separate access-control decision.
+
+Static source coverage and an integrated PostgreSQL fixture assertion for newest-first history after correction are authored/wired but NOT_RUN. No PostgreSQL/browser/runtime acceptance. The buyer workspace still shows only the latest reaction across showings; a unified cross-showing buyer feedback timeline remains a follow-up gap.
+
+**Next priority:** complete integrated PostgreSQL verification for the full calendar → feedback history → shortlist projection and inspect query cost with realistic data before expanding the history into the buyer workspace. Keep status/task automation disabled pending an approved lifecycle contract.
