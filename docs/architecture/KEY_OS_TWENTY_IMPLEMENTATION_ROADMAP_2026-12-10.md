@@ -1224,3 +1224,35 @@ Added `docs/research/KEY_OS_MANAGEMENT_METRIC_DICTIONARY_2026-12-12.md` as a sou
 Preserve `meetings_logged`; do not combine lead, appointment, KPI-month and finance-date cohorts; keep interaction actor, lead owner, booking agent, event-time showing owner and task assignee distinct. Marketing spend reconciliation is not ROMI; Finance overview is not cash balance or statutory P&L. Finance remains separately permission-gated. Held-showing KPI and campaign economics remain gated on deployed data coverage and source contracts.
 
 Static source alignment only; no tests, Actions, runtime, DB, migration or deployment.
+
+
+## Full donor capability audit — Twenty + Topnlab (2026-12-11)
+
+Consolidated audit: `docs/research/KEY_OS_FULL_DONOR_CAPABILITY_AUDIT_2026-12-11.md` (commit `5738f517fd14ef7b92dff85383e7330d9e6ff84f`).
+
+This extends, rather than replaces, the prior Twenty engineering audit, Topnlab domain audit, donor alignment checkpoint and agency workflow map.
+
+### Twenty crosswalk
+
+- Existing KEY OS already contains metadata objects/fields/relations, saved views and nested filters, record-page layouts/widgets, global search, tasks/calendar/timeline, scoped permissions, analytics, attachments and workflow definition/execution contracts.
+- Highest-value remaining Twenty review areas are behavioral parity and acceptance: complete view/entity coverage, widget catalog, permission matrix, calendar/timeline UX, API consistency, imports/exports and connected email/calendar.
+- Do not add a generic app platform, multi-tenant workspace architecture, AI-agent layer or duplicate analytics subsystem for parity alone.
+- Workflow scope remains frozen for generic expansion until a concrete agency automation is operational end-to-end. The first-response SLA and post-showing reminders already reuse fixed policy/read-model/notification primitives and do not justify a general workflow graph.
+
+### Topnlab crosswalk
+
+- Public manual/API evidence covers separate realty, buyer/tenant order and service records; stages and business statuses; change logs and notes; calls/recordings/SMS; publication/MLS/parser feeds; team hierarchy; task types; document templates/numbering; configurable reports; and import/export.
+- KEY OS already has buyer requirements, shortlist, owned property catalogue, canonical booking inventory, deal lifecycle, tasks/interactions/calendar/showings, analytics, finance and scoped attachments.
+- Main domain gaps to validate are per-channel property publication/external inventory, provider call records, general import/export, richer agency hierarchy, configurable report definitions and transaction document templates.
+- Service requests and legal-person/child/signer models remain conditional on product scope. Do not copy Topnlab's extensive identity/passport/banking fields by default.
+- Keep owned inventory, publication projections, partner inventory and external comparable feeds separate. Keep lead/order, service request and call as distinct record families.
+
+### Roadmap method
+
+1. Complete code-level donor-to-KEY OS crosswalk for the remaining Twenty UX/permission/integration areas.
+2. Finish Topnlab manual/API evidence classification (manual-only vs API-supported vs third-party integration).
+3. Validate each candidate gap against the current branch source, route, UI and migration—not against the older transfer-plan status alone.
+4. Confirm product scope for optional modules.
+5. Only then publish the prioritized implementation roadmap with dependencies, acceptance criteria, test/migration gates and explicit defer list.
+
+No feature implementation, tests, Actions, migrations, runtime validation or deployment were performed by this audit checkpoint.
