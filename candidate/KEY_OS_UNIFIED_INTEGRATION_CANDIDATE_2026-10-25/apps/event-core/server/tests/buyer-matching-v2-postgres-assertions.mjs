@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { createBuyerMatchingRepository } from '../src/buyer-matching-repository.mjs';
 
 const sql = relativePath => readFile(new URL(relativePath, import.meta.url), 'utf8');
 
@@ -79,5 +80,69 @@ export async function assertBuyerMatchingV2Migration(client) {
   await client.query('RELEASE SAVEPOINT invalid_importance_value');
   await client.query('COMMIT');
 
-  return { requirementId, legacyDefaultPreserved: true, explicitIntentWritable: true, importanceObjectConstrained: true, importanceValuesConstrained: true };
+  // Exercise the real repository SQL against deterministic catalogue fixtures.
+  await client.query(
+    `UPDATE key_buyer_requirements
+     SET city='Воронеж',budget_min=5000000,budget_max=8000000,
+         criterion_importance=$2::jsonb,updated_at=now()
+     WHERE id=$1`,
+    [requirementId, JSON.stringify({ city: 'required', budget: 'preferred' })]
+  );
+  const developerId = randomUUID();
+  const projectId = randomUUID();
+  await client.query(
+    `INSERT INTO key_developers(id,name,created_by) VALUES($1,'Buyer Matching Parity Developer',$2)`,
+    [developerId, actorId]
+  );
+  await client.query(
+    `INSERT INTO key_projects(id,developer_id,name,city,created_by)
+     VALUES($1,$2,'Buyer Matching Parity Project','Воронеж',$3)`,
+    [projectId, developerId, actorId]
+  );
+  const fixture = [
+    { id: randomUUID(), unit: 'MATCH-100', city: 'Воронеж', price: 7000000 },
+    { id: randomUUID(), unit: 'MATCH-0', city: 'Воронеж', price: 9000000 },
+    { id: randomUUID(), unit: 'MATCH-UNKNOWN', city: 'Воронеж', price: null },
+    { id: randomUUID(), unit: 'MATCH-NEAR', city: 'Липецк', price: 6000000 }
+  ];
+  for (const item of fixture) {
+    await client.query(
+      `INSERT INTO key_properties(id,project_id,unit_number,rooms,area_sqm,price,currency,status,created_by)
+       VALUES($1,$2,$3,2,70,$4,'RUB','available',$5)`,
+      [item.id, projectId, item.unit, item.price, actorId]
+    );
+  }
+  const repositoryClient = {
+    query: client.query.bind(client),
+    release() {}
+  };
+  const repository = createBuyerMatchingRepository({
+    query: client.query.bind(client),
+    async connect() { return repositoryClient; }
+  });
+  const principal = { active: true, role: 'manager', userId: actorId };
+  const result = await repository.suggest(principal, leadId, { limit: 10 });
+  assert.deepEqual(
+    result.items.map(item => item.id),
+    [fixture[0].id, fixture[1].id, fixture[2].id, fixture[3].id],
+    'repository must preserve SQL canonical order: qualified score 100, qualified score 0, qualified unknown, near match'
+  );
+  assert.deepEqual(
+    result.items.map(item => item.matchingV2.disposition),
+    ['qualified', 'qualified', 'qualified', 'near_match']
+  );
+  assert.deepEqual(
+    result.items.map(item => item.matchingV2.preferenceScore),
+    [100, 0, null, 100]
+  );
+
+  return {
+    requirementId,
+    legacyDefaultPreserved: true,
+    explicitIntentWritable: true,
+    importanceObjectConstrained: true,
+    importanceValuesConstrained: true,
+    sqlRepositoryOrderingVerified: true,
+    sqlVsEvaluatorFixtureIds: result.items.map(item => item.id)
+  };
 }
