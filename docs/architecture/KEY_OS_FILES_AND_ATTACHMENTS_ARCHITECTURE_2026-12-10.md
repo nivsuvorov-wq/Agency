@@ -2,11 +2,11 @@
 
 **Date:** 2026-12-11  
 **Status:** application-side security pipeline implemented in the candidate branch; production storage, scanner provisioning and end-to-end acceptance remain disabled/unverified.  
-**Scope:** secure attachments for CRM leads, contacts, confirmed bookings and real-estate catalogue records.
+**Scope:** minimal, secure file retention for agency-owned CRM records where operationally necessary. The agency cooperates with developers whose legal teams own legal preparation, review and registration; KEY OS is not a legal-document management system.
 
 ## Product boundary
 
-KEY OS remains the system of record. Attachment metadata and authorization belong to the canonical Event Core API and PostgreSQL database. File bytes must live in a private object-storage service or private filesystem adapter; they must not be stored in PostgreSQL rows, browser local storage, public web roots, or public object buckets. Local Admin remains a UI and loopback BFF only.
+KEY OS remains the system of record for agency CRM records and operational handoff status. Attachment metadata and authorization belong to the canonical Event Core API and PostgreSQL database. File bytes, when the agency has a real need to retain them, must live in private object storage; never in PostgreSQL rows, browser local storage, public web roots or public buckets. Local Admin remains a UI and loopback BFF only. The developer's legal team remains responsible for legal preparation, document validation and registration; KEY OS records agency-side progress and evidence, not legal approvals.
 
 Twenty is the primary platform/CRM donor. Transfer its provider-neutral storage-driver, validated-path, pending-object, content-sniffing, checksum, promotion and cleanup patterns into KEY OS through compatible implementations and migrations. Do not embed Twenty as a runtime or copy AGPL-covered source into the closed KEY OS codebase.
 
@@ -21,7 +21,7 @@ Twenty is the primary platform/CRM donor. Transfer its provider-neutral storage-
 - Scanner absence, timeout, scanner error, malformed content, ETag mismatch, promotion failure or size/hash mismatch never creates an available attachment. Invalid content is rejected; retryable infrastructure failures remain quarantined.
 - The existing background worker recovers abandoned `scanning` rows to retryable `quarantined` state after a configurable timeout. It safely skips when the attachment migration is not installed and never manufactures a clean verdict.
 - Deletion commits the metadata tombstone and audit event before attempting object deletion. Deletion is blocked while a scan is active, preventing a race with promotion. Failed object cleanup remains a separate operational reconciliation requirement.
-- The active CRM runtime still defaults attachment storage to disabled. No production S3-compatible provider, clamd service, bucket policy or credentials are provisioned. The complete deal-page agent upload/list/download and manager review UI is not yet available.
+- The active CRM runtime defaults attachment storage to disabled unless the complete private-storage configuration is explicitly enabled. Production S3-compatible storage, clamd service, bucket policy and credentials are not yet provisioned. Deal-page upload/list/download controls and manager review UI are present in source according to the PR inventory; browser/runtime acceptance remains pending.
 
 ## Canonical data model
 
@@ -40,6 +40,14 @@ The existing migration `034_crm_attachments.sql` defines the canonical attachmen
 The database stores metadata and opaque object keys only. Never store file bytes, signed download URLs, credentials, or raw provider payloads in the CRM database or audit JSON. Never use a client-supplied MIME type or filename as proof of content.
 
 Parent resource types for the first release are limited to existing canonical records: lead, contact, deal, and property. Do not add attachments to arbitrary object types or user profiles in v1.
+
+## Agency document boundary
+
+KEY OS must not reproduce the developer's legal department. The agency-side workflow is limited to: identify which documents are needed for the developer handoff; record requested/received/handed-over states; record who transferred them and when; track developer processing, signing and registration status; and retain only the minimum evidence the agency has a legitimate operational need to keep.
+
+A manager's `contract_signed` confirmation is a sales-lifecycle decision, not a legal opinion or a review of every page of the contract. It may rely on a trusted developer status/notification and, where justified, an attachment reference. Do not require a separate manager approval of every attachment by default. Keep the existing review mechanism dormant/optional until a specific agency control requirement is confirmed.
+
+Do not collect or retain passports, bank statements, income proofs or other highly sensitive files simply because the developer's legal team requires them. Before enabling such uploads, define purpose, lawful basis, minimum data, access scope, retention/deletion and the agency/developer controller/processor roles.
 
 ## Authorization contract
 
@@ -97,7 +105,7 @@ Before runtime implementation or real client files:
 
 ## Explicit non-goals for v1
 
-- Public sharing links, external client portals, email attachments, document e-signing, OCR/AI extraction, automatic document classification, bulk archive import, and external-drive synchronization.
+- In-house legal processing or legal review; legal drafting; document e-signing; AI/OCR extraction or classification; public sharing links; external client portals; email attachments; bulk archive import; and external-drive synchronization.
 - Generic attachment access based only on knowing an attachment UUID.
 - Public buckets or permanent signed URLs.
 - Direct browser-to-database writes.
@@ -109,10 +117,10 @@ Before runtime implementation or real client files:
 2. **Done in candidate source:** add ClamAV INSTREAM scanning, server-computed SHA-256, ETag-bound object identity, and a fail-closed `available` gate.
 3. **Done in candidate source:** add actual MIME/extension validation, bounded DOCX/XLSX ZIP/OOXML structure validation, and stale scan-claim recovery.
 4. **Next:** provision and wire the chosen private storage provider and private clamd service; do not enable uploads before this is complete.
-5. **Done in candidate source:** add a separate manager-review queue and decision API; signed-contract confirmation requires manager approval.
+5. **Source-present, policy to simplify:** a manager-review queue and decision API exist. Treat this as optional internal completeness control only; it is not legal review and must not automatically block signing confirmation unless the agency explicitly adopts that control.
 6. **Next:** add storage-object reconciliation for stale quarantine objects, rejected files, orphaned blobs and failed deletions.
 7. **Done in candidate UI:** complete agent-side deal-page upload/list/download controls without creating another document store.
-8. **Next:** connect AI document analysis as a separate provider-backed step; do not treat antivirus or manager review as AI analysis.
+8. **Deferred:** AI document analysis/OCR. Do not build it for V1.
 9. **Next:** execute real PostgreSQL/S3/ClamAV end-to-end and security acceptance in staging.
 
-Until production storage, reconciliation, AI-provider decision and staging acceptance gates are complete, keep the Files capability unavailable. This is intentional fail-closed behavior, not a partially working upload feature.
+Until private storage, malware scanning, object reconciliation and staging acceptance are complete, keep file uploads unavailable. The operational document-handoff checklist may still be used without uploading sensitive files. This is intentional fail-closed behavior.
