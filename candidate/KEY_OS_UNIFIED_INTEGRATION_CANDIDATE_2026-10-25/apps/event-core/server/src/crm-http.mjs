@@ -53,7 +53,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, recordPageLayoutRepository = null, recordPageWidgetConfigRepository = null, objectRelationMetadataRepository = null, recordRelationRepository = null, crmSavedViewRepository = null, calendarRepository = null, calendarEventRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, widgetAggregationRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, showingFeedbackRepository = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, recordPageLayoutRepository = null, recordPageWidgetConfigRepository = null, objectRelationMetadataRepository = null, recordRelationRepository = null, crmSavedViewRepository = null, calendarRepository = null, calendarEventRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, dealDocumentRegisterRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, widgetAggregationRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, showingFeedbackRepository = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -1287,6 +1287,55 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           from: url.searchParams.get('from'), to: url.searchParams.get('to')
         });
         return json(200, { report });
+      }
+      const dealDocumentCollectionMatch = path.match(/^\/api\/crm\/deals\/([^/]+)\/document-items$/);
+      const dealDocumentDetailMatch = path.match(/^\/api\/crm\/deals\/([^/]+)\/document-items\/([^/]+)$/);
+      const dealDocumentTransitionMatch = path.match(/^\/api\/crm\/deals\/([^/]+)\/document-items\/([^/]+)\/transitions$/);
+      const dealDocumentAttachmentMatch = path.match(/^\/api\/crm\/deals\/([^/]+)\/document-items\/([^/]+)\/attachments$/);
+      const documentMatch = dealDocumentTransitionMatch || dealDocumentAttachmentMatch || dealDocumentDetailMatch || dealDocumentCollectionMatch;
+      if (documentMatch) {
+        const dealId=documentMatch[1], itemId=documentMatch[2]||null;
+        if(!UUID.test(dealId)|| (itemId&&!UUID.test(itemId)))return fail(400,'invalid_resource_id');
+        if(!dealDocumentRegisterRepository)return fail(404,'not_found');
+        if(url.search)return fail(400,'invalid_query');
+        const action=method==='GET'?'deal.document_item.read':
+          dealDocumentCollectionMatch?'deal.document_item.create':
+          dealDocumentAttachmentMatch?'deal.document_item.attachment.link':'deal.document_item.transition';
+        let actionAllowed=false;
+        try{actionAllowed=typeof authorizeAction==='function'&&await authorizeAction(principal,action,{resourceType:'deal',resourceId:dealId})===true;}catch{}
+        if(!actionAllowed)return fail(403,'forbidden');
+        if(method==='GET'){
+          if(dealDocumentCollectionMatch){const items=await dealDocumentRegisterRepository.list(principal,dealId);return json(200,{items});}
+          if(dealDocumentDetailMatch){const result=await dealDocumentRegisterRepository.detail(principal,dealId,itemId);return json(200,result);}
+          return fail(405,'method_not_allowed');
+        }
+        if(method!=='POST')return fail(405,'method_not_allowed');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let mutationAllowed=false;
+        try{mutationAllowed=(await verifyMutationRequest(request,principal))===true;}catch(error){if(error?.status===503)throw error;}
+        if(!mutationAllowed)return fail(403,'mutation_request_rejected');
+        const body=request?.body;
+        if(!body||typeof body!=='object'||Array.isArray(body))return fail(400,'invalid_document_item_payload');
+        if(dealDocumentCollectionMatch){
+          const allowed=['title','typeKey','isRequired','responsibleEmployeeId','dueAt','idempotencyKey'];
+          if(Object.keys(body).some(k=>!allowed.includes(k))||typeof body.title!=='string'||typeof body.isRequired!=='boolean'||typeof body.idempotencyKey!=='string'||
+            (body.typeKey!=null&&typeof body.typeKey!=='string')||(body.responsibleEmployeeId!=null&&typeof body.responsibleEmployeeId!=='string')||(body.dueAt!=null&&typeof body.dueAt!=='string'))return fail(400,'invalid_document_item_payload');
+          const result=await dealDocumentRegisterRepository.create(principal,dealId,body);
+          return json(result.duplicate?200:201,result);
+        }
+        if(dealDocumentTransitionMatch){
+          const allowed=['toStatus','expectedVersion','note','idempotencyKey'];
+          if(Object.keys(body).some(k=>!allowed.includes(k))||typeof body.toStatus!=='string'||!Number.isInteger(body.expectedVersion)||typeof body.idempotencyKey!=='string'||(body.note!=null&&typeof body.note!=='string'))return fail(400,'invalid_document_transition_payload');
+          const result=await dealDocumentRegisterRepository.transition(principal,dealId,itemId,body);
+          return json(result.duplicate?200:201,result);
+        }
+        if(dealDocumentAttachmentMatch){
+          const allowed=['attachmentId','idempotencyKey'];
+          if(Object.keys(body).some(k=>!allowed.includes(k))||typeof body.attachmentId!=='string'||typeof body.idempotencyKey!=='string')return fail(400,'invalid_document_attachment_payload');
+          const result=await dealDocumentRegisterRepository.linkAttachment(principal,dealId,itemId,body.attachmentId,body.idempotencyKey);
+          return json(result.duplicate?200:201,result);
+        }
+        return fail(404,'not_found');
       }
       const dealLifecycleMatch = path.match(/^\/api\/crm\/deals\/([^/]+)\/lifecycle$/);
       if (dealLifecycleMatch) {
