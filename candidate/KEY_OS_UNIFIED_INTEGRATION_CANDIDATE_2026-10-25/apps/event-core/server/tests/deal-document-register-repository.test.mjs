@@ -39,6 +39,28 @@ test('invalid document due dates are rejected before database access', async () 
   assert.equal(connectCalls, 0);
 });
 
+test('valid ISO document due dates pass validation before database access', async () => {
+  let connectCalls = 0;
+  const repository = createDealDocumentRegisterRepository({
+    async query() { throw new Error('database_must_not_be_touched'); },
+    async connect() {
+      connectCalls += 1;
+      throw new Error('database_touched_after_date_validation');
+    }
+  });
+
+  await assert.rejects(
+    repository.create(manager, dealId, {
+      title: 'Паспорт покупателя',
+      isRequired: true,
+      dueAt: '2026-02-28T12:34:56.000Z',
+      idempotencyKey: 'document-valid-date-1'
+    }),
+    /database_touched_after_date_validation/
+  );
+  assert.equal(connectCalls, 1);
+});
+
 test('document item input and transition status are validated before database access', async () => {
   let connectCalls = 0;
   const repository = createDealDocumentRegisterRepository({
