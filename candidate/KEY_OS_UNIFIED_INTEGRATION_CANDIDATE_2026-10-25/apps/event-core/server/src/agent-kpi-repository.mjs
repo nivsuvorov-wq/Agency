@@ -54,6 +54,7 @@ export function createAgentKpiRepository(pool){
       FROM key_interactions i JOIN key_leads l ON l.lead_id=i.lead_id CROSS JOIN bounds b
       WHERE i.direction='outbound' AND l.received_at>=b.from_at AND l.received_at<b.until_at
         AND i.occurred_at>=l.received_at
+        AND i.occurred_at<=now()
       ORDER BY i.lead_id,i.occurred_at,i.id
     ),
     response_actual AS (
