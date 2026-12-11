@@ -1781,7 +1781,7 @@ async function assertAttachmentScanGate() {
   const digest = 'a'.repeat(64);
   await client.query(
     `UPDATE key_crm_attachments
-       SET state='available',storage_key=$2,sha256_hex=$3,scan_result='clean',
+       SET state='available',storage_key=$2,sha256_hex=$3,scan_result='clean',review_status='pending',
            scan_provider_ref='clamd:clean',scanned_at=now()
      WHERE id=$1`,
     [attachmentId, `key-os/private/attachments/${attachmentId}/blob`, digest]
@@ -1797,6 +1797,19 @@ async function assertAttachmentScanGate() {
 
   await client.query(
     "INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1,$2,'scan_clean','{}'::jsonb)",
+    [attachmentId, actorId]
+  );
+  const approved = await client.query(
+    `UPDATE key_crm_attachments
+       SET review_status='approved',reviewed_by=$2,reviewed_at=now(),review_note='Reviewed'
+     WHERE id=$1 RETURNING review_status,reviewed_by,reviewed_at`,
+    [attachmentId, actorId]
+  );
+  assert.equal(approved.rows[0].review_status, 'approved');
+  assert.equal(approved.rows[0].reviewed_by, actorId);
+  assert.ok(approved.rows[0].reviewed_at);
+  await client.query(
+    "INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1,$2,'manager_reviewed','{}'::jsonb)",
     [attachmentId, actorId]
   );
   await assert.rejects(
@@ -1990,6 +2003,7 @@ try {
   await createSchema(attachmentScanSchema);
   await client.query(await sql('../sql/034_crm_attachments.sql'));
   await client.query(await sql('../sql/058_crm_attachment_scanning_state.sql'));
+  await client.query(await sql('../sql/059_crm_attachment_manager_review.sql'));
   await assertAttachmentScanGate();
 
   console.log('PostgreSQL acceptance: PASS (including workflow trigger outbox, immutable workflow versions, activation and execution handoff)');
