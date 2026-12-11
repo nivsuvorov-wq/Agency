@@ -446,3 +446,13 @@ New functional gaps:
 - No focused no-show repository/HTTP tests or composed no-show → actual call → task completion acceptance scenario were found. The calendar PG helper defect from section 25 remains open.
 
 No tests, PostgreSQL, browser or GitHub Actions were run. No production code, SQL, migrations or test files were changed.
+
+
+## 27. Lead lifecycle command contract draft
+
+Created `docs/architecture/KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md`.
+- Dedicated `POST /api/crm/leads/:leadId/status-transitions` proposed; do not overload lead details PATCH or task status route.
+- Existing status enum is `new`, `in_progress`, `qualified`, `closed`; `qualification_status` remains separate.
+- Contract proposes assignment-version concurrency, actor-scoped idempotency, row-level assignment scope, manager reopen with reason, structured closure reason, immutable audit + same-transaction workflow outbox.
+- Transition graph/meanings are marked draft and require explicit owner policy approval before implementation. Need verify every lead writer increments the shared version before relying on `assignment_version`.
+- No production code/SQL/tests changed. No tests, PG or Actions run.
