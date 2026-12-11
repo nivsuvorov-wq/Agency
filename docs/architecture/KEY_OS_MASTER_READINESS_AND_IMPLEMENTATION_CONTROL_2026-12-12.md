@@ -515,3 +515,9 @@ No code or migration changes; no tests, CI, PostgreSQL, browser or deployment ac
 ### Follow-up UI data-quality correction — 2026-12-12
 
 Local Admin now leaves the actual contract-signing date blank until the manager enters it, rather than silently pre-filling the current time. Lifecycle history displays both the actual signed date (signed_at) and the separate time the agency recorded the milestone (created_at). This preserves the distinction between the underlying event and its later CRM entry. Source SHA: bcf9766a8907c87a1ecb15cc6ed0741aca84c10a. Static source verification only; browser acceptance NOT_RUN. No tests or CI run.
+
+## Deal document checklist — donor parity and design status
+
+Twenty's inspected Attachment object is generic and target-linked; it informs file reuse, not a document checklist. Victory's DocumentRequirement + Builder/TemplateRegistry demonstrates a separate typed requirement layer with conditional templates, lifecycle timestamps, actor responsibility and optional SLA. Victory is not Topnlab source; proprietary Topnlab internals remain NOT_INSPECTED. KEY OS has not implemented this domain layer.
+
+Design proposal: docs/architecture/KEY_OS_DEAL_DOCUMENT_CHECKLIST_DESIGN_2026-12-12.md. Status DESIGN ONLY / NOT_IMPLEMENTED. The final document kinds, applicability, responsible roles, developer receipt evidence and any stage gates require owner policy. No runtime readiness is implied.
