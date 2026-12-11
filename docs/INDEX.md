@@ -90,3 +90,5 @@
 24. [Catalogue and Buyer Matching Contract Audit](architecture/KEY_OS_CATALOGUE_AND_BUYER_MATCHING_CONTRACT_AUDIT_2026-12-11.md) — проверка прав, lead scope, доступности объектов и transactional shortlist; фиксирует отсутствие специализированных repository/HTTP/PG acceptance tests.
 
 25. [Booking and Deal Lifecycle Acceptance Audit](architecture/KEY_OS_BOOKING_AND_DEAL_LIFECYCLE_ACCEPTANCE_AUDIT_2026-12-11.md) — booking transaction, inventory locking, deal milestones и подтверждённые дефекты PostgreSQL acceptance sequence/state fixture.
+
+26. [Calendar, Showings and Reminders Acceptance Audit](architecture/KEY_OS_CALENDAR_SHOWINGS_AND_REMINDERS_ACCEPTANCE_AUDIT_2026-12-11.md) — календарные маршруты, права, посещаемость, recontact, reminder worker и дефекты PostgreSQL acceptance prerequisites.
