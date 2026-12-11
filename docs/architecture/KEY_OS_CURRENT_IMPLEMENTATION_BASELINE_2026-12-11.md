@@ -662,3 +662,22 @@ Contract: `KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`.
 Существующие controls, которые нужно сохранить: active principal + agent/manager, repository-level lead scope, доступность объектов в suggestions, транзакционная shortlist запись, row locks, unique requirement/property identity, request-integrity checks.
 
 **Приёмка остаётся NOT_VERIFIED:** focused buyer matching repository tests, route-specific HTTP tests и PostgreSQL acceptance для migration 024 не обнаружены в inspected test inventory; browser/E2E путь до booking не принят. Никакие тесты/БД/browser/Actions в этом аудите не запускались.
+
+
+## 4.2 Buyer Matching v2 design — 2026-12-11
+
+Design contract: `KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md`.
+
+**Important reconciliation:** Explainability v1 is already source-implemented: pure evaluator, criterion evidence, score/coverage/counts, expandable UI explanations, zero-fit warning, and pure evaluator unit tests authored (not executed). Do not reimplement v1 or describe its UI as absent. The earlier explainability contract remains the source record for v1 evidence.
+
+V2 is an additive design, not implementation:
+- distinguish explicitly selected property type from legacy SQL default apartment;
+- introduce explicit required/preferred/informational criterion importance; never infer hard constraints from populated fields;
+- separate required-constraint disposition from preferred-criteria score;
+- return qualified / near_match / needs_review / insufficient_criteria dispositions;
+- separate score, coverage and data confidence;
+- define one canonical deterministic comparator and ensure SQL applies LIMIT only after equivalent ranking;
+- replace false district certainty from free-text substring with structured geography or an explicit text hint;
+- preserve API compatibility and existing shortlist/catalogue repositories.
+
+Implementation is NOT_STARTED. Product decisions still needed for required criteria defaults, near-match grouping, geography source, shortlist transitions and future weighting. Runtime acceptance remains NOT_VERIFIED: pure tests authored but not executed; focused repository/HTTP tests and migration 024 PostgreSQL acceptance not found; end-to-end journey not accepted.
