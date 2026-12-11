@@ -101,3 +101,6 @@
 
 
 29. [Lead Version Schema Mismatch — Blocking Finding](architecture/KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md#12-additional-source-audit--lead-version-schema-mismatch) — active details/assignment repositories rely on `key_leads.assignment_version`, but canonical migration chain lacks its DDL; isolated spike is not production migration. Blocks Lead Lifecycle implementation pending schema reconciliation.
+
+
+30. [Lead Assignment Canonical Schema Reconciliation](architecture/KEY_OS_LEAD_ASSIGNMENT_CANONICAL_SCHEMA_RECONCILIATION_2026-12-11.md) — active assignment repository is already composed in Event Core, but canonical migrations through 061 lack its lead version, history and idempotency tables; recipient-policy decision records also need reconciliation.
