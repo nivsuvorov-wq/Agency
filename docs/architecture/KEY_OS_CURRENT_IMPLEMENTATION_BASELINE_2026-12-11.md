@@ -557,3 +557,16 @@ No duplicate lead-assignment migration is required. Lead Lifecycle must reuse th
 Решение: закрыть единый buyer operating loop и менеджерский контроль; не копировать MLS, аренду, multi-agency, legal workflow, arbitrary report SQL, chat/newsfeed или matrix org ради функционального паритета.
 
 Подробности: `docs/audits/KEY_OS_TOPNLAB_DOMAIN_WORKFLOW_GAP_AUDIT_2026-12-11.md`. Источники ограничены публичным manual/product descriptions; proprietary internals не предполагаются. Статический аудит, без runtime acceptance.
+
+
+## 28. Buyer journey vertical source trace
+
+Статически подтверждена композиция buyer matching, catalogue, calendar/showing, deal booking и deal lifecycle repositories в authenticated Event Core handler; Local Admin UI и BFF имеют соответствующие маршруты.
+
+Основные фактические пробелы:
+- каталог и селекторы ограничены первыми 100 объектами; BFF не пропускает Event Core-supported `offset` и `projectId`;
+- showing attendance outcome не равен качественной buyer feedback/next-decision записи;
+- unified calendar возвращает максимум 500 объединённых записей и флаг `truncated`;
+- match score считает совпадение пяти групп критериев и не объясняет результат; часть buyer preferences не участвует в scoring.
+
+Подробная трассировка и приоритеты: `docs/audits/KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`. Рекомендованный первый кодовый slice — каталог/picker pagination без миграции. Тесты/runtime не запускались.
