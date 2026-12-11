@@ -44,3 +44,10 @@ test('SQL and JS city normalization both collapse whitespace and normalize ё', 
   assert.ok(evaluatorSource.includes('toLowerCase()'));
   assert.ok(evaluatorSource.includes(".replace(/[ё]/g, 'е')"));
 });
+
+test('repository does not re-sort the SQL-limited candidate page in JavaScript', () => {
+  assert.ok(repositorySource.includes('ORDER BY CASE disposition'));
+  assert.ok(repositorySource.includes('LIMIT $16'));
+  assert.ok(repositorySource.includes('SQL owns canonical ordering'));
+  assert.ok(!repositorySource.includes('.sort((a,b)=>compareBuyerMatchingV2(a,b))'));
+});
