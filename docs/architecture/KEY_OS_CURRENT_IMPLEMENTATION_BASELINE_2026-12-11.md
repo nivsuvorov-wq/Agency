@@ -916,3 +916,10 @@ See [KEY_OS_KPI_MARKETING_AUTOMATION_CONTRACT_TRACE_2026-12-12.md](../security/K
 Two source fixes applied: KPI duplicate plan requests now compare all target values before returning duplicate; marketing spend decimal validation now uses string normalization rather than binary float multiplication. Focused tests were added and remain NOT_RUN. No CI was launched.
 
 Open gaps: marketing spend has no durable request idempotency, SLA policy requestId is audit-only, KPI performance SQL/cohort/period boundaries remain unaudited. No migrations, PostgreSQL, browser acceptance or deployment were performed.
+
+
+## 30. Finance read-model scope and aggregation audit — 2026-12-12
+
+See [KEY_OS_FINANCE_READ_MODEL_SCOPE_AND_AGGREGATION_AUDIT_2026-12-12.md](../security/KEY_OS_FINANCE_READ_MODEL_SCOPE_AND_AGGREGATION_AUDIT_2026-12-12.md). Static trace confirms injected manager `finance.read` policies, separate deal-finance policy and repeatable-read read-only snapshots. Commission receipt/refund, payout reservation, expense-payment and period-vs-cumulative calculations are traced with explicit semantics.
+
+P1 UI gaps: returned `report.limitations` are not rendered; list loads are capped (100/200) without complete pagination/hasMore or next-page UI; `getDealFinance` has no matching HTTP route or UI caller. Decide whether per-deal finance detail is required. Existing read-model tests remain NOT_RUN; no CI/DB/migration/browser/deployment acceptance.
