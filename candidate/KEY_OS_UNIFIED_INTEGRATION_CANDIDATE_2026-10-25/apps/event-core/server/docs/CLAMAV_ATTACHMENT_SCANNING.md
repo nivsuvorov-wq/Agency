@@ -12,7 +12,7 @@
 6. The quarantine copy is deleted after the database commit. A failed cleanup leaves only a private stale quarantine object; it does not change the clean blob's access policy.
 7. Infected files become `rejected`. Scanner outage, timeout, malformed response or promotion failure returns the record to `quarantined` with `scan_result='error'`; it never becomes downloadable.
 
-The existing download route continues to issue URLs only for `available` attachments. Signed-contract confirmation continues to require the clean scan evidence and a manager's separate approval.
+The existing download route continues to issue URLs only for `available` attachments. Signed-contract confirmation is a separate manager-confirmed commercial milestone based on developer status and signed date. An attachment is optional; when supplied, it must be clean and available, but its optional internal review status does not gate signing.
 
 ## Private ClamAV service requirements
 
@@ -50,4 +50,4 @@ If `CLAMAV_HOST` is absent, the scanner is not configured and completion fails c
 
 ## Safety boundary
 
-ClamAV is malware scanning, not legal review, document authenticity verification, OCR, PDF active-content sanitization or a guarantee that a document is safe in every downstream viewer. Content validation checks signatures and OOXML package structure; it is not full PDF/image rendering validation, document authenticity verification or active-content sanitization. Migration 059 adds a separate manager-review state (`pending`, `approved`, `rejected`, `changes_requested`) and an authenticated manager review queue. Signed-contract confirmation now requires both a clean malware scan and explicit manager approval. The local-admin deal-page upload/list/download controls and manager review queue are implemented; AI document analysis remains separate work. AI/OCR remains outside V1.
+ClamAV is malware scanning, not legal review, document authenticity verification, OCR, PDF active-content sanitization or a guarantee that a document is safe in every downstream viewer. Content validation checks signatures and OOXML package structure; it is not full PDF/image rendering validation, document authenticity verification or active-content sanitization. Migration 059 adds a separate optional manager-review state (`pending`, `approved`, `rejected`, `changes_requested`) and an authenticated manager review queue for internal completeness checks. Manager review is not legal approval and does not gate signed-contract confirmation. The local-admin deal-page upload/list/download controls and optional manager review queue are implemented; AI document analysis remains separate work. AI/OCR remains outside V1.
