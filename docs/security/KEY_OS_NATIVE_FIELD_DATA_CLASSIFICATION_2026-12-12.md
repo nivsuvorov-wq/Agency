@@ -1,0 +1,68 @@
+# KEY OS — native CRM field and data classification
+
+**Date:** 2026-12-12  
+**Branch:** `feature/key-os-phase2-won-milestone-ui`  
+**Status:** STATIC CLASSIFICATION BASELINE — owner policy decisions and response-field enforcement remain open.  
+**Scope:** first-agency CRM release; native fields and attachment metadata only. Custom-field visibility is a separate existing control.
+
+## 1. Purpose and rule
+
+Record what native data is returned by the current repositories, how record scope is enforced, and which data needs an explicit field-level policy. A record-level authorization result is not, by itself, proof that every field on that record should be exposed.
+
+This document does not grant additional roles or change existing policy. It does not treat the role identifiers `admin` and `operations` as permissions.
+
+## 2. Source snapshots inspected
+
+- `apps/event-core/server/src/lead-scope-repository.mjs` — blob `e1de765b6a44070d898b95c1adbdfb8ca85353b5`.
+- `apps/event-core/server/src/contact-scope-repository.mjs` — blob `afc622fb0a35cbbc02749211cd8da26c1f103d37`.
+- `apps/event-core/server/src/crm-record-scope-repository.mjs` — blob `bcd037ac2b6915a36d04e1e9b8421dfa35e9fe83`.
+- `apps/event-core/server/src/crm-record-command-repository.mjs` — blob `5bf5f9875f0cd3a22d93a7260743c9e3a9fa39b5`.
+- `apps/event-core/server/src/deal-scope-repository.mjs` — blob `d984ec804c1503c0dd27197b88c30cea1c27698c`.
+- `apps/event-core/server/src/crm-attachment-repository.mjs` — blob `a4108e4f325bf8afdb7679156a1f1f36c475f42e`.
+- `apps/event-core/server/src/real-estate-catalog-repository.mjs` — blob `ab49c67bef3760a3fbe82dff629fcb1c99002bc5`.
+
+## 3. Native field classification and current scope
+
+| Object / fields | Classification | Current source behavior | Audit assessment |
+|---|---|---|---|
+| Contact: `name`, `phone`, `email` | Direct personal/contact data | Agents: contact is returned only through an assigned lead or contact linked to a currently assigned lead. Managers: agency-wide contact scope/search. Lead list/detail joins all three fields for both permitted roles. | Record scope is present. No native per-field masking/classification hook is applied. These fields should remain restricted to authorized CRM record users; no admin/operations access is implied. |
+| Lead: source, channel, property, interest, status, qualification, next action, timestamps, responsible user, assignment version | Agency business/confidential operational data | Agent list/detail SQL predicates on current `responsible_user_id`; manager list/detail is agency-wide. | Record scope is present. Native projection is fixed and does not apply custom-field visibility flags. |
+| Lead: joined contact name, phone, email | Direct personal/contact data | Same lead record scope; returned in list and detail for agent/manager. | Explicitly classify as contact PII; no field-level masking. |
+| Task: title, description, due date, priority, status, assignee, creator, linked IDs | Internal operational data; description may contain free text | Agent scope is task assignment or current lead responsibility; manager scope is agency-wide. | Free-text description can accidentally contain personal or confidential data. No separate field visibility rule. |
+| Interaction: channel, direction, outcome, notes, actor and timestamps | Internal customer-interaction history; notes are free text | Agent scope follows current lead assignment; manager scope is agency-wide. | Notes need an explicit staff-only handling rule and should not be treated as public catalogue data. |
+| Deal: booking date, project/property refs, booking agent ID, linked lead | Confidential sales/transaction data | Agent scope follows current lead assignment; manager scope is agency-wide. Deal relation additionally returns booking-agent display name and property/project identifiers. | Historical booking agent access after reassignment remains a policy decision. |
+| Property catalogue: developer phone/email, project address, property price/layout/status and descriptions | Business/catalogue data; developer contact details are business contact data | Agent and manager can read catalogue; manager-only create/update. | Confirm which developer contact fields are intended for all agents; no separate field projection was observed in the catalogue repository. |
+| Attachment metadata: filename, media type, size, state, review status, reviewer, review note, uploader, timestamps | Potentially confidential evidence metadata; filenames/notes can contain personal or legal details | Agent/manager can list attachments for authorized lead/contact/deal parents. List projection includes review status, reviewer, review note and uploader. Review queue and review mutations are manager-only. | Agent exposure of review metadata and notes needs an explicit decision. Property-parent reads currently have no agent-specific project/deal scope predicate. |
+
+## 4. Confirmed implementation controls
+
+- Custom fields use `agentVisible` and `managerVisible` checks in lead and generic-record query paths.
+- Native fields do not use those custom-field visibility flags; their visibility is currently determined by the fixed repository projection plus record scope.
+- Contact details are selected in the lead repository only after the lead assignment predicate is applied.
+- Generic record queries use role-specific record predicates and fixed native field allowlists. Contacts include name/phone/email; tasks include description; interactions include notes; deals include booking agent ID.
+- Contact detail lookup for agents requires a currently assigned lead. Manager agency-wide access is available through manager-scoped record/lead paths, but a dedicated manager contact-detail route is not present in the inspected route.
+- Attachment read authorization checks parent type and parent ID. For `property`, it verifies that the property exists but does not add a project assignment or agency partition predicate. Agent writes are denied; manager writes are permitted.
+- Attachment list responses include `review_note`, `reviewed_by`, `reviewed_at`, `review_status` and `uploaded_by` for both roles after parent authorization.
+
+## 5. Open owner decisions — do not silently implement
+
+| ID | Decision | Current safe behavior / gap | Required owner answer |
+|---|---|---|---|
+| FIELD-01 | Should agent see attachment review notes and reviewer identity? | Current list projection includes these fields for agents. | Choose: manager-only review metadata, or shared visibility for agents who can access the parent record. |
+| FIELD-02 | Should agents see attachments linked to any property? | Current property-parent read checks property existence only; it is not restricted to the agent's assigned lead/deal/project. | Choose: all active catalogue-property files are shared collateral, or restrict to properties/projects connected to the agent's work. |
+| FIELD-03 | Should the historical booking agent retain deal/attachment read access after lead reassignment? | Current deal scope follows current lead owner; booking agent is stored and displayed but does not independently grant access. | Choose: current owner only, current owner + booking agent, or manager-only historical access. |
+| FIELD-04 | Should managers have a dedicated contact-detail endpoint? | Managers can access contact data via agency-scoped lead/generic-record paths; the dedicated contact detail method is agent-scoped. | Choose whether the existing manager paths are sufficient or a dedicated endpoint is required for UX/API consistency. |
+| FIELD-05 | Are developer phone/email fields visible to all agents? | Catalogue read is available to agent and manager; catalogue projection includes developer phone/email. | Confirm these are approved business contact fields for all agents. |
+
+## 6. Implementation recommendations after decisions
+
+1. If FIELD-01 is manager-only, split attachment list projection by role and ensure the UI does not rely on hidden review fields for agent workflows.
+2. If FIELD-02 is restricted, add the approved project/property relationship predicate inside `authorizeParent` and cover direct list/download paths, not only UI filtering.
+3. If FIELD-03 grants historical booking-agent access, encode it as an explicit repository predicate and test reassignment before/after; do not broaden access based only on a client-supplied booking agent ID.
+4. If FIELD-04 requires a manager endpoint, add a manager-scoped read route/action with a minimal projection; otherwise document the existing agency-scoped record path as canonical.
+5. If FIELD-05 is restricted, separate public developer contact data from internal/private fields in repository projections and metadata.
+
+## 7. Verification status
+
+Static source review only. No tests were run. No CI, PostgreSQL, migration, browser, deployment or runtime authorization acceptance was performed. This classification is not a security certification.
+
