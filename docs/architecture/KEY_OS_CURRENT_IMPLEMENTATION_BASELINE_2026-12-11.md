@@ -635,3 +635,11 @@ Approved next design: pure deterministic evaluator; per-criterion match/mismatch
 Contract: `KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`.
 
 Source audit only. No tests, Actions, PostgreSQL, browser/runtime, worker or deployment run. Matching explainability remains NOT_ACCEPTED.
+
+## 34. Buyer matching explainability — first source slice
+
+Implemented a pure evaluator and integrated it into the existing matching repository and Local Admin UI. Suggestion rows now include criterion-level match/mismatch/unknown/unsupported states, compared values, reason codes, explanation text, data-quality warnings, versioned `buyer-fit-v1` score and separate coverage. Missing catalogue values are unknown and excluded from score denominator. Unsupported buyer fields are disclosed, not scored. SQL pre-ranking was aligned so missing supported inventory values do not count as negative matches. Zero-fit results are visibly marked as not recommendations. Focused evaluator tests were authored, not run.
+
+Outstanding: canonical district identity, additional catalogue attributes, explicit must-have/preferred semantics and weights, complete candidate pagination, and runtime acceptance. Current suggestion UI requests 20 rows; API max is 50. No test or runtime execution was performed. Matching remains NOT_ACCEPTED.
+
+Contract: `KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`.
