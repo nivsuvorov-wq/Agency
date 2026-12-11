@@ -317,3 +317,9 @@ The repository now exposes a dedicated SQL-derived metric object. PostgreSQL acc
 
 
 Searchability gate trims city before candidate query execution; whitespace-only city is treated as absent consistently with SQL/evaluator. Regression coverage is wired but NOT_RUN.
+
+### 7.6 Migration 063 — per-property showing feedback
+
+Migration 063 depends on the calendar event/property association from migration 057, showing integrity and attendance fields from migration 054, users/audit events, and the canonical workflow outbox tables. It creates versioned append-only feedback rows with a composite FK to `key_calendar_event_properties(event_id, property_id)`, a held-showing trigger and immutable-history trigger. The application additionally serializes version increments by locking the parent showing and exact junction row. Calendar attendance correction now checks for existing property-feedback rows before changing the recorded attendance result.
+
+**Acceptance required:** apply 054/057/063 in a fresh integrated schema, seed a lead/contact, responsible agent, completed held showing and at least two properties, then verify distinct reactions, version correction with reason, idempotent replay/conflict, FK rejection for an unlinked property, trigger rejection for a non-held showing, audit/outbox atomicity and rollback. Fixture/test source is authored separately; PostgreSQL execution remains NOT_RUN.
