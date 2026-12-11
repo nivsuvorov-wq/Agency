@@ -1023,7 +1023,9 @@ function renderCrmCalendar() {
         ? (state.feedbackPropertiesLoading ? '<p>Загружаем объекты и ранее записанные реакции…</p>' :
           '<form class="crm-calendar-create crm-showing-feedback-form" data-showing-feedback data-event-id="' + esc(task.id) + '" data-lead-id="' + esc(task.lead_id) + '" data-request-id="' + esc(state.feedbackRequestId || '') + '" data-occurred-at="' + esc(state.feedbackOccurredAt || '') + '">' + eventSummaryForm + '<strong>Реакция по каждому объекту</strong>' + (state.feedbackPropertiesError ? '<p class="crm-form-error" role="alert">' + esc(state.feedbackPropertiesError) + '</p>' : '') + (propertyFeedbackHtml || '<p class="crm-hint">В этом показе не привязаны объекты недвижимости.</p>') + '<p class="crm-form-error" data-showing-feedback-error role="alert"></p><button class="primary-button" type="submit" ' + (state.feedbackPropertiesError ? 'disabled' : '') + '>Сохранить реакции по объектам</button><button type="button" data-calendar-feedback-close="' + esc(task.id) + '">Отмена</button><small class="crm-hint">Реакции по объектам сохраняются отдельно. Общее впечатление и задача встречи остаются отдельной CRM-записью.</small></form>') : '';
       const showingActions = task.event_type === 'calendar_event' && task.event_purpose === 'showing'
-        ? (task.status === 'completed' && new Date(task.ends_at).getTime() <= Date.now() && canResolveShowing
+        ? (task.status === 'scheduled' && new Date(task.ends_at).getTime() <= Date.now() && canResolveShowing
+          ? '<div class="crm-calendar-response"><button type="button" data-calendar-complete-showing="' + esc(task.id) + '">Завершить показ</button></div>' : '') +
+          (task.status === 'completed' && new Date(task.ends_at).getTime() <= Date.now() && canResolveShowing
           ? '<div class="crm-calendar-response"><button type="button" data-calendar-attendance="' + esc(task.id) + '">' + (task.attendance_result ? 'Исправить результат показа' : 'Зафиксировать результат показа') + '</button></div>' : '') +
           (task.attendance_result === 'buyer_no_show' && task.responsible_agent_id === crmState.user?.id
           ? '<div class="crm-calendar-response"><button type="button" data-calendar-recontact="' + esc(task.id) + '">Создать задачу повторного контакта</button></div>' : '') + feedbackToggle + feedbackForm
@@ -2893,6 +2895,20 @@ document.addEventListener('click', async event => {
   }
   const feedbackClose=event.target.closest('[data-calendar-feedback-close]');
   if(feedbackClose){crmState.calendar.feedbackEventId=null;crmState.calendar.feedbackRequestId=null;crmState.calendar.feedbackProperties=[];crmState.calendar.feedbackPropertyRequestIds={};renderCrmWorkspace();return;}
+  const completeShowingButton=event.target.closest('[data-calendar-complete-showing]');
+  if(completeShowingButton){
+    const eventId=completeShowingButton.dataset.calendarCompleteShowing;
+    const item=crmState.calendar.items.find(row=>row.id===eventId);
+    if(!item||item.event_purpose!=='showing'||item.status!=='scheduled')return;
+    if(new Date(item.ends_at).getTime()>Date.now()){toast('Завершить показ можно только после планового окончания.','error');return;}
+    completeShowingButton.disabled=true;
+    try{
+      await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(eventId),{method:'PATCH',body:{status:'completed',expectedVersion:item.version,requestId:crypto.randomUUID()}});
+      toast('Показ завершён. Теперь можно зафиксировать результат и реакции по квартирам.');
+      await loadCrmCalendar();
+    }catch(error){toast(error.message,'error');completeShowingButton.disabled=false;}
+    return;
+  }
   const attendanceButton=event.target.closest('[data-calendar-attendance]');
   if(attendanceButton){
     const eventId=attendanceButton.dataset.calendarAttendance,item=crmState.calendar.items.find(row=>row.id===eventId);
