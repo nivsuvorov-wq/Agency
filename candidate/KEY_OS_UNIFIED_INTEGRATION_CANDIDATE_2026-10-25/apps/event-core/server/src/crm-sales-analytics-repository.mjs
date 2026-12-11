@@ -155,12 +155,30 @@ first_responses AS (
    AND l.received_at >= b.from_at AND l.received_at < b.until_at
  ORDER BY i.lead_id,i.occurred_at,i.id
 ),
+period_first_responses AS (
+ SELECT DISTINCT ON (i.lead_id)
+        i.lead_id,i.actor_id,i.occurred_at,l.received_at
+ FROM key_interactions i
+ JOIN key_leads l ON l.lead_id=i.lead_id
+ CROSS JOIN bounds b
+ WHERE i.direction='outbound'
+   AND i.occurred_at >= l.received_at
+   AND i.occurred_at >= b.from_at AND i.occurred_at < b.until_at
+   AND i.occurred_at <= now()
+   AND NOT EXISTS (
+     SELECT 1 FROM key_interactions prior
+     WHERE prior.lead_id=i.lead_id AND prior.direction='outbound'
+       AND prior.occurred_at >= l.received_at
+       AND (prior.occurred_at,prior.id) < (i.occurred_at,i.id)
+   )
+ ORDER BY i.lead_id,i.occurred_at,i.id
+),
 response_activity AS (
  SELECT actor_id,
         count(*)::int AS first_responses,
         round(avg(EXTRACT(EPOCH FROM (occurred_at-received_at))/3600)::numeric,1) AS average_first_response_hours,
         round(percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (occurred_at-received_at))/3600)::numeric,1) AS median_first_response_hours
- FROM first_responses
+ FROM period_first_responses
  GROUP BY actor_id
 ),
 response_summary AS (
