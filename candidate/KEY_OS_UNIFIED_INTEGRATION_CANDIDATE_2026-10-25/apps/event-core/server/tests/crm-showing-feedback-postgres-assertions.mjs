@@ -87,6 +87,12 @@ export async function assertCrmShowingFeedback(client,pool){
  await assert.rejects(client.query(
   `UPDATE key_calendar_events SET attendance_result=NULL WHERE id=$1`,[eventId]),
   e=>e.code==='23514','database guard must reject clearing attendance after property feedback');
+ await assert.rejects(client.query(
+  `UPDATE key_calendar_events SET ends_at=now()+interval '1 day' WHERE id=$1`,[eventId]),
+  e=>e.code==='23514','database guard must preserve the ended showing window after property feedback');
+ await assert.rejects(client.query(
+  `UPDATE key_calendar_events SET responsible_agent_id=$2 WHERE id=$1`,[eventId,randomUUID()]),
+  e=>e.code==='23514','database guard must preserve responsible-agent attribution after property feedback');
  const firstId=(await client.query(
   `SELECT id FROM key_calendar_event_property_feedback WHERE event_id=$1 AND property_id=$2 AND version=1`,
   [eventId,propertyA])).rows[0].id;
