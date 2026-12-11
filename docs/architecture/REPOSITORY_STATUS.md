@@ -531,22 +531,22 @@ Static trace: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CON
 - No implementation or tests yet; no tests/PG/Actions run.
 
 
-### 12.8 Lead concurrency version schema mismatch — blocking
+### 12.8 Lead concurrency version schema mismatch — SUPERSEDED
 
 - Active lead-details and assignment repositories read/increment `key_leads.assignment_version`.
 - Assignment runtime is composed into the CRM HTTP handler.
-- Canonical migration 010 adds only `key_tasks.assignment_version`; no canonical migration for `key_leads.assignment_version` was found.
-- The only located lead-version DDL is in isolated `spikes/lead-assignment/sql/001_lead_assignment.sql`, explicitly not a production migration. It also adds assignment history and idempotency tables.
-- Source/schema mismatch confirmed; actual deployed DB state not inspected.
-- Lead Lifecycle implementation is blocked until assignment schema is reconciled into canonical migrations and acceptance harness.
+- **SUPERSEDED:** the initial search missed canonical migration `017_lead_assignment.sql`, which adds `key_leads.assignment_version` and assignment history/receipt tables.
+- The isolated spike is not the only DDL source; migration 017 is canonical.
+- Canonical source/schema contract is present; actual deployed DB state remains uninspected.
+- No schema migration is required for the shared lead version. Lifecycle remains blocked by transition-policy and route/security acceptance gates.
 - Updated contract: `KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md`.
 
 
-### 12.9 Lead Assignment canonical schema reconciliation
+### 12.9 Lead Assignment canonical schema reconciliation — SUPERSEDED SCHEMA CONCLUSION
 
 - Assignment repository exists in canonical Event Core source and is composed into the first-slice runtime; dedicated HTTP assignment/preview routes are absent.
-- Canonical migrations through 061 omit `key_leads.assignment_version` and the assignment history/command receipt tables. Migration 010 covers task version only.
-- Isolated spike DDL provides the missing structures but is not production migration.
+- **SUPERSEDED:** canonical migration `017_lead_assignment.sql` supplies `key_leads.assignment_version`, assignment history and command receipts.
+- Do not create a duplicate migration. See corrected migration 017 review.
 - Runtime currently injects active-agent-only recipient policy; Issue #48's owner-decision comment and later open issue/decision-reconciliation comments conflict. Formal gate status remains unresolved.
 - Lead details and assignment both rely on missing lead version; preserve legacy `responsible_id` under Issue #45.
 - See `KEY_OS_LEAD_ASSIGNMENT_CANONICAL_SCHEMA_RECONCILIATION_2026-12-11.md`.
@@ -569,3 +569,4 @@ Static trace: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CON
 - Detailed blueprint: `KEY_OS_TWENTY_TOPNLAB_DONOR_ADOPTION_BLUEPRINT_2026-12-11.md`.
 - Initial feature register: `KEY_OS_DONOR_TO_IMPLEMENTATION_REGISTER_2026-12-11.md`.
 - Topnlab evidence is bounded to public 2025 manual/product descriptions; proprietary implementation is not inspected. Twenty Enterprise/license gate remains.
+\n\n### 12.11 Donor adoption strategy — Twenty + Topnlab\n\n- Twenty is the primary CRM platform/mechanism donor; Topnlab API/domain evidence informs real-estate workflows and integration semantics.\n- KEY OS remains the single-agency product and single writable source of truth.\n- Adoption map and phased implementation sequence: `KEY_OS_DONOR_ADOPTION_BLUEPRINT_TWENTY_TOPNLAB_2026-12-11.md`.\n
