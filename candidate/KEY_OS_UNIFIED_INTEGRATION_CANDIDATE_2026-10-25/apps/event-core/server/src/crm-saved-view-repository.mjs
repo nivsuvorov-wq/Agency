@@ -108,15 +108,15 @@ function normalizeDefinition(input, objectKey = 'leads') {
   const columns = input.columns == null ? ['contact','phone','source','owner','status','received'] : input.columns;
   const groupBy = input.groupBy == null ? 'none' : input.groupBy;
   const pinnedColumns = input.pinnedColumns == null ? [] : input.pinnedColumns;
-  if (!Array.isArray(filters) || filters.length > 8 || filters.some(item =>
+  if (!Array.isArray(filters) || filters.length > CRM_SAVED_VIEW_LIMITS.maxFlatFilters || filters.some(item =>
     !item || typeof item !== 'object' || Array.isArray(item) ||
     Object.keys(item).some(key => !['field','op','value'].includes(key)) ||
     !(FILTER_FIELDS.has(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !FILTER_OPS.has(item.op) ||
-    (item.op !== 'empty' && item.op !== 'not_empty' && (typeof item.value !== 'string' || item.value.length > 120)) ||
+    (item.op !== 'empty' && item.op !== 'not_empty' && (typeof item.value !== 'string' || item.value.length > CRM_SAVED_VIEW_LIMITS.maxFilterValueLength)) ||
     (item.op === 'eq' && !item.value.trim())
   )) throw invalid('invalid_saved_view_filters');
   if (!FILTER_LOGICS.has(filterLogic)) throw invalid('invalid_saved_view_filter_logic');
-  if (!Array.isArray(sorts) || sorts.length < 1 || sorts.length > 3 || sorts.some(item =>
+  if (!Array.isArray(sorts) || sorts.length < 1 || sorts.length > CRM_SAVED_VIEW_LIMITS.maxSorts || sorts.some(item =>
     !item || typeof item !== 'object' || Array.isArray(item) ||
     Object.keys(item).some(key => !['field','direction'].includes(key)) ||
     !(SORT_FIELDS.has(item.field) || /^custom:[a-z][a-z0-9_]{1,62}$/.test(item.field || '')) || !SORT_DIRECTIONS.has(item.direction)) ||
