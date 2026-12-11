@@ -81,9 +81,9 @@ export async function assertCrmShowingFeedback(client,pool){
  assert.equal(outbox.rows.filter(row=>row.event_type==='calendar_event.property_feedback_recorded').length,2);
  assert.equal(outbox.rows.filter(row=>row.event_type==='calendar_event.property_feedback_corrected').length,1);
  assert.ok(outbox.rows.every(row=>row.entity_type==='calendar_event_property_feedback'));
- const firstId=versions.rows[0].property_id===propertyA
-  ? (await client.query(`SELECT id FROM key_calendar_event_property_feedback WHERE event_id=$1 AND property_id=$2 AND version=1`,[eventId,propertyA])).rows[0].id
-  : null;
+ const firstId=(await client.query(
+  `SELECT id FROM key_calendar_event_property_feedback WHERE event_id=$1 AND property_id=$2 AND version=1`,
+  [eventId,propertyA])).rows[0].id;
  await assert.rejects(client.query(
   `UPDATE key_calendar_event_property_feedback SET notes='tampered' WHERE id=$1`,[firstId]),
   e=>e.code==='55000','feedback history must reject updates');
