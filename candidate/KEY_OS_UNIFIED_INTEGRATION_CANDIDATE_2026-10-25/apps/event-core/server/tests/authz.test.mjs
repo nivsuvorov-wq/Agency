@@ -127,6 +127,20 @@ test('owner-approved first-slice named action policy is least-privilege and expl
   const manager = { userId, role: 'manager', active: true };
   const admin = { userId, role: 'admin', active: true };
   assert.equal(hasPermission(agent, 'interaction.record_and_followup', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  for (const action of ['calendar.event.create','calendar.event.update','calendar.event.complete','calendar.event.cancel','calendar.event.attendance.record']) {
+    assert.equal(hasPermission(agent, action, KEY_OS_FIRST_SLICE_ACTION_POLICY), true, 'agent capability: ' + action);
+  }
+  assert.equal(hasPermission(agent, 'calendar.event.assign', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
+  assert.equal(hasPermission(agent, 'calendar.event.attendance.correct', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
+  assert.equal(hasPermission(manager, 'calendar.event.create', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'calendar.event.update', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'calendar.event.complete', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'calendar.event.cancel', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'calendar.event.assign', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'calendar.event.attendance.record', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'calendar.event.attendance.correct', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(admin, 'calendar.event.complete', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
+  assert.equal(hasPermission(admin, 'calendar.event.attendance.record', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(agent, 'task.status.complete', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(agent, 'task.status.cancel', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'lead.create', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
