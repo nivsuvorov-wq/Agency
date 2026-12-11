@@ -71,9 +71,11 @@ Current KEY OS behavior already includes:
 
 ### Actual KEY OS follow-up candidate
 
-The evaluator currently sets evidence `observedAt: null` and labels confidence basis as `coverage_only_no_inventory_freshness_metadata`. SQL uses property `updated_at` as a late tie-breaker, but the reviewed matching contract does not establish that this timestamp is the developer source's last-confirmed inventory time.
+The evaluator sets evidence `observedAt: null` and labels confidence basis as `coverage_only_no_inventory_freshness_metadata`. Follow-up inspection of `real-estate-catalog-repository.mjs` and migration `023_real_estate_catalog.sql` confirms that the current catalogue contract exposes only local `created_at` / `updated_at` timestamps. The property record has no developer/provider source timestamp, last-confirmed timestamp, source identity, or import watermark. The existing catalogue donor audit also explicitly defers parser/import integrations.
 
-This is the most concrete improvement candidate from this comparison: **audit and, if the data contract supports it, expose source freshness/last-confirmed time separately from match confidence.** Do not infer freshness from a generic local row update timestamp. If no authoritative source timestamp exists, display that freshness is unknown rather than inventing it.
+**Finding confirmed: source freshness cannot currently be calculated from canonical catalogue data.** Generic local `updated_at` must not be presented as the developer's last-confirmed inventory time. This is not a UI-only missing label; the source-ingestion contract and provenance fields do not yet exist.
+
+Recommended future slice (requires an explicit product/source decision): define a provider-neutral inventory observation contract with source identity, source-observed timestamp, ingestion timestamp, and per-property last-confirmed timestamp; then display freshness independently from match fit and availability. If there is no authoritative source observation, show freshness as unknown. Do not invent a timestamp or silently introduce an import integration.
 
 Do not import Keystone's numeric weights, 40-point threshold, availability bonus, HELD matching, full-table loop, or persisted-match lifecycle.
 
@@ -100,7 +102,7 @@ Do not import Keystone's numeric weights, 40-point threshold, availability bonus
 
 1. **Keep KEY OS Matching v2. No rewrite and no Keystone code port.**
 2. Do not add a generic matching score just because another CRM has one. Preserve explicit criterion outcomes and explainability.
-3. Next inspect the KEY OS inventory ingestion/data contract for an authoritative `source_updated_at` / `last_confirmed_at` field. Only then decide how to display inventory freshness.
+3. The inventory contract audit is now complete: no authoritative source timestamp/provenance exists. Treat freshness as unknown until a provider-neutral observation/import contract is explicitly designed and approved.
 4. Keep shortlist, buyer feedback and interaction aggregates as existing KEY OS concepts; compare donor ideas against them before adding anything.
 5. For future workflow audits, use OpenEstate/Realty CRM test cases as reference checklists, but derive actual rules from KEY OS owner decisions and existing source.
 6. Treat licenses as a hard gate: no code copying from projects with missing license metadata or AGPL projects without explicit legal approval.
