@@ -1,5 +1,3 @@
-import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, CopyObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createS3CompatibleAttachmentStorage } from './s3-compatible-attachment-storage.mjs';
 
 function readBoolean(value, name) {
@@ -18,7 +16,7 @@ function required(value, name) {
  * No storage client is created unless explicitly enabled. Partial or unsafe
  * configuration fails startup rather than silently falling back to local/public storage.
  */
-export function createAttachmentStorageFromEnv(env = process.env) {
+export async function createAttachmentStorageFromEnv(env = process.env) {
   const enabled = readBoolean(env.KEY_ATTACHMENT_S3_ENABLED, 'attachment_s3_enabled');
   if (!enabled) return createS3CompatibleAttachmentStorage({ enabled: false });
 
@@ -46,6 +44,10 @@ export function createAttachmentStorageFromEnv(env = process.env) {
     }
   }
 
+  const [{ S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand, CopyObjectCommand, DeleteObjectCommand }, { getSignedUrl }] = await Promise.all([
+    import('@aws-sdk/client-s3'),
+    import('@aws-sdk/s3-request-presigner')
+  ]);
   const client = new S3Client({
     region,
     ...(endpoint ? { endpoint } : {}),
