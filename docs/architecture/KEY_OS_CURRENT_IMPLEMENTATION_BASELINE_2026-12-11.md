@@ -712,3 +712,7 @@ The UI now exposes importance choices for both searchable and unsupported requir
 The suggestions query now computes criterion statuses and ranking aggregates in PostgreSQL, sorts using the v2 canonical comparator, and applies `LIMIT` in SQL. The prior full-inventory fetch + Node.js full sort is removed. Node.js evaluates only the returned page to produce detailed explanation evidence.
 
 The JS comparator was corrected so `requiredCriteriaPassed=true` ranks before null/false. Migration 062 also constrains the importance map values. Source implementation is present; equivalence, query plans, indexes, tests and runtime behavior remain unverified. Do not mark accepted.
+
+### 4.7 Matching v2 parity refinements
+
+SQL and JS city normalization are now aligned for trimming, whitespace collapsing, case folding and Russian `ё/е`; explicit property-type presence is trimmed consistently. Evaluator tests cover mixed required statuses, unsupported required criteria, inclusive range boundaries and coverage. A static source-level SQL parity guard protects comparator field order, LIMIT placement and criterion semantics. It is not a substitute for PostgreSQL integration parity. All new tests remain NOT_RUN.
