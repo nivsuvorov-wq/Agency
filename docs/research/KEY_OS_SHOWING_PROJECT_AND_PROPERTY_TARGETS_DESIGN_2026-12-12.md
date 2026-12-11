@@ -98,7 +98,7 @@ The owner confirmed the domain boundary:
 - A property status check in KEY OS is informational and may warn the agent that the latest known status is unavailable, stale or unknown. It must not be presented as a developer reservation confirmation.
 - Inventory status changes only from confirmed developer data or an explicitly recorded authorized update, with source and history retained.
 
-Keep calendar scheduling conflicts conceptually separate from inventory state. Any same-agent, same-resource or same-property time-overlap rule is a calendar/logistics policy, not an inventory lock; it must be validated against the actual showing workflow before being enforced. The prior project-wide serialization/conflict design is withdrawn. Do not add project-level locks merely to prevent inventory booking or to serialize all visits in a ЖК.
+Keep calendar scheduling conflicts conceptually separate from inventory state. Any same-agent, same-resource or same-property time-overlap rule is a calendar/logistics policy, not an inventory lock; it must be validated against the actual showing workflow before being enforced. The currently authored same-property overlap rejection is therefore provisional and must not be described as owner-approved; decide whether it represents a real appointment-resource conflict or should be removed. The prior project-wide serialization/conflict design is withdrawn. Do not add project-level locks merely to prevent inventory booking or to serialize all visits in a ЖК.
 
 Use half-open interval comparison if a genuine calendar resource-conflict rule is later approved: `existing.starts_at < requested.ends_at AND existing.ends_at > requested.starts_at`. Completed and cancelled events do not occupy a calendar slot; current event is excluded during its own update. PostgreSQL race acceptance is still required for any transactional scheduling invariant.
 
@@ -112,7 +112,7 @@ Use half-open interval comparison if a genuine calendar resource-conflict rule i
 
 ## 6. Availability and status policy
 
-- Specific property target: preserve current rule that property status must equal `available` at scheduling/relink time.
+- Specific property target: resolve the property ID and display its latest known status; do not require `available` merely to create or relink a showing.
 - Project-only target: project status eligibility is unresolved. Do not copy the booking gate (`active|completed`) without product/domain evidence. Decide whether paused or completed projects may still be visited.
 - If an already scheduled property's status later changes, preserve the appointment and show the existing non-destructive warning; do not auto-cancel.
 - Project-level status changes should receive equivalent calendar warning behavior after project targets are exposed.
@@ -155,4 +155,4 @@ Downstream:
 
 ## 10. Verification boundary
 
-This document is based on static source inspection of the active feature branch. No source implementation, migration, test, database, browser or deployment change was made by this design pass. Tests and runtime acceptance are NOT_RUN. The project-only design remains NOT OWNER-APPROVED.
+This document is based on static source inspection of the active feature branch. No source implementation, migration, test, database, browser or deployment change was made by this design pass. Tests and runtime acceptance are NOT_RUN. The developer-owned reservation boundary is OWNER-APPROVED. The project-only target schema and remaining workflow details are still NOT OWNER-APPROVED.
