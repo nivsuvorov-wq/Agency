@@ -974,3 +974,14 @@ No new entity/field is proposed. Qualification does not auto-close a lead, move 
 The qualification proposal is now grounded in `docs/strategy/source/Выжимка_KEY.md`: company focus is new-builds and developer cooperation, not secondary-market property or private sellers. Agents perform buyer qualification, KЭВ discovery and financial qualification before new-build selection; developers remain authoritative for product/pricing/official terms. Proposed outcomes: `pending / qualified / disqualified`. Candidate reasons: `secondary_market_request`, `private_seller_request`, `unsupported_transaction_type`, `other_company_scope_mismatch` (explanation + manager review). These are not approved enum values.
 
 Do not infer a hard geographic exclusion from Voronezh being the target city. Do not invent a minimum budget: financial qualification is part of discovery, not an automatic rejection threshold. No current matching inventory is not automatically disqualification. Previous speculative keys `outside_service_area`, `unsupported_property_type`, `below_minimum_budget` are withdrawn. Implementation remains blocked pending owner decision and legacy inventory; no schema/runtime changes.
+
+
+## Product-first checkpoint — buyer financial qualification (2026-12-12)
+
+**Status: RESEARCH COMPLETE / OWNER DECISION PENDING / IMPLEMENTATION NOT AUTHORIZED.** The next domain-design slice is financial discovery in the new-build buyer journey, not workflow-runtime expansion.
+
+Source review confirmed the company philosophy has no minimum budget/income/down-payment threshold. Candidate migration 024 already provides buyer requirement fields `budget_min/max`, `payment_methods`, `mortgage_preferred`, `desired_move_in`, `notes`. They support search criteria but do not prove mortgage readiness or affordability. `mortgage_preferred` is not an approval signal. Existing lead qualification fields must not be overloaded with financial readiness.
+
+Proposed behavior: agent-led, progressive and respectful discovery; separate buyer-stated, externally confirmed and unknown facts; no scoring, automatic disqualification, invented thresholds or collection of excessive financial/identity data. Keep the existing schema and interaction/audit path for now. A new structured readiness field or finance aggregate is not justified by current evidence.
+
+See `docs/research/KEY_OS_BUYER_FINANCIAL_QUALIFICATION_DESIGN_2026-12-12.md`. Next gates: owner approval of the service standard/privacy boundaries; verify actual Local Admin field semantics; only then consider a minimal UI improvement. No migration, API mutation, workflow automation, test or Actions run. This product-first audit takes precedence over additional workflow execution/provider architecture work until the buyer operating process is specified and validated.
