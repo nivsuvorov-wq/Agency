@@ -59,6 +59,7 @@ export async function assertBuyerMatchingV2Migration(client) {
   assert.equal(updated.rows[0].property_type_explicit, true);
   assert.deepEqual(updated.rows[0].criterion_importance, { city: 'required', budget: 'preferred' });
 
+  await client.query('BEGIN');
   await client.query('SAVEPOINT invalid_importance_shape');
   await assert.rejects(
     client.query('UPDATE key_buyer_requirements SET criterion_importance=$2::jsonb WHERE id=$1', [requirementId, '[]']),
@@ -66,6 +67,7 @@ export async function assertBuyerMatchingV2Migration(client) {
   );
   await client.query('ROLLBACK TO SAVEPOINT invalid_importance_shape');
   await client.query('RELEASE SAVEPOINT invalid_importance_shape');
+  await client.query('COMMIT');
 
   return { requirementId, legacyDefaultPreserved: true, explicitIntentWritable: true, importanceObjectConstrained: true };
 }
