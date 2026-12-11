@@ -89,9 +89,10 @@ Deletion now commits the database tombstone and audit event before attempting ob
 1. Select and provision the private storage provider and private clamd service; do not assume AWS merely because the adapter accepts an AWS-compatible SDK.
 2. Wire the selected SDK client, bucket policy, TLS, encryption, upload signing and storage lifecycle into the active server composition while keeping production enablement gated.
 3. Implement idempotent storage-object reconciliation for stale quarantine objects, rejected files, orphaned promoted blobs and failed deletions.
-4. Complete record-page upload/list/download and manager review controls in the existing attachment aggregate.
-5. Run the full unit suite and PostgreSQL 16 acceptance, then real S3 + ClamAV end-to-end and security tests in staging.
-6. Only after acceptance, enable uploads for real client contracts.
+4. **Done in candidate UI:** deal-page upload/list/download and manager review controls use the existing attachment aggregate.
+5. Connect AI document analysis as a separate provider-backed step; do not infer document correctness from antivirus results.
+6. Run the full unit suite and PostgreSQL 16 acceptance, then real S3 + ClamAV end-to-end and security tests in staging.
+7. Only after acceptance, enable uploads for real client contracts.
 
 Manager review is a separate business decision: clean scan sets `review_status='pending'`; only a manager can approve, reject or request corrections. Signed-contract confirmation requires `review_status='approved'`. AI analysis remains a separate, not-yet-connected step.
 
