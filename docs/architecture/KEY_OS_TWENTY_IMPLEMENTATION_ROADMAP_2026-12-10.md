@@ -1035,3 +1035,14 @@ This aligns with the strategy source summary funnel `заявки → квали
 Next design slice: specify the combined qualification contract and the showing-stage contract. Prioritize showing operations: scheduled vs actually held, cancellation/no-show, participants, presented property/ЖК, client feedback, outcome, next action, responsible agent, manager review and conversion/quality metrics. Keep booking separate from signed-contract outcome; `won` only after verified signed contract. Avoid adding fields until existing meeting/calendar/interaction structures are audited for reuse.
 
 This supersedes the previous roadmap checkpoint that treated КЭВ and financial qualification as separate funnel stages. No code/schema/API/UI/automation changes are authorized; no tests/Actions run.
+
+
+## Product-first checkpoint — showing process audit (2026-12-12)
+
+**STATIC SOURCE AUDIT COMPLETE / DOMAIN CONTRACT PROPOSED / IMPLEMENTATION NOT AUTHORIZED.** The owner-designated key funnel stage is `Встреча/показ`. Audit of current Event Core and Local Admin found reusable primitives: `key_calendar_events` + `key_calendar_event_attendees` (migration 035), `key_interactions` + `key_tasks` (migration 003), existing 24h/1h reminders (migration 036), calendar UI and booking/deal linkage. Do not create a separate `key_showings` aggregate or another calendar.
+
+Critical gap: generic calendar `completed` does not prove a showing was held; no explicit no-show result exists; employee attendee responses are not buyer attendance; interaction outcomes are not linked to the calendar event; the current analytics `meetings_logged` counts outbound meeting interactions, not held showings or their conversion. Event title/description are free text and do not provide reliable ЖК/property attribution.
+
+Next design priority: extend the existing appointment → interaction/result → follow-up task chain only if necessary. First audit existing record relations for a canonical property/ЖК reference. Define scheduled/held/cancelled/no-show semantics, result capture, buyer feedback, next step and booking attribution. Any event-purpose/result fields or interaction-event link are candidate minimum changes only; no columns/enums/API/UI implementation is approved. See `docs/research/KEY_OS_SHOWING_PROCESS_AND_EXISTING_PRIMITIVES_AUDIT_2026-12-12.md`.
+
+No code/schema/runtime changes; no tests/Actions or production data access. Workflow engine/provider expansion remains paused while the buyer operating process is specified.
