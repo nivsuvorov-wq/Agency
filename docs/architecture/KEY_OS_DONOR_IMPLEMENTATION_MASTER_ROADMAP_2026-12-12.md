@@ -205,6 +205,19 @@ Exit gate:
 
 **Do not begin Phase 3 until WP-01–WP-03 gates are met.**
 
+## 6A. WP-01 inventory checkpoint — 2026-12-12
+
+Static inventory completed and recorded in `docs/research/KEY_OS_PR151_IMPLEMENTATION_INVENTORY_AND_ACCEPTANCE_MATRIX_2026-12-12.md`.
+
+- Current PR #151 inventory: 88 changed files, 443 commits, 11,516 additions and 157 deletions; draft/open/unmerged.
+- 12 SQL migrations: 045–053 are workflow infrastructure; 054–055 are showing; 056 is signed-contract evidence.
+- Showing/follow-up/reporting changes are product-aligned and reuse existing calendar/task/notification/analytics primitives.
+- Signed-contract business semantics are correct, but the end-to-end path is incomplete: attachment completion remains quarantined, no trusted scan-to-available path was found, and deal-page attachment controls are absent.
+- Workflow infrastructure is substantial but not operational: the background worker does not register `crm.workflow.execute.v1`, no generic end-to-end runner is connected, and no live provider/KMS integration is present. Freeze further expansion and make an explicit scope/split decision for migrations 045–053.
+- The current head's pull-request workflow-run lookup returned no runs. No unit suite, PostgreSQL acceptance or browser acceptance was executed in this checkpoint.
+
+**Current program status:** WP-01 static inventory is complete; WP-01 ancestry/scope reconciliation remains open. Next is WP-02 validation of the CRM foundation and showing flow. WP-03 signed-contract completion follows the trusted attachment security path. No new donor feature work is authorized before these gates.
+
 ## 7. Definition of done for any donor-derived feature
 
 Every implementation proposal must include:
