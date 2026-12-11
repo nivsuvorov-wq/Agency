@@ -155,7 +155,7 @@ Audit row and event/interaction/task state must commit atomically. Do not claim 
 
 ## 10. Migration rollout
 
-1. Apply additive migration in a reviewed non-production environment after preflight; do not run it in this task.
+1. Migration 054 is authored in the branch; apply only after separate review in an approved non-production environment.
 2. Deploy compatible application code only after migration is available; old clients may omit new optional fields, with purpose defaulting to meeting.
 3. Enable showing creation only when purpose, accountable agent and new validations are active.
 4. Historical events remain generic meetings and are excluded from showing analytics.
@@ -170,7 +170,7 @@ Audit row and event/interaction/task state must commit atomically. Do not claim 
 - No project/property association in this migration.
 - No KPI targets, incentives or causal conversion claims.
 - No redefinition of legacy `meetings_logged`.
-- No migration SQL, repository code, HTTP route, UI or analytics implementation is authorized by this design note.
+- This document is the design contract, not the implementation record. The DB/repository/HTTP subset is now authored in the branch; UI and analytics remain deferred. See `docs/research/KEY_OS_SHOWING_IMPLEMENTATION_SLICE_2026-12-12.md`.
 
 ## 12. Verification limits
 
