@@ -3836,6 +3836,10 @@ document.addEventListener('change',event=>{
   loadCrmObjectRecords(state.objectKey,{preserveView:true});
 });
 
+document.addEventListener('input',event=>{
+ const createForm=event.target.closest('form[data-deal-document-create]');
+ if(createForm)delete createForm.dataset.idempotencyKey;
+});
 document.addEventListener('submit',async event=>{
  const createForm=event.target.closest('form[data-deal-document-create]');
  if(createForm){
