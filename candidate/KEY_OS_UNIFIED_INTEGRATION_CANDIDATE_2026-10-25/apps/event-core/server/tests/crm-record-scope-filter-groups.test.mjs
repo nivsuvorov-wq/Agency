@@ -79,6 +79,42 @@ test('saved views persist normalized recursive filters and keep legacy fields em
   assert.match(inserted.sql, /INSERT INTO key_crm_saved_views/);
 });
 
+test('saved views preserve every sibling root filter group without truncation', async () => {
+  const siblingGroups = [
+    { operator: 'and', filters: [{ field: 'title', op: 'contains', value: 'покупка' }], groups: [] },
+    { operator: 'or', filters: [{ field: 'status', op: 'eq', value: 'qualified' }], groups: [
+      { operator: 'and', filters: [{ field: 'priority', op: 'eq', value: 'high' }], groups: [] }
+    ] },
+    { operator: 'and', filters: [{ field: 'description', op: 'not_empty' }], groups: [] }
+  ];
+  const repository = createCrmSavedViewRepository({
+    async query(sql, values) {
+      const definition = JSON.parse(values[5]);
+      return { rows: [{
+        id: 'b8b0d1e2-1234-4234-9234-123456789abc',
+        name: 'Multiple root groups',
+        visibility: 'personal',
+        object_key: 'tasks',
+        definition,
+        owner_user_id: userId,
+        created_at: new Date(0),
+        updated_at: new Date(0)
+      }] };
+    }
+  });
+  const view = await repository.create(principal, {
+    name: 'Multiple root groups',
+    objectKey: 'tasks',
+    definition: {
+      filters: [],
+      filterGroups: { operator: 'or', filters: [], groups: siblingGroups },
+      columns: ['title','status'],
+      sorts: [{ field: 'title', direction: 'asc' }]
+    }
+  });
+  assert.deepEqual(view.definition.filterGroups.groups, siblingGroups);
+});
+
 test('saved views reject mixed legacy and recursive filter modes', async () => {
   const repository = createCrmSavedViewRepository({ async query() { throw new Error('must_not_query'); } });
   await assert.rejects(repository.create(principal, {
