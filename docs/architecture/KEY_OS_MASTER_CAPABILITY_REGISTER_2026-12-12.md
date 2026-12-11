@@ -1,0 +1,167 @@
+# KEY OS — master capability register
+
+**Snapshot date:** 2026-12-12  
+**Repository:** `nivsuvorov-wq/Agency`  
+**Branch:** `feature/key-os-phase2-won-milestone-ui`  
+**Register status:** INITIAL CONSOLIDATION — not an exhaustive audit and not a release certificate.  
+**Product:** `INTERNAL_ONLY`.
+
+## 1. Purpose
+
+This is the single deduplicated register of capabilities required for the first single-agency CRM release. It consolidates the current implementation baseline, donor coverage matrix, PR #151 inventory, repository-wide audit and specialist contracts.
+
+Every row has a stable ID, priority, evidence path, current source-level status and a concrete next gate. Rows marked `NOT_AUDITED` are intentionally not inferred from the presence of adjacent modules.
+
+### Status definitions
+
+- `VERIFIED_PRESENT` — exact current source inspected; existence and stated behavior are supported by evidence. Does not imply runtime acceptance.
+- `PARTIALLY_IMPLEMENTED` — meaningful source exists but scope, lifecycle, UI wiring or required evidence is incomplete.
+- `MISSING` — required capability not found in inspected canonical composition.
+- `NOT_AUDITED` — no sufficient current source trace yet.
+- `POLICY_DECISION_REQUIRED` — implementation depends on an owner-approved business/security decision.
+- `CONTRACT_ONLY` — specification/schema/pure contract exists without operational runtime proof.
+- `DEFERRED` — excluded from the first release unless explicitly reopened.
+- `NOT_VERIFIED_RUNTIME` — source is present but runtime/browser/database acceptance has not been performed.
+
+A row may carry multiple statuses. Priority: **P0** first-release blocker; **P1** important after the core daily workflow; **P2** later/conditional.
+
+## 2. CRM foundation, identity and access
+
+| ID | Capability | Priority | Status | Current evidence | Gap / acceptance gate |
+|---|---|---:|---|---|---|
+| ID-01 | Employee login, session, MFA | P0 | VERIFIED_PRESENT; NOT_VERIFIED_RUNTIME | `employee-login-runtime.mjs`, session/principal resolver, MFA services/handlers; mounted in Event Core `server.mjs`; repository-wide audit §12/§16 | Login/MFA/browser acceptance, cookie attributes, expiry/revocation, recovery, rate-limit and secret rotation tests |
+| ID-02 | Trusted principal and mutation integrity | P0 | VERIFIED_PRESENT; NOT_VERIFIED_RUNTIME | `authz.mjs`, mutation verifier, exact HTTPS Origin allowlist, session-bound CSRF; repository-wide audit §16 | Full negative HTTP tests and deployment/proxy trust acceptance |
+| ID-03 | Role/action authorization | P0 | PARTIALLY_IMPLEMENTED; NOT_AUDITED | 26 named action keys and route call-site inventory; current first-slice grants focus on agent/manager | Complete every route × method × role × action matrix; decide admin/operations role scope |
+| ID-04 | Record ownership and resource scope | P0 | PARTIALLY_IMPLEMENTED; NOT_AUDITED | Scoped lead/task/contact/deal repositories and fail-closed access helpers | Complete repository predicate and cross-agent negative-test matrix for every object and read/write route |
+| ID-05 | Field visibility/editability and sensitive data | P0 | NOT_AUDITED | Metadata/field visibility foundations exist; security principles in identity/tenant draft | Trace each object/field, response projection, write allowlist, finance/legal/private fields |
+| ID-06 | Audit trail and atomic mutation history | P0 | VERIFIED_PRESENT; PARTIALLY_IMPLEMENTED | `key_audit_events`, append-only DB guard, repository audit writes; specialist repository contracts | Audit all critical mutations, before/after minimization, actor attribution, retention/read access and transactional rollback |
+| ID-07 | Employee/team administration and role provisioning | P0 | PARTIALLY_IMPLEMENTED; POLICY_DECISION_REQUIRED | User/session principal model; manager bootstrap and role checks | Approve initial role set, provisioning/deactivation/password reset and manager ownership policy |
+| ID-08 | Multi-tenant organization/membership model | P2 | DEFERRED / NOT_REQUIRED | Single-agency boundary is owner-approved; no SaaS tenant scope | Do not implement tenant memberships or tenant isolation unless product scope changes |
+
+## 3. Lead, contact and daily CRM operations
+
+| ID | Capability | Priority | Status | Current evidence | Gap / acceptance gate |
+|---|---|---:|---|---|---|
+| CRM-01 | Lead intake and canonical lead record | P0 | VERIFIED_PRESENT; PARTIALLY_IMPLEMENTED | `lead-scope-repository.mjs`, lead command/detail services, CRM HTTP and Local Admin workspace | Complete ingress, validation, duplicate/review semantics and end-to-end intake acceptance |
+| CRM-02 | Lead ownership, assignment and reassignment | P0 | VERIFIED_PRESENT; NOT_VERIFIED_RUNTIME | `lead-assignment-repository.mjs`, assignment history/outbox/audit and scoped reads | Positive/negative role/owner tests; claim/reassignment conflict and notification semantics |
+| CRM-03 | Lead lifecycle and close/archive reasons | P0 | PARTIALLY_IMPLEMENTED; POLICY_DECISION_REQUIRED | Lifecycle command contract draft and operating-process draft | Approve canonical transition graph, required reasons, reopen and do-not-contact semantics; then enforce/test |
+| CRM-04 | Contacts and contact identity | P0 | PARTIALLY_IMPLEMENTED; POLICY_DECISION_REQUIRED | `key_contacts`, scoped read/query/commands, generic record UI and saved views | Resolve duplicate/family/shared phone/email behavior before changing global uniqueness or auto-link semantics |
+| CRM-05 | Tasks and assignee workflow | P0 | VERIFIED_PRESENT; PARTIALLY_IMPLEMENTED | `key_tasks`, assignee/lead-owner scope, task commands/read, table/Kanban/calendar UI | Verify complete state graph, ownership, orphan tasks and callback policy; browser acceptance |
+| CRM-06 | Interactions and timeline | P0 | VERIFIED_PRESENT; PARTIALLY_IMPLEMENTED | `key_interactions`, scoped read/write, lead timeline and record-page widgets | Decide whether interactions need saved views; verify ordering, pagination and field privacy |
+| CRM-07 | Global search and navigation | P0 | VERIFIED_PRESENT; NOT_VERIFIED_RUNTIME | Source-level search spans CRM and catalogue families | Permission parity, ranking, pagination, deep links, browser history and empty/error states |
+| CRM-08 | Saved views, filters, sort, columns, grouping | P0 | PARTIALLY_IMPLEMENTED | Leads/contacts/tasks/deals with differing contracts; interactions excluded; property catalogue separate | Object-by-object query/view contract, permissions, legacy DTO compatibility and SQL safety |
+| CRM-09 | Record pages, tabs, widgets and relations | P0 | PARTIALLY_IMPLEMENTED | Metadata-driven record page/widget foundations for selected objects | Complete supported-object coverage and agent/manager browser acceptance |
+| CRM-10 | CRM UI → BFF → Event Core route mapping | P0 | PARTIALLY_IMPLEMENTED | Local Admin authenticated request wrapper, BFF route allowlist; 111 crmRequest call sites statically inventoried | Exhaustive path + method + query + body + response mapping, including dynamic paths; negative unknown-route tests |
+| CRM-11 | Notifications and reminder delivery | P0 | PARTIALLY_IMPLEMENTED; NOT_AUDITED | Calendar reminder handler and notification receipt foundations | Map all producers, channels, dedup/idempotency, delivery retries, permissions and user-visible preferences |
+
+## 4. Buyer journey, catalogue and deal lifecycle
+
+| ID | Capability | Priority | Status | Current evidence | Gap / acceptance gate |
+|---|---|---:|---|---|---|
+| BUY-01 | Buyer requirements and qualification | P0 | PARTIALLY_IMPLEMENTED | Buyer requirement repository, canonical requirement metadata and lifecycle draft | Full qualification completeness, provenance, unknown vs confirmed values and edit history |
+| BUY-02 | Buyer matching v2 | P0 | VERIFIED_PRESENT; NOT_VERIFIED_RUNTIME | `buyer-matching-repository.mjs`, SQL ranking before LIMIT, pure evaluator, migration 062 and parity fixtures | Run unit/PostgreSQL parity and performance acceptance when authorized; browser end-to-end |
+| BUY-03 | Shortlist and decision lifecycle | P0 | PARTIALLY_IMPLEMENTED; POLICY_DECISION_REQUIRED | Canonical shortlist repository/UI and status guards | Approve complete predecessor/transition matrix; test evidence and availability guards |
+| BUY-04 | Developers/projects/properties catalogue | P0 | PARTIALLY_IMPLEMENTED | `real-estate-catalog-repository.mjs`, canonical `key_properties`, dedicated API/UI, history/audit | Typed filters, stable count/pagination, allowed sorts, project filter BFF parity and browser acceptance |
+| BUY-05 | Property availability and inventory integrity | P0 | PARTIALLY_IMPLEMENTED | Canonical availability and booking conditional update; property history | Full lifecycle invariants across edits, booking, release/cancel, project status and competing updates |
+| BUY-06 | Calendar events and multi-property showings | P0 | VERIFIED_PRESENT; PARTIALLY_IMPLEMENTED | `crm-calendar-event-repository.mjs`, property junction, row lock, audit/reminder transaction | Runtime acceptance for create/edit/cancel/complete, property eligibility policy and timezone behavior |
+| BUY-07 | Per-property showing feedback/history | P0 | VERIFIED_PRESENT; NOT_VERIFIED_RUNTIME | `crm-showing-feedback-repository.mjs`, immutable corrections, idempotency, shortlist projection | Isolated PostgreSQL assertions and browser flow; privacy and actor scope |
+| BUY-08 | Follow-up and no-show recontact | P0 | PARTIALLY_IMPLEMENTED | Event-linked task/recontact foundations and buyer journey audit | Validate trigger rules, idempotency, cancellation and ownership transitions |
+| BUY-09 | Canonical booking | P0 | VERIFIED_PRESENT; NOT_VERIFIED_RUNTIME | Manager-only HTTP command; canonical deal repository locks lead/property/project, rechecks availability, inserts deal, reserves property and audits transactionally | Execute competing-lead PostgreSQL race, rollback and browser acceptance |
+| BUY-10 | Deal lifecycle and developer handoff | P0 | PARTIALLY_IMPLEMENTED | Lifecycle repository, requested/received/handed-to-developer milestones, signed contract manager action; migration 061 | Full transition graph, legacy state compatibility, duplicate/replay and handoff browser acceptance |
+| BUY-11 | Signed contract as commercial won milestone | P0 | VERIFIED_PRESENT; NOT_VERIFIED_RUNTIME | Manager-only `deal.contract.confirm_signed`, signed_at required, optional verified attachment; analytics derives won from event | End-to-end lifecycle and analytics reconciliation; legal team remains owner of legal processing |
+| BUY-12 | Registration/completion milestones | P1 | PARTIALLY_IMPLEMENTED; NOT_AUDITED | Later lifecycle concepts documented | Confirm actual agency reporting need and approved state transitions before extending |
+
+## 5. Finance, KPI and analytics
+
+| ID | Capability | Priority | Status | Current evidence | Gap / acceptance gate |
+|---|---|---:|---|---|---|
+| FIN-01 | Finance API, BFF and workspace | P0 | VERIFIED_PRESENT; NOT_VERIFIED_RUNTIME | Finance UI paths, BFF allowlist, Event Core manager/action guards; finance integration audit | Browser/API authorization acceptance; reconcile root CFO Cockpit boundary |
+| FIN-02 | Commission basis, allocations, payouts | P0 | PARTIALLY_IMPLEMENTED | Finance repositories/read models and migrations 012, 027–030 | Decimal precision, calculation rules, multi-agent allocations, payout lifecycle and ledger invariants |
+| FIN-03 | Expenses, cash movements and reconciliation | P0 | PARTIALLY_IMPLEMENTED | Finance commands/read models and manager-only mutations | Reconcile source evidence, duplicate prevention, reversals, cash semantics and audit |
+| FIN-04 | Sales funnel and won reporting | P0 | PARTIALLY_IMPLEMENTED | Sales analytics uses canonical lead/deal lifecycle events | Cohort/attribution, boundary dates, booking vs signed won vs completed semantics |
+| FIN-05 | Showing operations analytics | P1 | PARTIALLY_IMPLEMENTED | Dedicated showing analytics and metric dictionary | Verify appointment-date cohort, event-time responsible agent, tasks and denominators |
+| FIN-06 | Marketing spend and ROMI | P1 | PARTIALLY_IMPLEMENTED | Marketing spend ledger and analytics modules | Reconcile spend to evidence; do not equate spend reconciliation with ROMI |
+| FIN-07 | Agent KPI plans and actuals | P1 | PARTIALLY_IMPLEMENTED | Versioned KPI plan/actual repositories and UI | Plan version, period boundaries, actor attribution and finance independence |
+| FIN-08 | Root CFO Cockpit integration | P1 | NOT_AUDITED; POLICY_DECISION_REQUIRED | Separate root `apps/`, `src/`, `tests/` component | Decide whether to retire, embed as client or integrate via Event Core; prevent second financial source of truth |
+
+## 6. Communication, automation and data operations
+
+| ID | Capability | Priority | Status | Current evidence | Gap / acceptance gate |
+|---|---|---:|---|---|---|
+| OPS-01 | Calendar reminders and background jobs | P0 | PARTIALLY_IMPLEMENTED | Separate worker/scheduler, reminder handler, leases/recovery primitives | Map producers to handlers, process supervision, missed-job recovery and delivery acceptance |
+| OPS-02 | Generic workflow automation runtime | P2 | CONTRACT_ONLY / PARTIALLY_IMPLEMENTED; DEFERRED | Definitions, versions, activation, outbox, execution/effect persistence and contracts | Worker does not register general workflow handlers; freeze expansion pending concrete use case and owner decision |
+| OPS-03 | Outbox dispatch and event delivery | P1 | PARTIALLY_IMPLEMENTED | Transactional outbox producers and enqueue primitives | Complete producer coverage and dispatcher loop/handler integration; do not assume end-to-end |
+| OPS-04 | Attachments, private storage and malware scan | P0 if file feature enabled | PARTIALLY_IMPLEMENTED; NOT_VERIFIED_RUNTIME | Attachment repository, S3-compatible adapter, ClamAV stream scan, quarantine, validation and migrations 058/059 | S3/ClamAV private staging, CORS, orphan cleanup, signed URL scope, retention and end-to-end acceptance; storage disabled by default |
+| OPS-05 | Import/export and deduplication | P1 | MISSING in inspected canonical scope; NOT_AUDITED beyond initial inventory | No general-purpose controlled import/export platform established | Select first real source, mapping, preview, dedup/merge, row errors, provenance and scoped export |
+| OPS-06 | Avito/publication channels | P2 | DEFERRED | Publication/channel concepts only; Avito explicitly deferred | No implementation until provider/account, source of inventory and business scope approved |
+| OPS-07 | PBX/telephony and call history | P2 | DEFERRED / POLICY_DECISION_REQUIRED | No provider selected; Topnlab domain audit identifies call distinctions | Select provider and consent/retention policy before schema/integration |
+| OPS-08 | Service requests/cases | P2 | DEFERRED / POLICY_DECISION_REQUIRED | Conditional Topnlab domain concept, not established first-release requirement | Confirm recurring agency workflow and ownership before modeling |
+| OPS-09 | Email/calendar provider synchronization | P2 | DEFERRED | No approved provider integration | Select provider and define source-of-truth, OAuth, sync conflict and retention |
+
+## 7. Administration, security and operations
+
+| ID | Capability | Priority | Status | Current evidence | Gap / acceptance gate |
+|---|---|---:|---|---|---|
+| ADM-01 | Metadata/object capability registry | P1 | PARTIALLY_IMPLEMENTED; CONTRACT_ONLY | Server-owned capability declarations; v2 splits query/savedViews/recordPage; v2 projection not HTTP-wired | Decide supported object capability contract and wire only needed UI projections |
+| ADM-02 | Configuration and user preferences | P1 | NOT_AUDITED | Saved-view defaults and metadata configuration assets exist | Audit defaults, localization, timezone, personal/team settings and admin controls |
+| SEC-01 | Sensitive data privacy and retention | P0 | NOT_AUDITED | Security design constraints and scoped repository patterns | Data classification, retention/deletion, export, logs, attachments and least-privilege review |
+| SEC-02 | Database migration orchestration | P0 | MISSING in inspected Event Core server package | Numbered SQL assets, 69-file inventory and dependency map; duplicate prefixes 020–023 | Owner-approved unique ordered manifest, preflight separation, checksums, guarded runner, backup/rollback and empty/upgrade acceptance |
+| SEC-03 | Backup and restore | P0 | NOT_AUDITED | Infrastructure design describes recovery goals; no live restore evidence | Approve provider/topology; prove backup integrity, restore, RPO/RTO with synthetic DB |
+| SEC-04 | Observability and alerting | P0 | NOT_AUDITED | Process logging/polling source exists | Define structured logs, metrics, request IDs, health/readiness, alerts and incident runbooks |
+| SEC-05 | Runtime deployment and supervision | P0 | PARTIALLY_IMPLEMENTED; NOT_VERIFIED_RUNTIME | API, worker and scheduler process scripts; graceful shutdown and bounded polling | Approved topology, process supervisor, readiness/liveness, secret management, network/proxy and staging smoke |
+| SEC-06 | Security review and threat model | P0 | PARTIALLY_IMPLEMENTED; NOT_AUDITED | Auth/session/CSRF source audit and security contracts | Complete route/resource/field negative tests, secrets, proxy, storage, dependency and operational threat review |
+| SEC-07 | Data migration from legacy CRM | P1 | NOT_AUDITED | No approved source dataset/mapping in current first-release plan | Decide whether migration is required; profile source and reconciliation before implementation |
+
+## 8. Acceptance and release control
+
+| ID | Capability | Priority | Status | Required evidence |
+|---|---|---:|---|---|
+| REL-01 | Unit/repository/HTTP regression suite | P0 | TEST_AUTHORED_NOT_RUN / NOT_VERIFIED_RUNTIME | Actual approved test output on exact release commit |
+| REL-02 | PostgreSQL acceptance and migration chain | P0 | TEST_AUTHORED_NOT_RUN / NOT_VERIFIED_RUNTIME | Approved disposable DB; fresh + upgrade path; race/idempotency/rollback assertions |
+| REL-03 | Browser acceptance | P0 | NOT_AUDITED / NOT_VERIFIED_RUNTIME | Agent and manager journeys on exact release candidate |
+| REL-04 | End-to-end buyer-to-won journey | P0 | PARTIALLY_IMPLEMENTED; NOT_VERIFIED_RUNTIME | Intake → qualification → matching → shortlist → showing → booking → developer handoff → signed won |
+| REL-05 | Release candidate and operational sign-off | P0 | MISSING | Exact commit, migration plan, security evidence, backup/restore, runbooks and owner acceptance |
+
+## 9. Priority summary and current work order
+
+### P0 — first release blockers
+
+1. ID-03/04/05: complete authorization, record-scope and field-policy audit.
+2. CRM-03/04/10: settle lifecycle/contact policy and finish UI/BFF/Event Core coverage.
+3. BUY-01/03/04/05/06/07/09/10/11: accept the complete buyer-to-won sales journey.
+4. FIN-01/02/03/04: reconcile finance and sales read models to canonical records.
+5. SEC-02/03/04/05/06: migration release process, backup/restore, observability, deployment and security gates.
+6. REL-01/02/03/04/05: approved exact-commit acceptance and owner sign-off.
+
+### P1 — after the daily core is stable
+
+Saved-view and metadata completeness, showing analytics, marketing spend/ROMI, KPI plans, controlled import/export, legacy data migration if needed, configuration/preferences and CFO Cockpit decision.
+
+### P2 — conditional or deferred
+
+Generic workflow runtime expansion, Avito, PBX, service requests, provider synchronization, legal-party extensions, AI/OCR and multi-tenant SaaS.
+
+## 10. Rules for updating this register
+
+- Each implementation commit must update the affected row with new status, exact source evidence and acceptance evidence.
+- A status may move from source-present to runtime-accepted only with a real test/browser/DB result on the exact commit.
+- If a product rule is unknown, keep `POLICY_DECISION_REQUIRED`; do not invent behavior.
+- Do not use CI while the user has prohibited it. No workflow rerun, workaround or replacement workflow.
+- Do not run PostgreSQL destructive acceptance or migrations without an approved disposable DB and explicit authorization.
+- Do not create a second subsystem to satisfy donor parity. Event Core owns domain/API/persistence; Local Admin is the client/BFF.
+- Historical PR snapshots and older audit documents remain historical evidence; current branch source must be rechecked before a claim is promoted.
+
+## 11. Evidence sources
+
+- `docs/architecture/KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md` — current source-level domain map and gaps.
+- `docs/audits/KEY_OS_REPOSITORY_WIDE_AUDIT_AND_IMPLEMENTATION_REGISTER_2026-12-11.md` — repository-wide security, migration, workflow and operational evidence.
+- `docs/research/KEY_OS_MASTER_DONOR_COVERAGE_MATRIX_2026-12-12.md` — Twenty/Topnlab coverage and donor strategy.
+- `docs/research/KEY_OS_PR151_IMPLEMENTATION_INVENTORY_AND_ACCEPTANCE_MATRIX_2026-12-12.md` — PR #151 disposition and acceptance gaps.
+- `docs/research/KEY_OS_TWENTY_OBJECT_BY_OBJECT_COVERAGE_AUDIT_2026-12-12.md` — object-level UI/query/view coverage.
+- `docs/architecture/KEY_OS_POSTGRESQL_MIGRATION_DEPENDENCY_MAP_2026-12-11.md` — SQL dependency and acceptance coverage.
+- `docs/architecture/KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md` — workflow runtime status.
+- `docs/architecture/KEY_OS_FINANCE_UI_BFF_EVENT_CORE_CONTRACT_AUDIT_2026-12-11.md` — finance integration.
+- `docs/architecture/KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md` — buyer matching contract.
+- `docs/architecture/KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md` — program sequence and release gates.
+
+**Important:** this register is an initial consolidated index. It does not claim that every route, field, role, migration or browser workflow has been audited. `NOT_AUDITED` remains an explicit and actionable status.
