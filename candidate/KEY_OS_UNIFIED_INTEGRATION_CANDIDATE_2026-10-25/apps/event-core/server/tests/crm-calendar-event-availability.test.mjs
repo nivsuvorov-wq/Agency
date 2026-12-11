@@ -83,3 +83,41 @@ test('showing creation rejects an empty property list before opening a transacti
   );
   assert.equal(connected, false);
 });
+
+test('showing PATCH rejects explicitly clearing its final property', async () => {
+  const calls = [];
+  const old = {
+    id: '55555555-5555-4555-8555-555555555555',
+    lead_id: leadId,
+    version: 1,
+    event_purpose: 'showing',
+    status: 'scheduled',
+    responsible_agent_id: agentId,
+    created_by: managerId,
+    starts_at: new Date('2026-12-20T10:00:00.000Z'),
+    ends_at: new Date('2026-12-20T11:00:00.000Z'),
+    title: 'Показ объекта',
+    description: '',
+    location: ''
+  };
+  const client = {
+    async query(sql) {
+      const query = String(sql);
+      calls.push(query);
+      if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT') return { rows: [], rowCount: 0 };
+      if (query.includes('SELECT e.* FROM key_calendar_events')) return { rows: [old], rowCount: 1 };
+      if (query.includes('SELECT clock_timestamp() AS now')) return { rows: [{ now: new Date('2026-12-19T10:00:00.000Z') }], rowCount: 1 };
+      if (query.includes('SELECT user_id FROM key_calendar_event_attendees')) return { rows: [], rowCount: 0 };
+      if (query.includes('FROM key_calendar_event_properties ep')) return { rows: [], rowCount: 0 };
+      throw new Error('unexpected_query: ' + query);
+    },
+    release() {}
+  };
+  const repository = createCrmCalendarEventRepository({ async connect() { return client; } });
+  await assert.rejects(
+    repository.update(principal, old.id, { expectedVersion: 1, propertyIds: [] }),
+    error => error.status === 400 && error.message === 'showing_requires_property'
+  );
+  assert.equal(calls.includes('COMMIT'), false);
+  assert.equal(calls.at(-1), 'ROLLBACK');
+});
