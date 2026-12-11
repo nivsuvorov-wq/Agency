@@ -681,3 +681,20 @@ V2 is an additive design, not implementation:
 - preserve API compatibility and existing shortlist/catalogue repositories.
 
 Implementation is NOT_STARTED. Product decisions still needed for required criteria defaults, near-match grouping, geography source, shortlist transitions and future weighting. Runtime acceptance remains NOT_VERIFIED: pure tests authored but not executed; focused repository/HTTP tests and migration 024 PostgreSQL acceptance not found; end-to-end journey not accepted.
+
+
+## 4.3 Buyer Matching v2 — partial source implementation checkpoint
+
+Contract: `KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md`.
+
+Implemented in source:
+- Pure v2 evaluator and authored unit tests.
+- New additive migration 062 for explicit property-type intent and per-criterion importance.
+- Repository validates new fields, uses v2 evaluation and returns a versioned matching envelope.
+- Candidate ordering now runs through the v2 comparator before the requested result limit; the old SQL pre-LIMIT truncation is removed.
+- Local Admin exposes explicit property-type confirmation and required/preferred controls for searchable criteria, and renders disposition, score, coverage, confidence and evidence.
+- District text is explicitly treated as an unverified hint.
+
+**Critical limitation:** repository currently reads all eligible candidates and sorts in application memory to preserve exact comparator semantics. This is not a production-scale query strategy. Database-side equivalent ordering/indexing is still required.
+
+**Acceptance:** not run. Tests are authored but not executed; migration 062 is not applied; buyer matching migrations are not wired into the existing PostgreSQL harness; no HTTP/browser acceptance. Status remains PARTIAL_SOURCE / NOT_ACCEPTED.
