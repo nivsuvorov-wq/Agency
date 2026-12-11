@@ -342,8 +342,34 @@ export function createBuyerMatchingRepository(pool){
       JOIN key_buyer_requirements r ON r.id=si.requirement_id
       WHERE r.lead_id=$1::uuid AND si.id=$2::uuid FOR UPDATE OF si`,[leadId,itemId]);
     if(!current.rowCount){await client.query('ROLLBACK');return null;}
-    const before=current.rows[0],keys=Object.keys(data),values=keys.map(k=>data[k]);
-    const sets=keys.map((k,i)=>k+'=$'+(i+1));values.push(principal.userId,itemId);
+    const requirement=await client.query(
+     'SELECT id,status FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR UPDATE',[leadId]);
+    if(!requirement.rowCount){await client.query('ROLLBACK');return null;}
+    const before=current.rows[0];
+    if(['presented','interested'].includes(data.status)){
+     if(requirement.rows[0].status!=='active')throw invalid('buyer_requirement_not_active');
+     const property=await client.query(
+      `SELECT p.id FROM key_properties p
+       JOIN key_projects pr ON pr.id=p.project_id
+       JOIN key_developers d ON d.id=pr.developer_id
+       WHERE p.id=$1::uuid AND p.status='available'
+         AND pr.status IN ('active','completed') AND d.status='active'
+       FOR SHARE OF p,pr,d`,[before.property_id]);
+     if(!property.rowCount)throw invalid('property_not_available');
+    }
+    const keys=Object.keys(data),values=keys.map(k=>data[k]);
+    const sets=keys.map((k,i)=>k+'=
+    const updated=await client.query('UPDATE key_buyer_shortlist_items SET '+sets.join(',')+',updated_by=$'+(values.length-1)+'::uuid,updated_at=now() WHERE id=$'+values.length+'::uuid RETURNING *',values);
+    const after=updated.rows[0];
+    await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
+      VALUES($1::uuid,'buyer_shortlist_item.updated','buyer_shortlist_item',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
+     [principal.userId,after.id,JSON.stringify({status:before.status,position:before.position,note_changed:false}),JSON.stringify({status:after.status,position:after.position,note_changed:before.note!==after.note}),typeof input.requestId==='string'?input.requestId.slice(0,200):'']);
+    await client.query('COMMIT');return after;
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+  }
+ });
+}
++(i+1));values.push(principal.userId,itemId);
     const updated=await client.query('UPDATE key_buyer_shortlist_items SET '+sets.join(',')+',updated_by=$'+(values.length-1)+'::uuid,updated_at=now() WHERE id=$'+values.length+'::uuid RETURNING *',values);
     const after=updated.rows[0];
     await client.query(`INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
