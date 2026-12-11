@@ -98,13 +98,25 @@ export function createBuyerMatchingRepository(pool){
    `SELECT si.id,si.property_id,si.status,si.position,si.note,si.created_at,si.updated_at,
            p.unit_number,p.building,p.section,p.rooms,p.area_sqm,p.floor,p.floors_total,p.price,p.currency,p.finishing,p.layout_url,p.status AS property_status,
            pr.id AS project_id,pr.name AS project_name,pr.city,pr.address,
-           d.id AS developer_id,d.name AS developer_name
+           d.id AS developer_id,d.name AS developer_name,
+           latest_feedback.reaction AS latest_buyer_reaction,
+           latest_feedback.created_at AS latest_buyer_reaction_at,
+           latest_feedback.event_id AS latest_buyer_reaction_event_id
     FROM key_buyer_shortlist_items si
     JOIN key_properties p ON p.id=si.property_id
     JOIN key_projects pr ON pr.id=p.project_id
     JOIN key_developers d ON d.id=pr.developer_id
+    LEFT JOIN LATERAL (
+      SELECT f.reaction,f.created_at,f.event_id
+      FROM key_calendar_event_property_feedback f
+      JOIN key_calendar_events e ON e.id=f.event_id
+      WHERE e.lead_id=$2::uuid
+        AND f.property_id=si.property_id
+      ORDER BY f.created_at DESC,f.version DESC,f.id DESC
+      LIMIT 1
+    ) latest_feedback ON TRUE
     WHERE si.requirement_id=$1::uuid
-    ORDER BY si.position,si.created_at,si.id`,[req.rows[0].id]);
+    ORDER BY si.position,si.created_at,si.id`,[req.rows[0].id,leadId]);
   return {requirement:req.rows[0],items:items.rows};
  }
  return Object.freeze({
