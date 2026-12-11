@@ -444,6 +444,7 @@ These changes establish policy and testable primitives only; passing CI is not p
 - Local Admin's authenticated browser workspace is implemented in `public/app.js`. With Event Core proxy mode enabled, the local JSON demo API is disabled and the browser loads the authenticated CRM workspace after login.
 - Local Admin's BFF uses an explicit path/method/query-key allowlist. The current source contains 79 exact route declarations, including agent/manager CRM workflows, Finance, analytics, KPI, operations, marketing spend, attachments and automation. Static review of the observed client URL templates found and fixed the missing agent recontact-task route; no broad `/api/crm/*` forwarding rule was introduced.
 - Saved-view mutation forwarding now matches the Event Core contract: method-specific query keys for default assignment, update and deletion; bodyless DELETE is supported by both the BFF and Local Admin HTTP adapter.
+- Local Admin's CSP now allows direct presigned upload requests only to exact HTTPS origins listed in `KEY_OS_ATTACHMENT_UPLOAD_ORIGINS`; wildcard HTTPS access is not enabled. The object-store bucket still requires a matching CORS rule for the browser origin, `PUT` and `content-type`.
 - The object-capability registry v2 and safe client metadata projection exist as source-only foundations; the projection is not yet a public HTTP endpoint or a source of authorization.
 
 ### 12.2 What this evidence does not establish
