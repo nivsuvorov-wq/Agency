@@ -988,3 +988,35 @@ test('workflow update preserves not-found and method contracts', async () => {
   assert.equal((await handler({ method: 'PUT', url, body: {} })).status, 404);
   assert.equal((await handler({ method: 'POST', url, body: {} })).status, 405);
 });
+
+
+test('catalogue route returns filtered total alongside the requested page', async () => {
+  const calls = [];
+  const projectId = '22222222-2222-4222-8222-222222222222';
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => principal,
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    realEstateCatalogRepository: {
+      async list(p, kind, options) { calls.push(['list', p.role, kind, options]); return [{ id: 'property-51' }]; },
+      async count(p, kind, options) { calls.push(['count', p.role, kind, options]); return 126; }
+    }
+  });
+
+  const response = await handler({
+    method: 'GET',
+    url: '/api/crm/catalog/properties?limit=50&offset=50&projectId=' + projectId + '&status=available'
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body, {
+    items: [{ id: 'property-51' }],
+    total: 126,
+    limit: 50,
+    offset: 50
+  });
+  assert.deepEqual(calls, [
+    ['list', 'agent', 'properties', { limit: 50, offset: 50, query: '', projectId, status: 'available' }],
+    ['count', 'agent', 'properties', { limit: 50, offset: 50, query: '', projectId, status: 'available' }]
+  ]);
+});
