@@ -523,3 +523,8 @@ The owner approved the sequence «Нужно получить» → «Запро
 - No predefined document kinds/templates, OCR, automatic matching, SLA/reminders, waive, legal approval, lifecycle gate, deal-completion gate or inventory integration.
 
 **Remaining policy and acceptance gates:** physical-only receipt semantics are not approved (current code permits «Получен» without a digital attachment); required evidence/source for developer acknowledgement is not approved (current state is a manual employee record and not independently verified). Resolve these before relying on the register as an externally evidenced control. Migration application, PostgreSQL acceptance, browser acceptance and deployment are NOT VERIFIED. The repository validation fixture is AUTHORED / NOT_RUN. No tests or CI were run.
+
+
+### Static follow-up — document register route and schema coverage
+
+Added HTTP contract fixtures for collection/detail/create/transition/attachment routes, named-action authorization, CSRF and strict payload handling; added schema fixture assertions for migration 066, status graph, immutable event history and same-deal clean attachment linking. Due-date validation now rejects impossible calendar dates. These fixtures are AUTHORED / NOT_RUN. No tests, CI, PostgreSQL, browser or deployment acceptance was run.
