@@ -1097,3 +1097,5 @@ Re-fetched current source confirms 6Z.37's dedicated scheduled-showing editor is
 Static audit identified an unreachable state transition: showing details freeze at start in UI, while Event Core allows completion only after end; the edit modal's completed option therefore could never work and no separate card action existed. Added a post-end **«Завершить показ»** action for scheduled events, sending status-only PATCH with optimistic version and request ID. The route requires mutation verification, `calendar.event.update`, and `calendar.event.complete`; Event Core validates end time, increments version and records audit in transaction. Removed the dead completed option from the pre-start editor. Calendar reload then exposes existing attendance/per-property feedback actions.
 
 Added status-only completion fixture (AUTHORED / NOT_RUN). Exact runtime grants for manager/responsible agent still need explicit permission-policy verification. No CI/tests/PostgreSQL/browser/deployment acceptance.
+
+UI parity: calendar showing picker now enforces the existing maximum of 20 lots on both create and edit, with immediate feedback.
