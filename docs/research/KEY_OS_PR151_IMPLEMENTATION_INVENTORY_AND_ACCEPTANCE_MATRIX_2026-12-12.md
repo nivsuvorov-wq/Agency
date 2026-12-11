@@ -97,15 +97,17 @@ Changed files include:
 
 Source review confirms:
 - Booking remains distinct from contract signing.
-- `contract_signed` requires a deal attachment reference and signed timestamp.
-- The referenced attachment must belong to the same deal and be `available`, `scan_result='clean'`, have SHA-256 and `scanned_at`.
+- `contract_signed` requires a signed timestamp; an attachment reference is optional supporting evidence.
+- When an optional attachment is supplied, it must belong to the same deal and be `available`, `scan_result='clean'`, have SHA-256 and `scanned_at`; manager review status does not gate signing.
 - Confirmation uses the manager-only `deal.contract.confirm_signed` action.
 - Sales Analytics derives `won` from the append-only signed-contract lifecycle event, while operational completion remains separate.
 - Evidence referenced by a signed lifecycle event cannot be soft-deleted through the attachment repository.
 
-**Critical dependency gap:** the attachment repository's upload-completion path currently moves uploads to `quarantined`; the reviewed code does not establish a trusted scanner/hash pipeline that promotes an object to `available`. The Local Admin deal page also does not yet provide the complete upload/list/download and manager-review experience. Therefore the signed-contract command is guarded, but the end-to-end agent-upload → manager-review → confirm-signing path is not yet usable.
+**Current integration boundary:** the source contains a ClamAV INSTREAM scan path, MIME/OOXML validation, SHA-256 verification, quarantine promotion and stale-scan recovery. Optional S3 runtime wiring has been added to the active Event Core server, but S3 remains disabled by default and production provisioning plus full PostgreSQL/S3/ClamAV acceptance are still unverified. The Local Admin deal page has upload/list/download controls and a manager review queue; browser acceptance remains unverified.
 
-**Disposition:** keep the business semantics and narrow authorization/evidence guard. Do not expand into AI/OCR or a generic document platform. Complete the secure attachment lifecycle and existing deal-page UI before calling this workflow done.
+The signed-contract lifecycle has now been corrected: signed_at remains required; an attachment is optional; when supplied it must be clean, available, integrity-verified and linked to the same deal. The manager-review status is not a prerequisite. Manager-only confirmation remains a commercial control based on the developer's signing status, not legal document approval.
+
+**Disposition:** finish the business workflow and handoff checklist, and retain secure file handling only for files the agency has a justified need to keep. Do not expand into AI/OCR or a legal-document platform.
 
 ### D. Workflow runtime / action effect / cryptographic control plane — overbuilt and not operational
 
@@ -223,7 +225,7 @@ The attachment-related rows and statements above are superseded by this source r
 | Orphaned S3 object reconciliation | No S3 list/reconciliation operation is present in the adapter or worker | Not implemented |
 | Deal attachment UI | Local Admin renders deal attachments, upload controls, scan/review statuses and download controls | Source-present; browser acceptance unverified |
 | Manager review | Authenticated manager review queue and approve / reject / request-changes actions are present in API, repository and Local Admin | Source-present; authorization/browser acceptance unverified |
-| Signed-contract gate | Deal lifecycle confirmation requires an available, clean, SHA-256-verified attachment that has manager approval | Source-present; end-to-end acceptance unverified |
+| Signed-contract gate | Manager confirmation requires signed_at; optional same-deal attachment must be clean/available/integrity-verified; internal review is not required | Source correction implemented; migration and end-to-end acceptance pending |
 
 ### Important implementation nuance
 
