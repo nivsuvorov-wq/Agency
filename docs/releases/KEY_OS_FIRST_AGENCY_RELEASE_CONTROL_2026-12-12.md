@@ -264,7 +264,7 @@ Source snapshot and security controls are recorded in [route × role × UI wirin
 **Correction made during the audit:** non-calendar property pickers previously forced `status=available`, hiding other inventory statuses. Removed the filter and made the hint state that status is informational. Source commit: `2e040f254ca1fbcca7d7d8e10cdc01f351e8fe4a`. Browser acceptance NOT_RUN.
 
 Remaining exit work:
-1. 116 callsite → BFF pattern → Event Core branch mapping, including dynamic IDs/object keys.
+1. 115 callsite → BFF pattern → Event Core branch mapping, including dynamic IDs/object keys.
 2. Per-call method/query/body/response contract matrix.
 3. Negative role × record × field scope matrix.
 4. Query-validator parity review for list filters, saved-view method exceptions and pagination.
