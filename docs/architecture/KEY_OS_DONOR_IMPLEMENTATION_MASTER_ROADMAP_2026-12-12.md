@@ -392,7 +392,7 @@ Audit report: `docs/research/KEY_OS_TWENTY_FILE_STORAGE_TRANSFER_AUDIT_2026-12-1
 
 **Verification:** static source inspection only. No storage bucket, scanner, database, test, Actions, browser or deployment validation was performed.
 
-**Next work package:** confirm the scanner/runtime choice and deployment boundary, then implement the narrow quarantine → verified-clean → available lifecycle inside the existing attachment repository/storage adapter. No new document aggregate, workflow engine, queue or AI review layer.
+**Historical next work package — completed at source level:** the scanner/runtime boundary and quarantine → verified-clean → available lifecycle were subsequently implemented inside the existing attachment repository/storage adapter. Production S3/ClamAV provisioning and end-to-end acceptance remain pending. No new document aggregate, workflow engine, queue or AI review layer was introduced.
 
 
 
