@@ -904,3 +904,18 @@ Added source migration 065 with a property-leading composite index to support th
 The isolated PostgreSQL acceptance harness now references migration 065 after the feedback schema migrations, and a static source guard checks the index definition. All tests remain NOT_RUN; migration is not applied. The index is a candidate based on SQL shape only: EXPLAIN (ANALYZE, BUFFERS), realistic catalogue/feedback volume, and write-amplification review remain mandatory before production. Product INTERNAL_ONLY.
 
 **Next priority:** obtain explicit permission for disposable PostgreSQL/runtime verification; then benchmark buyer matching with realistic synthetic lead/property/showing counts. Do not infer the index is beneficial in production from source inspection alone.
+
+
+## 6Z.19 — Showing creation and canonical booking source trace — 2026-12-11
+
+**Showing creation — source present, policy boundary open:** `crm-calendar-event-repository.mjs` creates the showing under a transaction and lead row lock, validates up to 20 unique canonical property IDs, links them through `key_calendar_event_properties`, writes an audit event and enqueues reminders in the same transaction. The repository checks that each property exists, but does not require shortlist membership or current availability. The HTTP handler is composed into the first-slice CRM runtime. Whether a showing may introduce a property not yet shortlisted remains a product decision; do not silently tighten this rule.
+
+**Booking — source path is wired, runtime acceptance open:** `server.mjs` composes `createFirstSliceCrmRuntime`; that runtime creates `dealCommandRepository` with a fail-closed policy requiring a manager actor and the selected booking agent to be the lead's current responsible agent, then injects it into `createCrmHttpHandler`. The POST lead/deals handler is manager-only, verifies mutation integrity, and calls the canonical command.
+
+`deal-repository.mjs` performs actor/key idempotency serialization, locks the lead, then locks the canonical property and project (`FOR UPDATE OF p,pr`), rechecks `property.status='available'` and bookable project status, inserts the canonical `key_deals` row, changes the property from available to reserved, and writes property history + audit before commit. The conditional status update is an additional guard. This is a credible source-level concurrency design; it is **not** a substitute for concurrent PostgreSQL acceptance.
+
+**Acceptance gap found:** the current `deal-postgres-assertions.mjs` tests reference-only deals and concurrent retries using the same idempotency key. It does not seed a canonical property and does not prove that two different booking commands racing for the same property yield exactly one reservation/deal. Add an isolated PostgreSQL assertion for that race, including rollback/audit invariants for the losing command, before claiming canonical property booking accepted.
+
+The existing fixture comment that says active HTTP routes remain unmounted is stale relative to `first-slice-crm-runtime.mjs` + `server.mjs`; correct that comment when touching the fixture. No tests, PostgreSQL, browser, Actions or migrations were executed during this source trace. Product remains **INTERNAL_ONLY**.
+
+**Next sequence:** (1) add propertyId-based competing-booking fixture coverage, (2) verify BFF + Local Admin booking path and permission behavior, (3) run integrated buyer→showing→booking acceptance on approved disposable PostgreSQL, then browser acceptance.
