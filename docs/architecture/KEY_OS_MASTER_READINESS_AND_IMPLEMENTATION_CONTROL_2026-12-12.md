@@ -218,6 +218,7 @@ Until then the product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 ## 10. Relationship to existing authoritative artifacts
 
 - [Master donor implementation roadmap](KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md)
+- [Master capability register](KEY_OS_MASTER_CAPABILITY_REGISTER_2026-12-12.md)
 - [Current implementation baseline](KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md)
 - [Repository-wide audit and implementation register](../audits/KEY_OS_REPOSITORY_WIDE_AUDIT_AND_IMPLEMENTATION_REGISTER_2026-12-11.md)
 - [Master donor coverage matrix](../research/KEY_OS_MASTER_DONOR_COVERAGE_MATRIX_2026-12-12.md)
@@ -242,4 +243,6 @@ Until then the product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
 **WP-0.1 status:** `PARTIALLY_VERIFIED`. The PR stack ancestry and active working branch relationship are established at commit-count/merge-base level. Remaining: obtain exact PR head/base metadata and changed-file lists for #151/#152; compare active branch with the intended integration target; classify changes by functional domain and detect unrelated/stale work; then perform semantic diff on critical source, migrations and workflows. No merge, rebase or branch rewrite is authorized by this audit.
 
-**Next dependency:** complete WP-0.2 capability register against the active branch, while keeping the main-branch divergence as a separate integration/release gate.
+**WP-0.2 status:** `INITIAL_REGISTER_CREATED / DEEP_AUDIT_OPEN`. Created [Master Capability Register](KEY_OS_MASTER_CAPABILITY_REGISTER_2026-12-12.md) with stable IDs across identity/access, CRM operations, buyer journey, catalogue, finance/analytics, communication/automation, administration/security/operations and release acceptance. Each row has a priority, evidence path, source-level status and next acceptance gate. The register deliberately retains `NOT_AUDITED` and `POLICY_DECISION_REQUIRED` where source or product decisions are insufficient. It is not yet a line-by-line route/field inventory.
+
+**Next dependency:** start WP-0.3 authorization matrix and WP-0.4 UI/BFF/Event Core route coverage from the register IDs; keep main-branch divergence as a separate integration/release gate.
