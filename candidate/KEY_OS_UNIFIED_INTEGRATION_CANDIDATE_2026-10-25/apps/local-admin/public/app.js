@@ -280,7 +280,7 @@ function renderPropertyPicker(key,{name,multiple=false,placeholder='Поиск �
  const hidden=picker.selected.map(property=>'<input type="hidden" name="'+esc(name)+'" value="'+esc(property.id)+'">').join('');
  const rows=picker.items.map(property=>'<button type="button" class="crm-contact-option" data-property-picker-select="'+key+'" data-property-id="'+esc(property.id)+'"><strong>'+esc(propertyPickerLabel(property))+'</strong><span>'+esc(property.status||'Доступен')+'</span></button>').join('');
  const results=picker.loading?'<p class="crm-hint">Ищем объекты…</p>':picker.error?'<p class="crm-error">'+esc(picker.error)+'</p>':rows||'<p class="crm-hint">Введите запрос для поиска объектов.</p>';
- const more=picker.offset+picker.items.length<picker.total?'<button type="button" class="text-button" data-property-picker-more="'+key+'">Загрузить ещё</button>':'';
+ const more=picker.items.length<picker.total?'<button type="button" class="text-button" data-property-picker-more="'+key+'">Загрузить ещё</button>':'';
  return '<div class="crm-property-picker" data-property-picker="'+key+'" data-property-picker-multiple="'+(multiple?'true':'false')+'"><label class="crm-custom-value-field"><span>'+(multiple?'Выбрать объекты':'Выбрать объект')+'</span><input type="search" data-property-picker-search="'+key+'" value="'+esc(picker.query)+'" placeholder="'+esc(placeholder)+'" autocomplete="off"></label><div class="crm-property-picker-selected">'+(selected||'<span class="crm-muted">Ничего не выбрано</span>')+'</div><div class="crm-property-picker-hidden">'+hidden+'</div><div class="crm-property-picker-results" role="listbox">'+results+'</div>'+more+'<small class="crm-hint">'+picker.total+' доступных объектов</small></div>';
 }
 function syncPropertyPickerDom(key){
@@ -298,7 +298,7 @@ async function loadPropertyPicker(key,{query,append=false}={}){
  if(query!==undefined)picker.query=query;
  const sequence=++picker.sequence;picker.loading=true;picker.error='';if(!append){picker.offset=0;picker.items=[];}syncPropertyPickerDom(key);
  try{
-  const offset=append?picker.offset+picker.items.length:0,params=new URLSearchParams({limit:String(CRM_PROPERTY_PICKER_LIMIT),offset:String(offset),status:'available'});
+  const offset=append?picker.items.length:0,params=new URLSearchParams({limit:String(CRM_PROPERTY_PICKER_LIMIT),offset:String(offset),status:'available'});
   if(picker.query.trim())params.set('q',picker.query.trim());
   const response=await crmRequest('/api/crm/catalog/properties?'+params.toString());if(sequence!==picker.sequence)return;
   const items=Array.isArray(response.items)?response.items:[];
@@ -515,7 +515,7 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false,pushUrl=false}
   renderCrmWorkspace();
   try {
     if(objectKey==='deals'){
-      state.bookingProperties=[];
+      state.bookingProperties=[];crmState.propertyPickers.booking.selected=[];crmState.propertyPickers.booking.query='';crmState.propertyPickers.booking.items=[];crmState.propertyPickers.booking.offset=0;crmState.propertyPickers.booking.total=0;
     }
     if(CRM_OBJECT_VIEW_FIELDS[objectKey]){
       const catalog=await crmRequest('/api/crm/records/'+encodeURIComponent(objectKey)+'/columns');if(!isCurrentLoad())return;state.columnCatalog=Array.isArray(catalog.columns)?catalog.columns:[];
@@ -2957,7 +2957,7 @@ document.addEventListener('submit', async event => {
   const button=calendarForm.querySelector('button[type="submit"]');if(button)button.disabled=true;
   try{
    await crmRequest('/api/crm/calendar/events',{method:'POST',body:{leadId:String(d.get('leadId')||''),title:String(d.get('title')||'').trim(),description:String(d.get('description')||''),location:String(d.get('location')||''),startsAt,endsAt,attendeeIds,propertyIds:String(d.get('eventPurpose')||'meeting')==='showing'?propertyIds:[],eventPurpose:String(d.get('eventPurpose')||'meeting'),...(String(d.get('responsibleAgentId')||'').trim()?{responsibleAgentId:String(d.get('responsibleAgentId')).trim()}:{}),requestId:crypto.randomUUID()}});
-   toast('Встреча добавлена в календарь.');calendarForm.reset();await loadCrmCalendar();
+   toast('Встреча добавлена в календарь.');crmState.propertyPickers.calendar.selected=[];crmState.propertyPickers.calendar.query='';crmState.propertyPickers.calendar.items=[];crmState.propertyPickers.calendar.offset=0;crmState.propertyPickers.calendar.total=0;calendarForm.reset();await loadCrmCalendar();
   }catch(error){toast(error.message,'error');}
   finally{if(button)button.disabled=false;}
   return;
