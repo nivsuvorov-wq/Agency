@@ -643,3 +643,22 @@ Implemented a pure evaluator and integrated it into the existing matching reposi
 Outstanding: canonical district identity, additional catalogue attributes, explicit must-have/preferred semantics and weights, complete candidate pagination, and runtime acceptance. Current suggestion UI requests 20 rows; API max is 50. No test or runtime execution was performed. Matching remains NOT_ACCEPTED.
 
 Contract: `KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`.
+
+
+## 4.1 Buyer matching / Explainability — deep audit 2026-12-11
+
+Подробный source audit: [KEY OS Buyer Matching Explainability Deep Audit](KEY_OS_BUYER_MATCHING_EXPLAINABILITY_DEEP_AUDIT_2026-12-11.md).
+
+Подтверждена вертикальная source-цепочка Local Admin UI → BFF → Event Core HTTP → buyer-matching repository → canonical inventory. Существующий matching engine и explainer уже присутствуют; второй engine не создавать.
+
+Новые source findings:
+- **P1:** SQL применяет LIMIT до окончательной JS-сортировки, а coveragePercent участвует только в JS ranking. Кандидат с лучшим coverage может быть отсечён до финального ранжирования.
+- **P1:** property_type, payment_methods, mortgage_preferred, desired_move_in сохраняются, но не участвуют в поиске; если заданы только они, suggestions возвращает пустой список. SQL default property_type='apartment' также может отображаться как неподтверждённое buyer requirement без явного выбора.
+- **P1/P2:** район определяется подстрокой в свободном тексте адреса, а не структурированной географией.
+- **P1:** score не заменяет полноту данных; UI должен показывать coverage и количества match/mismatch/unknown/unsupported рядом со score.
+- **P2:** requirement audit исключает notes из before/after projection; изменение заметок не отражается в diff.
+- **P2:** shortlist status allowlist есть, но transition graph и проверки состояния требования/объекта при обновлении статуса не подтверждены.
+
+Существующие controls, которые нужно сохранить: active principal + agent/manager, repository-level lead scope, доступность объектов в suggestions, транзакционная shortlist запись, row locks, unique requirement/property identity, request-integrity checks.
+
+**Приёмка остаётся NOT_VERIFIED:** focused buyer matching repository tests, route-specific HTTP tests и PostgreSQL acceptance для migration 024 не обнаружены в inspected test inventory; browser/E2E путь до booking не принят. Никакие тесты/БД/browser/Actions в этом аудите не запускались.
