@@ -801,3 +801,12 @@ A separate security audit found that the current authentication boundary is suit
 - Before implementation, choose one request topology: browser → HTTPS edge → Event Core API directly with Local Admin static UI served separately, or browser → HTTPS edge → Local Admin BFF → private Event Core. The trusted client-key, Origin and CSRF contracts differ and must not be mixed.
 
 No trusted-proxy code, public-origin support, deployment, migration or real-data access was added. This is a release blocker for multi-user public exposure, not for continued source-only development. The product remains `INTERNAL_ONLY`.
+
+
+## 6Z.12 — Runtime configuration inventory and bootstrap guidance
+
+Added `docs/operations/KEY_OS_RUNTIME_CONFIGURATION_CONTRACT_2026-12-11.md`, derived from the current Event Core, Local Admin, attachment-storage, ClamAV, worker, scheduler and bootstrap source. It lists required variable names, validation bounds, source defaults and operational dependencies without containing secrets or selecting unapproved security values.
+
+Also corrected the first-manager bootstrap success message: manager password authentication yields only the MFA enrollment/login challenge; a full session is issued only after the required MFA flow succeeds.
+
+This inventory does not make the environment deployable by itself. Argon2 parameters, rate-limit/session values, MFA key provisioning/rotation, database migration order, trusted proxy topology, private storage/scanning, worker supervision, backup/restore and public-origin policy still need review and acceptance. No secrets, production environment, migration or deployment were created.
