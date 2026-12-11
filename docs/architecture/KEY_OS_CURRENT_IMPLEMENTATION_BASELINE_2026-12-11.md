@@ -2,7 +2,7 @@
 
 **Дата среза:** 2026-12-11  
 **Аудируемая ветка:** `feature/key-os-phase2-won-milestone-ui`  
-**Source commit перед этим baseline update:** `022ce0da6c8b758445124e343ad8bada68a05c38`  
+**Source commit before this baseline update:** `90df63874a9050bc44d4f92dfc16b8c148aa0601`  
 **Статус документа:** CURRENT SOURCE BASELINE / AUDIT IN PROGRESS  
 **Статус продукта:** INTERNAL_ONLY. Production не разрешён.
 
@@ -788,3 +788,14 @@ No shortlist status is changed, and no task or interaction is created from this 
 A source-level static guard was added to crm-showing-feedback-source.test.mjs. It asserts the lead/property-scoped query, deterministic latest-version selection, UI reaction labels and non-mutating next-step guidance. NOT_RUN. No PostgreSQL migration, tests, browser, server, Actions or runtime acceptance was executed. The source query depends on migrations 063/064 being applied in the eventual acceptance schema; no persistent database was changed.
 
 **Status:** source present / integration NOT_RUNTIME_VERIFIED / INTERNAL_ONLY.
+
+
+## 18. Per-property feedback history — source implementation slice
+
+The existing responsible-agent GET endpoint for a completed showing now returns both the latest feedback projection and the complete append-only version history for every linked property. The history is built with a correlated lateral aggregate and ordered newest-first by version. Each entry contains version, reaction, notes, timestamp, actor ID and correction rationale. The API remains scoped to the showing's responsible agent; no broader manager/team history permission was introduced.
+
+Local Admin renders a collapsed history section per property, with each version's reaction, date, notes and correction reason. The current feedback form continues to edit only the latest state by appending a correction; previous versions remain immutable. The existing per-property feedback command and event-level summary/task remain separate.
+
+Static integration coverage now checks the history projection and UI rendering. The integrated PostgreSQL fixture is extended to call the real repository list method after a correction and assert two versions in newest-first order, including correction rationale. These tests are authored/wired but **NOT_RUN**. No migration, PostgreSQL, browser, server, Actions or runtime acceptance was executed. The feature remains INTERNAL_ONLY.
+
+**Known limitation:** the history is shown in the calendar's per-showing feedback panel. The buyer shortlist card still shows only the latest reaction across showings; a cross-showing aggregate history/timeline in the buyer workspace is not implemented.
