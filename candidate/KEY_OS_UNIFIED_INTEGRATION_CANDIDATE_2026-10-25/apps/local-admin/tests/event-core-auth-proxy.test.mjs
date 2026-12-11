@@ -448,3 +448,26 @@ test('deal document register routes are explicitly allowlisted with CSRF on writ
   assert.equal(calls[3].url, 'http://127.0.0.1:8787' + transition);
   assert.equal(calls[4].url, 'http://127.0.0.1:8787' + attachment);
 });
+
+test('CRM notifications list and mark-read are explicitly allowlisted with CSRF on writes', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify(options.method === 'POST' ? { item: { read: true } } : { items: [] }), { status: 200 });
+  }});
+  const listPath = '/api/crm/notifications?limit=100';
+  const listed = await proxy({ method: 'GET', url: listPath, headers: { cookie: sessionCookie } });
+  assert.equal(listed.status, 200);
+  assert.deepEqual(listed.body, { items: [] });
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/notifications?role=manager', headers: { cookie: sessionCookie } })).status, 400);
+  const markPath = '/api/crm/notifications';
+  const body = { notificationKey: 'synthetic-notification-key' };
+  assert.equal((await proxy({ method: 'POST', url: markPath, headers: { cookie: sessionCookie }, body })).status, 403);
+  const marked = await proxy({ method: 'POST', url: markPath, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body });
+  assert.equal(marked.status, 200);
+  assert.deepEqual(JSON.parse(calls[1].options.body), body);
+  assert.equal(calls[1].options.headers['x-csrf-token'], csrfToken);
+  assert.equal((await proxy({ method: 'POST', url: markPath + '?limit=10', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body })).status, 400);
+  assert.equal((await proxy({ method: 'DELETE', url: markPath, headers: { cookie: sessionCookie } })).status, 405);
+  assert.equal(calls.length, 2);
+});
