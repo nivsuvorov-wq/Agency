@@ -259,3 +259,16 @@ Progress summary is operational only: required items received / total required; 
 - Legal validation or e-signature.
 - Hard gates on lifecycle transitions.
 - Automatic document state changes.
+
+## 13. Existing Local Admin UI fit — verified
+
+Current Local Admin implementation confirms the deal detail already loads lifecycle history and deal attachments separately in state, but renders the attachment panel inside the lifecycle widget. The panel is currently titled «Документы сделки» although it only lists generic attachments and their technical/internal review states. The deal process page-layout currently has a lifecycle widget and no document-requirement widget.
+
+To avoid two sections with the same label and to keep concepts clear:
+- Rename the current generic attachment panel heading to «Файлы сделки»; keep upload, scan/review labels and download behavior unchanged.
+- Add a separate deal-document register widget/section «Чек-лист документов» (or final owner-approved label) within the deal process area. It renders document requirement items and links to files, not a second file list or uploader.
+- Reuse the current record detail selection and deal ID. Load the register via its own data source, not by adding checklist rows to lifecycleEvents or recordAttachments.
+- Add a widget key and catalog/config support only after inspecting page-widget allowlists and layout defaults; preserve existing page-layout customization and role visibility. Do not hard-code the register into lifecycle history data.
+- The existing deal attachment UI may remain adjacent, but must not be presented as a completed checklist.
+
+Source trace: Local Admin app.js (loadCrmObjectRecord, loadCrmRecordAttachments, renderCrmDealAttachmentsPanel, lifecyclePanel, KEY_OS_WIDGET_DATA_SOURCES) and CRM page-layout default for deals. Static source trace only; browser acceptance NOT_RUN.
