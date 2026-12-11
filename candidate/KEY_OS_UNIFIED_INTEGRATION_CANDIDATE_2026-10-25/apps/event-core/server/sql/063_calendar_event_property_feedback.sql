@@ -70,7 +70,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 DROP TRIGGER IF EXISTS key_calendar_event_property_feedback_integrity_guard
   ON key_calendar_events;
@@ -85,7 +85,7 @@ BEGIN
   RAISE EXCEPTION 'property_feedback_history_is_append_only'
     USING ERRCODE = '55000';
 END;
-$;
+$function$;
 
 DROP TRIGGER IF EXISTS key_calendar_event_property_feedback_append_only_guard
   ON key_calendar_event_property_feedback;
