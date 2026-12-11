@@ -1,7 +1,7 @@
 # KEY OS — buyer no-show and recontact: minimum-scope audit
 
 Date: 2026-12-12  
-Status: static source audit and bounded design decision; no code/schema change in this slice  
+Status: business rule confirmed; implementation contract approved for the next code slice; no code/schema change in this decision update  
 PR: #151
 
 ## Business problem
@@ -45,11 +45,15 @@ The separate `other_not_held` outcome is intentionally not treated as an automat
 - A subsequent rebooked appointment is a new calendar event; do not mutate the cancelled/previous event into a second appointment.
 - No-show task due time is selected by the agent based on the client's prior agreement and context; no fixed SLA is inferred from current evidence.
 
-## Decision / gate
+## Decision / implementation gate
 
-The current branch has a real data-model gap for event-specific no-show follow-up: a task cannot point to a calendar event without inventing an interaction. The smallest coherent extension is a nullable event reference on the existing task plus an event-scoped task command and notification resolution query.
+**Owner confirmed the business rule:** every recorded `buyer_no_show` must lead to a recontact task. This closes the product-rule gate.
 
-This document does not implement that schema/API/UI change. Before coding, confirm the product rule that every buyer no-show requires a recontact task, and confirm whether managers may create/assign it on behalf of the responsible agent. The existing generic task path is not a safe substitute.
+The current branch has a real data-model gap for event-specific no-show follow-up: a task cannot point to a calendar event without inventing an interaction. The smallest coherent extension remains a nullable event reference on the existing task plus an event-scoped task command and notification resolution query.
+
+Implementation default for the first slice: the event-time responsible agent creates and owns the recontact task; managers receive agency-wide visibility/reminders but do not create or reassign this task on the agent's behalf. This is the least-privilege choice until manager delegation is separately approved. The task due time is selected by the agent; no universal recontact delay is imposed. The existing generic task path is not a safe substitute.
+
+Next code slice: forward migration 055, event-scoped idempotent task creation command, event-specific notification resolved only by that event's task, and task read projection exposing the event link. Preserve held-showing reaction + next-task atomicity and attach its task to the same calendar event. No fake interaction, new aggregate, workflow graph, scheduler or outbound messaging.
 
 ## Static acceptance checklist for a later implementation window
 
