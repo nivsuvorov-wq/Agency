@@ -1214,3 +1214,7 @@ Owner-approved: no commission receipt without a confirmed documentary basis; ref
 ## 6Z.51 Deal-to-Finance boundary verified — 2026-12-12
 
 Lifecycle status changes do not automatically recognize commission or cash. Finance basis, receipt, reconciliation, agent allocation and payout remain independent manager operations. Agent allocation requires confirmed basis; payout capacity is limited by reconciled net receipts. Do not couple lifecycle `completed` to cash receipt without an explicit business rule. See Release Control section 20.
+
+## Deal document management gap — 2026-12-12
+
+Do not create a second attachment subsystem: reuse the existing KEY OS attachment pipeline. The missing domain layer is a deal-specific checklist/evidence projection above generic attachments. Before implementation, define with the owner: document categories required by the agency; which are conditional on mortgage/developer/deal type; whether a checklist item means requested, received, reviewed internally, handed to developer, or externally accepted; responsible agency role; dates and evidence references; and replacement/version behavior. Keep developer legal processing outside KEY OS. The lifecycle stage remains a high-level agency milestone, not proof of document completeness. No universal document list or new transition gate is approved. See Release Control section 21.
