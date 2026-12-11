@@ -9,7 +9,7 @@
 
 ## 1. Executive result
 
-The current PR metadata at the latest inventory refresh reported 138 changed files, 689 commits, 15,535 additions and 306 deletions. These are PR-level GitHub counts, not a claim that every changed line has been runtime-validated. These are PR-level GitHub counts, not a claim that every changed line has been runtime-validated. The file inventory is:
+PR #151 remains a large mixed-scope integration. Consult the live PR metadata for current file/commit counts; these counts change as inventory and audit addenda are committed and must not be interpreted as runtime validation. These are PR-level GitHub counts, not a claim that every changed line has been runtime-validated. The file inventory is:
 
 | Area | Files | Assessment |
 |---|---:|---|
@@ -34,7 +34,7 @@ This is a static source/documentation inventory. It is not a code-quality sign-o
 
 - PR #151: `open`, `draft=true`, `merged=false`, `mergeable=false`.
 - Latest checked head: `9f827900e58de4a2d30299691e580722d0006688`.
-- GitHub Actions returned no pull-request workflow runs for that head. Unit, PostgreSQL and browser tests remain unexecuted; no live migration or deployment is claimed.
+- GitHub Actions returned no pull-request workflow runs during this review. Unit, PostgreSQL and browser tests remain unexecuted; no live migration or deployment is claimed.
 - Reviewed head SHA: `9453fc969bf005f4fe10e46677c519f28414be54`.
 - Base branch is the Twenty workspace foundation branch, not the default branch.
 - GitHub Actions workflow-run lookup for the reviewed head and `pull_request` event returned an empty list.
