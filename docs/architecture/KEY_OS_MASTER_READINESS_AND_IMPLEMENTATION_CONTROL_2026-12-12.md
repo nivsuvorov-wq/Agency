@@ -285,3 +285,14 @@ Static source findings:
 No tests were run. BFF tests remain authored/not run; no CI, PostgreSQL, migrations, browser acceptance or deployment.
 
 **Next work package:** WP-0.4b exact UI caller → BFF rule → Event Core handler → repository → policy mapping, plus owner-approved logout and safe session-bootstrap design. Do not expose or deploy; keep `INTERNAL_ONLY`.
+
+
+### WP-0.4b UI caller route-family matrix — 2026-12-12
+
+**Status:** `STATIC_ROUTE_FAMILY_MATCHED / CONTRACT_TRACE_PARTIAL`.
+
+Created [UI → BFF → Event Core Caller Matrix](../security/KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md). More than 100 UI CRM request call-site occurrences were inventoried by source line and grouped into route families. Those families were checked against 81 BFF CRM allowlist patterns and corresponding Event Core handler branches. No definite HTTP-verb versus BFF method-allowlist mismatch was found in the traced families.
+
+This is not yet a full contract proof. Request JSON schemas, response projections, dynamic values, repository injection, action policies, SQL scope and exhaustive negative cases still need per-caller trace. Continue from the matrix rather than repeating broad route discovery.
+
+**Next:** trace payload and response contracts for the P0 buyer journey and sensitive paths first: lead create/update/assignment, buyer matching/shortlist, calendar/showings/feedback, deal booking/lifecycle, attachments, and finance. Keep logout and safe session bootstrap as explicit blockers. No CI, DB, migration, browser or deployment actions.
