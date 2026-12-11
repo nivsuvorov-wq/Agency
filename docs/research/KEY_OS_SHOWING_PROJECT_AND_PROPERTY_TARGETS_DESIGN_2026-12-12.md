@@ -373,3 +373,23 @@ Correction implemented:
 Fixture authored for status-only completion after end, including returned lot links and audit status. AUTHORED / NOT_RUN. The exact deployed `authorizeAction` policy grants for manager/responsible agent were not independently resolved in this static pass; route fails closed if the action is not granted. CI/tests/PostgreSQL/browser/deployment acceptance remain NOT_RUN.
 
 UI parity correction: calendar showing picker now enforces the existing 20-lot maximum before adding a selection, so the user receives immediate feedback rather than a server-side validation error on save. This applies to create and edit showing pickers only.
+
+### 15.4 Calendar showing authorization audit — statically verified
+
+The previously open `authorizeAction` question is resolved at source level. `server.mjs` composes `createEmployeeLoginRuntime`; that runtime creates `authorizeAction` with `createFirstSliceActionAuthorizer()`; `authz.mjs` supplies the immutable `KEY_OS_FIRST_SLICE_ACTION_POLICY`; `first-slice-crm-runtime.mjs` passes the runtime authorizer into `createCrmHttpHandler`.
+
+Confirmed role matrix:
+
+| Action | Agent | Manager | Admin |
+|---|---:|---:|---:|
+| `calendar.event.create` | yes | yes | no |
+| `calendar.event.update` | yes | yes | no |
+| `calendar.event.complete` | yes | yes | no |
+| `calendar.event.cancel` | yes | yes | no |
+| `calendar.event.assign` | no | yes | no |
+| `calendar.event.attendance.record` | yes | yes | no |
+| `calendar.event.attendance.correct` | no | yes | no |
+
+Role capability is not record access. PATCH repository SQL scopes agent mutations to events whose lead is assigned to the agent or whose responsible agent is that user (with the existing meeting attendee/creator exception). For showings, the repository further requires an agent to be the responsible agent and the showing to remain scheduled for agent update; manager access is broader within the manager role. The UI completion control mirrors this: managers may resolve visible showings; agents see it only for their own responsible showings without an attendance result. The route checks both `calendar.event.update` and the transition-specific `calendar.event.complete`/`calendar.event.cancel` action, plus CSRF/mutation verification.
+
+A role-policy fixture was extended to assert the calendar matrix explicitly. AUTHORED / NOT_RUN. Source configuration verified; runtime role scenarios and browser behavior remain unaccepted because tests/browser/CI were not run.
