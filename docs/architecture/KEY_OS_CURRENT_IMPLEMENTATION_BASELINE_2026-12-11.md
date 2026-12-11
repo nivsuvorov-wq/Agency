@@ -859,3 +859,10 @@ No tests, PostgreSQL, browser or runtime acceptance were executed. Product remai
 ## 25. Node 22 CI workflow and dependency-lock drift (2026-12-11)
 
 A dedicated `.github/workflows/event-core-unit-tests.yml` was added for Node 22 `npm test` on the active feature branch. GitHub run `48849757130` and its retry both ended in failure before any step summaries were exposed; job logs were unavailable (`BlobNotFound`). This does **not** establish that the tests themselves failed or ran. CI execution root cause is **NOT_VERIFIED**. Static manifest review also found AWS SDK dependencies in `package.json` missing from the root dependency list in `package-lock.json`; workflow currently uses `npm install` as a temporary workaround. Regenerate lockfile and move CI to `npm ci` after execution environment is available.
+
+
+## 26. Static booking and Buyer Matching v2 parity review (2026-12-11)
+
+Manually reviewed `crm-http.mjs`, `first-slice-crm-runtime.mjs`, `deal-repository.mjs`, `crm-http.test.mjs`, `first-slice-crm-runtime.test.mjs`, and `deal-postgres-assertions.mjs`. The HTTP route uses the trusted principal for `actorId`; repository checks the active booking agent and current lead responsibility; the runtime policy restricts booking to managers acting for the lead's current responsible agent. Canonical property booking locks inventory, rechecks availability/project state, and commits deal, property reservation, history, and audit transactionally. No source/test-shape mismatch was confirmed in this static pass.
+
+Compared Buyer Matching v2 SQL aggregates/order with its pure evaluator and comparator. The reviewed ranking keys are aligned, SQL orders before `LIMIT`, and JavaScript enriches without re-sorting the page. This is not execution evidence. Booking tests, matching PostgreSQL assertions, PostgreSQL race acceptance, and browser acceptance remain **NOT_RUN**. **Do not launch or rerun CI/GitHub Actions** while runner limits remain exhausted; continue static review only until explicitly authorized.
