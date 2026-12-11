@@ -228,3 +228,18 @@ Until then the product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 - [Buyer Matching v2 contract](KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md)
 
 **Control rule:** when a specialist audit changes a capability status, update the current baseline, this control document's immediate backlog/register, and the master roadmap phase status in the same work package. Preserve historical audit snapshots and add dated corrections rather than silently rewriting their original findings.
+
+
+## 11. Active branch / stacked PR reconciliation — 2026-12-12
+
+**Scope:** GitHub compare metadata and PR descriptions only. This is ancestry evidence, not a file-by-file semantic diff or merge approval.
+
+- Active working branch: `feature/key-os-phase2-won-milestone-ui`.
+- PR #151 is draft/open and unmerged. Its description identifies PR #145 head `27124329e1b2cd1e0f994f1a0991fbcebb117a45` as its integration base. Compare confirms the active branch is ahead of that commit by 1,370 commits with zero commits behind; the named base commit is therefore an ancestor of the active branch.
+- PR #152 is draft/open and unmerged, and its description explicitly says it is stacked on PR #151 and must not be merged independently. The current developer-handoff branch `feature/key-os-developer-handoff-v1-current` is an ancestor of the active branch: active is ahead by 654 commits, zero behind.
+- The workflow integration branch `feature/key-os-workflow-steps-integrated` is also an ancestor of the active branch: active is ahead by 676 commits, zero behind. The compare identifies its base commit as `a264226d51da2dca69623a38fe184e0d147af0f0`; PR #152's description identifies this same commit as the PR #151 base where the reported workflow failures already existed. This supports stacked lineage, not a CI diagnosis.
+- Comparing active branch with `main` reports `diverged`: active is 3,206 commits ahead and 26 behind, with a merge base of `bb6bf9c2c2abeb6c8695edbbe3e400344d121f73`. The compare endpoint returned at most 300 file entries, so this is not an exhaustive changed-file review. Do not merge or rebase onto `main` based on counts alone; a dedicated conflict/semantic reconciliation is required.
+
+**WP-0.1 status:** `PARTIALLY_VERIFIED`. The PR stack ancestry and active working branch relationship are established at commit-count/merge-base level. Remaining: obtain exact PR head/base metadata and changed-file lists for #151/#152; compare active branch with the intended integration target; classify changes by functional domain and detect unrelated/stale work; then perform semantic diff on critical source, migrations and workflows. No merge, rebase or branch rewrite is authorized by this audit.
+
+**Next dependency:** complete WP-0.2 capability register against the active branch, while keeping the main-branch divergence as a separate integration/release gate.
