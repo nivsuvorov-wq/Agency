@@ -136,3 +136,30 @@ test('accepts a structurally valid XLSX package with required OOXML parts', () =
   });
   assert.equal(result.mediaType, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 });
+
+test('rejects OOXML packages with overlapping local entries or Unix symlink entries', () => {
+  const overlapping = Buffer.from(docx());
+  const eocd = overlapping.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  const centralOffset = overlapping.readUInt32LE(eocd + 16);
+  const firstNameLength = overlapping.readUInt16LE(centralOffset + 28);
+  const firstExtraLength = overlapping.readUInt16LE(centralOffset + 30);
+  const firstCommentLength = overlapping.readUInt16LE(centralOffset + 32);
+  const secondEntry = centralOffset + 46 + firstNameLength + firstExtraLength + firstCommentLength;
+  overlapping.writeUInt32LE(overlapping.readUInt32LE(centralOffset + 42), secondEntry + 42);
+  assert.throws(() => validateAttachmentContent({
+    bytes: overlapping,
+    filename: 'contract.docx',
+    declaredMediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  }), /invalid_ooxml_zip/);
+
+  const symlink = Buffer.from(docx());
+  const symlinkEocd = symlink.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  const symlinkCentral = symlink.readUInt32LE(symlinkEocd + 16);
+  symlink.writeUInt16LE(0x0314, symlinkCentral + 4);
+  symlink.writeUInt32LE(0xa0000000, symlinkCentral + 38);
+  assert.throws(() => validateAttachmentContent({
+    bytes: symlink,
+    filename: 'contract.docx',
+    declaredMediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  }), /invalid_ooxml_zip/);
+});
