@@ -121,3 +121,58 @@ test('showing PATCH rejects explicitly clearing its final property', async () =>
   assert.equal(calls.includes('COMMIT'), false);
   assert.equal(calls.at(-1), 'ROLLBACK');
 });
+
+test('showing PATCH replaces concrete lot links and audits before and after target sets', async () => {
+  const secondPropertyId = '55555555-5555-4555-8555-555555555555';
+  const eventId = '66666666-6666-4666-8666-666666666666';
+  const old = {
+    id: eventId, lead_id: leadId, version: 3, event_purpose: 'showing', status: 'scheduled',
+    responsible_agent_id: agentId, created_by: managerId,
+    starts_at: new Date('2026-12-20T10:00:00.000Z'),
+    ends_at: new Date('2026-12-20T11:00:00.000Z'),
+    title: 'Показ квартир', description: '', location: ''
+  };
+  const calls = [];
+  let propertyRead = 0;
+  let updated = false;
+  const client = {
+    async query(sql, params = []) {
+      const query = String(sql);
+      calls.push({ query, params });
+      if (query === 'BEGIN' || query === 'ROLLBACK' || query === 'COMMIT') return { rows: [], rowCount: 0 };
+      if (query.includes('SELECT e.* FROM key_calendar_events')) return { rows: [old], rowCount: 1 };
+      if (query.includes('SELECT clock_timestamp() AS now')) return { rows: [{ now: new Date('2026-12-19T10:00:00.000Z') }], rowCount: 1 };
+      if (query.includes('SELECT user_id FROM key_calendar_event_attendees')) return { rows: [], rowCount: 0 };
+      if (query.includes('FROM key_calendar_event_properties ep')) {
+        propertyRead++;
+        return { rows: propertyRead === 1 ? [{ id: propertyId }] : [{ id: propertyId }, { id: secondPropertyId }], rowCount: propertyRead === 1 ? 1 : 2 };
+      }
+      if (query.includes('SELECT p.id') && query.includes('FROM key_properties p')) {
+        return { rows: [{ id: propertyId }, { id: secondPropertyId }], rowCount: 2 };
+      }
+      if (query.startsWith('UPDATE key_calendar_events')) {
+        updated = true;
+        return { rows: [{ ...old, version: 4 }], rowCount: 1 };
+      }
+      if (query.includes('SELECT user_id FROM key_calendar_event_attendees')) return { rows: [], rowCount: 0 };
+      if (query.startsWith('INSERT INTO key_audit_events')) return { rows: [], rowCount: 1 };
+      if (query.startsWith('DELETE FROM key_calendar_event_properties') || query.startsWith('INSERT INTO key_calendar_event_properties')) return { rows: [], rowCount: 1 };
+      throw new Error('unexpected_query: ' + query);
+    },
+    release() {}
+  };
+  const repository = createCrmCalendarEventRepository({ async connect() { return client; } });
+  const result = await repository.update(principal, eventId, {
+    expectedVersion: 3,
+    propertyIds: [propertyId, secondPropertyId],
+    requestId: 'showing-target-replacement'
+  });
+
+  assert.equal(updated, true);
+  assert.deepEqual(result.properties.map(row => row.id), [propertyId, secondPropertyId]);
+  const audit = calls.find(call => call.query.startsWith('INSERT INTO key_audit_events'));
+  assert.ok(audit);
+  assert.match(audit.params[2], /"propertyIds":\["44444444-4444-4444-8444-444444444444"\]/);
+  assert.match(audit.params[3], /"propertyIds":\["44444444-4444-4444-8444-444444444444","55555555-5555-4555-8555-555555555555"\]/);
+  assert.equal(calls.at(-1).query, 'COMMIT');
+});
