@@ -116,7 +116,7 @@ export function createCrmCalendarEventRepository(pool){
     if(!q.rowCount)throw notFound();const old=q.rows[0];if(old.version!==input.expectedVersion)throw Object.assign(new Error('calendar_event_version_conflict'),{status:409});
     const showing=old.event_purpose==='showing';
     const selectedPropertyIds='propertyIds'in input?propertyIds(input.propertyIds):null;
-    if(selectedPropertyIds&&!showing)throw invalid('properties_only_for_showings');
+    if(selectedPropertyIds?.length&&!showing)throw invalid('properties_only_for_showings');
     const now=await client.query('SELECT clock_timestamp() AS now');const dbNow=now.rows[0].now;
     if(showing&&principal.role==='agent'&&(old.responsible_agent_id!==principal.userId||old.status!=='scheduled'))throw denied();
     if(showing&&old.status!=='scheduled'&&('title'in input||'description'in input||'startsAt'in input||'endsAt'in input||'location'in input||'attendeeIds'in input||'responsibleAgentId'in input))throw Object.assign(new Error('showing_event_is_terminal'),{status:409});
