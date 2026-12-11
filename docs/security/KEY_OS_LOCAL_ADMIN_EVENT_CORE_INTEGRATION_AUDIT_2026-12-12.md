@@ -135,3 +135,19 @@ The current Local Admin app.js includes document register callers in the deal re
 Fixed by adding four explicit route patterns to event-core-auth-proxy.mjs (current blob `00e69b68d811fb84f73c10e2ab1357f09357e111`). The BFF now has 85 CRM route patterns. A regression test covers collection/detail GET, create/transition/attachment POST, CSRF enforcement, unknown query rejection, unsupported methods and unknown subpaths (test blob `79fbbef4d20978dffa6632cdf3696e1f5b848fc4`).
 
 This closes the statically identified BFF allowlist gap. It does not establish runtime success: tests NOT_RUN, browser acceptance NOT_RUN, Event Core/PostgreSQL acceptance NOT_RUN, and no CI was launched.
+
+## Session lifecycle follow-up — logout route gap — 2026-12-12
+
+**Status:** `SOURCE_GAP_CONFIRMED / IMPLEMENTATION_NOT_STARTED / RUNTIME_NOT_VERIFIED`.
+
+Static trace across `auth-ui.js`, the Local Admin BFF, Event Core `http-server.mjs`, `employee-login-runtime.mjs` and `auth-session-store.mjs` found:
+
+- The browser exposes login and MFA enrollment/verification only. `KEYOS_AUTH.clear()` clears the in-memory CSRF token when a session expires; it does not revoke the server session or clear the HttpOnly cookie.
+- The BFF auth allowlist contains login and MFA routes only; it has no logout route.
+- Event Core HTTP server dispatches login and MFA routes only; no `/api/auth/logout` handler is mounted.
+- The canonical session store already implements `revokeCurrentSession({ actorId, sessionIdHash, requestId })`, but `employee-login-runtime.mjs` does not expose a logout HTTP handler or connect that method to a route.
+- The Local Admin authenticated panel contains no sign-out control.
+
+This is a genuine integration gap, not missing session-store capability. Do not treat clearing browser memory or waiting for idle/absolute expiry as equivalent to explicit logout. Follow-up should add a CSRF-protected same-origin logout endpoint that resolves the current trusted principal/session, calls `revokeCurrentSession`, clears the host-only HttpOnly session cookie using `serializeClearedSessionCookie()`, clears the in-memory CSRF token and returns the UI to the sign-in screen. Add HTTP/BFF/browser regression coverage before marking closed.
+
+No code changed for this gap. No CI, tests, PostgreSQL, browser acceptance, migration or deployment was performed.
