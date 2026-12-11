@@ -330,3 +330,20 @@ Open product/engineering gaps:
 No CI, tests, PostgreSQL, migrations, browser acceptance or deployment were run.
 
 **Next:** trace KPI, marketing spend and automation mutation payloads and their response/error handling; then complete finance read-model SQL and exact BFF negative cases.
+
+
+### WP-0.4e KPI, marketing and automation payload trace — 2026-12-12
+
+**Status:** `SELECTED_PAYLOADS_STATICALLY_MATCHED / TWO_SOURCE_DEFECTS_FIXED / TESTS_NOT_RUN`.
+
+Created [KPI, Marketing and Automation Contract Trace](../security/KEY_OS_KPI_MARKETING_AUTOMATION_CONTRACT_TRACE_2026-12-12.md). Compared UI payloads, Event Core HTTP validators and repositories for KPI plan create/read, marketing spend create/read, workflow definition create/update/run and SLA policy update.
+
+Two concrete defects were fixed in source:
+- KPI plan idempotency now compares the complete target metric/value set. Reusing the same key with changed targets returns 409 instead of silently returning the old plan as duplicate.
+- Marketing spend amount validation no longer uses binary floating-point multiplication to enforce two decimal places. It validates a canonical decimal string and normalizes to two places.
+
+Added focused unit tests for both fixes. Tests are authored, **NOT_RUN**. CI remains untouched.
+
+Open gaps: marketing spend writes lack durable idempotency and can duplicate after a committed request whose response is lost; SLA policy `requestId` is audit metadata, not deduplication; KPI performance/read-model cohort and period-boundary audit remains open.
+
+**Next:** complete finance read-model SQL and aggregate reconciliation; then inspect remaining metadata write payloads and response/error recovery. No PostgreSQL, migrations, browser acceptance or deployment.
