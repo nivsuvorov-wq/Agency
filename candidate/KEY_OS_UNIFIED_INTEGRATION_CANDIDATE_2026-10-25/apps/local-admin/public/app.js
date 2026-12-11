@@ -274,7 +274,7 @@ const CRM_PROPERTY_PICKER_LIMIT = 25;
 function propertyPickerLabel(property){
  return [property.project_name,property.unit_number,property.building,property.section,property.rooms==null?'':property.rooms+' комн.',property.area_sqm==null?'':property.area_sqm+' м²',property.price==null?'':Number(property.price).toLocaleString('ru-RU')+' '+(property.currency||'RUB')].filter(Boolean).join(' · ')||property.id;
 }
-function renderPropertyPicker(key,{name,multiple=false,placeholder='Поиск по ЖК, корпусу или квартире'}={}){
+function renderPropertyPicker(key,{name,multiple=false,placeholder='Поиск по корпусу, секции или квартире'}={}){
  const picker=crmState.propertyPickers[key];if(!picker)throw new Error('unknown_property_picker');
  const selected=picker.selected.map(property=>'<span class="crm-property-picker-chip">'+esc(propertyPickerLabel(property))+' <button type="button" data-property-picker-remove="'+key+'" data-property-id="'+esc(property.id)+'" aria-label="Убрать объект">×</button></span>').join('');
  const hidden=picker.selected.map(property=>'<input type="hidden" name="'+esc(name)+'" value="'+esc(property.id)+'">').join('');
