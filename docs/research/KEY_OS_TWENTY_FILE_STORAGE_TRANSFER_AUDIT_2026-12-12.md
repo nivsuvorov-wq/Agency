@@ -93,3 +93,10 @@ No scanner provider is selected in the current project context. Therefore this a
 ## 6. Verification boundary
 
 This is static source inspection only. No storage bucket, scanner, external service, database, test suite, GitHub Actions, browser or deployment was accessed. The current attachment upload path must not be described as malware-scanned or production-ready for signed-contract evidence.
+
+
+## Superseding owner decision and source update (2026-12-11)
+
+The earlier description above that made a signed-contract file mandatory is superseded. KEY OS serves one internal agency; the developer's legal team owns legal processing. An authorized manager confirms signing from the developer's trusted status and records signed_at. evidence_attachment_id is optional; if supplied, it must reference a clean, available, integrity-verified file belonging to the same deal. Manager review is optional internal completeness checking and does not gate contract_signed.
+
+The current source has since added the ClamAV INSTREAM scan path, content validation, SHA-256 verification, quarantine promotion and stale-scan recovery, plus optional S3 runtime wiring (storage remains disabled by default). Production provisioning and full end-to-end acceptance remain unverified. See the current attachment transfer audit and corrected signed-contract scope document for the authoritative state.
