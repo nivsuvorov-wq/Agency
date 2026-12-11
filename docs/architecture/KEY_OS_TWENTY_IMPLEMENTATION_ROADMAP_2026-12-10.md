@@ -1455,3 +1455,36 @@ This is the active workstream. No schema or runtime changes are authorized by th
 Migration 034 and `crm-attachment-repository.mjs` already support attachments linked to `deal`, with role-aware access, storage/scan states and append-only attachment audit. Reuse this. Do not create a second document store.
 
 The attachment's `verified_at` / scan state is technical upload verification, **not** legal confirmation that the required parties signed the contract. The next design step is a narrow signed-contract confirmation fact/command referencing an available deal attachment, with explicit authorized verifier and idempotency. See section 10 of the booking/transaction lifecycle audit.
+
+
+## 14. Corrected active slice — evidence-backed contract signature
+
+Design: `docs/research/KEY_OS_DEAL_SIGNED_CONTRACT_CONFIRMATION_DESIGN_2026-12-11.md`.
+
+A deeper exact-path inspection found that the lifecycle was already implemented:
+- migration 026 creates append-only `key_deal_lifecycle_events` and seeds `booking_confirmed`;
+- `deal-lifecycle-repository.mjs` enforces transitions;
+- `crm-http.mjs` exposes the lifecycle route;
+- `first-slice-crm-runtime.mjs` composes the repository;
+- existing lifecycle includes `contract_signed`, `registration`, `completed`, `cancelled`.
+
+**Do not create a second lifecycle table or aggregate.** The actual gap is that generic transition to `contract_signed` does not require signed-document evidence or signed date.
+
+### Approved design direction (implementation still pending)
+1. Extend existing lifecycle event with signed evidence attachment reference and signed date, constrained to `contract_signed`.
+2. Extend existing transition command and HTTP payload; require same-deal attachment in `available` state with clean scan.
+3. Add explicit `deal.contract.confirm_signed` authorization callback, default deny; recommended first release permission: manager-only.
+4. Prevent soft deletion of an attachment referenced by a signed-contract event.
+5. Define derived `won` at `contract_signed` and later operational stages; booking, preparation and mortgage approval are not won. `completed` remains final operational completion, not the first won moment.
+6. Update existing Sales Analytics to expose/count won from contract_signed onward; preserve completed as separate final completion metric.
+7. Add repository, API, attachment retention, analytics and PostgreSQL acceptance tests.
+
+### Implementation sequence
+- D0: owner confirms who may attest signature (recommended manager-only first release).
+- D1: implement forward migration after attachment schema; preserve existing append-only lifecycle.
+- D2: extend lifecycle repository + permission composition + HTTP validation.
+- D3: block deletion of referenced evidence.
+- D4: update existing Sales Analytics and deal timeline/action.
+- D5: run unit + PostgreSQL 16 + browser/runtime acceptance.
+
+The previous section 13 D1 note remains true: deal attachments already exist and must be reused. The earlier booking lifecycle audit incorrectly said lifecycle did not exist; that statement is superseded by the corrected design and correction appended to that audit. No code or migration has been changed in this slice yet.
