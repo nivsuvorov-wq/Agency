@@ -69,3 +69,12 @@ This approval establishes only the distinct-stage principle. Exact stage count, 
 This follows the strategy source's summary funnel `заявки → квалификация → встреча/показ → бронирование → сделка`. Selection, ЖК/apartment presentation, objections, comparison and negotiation are activities/substeps in the client journey; do not create a top-level CRM status for each without a demonstrated management need.
 
 The approval is conceptual only. Exact CRM enum/fields, entry/exit evidence, showings lifecycle (scheduled/held/no-show/cancelled), KPI formulas, permissions, migration, API/UI mutations and automation remain open. No schema/API/UI/automation change is authorized. See section 15 of `docs/research/KEY_OS_LEAD_LIFECYCLE_DECISION_RECONCILIATION_2026-12-12.md`.
+
+
+## D-INT-06 — owner decision: showing is the key sales-funnel stage (2026-12-12)
+
+**APPROVED PRODUCT PRINCIPLE:** The key funnel stage is `Встреча/показ`. Qualification and financial qualification are one combined process; КЭВ is part of qualification/discovery and is not a separate CRM stage or entity. High-level funnel: `Заявка → Квалификация (КЭВ + финансовый контекст) → Встреча/показ → Бронирование → Сделка`.
+
+**SOURCE AUDIT:** Existing Event Core already provides `key_calendar_events`, internal attendees, meeting reminders, `key_interactions`, `key_tasks` and booking/deal links. Reuse these primitives; do not create a second showing/appointment aggregate or calendar. The detailed gaps and proposed minimum contract are in `docs/research/KEY_OS_SHOWING_PROCESS_AND_EXISTING_PRIMITIVES_AUDIT_2026-12-12.md`.
+
+**OPEN / NOT APPROVED:** exact distinction of generic meeting vs showing, event result values (held/no-show/cancelled), buyer attendance evidence, event↔interaction linkage, canonical ЖК/property reference, follow-up completion rules, attribution window and KPI formulas. No schema/API/UI/migration/automation change is authorized until these semantics are reviewed. Static audit only; no tests/Actions/runtime.
