@@ -113,3 +113,16 @@ Do not use raw calendar event count as held showings. Do not count employee atte
 6. Only then propose the smallest migration/API/UI delta. Prefer extending the existing calendar event and interaction link over creating a new aggregate.
 
 No schema/API/UI/repository/workflow changes are authorized by this audit. No tests, Actions, runtime, production data access or deployment were performed.
+
+
+## 9. Record-relation follow-up audit (2026-12-12)
+
+A read-only source inspection of migration `023_record_relations.sql`, `record-relation-repository.mjs` and catalog migration `023_real_estate_catalog.sql` refined the property-link conclusion:
+
+- The generic relation table `key_record_relations` stores source/target record UUIDs and relation metadata.
+- The current repository's supported object map is explicitly limited to contacts, leads, tasks, interactions and deals. It does **not** expose `calendar_event` as a relation endpoint.
+- Catalog objects are registered as `projects` and `properties`; properties already have a canonical `project_id`.
+
+Therefore, generic relations are not currently a drop-in way to connect a calendar event to a project/property. This does not justify a new showing aggregate. If canonical property attribution is required, the smallest options to compare are: (a) add calendar_event support to the existing relation repository and metadata with the necessary visibility/projection contract, or (b) add narrowly scoped nullable project/property references to the existing calendar event. Choose only after confirming whether a showing is expected to cover one or multiple objects. Do not implement both paths.
+
+This is a static source finding, not a runtime/metadata-state verification. Exact cardinality and permissions remain open.
