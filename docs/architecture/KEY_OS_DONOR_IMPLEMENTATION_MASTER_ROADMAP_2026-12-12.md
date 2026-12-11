@@ -1258,3 +1258,16 @@ Static trace now grounds the design in KEY OS's immutable key_deals identity (01
 ### Owner decision: manual deal-document register first
 
 First release has no pre-seeded document catalogue or templates. Employees manually create requirements within each deal; type_key is optional and title is the deal-specific requirement. No global developer/mortgage/deal-type packs, no universal mandatory checklist, and no lifecycle gate. Required/optional is selected per item. Status transitions, physical-only receipt, external acknowledgement evidence and waiver authority remain unapproved and must be confirmed before transition code is implemented. See design spec section 14.
+
+
+### Implementation update — deal document register (2026-12-12)
+
+Owner approved the linear status sequence: `needed → requested → received → handed_off → acknowledged`. Implemented the first manual deal-scoped register on `feature/key-os-phase2-won-milestone-ui`:
+- Migration `066_deal_document_register.sql`: requirement rows, links to existing secure attachments, append-only item events.
+- Repository: agent/manager role boundary, current lead-assignment scope for agents, idempotent create/transition/link commands, optimistic versions, audit writes, same-deal + clean-file attachment validation.
+- Event Core: collection/detail/transition/attachment-link routes and explicit action grants.
+- Local Admin: separate «Чек-лист документов» beside «Файлы сделки»; manual title, required/optional, optional due date, approved status actions, link to already uploaded clean files.
+- No seeded catalogue/templates, OCR, automatic matching, reminders, waiver, legal review, lifecycle gate, deal-completion gate or inventory side effects.
+- Open owner policy: whether a physical-only document may be marked «Получен» without a digital attachment; whether an external acknowledgement must include a source reference/evidence. Current implementation permits received without an attachment and treats acknowledgement as a manual employee record, not independently verified. These semantics must be confirmed before operational reliance.
+- Fixture `deal-document-register-repository.test.mjs` authored / NOT_RUN. No tests, CI, PostgreSQL, browser or deployment acceptance. Migration application and production runtime remain NOT VERIFIED.
+- Static review found and corrected the due-date timestamp regex; acknowledgement was left without a mandatory evidence prompt because evidence policy was not approved.
