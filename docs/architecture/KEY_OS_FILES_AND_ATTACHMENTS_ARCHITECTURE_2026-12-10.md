@@ -74,9 +74,11 @@ No endpoint may mark an attachment available solely because the browser reports 
 - `POST /api/crm/attachments/upload-intents` — authorized, idempotent upload-intent creation.
 - `POST /api/crm/attachments/:id/complete` — authenticated completion with size/ETag verification, actual content validation, ClamAV scan and conditional promotion. It is not production-usable until private storage and clamd are provisioned.
 - `GET /api/crm/attachments/:id/download` — scoped download capability; repository permits it only for `available` attachments.
+- `GET /api/crm/attachments/review-queue?limit=` — manager-only list of clean attachments awaiting business review.
+- `POST /api/crm/attachments/:id/review` — manager-only approve/reject/request-corrections decision with audit evidence.
 - `DELETE /api/crm/attachments/:id` — audited soft-delete tombstone followed by best-effort storage deletion.
 
-The Event Core source exposes scoped list, upload-intent, completion, download and delete routes with mutation verification on writes. The Local Admin proxy and browser UI still require end-to-end verification and deal-page controls. Routes must continue rejecting unknown query/body keys, cap list sizes, enforce CSRF/mutation verification on writes, and avoid revealing whether an inaccessible parent or attachment exists.
+The Event Core source exposes scoped list, upload-intent, completion, download and delete routes with mutation verification on writes. The Local Admin proxy and browser UI now expose deal-page upload/list/download controls and a manager review queue; these still require end-to-end verification. Routes must continue rejecting unknown query/body keys, cap list sizes, enforce CSRF/mutation verification on writes, and avoid revealing whether an inaccessible parent or attachment exists.
 
 ## Security and operations gates
 
