@@ -134,3 +134,35 @@ Inspected source:
 - `apps/local-admin/public/app.js`: `c8c41dfc86f18e87b9b8ff2db2a1a65c6e659204`
 
 **Not performed:** tests, CI, PostgreSQL, browser, deployment or production acceptance. No source code was changed in this audit. Product remains INTERNAL_ONLY.
+
+
+## 8. Follow-up: calendar form correction and showing-feedback chain — 2026-12-11
+
+### 8.1 Calendar manager selector correction
+
+The malformed interpolation identified in section 4 was corrected in `apps/local-admin/public/app.js`:
+- changed the literal `</div> + (manager ? ...)` fragment into actual string concatenation `</div>' + (manager ? ...)`;
+- the manager-only `responsibleAgentId` selector now evaluates as JavaScript;
+- the agent form still omits that selector;
+- no assignment semantics or Event Core code changed.
+
+Source was fetched again after the update. The corrected interpolation is present and the malformed literal fragment is absent. This is **STATIC_SOURCE_VERIFIED**, not browser accepted.
+
+### 8.2 Showing completion → attendance → feedback
+
+Static trace confirms the following path:
+1. A scheduled showing can be completed only after its planned end; the card action sends status-only PATCH with expected version.
+2. Attendance can then be recorded; manager or responsible agent can resolve attendance, while correction is manager-only under the existing policy.
+3. Overall showing reaction is stored through `POST /api/crm/leads/:leadId/interactions`, linked to the showing event. HTTP requires `nextTask`; repository requires task title and due date and assigns it to the acting agent. Interaction and follow-up task are committed atomically with idempotency and audit/outbox.
+4. Per-property feedback is stored separately through `POST /api/crm/leads/:leadId/calendar-events/:eventId/properties/:propertyId/feedback`. It is agent-only and responsible-agent-only; showing must be completed, held and ended; the property must be linked. Each property has independent idempotency, versioned corrections with reason, audit and workflow outbox.
+5. The feedback UI saves the overall event summary/next task first, then submits changed per-property reactions one by one. It preserves request IDs and skips already-recorded event summary on retry; each property write is independently idempotent. Therefore the full form is **resumable but not one atomic multi-property transaction**. This is a material behavior and must be reflected in UI copy/acceptance; do not claim all reactions are saved atomically.
+6. Project-only feedback is not applicable because owner policy requires concrete lots on every showing. Event-level reaction covers the overall showing; property-level reaction covers each lot.
+
+### 8.3 Product policy still requiring explicit owner decision
+
+The overall reaction currently cannot be saved without creating a next task. The UI requires both next-task title and due time, and the HTTP/repository reject missing `nextTask`. This was previously identified as an unresolved product decision. No policy change is made here: retain the current requirement until the owner explicitly decides whether event summary may be recorded without a follow-up task.
+
+### 8.4 Acceptance boundary
+
+- Calendar selector: source corrected and statically re-fetched; browser acceptance NOT_RUN.
+- Showing feedback: static path traced; no tests, CI, PostgreSQL, browser or deployment acceptance.
