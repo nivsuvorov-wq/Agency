@@ -996,3 +996,16 @@ Source audit found semantic ambiguity rather than a missing screen: budget min/m
 Smallest proposed change is UI-only: clarify the budget, funding-method and mortgage-preference labels; add a concise provenance/privacy helper near notes; explicitly label matching percentage as property criteria match. Do not add mandatory finance inputs, a readiness score/status, a new tab, fields, API or migration. The exact copy awaits owner approval. Details: `docs/research/KEY_OS_BUYER_FINANCIAL_QUALIFICATION_LOCAL_ADMIN_UI_AUDIT_2026-12-12.md`.
 
 Next step after approval: edit only `apps/local-admin/public/app.js`; no tests or Actions per owner instruction. Do not resume workflow-runtime/provider expansion until the buyer operating process is specified and validated.
+
+
+## Product-first checkpoint — financial qualification UI copy implemented (2026-12-12)
+
+**Status: UI-ONLY CHANGE COMMITTED / STATIC REVIEW ONLY.** Owner approved the proposed minimal copy changes. Existing Local Admin lead → «Подбор» form was clarified in `apps/local-admin/public/app.js` without changing form field names or persistence:
+
+- Budget fields renamed «Стоимость покупки от/до» with helper text clarifying buyer-stated search range, not affordability verification or a company threshold.
+- Payment-method label clarified as planned funding route.
+- Mortgage preference label and helper explicitly distinguish preference from application/approval.
+- Existing notes field now carries provenance and privacy guidance.
+- Suggested-object match is explicitly a match to search criteria, not financial readiness or purchase probability; match percentage removed from the add-to-shortlist button to avoid score-like presentation.
+
+No new UI page, fields, enum, schema, API, repository behavior, migration or workflow automation. Tests/Actions were not run; this is static source review, not runtime acceptance. The broader finance discovery standard remains a documented proposal; only the UI wording change was approved. See `docs/research/KEY_OS_BUYER_FINANCIAL_QUALIFICATION_LOCAL_ADMIN_UI_AUDIT_2026-12-12.md`.
