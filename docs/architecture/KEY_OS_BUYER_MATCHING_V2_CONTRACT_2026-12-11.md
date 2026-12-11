@@ -344,3 +344,11 @@ City normalization was aligned across SQL and JavaScript: trim, collapse whitesp
 Evaluator coverage has been expanded for uppercase/lowercase `ё`, whitespace normalization, mixed required mismatch + unknown, unsupported required criteria, inclusive numeric range boundaries, and coverage when required unsupported criteria exist.
 
 A source-level SQL parity guard test now asserts the canonical ORDER BY dimensions and order, SQL LIMIT placement, required unknown/mismatch handling, and normalization expressions. This is a static source contract guard; it does not execute PostgreSQL or prove runtime result equivalence. Both test files remain NOT_RUN.
+
+### 16.5 PostgreSQL repository-order fixture (implemented, not executed)
+
+The repository no longer re-sorts the SQL-limited candidate page in JavaScript. SQL is now the sole authority for candidate ordering; the JS evaluator enriches each returned row with criterion-level explanations without changing row order.
+
+The PostgreSQL acceptance helper now seeds four canonical inventory cases through the real catalogue tables and calls `createBuyerMatchingRepository().suggest()`: a fully matching preferred budget, a preferred-budget mismatch, an unknown budget value, and a required-city near match in a separate project. It asserts the returned IDs, dispositions and preference scores in canonical order. This exercises the actual SQL query and repository mapping rather than a copied SQL fragment.
+
+The harness is wired into `tests/postgres-acceptance.mjs`, but has NOT_RUN. Until explicitly authorized and executed against a disposable PostgreSQL database, no runtime SQL-vs-evaluator parity claim is accepted. The static source guard remains complementary.
