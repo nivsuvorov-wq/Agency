@@ -560,3 +560,12 @@ Static trace: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CON
 - Lead Lifecycle must reuse `key_leads.assignment_version`.
 - Remaining gates: Issue #48 decision record, missing assignment HTTP/BFF/UI path, security/release gates, receipt retention, task-history relational consistency review.
 - Corrected review: `KEY_OS_LEAD_ASSIGNMENT_MIGRATION_017_REVIEW_2026-12-11.md`.
+
+
+### 12.11 Donor strategy: Twenty + Topnlab
+
+- Twenty — primary technical CRM donor; Topnlab — real-estate workflow/domain donor; KEY OS remains canonical product/data owner.
+- No second writable CRM, no wholesale fork/import, no generic EAV rewrite, no MLS/multi-tenant scope.
+- Detailed blueprint: `KEY_OS_TWENTY_TOPNLAB_DONOR_ADOPTION_BLUEPRINT_2026-12-11.md`.
+- Initial feature register: `KEY_OS_DONOR_TO_IMPLEMENTATION_REGISTER_2026-12-11.md`.
+- Topnlab evidence is bounded to public 2025 manual/product descriptions; proprietary implementation is not inspected. Twenty Enterprise/license gate remains.
