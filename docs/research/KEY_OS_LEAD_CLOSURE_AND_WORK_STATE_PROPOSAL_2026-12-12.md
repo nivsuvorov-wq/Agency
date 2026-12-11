@@ -90,42 +90,41 @@ Do not use qualification outcome for:
 
 A disqualified outcome should require a controlled reason. Whether the existing `disqualification_reason` can be normalized/reused must be checked against actual stored values before migration. No values are approved by this proposal.
 
-## 6. Qualification outcome and disqualification reason — proposed contract
+## 6. Qualification outcome and service-fit — aligned with KEY company philosophy
 
-Reuse the existing `qualification_status` and `disqualification_reason` fields; do not create a second qualification entity or duplicate status field.
+The company philosophy and operating brief define the business focus as **new-build property and cooperation with developers**, not the secondary market and not private sellers. KEY owns traffic, legal/operational infrastructure, CRM/KEY OS, Academy, standards, control, analytics and support. The agent owns the buyer journey, including qualification, KЭВ (key emotional value / client task), financial qualification, new-build/complex/apartment selection and presentation, viewings, ethical objection handling, comparison, negotiations only on official terms, booking and transaction coordination. The developer owns authoritative product information and official prices, promotions, mortgage programs, dates, documents and terms.
 
-### Outcome values
+This means qualification is not a generic budget filter. It checks whether the agency can responsibly serve the buyer within this model, and whether the agent has enough information to proceed. It must not be used to judge a buyer's worth or likelihood to purchase.
 
-| Value | Meaning | Entry evidence |
+### Outcome values — proposed
+
+| Value | Meaning | Evidence |
 |---|---|---|
-| `pending` | Not enough verified two-way information to determine whether the request fits the agency's service | Default at intake; remains pending while key fit criteria are unknown |
-| `qualified` | Request fits the agency's actual service scope and buyer requirements are sufficiently understood to work it | Two-way buyer contact plus recorded service/property/transaction requirements and known material constraints |
-| `disqualified` | Confirmed mismatch with the agency's service scope or an objective eligibility rule | Mandatory controlled reason; explanation/evidence when the reason is not self-evident |
+| `pending` | Insufficient information to determine fit or understand the buyer's task | Default at intake; remains pending until two-way contact and discovery provide enough facts |
+| `qualified` | The buyer's request fits the company's new-build/developer service model and the task and financial context are sufficiently understood for suitable selection | Recorded buyer task/KЭВ, new-build requirements, decision participants/timing as known, and financial qualification appropriate to the request |
+| `disqualified` | Confirmed request falls outside the company's explicitly defined service model, not merely difficult to serve or unlikely to convert | Controlled reason, factual explanation and manager review for exceptions |
 
-Qualification is a fit decision, not a forecast of purchase likelihood, sales stage, work state or commercial outcome. A qualified buyer may later decline and become commercially lost; a disqualified lead is not automatically commercially lost without an explicit closure decision.
+### Service-fit reason candidates — narrow and grounded
 
-### Proposed disqualification reason keys
+- `secondary_market_request` — buyer seeks a secondary-market transaction, which is outside the stated company focus.
+- `private_seller_request` — request requires working with a private property owner/seller rather than developer new-build inventory.
+- `unsupported_transaction_type` — requested transaction is demonstrably outside the company's new-build/developer operating model; requires explanation.
+- `other_company_scope_mismatch` — exceptional case, written explanation and manager review.
 
-Keep the list narrow and tied to stable agency policy:
+These are candidates for owner review, not approved enum values. The philosophy states Voronezh as the target city, but does not establish a hard geographic exclusion rule. Therefore do not create `outside_service_area` until a formal service-area policy exists. The philosophy includes financial qualification, but sets no minimum buyer budget; therefore remove `below_minimum_budget`. Financial qualification should capture affordability, financing route, down payment/approval status, timing and constraints needed for responsible selection—not reject a person against an invented price threshold.
 
-- `outside_service_area` — request is outside the geography the agency serves.
-- `unsupported_property_type` — requested property type is outside the agency's service scope.
-- `unsupported_transaction_type` — requested transaction/service type is not handled by the agency.
-- `below_minimum_budget` — only when the agency has an explicit, approved minimum-budget policy; never infer from an agent's subjective judgment.
-- `other_service_scope_mismatch` — exceptional reason, requires a written explanation and manager review.
+### Qualification boundaries
 
-Do not use `no_matching_inventory`, `buyer_declined`, `unreachable`, `paused`, `duplicate_request`, `invalid_contact` or `do_not_contact` as qualification reasons. These belong to inventory/close outcome, work state, administrative deduplication, contact quality or contact restriction. In particular, lack of a currently available matching property does not prove that the agency cannot serve the buyer.
+- No current matching new-build inventory does not by itself mean disqualification; record the mismatch and determine with the buyer whether to wait, broaden criteria or close the request.
+- Buyer refusal is a commercial close reason, not a qualification reason.
+- Unreachable stays `pending`; exchange handling follows its separate rule.
+- Paused, duplicate, invalid contact and do-not-contact are operational/administrative/contact controls, not service-fit reasons.
+- Financial qualification is an evidence-based part of discovery, not a minimum-budget gate unless the owner later approves a written policy.
+- Qualification does not automatically close the lead, change sales stage, work state or assignment.
+- `disqualified` requires one controlled reason and an explanation; `pending` has none; `qualified` requires recorded service-fit evidence.
+- Correcting a previous disqualification requires a reason and audit trail.
 
-### Reason and correction rules
-
-- `pending` requires no disqualification reason.
-- `qualified` requires the qualification evidence above and no active disqualification reason.
-- `disqualified` requires exactly one controlled reason; `other_service_scope_mismatch` additionally requires explanatory text and manager review.
-- Changing a previous `disqualified` decision requires a reasoned, audited correction; never silently clear the reason.
-- Do not automatically set commercial outcome to `lost`, move the sales stage, pause the lead, or change assignment when qualification changes.
-- Qualification remains `pending` when the buyer cannot be reached or the evidence is insufficient. Three unanswered calls affect exchange handling only under the separate approved rule.
-
-The five reason keys and these transition/evidence rules are **proposed, not owner-approved**. The minimum-budget key is conditional on a written agency policy. Confirm actual service geography, property types and transaction types before treating these keys as exhaustive.
+The outcome values and candidate reason keys remain **proposed, not owner-approved**. The company philosophy is the source of the service boundary; unresolved policy details must not be invented by CRM design.
 
 ## 7. Operational work state — recommended interpretation
 
