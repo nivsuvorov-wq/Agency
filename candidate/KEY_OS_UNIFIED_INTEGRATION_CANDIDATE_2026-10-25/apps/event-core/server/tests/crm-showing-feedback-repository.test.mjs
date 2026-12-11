@@ -25,7 +25,7 @@ function mockPool({event={},linked=true}={}){
    const prior=state.history.at(-1);return {rowCount:prior?1:0,rows:prior?[prior]:[]};
   }
   if(q.includes('INSERT INTO key_calendar_event_property_feedback')){
-   const row={id:'f'+(state.history.length+1),event_id:eventId,property_id:propertyId,version:values[2],reaction:values[4],notes:values[5],correction_reason:values[6],actor_id:values[3],idempotency_key:values[7]};
+   const row={id:'f8b0d1e2-1234-4234-9234-123456789abc',event_id:eventId,property_id:propertyId,version:values[2],reaction:values[4],notes:values[5],correction_reason:values[6],actor_id:values[3],idempotency_key:values[7]};
    state.history.push(row);state.requests.set(row.idempotency_key,row);return {rowCount:1,rows:[{id:row.id,version:row.version,reaction:row.reaction}]};
   }
   if(q.includes('INSERT INTO key_audit_events')){
