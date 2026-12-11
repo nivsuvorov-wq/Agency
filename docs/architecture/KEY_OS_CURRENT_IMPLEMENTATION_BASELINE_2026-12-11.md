@@ -402,14 +402,26 @@ Detailed trace: `docs/architecture/KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026
 
 **Correction to any implication that the workflow execution stack is operational:** workflow definition, graph compiler, versions, activation, transactional outbox producer, outbox repository, durable queue, execution repository, action-effect repository and provider/reconciliation contracts exist. But the inspected runtime does not connect them into a general worker.
 
-- Transactional outbox producers are confirmed in `crm-repository.mjs` (interaction/task and buyer-no-show recontact events) and `lead-assignment-repository.mjs` (lead assignment/reassignment). This is selective event coverage, not every business event.
-- Outbox `enqueuePending` exists and has tests, but no runtime dispatcher loop/caller was found in the inspected runtime entry points.
+- Transactional outbox producers are confirmed in `manual-lead-repository.mjs` (manual lead creation), `crm-repository.mjs` (interaction/task and buyer-no-show recontact events) and `lead-assignment-repository.mjs` (lead assignment/reassignment). These producers cover all five currently enabled entries in `WORKFLOW_TRIGGER_REGISTRY`; this is deliberately selective coverage, not every business event.
+- Outbox `enqueuePending` creates `crm.workflow.trigger.dispatch.v1` jobs and has tests, but no runtime dispatcher loop/caller was found in the inspected runtime entry points.
 - `first-slice-crm-runtime.mjs` composes workflow automation and legacy workflow engine repositories; it does not compose workflow execution/effect repositories or provider adapter runtime.
-- `background-worker.mjs` registers only `system.noop.v1` and `calendar.meeting_reminder.v1`; attachment scan recovery is a separate periodic routine. It does not register `crm.workflow.execute.v1`.
+- `background-worker.mjs` registers only `system.noop.v1` and `calendar.meeting_reminder.v1`; attachment scan recovery is a separate periodic routine. It registers neither `crm.workflow.trigger.dispatch.v1` nor `crm.workflow.execute.v1`.
 - Unknown job types are failed permanently as `unknown_job_handler`.
 - Execution repository supports queue lease/fencing, immutable snapshots, step claims and wake-receipt validation. Effect repository supports durable effect persistence. Executor contract explicitly builds a command without I/O and expects a separately deployed adapter.
-- Scheduler materializes recurring schedules; it is not the outbox dispatcher or workflow step runner.
+- Scheduler materializes recurring schedules; it is not the outbox dispatcher or workflow step runner. The two queue job types are distinct: trigger-dispatch creates an execution, then execute processes it.
 
 Therefore general end-to-end Workflow automation is **NOT_OPERATIONAL_AS_A_GENERAL_RUNTIME / NOT_ACCEPTED**, despite substantial component-level implementation and PostgreSQL assertion source. Do not mark the Workflow engine complete until outbox dispatch, worker handler, action adapter, wake/resume and end-to-end crash/retry tests are connected.
 
 No tests, PostgreSQL, worker, scheduler or server were run.
+
+
+### 15.1 Workflow trigger coverage and queue-job correction
+
+A direct comparison of `WORKFLOW_TRIGGER_REGISTRY` with producer call sites confirms all five currently enabled triggers have explicit same-transaction outbox producers:
+- `lead.created.manual` — `manual-lead-repository.mjs`
+- `lead.assigned`, `lead.reassigned` — `lead-assignment-repository.mjs`
+- `interaction.recorded`, `task.created` — `crm-repository.mjs`
+
+This corrects the earlier incomplete producer inventory that omitted manual lead creation. Other domain audit events are not automatically triggers and should remain outside the registry until a concrete agency use case is approved.
+
+The outbox creates `crm.workflow.trigger.dispatch.v1`; the execution repository later creates `crm.workflow.execute.v1`. The current worker registers neither. Full runtime remains not operational.
