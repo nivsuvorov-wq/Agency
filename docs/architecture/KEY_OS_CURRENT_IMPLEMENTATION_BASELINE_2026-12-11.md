@@ -844,3 +844,8 @@ Local Admin has a manager-only booking form and posts to same-origin `/api/crm/l
 The deal PostgreSQL fixture now contains a competing-property race: two different leads and different command keys target one canonical property concurrently. Assertions require one winner, one 409 conflict, one deal audit, reserved inventory, one property audit and one property-history entry. The expected same-lead booking count accounts for the winning lead. **AUTHORED / NOT_RUN**; this does not establish runtime concurrency acceptance. The Event Core README's old claim that the deal HTTP route was unmounted has been corrected.
 
 No tests, PostgreSQL, browser or runtime acceptance were executed. Product remains **INTERNAL_ONLY**.
+
+
+## 23. Canonical booking HTTP regression tests (2026-12-11)
+
+`crm-http.test.mjs` now authors a route-level regression for the canonical deal POST. Assertions cover manager-only behavior, CSRF/mutation rejection, absent verifier fail-closed response, strict body schema, malformed lead ID, 201 creation, 200 idempotent replay, query rejection, repository 409 mapping, and trusted command argument forwarding. The test is **NOT_RUN**. The separate PostgreSQL two-lead/same-property race test is also **NOT_RUN**. No runtime or browser acceptance is claimed.
