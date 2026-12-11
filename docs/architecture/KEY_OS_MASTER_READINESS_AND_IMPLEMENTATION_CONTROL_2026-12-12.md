@@ -347,3 +347,19 @@ Added focused unit tests for both fixes. Tests are authored, **NOT_RUN**. CI rem
 Open gaps: marketing spend writes lack durable idempotency and can duplicate after a committed request whose response is lost; SLA policy `requestId` is audit metadata, not deduplication; KPI performance/read-model cohort and period-boundary audit remains open.
 
 **Next:** complete finance read-model SQL and aggregate reconciliation; then inspect remaining metadata write payloads and response/error recovery. No PostgreSQL, migrations, browser acceptance or deployment.
+
+
+### WP-0.4f finance read-model SQL and UI projection audit — 2026-12-12
+
+**Status:** `READ_POLICY_AND_AGGREGATE_STATIC_TRACE / UI_PAGINATION_GAPS_FOUND`.
+
+Created [Finance Read-Model Scope and Aggregation Audit](../security/KEY_OS_FINANCE_READ_MODEL_SCOPE_AND_AGGREGATION_AUDIT_2026-12-12.md). Confirmed manager-only `finance.read` policy injection, separate deal-finance policy, repeatable-read read-only snapshots, and canonical distinctions between reconciled commission, pending payout reservations, expense payments and all-time totals.
+
+New P1 gaps:
+- API `report.limitations` are not rendered by the finance UI, including the caveat that commission basis totals are an all-deals/current snapshot while the view shows a selected period.
+- Finance lists are capped (queue 100; expenses, deals and compensation 200; payout history 200) without complete pagination/hasMore metadata or UI next-page controls. Older records can be silently absent after the caps.
+- `financeReadModel.getDealFinance` has no matching HTTP route or UI caller. Decide whether this is intentionally unused or a missing required capability.
+
+Existing finance read-model tests cover snapshot/policy/date/pagination logic at unit level but remain NOT_RUN. No CI, PostgreSQL, migrations, browser acceptance or deployment.
+
+**Next:** continue response projection and truncation work; then inspect remaining metadata write payloads and negative BFF cases. Runtime acceptance remains a later gated phase.
