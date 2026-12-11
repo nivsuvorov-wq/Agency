@@ -1,0 +1,60 @@
+-- KEY OS: append-only, versioned buyer reactions for each property in a held showing.
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS key_calendar_event_property_feedback (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id uuid NOT NULL,
+  property_id uuid NOT NULL,
+  version integer NOT NULL CHECK (version >= 1),
+  actor_id uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
+  reaction text NOT NULL CHECK (reaction IN ('interested','considering','not_interested','wants_another_showing')),
+  notes text NOT NULL DEFAULT '' CHECK (length(notes) <= 5000),
+  correction_reason text,
+  idempotency_key text NOT NULL CHECK (length(btrim(idempotency_key)) BETWEEN 1 AND 200),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT key_calendar_event_property_feedback_version_uq
+    UNIQUE (event_id, property_id, version),
+  CONSTRAINT key_calendar_event_property_feedback_request_uq
+    UNIQUE (actor_id, idempotency_key),
+  CONSTRAINT key_calendar_event_property_feedback_event_property_fk
+    FOREIGN KEY (event_id, property_id)
+    REFERENCES key_calendar_event_properties(event_id, property_id)
+    ON DELETE RESTRICT,
+  CONSTRAINT key_calendar_event_property_feedback_correction_ck
+    CHECK (
+      (version = 1 AND correction_reason IS NULL)
+      OR (version > 1 AND correction_reason IS NOT NULL AND length(btrim(correction_reason)) BETWEEN 1 AND 1000)
+    )
+);
+
+CREATE INDEX IF NOT EXISTS key_calendar_event_property_feedback_latest_idx
+  ON key_calendar_event_property_feedback(event_id, property_id, version DESC);
+
+CREATE OR REPLACE FUNCTION key_calendar_event_property_feedback_requires_held_showing()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM key_calendar_events
+    WHERE id = NEW.event_id
+      AND event_purpose = 'showing'
+      AND status = 'completed'
+      AND attendance_result = 'held'
+  ) THEN
+    RAISE EXCEPTION 'property_feedback_requires_held_showing'
+      USING ERRCODE = '23514';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS key_calendar_event_property_feedback_held_guard
+  ON key_calendar_event_property_feedback;
+CREATE TRIGGER key_calendar_event_property_feedback_held_guard
+  BEFORE INSERT OR UPDATE OF event_id, property_id, reaction, notes, correction_reason
+  ON key_calendar_event_property_feedback
+  FOR EACH ROW EXECUTE FUNCTION key_calendar_event_property_feedback_requires_held_showing();
+
+COMMENT ON TABLE key_calendar_event_property_feedback IS
+  'Append-only version history of buyer reaction to each exact property attached to a held showing; distinct from the event-level CRM interaction.';
+
+COMMIT;
