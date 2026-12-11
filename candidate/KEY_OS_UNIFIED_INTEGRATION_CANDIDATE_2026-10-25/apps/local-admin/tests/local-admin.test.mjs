@@ -227,6 +227,8 @@ test('Local Admin record page uses widget runtime lifecycle and retry contracts'
   assert.match(app, /state\.lifecycleEvents\.filter\(item=>!item\.created_at\|\|new Date\(item\.created_at\)\.getTime\(\)>=cutoff\)/);
   assert.match(app, /metrics\.includes\('time_in_stage'\)/);
   assert.match(app, /metrics\.includes\('conversion'\)/);
+  assert.match(app, /\['contract_signed','registration','completed'\]\.includes\(lifecycleCurrent\)\?'Выиграна'/);
+  assert.match(app, /lifecycleCurrent==='cancelled'\?'Не конвертирована':'В процессе'/);
 
   assert.match(app, /KEY_OS_WIDGET_DATA_SOURCES = Object\.freeze/);
   assert.match(app, /function createKeyOsWidgetDataSourceRuntime/);
