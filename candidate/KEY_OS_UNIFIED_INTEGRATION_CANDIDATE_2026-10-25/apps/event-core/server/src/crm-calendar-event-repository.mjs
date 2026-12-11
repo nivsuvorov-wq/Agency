@@ -187,10 +187,11 @@ export function createCrmCalendarEventRepository(pool){
      const downstream=await client.query(
       `SELECT
          EXISTS(SELECT 1 FROM key_interactions WHERE calendar_event_id=$1::uuid) AS has_linked_interaction,
-         EXISTS(SELECT 1 FROM key_tasks WHERE calendar_event_id=$1::uuid AND status<>'cancelled') AS has_active_event_task`,
+         EXISTS(SELECT 1 FROM key_tasks WHERE calendar_event_id=$1::uuid AND status<>'cancelled') AS has_active_event_task,
+         EXISTS(SELECT 1 FROM key_calendar_event_property_feedback WHERE event_id=$1::uuid) AS has_property_feedback`,
       [eventId]
      );
-     if(downstream.rows[0].has_linked_interaction||downstream.rows[0].has_active_event_task){
+     if(downstream.rows[0].has_linked_interaction||downstream.rows[0].has_active_event_task||downstream.rows[0].has_property_feedback){
       throw Object.assign(new Error('showing_outcome_already_used'),{status:409});
      }
     }else if(principal.role==='agent'&&old.responsible_agent_id!==principal.userId)throw denied();
