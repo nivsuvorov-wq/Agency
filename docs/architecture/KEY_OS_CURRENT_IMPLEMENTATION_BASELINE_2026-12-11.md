@@ -720,3 +720,7 @@ SQL and JS city normalization are now aligned for trimming, whitespace collapsin
 ### 4.8 SQL-authoritative order and PostgreSQL parity fixture
 
 Removed the post-LIMIT JavaScript re-sort: candidate ordering is preserved from the canonical SQL query. The PostgreSQL acceptance helper now seeds four inventory fixtures (qualified score 100, qualified score 0, qualified unknown, required near-match) and invokes the real repository suggestion method, asserting IDs, dispositions and scores. The helper is wired but NOT_RUN; SQL runtime parity remains unverified.
+
+### 4.9 Complete metric parity fixture and performance review
+
+The isolated PostgreSQL fixture now compares the real repository SQL result against the production JS evaluator for all seeded properties and all ranking metrics: disposition, required pass, status counts, evaluated/applicable counts, coverage, score and confidence. Static guard protects metric assertion coverage. It remains NOT_RUN. Query shape indicates a global candidate-ranking cost before LIMIT; existing catalogue indexes were inventoried, but no EXPLAIN plan or representative-volume benchmark has been run. No speculative indexes added.
