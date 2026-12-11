@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const repositorySource = await readFile(new URL('../src/buyer-matching-repository.mjs', import.meta.url), 'utf8');
+const evaluatorSource = await readFile(new URL('../src/buyer-matching-v2-evaluator.mjs', import.meta.url), 'utf8');
+
+test('SQL candidate ranking is applied before LIMIT using the v2 comparator dimensions', () => {
+  const orderStart = repositorySource.indexOf('ORDER BY CASE disposition');
+  assert.notEqual(orderStart, -1, 'SQL must define the canonical v2 order');
+  const limitAt = repositorySource.indexOf('LIMIT $16', orderStart);
+  assert.notEqual(limitAt, -1, 'SQL must limit only after ranking');
+  const order = repositorySource.slice(orderStart, limitAt);
+  const fragments = [
+    "CASE disposition WHEN 'qualified' THEN 0 WHEN 'needs_review' THEN 1 WHEN 'near_match' THEN 2",
+    'required_criteria_passed IS TRUE',
+    'preference_score DESC NULLS LAST',
+    'coverage_percent DESC',
+    'data_confidence',
+    'price ASC NULLS LAST',
+    'updated_at DESC',
+    'id ASC'
+  ];
+  let cursor = -1;
+  for (const fragment of fragments) {
+    const next = order.indexOf(fragment, cursor + 1);
+    assert.ok(next > cursor, 'missing or misordered SQL ranking fragment: ' + fragment);
+    cursor = next;
+  }
+});
+
+test('SQL and evaluator retain explicit unknown/unsupported required semantics', () => {
+  assert.match(repositorySource, /required_unknown_count/);
+  assert.match(repositorySource, /required_mismatch_count/);
+  assert.match(repositorySource, /criterion_status IN \\(\x27unknown\x27,\x27unsupported\x27\\)/);
+  assert.match(evaluatorSource, /requiredUnknown/);
+  assert.match(evaluatorSource, /requiredMismatch/);
+  assert.match(evaluatorSource, /requiredCriteriaPassed/);
+});
+
+test('SQL and JS city normalization both collapse whitespace and normalize ё', () => {
+  assert.match(repositorySource, /replace\\(lower\\(regexp_replace\\(trim\\(c\\.city\\)/);
+  assert.match(repositorySource, /replace\\(lower\\(regexp_replace\\(trim\\(\\$2::text\\)/);
+  assert.match(evaluatorSource, /toLowerCase\\(\\)/);
+  assert.match(evaluatorSource, /replace\\(\/\\[ё\\]\/g, 'е'\\)/);
+});
