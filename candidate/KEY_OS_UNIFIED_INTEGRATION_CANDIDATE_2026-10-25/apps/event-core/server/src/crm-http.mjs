@@ -11,6 +11,24 @@ function parseLimit(value) {
 }
 
 
+
+function encodeCalendarCursor(tuple, scope) {
+  return Buffer.from(JSON.stringify({ v: 1, ...scope, ...tuple }), 'utf8').toString('base64url');
+}
+function decodeCalendarCursor(value, scope) {
+  if (value === null) return null;
+  if (typeof value !== 'string' || value.length > 1024 || !/^[A-Za-z0-9_-]+$/.test(value)) return undefined;
+  try {
+    const parsed = JSON.parse(Buffer.from(value, 'base64url').toString('utf8'));
+    if (!parsed || parsed.v !== 1 || parsed.from !== scope.from || parsed.to !== scope.to ||
+        (parsed.assigneeId || null) !== (scope.assigneeId || null) ||
+        !Number.isFinite(Date.parse(parsed.startsAt)) ||
+        !['calendar_event','deal','interaction','task'].includes(parsed.eventType) ||
+        !UUID.test(parsed.id || '')) return undefined;
+    return { startsAt: new Date(parsed.startsAt).toISOString(), eventType: parsed.eventType, id: parsed.id };
+  } catch { return undefined; }
+}
+
 function parseTimelineCursor(value) {
   if (value === null) return null;
   const separator = value.indexOf('|');
@@ -1552,15 +1570,28 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (!calendarRepository) return fail(404, 'not_found');
         const keys = [...url.searchParams.keys()];
-        if (keys.some(key => !['from','to','assigneeId'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        if (keys.some(key => !['from','to','assigneeId','limit','cursor'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
         const from=url.searchParams.get('from'),to=url.searchParams.get('to'),assigneeId=url.searchParams.get('assigneeId')||null;
-        if(!from||!to||(assigneeId&&!UUID.test(assigneeId)))return fail(400,'invalid_query');
+        const limitRaw=url.searchParams.get('limit');
+        const limit=limitRaw===null?100:parseLimit(limitRaw);
+        if(!from||!to||(assigneeId&&!UUID.test(assigneeId))||!Number.isInteger(limit)||limit<1||limit>200)return fail(400,'invalid_query');
         if(principal.role==='agent'&&assigneeId)return fail(403,'forbidden');
-        const tasks=await calendarRepository.listCalendarTasks(principal,{from,to,assigneeId});
+        const scope={from,to,assigneeId};
+        const after=decodeCalendarCursor(url.searchParams.get('cursor'),scope);
+        if(after===undefined)return fail(400,'invalid_cursor');
+        const tasks=await calendarRepository.listCalendarTasks(principal,{from,to,assigneeId,limit:limit+1,after});
         const start=from+'T00:00:00.000Z',end=new Date(Date.parse(to+'T00:00:00.000Z')+86400000).toISOString();
-        const events=calendarEventRepository?await calendarEventRepository.list(principal,{from:start,to:end,assigneeId}):[];
-        const items=[...tasks,...events].sort((a,b)=>new Date(a.starts_at||a.due_at).getTime()-new Date(b.starts_at||b.due_at).getTime()).slice(0,500);
-        return json(200,{items,from,to,truncated:items.length===500});
+        const events=calendarEventRepository?await calendarEventRepository.list(principal,{from:start,to:end,assigneeId,limit:limit+1,after}):[];
+        const compare=(a,b)=>{
+          const at=new Date(a.starts_at||a.due_at).getTime(),bt=new Date(b.starts_at||b.due_at).getTime();
+          return at-bt||String(a.event_type).localeCompare(String(b.event_type))||String(a.id).localeCompare(String(b.id));
+        };
+        const merged=[...tasks,...events].sort(compare);
+        const hasMore=merged.length>limit;
+        const items=merged.slice(0,limit);
+        const last=items[items.length-1];
+        const nextCursor=hasMore&&last?encodeCalendarCursor({startsAt:new Date(last.starts_at||last.due_at).toISOString(),eventType:last.event_type,id:last.id},scope):null;
+        return json(200,{items,from,to,limit,nextCursor,hasMore,truncated:hasMore});
       }
       if (path === '/api/crm/tasks' && method === 'GET') {
         const limit = parseLimit(url.searchParams.get('limit'));
