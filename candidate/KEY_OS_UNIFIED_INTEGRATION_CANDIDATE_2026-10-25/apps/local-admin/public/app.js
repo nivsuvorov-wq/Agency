@@ -290,7 +290,7 @@ function syncPropertyPickerDom(key){
  if(hidden){const name=key==='calendar'?'propertyIds':'propertyId';hidden.innerHTML=picker.selected.map(property=>'<input type="hidden" name="'+name+'" value="'+esc(property.id)+'">').join('');}
  if(results){const rows=picker.items.map(property=>'<button type="button" class="crm-contact-option" data-property-picker-select="'+key+'" data-property-id="'+esc(property.id)+'"><strong>'+esc(propertyPickerLabel(property))+'</strong><span>'+esc(property.status||'Доступен')+'</span></button>').join('');results.innerHTML=picker.loading?'<p class="crm-hint">Ищем объекты…</p>':picker.error?'<p class="crm-error">'+esc(picker.error)+'</p>':rows||'<p class="crm-hint">Совпадений не найдено.</p>';}
  const oldMore=root.querySelector('[data-property-picker-more]');if(oldMore)oldMore.remove();
- if(picker.offset+picker.items.length<picker.total){const button=document.createElement('button');button.type='button';button.className='text-button';button.dataset.propertyPickerMore=key;button.disabled=picker.loading;button.textContent='Загрузить ещё';root.insertBefore(button,root.querySelector('small.crm-hint'));}
+ if(picker.items.length<picker.total){const button=document.createElement('button');button.type='button';button.className='text-button';button.dataset.propertyPickerMore=key;button.disabled=picker.loading;button.textContent='Загрузить ещё';root.insertBefore(button,root.querySelector('small.crm-hint'));}
  const hint=root.querySelector('small.crm-hint');if(hint)hint.textContent=picker.total+' доступных объектов в текущем поиске';
 }
 async function loadPropertyPicker(key,{query,append=false}={}){
