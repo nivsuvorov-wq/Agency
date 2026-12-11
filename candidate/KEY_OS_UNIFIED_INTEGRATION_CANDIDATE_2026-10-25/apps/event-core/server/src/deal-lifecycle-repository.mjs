@@ -94,9 +94,10 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
      let allowed=false;try{allowed=await authorizeConfirmSigned({principal,dealId})===true;}catch{allowed=false;}
      if(!allowed)throw denied();
      const evidence=await client.query(
-      `SELECT id,parent_type,parent_id,state FROM key_crm_attachments
+      `SELECT id,parent_type,parent_id,state,review_status FROM key_crm_attachments
        WHERE id=$1::uuid AND parent_type='deal' AND parent_id=$2::uuid
          AND state='available' AND scan_result='clean' AND sha256_hex IS NOT NULL AND scanned_at IS NOT NULL
+         AND review_status='approved'
        FOR UPDATE`,[evidenceAttachmentId,dealId]);
      if(!evidence.rowCount)throw conflict('signed_contract_attachment_not_available');
     }
