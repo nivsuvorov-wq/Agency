@@ -75,9 +75,9 @@ The role identifiers `admin` and `operations` are recognized by principal resolu
 | `GET /api/crm/tasks`, `GET /api/crm/tasks/:id` | GET | Agent/manager repository policy | Agent task assignee OR current responsible-lead scope; manager agency scope | SOURCE_TRACED |
 | `PATCH /api/crm/tasks/:id/status` | PATCH | Named `task.status.complete/cancel` action + verifier | Repository restricts agent to assigned task and allowed transition graph | SOURCE_TRACED |
 
-## 3. Findings requiring owner decision
+## 3. Findings and remaining owner decisions
 
-1. **Attachment review feedback:** deal UI explicitly displays `review_note` and `review_status` to authorized deal users. The agent list projection now omits `reviewed_by`, `reviewed_at`, `uploaded_by` and `verified_at`; manager projection remains extended. Regression test authored, NOT_RUN.
+1. **Resolved — attachment review feedback:** deal UI explicitly displays `review_note` and `review_status` to authorized deal users. The agent list projection now omits `reviewed_by`, `reviewed_at`, `uploaded_by` and `verified_at`; manager projection remains extended. Regression test authored, NOT_RUN.
 2. **Property attachment scope:** agent reads are currently permitted for any existing property. Decide whether all property attachments are shared catalogue collateral or whether reads must be linked to assigned lead/deal/project.
 3. **Historical booking agent:** deal reads follow current lead assignment, not `booking_agent_id`. Decide whether the original booking agent retains historical access after reassignment.
 4. **Manager contact detail:** manager can use agency-scoped lead/generic record paths, but dedicated contact detail uses an agent-assigned-lead repository. Decide whether a manager endpoint is needed.
