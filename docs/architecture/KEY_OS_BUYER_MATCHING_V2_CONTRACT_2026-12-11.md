@@ -316,3 +316,23 @@ This assertion is authored and wired but **not executed**. Migration 062 remains
 The v2 evaluator now returns evidence field identifiers for catalogue-backed criteria (`city`, `address`, `price`, `rooms`, `area_sqm`) and an explicit `observedAt: null` where the catalogue does not yet retain freshness timestamps. The UI describes the confidence value as data completeness, not verified freshness.
 
 Local Admin importance controls now cover searchable and currently unsupported buyer criteria. Unsupported criteria can therefore be explicitly marked required; the evaluator will place such candidates in `needs_review` rather than silently passing them.
+
+### 16.3 Database-side canonical ranking implemented in source
+
+The repository suggestion query now computes the v2 ordering metrics in PostgreSQL using a criteria CTE and applies the canonical ordering before `LIMIT`. It no longer reads every eligible property into Node.js and sorts the entire inventory in application memory.
+
+The SQL comparator mirrors the pure evaluator's current order:
+1. disposition: qualified → needs_review → near_match;
+2. passed required criteria first;
+3. preference score descending;
+4. coverage descending;
+5. data completeness descending;
+6. price ascending, null last;
+7. updated_at descending;
+8. property UUID ascending.
+
+The pure evaluator remains responsible for detailed, human-readable criterion explanations for the limited result page. SQL computes only the fields needed to choose the page. District text remains unknown (never a confirmed match) in both paths. Migration 062 now also constrains importance values to `required | preferred | informational`.
+
+A comparator defect was caught during source review: the pure JS comparator previously placed passed required criteria after unconfirmed ones. It is corrected to match SQL, and a focused regression test already exists.
+
+**Verification boundary:** this is source-level alignment, not proven database equivalence. Unit and PostgreSQL tests have not been run. City normalization still needs parity tests across Unicode normalization and locale edge cases. No query-plan/index performance acceptance has been performed.
