@@ -1,9 +1,11 @@
 # KEY OS Local Admin — architecture and acceptance contract
 
 **Status:** internal design baseline, not a production specification.  
-**Scope:** localhost admin sandbox. This document does not approve production use or merge the separate Event Core / transactional ingress candidates.
+**Scope:** localhost admin candidate with two mutually exclusive modes. This document does not approve production use, real client data or external exposure.
 
 ## 1. Current architecture
+
+Local Admin has two mutually exclusive modes. The diagram below describes only `LOCAL_DEMO_ONLY`; it is not the architecture used when Event Core auth mode is enabled.
 
 ```text
 Browser UI (public/index.html, styles.css, app.js)
@@ -33,7 +35,19 @@ LocalStore (src/store.mjs) -> Local JSON file (data/dev-store.json)
   - schema guard, serialized write queue, atomic file replacement
 ```
 
-The browser is served by the same process as the API. No external runtime package, database, CRM, form provider, analytics, or authentication/session service is connected.
+The browser is served by the same Local Admin process in both modes. In `LOCAL_DEMO_ONLY`, no external database, CRM or authentication/session service is connected. In `EVENT_CORE_AUTH`, Local Admin switches to a separate same-origin BFF path and does not initialize the local JSON repository.
+
+## 1A. Optional Event Core authentication mode
+
+When both `KEY_EVENT_CORE_URL` and `KEY_EVENT_CORE_ORIGIN` are configured, `src/server.mjs` creates the loopback-only `event-core-auth-proxy`. In this mode:
+
+- `LocalJsonRepository` is not initialized and demo API routes return `404 demo_api_disabled`.
+- Browser authentication uses Event Core employee login and MFA; the BFF forwards only explicit authentication and CRM routes.
+- The BFF validates route, method and query allowlists, replaces browser Origin with the configured exact Event Core Origin, forwards the opaque session cookie and in-memory CSRF token, and does not persist them.
+- Event Core `server/src/server.mjs` composes employee-auth and first-slice CRM runtimes and mounts `crmRuntime.handleCrmRequest` into `createKeyHttpServer`.
+- Event Core owns authoritative identity, authorization, CRM repositories, PostgreSQL transactions and audit writes.
+
+This path is source-wired but remains `INTERNAL_ONLY`. It has not been runtime-accepted in this environment. See `docs/security/KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md` for the static BFF and route-family trace.
 
 ## 2. Current API contract
 
@@ -67,25 +81,25 @@ All write payloads must be JSON objects and are limited to 64 KiB. Error respons
 
 ## 4. Current architectural debt
 
-### A. Persistence abstraction is not ready for PostgreSQL
+### A. Local JSON persistence applies only to Demo mode
 
-HTTP routes call `KeyOsService`; the service owns validation and use-case rules; repository adapters own reads and mutation transactions. `LocalJsonRepository` remains the active runtime adapter and serializes a whole JSON snapshot. `PostgresRepository` now exists as an unconnected draft with parameterized SQL, organization scoping, SQL transactions, optimistic concurrency and atomic event upsert. It has contract-level fake-pool tests only and is not yet a verified PostgreSQL implementation.
+HTTP routes call `KeyOsService`; the service owns validation and use-case rules; repository adapters own reads and mutation transactions. In `LOCAL_DEMO_ONLY`, `LocalJsonRepository` is the active adapter and serializes a whole JSON snapshot. It is not the persistence layer in `EVENT_CORE_AUTH`. Event Core has its own canonical PostgreSQL repositories and migrations; those remain subject to database and release acceptance.
 
-**Before PostgreSQL integration:** install the `pg` dependency, configure a disposable database, run and review migrations, complete actor/session and user-ID assignment mapping, and run real database acceptance tests. Do not switch the HTTP runtime to PostgreSQL until these gates pass. See `docs/REPOSITORY_CONTRACT.md`.
+**Before any Event Core runtime acceptance:** configure a disposable PostgreSQL database and required secrets/origins, review migrations, confirm trusted session and actor mapping, and run authorized database acceptance. Do not use production credentials or real client data. See the Event Core integration audit.
 
-### B. Authorization policy exists only in the unconnected PostgreSQL draft
+### B. Demo-mode authorization is absent; Event Core mode delegates authorization
 
-The PostgreSQL repository draft now fails closed for undefined viewer permissions, restricts agent lead reads/updates to assigned leads in SQL, scopes agent task/event reads through assigned leads, withholds audit-log reads from agents, and blocks agent reassignment. Lead creation and task mutation remain admin/manager-only until the owner explicitly approves broader permissions. This is not effective in the current HTTP app because it still uses the Local JSON adapter and has no verified identity/session context. See `docs/security/ROLE_AUTHORIZATION_DRAFT.md`.
+`LOCAL_DEMO_ONLY` has no employee identity or server-side CRM authorization and is synthetic-data-only. `EVENT_CORE_AUTH` delegates identity, role/action authorization and resource scoping to Event Core; Local Admin's BFF is not an authorization authority. The Event Core path is source-wired but not runtime-accepted. See `docs/security/KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md`.
 
-### B. Authentication and organization scope are absent by design
+### C. Authentication and organization scope
 
-There is no login or multi-user authorization in this loopback demo. It must not be exposed to a LAN, public URL, tunnel, or reverse proxy. Before any shared or production environment, identity, session handling, role permissions, organization scoping, CSRF/origin policy, secret management, and audit access must be designed and tested.
+There is no login in `LOCAL_DEMO_ONLY`. `EVENT_CORE_AUTH` uses Event Core employee accounts, MFA, opaque server-side sessions and CSRF/Origin verification. Both modes must remain loopback-only and must not be exposed to a LAN, public URL, tunnel or reverse proxy. Production remains prohibited until identity/session, authorization, CSRF/Origin, secret management, audit, backup/restore and operational gates pass.
 
-### C. Audit log is a development log only
+### D. Demo audit log is a development log only
 
 Audit entries are stored in the same mutable JSON document and can be edited by anyone with filesystem access. This is not an immutable or tamper-evident compliance log.
 
-### D. UI has no browser automation coverage yet
+### E. UI has no browser automation acceptance yet
 
 API integration tests do not prove modal behavior, keyboard navigation, layout at different viewport sizes, accessibility, browser console cleanliness, or the user-visible behavior after a failed request. Add browser smoke tests when a browser automation runtime is available; otherwise keep manual QA explicitly pending.
 
