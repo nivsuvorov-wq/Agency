@@ -365,3 +365,16 @@ The component-level PostgreSQL assertion source is substantial and directly cons
 
 No tests or runtime services were run.
 
+
+
+## 21. Workflow producer coverage correction and two-stage queue flow
+
+Follow-up source trace found a missed producer: `manual-lead-repository.mjs` also writes the audit event and appends the outbox row in the same transaction. The current five enabled trigger types are all covered by explicit producer call sites:
+- manual lead creation;
+- lead assignment/reassignment;
+- interaction recorded;
+- task created (including buyer-no-show recontact).
+
+This does not make all domain audit events triggers; booking, deal lifecycle, catalogue, buyer matching, marketing spend, KPI and generic task status remain outside the enabled registry.
+
+**Important job-type correction:** outbox dispatch enqueues `crm.workflow.trigger.dispatch.v1`; execution repository later enqueues `crm.workflow.execute.v1`. The worker registers neither. The runtime gap is therefore two missing worker stages, in addition to the missing outbox dispatcher loop. The dedicated workflow runtime audit has been corrected accordingly.
