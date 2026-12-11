@@ -5,9 +5,9 @@ Scope: read-only comparison of current KEY OS branch/PR #151 with public Twenty 
 
 ## Executive finding
 
-KEY OS has not fully followed the agreed donor-first development method. The CRM foundations already reuse several Twenty-style patterns, and the Topnlab domain model was researched, but PR #151 also contains a substantial custom workflow runtime and a custom showing extension. These must be evaluated against donor capabilities before further expansion.
+Existing owner-approved documents establish an important boundary: Twenty is a donor of proven product/UX/engineering patterns, **not** a runtime dependency or source-code base. The feature-transfer plan explicitly prohibits embedding Twenty, adding Twenty package dependencies, or copying AGPL source into the closed KEY OS codebase; approved behavior is independently adapted. Topnlab is the domain-process donor, based on evidence available from public integrations and API extracts.
 
-This audit does **not** recommend an immediate rollback. It recommends freezing additional parallel workflow-engine work until the Twenty reuse/adoption path is decided.
+Therefore, the custom Node.js Event Core is not by itself a violation of the agreed strategy. The real risk is different: PR #151 may implement too much generic infrastructure before a concrete agency workflow or external provider requires it. This audit checks scope and reuse, not whether we should mechanically port Twenty's code.
 
 ## Evidence boundary
 
@@ -63,10 +63,11 @@ Do not delete migrations or code until the adoption path and data compatibility 
 For each feature:
 1. locate the corresponding donor capability and source implementation;
 2. locate the existing KEY OS implementation;
-3. compare behavior and integration boundaries;
-4. reuse/port/adapt the donor where practical;
+3. compare behavior and identify the smallest useful subset;
+4. independently adapt the donor pattern within the approved KEY OS architecture and licensing boundary;
 5. write custom code only for a demonstrated domain gap;
-6. update this roadmap with the concrete implementation result, not another speculative subsystem proposal.
+6. defer advanced infrastructure until a concrete agency workflow/provider needs it;
+7. update this roadmap with the concrete implementation result, not another speculative subsystem proposal.
 
 ## Verification
 
