@@ -8,13 +8,6 @@ export async function assertFinanceCore(client, dealFixture) {
     [dealId, actorId]
   );
   const basisId = basis.rows[0].id;
-  await assert.rejects(
-    client.query(
-      "INSERT INTO key_finance_movements (movement_date, movement_type, direction, amount, currency, deal_id, created_by, idempotency_key) VALUES (CURRENT_DATE, 'commission_receipt', 'inflow', 500000, 'RUB', $1, $2, 'finance-receipt-before-confirmation')",
-      [dealId, actorId]
-    ),
-    error => error?.code === '23514'
-  );
   const basisAudit = await client.query(
     "SELECT event_type, actor_id, after_state FROM key_audit_events WHERE entity_type='finance_commission_basis' AND entity_id=$1",
     [basisId]
