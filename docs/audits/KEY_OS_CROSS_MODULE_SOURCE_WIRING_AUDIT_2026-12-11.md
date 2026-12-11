@@ -173,3 +173,12 @@ The deal command was traced through migrations, not only the JavaScript reposito
 Migration 025's misleading column comment that implied inventory reservation was corrected in commit `143a6ee1ed334e6cfde0bd71ad209b5f5900940f`. Current blob SHA: `5978c1fb3947f0e4b88bd78dd43178773458dd52`.
 
 The audit trail records the agency employee who entered the CRM record. It is not independent proof of a developer-side reservation. The current UI has no dedicated developer confirmation reference/evidence field; this remains an owner decision. PostgreSQL acceptance NOT_RUN.
+
+
+## 12. Lifecycle terminal transitions no longer change inventory — 2026-12-12
+
+A second inventory-boundary violation was found after deal creation was corrected: `deal-lifecycle-repository.mjs` changed `reserved` properties to `sold` on completion and back to `available` on cancellation, and gated terminal transitions on the property status. Removed all of these side effects. Agency deal lifecycle no longer writes catalogue status/history.
+
+The authored PostgreSQL fixture now simulates a developer-owned `reserved` status and verifies it remains unchanged after cancellation and completion. Fixture AUTHORED_NOT_RUN. Source commit `9bb0d8115543c178a58344cf8475959d33af34c6`; lifecycle source SHA `c61bab1099eec02ef84ad0cdc56550dc20a212d4`; fixture SHA `ec348fb136770264da86d1f516f6e403120e2ea4`.
+
+This correction does not change lifecycle transition rules, manager-only contract-signed permission, attachment evidence behavior, or deal audit semantics. Runtime/PostgreSQL/browser acceptance NOT_RUN.
