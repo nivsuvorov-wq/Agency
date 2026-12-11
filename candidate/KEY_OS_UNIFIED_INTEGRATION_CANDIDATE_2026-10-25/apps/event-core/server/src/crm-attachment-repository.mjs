@@ -1,3 +1,5 @@
+import { Readable } from 'node:stream';
+import { collectAttachmentStream, validateAttachmentContent } from './attachment-content-validator.mjs';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_BYTES=50*1024*1024;
 const ALLOWED_TYPES=new Set(['application/pdf','image/jpeg','image/png','text/plain','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
@@ -106,7 +108,7 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
     await client.query("UPDATE key_crm_attachments SET state='scanning',verified_at=now(),scan_result=NULL,scanned_at=NULL WHERE id=$1::uuid",[attachmentId]);
     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'verified',$3::jsonb)",
       [attachmentId,principal.userId,JSON.stringify({verifiedSize:actualSize})]);
-    return {id:row.id,storageKey:row.storage_key,byteSize:Number(row.byte_size),declaredMediaType:row.detected_media_type};
+    return {id:row.id,storageKey:row.storage_key,byteSize:Number(row.byte_size),declaredMediaType:row.detected_media_type,filename:row.original_filename};
    });
    if(claimed.rejected)return claimed;
 
@@ -114,16 +116,23 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    try{
     const object=await storage.readObject({storageKey:claimed.storageKey});
     if(Number(object.contentLength)!==claimed.byteSize)throw new Error('attachment_stream_size_mismatch');
-    scan=await scanner.scanStream(object.body);
-    if(scan.byteSize!==claimed.byteSize)throw new Error('attachment_stream_size_mismatch');
+    const bytes=await collectAttachmentStream(object.body,{maxBytes:MAX_BYTES});
+    const content=validateAttachmentContent({bytes,filename:claimed.filename,declaredMediaType:claimed.declaredMediaType});
+    if(content.byteSize!==claimed.byteSize)throw new Error('attachment_stream_size_mismatch');
+    scan=await scanner.scanStream(Readable.from([bytes]));
+    if(scan.byteSize!==claimed.byteSize||scan.sha256Hex!==content.sha256Hex)throw new Error('attachment_stream_integrity_mismatch');
    }catch(error){
+    const invalidContent=error?.status===422;
     await withTransaction(pool,async client=>{
-     await client.query("UPDATE key_crm_attachments SET state='quarantined',scan_result='error',scanned_at=now(),scan_provider_ref=$2 WHERE id=$1::uuid AND state='scanning'",
+     await client.query(invalidContent
+      ? "UPDATE key_crm_attachments SET state='rejected',scan_result='error',scanned_at=now(),scan_provider_ref=$2 WHERE id=$1::uuid AND state='scanning'"
+      : "UPDATE key_crm_attachments SET state='quarantined',scan_result='error',scanned_at=now(),scan_provider_ref=$2 WHERE id=$1::uuid AND state='scanning'",
       [attachmentId,scanner.provider||'clamd']);
      await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'scan_rejected',$3::jsonb)",
-      [attachmentId,principal.userId,JSON.stringify({reason:error?.message==='attachment_stream_size_mismatch'?'size_mismatch':'scanner_error'})]);
+      [attachmentId,principal.userId,JSON.stringify({reason:invalidContent?'content_validation_failed':error?.message?.includes('size_mismatch')?'size_mismatch':'scanner_error'})]);
     });
-    if(error?.message==='attachment_stream_size_mismatch')throw invalid('attachment_stream_size_mismatch');
+    if(invalidContent)throw error;
+    if(error?.message?.includes('size_mismatch'))throw invalid('attachment_stream_size_mismatch');
     throw Object.assign(new Error('attachment_scan_temporarily_unavailable'),{status:503});
    }
 
