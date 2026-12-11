@@ -211,78 +211,75 @@ export async function assertCanonicalDealEntity(client, pool) {
     'concurrent retries must produce exactly one new deal and one replay');
   assert.equal(concurrent[0].dealId, concurrent[1].dealId);
 
-  // Two independent leads and two distinct idempotency keys race for one
-  // canonical inventory row. The property lock + availability re-check must
-  // allow exactly one booking; the loser must leave no deal or audit residue.
+  // Two independent leads can each record an external developer confirmation
+  // for the same catalogue property. KEY OS does not arbitrate inventory, lock
+  // the property, or mutate its availability state.
   const competingCommands = [
     {
       ...firstCommand,
       leadId,
       propertyId: property.rows[0].id,
-      idempotencyKey: 'deal-property-race-first-' + randomUUID(),
+      idempotencyKey: 'deal-property-confirmation-first-' + randomUUID(),
       bookedAt: new Date(Date.now() + 259200000).toISOString()
     },
     {
       ...firstCommand,
       leadId: competingLeadId,
       propertyId: property.rows[0].id,
-      idempotencyKey: 'deal-property-race-second-' + randomUUID(),
+      idempotencyKey: 'deal-property-confirmation-second-' + randomUUID(),
       bookedAt: new Date(Date.now() + 259200000).toISOString()
     }
   ];
-  const propertyRace = await Promise.allSettled(
+  const propertyConfirmations = await Promise.all(
     competingCommands.map(command => repository.createDeal(command))
   );
-  const raceWinners = propertyRace.filter(result => result.status === 'fulfilled');
-  const raceLosers = propertyRace.filter(result => result.status === 'rejected');
-  assert.equal(raceWinners.length, 1,
-    'exactly one distinct booking command may reserve a canonical property');
-  assert.equal(raceLosers.length, 1,
-    'the competing booking command must fail after the winner reserves the property');
-  assert.equal(raceLosers[0].reason?.code, 'KEY_CRM_CONFLICT');
-  assert.equal(raceLosers[0].reason?.status, 409);
+  assert.equal(propertyConfirmations.length, 2,
+    'KEY OS records both manager-entered developer confirmations without claiming inventory ownership');
 
   const propertyDeals = await client.query(
-    'SELECT id, lead_id FROM key_deals WHERE property_id=$1::uuid',
+    'SELECT id, lead_id FROM key_deals WHERE property_id=$1::uuid ORDER BY lead_id',
     [property.rows[0].id]
   );
-  assert.equal(propertyDeals.rowCount, 1,
-    'the losing property race must not leave a second canonical deal');
-  assert.equal(propertyDeals.rows[0].lead_id, raceWinners[0].value.leadId);
+  assert.equal(propertyDeals.rowCount, 2,
+    'multiple CRM records may reference the same property because reservation authority belongs to the developer');
+  assert.deepEqual(new Set(propertyDeals.rows.map(row => row.lead_id)), new Set([leadId, competingLeadId]));
 
-  const winningDealAudit = await client.query(
-    "SELECT count(*)::int AS n FROM key_audit_events WHERE event_type='deal.booked' AND entity_type='deal' AND entity_id=$1::uuid",
-    [propertyDeals.rows[0].id]
-  );
-  assert.equal(winningDealAudit.rows[0].n, 1,
-    'the winning property booking must have exactly one canonical deal audit');
+  for (const row of propertyDeals.rows) {
+    const dealAudit = await client.query(
+      "SELECT count(*)::int AS n FROM key_audit_events WHERE event_type='deal.booked' AND entity_type='deal' AND entity_id=$1::uuid",
+      [row.id]
+    );
+    assert.equal(dealAudit.rows[0].n, 1,
+      'each recorded developer confirmation has exactly one canonical deal audit');
+  }
 
   const propertyState = await client.query(
     'SELECT status FROM key_properties WHERE id=$1::uuid',
     [property.rows[0].id]
   );
-  assert.equal(propertyState.rows[0].status, 'reserved');
+  assert.equal(propertyState.rows[0].status, 'available',
+    'recording a developer confirmation must not change catalogue availability');
 
   const propertyBookingAudit = await client.query(
     "SELECT count(*)::int AS n FROM key_audit_events WHERE event_type='property.reserved_by_booking' AND entity_type='property' AND entity_id=$1::uuid",
     [property.rows[0].id]
   );
-  assert.equal(propertyBookingAudit.rows[0].n, 1,
-    'only the winning booking may append the property reservation audit');
+  assert.equal(propertyBookingAudit.rows[0].n, 0,
+    'KEY OS must not emit a property reservation audit');
 
   const propertyHistory = await client.query(
     "SELECT count(*)::int AS n FROM key_property_history WHERE property_id=$1::uuid AND event_type='status_changed'",
     [property.rows[0].id]
   );
-  assert.equal(propertyHistory.rows[0].n, 1,
-    'only the winning booking may append property status history');
+  assert.equal(propertyHistory.rows[0].n, 0,
+    'KEY OS must not append inventory status history when a deal is recorded');
 
   const sameLead = await client.query(
     "SELECT count(*)::int AS n FROM key_deals WHERE lead_id=$1",
     [leadId]
   );
-  assert.equal(sameLead.rows[0].n, 3 + (raceWinners[0].value.leadId === leadId ? 1 : 0),
-    'one CRM lead may produce multiple distinct bookings, including the winning race command when it targets this lead');
+  assert.equal(sameLead.rows[0].n, 4,
+    'one CRM lead may have multiple distinct developer-confirmed booking records');
 
   await assert.rejects(
     client.query(
@@ -328,7 +325,7 @@ export async function assertCanonicalDealEntity(client, pool) {
     "SELECT count(*)::int AS n FROM key_deals WHERE lead_id=$1",
     [leadId]
   );
-  assert.equal(afterAuditFailure.rows[0].n, 3,
+  assert.equal(afterAuditFailure.rows[0].n, 4,
     'deal insert must roll back when its audit event cannot be committed');
   return { dealId: first.dealId, actorId, bookingAgentId, leadId };
 }
