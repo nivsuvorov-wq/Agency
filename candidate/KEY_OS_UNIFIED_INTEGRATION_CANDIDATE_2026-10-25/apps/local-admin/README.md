@@ -1,6 +1,6 @@
 # KEY OS Local Admin — localhost sandbox
 
-**Status: `INTERNAL_ONLY`. Local development harness only.** This is a new, isolated project. It does not modify the V45.9/V46.8 baselines, does not connect to the transactional ingress service, production, real forms, external CRM, or real client data.
+**Status: `INTERNAL_ONLY`. Local development harness with two mutually exclusive runtime modes.** `LOCAL_DEMO_ONLY` uses synthetic JSON data; `EVENT_CORE_AUTH` uses the same-origin Local Admin BFF to call the canonical Event Core authentication and CRM APIs. Neither mode is production-connected or approved for real client data. This candidate does not modify the V45.9/V46.8 baselines.
 
 ## What is included
 
@@ -71,14 +71,14 @@ POST/PATCH JSON payloads are limited to 64 KiB and must be JSON objects. Invalid
 - `data/dev-store.json` is generated local state and is ignored by Git.
 - Do not enter real names, phone numbers, email addresses, client needs, financial details, or other personal data.
 - The local audit is mutable JSON and is not a tamper-proof audit trail.
-- The admin currently has no login because it is bound to loopback and is a single-developer test harness. Do not make it network-accessible.
+- `LOCAL_DEMO_ONLY` has no login and is a single-developer synthetic-data harness. `EVENT_CORE_AUTH` uses Event Core employee login/MFA and server-side sessions through the BFF. Both modes are loopback-only; do not make either network-accessible.
 
 ## Important limitations
 
 1. This is a local UI/API sandbox, not the production KEY OS backend.
 2. JSON persistence is suitable only for one local developer process. It is not a multi-user database, not cross-process-safe, and not the final persistence architecture.
-3. PostgreSQL migrations and the transactional lead repository remain a separate candidate; this sandbox intentionally does not import or start them because the verified KEY OS session adapter and database setup are not configured.
-4. No real integration with CRM, form providers, analytics, voice transcription, or external services is enabled.
+3. In `LOCAL_DEMO_ONLY`, PostgreSQL migrations and the transactional repositories are not started. In `EVENT_CORE_AUTH`, Event Core owns PostgreSQL and transactional CRM writes; its database, migrations, secrets and acceptance gates must be configured and verified separately before any use beyond local synthetic testing.
+4. The optional Event Core BFF integration is a local candidate path only. Form-provider, analytics, voice-transcription and other external integrations are not thereby approved or enabled.
 5. Do not use the local test harness as evidence that PostgreSQL concurrency, authorization, or production security has passed.
 
 ## Next gates
@@ -116,7 +116,7 @@ These documents are design and acceptance aids, not evidence of production readi
 - `src/store.mjs` — serialized JSON persistence implementation.
 
 
-### PostgreSQL adapter draft (not active)
+### PostgreSQL adapter draft (not active in Local Demo mode)
 
 A draft SQL adapter is available at `src/repositories/postgres-repository.mjs`. The HTTP server still uses local JSON storage. The adapter requires a trusted organization UUID and a `pg.Pool`-compatible pool; it is not safe to wire into shared use before authentication/session, actor context, assignee UUID mapping, migrations, and real PostgreSQL acceptance tests are complete. See `docs/REPOSITORY_CONTRACT.md`.
 
