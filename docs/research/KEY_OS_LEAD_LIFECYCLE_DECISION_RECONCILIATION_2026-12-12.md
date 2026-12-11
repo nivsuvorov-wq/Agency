@@ -133,3 +133,21 @@ The lifecycle proposal and buyer CRM lifecycle draft now use the same proposed e
 A key operational correction is recorded: manager assignment does not advance the sales stage. A newly accepted lead remains at `new` until the first outbound attempt is recorded. A missed call does not prove two-way contact and cannot advance to qualification.
 
 This dictionary is still PROPOSED and awaits explicit owner approval. The update reconciles documents; it does not authorize implementation.
+
+
+## 11. Commercial closure and work-state reconciliation (2026-12-12; proposed)
+
+A focused source audit compared the buyer operating process, buyer CRM lifecycle draft, candidate Event Core schema and Local Admin status validation. The current legacy shape is not canonical: `key_leads.status` is free text, `qualification_status` defaults to `pending`, `disqualification_reason` is free text, Local Admin accepts `new / in_progress / qualified / closed`, and older process drafts use `unassigned / active / paused / inactive_exchange / closed / completed`. No production DB inventory was run.
+
+Recommended separation:
+- Commercial outcome: `open / won / lost`; `won` only with signed-contract evidence; `lost` requires a controlled reason.
+- Work state: proposed `unassigned / active / paused / inactive_exchange`; avoid persisting `assigned` when it duplicates current owner. Consider deriving `unassigned` and `active` from owner + pause/exchange markers.
+- Qualification: conceptually `pending / qualified / disqualified`; exact values/reasons remain unapproved.
+- Contact restriction: separate from qualification and commercial outcome; do-not-contact immediately blocks outbound contact and never routes to exchange.
+- Assignment: current owner plus append-only history; never a stage transition.
+
+Proposed close reasons include buyer_declined, request_no_longer_relevant, chose_alternative, budget_or_financing_unavailable, no_matching_inventory, service_scope_mismatch, duplicate_request, invalid_contact and do_not_contact. This taxonomy is not approved. Unreachable is not lost (it remains open in manager-controlled inactive exchange); paused is not closed; duplicate is administrative; cancelled booking is not automatically lost; completed is not won without signed-contract evidence.
+
+Legacy mapping is explicitly non-deterministic for `in_progress`, `qualified`, `closed` and `completed`. Unknown/contradictory records require manual review. The read-only production inventory has not been run. Detailed proposal: `docs/research/KEY_OS_LEAD_CLOSURE_AND_WORK_STATE_PROPOSAL_2026-12-12.md`.
+
+**Status:** research/proposal only. D-INT-06 remains PARTIALLY APPROVED. No enum, stage dictionary, close reason, contact restriction, permission, legacy mapping, migration or mutation is approved by this update.
