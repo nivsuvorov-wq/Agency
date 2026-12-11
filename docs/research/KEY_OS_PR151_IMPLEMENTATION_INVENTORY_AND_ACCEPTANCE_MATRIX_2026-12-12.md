@@ -416,3 +416,12 @@ Regression fixtures were updated in commit `e378fc6939211ac76623fdc7ba9437626e7e
 - **PRODUCT DECISIONS OPEN:** project target mixed with same-project unit targets; targetless showing; multiple project targets; mandatory nextTask on overall reaction.
 - **NOT IMPLEMENTED:** migration, API changes, read projection, UI picker/edit flow.
 - **NOT_RUN:** tests, PostgreSQL migration/FK/trigger acceptance, browser and deployment; CI prohibited.
+
+## Owner correction — apartment-only showings — 2026-12-11
+
+- **OWNER-APPROVED DOMAIN RULE:** every showing must target at least one concrete property/unit; a project-only showing is invalid.
+- **OWNER-APPROVED WORKFLOW:** multiple properties across multiple ЖК are strongly recommended as alternatives. ЖК is derived grouping from each property's project_id.
+- **WITHDRAWN:** typed `project | property` inventoryItems union and migration 066 proposal. Existing `propertyIds[]` + migration 057 already supports multiple concrete units and project derivation.
+- **NEXT IMPLEMENTATION:** require non-empty propertyIds on showing create and explicit replacement PATCH; omission on PATCH preserves links; update picker to group concrete units by ЖК and encourage cross-project alternatives.
+- **UNCHANGED:** no availability/reservation enforcement; developer owns booking. Existing attendance, overall interaction and per-property feedback are reused.
+- **NOT_IMPLEMENTED:** runtime validation/UI updates. Fixtures AUTHORED / NOT_RUN. CI prohibited; PostgreSQL and browser acceptance NOT_RUN.
