@@ -135,3 +135,14 @@ A minimal UI-only proposal is recorded in `docs/research/KEY_OS_BUYER_FINANCIAL_
 The owner approved the minimal UI-only clarification in the existing Local Admin «Подбор» panel. It is implemented in `apps/local-admin/public/app.js`: budget is labelled as purchase-cost range with buyer-stated/search-criteria helper; payment method and mortgage preference labels are clarified; mortgage helper distinguishes preference from application/approval; notes include provenance and privacy guidance; property match is labelled as criteria match and its percentage was removed from the add-to-shortlist button. No new fields, schema, API or backend behavior were introduced.
 
 This approval applies to the UI copy only. The broader financial discovery standard, any structured readiness summary and any future collection of sensitive evidence remain subject to separate review. Static source review only; tests and Actions were not run.
+
+
+## 10. Owner correction — financial discovery belongs inside unified qualification (2026-12-12)
+
+The owner clarified that **qualification and financial qualification are one combined process**, not separate sales-funnel stages. This document must be read as a supporting discovery standard within the single Qualification stage, not as a separate stage/module/aggregate. КЭВ/client task discovery is also part of this combined agent conversation; it is not a separate CRM stage.
+
+The combined qualification process should establish service-scope fit, client task and motivation (КЭВ), property requirements, purchase range/funding route, relevant financing constraints and timing, while respecting unknowns and buyer privacy. The agent gathers financial context progressively and only as it affects the next useful step. No minimum budget, income, down-payment or monthly-payment threshold may be invented; financial context must not become an automatic rejection gate, score or conversion prediction.
+
+The key funnel stage is **встреча/показ**, after qualification and preparation/selection. It is the central operating and conversion milestone. The high-level funnel is `Заявка → Квалификация (КЭВ + финансовый контекст) → Встреча/показ → Бронирование → Сделка`.
+
+Do not create a separate financial-qualification status, tab, entity, readiness aggregate or mandatory long intake form. Reuse the existing buyer requirement profile and interaction/audit context; the already implemented Local Admin copy clarification remains valid. Any future structured additions require evidence that the existing model cannot support a concrete agent/manager workflow.
