@@ -1567,3 +1567,7 @@ Detailed design: `docs/research/KEY_OS_DEAL_SIGNED_CONTRACT_CONFIRMATION_DESIGN_
 - **Next bounded work:** (1) verify or implement the smallest trusted attachment malware-scan/hash path; (2) add the minimal upload/list/download and manager confirmation UI in the existing deal page; (3) run unit/PostgreSQL/browser acceptance. Do not expand lifecycle cancellation/amendment policy, generic workflows or AI document review in this slice.
 
 **Verification:** source fetched back from GitHub and statically inspected; no tests, Actions, PostgreSQL, browser, migration or deployment run. PR #151 remains draft/open and is not production-ready.
+
+### Authorization hardening follow-up
+
+Idempotent lifecycle replay now rechecks current deal scope before returning an existing event. Replaying a prior `contract_signed` confirmation also rechecks the caller's current manager role and named action permission; an old idempotency key cannot be used to bypass a role/assignment change. Signed timestamp validation also rejects impossible calendar dates. Added PostgreSQL acceptance assertion source for role downgrade/replay denial. Tests remain unrun.
