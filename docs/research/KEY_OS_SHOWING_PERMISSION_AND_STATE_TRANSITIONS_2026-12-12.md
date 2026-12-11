@@ -2,7 +2,7 @@
 
 ## Status
 
-**DESIGN PROPOSAL — NOT OWNER-APPROVED FOR IMPLEMENTATION.** This document resolves authorization and lifecycle rules for the proposed minimal extension of existing calendar events. It does not add a showing aggregate or authorize schema/API/UI changes.
+**IMPLEMENTED IN BRANCH FOR THE MINIMAL CRM SLICE — NOT RUNTIME-VERIFIED.** The calendar repository, HTTP commands and named action policy now implement the approved showing subset. Buyer confirmation, multi-inventory associations, manager-on-behalf reaction recording, UI and analytics remain deferred. See `docs/research/KEY_OS_SHOWING_IMPLEMENTATION_SLICE_2026-12-12.md`.
 
 ## 1. Findings in current implementation
 
