@@ -508,3 +508,15 @@ The calendar event repository and HTTP routes include showing purpose, responsib
 **Acceptance status is not green:** the PostgreSQL reminder helper applies only 020/035/036, then calls the current event repository, which requires columns from 054 and always reads the 057 property junction; 057 in turn requires catalogue table `key_properties` from 023. The fresh harness does not apply 023/054/057. Migration 055 is also absent for recontact-task schema acceptance. The calendar reminder PostgreSQL scenario is **INVALID_AS_CURRENTLY_WIRED** by static dependency comparison.
 
 The property and timeline test files are static source-text assertions, not repository/HTTP transaction tests. No focused showing/recontact repository or HTTP tests were found. No PostgreSQL execution was performed.
+
+
+### 12.6 Post-show follow-up and lead progression — 2026-12-11
+
+Static trace: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CONTRACT_AUDIT_2026-12-11.md`.
+
+- Held showing → interaction + next task is transactionally atomic, with responsible-agent/attendance checks, lead/event locking, audit and outbox. Focused repository and HTTP tests exist for this path, but were not run.
+- Buyer no-show → event-linked recontact task is separately guarded by completed no-show, elapsed window, responsible active agent, advisory lock and one non-cancelled task per event. No focused repository/HTTP test was found.
+- **P1 MISSING_ON_ACTIVE_SURFACE:** no lead status transition command is exposed in the inspected active Event Core HTTP handler or Local Admin workspace. Lead creation accepts an initial status; lead detail updates exclude status.
+- **P2 PARTIAL:** actual recontact interaction and completion of the no-show task are separate actions. Calendar-linked interaction is deliberately limited to held showings; there is no atomic command linking a later no-show follow-up call to its original task and completing it.
+- Full showing → no-show → recontact → call → task completion → next task is NOT_ACCEPTED. Existing calendar PostgreSQL acceptance remains INVALID_AS_CURRENTLY_WIRED pending migration 023/054/055/057 prerequisites.
+- Static audit only; no tests, PostgreSQL, browser or Actions run.
