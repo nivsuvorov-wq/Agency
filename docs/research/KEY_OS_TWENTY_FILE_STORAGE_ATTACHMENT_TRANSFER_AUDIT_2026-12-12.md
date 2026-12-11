@@ -1,6 +1,6 @@
 # KEY OS — Twenty file-storage and attachment transfer audit
 
-**Status:** source-level donor comparison, current lifecycle gap inventory and one targeted storage-path hardening. Runtime acceptance pending.  
+**Status:** source-level donor comparison, donor-pattern transfer and remaining production gates.  
 **KEY OS branch:** `feature/key-os-workflow-steps-integrated`, PR #151.  
 **Twenty snapshot:** `twentyhq/twenty@2742dd438930cf0ebd5e4e971b8d23e93f57dd7c`.
 
@@ -28,82 +28,69 @@ Reviewed:
 6. **Content identity and promotion:** checksum is captured, then the pending object is moved to the final path with a source-identity precondition. A concurrent change is not silently promoted.
 7. **Abandoned-upload cleanup:** stale pending records and their storage objects are reaped with concurrency guards.
 
-**Important security distinction:** the inspected Twenty upload-completion path performs size/type validation and SVG sanitization. It is not evidence of an antivirus/malware scanner. KEY OS must retain its separate malware-scanning gate.
+**Important security distinction:** the inspected Twenty upload-completion path performs size/type validation and SVG sanitization. It is not evidence of an antivirus/malware scanner. KEY OS retains a separate malware-scanning gate.
 
 ## 2. Existing KEY OS implementation
 
-Source-present:
-- `sql/034_crm_attachments.sql`: canonical attachment metadata, states `pending/quarantined/available/rejected/deleted`, scan-result fields, SHA-256 field, and append-only audit table.
+The canonical attachment aggregate and API are retained; no second file/document store was created.
+
+Source-present in the candidate branch:
+- `sql/034_crm_attachments.sql`: canonical attachment metadata, states, SHA-256 field and append-only audit ledger.
+- `sql/058_crm_attachment_scanning_state.sql`: explicit `scanning` state and recovery index.
 - `crm-attachment-repository.mjs`: parent-scoped list, idempotent upload intent, completion, available-only download and audited delete.
-- `s3-compatible-attachment-storage.mjs`: private S3-compatible signed upload/download URLs, HEAD and delete; disabled by default.
+- `s3-compatible-attachment-storage.mjs`: private signed upload/download URLs, HEAD, quarantine-only object streaming, same-attachment promotion with `CopySourceIfMatch`, and delete. Disabled by default.
+- `attachment-content-validator.mjs`: actual signature/MIME/extension agreement for PDF, PNG, JPEG, UTF-8 text, DOCX and XLSX; bounded ZIP/OOXML package validation.
+- `clamav-scanner.mjs`: clamd `INSTREAM` client, absolute/inactivity deadline, bounded concurrency and server-computed SHA-256.
+- `attachment-scan-recovery.mjs`: transactional recovery of abandoned `scanning` claims to retryable quarantine, with append-only audit evidence.
+- `background-worker.mjs`: periodic invocation of the stale-scan recovery repository.
 - `crm-http.mjs`: authenticated Event Core list, upload-intent, completion, download and delete routes with mutation verification on writes.
 
-The canonical attachment aggregate and API are retained. No second file/document store is needed.
+## 3. Donor-derived implementation transferred
 
-## 3. Confirmed lifecycle gaps
+### 3.1 Validated storage boundary
 
-### 3.1 Upload completion stops at quarantine
+KEY OS's S3-compatible adapter accepts only exact canonical object keys:
+`key-os/private/attachments/{UUID}/blob` and `.../quarantine`.
+Traversal, foreign prefixes and arbitrary suffixes are rejected before SDK calls. Read is quarantine-only; promotion requires source and destination keys for the same attachment.
 
-Current `completeUpload`:
-- reads the stored object metadata through HEAD;
-- verifies actual ContentLength equals the declared size;
-- changes the record to `quarantined` and records verification audit.
+### 3.2 Pending/quarantine isolation and content verification
 
-It does not:
-- read file bytes server-side;
-- sniff the actual MIME type;
-- compute and persist `sha256_hex`;
-- invoke a trusted malware scanner;
-- persist a trusted scanner provider reference/result/timestamp;
-- promote the quarantine object to the final object key;
-- transition it to `available`.
+Upload intent targets only the quarantine key. Completion verifies the actual object size and ETag, then reads the object and verifies that the GET ETag matches HEAD. It does not trust the browser's MIME declaration or filename extension as evidence.
 
-The database CHECK correctly requires size, SHA-256, clean scan result and scanned timestamp before `available`. No source path currently supplies that trusted clean transition.
+The content validator:
+- detects PDF, PNG, JPEG and UTF-8 text signatures;
+- requires declared MIME type and filename extension to match the detected type;
+- validates DOCX/XLSX ZIP central and local headers, compression methods, encryption flags, entry paths, duplicate names, CRCs, sizes, required OOXML parts and expansion limits;
+- bounds the original upload to 50 MiB and required XML parts to 10 MiB.
 
-### 3.2 Storage adapter cannot finish the lifecycle
+### 3.3 Content identity and conditional promotion
 
-The current adapter:
-- creates uploads under the `quarantine` suffix;
-- creates downloads under the `blob` suffix;
-- supports HEAD and DELETE;
-- does not expose a server-side object stream/read, checksum operation or conditional promotion/copy.
+Validated bytes are streamed to clamd using INSTREAM. ClamAV independently computes SHA-256; byte count and hash must match the content-validation pass. The final private blob copy uses the original HEAD/GET ETag as `CopySourceIfMatch`, preventing a replacement object from being promoted after validation.
 
-Therefore the upload and download keys are not connected by a trusted promotion path. The adapter remains disabled by default and no production provider is configured.
+Only a clean verdict, matching content identity and successful private promotion can set `scan_result='clean'` and `state='available'`. Infected or structurally invalid content is rejected. Scanner outage, timeout, object replacement, promotion failure and other infrastructure errors remain unavailable and retryable in quarantine.
 
-### 3.3 Additional operational gap
+### 3.4 Recovery and deletion ordering
 
-The current repository calls object deletion while a database transaction is still open, before the metadata soft-delete transaction commits. Object storage and PostgreSQL cannot share that transaction; a later SQL failure could leave a live metadata row pointing at a deleted object. The architecture contract's retryable cleanup/outbox approach should replace this when a supported cleanup worker/provider is selected.
+The existing background worker recovers stale `scanning` claims after a configurable timeout. It changes them to retryable `quarantined`, writes append-only audit evidence, and never manufactures a clean verdict. If the attachment migration is not present, recovery safely skips.
 
-### 3.4 Product/UI gap
+Deletion now commits the database tombstone and audit event before attempting object deletion. Deletion is blocked during an active scan. A storage deletion failure therefore cannot leave a deleted metadata row downloadable, although a later storage reconciliation job is still needed to remove the orphaned private object.
 
-The complete deal-page agent upload/list/download and manager review experience is absent. The source endpoints are not equivalent to an operational signed-contract workflow.
+## 4. Remaining gaps and release gates
 
-## 4. Targeted donor-derived hardening implemented
-
-Twenty's `ValidatedStorageDriver` establishes a single invariant: unsafe storage paths never reach the provider.
-
-Applied the same principle to KEY OS's existing S3 adapter:
-- added strict canonical storage-key validation for `headObject` and `deleteObject`;
-- only exact `key-os/private/attachments/{UUID}/blob` and `.../quarantine` keys are accepted;
-- traversal fragments, foreign prefixes and arbitrary suffixes are rejected before any SDK command is sent;
-- disabled-by-default behavior is unchanged.
-
-Added `s3-compatible-attachment-storage.test.mjs` for valid keys, traversal/foreign-key rejection and disabled fail-closed behavior.
-
-No new entity, migration, storage provider, scanner, queue, worker, UI or production configuration was added.
+1. **Provider provisioning:** no production S3-compatible provider, bucket policy, encryption/key management, credentials, lifecycle policy or clamd daemon is configured. The active runtime defaults storage to disabled.
+2. **Object cleanup/reconciliation:** stale quarantine copies after successful promotion, rejected uploads, orphaned blobs after promotion/DB failures and failed delete requests need an idempotent storage cleanup worker.
+3. **Full content validation:** current PDF/image checks establish signatures, not complete rendering validity or active-content sanitization. OOXML structure is checked, but active-content sanitization and external relationship policy remain separate work.
+4. **UI:** agent upload/list/download and manager review controls inside the existing record page are not complete.
+5. **Runtime acceptance:** the unit/source-contract and PostgreSQL acceptance tests were added but not executed. GitHub Actions attempts failed before runner assignment (jobs reported no runner and no steps), so this is not a code-level pass or fail.
+6. **End-to-end acceptance:** real PostgreSQL, private S3-compatible storage and a real clamd service must verify clean, EICAR, timeout, outage, oversize, malformed OOXML, ETag replacement, promotion failure, replay, retention and unauthorized access.
 
 ## 5. Safe next implementation sequence
 
-1. Select private storage and malware-scanning providers, plus retention/residency/limits. Do not assume AWS/S3 merely because the adapter accepts an AWS-compatible SDK.
-2. Extend the existing adapter contract with server-side read/stream, content metadata and conditional quarantine-to-final promotion. Reuse the Twenty driver/promotion pattern, independently implemented.
-3. Add a trusted scanner adapter. Only its authenticated result, bound to the exact attachment ID and content SHA-256, may transition the existing record to available.
-4. Ensure the bytes scanned are the same bytes whose checksum is persisted and whose object is promoted; use an object-version/ETag precondition to prevent replacement races.
-5. Move deletion to a durable cleanup/outbox process; keep metadata tombstones and retry failed storage deletion.
-6. Add upload/list/download and manager review controls inside the existing deal record page.
-7. Verify size/type/hash, infected/error/timeout, stale upload, replay, object replacement, parent-scope reassignment, signed-contract retention and unauthorized download cases.
+1. Select and provision the private storage provider and private clamd service; do not assume AWS merely because the adapter accepts an AWS-compatible SDK.
+2. Wire the selected SDK client, bucket policy, TLS, encryption, upload signing and storage lifecycle into the active server composition while keeping production enablement gated.
+3. Implement idempotent storage-object reconciliation for stale quarantine objects, rejected files, orphaned promoted blobs and failed deletions.
+4. Complete record-page upload/list/download and manager review controls in the existing attachment aggregate.
+5. Run the full unit suite and PostgreSQL 16 acceptance, then real S3 + ClamAV end-to-end and security tests in staging.
+6. Only after acceptance, enable uploads for real client contracts.
 
-Do not copy Twenty's React/NestJS runtime, add a second file entity, or treat its MIME sniffing as malware scanning. AI/OCR and AI contract review remain deferred.
-
-## 6. Verification boundary
-
-The adapter and test were fetched back from GitHub after writing. The new test was **not executed**. GitHub Actions remain blocked by usage limits. No S3-compatible provider, malware scanner, cleanup worker, database migration, browser flow, staging or production deployment was run.
+Do not copy Twenty's React/NestJS runtime, add a second file entity, or treat MIME sniffing as malware scanning. AI/OCR and AI contract review remain deferred.
