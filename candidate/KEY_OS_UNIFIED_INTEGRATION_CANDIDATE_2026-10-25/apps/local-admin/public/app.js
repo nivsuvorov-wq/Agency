@@ -928,7 +928,13 @@ function renderCrmCalendar() {
       const eventLabel = ({task:'Задача',interaction:'Взаимодействие',deal:'Бронирование',calendar_event:'Встреча'}[task.event_type] || 'Событие');
       const showingResultLabel = ({held:'Показ состоялся',buyer_no_show:'Клиент не пришёл',other_not_held:'Показ не состоялся'}[task.attendance_result] || '');
       const propertyLabel = Array.isArray(task.properties) ? task.properties.map(property => [property.project_name, property.unit_number, property.building, property.section].filter(Boolean).join(' · ')).join('; ') : '';
-      const content = '<time>' + esc(time) + '</time><span class="crm-calendar-event-kind">' + esc(task.event_purpose === 'showing' ? 'Показ недвижимости' : eventLabel) + '</span><span>' + esc(task.title || eventLabel) + '</span>' + (propertyLabel ? '<small>' + esc(propertyLabel) + '</small>' : '') + (showingResultLabel ? '<small>' + esc(showingResultLabel) + '</small>' : '') + (manager && task.agent_name ? '<small>' + esc(task.agent_name) + '</small>' : '');
+      const propertyAvailability = Array.isArray(task.properties) ? task.properties.map(property => property.status) : [];
+      const unavailableStatuses = new Set(['reserved', 'sold', 'off_market']);
+      const needsAvailabilityReview = task.event_type === 'calendar_event' && task.event_purpose === 'showing' && task.status === 'scheduled' && propertyAvailability.some(status => status !== 'available');
+      const availabilityReviewLabel = needsAvailabilityReview
+        ? 'Проверьте доступность объекта перед показом: ' + propertyAvailability.map(status => ({ reserved: 'забронирован', sold: 'продан', off_market: 'снят с продажи', available: '' }[status] || 'статус неизвестен')).filter(Boolean).join(', ')
+        : '';
+      const content = '<time>' + esc(time) + '</time><span class="crm-calendar-event-kind">' + esc(task.event_purpose === 'showing' ? 'Показ недвижимости' : eventLabel) + '</span><span>' + esc(task.title || eventLabel) + '</span>' + (propertyLabel ? '<small>' + esc(propertyLabel) + '</small>' : '') + (availabilityReviewLabel ? '<small class="crm-form-error" role="status">' + esc(availabilityReviewLabel) + '</small>' : '') + (showingResultLabel ? '<small>' + esc(showingResultLabel) + '</small>' : '') + (manager && task.agent_name ? '<small>' + esc(task.agent_name) + '</small>' : '');
       const openAction = task.event_type === 'task' ? ' data-crm-calendar-task="' + esc(task.id) + '"' : task.event_type === 'calendar_event' ? ' data-crm-calendar-edit="' + esc(task.id) + '"' : ' data-crm-open="' + esc(task.lead_id) + '"';
       const mine = task.event_type === 'calendar_event' ? (task.attendees || []).find(person => person.user_id === crmState.user?.id) : null;
       const responseLabel = mine ? ({pending:'Ожидает ответа',accepted:'Участие подтверждено',declined:'Отказ'}[mine.response] || mine.response) : '';
