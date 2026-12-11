@@ -162,6 +162,7 @@ Generic workflow runtime expansion, Avito, PBX, service requests, provider synch
 - `docs/architecture/KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md` — workflow runtime status.
 - `docs/architecture/KEY_OS_FINANCE_UI_BFF_EVENT_CORE_CONTRACT_AUDIT_2026-12-11.md` — finance integration.
 - `docs/architecture/KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md` — buyer matching contract.
+- `docs/security/KEY_OS_AUTHORIZATION_MATRIX_AUDIT_2026-12-12.md` — initial role/action policy and authorization gap matrix.
 - `docs/architecture/KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md` — program sequence and release gates.
 
 **Important:** this register is an initial consolidated index. It does not claim that every route, field, role, migration or browser workflow has been audited. `NOT_AUDITED` remains an explicit and actionable status.
