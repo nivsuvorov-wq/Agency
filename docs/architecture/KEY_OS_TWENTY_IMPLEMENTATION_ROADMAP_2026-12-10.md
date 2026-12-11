@@ -1488,3 +1488,38 @@ A deeper exact-path inspection found that the lifecycle was already implemented:
 - D5: run unit + PostgreSQL 16 + browser/runtime acceptance.
 
 The previous section 13 D1 note remains true: deal attachments already exist and must be reused. The earlier booking lifecycle audit incorrectly said lifecycle did not exist; that statement is superseded by the corrected design and correction appended to that audit. No code or migration has been changed in this slice yet.
+
+
+## 15. Owner decision — AI-assisted contract review before manager confirmation
+
+The owner approved the operating rule: **agent uploads → AI reviews → manager confirms**. This supersedes the earlier design that only required a manager to inspect an uploaded attachment.
+
+Detailed design: `docs/research/KEY_OS_DEAL_SIGNED_CONTRACT_CONFIRMATION_DESIGN_2026-12-11.md`, section 13.
+
+### Target workflow
+1. Agent uploads contract in existing deal attachments.
+2. Existing technical security/malware scan runs first. `available` means technically clean, not legally valid or signed.
+3. After clean scan, enqueue AI document review through the existing `key_background_jobs` queue.
+4. AI returns structured findings, document type, completeness/readability, visible signature/date markers, deal-field mismatches and page references. AI does not make legal decisions.
+5. Manager reviews original file and AI findings, then confirms or returns for correction.
+6. Only manager's authorized, idempotent command appends `contract_signed` to existing `key_deal_lifecycle_events`. This is the first `won` point.
+
+### Source-grounded implementation constraints
+- Migration 034 already stores technical scan fields (`scan_result`, `scanned_at`) and append-only attachment audit; do not overload these fields with AI/legal semantics.
+- No AI/OCR document review service or persisted AI review result was found in the inspected server source.
+- Existing background queue supports idempotent jobs, retries, leases and recovery, but current worker handlers are only `system.noop.v1` and `calendar.meeting_reminder.v1`. Add one specialized document-review handler; do not create another queue.
+- A narrow attachment-linked AI review record is justified to store result, status, content hash, model/schema provenance and review history. Do not create a contract aggregate, separate document store, generic AI platform or separate workflow.
+- Agent may upload and view review findings within deal scope but cannot approve or mark won. Only manager with explicit `deal.contract.confirm_signed` may confirm.
+- AI result is advisory. It cannot append lifecycle events, change deal outcome, call tools or autonomously reject a deal. Warnings require manager acknowledgement. Failed/unreadable/unsupported review cannot silently pass.
+- Contracts contain sensitive personal/financial data. Provider selection, data-processing terms, retention, no-training guarantee, processing region and security review are mandatory before any real customer contract is sent to a model. No provider has been selected.
+
+### Revised delivery order
+- **D0 — Provider/privacy gate:** choose approved private/contractually safe AI provider; define minimal structured output schema and retention.
+- **D1 — Review persistence:** add the narrow attachment-linked review record and enqueue after existing clean scan.
+- **D2 — Worker:** register `crm.attachment.document_review.v1` in the existing worker with storage/provider adapters, idempotency and retry tests.
+- **D3 — Manager UX:** show original document and AI findings in existing deal page; add manager confirm/return-for-correction actions.
+- **D4 — Lifecycle enforcement:** require same attachment + content hash + completed AI review + signed date + manager permission before `contract_signed`.
+- **D5 — Evidence retention and analytics:** prevent deletion of referenced evidence; derive `won` from `contract_signed` onward in existing Sales Analytics.
+- **D6 — Acceptance:** unit, PostgreSQL, worker lease/retry, security/privacy, provider contract and browser tests.
+
+**Current status:** domain flow approved; design documented; no code, migration, AI provider or production processing has been added. Do not send live customer contracts to an unapproved provider.
