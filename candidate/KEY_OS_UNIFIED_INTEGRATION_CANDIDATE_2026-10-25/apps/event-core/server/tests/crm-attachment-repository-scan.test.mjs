@@ -101,3 +101,19 @@ test('missing scanner never advances an attachment to available', async () => {
   });
   await assert.rejects(repo.completeUpload(principal, attachmentId), /attachment_scanner_unavailable/);
 });
+
+
+test('object replacement between HEAD and GET cannot be scanned or promoted', async () => {
+  const f = fixture();
+  f.storage.readObject = async () => ({
+    contentLength: bytes.length,
+    eTag: 'replacement-etag',
+    body: (async function*(){ yield bytes; })()
+  });
+  await assert.rejects(
+    f.repository.completeUpload(principal, attachmentId),
+    error => error.status === 503 && error.message === 'attachment_scan_temporarily_unavailable'
+  );
+  assert.equal(f.row.state, 'quarantined');
+  assert.equal(f.calls.some(call => call[0] === 'promote'), false);
+});
