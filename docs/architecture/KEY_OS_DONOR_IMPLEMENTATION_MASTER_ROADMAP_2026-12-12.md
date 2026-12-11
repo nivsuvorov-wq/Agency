@@ -390,3 +390,20 @@ Audit report: `docs/research/KEY_OS_TWENTY_FILE_STORAGE_TRANSFER_AUDIT_2026-12-1
 **Verification:** static source inspection only. No storage bucket, scanner, database, test, Actions, browser or deployment validation was performed.
 
 **Next work package:** confirm the scanner/runtime choice and deployment boundary, then implement the narrow quarantine → verified-clean → available lifecycle inside the existing attachment repository/storage adapter. No new document aggregate, workflow engine, queue or AI review layer.
+
+
+
+## 6J. Twenty file-storage donor transfer — secure attachment lifecycle
+
+Audit report: `docs/research/KEY_OS_TWENTY_FILE_STORAGE_ATTACHMENT_TRANSFER_AUDIT_2026-12-12.md`.
+
+- Inspected Twenty's provider-neutral storage-driver interface, validated storage wrapper, S3 conditional move, pending-upload isolation, completion verification, MIME sniffing, SVG sanitization, checksum handling and stale-upload cleanup.
+- Confirmed KEY OS already has migration 034, canonical attachment repository, authenticated attachment routes and a disabled-by-default private S3-compatible adapter. No second attachment aggregate or document store is needed.
+- Confirmed the signed-contract file lifecycle is incomplete: completion checks only object existence/size and marks the record quarantined; there is no server-side content read/MIME sniff/SHA-256 path, trusted malware scanner, quarantine-to-final promotion or clean-to-available transition. Download expects the final `blob` key, while upload targets `quarantine`.
+- Confirmed storage deletion currently occurs inside the metadata DB transaction before commit; a later SQL failure could leave a metadata row pointing to a deleted object. Move this to a retryable cleanup/outbox path.
+- **Targeted hardening implemented:** the existing S3 adapter now accepts only exact canonical UUID-based `blob`/`quarantine` object keys for HEAD and DELETE; traversal, foreign prefixes and arbitrary suffixes are rejected before the SDK is called.
+- Added source-contract test `s3-compatible-attachment-storage.test.mjs`. No test was executed; Actions remain blocked by usage limits.
+- Twenty's inspected upload completion does content sniffing and SVG sanitization but is not an antivirus scanner. KEY OS must retain a separate trusted malware-scanning gate.
+- No provider, scanner, worker, migration, deal UI or production configuration was added. AI/OCR remains deferred.
+
+**Next work package:** finish the existing attachment lifecycle after selecting the private storage and malware-scanning providers: server-side read/stream and content identity, conditional quarantine promotion, scanner-bound clean transition, retryable deletion/cleanup, then the existing deal-page upload/review UI. Keep the feature disabled until the security and runtime acceptance gates pass.
