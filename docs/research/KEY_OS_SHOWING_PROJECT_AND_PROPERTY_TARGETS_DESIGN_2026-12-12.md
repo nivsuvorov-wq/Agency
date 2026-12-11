@@ -161,3 +161,43 @@ This document was updated after the owner-approved reservation boundary was impl
 ## 11. Event Core reservation-boundary correction — 2026-12-11
 
 Implemented in `crm-calendar-event-repository.mjs` (commit `55494d75ecdf57764c20d927a7f80d3802c9d0d9`): showing target validation now checks only that referenced property IDs resolve. It does not read `status`, lock inventory/project rows, or enforce same-property overlap. The old availability and overlap rejection fixtures were replaced with boundary a boundary fixture asserting that the inventory lookup does not read status, lock rows or enforce overlap, plus unknown-ID rejection (test commit `cf1575f34d3f54d83e7a947630a6efb8abc932d1`). These fixtures have not been executed. No CI, PostgreSQL, browser or deployment acceptance was run.
+
+
+## 12. End-to-end showing workflow contract audit — 2026-12-11
+
+Static source trace after the reservation-boundary correction:
+
+### Current behavior verified in source
+
+- **Creation/API:** crm-calendar-event-repository.mjs accepts up to 20 unique propertyIds for a showing. The field is allowed only for eventPurpose='showing'. Empty propertyIds are accepted, so the backend already permits a targetless showing. It cannot represent a project-only target because the only persisted target is a property ID.
+- **Persistence/read model:** migration 057's property junction is the only typed event-to-inventory association used by the repository. Calendar list/create/update projections return properties; there is no project-only target collection or project target ID.
+- **UI:** Local Admin's calendar create form uses the shared property picker, configured for multiple selected properties. It searches available properties; no project-only selector or unified project/property target model is present. Calendar cards render the linked properties. The UI therefore exposes less than the backend permits: it does not offer project-only visit targets and has no explicit empty-target rationale.
+- **Attendance:** recordAttendance records held, buyer_no_show, or other_not_held on a completed showing after its scheduled end. Corrections are manager-only, require a reason, and are blocked once downstream interaction, active event task or property feedback exists.
+- **Overall buyer reaction:** existing interaction endpoint accepts a showing-linked outcome from interested, considering, not_interested, wants_another_showing; the Local Admin feedback form uses this as the overall event summary. The interaction endpoint requires a nextTask payload and records interaction plus follow-up task atomically. Thus overall reaction is already represented without inventing a new event-level feedback table, but it is coupled to creation of a follow-up task.
+- **Per-property reaction:** existing crm-showing-feedback-repository.mjs records versioned reactions per linked property, only after completed + held + ended showing, by the responsible agent. Corrections require a reason. Idempotency, audit and workflow outbox are part of the same transaction. The read projection exposes current reaction and history for each linked property.
+- **Project-only feedback:** because per-property feedback requires a property linked in key_calendar_event_properties, a project-only visit has no per-property feedback item. The overall event reaction/interaction can still be recorded against the showing, subject to the mandatory follow-up task requirement.
+- **Target semantics:** one showing event can already contain multiple property IDs; it cannot represent a project-only target or explicitly retain a project as a first-class target. The targetless backend path should not be confused with a deliberate project visit.
+
+### Parity/gap matrix update
+
+| Workflow element | Existing KEY OS capability | Gap |
+|---|---|---|
+| One showing, multiple units | Supported through propertyIds[] | Project-only target missing |
+| Project-only showing | Backend permits no linked property; UI has no target selector for project | No explicit project association |
+| Attendance | Held / buyer no-show / other not held | Existing contract; do not duplicate |
+| Overall buyer reaction | Showing-linked interaction outcome | Coupled to mandatory next task |
+| Per-unit reaction | Versioned property feedback + correction history | Existing contract; only applies to linked units |
+| Project-level reaction | Overall showing interaction can capture reaction | No separate project-specific rating; likely not needed if event summary is sufficient |
+| Developer reservation | External confirmation only | No reservation write authority in KEY OS |
+
+### Recommended next implementation order (no schema change yet)
+
+1. Keep the existing event, attendance, interaction, task and per-property feedback aggregates; do not create a second feedback subsystem.
+2. First design the UI target picker and read projection contract around a typed target union: project or property, while preserving existing propertyIds compatibility until a coordinated migration is ready.
+3. For project-only feedback, use the existing event-level interaction outcome and follow-up task rather than fabricating a property ID.
+4. Decide whether overall reaction should continue requiring a next task or whether the existing interaction aggregate should support an optional next task for post-showing summary. This is a product/contract decision; do not silently relax the current endpoint.
+5. Only then implement migration 066, API allowlists, read projections and UI as one coordinated change.
+
+### Verification boundary
+
+This is static source inspection only. No migration or runtime changes were made in this audit pass. No tests, CI, PostgreSQL, browser or deployment acceptance were run. The existing reservation-boundary source correction remains separate and committed.
