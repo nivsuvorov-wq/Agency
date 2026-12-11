@@ -91,3 +91,19 @@ test('latest per-property showing reaction is exposed in buyer shortlist without
  assert.match(ui,/Реакция по этому объекту после показа пока не зафиксирована/);
  assert.doesNotMatch(ui,/latest_buyer_reaction[\s\S]{0,500}data-shortlist-update[^]*status.*=.*interested/);
 });
+
+test('buyer shortlist exposes a scoped cross-showing reaction history without free-text notes',async()=>{
+ const [buyerRepository,ui]=await Promise.all([
+  read('src/buyer-matching-repository.mjs'),
+  read('../../local-admin/public/app.js')
+ ]);
+ assert.match(buyerRepository,/COALESCE\(feedback_history\.entries,'\[\]'::jsonb\) AS buyer_feedback_history/);
+ assert.match(buyerRepository,/JOIN key_calendar_events e ON e\.id=f\.event_id[\s\S]*e\.lead_id=\$2::uuid[\s\S]*e\.event_purpose='showing'[\s\S]*e\.status='completed'[\s\S]*e\.attendance_result='held'[\s\S]*f\.property_id=si\.property_id/);
+ assert.match(buyerRepository,/'eventStartsAt',e\.starts_at[\s\S]*'version',f\.version[\s\S]*'reaction',f\.reaction/);
+ assert.match(buyerRepository,/ORDER BY e\.starts_at ASC,f\.created_at ASC,f\.version ASC,f\.id ASC/);
+ assert.doesNotMatch(buyerRepository,/'notes'|'correctionReason'/);
+ assert.match(ui,/История показов и реакций/);
+ assert.match(ui,/entry\.eventStartsAt/);
+ assert.match(ui,/entry\.eventTitle/);
+ assert.match(ui,/reactionLabel\[entry\.reaction\]/);
+});
