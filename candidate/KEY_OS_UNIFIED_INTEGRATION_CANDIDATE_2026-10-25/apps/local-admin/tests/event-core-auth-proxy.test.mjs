@@ -159,9 +159,9 @@ test('core agency workspace routes are explicitly allowlisted with query and CSR
   assert.equal((await proxy({ method: 'POST', url: bookingUrl, headers: { cookie: sessionCookie }, body: bookingBody })).status, 403);
   assert.equal((await proxy({ method: 'POST', url: bookingUrl, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: bookingBody })).status, 200);
   assert.equal((await get('/api/crm/not-an-approved-route')).status, 404);
-  assert.equal(calls.length, 6);
-  assert.equal(calls[5].url, 'http://127.0.0.1:8787' + bookingUrl);
-  assert.equal(calls[5].options.headers['x-csrf-token'], csrfToken);
+  assert.equal(calls.length, 5);
+  assert.equal(calls[4].url, 'http://127.0.0.1:8787' + bookingUrl);
+  assert.equal(calls[4].options.headers['x-csrf-token'], csrfToken);
 });
 
 test('assigned task status updates require CSRF and forward only the exact PATCH route', async () => {
