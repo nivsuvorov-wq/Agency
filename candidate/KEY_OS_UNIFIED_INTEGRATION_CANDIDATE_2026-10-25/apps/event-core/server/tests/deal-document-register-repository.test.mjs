@@ -31,7 +31,7 @@ test('invalid document due dates are rejected before database access', async () 
     repository.create(manager, dealId, {
       title: 'Паспорт покупателя',
       isRequired: true,
-      dueAt: '2026-12-12',
+      dueAt: '2026-02-31T12:00:00.000Z',
       idempotencyKey: 'document-due-date-1'
     }),
     error => error?.status === 422 && error.message === 'invalid_due_at'
