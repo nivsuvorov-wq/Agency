@@ -531,3 +531,9 @@ Not accepted: candidate ranking currently requires an unbounded inventory read/s
 ### 27.1 Migration test harness update
 
 The buyer matching migration assertion is now wired into the Event Core PostgreSQL acceptance harness through a dedicated schema. It remains NOT_RUN. The earlier note that it was not wired is superseded; it is now wired but not executed.
+
+### 27.2 Database-side ranking source update
+
+The previous unbounded in-memory inventory ranking has been replaced in source by PostgreSQL criteria aggregation, canonical ORDER BY and LIMIT. The JS evaluator is retained for detailed explanations on the returned page. The JS comparator required-pass precedence was corrected to match SQL. Migration 062 now constrains criterion importance values.
+
+This closes the source-level scalability design gap, but NOT acceptance: evaluator/SQL parity tests and PostgreSQL harness remain NOT_RUN; no EXPLAIN/ANALYZE, index review under realistic volume, HTTP or browser acceptance has been performed.
