@@ -614,3 +614,11 @@ Static trace: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CON
 ### 12.16 Unified calendar pagination — audit complete, implementation pending (2026-12-11)
 
 Confirmed dual 500-row source caps plus a final merged 500-row cap, timestamp-only merge ordering, one-shot browser loading and no continuation control. The warning does not provide access to omitted records. Contract approved for a shared global keyset cursor `(starts_at,event_type,id)`, bounded 100/200 pages, BFF forwarding and UI append/dedupe/load-more. No code change in this step. Runtime verification freeze remains in force.
+
+### 12.17 Unified calendar pagination — source implementation complete, runtime acceptance pending (2026-12-11)
+
+Implemented global keyset pagination over `(starts_at,event_type,id)` across task/interaction/deal rows and calendar events. Both repositories accept the same cursor and bounded limit+1 window; Event Core validates a versioned cursor bound to date range and assignee, merges deterministically and returns nextCursor/hasMore. BFF forwards only the documented pagination allowlist. Local Admin loads 100-row pages with append, de-duplication, stable sorting, load-more and stale-request protection. SQL timestamp precision is normalized to milliseconds to match JavaScript Date cursors. The former 500-row caps are removed; the 42-day range and row-level authorization remain.
+
+Contract: `KEY_OS_UNIFIED_CALENDAR_PAGINATION_CONTRACT_2026-12-11.md`; full trace: `KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`.
+
+Source-only implementation and static inspection. No tests, GitHub Actions, PostgreSQL, browser/runtime, workers or deployment run. Calendar and Buyer Journey remain NOT_ACCEPTED pending end-to-end verification.
