@@ -572,7 +572,7 @@ Created [Native Field and Data Classification](../security/KEY_OS_NATIVE_FIELD_D
 
 The deal UI explicitly renders manager `review_note` to authorized deal users, so the current product behavior indicates this is actionable feedback, not manager-private commentary; reviewer identity/timestamp remain absent from the agent panel. The remaining owner decisions are: (1) property attachment sharing scope; (2) historical booking-agent access after lead reassignment; (3) manager direct contact-detail endpoint; (4) developer phone/email visibility; (5) whether an agent may delete another employee's attachment on an otherwise accessible parent.
 
-Important source finding: attachment list returns `review_status`, `reviewed_by`, `reviewed_at`, `review_note` and `uploaded_by` to both permitted roles; property-parent reads currently verify property existence without an agent-specific project/deal predicate. No code change was made because the correct sharing policy is not approved. These are explicit policy gaps, not silently assumed permissions.
+Attachment list projection has since been hardened: agents retain the review status/note used by the deal UI, while reviewer ID, reviewer timestamp, uploader ID and internal verification timestamp are omitted; manager projection remains unchanged. Property-parent reads still verify property existence without an agent-specific project/deal predicate. That sharing policy remains open.
 
 No tests, CI, PostgreSQL, migration, browser or deployment acceptance was run. Continue WP-0.3 with exact route × method × role × action/read-policy enumeration and response-field inventory; WP-0.4 remains parallel.
 
@@ -583,7 +583,7 @@ No tests, CI, PostgreSQL, migration, browser or deployment acceptance was run. C
 
 Created [CRM Route × Role × Action Matrix](../security/KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md). It inventories the active CRM HTTP route families and their methods, named actions, explicit role gates, mutation verifier requirements and repository/read policies. It distinguishes named-action checks from repository-only read/mutation policy rather than treating absence of a named action as unrestricted access.
 
-The matrix now explicitly records six policy decisions: agent visibility of attachment review metadata; property attachment sharing scope; historical booking-agent access after reassignment; manager direct contact-detail endpoint; developer phone/email visibility; and agent deletion rights for attachments uploaded by another employee.
+The matrix now records the remaining owner decisions: property attachment sharing scope; historical booking-agent access after reassignment; manager direct contact-detail endpoint; developer phone/email visibility; and agent deletion rights for attachments uploaded by another employee. Attachment review feedback is treated as shared actionable information based on the existing UI, and internal reviewer/uploader identifiers have been removed from the agent projection.
 
 This is not yet a full route-contract certification. Exact per-route query/body schemas, all response projections, complete runtime repository injection proof and exhaustive negative-test inventory remain open. No tests, CI, PostgreSQL, browser or deployment acceptance was run.
 
@@ -594,6 +594,15 @@ This is not yet a full route-contract certification. Exact per-route query/body 
 
 Created [Authorization Negative-Test Inventory](../security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md). Inspected the existing authz, lead/contact/task scope, CRM HTTP, runtime composition, attachment scan, deal lifecycle/document, catalogue, showing-feedback and assignment test sources. Existing coverage is meaningful for trusted identity, deny-by-default roles, lead/task ownership, assignment, CSRF, selected route payloads and malware scanning.
 
-Priority gaps: attachment parent-scope and response-field tests; dedicated deal-scope and deal-document SQL-scope tests; generic native-field projection tests; wrong-agent tests across every lead-derived route; and full query/body/method negative contract coverage. The inspected test directory contains no dedicated `deal-scope-repository.test.mjs` or `crm-attachment-repository.test.mjs`.
+Priority gaps: attachment parent-scope and response-field tests; dedicated deal-scope and deal-document SQL-scope tests; generic native-field projection tests; wrong-agent tests across every lead-derived route; and full query/body/method negative contract coverage. The inspected test directory contains no dedicated `deal-scope-repository.test.mjs`; a new `crm-attachment-repository.test.mjs` now covers the selected agent/manager projection and deal-parent scope SQL.
 
 Tests remain NOT_RUN. No CI, PostgreSQL, migration, browser or deployment acceptance was performed. Do not encode unresolved FIELD-01..05 or cross-uploader deletion policy into tests before owner approval.
+
+
+### WP-0.3e attachment response-field minimization — 2026-12-12
+
+**Status:** `SOURCE_FIXED / REGRESSION_TEST_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED`.
+
+UI inspection confirmed that the deal attachment panel intentionally renders manager review note/status as actionable feedback, while it does not consume reviewer identity, reviewer timestamp, uploader identity or internal verification timestamp. Updated `crm-attachment-repository.mjs` so agents receive only the required fields; manager projection is unchanged. Added `crm-attachment-repository.test.mjs` for agent/manager projection, role denial and deal-parent scope SQL.
+
+No test was run, no CI launched, no PostgreSQL/browser/migration/deployment acceptance performed. Property attachment read scope and cross-uploader deletion remain policy-dependent.
