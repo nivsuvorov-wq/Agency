@@ -86,7 +86,7 @@ The initial operational product is one agency's internal CRM and real-estate sal
 4. Real-estate developers, projects and canonical property/unit inventory.
 5. Buyer requirements, explainable matching, shortlist and property feedback.
 6. Client meetings/showings, attendance/outcome, follow-up and reminders.
-7. Canonical booking with inventory availability protection.
+7. Recording developer-confirmed booking evidence; developer remains the owner of inventory availability and reservation confirmation.
 8. Deal lifecycle, developer document handoff and signed-contract commercial `won` milestone.
 9. Sales, agent, operations and finance reporting based on canonical events.
 10. Audit trail, record/field/action permissions and safe private attachment handling where the agency retains files.
@@ -376,3 +376,18 @@ Open gaps: `is_ui_editable` is exposed in metadata but not enforced in the inspe
 No tests, CI, PostgreSQL, migrations, browser acceptance or deployment were run.
 
 **Next:** consolidate exact BFF negative cases and response projections across all audited domains; then produce the release-blocker closure plan from the capability register. Runtime acceptance remains gated.
+
+
+## 8. Cross-module source/wiring audit — 2026-12-11
+
+The current active branch has advanced beyond older blanket statements that the CRM HTTP handler is unmounted. Current `server.mjs` composes employee authentication and `createFirstSliceCrmRuntime`, then passes `crmRuntime.handleCrmRequest` into the HTTP server. The first-slice runtime constructs and injects repositories for CRM records, buyer matching, real-estate catalogue, showings/feedback, deals, finance, analytics, notifications, workflow, metadata and attachments.
+
+This establishes **SOURCE_PRESENT + STATICALLY_TRACED composition**, not runtime acceptance or complete UI coverage. The detailed evidence matrix and remaining gaps are recorded in [KEY_OS_CROSS_MODULE_SOURCE_WIRING_AUDIT_2026-12-11.md](../audits/KEY_OS_CROSS_MODULE_SOURCE_WIRING_AUDIT_2026-12-11.md).
+
+### Updated priority diagnosis
+- P0: route × role × record scope × action matrix; Local Admin/BFF → Event Core route trace; full buyer journey trace; migration/release-chain reconciliation.
+- P1: catalogue source provenance and last-confirmed freshness contract; attachment storage/scanner/retention acceptance; finance source-of-truth reconciliation; metric/UI acceptance.
+- Freeze generic workflow expansion until producer → dispatcher → queue → worker → effect is proven.
+- Do not rewrite Matching Engine or add inventory reservation/locking.
+
+The source audit did not run tests, CI, PostgreSQL, browser acceptance or deployment. Product remains INTERNAL_ONLY.
