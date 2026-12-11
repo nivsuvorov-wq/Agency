@@ -210,3 +210,47 @@ The current `authz.mjs` module header says CRM HTTP routes are not wired. The au
 | Migration chain | NOT_YET_AUDITED | Runner ordering, preflight exclusion, duplicate numeric prefixes, all migrations on disposable PostgreSQL |
 | Worker/scheduler | SOURCE_PRESENT | Runtime orchestration, handler registry coverage, process supervision and recovery acceptance |
 
+
+
+## 13. P0 audit update — migration/deployment boundary
+
+### 13.1 Event Core schema assets
+
+The current Event Core candidate contains SQL schema assets `001_init.sql` through `061_deal_developer_document_handoff.sql`, with several separate preflight SQL files. Numeric prefixes are not a safe basis for a naive lexicographic migration runner: some prefixes have both schema and preflight files, and some feature migrations depend on specific prior schema slices.
+
+The Event Core server startup file does not apply migrations. The Event Core package exposes PostgreSQL acceptance commands, but no general-purpose production migration command was found in the inspected server package scripts or its listed server scripts. The PostgreSQL acceptance harness creates isolated schemas and applies selected SQL files explicitly for each assertion group; this is valuable test evidence but is not a production migration orchestration strategy.
+
+### 13.2 Do not confuse Local Admin migration code with Event Core
+
+Local Admin has a separate `scripts/migrate-postgres.mjs` that reads `apps/local-admin/docs/db/migrations`, requires `KEY_ALLOW_INTERNAL_MIGRATIONS=1`, checks checksums and uses an advisory lock. Those are Local Admin internal draft migrations, not the Event Core canonical schema chain. The Local Admin package and README describe a local/JSON-oriented sandbox. It must not be used to apply Event Core SQL or treated as the canonical production migrator.
+
+### 13.3 P0 deployment implication
+
+Before any deployment, KEY OS needs an owner-approved Event Core schema release process that:
+- defines the authoritative ordered migration manifest and distinguishes preflight/manual reconciliation scripts from migrations;
+- validates checksums and previously applied history;
+- executes each migration transactionally where supported, with explicit handling for non-transactional operations;
+- takes/validates backup and rollback or forward-recovery strategy;
+- checks the target database identity and version and refuses unknown/production targets by default;
+- supports dry-run/plan output and records migration result/version;
+- is tested from empty database and from the actual previous schema version against disposable PostgreSQL;
+- is part of the release artifact, not a second schema owner in Local Admin.
+
+This is a **confirmed missing operational capability in the inspected Event Core server package**, not a claim that schema SQL is missing. Do not write a migration runner until the current PR stack and all migration assets are reconciled and the owner-approved release approach is recorded.
+
+### 13.4 Deployment/runtime topology
+
+The Event Core package has separate `start`, `start:worker` and `start:scheduler` scripts. The API server composes login/MFA and CRM; worker and scheduler are separate Node processes. The inspected worker has only `system.noop.v1` and `calendar.meeting_reminder.v1` registered in its handler map, plus attachment scan recovery. This is a material distinction from the large workflow engine source surface: the worker source does not currently register a generic CRM workflow execution handler. Workflow contracts/repositories and migrations therefore must not be described as a fully active general workflow runtime.
+
+The worker and scheduler have bounded polling/lease/concurrency settings and graceful signal handling in source. Production supervision, deployment manifests, liveness/readiness semantics, alerting and recovery runbooks were not established by this static review.
+
+### 13.5 Updated P0 status
+
+| Slice | Status | Next evidence |
+|---|---|---|
+| Event Core SQL schema assets | SOURCE_PRESENT | Complete dependency graph and authoritative migration manifest |
+| Event Core migration orchestration | MISSING_IN_INSPECTED_SERVER_PACKAGE | Owner-approved release process, then safe implementation and disposable PostgreSQL acceptance |
+| Local Admin draft migration tool | SOURCE_PRESENT / NOT_CANONICAL | Keep separate; do not use for Event Core |
+| PostgreSQL acceptance harness | SOURCE_PRESENT | Verify exact audited commit after Actions quota restored / authorized local run |
+| Workflow worker handler coverage | PARTIAL | Compare workflow execution job types with actual worker registry and producers |
+| API/worker/scheduler deployment | PARTIAL | Add approved deployment topology, process supervision, monitoring and restore drill |
