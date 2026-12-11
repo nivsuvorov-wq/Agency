@@ -496,3 +496,18 @@ Current source supports an append-only agency deal lifecycle plus generic deal a
 Generic attachment flow includes scoped upload intents, technical content validation, malware scanning/quarantine, manager review metadata, download authorization and audit. Storage/scanner runtime remains configuration-dependent and NOT_VERIFIED. Internal review is explicitly separate from legal review and optional. A manager may record contract_signed with a signed date and no attachment; if a copy is attached, it must belong to the deal and be technically clean/available. The file's internal review_status is not a lifecycle gate. Do not reinterpret this as legal verification or impose a universal checklist.
 
 **Readiness:** SOURCE_PRESENT / STATICALLY_TRACED / PARTIAL. The business requirement for document checklist contents and external evidence is not yet specified. Runtime, PostgreSQL, storage/scanner, browser and release acceptance NOT_RUN. See Release Control section 21.
+
+## 19. Deal document workflow and legal-processing boundary — 2026-12-12
+
+The active lifecycle and attachment implementation was statically traced through Local Admin, Event Core HTTP, runtime composition, repositories and migrations 026/056/060/061.
+
+- Deal lifecycle history is append-only and actor-attributed. Agents can move ordinary stages within their assigned deal scope; managers have agency scope. contract_signed is manager-only through deal.contract.confirm_signed and requires signedAt. Optional evidence is linked to the lifecycle event.
+- Migration 060 intentionally relaxes migration 056's earlier mandatory contract-file constraint. A copied signed contract is optional; the developer legal team owns legal processing and registration. KEY OS tracks agency-side operational milestones and the signed-contract commercial won event, not legal approval.
+- If evidence is attached to contract_signed, it must be a deal attachment that is available and clean-scanned with hash/scan metadata. Generic manager review remains a separate optional operation; it is not legal review and is not required by the signed-contract repository check.
+- Generic deal attachments have technical scan state and generic internal review state. No typed document requirements, checklist, completeness/missing-document view, or required-document gate is connected to the document-received and developer-handoff lifecycle transitions.
+- The documents_requested, documents_received and documents_handed_to_developer stages currently record an operational assertion plus optional note. The system does not establish which exact files were handed over or whether a developer acknowledged receipt.
+- No separate document-pack owner exists; actor attribution is per lifecycle event. The lifecycle event history displays the acting employee and event timestamp; signed date is persisted separately.
+
+Readiness: lifecycle state machine and generic attachments are SOURCE_PRESENT / STATICALLY_TRACED; typed document checklist and missing-document visibility are NOT_PRESENT; developer legal work is intentionally OUT_OF_SCOPE. Do not invent required document types, handoff gates, retention policy or registration evidence. Obtain an owner-approved agency/developer document process before implementation. See Release Control section 21.
+
+No code or migration changes; no tests, CI, PostgreSQL, browser or deployment acceptance.
