@@ -435,3 +435,6 @@ Regression fixtures were updated in commit `e378fc6939211ac76623fdc7ba9437626e7e
 - **SCHEMA_UNCHANGED:** migration 057 and `propertyIds[]` remain canonical; no migration 066.
 - **FIXTURES AUTHORED / NOT_RUN:** targetless create, empty PATCH, project-name search.
 - **ACCEPTANCE NOT_RUN:** CI prohibited; tests not executed; PostgreSQL, browser and deployment acceptance not run.
+
+- **SCOPE CONTROL:** all-status informational selection applies only to calendar showings; booking and buyer shortlist pickers retain available-only behavior.
+- **OPEN UI GAP:** current calendar event edit is prompt-based and does not edit property links. Backend preserves omitted links and rejects targetless results; legacy targetless events require a future dedicated edit picker for repair.
