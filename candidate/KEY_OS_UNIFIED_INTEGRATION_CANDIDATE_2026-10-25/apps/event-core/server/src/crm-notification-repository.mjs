@@ -18,7 +18,7 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
   async list(principal,{limit=50}={}){
    validate(principal);if(!Number.isInteger(limit)||limit<1||limit>100)throw invalid();
    const actor=principal.userId,manager=principal.role==='manager';
-   const [assignments,taskChanges,taskReassignments,tasks,due,workflowNotifications,meetingInvitations,meetingReminders,firstResponse,receipts]=await Promise.all([
+   const [assignments,taskChanges,taskReassignments,tasks,due,workflowNotifications,meetingInvitations,meetingReminders,firstResponse,showingCompletion,showingAttendance,showingFollowUp,receipts]=await Promise.all([
     pool.query(`
      SELECT 'lead-assigned:'||a.id::text AS notification_key,
        CASE WHEN a.event_type='lead.reassigned' THEN 'lead_reassigned' ELSE 'lead_assigned' END AS kind,
@@ -148,9 +148,57 @@ export function createCrmNotificationRepository(pool,{agentKpiRepository=null,op
        )
      ORDER BY l.received_at ASC,l.lead_id ASC LIMIT $3
     `,[actor,manager,limit]),
+    pool.query(`
+     SELECT 'showing-awaiting-completion:'||e.id::text AS notification_key,
+       'showing_awaiting_completion' AS kind,
+       e.ends_at AS created_at,
+       'Не завершён прошедший показ' AS title,
+       concat_ws(' · ',NULLIF(c.name,''),e.title) AS subject,
+       'Показ завершился по времени, но встреча ещё не завершена и результат не зафиксирован' AS message,
+       e.id AS entity_id,'calendar_event' AS entity_type
+     FROM key_calendar_events e
+     LEFT JOIN key_contacts c ON c.id=e.contact_id
+     WHERE e.event_purpose='showing' AND e.status='scheduled'
+       AND e.ends_at<=now()
+       AND ($2::boolean=true OR e.responsible_agent_id=$1::uuid)
+     ORDER BY e.ends_at ASC,e.id LIMIT $3
+    `,[actor,manager,limit]),
+    pool.query(`
+     SELECT 'showing-awaiting-attendance:'||e.id::text AS notification_key,
+       'showing_awaiting_attendance' AS kind,
+       e.ends_at AS created_at,
+       'Не зафиксирован результат показа' AS title,
+       concat_ws(' · ',NULLIF(c.name,''),e.title) AS subject,
+       'Укажите: показ состоялся, клиент не пришёл или показ не состоялся по другой причине' AS message,
+       e.id AS entity_id,'calendar_event' AS entity_type
+     FROM key_calendar_events e
+     LEFT JOIN key_contacts c ON c.id=e.contact_id
+     WHERE e.event_purpose='showing' AND e.status='completed'
+       AND e.attendance_result IS NULL
+       AND ($2::boolean=true OR e.responsible_agent_id=$1::uuid)
+     ORDER BY e.ends_at ASC,e.id LIMIT $3
+    `,[actor,manager,limit]),
+    pool.query(`
+     SELECT 'showing-awaiting-follow-up:'||e.id::text AS notification_key,
+       'showing_awaiting_follow_up' AS kind,
+       e.ends_at AS created_at,
+       'Нужно зафиксировать реакцию клиента' AS title,
+       concat_ws(' · ',NULLIF(c.name,''),e.title) AS subject,
+       'Показ состоялся. Зафиксируйте интерес клиента и следующую задачу' AS message,
+       e.id AS entity_id,'calendar_event' AS entity_type
+     FROM key_calendar_events e
+     LEFT JOIN key_contacts c ON c.id=e.contact_id
+     WHERE e.event_purpose='showing' AND e.status='completed'
+       AND e.attendance_result='held'
+       AND NOT EXISTS(
+         SELECT 1 FROM key_interactions i WHERE i.calendar_event_id=e.id
+       )
+       AND ($2::boolean=true OR e.responsible_agent_id=$1::uuid)
+     ORDER BY e.ends_at ASC,e.id LIMIT $3
+    `,[actor,manager,limit]),
     pool.query('SELECT notification_key FROM key_notification_receipts WHERE actor_id=$1::uuid',[actor])
    ]);
-   const items=[...assignments.rows,...taskChanges.rows,...taskReassignments.rows,...tasks.rows,...due.rows,...workflowNotifications.rows,...meetingInvitations.rows,...meetingReminders.rows,...firstResponse.rows];
+   const items=[...assignments.rows,...taskChanges.rows,...taskReassignments.rows,...tasks.rows,...due.rows,...workflowNotifications.rows,...meetingInvitations.rows,...meetingReminders.rows,...firstResponse.rows,...showingCompletion.rows,...showingAttendance.rows,...showingFollowUp.rows];
    if(manager&&operationsRepository){
     const overview=await operationsRepository.getManagerOverview(principal);
     const s=overview.signals||{};
