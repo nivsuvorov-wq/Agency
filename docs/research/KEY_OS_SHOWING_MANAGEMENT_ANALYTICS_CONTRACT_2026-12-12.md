@@ -252,3 +252,6 @@ The existing Sales Analytics read model now includes a `showings` projection, us
 - No qualification-to-showing timing, buyer confirmation, inventory/project analysis, or direct event-to-booking attribution is reported.
 - No showing-specific agent KPI or compensation target is created. Legacy `meetings_logged` remains unchanged.
 - Static source review only. No tests, Actions, browser/runtime checks, migration execution, database access or deployment.
+
+
+Implementation refinement: the task rollup is restricted to showing events inside the selected appointment-date cohort rather than aggregating every event-linked task in the database. Upcoming means scheduled starts within the selected date range that have not yet started; it is not a rolling future-horizon count. Held follow-up coverage is a descriptive ratio (held events with an event-linked non-cancelled task / all held events), not a newly imposed rule that every held showing must always create a task. The UI labels its denominator accordingly.
