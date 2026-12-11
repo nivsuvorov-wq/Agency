@@ -20,11 +20,11 @@ function positiveInteger(value, name, max) {
  * Minimal clamd INSTREAM client. File bytes are streamed directly from private
  * object storage to clamd; they are never written to local disk or logged.
  */
-export function createClamAvScanner({ host, port = 3310, timeoutMs = DEFAULT_TIMEOUT_MS, maxConcurrentScans = 2 } = {}) {
+export function createClamAvScanner({ host, port = 3310, timeoutMs = DEFAULT_TIMEOUT_MS, maxConcurrentScans = 1 } = {}) {
   const targetHost = requiredHost(host);
   const targetPort = positiveInteger(port, 'clamav_port', 65535);
   const timeout = positiveInteger(timeoutMs, 'clamav_timeout_ms', 120_000);
-  const concurrencyLimit = positiveInteger(maxConcurrentScans, 'clamav_max_concurrent_scans', 2);
+  const concurrencyLimit = positiveInteger(maxConcurrentScans, 'clamav_max_concurrent_scans', 1);
   let activeScans = 0;
 
   return Object.freeze({
