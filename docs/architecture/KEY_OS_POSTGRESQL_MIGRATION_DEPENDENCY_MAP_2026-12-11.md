@@ -309,3 +309,8 @@ The buyer-matching PostgreSQL assertion helper now seeds the canonical developer
 ### 7.4 Full metric SQL/evaluator parity fixture
 
 The buyer matching PostgreSQL helper now imports the production JS evaluator and checks every seeded repository result against its independent evaluation: disposition, required pass, all criterion status counts, evaluated/applicable totals, coverage, preference score and confidence. The static parity test guards this assertion list. Wired but NOT_RUN. Query plan/performance is a separate acceptance item and remains unmeasured.
+
+
+### 7.5 Independent SQL projection required for parity
+
+The repository now exposes a dedicated SQL-derived metric object. PostgreSQL acceptance compares that object—not the JS-enriched `matchingV2` field—to the JS evaluator. It includes all status counts and ranking metrics. NULL currency and whitespace-only city edge cases are guarded. Wired but NOT_RUN.
