@@ -588,3 +588,12 @@ Static trace: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CON
 - One-agency scope preserved; MLS/rental/legal subsystem/chat/newsfeed and generic report SQL remain excluded/deferred.
 - Detailed audit: `docs/audits/KEY_OS_TOPNLAB_DOMAIN_WORKFLOW_GAP_AUDIT_2026-12-11.md`.
 - Tests/runtime/PG/Actions not run.
+
+
+### 12.14 Buyer journey vertical source trace
+
+- Подтверждена связность backend composition и UI/BFF paths для buyer matching, shortlist, calendar/showings, deal booking и lifecycle.
+- First concrete integration gap: property catalogue is limited to 100 records in UI and BFF allowlist excludes Event Core-supported `offset`/`projectId`.
+- Further gaps: showing-specific buyer feedback, calendar 500-item truncation UX, coarse/non-explainable match score.
+- Detailed trace: `KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`.
+- No tests/Actions/PG/browser/deployment/migrations run.
