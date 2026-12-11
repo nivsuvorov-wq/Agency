@@ -108,3 +108,13 @@ test('attachment scanning migration keeps unscanned files unavailable', async ()
   assert.match(migration, /'pending','quarantined','scanning','available','rejected','deleted'/);
   assert.match(migration, /WHERE state = 'scanning'/i);
 });
+
+
+test('attachment manager review is independent from malware scan state', async () => {
+  const migration = await readSql('../sql/059_crm_attachment_manager_review.sql');
+  assert.match(migration, /review_status IN \('not_ready','pending','approved','rejected','changes_requested'\)/);
+  assert.match(migration, /reviewed_by uuid/);
+  assert.match(migration, /reviewed_at timestamptz/);
+  assert.match(migration, /manager_reviewed/);
+  assert.match(migration, /review_queue_idx/);
+});
