@@ -121,3 +121,6 @@
 
 
 35. [Topnlab Domain Workflow Gap Audit](audits/KEY_OS_TOPNLAB_DOMAIN_WORKFLOW_GAP_AUDIT_2026-12-11.md) — сопоставляет публично подтверждённые процессы Topnlab с конкретными доменными репозиториями KEY OS, фиксирует пробелы и порядок реализации.
+
+
+36. [Buyer Journey Vertical Source Trace](audits/KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md) — сквозная статическая трассировка Local Admin → BFF → Event Core → repositories для buyer matching, shortlist, showings, booking и signed-contract handoff.
