@@ -41,6 +41,14 @@ test('deal lifecycle repository requires a signed date but allows no attachment'
   );
   await assert.rejects(
     repository.transition(manager, dealId, {
+      idempotencyKey: 'signed-contract-future-date',
+      toStatus: 'contract_signed',
+      signedAt: new Date(Date.now() + 10 * 60 * 1000).toISOString()
+    }),
+    error => error?.status === 422 && error.message === 'future_signed_at'
+  );
+  await assert.rejects(
+    repository.transition(manager, dealId, {
       idempotencyKey: 'non-signed-with-evidence',
       toStatus: 'documents_preparation',
       evidenceAttachmentId: attachmentId,
