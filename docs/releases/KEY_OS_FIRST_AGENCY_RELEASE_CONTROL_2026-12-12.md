@@ -1,0 +1,215 @@
+# KEY OS — first-agency release control
+
+**Date:** 2026-12-12  
+**Repository:** `nivsuvorov-wq/Agency`  
+**Active branch:** `feature/key-os-phase2-won-milestone-ui`  
+**Branch HEAD at creation:** `3f6c9fb0eded7228942010150c4ce58ee62fa149`  
+**Product status:** `INTERNAL_ONLY / NOT_RELEASE_READY`  
+**Control status:** initial consolidated release plan; static evidence only.
+
+## 1. Purpose and authority
+
+This document is the execution control for delivering the first operational KEY OS release to one real-estate agency. It replaces scattered task sequencing, not the detailed domain contracts or source audits.
+
+Authority:
+1. Current source on the active branch is the implementation truth.
+2. This document is the single ordered release backlog and capability status index.
+3. [Master readiness control](../architecture/KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md) remains the detailed readiness diagnosis.
+4. [Current implementation baseline](../architecture/KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md) remains the source map, but its source snapshot predates several later changes; always refresh paths and SHAs before editing.
+5. [Repository-wide audit/register](../audits/KEY_OS_REPOSITORY_WIDE_AUDIT_AND_IMPLEMENTATION_REGISTER_2026-12-11.md), [route × role × UI matrix](../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md), and specialist contracts remain evidence sources for their domains.
+6. [Donor implementation roadmap](../architecture/KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md) remains the architecture/donor strategy, but this release control supersedes stale work-package sequencing where it conflicts with approved owner decisions.
+
+Do not create a second product, second CRM core, second task/calendar/finance/event/attachment system, or rewrite existing capabilities merely because acceptance is missing.
+
+## 2. Product target: what must work
+
+The first release is a single-agency internal operating system, not a multi-tenant SaaS.
+
+A user-visible capability is release-ready only when its required path is connected:
+`Local Admin UI → BFF → Event Core HTTP → action/record authorization → repository/domain transaction → PostgreSQL schema → audit/outbox/read projection`.
+
+Required daily journey:
+1. Employee signs in and enters the correct role-scoped workspace.
+2. A buyer lead/contact is created or received, qualified, assigned and owned by an agent.
+3. Agent records requirements and financial context, with explicit distinction between buyer-confirmed, unknown and inferred data.
+4. Catalog contains canonical developer → project → building/section → apartment/unit records and source/update information.
+5. Matching Engine returns explainable candidates; agent presents and manages a shortlist without losing prior decisions or hiding stale items.
+6. Agent selects one or more concrete apartments for a showing, including alternatives across multiple ЖК; records attendance and buyer reaction overall and per apartment; creates follow-up work.
+7. Developer independently confirms availability and reservation. KEY OS records the confirmed evidence and agency-side progress; it does not reserve, lock or block inventory.
+8. Deal tracks booking evidence, developer handoff, document milestones and signed-contract commercial `won`; later registration/completion are distinct milestones.
+9. Manager sees accurate pipeline, agent workload, sales outcomes and reconciled finance.
+
+### Explicit domain rules — do not regress
+
+- One showing must contain at least one concrete apartment/property/lot. Project-only showings are not supported.
+- Multiple apartments across multiple ЖК are supported and strongly encouraged as alternatives.
+- A showing is not a reservation. Showing a project does not reserve its units; showing a particular apartment does not change availability.
+- Developer owns availability and reservation confirmation. KEY OS stores source, confirmation time/evidence and agency follow-up; no inventory lock, reservation API or cached-availability scheduling gate.
+- If availability changes after a showing is scheduled, preserve event/history and warn the agent; do not auto-cancel.
+- Booking and signed contract are different milestones. Signed contract is commercial `won`; registration/completion occur later.
+- Developer legal team owns legal preparation and registration. KEY OS tracks agency-side handoff, not legal approval.
+- Twenty is the CRM/platform donor; Topnlab is the real-estate domain donor. Victory is an integration example, not proprietary Topnlab source. Inspect before adapting; do not copy AGPL source into the closed product.
+- Avito, PBX, external email/calendar, generic imports, broad workflow automation and multi-tenant SaaS are outside first release unless explicitly reopened.
+
+## 3. Readiness vocabulary
+
+Use one or more labels per capability:
+- `SOURCE_PRESENT`: relevant source exists.
+- `STATICALLY_TRACED`: path was followed in source.
+- `WIRED`: caller, API, authorization, repository and persistence are connected in source.
+- `PARTIAL`: a useful slice exists but scope is incomplete.
+- `POLICY_DECISION_REQUIRED`: do not implement until owner decides.
+- `AUTHORED_NOT_RUN`: test/fixture exists but has not executed.
+- `NOT_VERIFIED`: runtime behavior not demonstrated.
+- `RUNTIME_ACCEPTED`: exact release commit passed the approved acceptance.
+- `DEFERRED` / `NOT_REQUIRED`: excluded from this release.
+
+Never call a feature complete because a source file, route, migration, test or UI control exists.
+
+## 4. Consolidated capability register
+
+This is a release-level register, not a claim that each feature is accepted. Refresh source paths and commit evidence before each implementation ticket.
+
+| Capability | Current evidence-bounded status | Release gap / exit condition |
+|---|---|---|
+| Employee authentication, session, MFA | SOURCE_PRESENT / WIRED in Event Core composition; NOT_VERIFIED | Accept login, MFA, cookie/CSRF/Origin, expiry, logout/revocation, refresh/bootstrap, recovery, rate limits and secrets. Baseline audit identified missing logout route and safe refresh/bootstrap. |
+| Roles and record scope | SOURCE_PRESENT / PARTIAL / STATICALLY_TRACED | Complete agent/manager positive and negative access matrix by object, action, field and record. `admin` and `operations` remain unsupported/dormant until owner defines grants. |
+| Leads and contacts | SOURCE_PRESENT / PARTIAL | Close lead lifecycle and schema/version mismatches from register; verify create, qualify, assign/reassign, ownership handoff, deduplication, contact relation, history and cross-agent denial. |
+| Tasks, interactions, timeline | SOURCE_PRESENT / PARTIAL | Verify transition policy, ownership/assignee scope, retries, overdue behavior, timeline consistency and UI route coverage. |
+| Calendar and showings | SOURCE_PRESENT / STATICALLY_TRACED; showing editor source correction verified | Browser acceptance remains open. Complete create/edit/complete/attendance/correction/follow-up, concrete-lot requirement, multi-ЖК selection, freeze windows and warning behavior. Overall reaction currently requires a next task; owner decision remains open. |
+| Property catalogue | SOURCE_PRESENT / PARTIAL | Verify canonical hierarchy, filters, source/freshness display, history and integrity. Availability is informational and developer-confirmed. |
+| Buyer requirements and Matching v2 | SOURCE_PRESENT / WIRED / PARTIAL; fixtures AUTHORED_NOT_RUN | SQL/JS parity fixture exists but NOT_RUN; migration 062 unapplied/unaccepted; query plan and representative-volume performance unknown; freshness is not verified; close remaining requirement semantics and HTTP/browser acceptance. Do not rewrite engine. |
+| Shortlist | SOURCE_PRESENT / PARTIAL | Transition graph remains unconfirmed; verify idempotency, stale/unavailable presentation, preservation of decisions, requirement state and evidence rules. Do not invent transitions. |
+| Developer-confirmed booking evidence | SOURCE_PRESENT in booking/deal area, but policy/acceptance NOT_VERIFIED | Remove/retire any KEY OS inventory-lock or competing-booking assumptions. Define record of developer confirmation, evidence/source/time, responsible agent, retry/duplicate handling and audit. No KEY OS reservation side effect. |
+| Deal lifecycle and developer handoff | SOURCE_PRESENT / PARTIAL | Verify all transitions, roles, optimistic versioning, booking vs signed-contract `won`, requested/received/handed-off/developer-processing and later registration/completion. |
+| Finance / commissions / payouts | SOURCE_PRESENT / PARTIAL / NOT_VERIFIED | Reconcile ledger/decimal invariants, idempotency, period semantics, payouts/expenses and canonical records; decide CFO Cockpit vs Event Core source of truth; close UI pagination/limitations display. |
+| Sales/KPI/marketing/operations analytics | SOURCE_PRESENT / PARTIAL | Define metrics and period boundaries; reconcile projections to canonical records; audit role scope and UI completeness. Marketing spend idempotency remains open. |
+| Attachments | SOURCE_PRESENT / PARTIAL | If included in release: private storage, scanner, quarantine, signed URL scope, retention, recovery, retries and failure acceptance. Decide retention policy. |
+| Workflow/worker/scheduler | PARTIAL | Generic workflow engine remains frozen. Prove only the specific reminders/jobs required for first release, including producer → outbox → dispatcher → handler → effect → retry/recovery and process supervision. |
+| Search, saved views, record pages | SOURCE_PRESENT / PARTIAL | Close object coverage, route mapping, field visibility/editability and browser navigation. No generic CRUD rewrite. |
+| Migration/release process | MISSING as a canonical Event Core release mechanism in inspected package | Inventory all SQL, resolve duplicate numeric prefixes via a unique manifest/identity without casual renames, classify preflight/manual scripts, define checksums/history/order and safe fresh/upgrade/rollback strategy. |
+| Runtime/deployment/operations | PARTIAL / NOT_VERIFIED | Define API/worker/scheduler topology, supervision, health, logs/metrics/alerts, secrets, TLS/proxy trust, backup/restore and runbooks. |
+| Root CFO Cockpit | Separate component; integration NOT_VERIFIED | Decide whether retained, replaced by Event Core UI or integrated through a single canonical finance model. No parallel finance source of truth. |
+
+## 5. Ordered release work packages
+
+### Gate 0 — scope and source reconciliation
+
+| ID | Priority | Work | Output / acceptance |
+|---|---|---|---|
+| RC-0.1 | P0 | Reconcile active branch, current HEAD, source snapshots, PR #151/#152 and stale documentation | Exact source/ref index; no historical PR snapshot treated as current implementation. |
+| RC-0.2 | P0 | Convert capability register above into a row-level evidence register with current file paths, SHA, dependencies, owner decision and acceptance steps | Every required capability has a current evidence link and explicit status. |
+| RC-0.3 | P0 | Finish route × role × record × field × action matrix and exact UI → BFF → Event Core route/method/query/payload map | No unexplained core UI route or write surface; negative scope scenarios defined. |
+| RC-0.4 | P0 | Reconcile product decision register | Explicit decisions for roles, lead lifecycle, shortlist transitions, developer-confirmed booking evidence, showing next-task rule, attachments, finance source of truth. |
+| RC-0.5 | P0 | Finish read-only migration dependency inventory and runtime topology inventory | Ordered list of operational blockers; no migration runner implementation before owner-approved strategy. |
+
+**Gate 0 exit:** signed first-release scope, current evidence register, ordered backlog, and no contradictory product rule in the release plan. This gate can be completed with static work only.
+
+### Gate 1 — platform can be operated safely
+
+| ID | Priority | Work | Exit evidence |
+|---|---|---|---|
+| RC-1.1 | P0 | Session lifecycle: logout/revocation, safe refresh/bootstrap, expiry, MFA recovery and cookie security | Auth/session API + browser scenarios; revoked session cannot be reused. |
+| RC-1.2 | P0 | Role/record/field/action enforcement | Agent and manager positive/negative matrix; cross-agent leakage denied; unsupported roles fail closed. |
+| RC-1.3 | P0 | Canonical Event Core migration release mechanism | Unique manifest and checksums, preflight/manual separation, guarded apply, fresh DB + previous-version upgrade + failure recovery on disposable PostgreSQL. |
+| RC-1.4 | P0 | Runtime/deployment operations | API/worker/scheduler supervision, health, logs/metrics/alerts, secret rotation, TLS/proxy trust, backup/restore drill and runbooks. |
+| RC-1.5 | P0 conditional | Private attachments | Only if first agency will store files; scanner/storage/quarantine/authorization/retention/recovery accepted. Otherwise keep upload feature disabled. |
+
+### Gate 2 — agent daily CRM work
+
+| ID | Priority | Work | Exit evidence |
+|---|---|---|---|
+| RC-2.1 | P0 | Lead/contact lifecycle and ownership | Create → qualify → assign → agent work → reassign/handoff → timeline; role isolation and audit. |
+| RC-2.2 | P0 | Tasks, interactions, calendar and notifications | Full agent/manager flows, idempotent commands, timezone/lifecycle, reminders and no lost follow-ups. |
+| RC-2.3 | P0 | CRM workspace/views/record pages/search | Supported daily views and navigation for agent/manager; no inaccessible controls or unmatched routes. |
+
+### Gate 3 — property selection and buyer journey
+
+| ID | Priority | Work | Exit evidence |
+|---|---|---|---|
+| RC-3.1 | P0 | Canonical property catalogue and source/freshness | Correct developer/project/unit identity, filters, history, status/source freshness and no publication/availability conflation. |
+| RC-3.2 | P0 | Matching v2 and requirements | SQL/evaluator parity, required/preferred/unsupported handling, explanation/coverage/confidence, query plan and realistic inventory performance. |
+| RC-3.3 | P0 | Shortlist decisions | Explicit transition graph and evidence requirements approved; stale property remains visible and cannot be misrepresented as bookable. |
+| RC-3.4 | P0 | Multi-apartment showing and feedback | At least one concrete apartment; multiple ЖК alternatives; attendance, event-level reaction, per-property history, partial-save recovery and follow-up. |
+| RC-3.5 | P0 | Developer-confirmed booking evidence | Capture developer confirmation, unit, source/reference, timestamp, actor and supporting evidence; retries are idempotent. No KEY OS lock/hold/reservation. |
+| RC-3.6 | P0 | Deal lifecycle, signed `won`, legal handoff | Booking evidence → developer document handoff → signed contract commercial `won` → later registration/completion; correct roles and audit. |
+
+### Gate 4 — management and financial truth
+
+| ID | Priority | Work | Exit evidence |
+|---|---|---|---|
+| RC-4.1 | P0 | Finance invariants and reconciliation | Commission basis, receipts/refunds, expenses, allocations, payouts and balances reconcile exactly; decimal precision and idempotency accepted. |
+| RC-4.2 | P0 | CFO Cockpit decision and consolidation | One finance source of truth and one approved management surface; no duplicated ledger. |
+| RC-4.3 | P0 | Sales/KPI/agent/operations reporting | Every metric has definition, source event, period boundary, role scope and reconciliation to canonical data. |
+
+### Gate 5 — pilot acceptance and release
+
+| ID | Priority | Work | Exit evidence |
+|---|---|---|---|
+| RC-5.1 | P0 | Seeded end-to-end agency pilot | Agent and manager complete the full buyer journey on one exact release candidate with realistic but non-production data. |
+| RC-5.2 | P0 | Security, migration, recovery and operational acceptance | Negative access, backup/restore, migration recovery, worker restart/missed job and incident runbooks accepted. |
+| RC-5.3 | P0 | Release decision | Owner accepts known limitations; all P0 gates have evidence; release commit and deployment artifact are immutable and traceable. |
+
+## 6. Work deliberately excluded from the critical path
+
+- Avito publication and other listing channels.
+- PBX/telephony integration.
+- External email/calendar synchronization.
+- Multi-tenant SaaS, agency hierarchy and marketplace.
+- Generic workflow designer/automation expansion.
+- Broad import/export platform.
+- Service cases, legal approval system, OCR/AI document processing.
+- Rewriting Matching Engine or rebuilding CRM capabilities already present in Twenty/Topnlab patterns or KEY OS source.
+
+These stay `DEFERRED` unless the owner reopens scope with a concrete user and business case.
+
+## 7. Decision register to close before dependent implementation
+
+| Decision | Current position | Blocking work |
+|---|---|---|
+| Agent/manager role model; admin/operations | Agent and manager are first-slice supported; admin/operations have no grants and fail closed | RC-1.2 |
+| Lead lifecycle and version/ownership semantics | Source and register contain lifecycle/schema reconciliation work; final owner policy not consolidated | RC-2.1 |
+| Shortlist transition graph | Allowlist and some state checks exist; full predecessor graph not approved/implemented | RC-3.3 |
+| Event-level showing reaction without next task | Current UI/HTTP/repository require next task; owner decision open | RC-3.4 |
+| Developer-confirmed booking evidence contract | Developer owns reservation; KEY OS records evidence only | RC-3.5 |
+| Attachment retention and whether files are in first release | Not settled | RC-1.5 |
+| Finance canonical source / CFO Cockpit | Event Core and root CFO Cockpit both exist; reconciliation unresolved | RC-4.2 |
+| Metric definitions | Some reports exist; full source/period definitions need approval | RC-4.3 |
+
+Do not silently resolve these decisions in code. If a decision is needed for an implementation, ask one focused question at that point.
+
+## 8. Acceptance and operating constraints
+
+Current restrictions:
+- Do not run or trigger GitHub Actions/CI.
+- Do not run tests, PostgreSQL, migrations, EXPLAIN, browser acceptance, deployment or real-data operations.
+- Continue static source audits, fixture review and documentation/source changes only.
+- Any test file added is `AUTHORED_NOT_RUN`.
+- Never claim concurrency, accounting, security or user journey is accepted without the exact approved runtime evidence.
+- No production credentials or real client data.
+- Current product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+These restrictions are development-session constraints, not permanent release criteria. A real release will require an owner-approved test and acceptance window with an approved disposable PostgreSQL and browser/runtime environment. CI may remain disabled, but critical acceptance still needs an explicitly approved non-CI route.
+
+## 9. Definition of first release
+
+The first release is ready for internal operational use only when:
+1. Gate 1 is accepted: secure, repeatable and operable foundation.
+2. Gates 2 and 3 are accepted: a real buyer can be handled from intake through developer-confirmed booking and signed-contract milestone.
+3. Gate 4 is accepted: management and finance reports reconcile to canonical records.
+4. Gate 5 is accepted: agent/manager pilot, recovery, security and release procedures pass on one exact commit.
+5. No P0 item is left at `SOURCE_PRESENT`, `PARTIAL`, `AUTHORED_NOT_RUN` or `NOT_VERIFIED`.
+6. Known deferred items and residual risks are explicitly accepted by the owner.
+
+Until then: `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 10. Next execution rule
+
+Do not start a new broad audit or feature by default. Work the highest-priority open release-control item in order:
+1. RC-0.1 / RC-0.2 source and evidence reconciliation.
+2. RC-0.3 exact route/role/UI closure.
+3. RC-0.4 owner policy reconciliation.
+4. RC-0.5 migration/runtime release blockers.
+5. Then Gate 1 implementation.
+
+For each ticket record: ID, status, exact source paths + SHA, donor checked, change summary, dependencies, owner decision, acceptance evidence, commit. One bounded work package at a time; update this control and the relevant specialist artifact. No speculative parallel refactors.
