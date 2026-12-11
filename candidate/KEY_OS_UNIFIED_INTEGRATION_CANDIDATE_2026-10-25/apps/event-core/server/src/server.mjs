@@ -7,6 +7,7 @@ import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
 import { createEmployeeLoginRuntime } from './employee-login-runtime.mjs';
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
 import { readFirstSliceRuntimeConfig, resolveSocketClientKey } from './first-slice-runtime-config.mjs';
+import { createClamAvScanner } from './clamav-scanner.mjs';
 
 const required = ['DATABASE_URL', 'FORM_WEBHOOK_SECRET', 'INTERNAL_API_TOKEN'];
 const missing = required.filter((k) => !process.env[k]);
@@ -23,7 +24,14 @@ const authRuntime = await createEmployeeLoginRuntime({
   ...runtimeConfig,
   resolveTrustedClientKey: resolveSocketClientKey
 });
-const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime });
+const attachmentScanner = process.env.CLAMAV_HOST
+  ? createClamAvScanner({
+      host: process.env.CLAMAV_HOST,
+      port: process.env.CLAMAV_PORT ? Number(process.env.CLAMAV_PORT) : 3310,
+      timeoutMs: process.env.CLAMAV_TIMEOUT_MS ? Number(process.env.CLAMAV_TIMEOUT_MS) : 30000
+    })
+  : null;
+const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime, attachmentScanner });
 const repository = createLeadRepository(pool);
 const ingress = createIngressHandler({ repository, providerSecrets: { [process.env.FORM_PROVIDER_ID || 'external-form']: process.env.FORM_WEBHOOK_SECRET } });
 const voiceTranscription = createVoiceTranscriptionHandler();
