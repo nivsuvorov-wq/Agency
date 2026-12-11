@@ -81,11 +81,11 @@ KEY OS уже содержит заметно больше реального CR
 
 ### 7.1 Qualification, lead status and loss/nurture reason
 
-- Manual intake accepts only `new`, `in_progress`, `qualified`, `closed`.
-- The Event Core `PATCH /api/crm/leads/:id/details` command changes only source, channel, property, interest type/text and next action; it is manager-only. It does not change lead status.
-- The reviewed `crm-http.mjs` has no Event Core lead-status transition route. A legacy Local Admin surface still contains a separate `PATCH /api/leads/:id` status call; this is not evidence that the current Event Core CRM route supports it.
-- No structured loss/disqualification/nurture reason was found in the reviewed lead command contract.
-- **Finding: confirmed workflow gap.** Status vocabulary exists, but the current Event Core command surface does not expose a controlled lead lifecycle transition with audit evidence. The allowed meaning/order of transitions and the required close/loss reasons need product definition before implementation. Do not silently overload `closed` as both successful and lost.
+- Manual intake accepts `new`, `in_progress`, `qualified`, `closed`.
+- The original `key_leads` schema already contains `qualification_status` (default `pending`) and `disqualification_reason`; these are existing columns, not a reason to add new fields/tables. The lead list query projects `qualification_status`, but the reviewed command contract does not write it; `disqualification_reason` is not surfaced by the reviewed list projection/UI.
+- The Event Core `PATCH /api/crm/leads/:id/details` command changes only source, channel, property, interest type/text and next action; it is manager-only. It does not change lead status, qualification status or disqualification reason.
+- The reviewed `crm-http.mjs` has no Event Core lead-status/qualification transition route. A legacy Local Admin surface still contains a separate `PATCH /api/leads/:id` status call; this is not evidence that the current Event Core CRM route supports it.
+- **Finding: confirmed workflow gap in command/UI, not schema.** The data model already has partial qualification fields, but the current Event Core write surface does not expose a controlled, audited transition or capture its reason. Reuse the existing columns; define the meaning/order of `qualification_status`, whether `closed` means lost or resolved, and required reason semantics before implementation. Do not add a parallel qualification aggregate or silently overload `closed`.
 
 ### 7.2 Interaction outcome and next-task ergonomics
 
@@ -121,10 +121,10 @@ KEY OS уже содержит заметно больше реального CR
 
 The best first product slice is **lead lifecycle commands**, not a new domain aggregate:
 
-1. Define the allowed transition graph for the existing statuses and distinguish successful close from lost/disqualified/nurture. If the business cannot agree on these meanings, do not implement status automation.
-2. Add a versioned, idempotent, audited command to the existing lead command boundary, reusing current lead row, audit and Event Core write path.
-3. Add a role-aware UI control in the current lead workspace with a required reason only for transitions that need one.
-4. Keep status transitions separate from assignment and deal lifecycle.
+1. Define the allowed transition graph for `status` and `qualification_status`, including what `closed` means and when `disqualification_reason` is mandatory. If meanings are unclear, do not implement status automation.
+2. Add a versioned, idempotent, audited command to the existing lead command boundary, reusing the existing `key_leads.status`, `qualification_status` and `disqualification_reason` columns, audit and Event Core write path. No new aggregate/table is required by current evidence.
+3. Add a role-aware UI control in the current lead workspace with a required reason only for disqualification/closure transitions defined by policy.
+4. Keep qualification/status transitions separate from assignment and deal lifecycle.
 5. Only after that, decide whether to relax the interaction→task 1:1 constraint and whether calendar events need a property link.
 
 This is a product workflow correction on existing data, not a reason to expand universal workflow runtime.
