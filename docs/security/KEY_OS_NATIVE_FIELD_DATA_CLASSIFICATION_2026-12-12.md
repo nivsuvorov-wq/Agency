@@ -44,7 +44,7 @@ This document does not grant additional roles or change existing policy. It does
 - Attachment read authorization checks parent type and parent ID. For `property`, it verifies that the property exists but does not add a project assignment or agency partition predicate. Agent writes are denied; manager writes are permitted.
 - Attachment list responses are role-specific: agents receive the fields used by the deal UI, including `review_status` and `review_note`, but not `reviewed_by`, `reviewed_at`, `uploaded_by` or `verified_at`; managers retain the extended metadata projection.
 
-## 5. Open owner decisions — do not silently implement
+## 5. Policy decisions and current dispositions
 
 | ID | Decision | Current safe behavior / gap | Required owner answer |
 |---|---|---|---|
