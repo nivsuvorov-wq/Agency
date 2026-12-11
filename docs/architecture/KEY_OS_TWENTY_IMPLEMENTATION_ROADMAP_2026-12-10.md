@@ -1413,3 +1413,38 @@ Avito is the first channel. Its integration is **feed-first**:
 **A5 — Operator UI and acceptance:** preview/validation, explicit publish approval, per-item status/error, external URL, pause/remove confirmation, and tests for partial uploads, retries, malformed XML, token expiry, 429, ambiguous response and removal.
 
 Implementation remains gated. The provider-specific design is not authorization to create migrations until A0 and A1 are completed.
+
+
+## 12. Avito publication — selected, explicitly deferred
+
+Avito remains the selected first external publication channel, but the owner has decided that the integration will be added later. The provider-specific design in `docs/research/KEY_OS_AVITO_PUBLICATION_INTEGRATION_DESIGN_2026-12-11.md` is retained as future reference only.
+
+**Current disposition: `DEFERRED`.**
+- No Avito account onboarding, credential setup, XML feed, provider adapter, publication schema, UI or migrations in the current implementation sequence.
+- Do not let Avito block the core CRM / transaction lifecycle work.
+- Reopen only when the owner explicitly prioritizes publication integration and provides access to the target professional account/template.
+- Keep the existing canonical property catalogue clean; do not add Avito-only property fields in advance.
+
+## 13. Next active domain slice — booking to signed-contract lifecycle
+
+Audit: `docs/research/KEY_OS_BOOKING_TRANSACTION_LIFECYCLE_AUDIT_2026-12-11.md`.
+
+The current candidate has a booking-born immutable `key_deals` identity and atomically reserves canonical inventory. It does not record signed-contract confirmation or a post-booking transaction lifecycle. Owner-confirmed semantics are explicit: **booking is not contract signature; `won` only after a confirmed signed contract.**
+
+### Decisions to preserve
+- Keep one canonical deal identity; do not create a second reservation/transaction aggregate.
+- Keep the buyer lead funnel separate from post-booking transaction outcome.
+- Treat booking/inventory reservation, signed-contract confirmation, legal completion and Finance cash/commission events as distinct facts.
+- Do not infer `won` from booking, property reservation, file upload alone or commission receipt.
+- Signed-contract confirmation requires an authorized actor and evidence reference.
+- Cancellation/expiry and inventory release remain out of scope until the full policy is approved.
+
+### Next sequence
+1. Inspect the existing attachment boundary and determine whether it can securely link signed-contract evidence to the canonical deal.
+2. Inspect audit/event primitives and the immutable booking row contract; choose the smallest append-only lifecycle fact/read model without turning generic audit into business state.
+3. Define the signed-contract confirmation command, authorization, idempotency and evidence requirements.
+4. Implement one vertical slice only after the domain contract is settled: booked → contract pending → signed contract confirmed → `won` projection.
+5. Add UI to the existing deal/record workspace, not a second pipeline.
+6. Keep cancellation, expiry, aftercare/service cases and advanced milestone automation deferred pending explicit policy.
+
+This is the active workstream. No schema or runtime changes are authorized by the audit alone.
