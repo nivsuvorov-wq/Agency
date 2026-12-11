@@ -22,6 +22,14 @@ function safeObjectKey(id, suffix = 'blob') {
   return KEY_PREFIX + id + '/' + suffix;
 }
 
+function assertStorageKey(storageKey) {
+  const pattern = /^key-os\/private\/attachments\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/(?:blob|quarantine)$/i;
+  if (typeof storageKey !== 'string' || !pattern.test(storageKey)) {
+    throw new TypeError('invalid_storage_key');
+  }
+  return storageKey;
+}
+
 export function createS3CompatibleAttachmentStorage({
   client, bucket, commands, getSignedUrl, enabled = false
 } = {}) {
@@ -72,16 +80,12 @@ export function createS3CompatibleAttachmentStorage({
       return Object.freeze({ url, expiresIn });
     },
     async headObject({ storageKey } = {}) {
-      if (typeof storageKey !== 'string' || !storageKey.startsWith(KEY_PREFIX)) {
-        throw new TypeError('invalid_storage_key');
-      }
-      return client.send(new commands.HeadObjectCommand({ Bucket: bucketName, Key: storageKey }));
+      const key = assertStorageKey(storageKey);
+      return client.send(new commands.HeadObjectCommand({ Bucket: bucketName, Key: key }));
     },
     async deleteObject({ storageKey } = {}) {
-      if (typeof storageKey !== 'string' || !storageKey.startsWith(KEY_PREFIX)) {
-        throw new TypeError('invalid_storage_key');
-      }
-      return client.send(new commands.DeleteObjectCommand({ Bucket: bucketName, Key: storageKey }));
+      const key = assertStorageKey(storageKey);
+      return client.send(new commands.DeleteObjectCommand({ Bucket: bucketName, Key: key }));
     }
   });
 }
