@@ -100,7 +100,7 @@ test('assignment routes and task routes are allowlisted; unknown CRM paths are n
   const assignment = '/api/crm/leads/' + leadId + '/assignment';
   assert.equal((await proxy({ method: 'GET', url: assignment, headers: { cookie: sessionCookie } })).status, 200);
   assert.equal((await proxy({ method: 'POST', url: assignment, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { targetAgentId: leadId, expectedLeadVersion: 1, requestId: 'assign-1' } })).status, 200);
-  assert.equal((await proxy({ method: 'GET', url: '/api/crm/contacts', headers: { cookie: sessionCookie } })).status, 404);
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/contacts?q=synthetic&limit=20', headers: { cookie: sessionCookie } })).status, 200);
   assert.equal((await proxy({ method: 'DELETE', url: assignment, headers: { cookie: sessionCookie } })).status, 405);
   assert.equal(calls, 2);
 });
@@ -141,6 +141,28 @@ test('manager lead intake and active-agent directory use only the explicit authe
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/agents', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 405);
 });
 
+
+test('core agency workspace routes are explicitly allowlisted with query and CSRF protections', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ items: [] }), { status: 200 });
+  }});
+  const get = async url => proxy({ method: 'GET', url, headers: { cookie: sessionCookie } });
+  assert.equal((await get('/api/crm/contacts?q=synthetic&limit=20')).status, 200);
+  assert.equal((await get('/api/crm/contacts?q=synthetic&role=manager')).status, 400);
+  assert.equal((await get('/api/crm/saved-views?defaults=1&objectKey=leads')).status, 200);
+  assert.equal((await get('/api/crm/catalog/properties?limit=100&status=available')).status, 200);
+  assert.equal((await get('/api/crm/leads/' + leadId + '/buyer-matching')).status, 200);
+  const bookingUrl = '/api/crm/leads/' + leadId + '/deals';
+  const bookingBody = { idempotencyKey: 'booking-test', bookingAgentId: leadId, bookedAt: '2026-12-11T12:00:00.000Z' };
+  assert.equal((await proxy({ method: 'POST', url: bookingUrl, headers: { cookie: sessionCookie }, body: bookingBody })).status, 403);
+  assert.equal((await proxy({ method: 'POST', url: bookingUrl, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: bookingBody })).status, 200);
+  assert.equal((await get('/api/crm/not-an-approved-route')).status, 404);
+  assert.equal(calls.length, 6);
+  assert.equal(calls[5].url, 'http://127.0.0.1:8787' + bookingUrl);
+  assert.equal(calls[5].options.headers['x-csrf-token'], csrfToken);
+});
 
 test('assigned task status updates require CSRF and forward only the exact PATCH route', async () => {
   const calls = [];
