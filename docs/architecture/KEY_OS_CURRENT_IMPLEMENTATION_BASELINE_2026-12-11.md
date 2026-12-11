@@ -365,3 +365,22 @@ These are positive source-level controls. They do **not** prove:
 | Production security acceptance | NOT_VERIFIED | Cookie/TLS/proxy/secrets/session/MFA/rate-limit operational evidence |
 | Full route × role × record scope | PARTIAL_REVIEW | Finish negative-access matrix for every route/repository |
 
+
+
+## 14. SQL migration dependency audit — 2026-12-11
+
+A dedicated source-derived dependency map is now maintained at:
+`docs/architecture/KEY_OS_POSTGRESQL_MIGRATION_DEPENDENCY_MAP_2026-12-11.md`.
+
+Confirmed inventory: 69 SQL assets = 65 numbered schema/change scripts plus four preflight/inventory scripts. Duplicate numeric prefixes are 020, 021, 022 and 023; numeric prefix is not a unique migration ID.
+
+The map records per-file purpose, table/reference dependencies, preflight gates, workflow/calendar/finance/real-estate dependency clusters, and migration-release requirements. It is a static proposal, not a validated deployment order.
+
+Newly confirmed safety findings:
+- 002 and 007 rebuild the generated phone identity column/index; 007 collision preflight is required.
+- 004 and 009 have data-dependent preflight gates.
+- 056's signed-contract evidence check is deliberately superseded by 060: attachment evidence is optional, signed_at remains required.
+- 058 and 059 have no explicit BEGIN/COMMIT. Their drop-and-recreate constraint sequences must be made atomic by a reviewed change or a transaction-wrapping runner; autocommit execution can leave an intermediate schema.
+- Idempotency is mixed. Several foundational files are one-time scripts; 025 and 009 add unguarded named constraints. A runner must record unique IDs/checksums and must not blindly rerun files.
+
+No production migration runner, schema manifest or verified applied-version history exists in the inspected Event Core package. Do not rename files, apply SQL or design a production runner until the full graph and deployment history are validated and owner-approved.
