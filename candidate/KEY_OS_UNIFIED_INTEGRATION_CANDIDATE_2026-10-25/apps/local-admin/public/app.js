@@ -644,7 +644,7 @@ function renderCrmDealAttachmentsPanel(selected) {
   return '<section class="crm-related-links crm-deal-attachments"><h3>Документы сделки</h3><p class="crm-hint">Загруженные файлы проходят техническую проверку содержимого и ClamAV. Внутренняя проверка комплектности руководителем — отдельная необязательная операция; это не юридическая проверка застройщика.</p>'+
     (state.error?'<p class="crm-error">'+esc(state.error)+'</p>':'')+
     (state.loading?'<p class="crm-hint">Загружаем документы…</p>':items||'<p class="crm-hint">Документов пока нет.</p>')+
-    '<form class="crm-object-custom-form crm-deal-attachment-upload" data-deal-attachment-upload data-deal-id="'+esc(selected.id)+'"><label class="crm-custom-value-field"><span>Добавить документ (PDF, DOCX, XLSX, PNG, JPG, TXT; до 50 МБ)</span><input type="file" name="file" accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg,.txt" required></label><button class="primary-button" type="submit" '+(state.uploading?'disabled':'')+'>'+(state.uploading?'Загружаем…':'Загрузить и отправить на проверку')+'</button></form></section>';
+    '<form class="crm-object-custom-form crm-deal-attachment-upload" data-deal-attachment-upload data-deal-id="'+esc(selected.id)+'"><label class="crm-custom-value-field"><span>Добавить документ (PDF, DOCX, XLSX, PNG, JPG, TXT; до 50 МБ)</span><input type="file" name="file" accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg,.txt" required></label><button class="primary-button" type="submit" '+(state.uploading?'disabled':'')+'>'+(state.uploading?'Загружаем…':'Загрузить и проверить безопасность')+'</button></form></section>';
 }
 
 function renderCrmObjectRecordsPanel() {
