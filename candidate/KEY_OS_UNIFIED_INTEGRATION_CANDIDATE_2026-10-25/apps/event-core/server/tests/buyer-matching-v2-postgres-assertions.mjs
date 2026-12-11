@@ -109,14 +109,14 @@ export async function assertBuyerMatchingV2Migration(client) {
   const fixture = [
     { id: randomUUID(), unit: 'MATCH-100', city: 'Воронеж', price: 7000000 },
     { id: randomUUID(), unit: 'MATCH-0', city: 'Воронеж', price: 9000000 },
-    { id: randomUUID(), unit: 'MATCH-UNKNOWN', city: 'Воронеж', price: null },
+    { id: randomUUID(), unit: 'MATCH-UNKNOWN', city: 'Воронеж', price: 7000000, currency: null },
     { id: randomUUID(), unit: 'MATCH-NEAR', city: 'Липецк', price: 6000000 }
   ];
   for (const item of fixture) {
     await client.query(
       `INSERT INTO key_properties(id,project_id,unit_number,rooms,area_sqm,price,currency,status,created_by)
-       VALUES($1,$2,$3,2,70,$4,'RUB','available',$5)`,
-      [item.id, item.city === 'Липецк' ? nearMatchProjectId : projectId, item.unit, item.price, actorId]
+       VALUES($1,$2,$3,2,70,$4,$5,'available',$6)`,
+      [item.id, item.city === 'Липецк' ? nearMatchProjectId : projectId, item.unit, item.price, item.currency ?? 'RUB', actorId]
     );
   }
   const repositoryClient = {
