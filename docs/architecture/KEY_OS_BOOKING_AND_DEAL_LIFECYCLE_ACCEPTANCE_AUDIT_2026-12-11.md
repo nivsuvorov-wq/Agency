@@ -129,6 +129,10 @@ This section supersedes stale source descriptions in sections 2 and 3 above wher
 - Generic attachments appear in the deal card, but no typed document checklist, required-file matrix, missing-document visibility, pack completeness, document owner or developer receipt acknowledgement is implemented. documents_received and documents_handed_to_developer currently record status + optional note only.
 - This is a potential agency-process capability gap, not authorization to create a parallel legal system. No document types, transition gates or retention policy should be inferred.
 
-Current source references: deal lifecycle repository 34e41be11b948b99648176732bc85c729b064379; attachment repository a4108e4f325bf8afdb7679156a1f1f36c475f42e; Local Admin 11d65b480fe770ad605d4594d7b91264245b64dd; migration 060 a1926c1a5ae3ccfbba6a75e6b205ddb95d003f97; migration 061 4779db1aad0e1048caa249931312e43a0b8d088a.
+Current source references: deal lifecycle repository 34e41be11b948b99648176732bc85c729b064379; attachment repository a4108e4f325bf8afdb7679156a1f1f36c475f42e; Local Admin bcf9766a8907c87a1ecb15cc6ed0741aca84c10a; migration 060 a1926c1a5ae3ccfbba6a75e6b205ddb95d003f97; migration 061 4779db1aad0e1048caa249931312e43a0b8d088a.
 
 No code changes, tests, CI, PostgreSQL, browser or deployment acceptance were performed as part of this update.
+
+### Follow-up UI data-quality correction — 2026-12-12
+
+Local Admin now leaves the actual contract-signing date blank until the manager enters it, rather than silently pre-filling the current time. Lifecycle history displays both the actual signed date (signed_at) and the separate time the agency recorded the milestone (created_at). This preserves the distinction between the underlying event and its later CRM entry. Source SHA: bcf9766a8907c87a1ecb15cc6ed0741aca84c10a. Static source verification only; browser acceptance NOT_RUN. No tests or CI run.
