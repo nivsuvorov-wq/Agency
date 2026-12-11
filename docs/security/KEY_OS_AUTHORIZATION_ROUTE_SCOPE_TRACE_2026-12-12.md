@@ -92,3 +92,10 @@ Paths are relative to:
 - CI/GitHub Actions were not launched or rerun.
 - No PostgreSQL, migrations, browser acceptance or deployment.
 - No conclusion in this document is a production security certification.
+
+
+## 8. HTTP host and BFF composition correction
+
+The active candidate's host composition was separately traced in [KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md](KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md): Event Core `server.mjs` composes and mounts `crmRuntime.handleCrmRequest`; Local Admin optionally selects `EVENT_CORE_AUTH` and proxies approved CRM routes through a same-origin BFF. Older repository notes that the handler was unmounted describe historical commits and must not be used as current-ref evidence.
+
+This confirms source wiring only. The BFF/UI exact caller-method-query-body-response matrix is partial, and logout/session-bootstrap routes are absent. Tests, browser, PostgreSQL and runtime acceptance remain NOT_RUN.
