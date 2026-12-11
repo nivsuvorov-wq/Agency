@@ -15,7 +15,7 @@ const definitions = {
       list: 'current', detail: 'current', create: 'current', update: 'partial', search: 'current',
       savedViews: 'current', views: ['table', 'kanban', 'calendar'],
       fields: {
-        columns: ['contact', 'phone', 'email', 'source', 'owner', 'status', 'received', 'property', 'interest'],
+        columns: ['contact', 'phone', 'source', 'owner', 'status', 'received', 'property', 'interest'],
         filters: ['status', 'source', 'property', 'interest', 'contact_name', 'responsible_user_id'],
         sorts: ['received', 'contact_name', 'status', 'source', 'owner', 'next_action_at'],
         groupBy: ['status', 'source', 'owner']
