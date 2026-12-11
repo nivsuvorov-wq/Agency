@@ -1136,3 +1136,16 @@ Detailed evidence and statuses: [KEY_OS_CROSS_MODULE_SOURCE_WIRING_AUDIT_2026-12
 **Owner boundary correction:** replace “inventory availability protection” in the CRM booking requirement with “record developer-confirmed booking evidence”. Developer owns reservation and inventory availability; KEY OS must not reserve, lock or block inventory. No cached-availability scheduling gate or reservation side effect.
 
 Generic workflow expansion remains frozen until the complete producer → dispatcher → queue → worker → effect chain is proven. Matching Engine rewrite remains out of scope. No CI, tests, PostgreSQL, browser or deployment acceptance was run.
+
+
+## 6Z.42 Route × role × UI wiring matrix and confirmed calendar defect — 2026-12-11
+
+Added [KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md](../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md), tracing the active CRM HTTP handler, action policy, selected repositories and Local Admin request paths.
+
+Key findings:
+- Local Admin sends same-origin requests and CSRF tokens for mutations.
+- Task status callback is permissive, but repository-level hard-coded transition graph and current-assignee SQL predicate remain authoritative; no bypass identified in the traced path.
+- `admin` and `operations` roles have no first-slice action grants; do not infer manager permissions.
+- Confirmed P1: calendar showing creation manager-assignment conditional is accidentally inside an HTML string and renders literally, so the responsible-agent selector is absent.
+
+**Next scoped source change:** fix the malformed string concatenation only, preserving existing owner-approved assignment behavior. Then browser-accept the manager and agent create flows when an approved environment is available. Do not run CI/tests under the current instruction.
