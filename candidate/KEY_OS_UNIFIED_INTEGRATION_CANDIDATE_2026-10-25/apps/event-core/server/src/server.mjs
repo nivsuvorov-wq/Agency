@@ -8,6 +8,7 @@ import { createEmployeeLoginRuntime } from './employee-login-runtime.mjs';
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
 import { readFirstSliceRuntimeConfig, resolveSocketClientKey } from './first-slice-runtime-config.mjs';
 import { createClamAvScanner } from './clamav-scanner.mjs';
+import { createAttachmentStorageFromEnv } from './attachment-storage-runtime.mjs';
 
 const required = ['DATABASE_URL', 'FORM_WEBHOOK_SECRET', 'INTERNAL_API_TOKEN'];
 const missing = required.filter((k) => !process.env[k]);
@@ -31,7 +32,12 @@ const attachmentScanner = process.env.CLAMAV_HOST
       timeoutMs: process.env.CLAMAV_TIMEOUT_MS ? Number(process.env.CLAMAV_TIMEOUT_MS) : 120000
     })
   : null;
-const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime, attachmentScanner });
+const attachmentStorageRuntime = createAttachmentStorageFromEnv(process.env);
+const attachmentStorage = attachmentStorageRuntime.storage || attachmentStorageRuntime;
+if (attachmentStorage.enabled === true && !attachmentScanner) {
+  throw new Error('clamav_required_when_private_attachment_storage_enabled');
+}
+const crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime, attachmentScanner, attachmentStorage });
 const repository = createLeadRepository(pool);
 const ingress = createIngressHandler({ repository, providerSecrets: { [process.env.FORM_PROVIDER_ID || 'external-form']: process.env.FORM_WEBHOOK_SECRET } });
 const voiceTranscription = createVoiceTranscriptionHandler();
@@ -49,5 +55,10 @@ const server = createKeyHttpServer({
 });
 const port = Number(process.env.PORT || 8787);
 server.listen(port, host, () => console.log(`KEY Event Core candidate listening on ${host}:${port} (employee login + CRM API mounted)`));
-const shutdown = async () => { server.close(); await pool.end(); process.exit(0); };
+const shutdown = async () => {
+  server.close();
+  await attachmentStorageRuntime.close?.();
+  await pool.end();
+  process.exit(0);
+};
 process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
