@@ -631,3 +631,12 @@ Additional edge correction: whitespace-only city is excluded from searchable cri
 **Coverage authored:** static source guard for SQL aggregation/UI history; integrated PostgreSQL fixture now exercises `repository.list()` after an initial save and correction, asserting two versions in newest-first order and the correction reason. **NOT_RUN**. No DB migration/runtime/browser/Actions acceptance.
 
 **Residual:** the calendar showing panel exposes history for that showing. Buyer shortlist shows only the latest reaction across showings; a unified cross-showing buyer feedback timeline is not yet available. Product remains INTERNAL_ONLY.
+
+
+## 27.13 Cross-showing feedback history in buyer shortlist — source implementation
+
+**Source change:** buyer-matching read now returns an ordered per-property feedback history across completed, held showing events for the same lead. Each entry contains event ID/title/start, feedback version/reaction and creation time. The Local Admin shortlist card renders the history in a collapsed section.
+
+**Data minimization:** unlike the responsible-agent calendar feedback panel, the buyer shortlist projection deliberately omits free-text notes, correction rationale and actor IDs. The lookup is constrained to the authorized lead and the exact shortlisted property; the repository first locks/checks lead scope (assigned agent or manager scope). No new manager/team history route or permission was added.
+
+**Coverage authored:** static source assertions cover lead/property/event-state scoping, ordering, omission of free text and UI rendering. **NOT_RUN**. The full PostgreSQL fixture for calendar → feedback versions → buyer shortlist remains required and must include cross-lead and invalid-event exclusion cases. No DB/runtime/browser/Actions acceptance. Product remains INTERNAL_ONLY.
