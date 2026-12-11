@@ -285,3 +285,14 @@ Contract: `docs/architecture/KEY_OS_SHOWING_FEEDBACK_AND_NEXT_ACTION_CONTRACT_20
 - Source code and documentation only.
 - No tests, GitHub Actions, PostgreSQL, browser automation, workers or deployment were run.
 - Do not mark the buyer journey accepted or production-ready until the frozen verification gates are reopened and end-to-end acceptance passes.
+## 12. Calendar pagination source audit and decision (2026-12-11)
+
+Confirmed source behavior: calendar HTTP loads tasks/interactions/deals and calendar events separately, each source is capped at 500, merges and sorts only by timestamp, then slices the combined list to 500. The UI requests one page/range, shows a truncation warning when the response has 500 rows, but exposes no continuation action. The 42-day range cap is independently enforced. Month/week view previews three events per day; day view renders all returned rows.
+
+This means the existing warning is useful but does not make the calendar complete. The merge ordering is not deterministic for equal timestamps, and a 500-row cap at each source can hide additional events.
+
+Decision: implement a global keyset cursor over `(starts_at,event_type,id)`, shared across both source repositories, with bounded pages (default 100, max 200), strict query validation, BFF forwarding, UI append/deduplication and a reachable final page. Do not merely raise 500 or rely on splitting date ranges.
+
+Contract: `docs/architecture/KEY_OS_UNIFIED_CALENDAR_PAGINATION_CONTRACT_2026-12-11.md`.
+
+No calendar pagination code has been changed in this step. Source-only audit and contract documentation only; tests, Actions, PostgreSQL, browser/runtime, workers and deployment remain unrun.
