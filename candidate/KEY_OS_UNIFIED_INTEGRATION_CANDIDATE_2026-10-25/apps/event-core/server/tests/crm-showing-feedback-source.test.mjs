@@ -20,6 +20,7 @@ test('per-property feedback is wired through migration, runtime, HTTP and Local 
  assert.match(migration,/FOREIGN KEY \(event_id, property_id\)[\s\S]*REFERENCES key_calendar_event_properties\(event_id, property_id\)/);
  assert.match(migration,/BEFORE UPDATE OR DELETE[\s\S]*append_only/);
  assert.match(migration,/property_feedback_requires_held_showing/);
+ assert.match(migration,/prevent_invalidating_property_feedback/);
  assert.match(outboxMigration,/calendar_event\.property_feedback_recorded/);
  assert.match(outboxMigration,/calendar_event\.property_feedback_corrected/);
  assert.match(repository,/FOR UPDATE/);
