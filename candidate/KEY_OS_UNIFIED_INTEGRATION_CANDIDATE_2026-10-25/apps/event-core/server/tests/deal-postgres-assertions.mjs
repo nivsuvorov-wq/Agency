@@ -103,6 +103,16 @@ export async function assertCanonicalDealEntity(client, pool) {
     error => error?.status === 403,
     'assigned agent may upload evidence but cannot confirm the signed contract'
   );
+  const denyManagerLifecycle = createDealLifecycleRepository(pool, {
+    authorizeConfirmSigned: async () => false
+  });
+  await assert.rejects(
+    denyManagerLifecycle.transition(managerPrincipal, first.dealId, {
+      ...signedCommand, idempotencyKey: 'deal-contract-signed-denied-1'
+    }),
+    error => error?.status === 403,
+    'manager without the named confirmation permission is denied'
+  );
   const signed = await lifecycle.transition(managerPrincipal, first.dealId, signedCommand);
   assert.equal(signed.duplicate, false);
   assert.equal(signed.event.to_status, 'contract_signed');
