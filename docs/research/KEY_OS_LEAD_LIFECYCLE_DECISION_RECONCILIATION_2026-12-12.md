@@ -151,3 +151,15 @@ Proposed close reasons include buyer_declined, request_no_longer_relevant, chose
 Legacy mapping is explicitly non-deterministic for `in_progress`, `qualified`, `closed` and `completed`. Unknown/contradictory records require manual review. The read-only production inventory has not been run. Detailed proposal: `docs/research/KEY_OS_LEAD_CLOSURE_AND_WORK_STATE_PROPOSAL_2026-12-12.md`.
 
 **Status:** research/proposal only. D-INT-06 remains PARTIALLY APPROVED. No enum, stage dictionary, close reason, contact restriction, permission, legacy mapping, migration or mutation is approved by this update.
+
+
+## 12. Owner decision — commercial outcome and close-reason baseline (2026-12-12)
+
+The owner approved the following as the canonical design baseline:
+
+- Commercial outcomes: `open / won / lost`; `won` only after verified signed-contract evidence; `lost` requires a controlled reason.
+- Close-reason keys: `buyer_declined`, `request_no_longer_relevant`, `chose_alternative`, `budget_or_financing_unavailable`, `no_matching_inventory`, `service_scope_mismatch`, `duplicate_request`, `invalid_contact`, `do_not_contact`.
+
+This is a scoped approval of vocabulary and business meaning for further design. It does not approve the eight-stage sales dictionary, qualification outcome enum, work-state persistence/derivation, contact-restriction field/API, reopen/correction rules, D-INT-04/D-INT-05 permissions, legacy mapping, migration, lifecycle mutation commands, Kanban actions or automation. The special boundaries in proposal §4 remain binding: unreachable stays open in manager-controlled exchange; duplicate is an administrative disposition; do-not-contact is a hard contact restriction and never exchange eligibility; no matching inventory is terminal only when the buyer declines waiting or broader criteria.
+
+D-INT-06 remains **PARTIALLY APPROVED**. Production read-only legacy inventory has not been run. No implementation is authorized by this decision.
