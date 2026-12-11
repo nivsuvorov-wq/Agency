@@ -51,3 +51,23 @@ test('repository does not re-sort the SQL-limited candidate page in JavaScript',
   assert.ok(repositorySource.includes('SQL owns canonical ordering'));
   assert.ok(!repositorySource.includes('.sort((a,b)=>compareBuyerMatchingV2(a,b))'));
 });
+
+test('PostgreSQL fixture compares the complete SQL metric projection with the JS evaluator', async () => {
+  const postgresAssertions = await readFile(new URL('./buyer-matching-v2-postgres-assertions.mjs', import.meta.url), 'utf8');
+  assert.ok(postgresAssertions.includes('evaluateBuyerPropertyMatchV2'));
+  for (const field of [
+    'disposition',
+    'requiredCriteriaPassed',
+    'matchedCount',
+    'mismatchedCount',
+    'unknownCount',
+    'unsupportedCount',
+    'evaluatedCount',
+    'applicableCount',
+    'coveragePercent',
+    'preferenceScore',
+    'dataConfidence'
+  ]) {
+    assert.ok(postgresAssertions.includes(`'${field}'`), 'missing parity assertion for ' + field);
+  }
+});
