@@ -53,6 +53,6 @@ $$;
 COMMENT ON COLUMN key_deals.project_id IS
   'Canonical FK to the booked residential project; project_ref remains a display snapshot.';
 COMMENT ON COLUMN key_deals.property_id IS
-  'Canonical FK to the booked property; property_ref remains a display snapshot. Creating this booking reserves the property in the same transaction.';
+  'Canonical FK to the apartment/property referenced by a developer-confirmed booking; property_ref remains a display snapshot. This CRM reference does not reserve or change inventory.';
 
 COMMIT;
