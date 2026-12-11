@@ -114,3 +114,13 @@ test('shortlist presentation revalidates active requirement and canonical invent
   assert.ok(postgresAssertions.includes("error?.message === 'buyer_requirement_not_active'"));
   assert.ok(postgresAssertions.includes("error?.message === 'property_not_available'"));
 });
+
+
+test('shortlist presented status requires a linked completed showing with held attendance', () => {
+  assert.ok(repositorySource.includes("if(data.status==='presented')"));
+  assert.ok(repositorySource.includes("e.event_purpose='showing' AND e.status='completed'"));
+  assert.ok(repositorySource.includes("e.attendance_result='held'"));
+  assert.ok(repositorySource.includes('ep.property_id=$2::uuid'));
+  assert.ok(repositorySource.includes('shortlist_item_not_presented_at_held_showing'));
+  assert.ok(repositorySource.includes('FOR SHARE OF e'));
+});
