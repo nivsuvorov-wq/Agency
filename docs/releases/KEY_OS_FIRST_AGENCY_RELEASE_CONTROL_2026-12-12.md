@@ -531,3 +531,6 @@ Added HTTP contract fixtures for collection/detail/create/transition/attachment 
 
 
 **Migration deployment blocker:** migration 066 is authored but unapplied. Static dependency map now records its dependencies on deals/users/audit/attachments. Event Core has no verified production migration command, and the SQL directory still has duplicate numbered prefixes and no canonical ordered manifest. Do not apply 066 based only on its filename; resolve migration ordering/history and obtain PostgreSQL acceptance first.
+
+
+Additional migration-path finding (2026-12-12): the existing Local Admin migrator reads only apps/local-admin/docs/db/migrations; it does not apply Event Core SQL. Event Core startup does not run migrations and its package has no migration command. Thus migration 066 is not merely awaiting execution—it currently has no verified execution path. Event Core migration manifest/history reconciliation is a release prerequisite. Do not use the Local Admin migrator for this schema.
