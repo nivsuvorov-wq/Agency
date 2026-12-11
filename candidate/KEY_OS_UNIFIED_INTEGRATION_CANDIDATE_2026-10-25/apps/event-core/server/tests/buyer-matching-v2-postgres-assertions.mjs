@@ -146,7 +146,7 @@ export async function assertBuyerMatchingV2Migration(client) {
   // Compare every SQL-derived ranking metric with an independent JS evaluation.
   for (const item of result.items) {
     const expected = evaluateBuyerPropertyMatchV2(result.requirement, item);
-    const actual = item.matchingV2;
+    const actual = item.matchingV2SqlMetrics;
     for (const key of [
       'disposition',
       'requiredCriteriaPassed',
@@ -186,7 +186,7 @@ export async function assertBuyerMatchingV2Migration(client) {
   assert.equal(mixed.items.length, fixture.length);
   for (const item of mixed.items) {
     const expected = evaluateBuyerPropertyMatchV2(mixed.requirement, item);
-    const actual = item.matchingV2;
+    const actual = item.matchingV2SqlMetrics;
     for (const key of [
       'disposition','requiredCriteriaPassed','matchedCount','mismatchedCount',
       'unknownCount','unsupportedCount','evaluatedCount','applicableCount',
