@@ -522,3 +522,22 @@ The Local Admin interface did not expose the reassignment path: assigned leads s
 - Added Local Admin source-contract assertions for the manager control, reason, preview, confirmation and complete task handoff payload.
 
 **Verification boundary:** source inspection only. No browser, test, API integration, PostgreSQL or GitHub Actions run was performed. After January, validate initial assignment, reassignment with zero/one/multiple open tasks, cancelled tasks excluded from preview, stale preview conflicts, unauthorized users and idempotent retries. No schema migration is required for this UI integration.
+
+## 6S. First-response measurement: cohort conversion vs monthly agent activity
+
+A static review of `crm-sales-analytics-repository.mjs`, `agent-kpi-repository.mjs`, `crm-repository.mjs`, and the Local Admin interaction form found two related measurement defects and one input-integrity gap.
+
+**Confirmed defects and source corrections:**
+- The first-response cohort query was restricted to interactions before the cohort period's end. A lead received on the final day of a month and first contacted in the next month could therefore remain permanently classified as unanswered in the original cohort. Removed that upper bound from the cohort first-response query; the cohort remains anchored to lead receipt period and measures whether/when that cohort eventually received a first outbound interaction.
+- The monthly agent KPI and agent-activity table reused the cohort query, so first responses for prior-month leads could be attributed to the month the lead arrived rather than the month the first response actually occurred. Split the two concepts: source/conversion reporting remains lead-cohort based; monthly agent activity and KPI count the lead's first-ever outbound interaction when that event occurs inside the selected month. A `NOT EXISTS` check excludes later outbound contacts for leads already answered in an earlier period, with deterministic timestamp/id ordering.
+- The interaction form allows a date/time entry, and the repository previously accepted future `occurredAt` values. Future-dated interactions could prematurely count as first responses. The write command now rejects future interaction timestamps before opening a database connection. Historical backdating remains possible for legitimate late CRM entry; the business timestamp continues to represent when the interaction actually happened.
+- Both first-response reporting paths explicitly exclude future timestamps as an additional read-side safeguard.
+
+**Metric semantics now documented:**
+- Source efficiency: leads received in the selected cohort period; first response may occur after the period closes. This supports eventual response coverage and response latency for that lead cohort.
+- Agent monthly KPI / operational activity: first responses that actually occurred in the selected calendar period, including responses to leads received earlier. A lead contributes only once, at its first outbound interaction.
+- The average and median response latency are calculated from lead receipt to that first outbound interaction, not from task creation or manager assignment.
+
+Added source-contract assertions to the sales analytics tests and a validation regression assertion to the CRM repository tests. No schema migration is required.
+
+**Verification boundary:** source inspection and repository updates only. Tests, browser, PostgreSQL, and GitHub Actions were not run. January acceptance should include a lead received on the last day of one month and first contacted on the first day of the next, an older lead answered during the current month, a lead already answered in a prior month, a future timestamp rejection, and a historically backdated interaction. Confirm source-cohort response coverage changes retrospectively while monthly agent activity remains attributed to the actual first-response month.
