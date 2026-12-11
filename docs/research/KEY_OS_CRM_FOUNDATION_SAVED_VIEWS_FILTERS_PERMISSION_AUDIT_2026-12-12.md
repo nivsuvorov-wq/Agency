@@ -20,9 +20,9 @@ The Twenty-derived CRM foundation is materially implemented at source level. KEY
 
 The core backend design is coherent and should be retained. No replacement subsystem or new entity is justified.
 
-**One confirmed UI completeness defect:** the object-workspace frontend stores only one child group at the root of a recursive filter tree. When it loads a saved view, it reads only `definition.filterGroups.groups[0]`; when it saves, it serializes only `[state.nestedFilterGroup]`. Any additional sibling groups are silently discarded on load/save. The backend accepts up to 16 total groups, so the UI does not preserve the full backend contract.
+**Previously identified UI completeness defect — now corrected in current source:** the original audit found a single-child root filter state that could discard sibling groups. A subsequent source recheck confirms the current object workspace uses `nestedFilterGroups[]` throughout saved-view restore/save, workspace snapshot/restore, editor rendering and sibling reordering. The regression test `crm-object-workspace-filter-tree.test.mjs` asserts full root-array round-trip and rejects the old single-child implementation. This closes the static source defect; browser acceptance remains unverified.
 
-**Verification boundary:** this is a static source review. GitHub Actions are unavailable due to usage limits; no tests, PostgreSQL, browser, migration or runtime execution was performed. Existing test files are inspected as test intent only, not as passing evidence.
+**Verification boundary:** this is a static source review. GitHub Actions ran on the current PR #151 base and all three workflows failed; the same failures reproduce on stacked PR #152. Job-step responses contain no step data and log downloads return storage 404. The exact CI failure causes remain unknown. No passing unit, PostgreSQL, browser, migration or runtime execution is evidenced.
 
 ## 2. Source map
 
@@ -95,19 +95,18 @@ The principal is resolved from the trusted server session and authoritative user
 
 The named-action policy is deny-by-default and intentionally separates role capability from record/field scope. Repository-level SQL scope remains necessary; the named-action policy is not a replacement for it.
 
-## 4. Confirmed gap: frontend loses sibling filter groups
+## 4. Previously confirmed gap — resolved in current source
 
-In `apps/local-admin/public/app.js`:
+The original review found that the UI restored only `definition.filterGroups.groups[0]` and saved a single `nestedFilterGroup`. That finding is superseded by the current source:
 
-- `applySavedCrmObjectView` restores the nested tree using only the first entry in `definition.filterGroups.groups`.
-- `saveCrmObjectView` serializes the UI state as either an empty groups array or a one-element array containing `state.nestedFilterGroup`.
-- The UI state model contains one `nestedFilterGroup` property, not the complete root `groups[]` collection.
+- workspace state uses `nestedFilterGroups[]`;
+- `applySavedCrmObjectView` restores the complete `definition.filterGroups.groups` array;
+- `saveCrmObjectView` serializes the full array;
+- workspace snapshots preserve all root groups and restore legacy single-group snapshots;
+- editor rendering and reorder operations address root siblings by index;
+- `crm-object-workspace-filter-tree.test.mjs` asserts these behaviors and explicitly rejects the old one-child implementation.
 
-The backend contract permits up to 16 groups and supports multiple sibling groups at any level. The frontend cannot faithfully round-trip all valid backend definitions. A view created through another client/API, or a future UI version that creates sibling groups, can be silently simplified when loaded and saved in the current UI.
-
-**Required fix:** replace the single-child `nestedFilterGroup` state with the full normalized root filter tree (or at minimum an array of root child groups). Render, edit, reorder, snapshot, restore, apply, and save the entire tree. Do not silently drop unsupported branches: until the UI can preserve them, either render them read-only or prevent destructive save with a clear error.
-
-This is a small adaptation of existing state/editor logic, not a new filter engine.
+**Disposition:** no additional filter engine or rewrite is needed. Retain the current implementation and close this finding after the unit test and browser round-trip pass. The test is source-present, not yet runtime-verified.
 
 ## 5. Boundaries / decisions to record
 
