@@ -2023,6 +2023,7 @@ try {
   await createSchema(showingFeedbackSchema);
   await client.query(await sql('../sql/001_init.sql'));
   await client.query(await sql('../sql/003_crm_interactions_tasks.sql'));
+  await client.query(await sql('../sql/004_responsible_user_fk.sql'));
   await client.query(await sql('../sql/005_crm_audit_events.sql'));
   await client.query(await sql('../sql/006_audit_append_only.sql'));
   await client.query(await sql('../sql/020_background_job_queue.sql'));
