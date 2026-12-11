@@ -447,3 +447,6 @@ Regression fixtures were updated in commit `e378fc6939211ac76623fdc7ba9437626e7e
 - **SCOPE CONTROL:** meeting editor remains separate; booking and buyer-shortlist pickers retain available-only behavior.
 - **FIXTURE AUTHORED / NOT_RUN:** audited multi-lot PATCH replacement.
 - **ACCEPTANCE NOT_RUN:** no CI, tests, PostgreSQL, browser or deployment acceptance.
+
+- **SOURCE_PRESENT / IMPLEMENTED:** dedicated calendar modal for scheduled future showings; preloads linked lots, groups and searches cross-ЖК alternatives, edits lot links and event details, sends optimistic `expectedVersion`, and uses existing audited Event Core PATCH. Completed/cancelled/started showings are not editable in this UI.
+- **ACCEPTANCE NOT_RUN:** modal has not been exercised in a browser; tests/CI/PostgreSQL not run.
