@@ -155,6 +155,7 @@ For the deal journey:
 - contract_signed is the commercial won milestone, confirmed by an authorized manager from a trusted developer status, notification or communication. It is not a legal opinion or a page-by-page review.
 - signed_at is required; an agency-held contract copy is optional. If retained, it must use the existing private attachment pipeline and security gates.
 - Track agency-side document handoff with lifecycle notes, responsible employee and timestamps where the existing record/history supports it. The developer's processing and registration statuses are external facts recorded by the agency.
+- Existing task primitives are not a generic checklist engine: standard task creation is coupled atomically to an interaction and assigns the task to the acting agent; task status mutation is agent/assignee-scoped. Reuse these tasks for agent follow-up only. Do not bend them into a manager-owned legal/document approval queue or change their authorization model for this use case.
 - Do not create a legal-document workspace, mandatory per-file manager review, legal approval queue, duplicate document store or a second lifecycle aggregate.
 - Do not collect/retain passports, bank statements, income proofs or other sensitive documents solely because the developer's legal team needs them. Retention needs an explicit agency purpose, access and retention policy.
 
