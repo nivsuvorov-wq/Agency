@@ -68,7 +68,7 @@ test('accepts PDF bytes only when declared MIME and extension agree', () => {
     declaredMediaType: 'application/pdf'
   });
   assert.equal(result.mediaType, 'application/pdf');
-  assert.equal(result.byteSize, 23);
+  assert.equal(result.byteSize, Buffer.byteLength('%PDF-1.7 minimal fixture'));
   assert.match(result.sha256Hex, /^[a-f0-9]{64}$/);
 });
 
@@ -111,7 +111,6 @@ test('rejects arbitrary ZIP files and malformed OOXML packages', () => {
 });
 
 test('rejects encrypted and traversal ZIP entries', () => {
-  const malicious = Buffer.from(docx());
   // A central-directory filename containing a parent traversal is rejected.
   const source = zip([
     ['[Content_Types].xml', '<?xml version="1.0"?><Types><Override ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
@@ -122,5 +121,4 @@ test('rejects encrypted and traversal ZIP entries', () => {
     filename: 'contract.docx',
     declaredMediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   }), /invalid_ooxml_zip/);
-  assert.ok(malicious.length > 0);
 });
