@@ -29,7 +29,7 @@ A row may carry multiple statuses. Priority: **P0** first-release blocker; **P1*
 
 | ID | Capability | Priority | Status | Current evidence | Gap / acceptance gate |
 |---|---|---:|---|---|---|
-| ID-01 | Employee login, session, MFA | P0 | VERIFIED_PRESENT; NOT_VERIFIED_RUNTIME | `employee-login-runtime.mjs`, session/principal resolver, MFA services/handlers; mounted in Event Core `server.mjs`; repository-wide audit §12/§16 | Login/MFA/browser acceptance, cookie attributes, expiry/revocation, recovery, rate-limit and secret rotation tests |
+| ID-01 | Employee login, session, MFA | P0 | SOURCE_WIRED; PARTIALLY_IMPLEMENTED; NOT_VERIFIED_RUNTIME | `employee-login-runtime.mjs`, session/principal resolver, MFA services/handlers mounted in Event Core; Local Admin auth UI/BFF wired; current-session revoke primitive exists but no logout HTTP/UI route | Add current-session logout/revocation endpoint and UI; safe refresh/session bootstrap, recovery, cookie/expiry/revocation, rate-limit and secret-rotation acceptance |
 | ID-02 | Trusted principal and mutation integrity | P0 | VERIFIED_PRESENT; NOT_VERIFIED_RUNTIME | `authz.mjs`, mutation verifier, exact HTTPS Origin allowlist, session-bound CSRF; repository-wide audit §16 | Full negative HTTP tests and deployment/proxy trust acceptance |
 | ID-03 | Role/action authorization | P0 | PARTIALLY_IMPLEMENTED; STATIC_TRACE_PARTIAL | 26 named action keys; initial route-family → repository trace in `KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE_2026-12-12.md` | Complete exact route × method × role × action matrix; resolve native field and deal reassignment policies; admin/operations remain ungranted |
 | ID-04 | Record ownership and resource scope | P0 | PARTIALLY_IMPLEMENTED; STATIC_TRACE_PARTIAL | SQL scope traced for leads, contacts, tasks, interactions, deals, timeline, search, relations, calendar, buyer matching and attachments; see route-scope trace | Finish route-by-route repository mapping and wrong-agent/wrong-parent negative-test inventory; runtime tests not run |
@@ -51,7 +51,7 @@ A row may carry multiple statuses. Priority: **P0** first-release blocker; **P1*
 | CRM-07 | Global search and navigation | P0 | VERIFIED_PRESENT; NOT_VERIFIED_RUNTIME | Source-level search spans CRM and catalogue families | Permission parity, ranking, pagination, deep links, browser history and empty/error states |
 | CRM-08 | Saved views, filters, sort, columns, grouping | P0 | PARTIALLY_IMPLEMENTED | Leads/contacts/tasks/deals with differing contracts; interactions excluded; property catalogue separate | Object-by-object query/view contract, permissions, legacy DTO compatibility and SQL safety |
 | CRM-09 | Record pages, tabs, widgets and relations | P0 | PARTIALLY_IMPLEMENTED | Metadata-driven record page/widget foundations for selected objects | Complete supported-object coverage and agent/manager browser acceptance |
-| CRM-10 | CRM UI → BFF → Event Core route mapping | P0 | PARTIALLY_IMPLEMENTED | Local Admin authenticated request wrapper, BFF route allowlist; 111 crmRequest call sites statically inventoried | Exhaustive path + method + query + body + response mapping, including dynamic paths; negative unknown-route tests |
+| CRM-10 | CRM UI → BFF → Event Core route mapping | P0 | SOURCE_WIRED; STATIC_TRACE_PARTIAL; NOT_VERIFIED_RUNTIME | Local Admin dual-mode switch, same-origin BFF, 81 CRM allowlist patterns, Event Core CRM handler mounted in server entrypoint; UI route-family parity documented in `KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md` | Exact 1:1 caller × method × query × body × response mapping; close logout/session bootstrap gaps; route-by-route contract tests and runtime acceptance |
 | CRM-11 | Notifications and reminder delivery | P0 | PARTIALLY_IMPLEMENTED; NOT_AUDITED | Calendar reminder handler and notification receipt foundations | Map all producers, channels, dedup/idempotency, delivery retries, permissions and user-visible preferences |
 
 ## 4. Buyer journey, catalogue and deal lifecycle
@@ -109,7 +109,7 @@ A row may carry multiple statuses. Priority: **P0** first-release blocker; **P1*
 | SEC-03 | Backup and restore | P0 | NOT_AUDITED | Infrastructure design describes recovery goals; no live restore evidence | Approve provider/topology; prove backup integrity, restore, RPO/RTO with synthetic DB |
 | SEC-04 | Observability and alerting | P0 | NOT_AUDITED | Process logging/polling source exists | Define structured logs, metrics, request IDs, health/readiness, alerts and incident runbooks |
 | SEC-05 | Runtime deployment and supervision | P0 | PARTIALLY_IMPLEMENTED; NOT_VERIFIED_RUNTIME | API, worker and scheduler process scripts; graceful shutdown and bounded polling | Approved topology, process supervisor, readiness/liveness, secret management, network/proxy and staging smoke |
-| SEC-06 | Security review and threat model | P0 | PARTIALLY_IMPLEMENTED; STATIC_TRACE_PARTIAL | Role/action audit plus route/repository scope trace; remaining policy and field gaps listed in `docs/security/KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE_2026-12-12.md` | Complete field/data classification, exact BFF route parity, negative tests, secrets/proxy/storage/dependency and operational threat review |
+| SEC-06 | Security review and threat model | P0 | PARTIALLY_IMPLEMENTED; STATIC_TRACE_PARTIAL | Role/action and repository-scope traces plus Local Admin BFF audit; logout/session-bootstrap and native-field gaps remain | Complete field/data classification, exact BFF caller parity, logout/session lifecycle, negative tests, secrets/proxy/storage/dependency and operational threat review |
 | SEC-07 | Data migration from legacy CRM | P1 | NOT_AUDITED | No approved source dataset/mapping in current first-release plan | Decide whether migration is required; profile source and reconciliation before implementation |
 
 ## 8. Acceptance and release control
@@ -164,6 +164,7 @@ Generic workflow runtime expansion, Avito, PBX, service requests, provider synch
 - `docs/architecture/KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md` — buyer matching contract.
 - `docs/security/KEY_OS_AUTHORIZATION_MATRIX_AUDIT_2026-12-12.md` — initial role/action policy and authorization gap matrix.
 - `docs/security/KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE_2026-12-12.md` — route-family to repository and SQL resource-scope trace.
+- `docs/security/KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md` — Local Admin dual-mode, BFF, UI route-family parity and session lifecycle gaps.
 - `docs/architecture/KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md` — program sequence and release gates.
 
 **Important:** this register is an initial consolidated index. It does not claim that every route, field, role, migration or browser workflow has been audited. `NOT_AUDITED` remains an explicit and actionable status.
