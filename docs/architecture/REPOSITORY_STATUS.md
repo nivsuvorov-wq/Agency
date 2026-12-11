@@ -622,3 +622,11 @@ Implemented global keyset pagination over `(starts_at,event_type,id)` across tas
 Contract: `KEY_OS_UNIFIED_CALENDAR_PAGINATION_CONTRACT_2026-12-11.md`; full trace: `KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`.
 
 Source-only implementation and static inspection. No tests, GitHub Actions, PostgreSQL, browser/runtime, workers or deployment run. Calendar and Buyer Journey remain NOT_ACCEPTED pending end-to-end verification.
+
+### 12.18 Buyer matching explainability — audit complete, implementation pending (2026-12-11)
+
+Confirmed source wiring exists across buyer-matching repository → canonical first-slice runtime → Event Core HTTP → authenticated BFF → Local Admin. Requirement and shortlist writes are transactional/audited. Current suggestions are not yet explainable: equal-weight aggregate score across five criteria only; no per-criterion reasons/values; null inventory fields count as failures; four buyer requirement fields are unsupported by catalogue; district matching uses free-text address substring; ranges are not hard filters; zero-match properties can still appear; no required/preferred semantics or suggestions pagination. Dedicated repository test file was not found in the candidate server test directory.
+
+Next: pure deterministic explanation evaluator and versioned criterion evidence while preserving canonical requirement/shortlist domains. Unknown and unsupported must be separate from mismatch. Do not infer hard constraints or claim mortgage/affordability/purchase probability.
+
+Contract: `KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`. Static audit only; no runtime/test verification. Matching explainability remains NOT_ACCEPTED.
