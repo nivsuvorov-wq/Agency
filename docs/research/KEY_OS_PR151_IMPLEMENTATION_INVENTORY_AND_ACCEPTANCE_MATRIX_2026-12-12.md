@@ -458,3 +458,12 @@ Regression fixtures were updated in commit `e378fc6939211ac76623fdc7ba9437626e7e
 - **SOURCE_PRESENT:** picker labels inventory states in Russian as catalog information only; booking and buyer-shortlist pickers retain available-only filters.
 - **FIXTURE AUTHORED / NOT_RUN:** multi-lot PATCH replacement and audit before/after IDs.
 - **ACCEPTANCE NOT_RUN:** no CI, tests, PostgreSQL, browser, or deployment acceptance.
+
+## Post-end showing completion path — 2026-12-11
+
+- **SOURCE_PRESENT / IMPLEMENTED:** dedicated calendar-card action appears for a scheduled showing after its planned end; sends status-only PATCH with expected version and request ID.
+- **SOURCE_PRESENT / STATICALLY_TRACED:** PATCH route requires mutation verification, `calendar.event.update`, and additional `calendar.event.complete`; Event Core enforces completion only after end and writes versioned audit transactionally.
+- **SOURCE_PRESENT / IMPLEMENTED:** unreachable `completed` option removed from pre-start edit modal. Calendar reload exposes existing attendance and per-property feedback controls.
+- **FIXTURE AUTHORED / NOT_RUN:** status-only post-end completion and audit.
+- **NOT_VERIFIED:** exact deployed `authorizeAction` grants for manager/responsible agent; verify role/action policy before acceptance.
+- **ACCEPTANCE NOT_RUN:** CI, tests, PostgreSQL, browser and deployment not run.
