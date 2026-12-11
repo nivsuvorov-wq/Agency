@@ -1,7 +1,7 @@
 # KEY OS — commercial closure and operational work-state proposal
 
 **Date:** 2026-12-12  
-**Status:** RESEARCH / PARTIALLY APPROVED — close-reason taxonomy approved by owner on 2026-12-12; implementation gates remain open  
+**Status:** RESEARCH / PARTIALLY APPROVED — commercial close-reason taxonomy owner-approved; qualification model proposed on 2026-12-12; implementation gates remain open  
 **Scope:** distinguish commercial closure, qualification, contact restrictions and operational work state before any lifecycle schema or mutation is implemented.
 
 ## 1. Evidence reviewed
@@ -90,7 +90,44 @@ Do not use qualification outcome for:
 
 A disqualified outcome should require a controlled reason. Whether the existing `disqualification_reason` can be normalized/reused must be checked against actual stored values before migration. No values are approved by this proposal.
 
-## 6. Operational work state — recommended interpretation
+## 6. Qualification outcome and disqualification reason — proposed contract
+
+Reuse the existing `qualification_status` and `disqualification_reason` fields; do not create a second qualification entity or duplicate status field.
+
+### Outcome values
+
+| Value | Meaning | Entry evidence |
+|---|---|---|
+| `pending` | Not enough verified two-way information to determine whether the request fits the agency's service | Default at intake; remains pending while key fit criteria are unknown |
+| `qualified` | Request fits the agency's actual service scope and buyer requirements are sufficiently understood to work it | Two-way buyer contact plus recorded service/property/transaction requirements and known material constraints |
+| `disqualified` | Confirmed mismatch with the agency's service scope or an objective eligibility rule | Mandatory controlled reason; explanation/evidence when the reason is not self-evident |
+
+Qualification is a fit decision, not a forecast of purchase likelihood, sales stage, work state or commercial outcome. A qualified buyer may later decline and become commercially lost; a disqualified lead is not automatically commercially lost without an explicit closure decision.
+
+### Proposed disqualification reason keys
+
+Keep the list narrow and tied to stable agency policy:
+
+- `outside_service_area` — request is outside the geography the agency serves.
+- `unsupported_property_type` — requested property type is outside the agency's service scope.
+- `unsupported_transaction_type` — requested transaction/service type is not handled by the agency.
+- `below_minimum_budget` — only when the agency has an explicit, approved minimum-budget policy; never infer from an agent's subjective judgment.
+- `other_service_scope_mismatch` — exceptional reason, requires a written explanation and manager review.
+
+Do not use `no_matching_inventory`, `buyer_declined`, `unreachable`, `paused`, `duplicate_request`, `invalid_contact` or `do_not_contact` as qualification reasons. These belong to inventory/close outcome, work state, administrative deduplication, contact quality or contact restriction. In particular, lack of a currently available matching property does not prove that the agency cannot serve the buyer.
+
+### Reason and correction rules
+
+- `pending` requires no disqualification reason.
+- `qualified` requires the qualification evidence above and no active disqualification reason.
+- `disqualified` requires exactly one controlled reason; `other_service_scope_mismatch` additionally requires explanatory text and manager review.
+- Changing a previous `disqualified` decision requires a reasoned, audited correction; never silently clear the reason.
+- Do not automatically set commercial outcome to `lost`, move the sales stage, pause the lead, or change assignment when qualification changes.
+- Qualification remains `pending` when the buyer cannot be reached or the evidence is insufficient. Three unanswered calls affect exchange handling only under the separate approved rule.
+
+The five reason keys and these transition/evidence rules are **proposed, not owner-approved**. The minimum-budget key is conditional on a written agency policy. Confirm actual service geography, property types and transaction types before treating these keys as exhaustive.
+
+## 7. Operational work state — recommended interpretation
 
 | Proposed state | Meaning | Boundary |
 |---|---|---|
@@ -103,7 +140,7 @@ Derivation rule to evaluate before storing: `unassigned` and `active` may be der
 
 No work state should be `closed` or `completed`. Closure belongs to commercial outcome; post-signature completion/aftercare belongs to transaction/service operations. Do not introduce both `active` and `assigned` unless they encode genuinely different facts.
 
-## 7. Legacy mapping must be evidence-based
+## 8. Legacy mapping must be evidence-based
 
 | Legacy value | Safe interpretation |
 |---|---|
@@ -121,15 +158,15 @@ No work state should be `closed` or `completed`. Closure belongs to commercial o
 
 Unknown or contradictory rows must be quarantined for manual review, not silently coerced. Before migration, run the existing read-only preflight against the target database and review distinct values/counts, null patterns, owner references, event history and contract evidence with the data owner.
 
-## 8. Open decisions and implementation gates
+## 9. Open decisions and implementation gates
 
 1. Owner approval of the eight-stage sales dictionary remains separate and pending.
 2. Commercial outcome values `open / won / lost` and the nine-key close-reason taxonomy in §4 are approved as the design baseline. Exact transition authorization, evidence requirements, permissions, field mapping and implementation remain gated.
-3. Owner approval of qualification outcomes and mandatory reason rules is required.
+3. Qualification outcomes `pending / qualified / disqualified`, evidence requirements and the five proposed disqualification reason keys in §6 remain owner-review items; no enum is approved.
 4. Owner approval of contact-restriction behavior and its interaction with closure/reopening is required.
 5. Owner approval of work-state values and which states are derived versus persisted is required.
 6. Reopen/correction behavior for lost and won remains open; won correction must be a separately audited corrective action, never an ordinary reopen.
 7. D-INT-04/D-INT-05 permission and assignment decisions remain gates.
 8. Read-only legacy inventory has not been run against the production database.
 
-Until the remaining gates close: no lifecycle mutation, migration, Kanban drag/drop, automatic stage progression, exchange automation or production-data mapping. This document records a partial owner approval of the commercial outcome and close-reason vocabulary only.
+Until the remaining gates close: no lifecycle mutation, migration, Kanban drag/drop, automatic stage progression, exchange automation or production-data mapping. This document records a partial owner approval of commercial outcome/close-reason vocabulary and a separate, unapproved qualification proposal.
