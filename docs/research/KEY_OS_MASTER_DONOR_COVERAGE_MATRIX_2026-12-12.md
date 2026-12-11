@@ -131,3 +131,16 @@ Only after A–C have stable scope: run unit/source tests, PostgreSQL migration/
 - The developer's legal team handles legal review, contract preparation/signing arrangements and registration. KEY OS records operational handoff and commercial status.
 - No GitHub Actions before January 2027 and no Actions run without separate user authorization after quota restoration.
 - This document was produced by static repository/documentation review only. No unit tests, browser tests, PostgreSQL acceptance, migrations or deployment were run.
+
+
+## 3A. Object-by-object verification addendum
+
+The detailed crosswalk is in `docs/research/KEY_OS_TWENTY_OBJECT_BY_OBJECT_COVERAGE_AUDIT_2026-12-12.md`. It refines the generic coverage table with exact source-level object boundaries:
+
+- Leads: dedicated workspace and lifecycle; not yet the same query adapter as generic objects.
+- Contacts, tasks, deals: generic record list plus saved views; tasks additionally support Kanban/calendar.
+- Interactions: generic record reads and record-page widgets, but no saved-view support in the repository/HTTP/UI allowlists — a confirmed inconsistency to decide, not an automatic feature request.
+- Developers, projects, properties: dedicated real-estate catalogue with create/edit/search/status filtering and global search; not first-class generic record-browser/saved-view/page-layout objects.
+- Global search spans all eight families, but search coverage is not equivalent to CRUD/view parity.
+
+This confirms the next architecture task: define a shared typed query/view contract and object capability registry while preserving separate domain repositories and business invariants. Do not rewrite every entity as generic metadata objects.
