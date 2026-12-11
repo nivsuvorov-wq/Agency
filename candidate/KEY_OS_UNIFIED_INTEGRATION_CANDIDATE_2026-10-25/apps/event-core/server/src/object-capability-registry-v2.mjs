@@ -6,7 +6,6 @@ import {
 import { CRM_RECORD_QUERY_CAPABILITIES } from './crm-record-scope-repository.mjs';
 import { LEAD_QUERY_CAPABILITIES } from './lead-scope-repository.mjs';
 import { RECORD_PAGE_WIDGET_OBJECTS } from './record-page-widget-registry.mjs';
-import { REAL_ESTATE_CATALOG_LIST_CAPABILITIES } from './real-estate-catalog-repository.mjs';
 
 const STATUS = new Set(['current', 'partial', 'planned', 'unsupported', 'conditional']);
 
@@ -53,7 +52,7 @@ const genericQuery = objectKey => {
   const contract = CRM_RECORD_QUERY_CAPABILITIES[objectKey];
   return {
     status: 'current',
-    adapter: 'crmRecord',
+    adapter: objectKey === 'interactions' ? 'crmRecordRead' : 'crmRecord',
     fields: contract.fields,
     filterModes: list(contract.filterModes),
     flatFilterOperators: list(contract.flatFilterOperators),
@@ -142,19 +141,15 @@ const definitions = {
     adapters: { query: 'realEstateCatalog', detail: 'realEstateCatalog', commands: null, savedView: null, recordPage: null },
     capabilities: {
       list: 'current', detail: 'partial', create: 'current', update: 'current', search: 'current',
-      query: (() => {
-        const catalog = REAL_ESTATE_CATALOG_LIST_CAPABILITIES.developers;
-        return {
-          status: 'partial',
-          adapter: 'realEstateCatalog',
-          kind: catalog.kind,
-          fields: { columns: catalog.columns, filters: [], sorts: [], groupBy: [] },
-          params: { searchFields: catalog.searchFields, filterParams: catalog.filterParams, projectIdColumn: catalog.projectIdColumn },
-          fixedSort: catalog.fixedSort,
-          limits: catalog.limits,
-          extensions: null
-        };
-      })(),
+      query: {
+        status: 'partial',
+        adapter: 'realEstateCatalog',
+        kind: 'catalogue_list',
+        metadataStatus: 'not_declared_by_adapter',
+        fields: null,
+        params: null,
+        extensions: null
+      },
       savedViews: { status: 'unsupported', adapter: null, views: [], fields: null, extensions: null },
       recordPage: { status: 'unsupported', adapter: null },
       commands: []
@@ -165,19 +160,15 @@ const definitions = {
     adapters: { query: 'realEstateCatalog', detail: 'realEstateCatalog', commands: null, savedView: null, recordPage: null },
     capabilities: {
       list: 'current', detail: 'partial', create: 'current', update: 'current', search: 'current',
-      query: (() => {
-        const catalog = REAL_ESTATE_CATALOG_LIST_CAPABILITIES.projects;
-        return {
-          status: 'partial',
-          adapter: 'realEstateCatalog',
-          kind: catalog.kind,
-          fields: { columns: catalog.columns, filters: [], sorts: [], groupBy: [] },
-          params: { searchFields: catalog.searchFields, filterParams: catalog.filterParams, projectIdColumn: catalog.projectIdColumn },
-          fixedSort: catalog.fixedSort,
-          limits: catalog.limits,
-          extensions: null
-        };
-      })(),
+      query: {
+        status: 'partial',
+        adapter: 'realEstateCatalog',
+        kind: 'catalogue_list',
+        metadataStatus: 'not_declared_by_adapter',
+        fields: null,
+        params: null,
+        extensions: null
+      },
       savedViews: { status: 'unsupported', adapter: null, views: [], fields: null, extensions: null },
       recordPage: { status: 'unsupported', adapter: null },
       commands: []
@@ -188,19 +179,15 @@ const definitions = {
     adapters: { query: 'realEstateCatalog', detail: 'realEstateCatalog', commands: null, savedView: null, recordPage: null },
     capabilities: {
       list: 'current', detail: 'partial', create: 'current', update: 'current', search: 'current',
-      query: (() => {
-        const catalog = REAL_ESTATE_CATALOG_LIST_CAPABILITIES.properties;
-        return {
-          status: 'partial',
-          adapter: 'realEstateCatalog',
-          kind: catalog.kind,
-          fields: { columns: catalog.columns, filters: [], sorts: [], groupBy: [] },
-          params: { searchFields: catalog.searchFields, filterParams: catalog.filterParams, projectIdColumn: catalog.projectIdColumn },
-          fixedSort: catalog.fixedSort,
-          limits: catalog.limits,
-          extensions: null
-        };
-      })(),
+      query: {
+        status: 'partial',
+        adapter: 'realEstateCatalog',
+        kind: 'catalogue_list',
+        metadataStatus: 'not_declared_by_adapter',
+        fields: null,
+        params: null,
+        extensions: null
+      },
       savedViews: { status: 'planned', adapter: null, views: [], fields: null, extensions: null },
       recordPage: { status: 'planned', adapter: null },
       commands: []
@@ -238,11 +225,15 @@ export function validateObjectCapabilityRegistryV2() {
     for (const [key, capability] of [['query', capabilities.query], ['savedViews', capabilities.savedViews], ['recordPage', capabilities.recordPage]]) {
       if (!capability || !STATUS.has(capability.status)) errors.push(`invalid_contract_status:${objectKey}:${key}`);
     }
-    if (capabilities.query.status === 'current' || capabilities.query.status === 'partial') {
+    if ((capabilities.query.status === 'current' || capabilities.query.status === 'partial') && capabilities.query.kind !== 'catalogue_list') {
       for (const fieldGroup of ['columns', 'filters', 'sorts', 'groupBy']) {
         if (!Array.isArray(capabilities.query.fields?.[fieldGroup])) errors.push(`invalid_query_fields:${objectKey}:${fieldGroup}`);
       }
     }
+    if (capabilities.query.kind === 'catalogue_list' && (capabilities.query.fields !== null || capabilities.query.params !== null || capabilities.query.metadataStatus !== 'not_declared_by_adapter')) errors.push(`unverified_catalogue_query_metadata:${objectKey}`);
+    if (capabilities.query.adapter !== definition.adapters.query) errors.push(`query_adapter_mismatch:${objectKey}`);
+    if (capabilities.savedViews.adapter !== definition.adapters.savedView) errors.push(`saved_view_adapter_mismatch:${objectKey}`);
+    if (capabilities.recordPage.status === 'current' && capabilities.recordPage.adapter !== definition.adapters.recordPage) errors.push(`record_page_adapter_mismatch:${objectKey}`);
     if (capabilities.query.filterModes && (!Array.isArray(capabilities.query.filterModes) || capabilities.query.filterModes.some(mode => !['flat', 'nested'].includes(mode)))) errors.push(`invalid_query_filter_modes:${objectKey}`);
     if (capabilities.query.filterModes?.includes('nested') && !capabilities.query.nestedFilterGroups) errors.push(`missing_nested_query_contract:${objectKey}`);
     if (capabilities.savedViews.status === 'current') {
