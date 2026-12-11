@@ -206,7 +206,7 @@ export async function assertBuyerMatchingV2Migration(client) {
   ));
 
   // Shortlist presentation must be revalidated against the live requirement and inventory.
-  const firstShortlist = await repository.addProperty(principal, leadId, fixture[0].id);
+  await repository.addProperty(principal, leadId, fixture[0].id);
   // This fixture intentionally does not install calendar-event migrations.
   // A positive "presented" case belongs to the calendar/CRM integration acceptance suite.
   await client.query("UPDATE key_buyer_requirements SET status='paused' WHERE id=$1", [requirementId]);
