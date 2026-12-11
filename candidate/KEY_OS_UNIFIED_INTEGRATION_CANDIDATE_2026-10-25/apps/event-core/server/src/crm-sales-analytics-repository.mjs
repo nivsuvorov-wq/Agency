@@ -188,9 +188,61 @@ agent_activity AS (
  LEFT JOIN task_activity ta ON ta.agent_id=u.id
  WHERE u.role='agent'
    AND (ia.actor_id IS NOT NULL OR ra.actor_id IS NOT NULL OR ta.agent_id IS NOT NULL)
+),
+showing_events AS (
+ SELECT e.id,e.responsible_agent_id,e.status,e.starts_at,e.ends_at,e.attendance_result,
+        COALESCE(t.active_task_count,0) AS active_task_count,
+        COALESCE(t.overdue_task_count,0) AS overdue_task_count
+ FROM key_calendar_events e
+ CROSS JOIN bounds b
+ LEFT JOIN (
+   SELECT calendar_event_id,
+          count(*) FILTER (WHERE status<>'cancelled')::int AS active_task_count,
+          count(*) FILTER (WHERE status='open' AND due_at<now())::int AS overdue_task_count
+   FROM key_tasks
+   WHERE calendar_event_id IS NOT NULL
+   GROUP BY calendar_event_id
+ ) t ON t.calendar_event_id=e.id
+ WHERE e.event_purpose='showing'
+   AND e.starts_at>=b.from_at AND e.starts_at<b.until_at
+),
+showing_summary AS (
+ SELECT
+  count(*)::int AS appointments,
+  count(*) FILTER (WHERE status='scheduled' AND starts_at>=now())::int AS upcoming,
+  count(*) FILTER (WHERE ends_at<now() AND status<>'cancelled' AND attendance_result IS NULL)::int AS awaiting_result,
+  count(*) FILTER (WHERE attendance_result='held')::int AS held,
+  count(*) FILTER (WHERE attendance_result='buyer_no_show')::int AS buyer_no_show,
+  count(*) FILTER (WHERE attendance_result='other_not_held')::int AS other_not_held,
+  count(*) FILTER (WHERE status='cancelled')::int AS cancelled,
+  count(*) FILTER (WHERE attendance_result='held')::int AS held_follow_up_required,
+  count(*) FILTER (WHERE attendance_result='held' AND active_task_count>0)::int AS held_follow_up_covered,
+  count(*) FILTER (WHERE attendance_result='buyer_no_show')::int AS no_show_recontact_required,
+  count(*) FILTER (WHERE attendance_result='buyer_no_show' AND active_task_count>0)::int AS no_show_recontact_covered,
+  COALESCE(sum(overdue_task_count),0)::int AS overdue_follow_up_tasks
+ FROM showing_events
+),
+showing_agent_activity AS (
+ SELECT e.responsible_agent_id AS agent_id,
+        COALESCE(u.display_name,'Агент') AS agent_name,
+        count(*)::int AS appointments,
+        count(*) FILTER (WHERE e.status='scheduled' AND e.starts_at>=now())::int AS upcoming,
+        count(*) FILTER (WHERE e.ends_at<now() AND e.status<>'cancelled' AND e.attendance_result IS NULL)::int AS awaiting_result,
+        count(*) FILTER (WHERE e.attendance_result='held')::int AS held,
+        count(*) FILTER (WHERE e.attendance_result='buyer_no_show')::int AS buyer_no_show,
+        count(*) FILTER (WHERE e.attendance_result='other_not_held')::int AS other_not_held,
+        count(*) FILTER (WHERE e.status='cancelled')::int AS cancelled,
+        count(*) FILTER (WHERE e.attendance_result='held' AND e.active_task_count>0)::int AS held_follow_up_covered,
+        count(*) FILTER (WHERE e.attendance_result='buyer_no_show' AND e.active_task_count>0)::int AS no_show_recontact_covered,
+        COALESCE(sum(e.overdue_task_count),0)::int AS overdue_follow_up_tasks
+ FROM showing_events e
+ LEFT JOIN key_users u ON u.id=e.responsible_agent_id
+ GROUP BY e.responsible_agent_id,u.display_name
 )
 SELECT
  (SELECT row_to_json(summary) FROM summary) AS summary,
+ (SELECT row_to_json(showing_summary) FROM showing_summary) AS showing_summary,
+ COALESCE((SELECT json_agg(showing_agent_activity ORDER BY agent_name,agent_id) FROM showing_agent_activity),'[]'::json) AS showing_agent_activity,
  (SELECT row_to_json(response_summary) FROM response_summary) AS response_summary,
  COALESCE((SELECT json_agg(agents ORDER BY bookings DESC,agent_name) FROM agents),'[]'::json) AS agents,
  COALESCE((SELECT json_agg(stage_counts ORDER BY deals DESC,stage) FROM stage_counts),'[]'::json) AS stage_counts,
@@ -219,7 +271,11 @@ export function createCrmSalesAnalyticsRepository(pool){
     stageBottlenecks:Array.isArray(row.stage_bottlenecks)?row.stage_bottlenecks:[],
     stageDurations:Array.isArray(row.stage_durations)?row.stage_durations:[],
     stageTransitions:Array.isArray(row.stage_transitions)?row.stage_transitions:[],
-    agentActivity:Array.isArray(row.agent_activity)?row.agent_activity:[]
+    agentActivity:Array.isArray(row.agent_activity)?row.agent_activity:[],
+    showings:{
+     summary:row.showing_summary||{appointments:0,upcoming:0,awaiting_result:0,held:0,buyer_no_show:0,other_not_held:0,cancelled:0,held_follow_up_required:0,held_follow_up_covered:0,no_show_recontact_required:0,no_show_recontact_covered:0,overdue_follow_up_tasks:0},
+     agentActivity:Array.isArray(row.showing_agent_activity)?row.showing_agent_activity:[]
+    }
    });
   }
  });
