@@ -787,9 +787,11 @@ async function loadCrmCalendar() {
   renderCrmWorkspace();
   try {
     if (!state.propertyOptionsLoaded) {
-      const catalog = await crmRequest('/api/crm/catalog/properties?limit=100');
-      state.propertyOptions = Array.isArray(catalog.items) ? catalog.items : [];
-      state.propertyOptionsLoaded = true;
+      try {
+        const catalog = await crmRequest('/api/crm/catalog/properties?limit=100');
+        state.propertyOptions = Array.isArray(catalog.items) ? catalog.items : [];
+        state.propertyOptionsLoaded = true;
+      } catch { state.propertyOptions = []; }
     }
     const params = new URLSearchParams({ from: range.from, to: range.to });
     if (crmState.user?.role === 'manager' && state.assigneeId) params.set('assigneeId', state.assigneeId);
@@ -2713,7 +2715,7 @@ document.addEventListener('submit', async event => {
   const propertyIds=[...calendarForm.querySelector('[name="propertyIds"]').selectedOptions].map(option=>option.value);
   const button=calendarForm.querySelector('button[type="submit"]');if(button)button.disabled=true;
   try{
-   await crmRequest('/api/crm/calendar/events',{method:'POST',body:{leadId:String(d.get('leadId')||''),title:String(d.get('title')||'').trim(),description:String(d.get('description')||''),location:String(d.get('location')||''),startsAt,endsAt,attendeeIds,propertyIds,eventPurpose:String(d.get('eventPurpose')||'meeting'),...(String(d.get('responsibleAgentId')||'').trim()?{responsibleAgentId:String(d.get('responsibleAgentId')).trim()}:{}),requestId:crypto.randomUUID()}});
+   await crmRequest('/api/crm/calendar/events',{method:'POST',body:{leadId:String(d.get('leadId')||''),title:String(d.get('title')||'').trim(),description:String(d.get('description')||''),location:String(d.get('location')||''),startsAt,endsAt,attendeeIds,propertyIds:String(d.get('eventPurpose')||'meeting')==='showing'?propertyIds:[],eventPurpose:String(d.get('eventPurpose')||'meeting'),...(String(d.get('responsibleAgentId')||'').trim()?{responsibleAgentId:String(d.get('responsibleAgentId')).trim()}:{}),requestId:crypto.randomUUID()}});
    toast('Встреча добавлена в календарь.');calendarForm.reset();await loadCrmCalendar();
   }catch(error){toast(error.message,'error');}
   finally{if(button)button.disabled=false;}
