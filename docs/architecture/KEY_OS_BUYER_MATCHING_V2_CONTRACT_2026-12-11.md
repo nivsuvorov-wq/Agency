@@ -569,3 +569,11 @@ This does not yet provide a dedicated UI warning that the shortlisted property i
 ## 16.22 Unavailable shortlist presentation contract — 2026-12-11
 
 Local Admin displays a non-destructive warning when shortlist `property_status` is anything other than `available`; known catalog statuses `reserved`, `sold`, and `off_market` are labeled explicitly. Missing/unknown status fails closed. Historical shortlist entry and feedback remain visible. UI disables selecting `interested` for unavailable properties, while Event Core's existing repository check remains the authoritative write guard. This is presentation hardening only: no automatic removal, buyer-reaction rewrite, or expanded transition matrix. Source commit `76724d9f866284e218887581819b036d65c8a5b1`. Browser acceptance/tests NOT_RUN; CI not launched.
+
+## 16.23 Showing property availability versus feedback eligibility — 2026-12-11
+
+Showing creation/relink currently verifies only that linked property IDs exist. It does not check current availability or project/developer bookability; no selected-property row lock protects against a concurrent status change. Existing scheduled showings are not automatically flagged when a linked property's status later changes.
+
+This is separate from feedback eligibility, which is fail-closed: only the responsible active agent can record per-property feedback, only for the matching lead, after a completed showing with `held` attendance and an elapsed event window, and only for a property linked to that event. No feedback for cancelled, scheduled, incomplete, buyer-no-show or other-not-held events. Corrections require reason and are versioned/idempotent/audited.
+
+Product decision required: reject unavailable property at scheduling/relink, and define non-destructive handling if availability changes after scheduling. Do not auto-cancel events or rewrite attendance without approval. Tests, PostgreSQL and browser acceptance NOT_RUN; CI not launched.
