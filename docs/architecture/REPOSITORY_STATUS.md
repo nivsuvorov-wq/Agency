@@ -429,3 +429,41 @@ These changes establish policy and testable primitives only; passing CI is not p
 - Managers/admins must not access real CRM data until MFA is implemented and enforced. Migrations 013/014 are not production-applied. Release remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
 
 **Next safe sequence:** (1) select and pin a maintained Argon2id provider and benchmark on the actual deployment host; (2) resolve the password-length policy conflict; (3) implement and test password verification, login abuse controls, MFA and one-time token delivery; (4) close numeric session lifetime and actual TLS/Origin/proxy configuration; (5) compose the principal/session/CSRF/authorization chain into Event Core and test through the actual HTTP server; (6) only then consider mounting CRM and Finance routes. Do not use test-only hash adapters in a deployed environment.
+
+
+## 12. Current December 2026 candidate reconciliation — source status supersedes older 11.x blockers
+
+**Scope of this addendum:** current source on `feature/key-os-phase2-won-milestone-ui`, not `main`, and not a production release. This addendum supersedes older 11.13–11.15 statements that said employee login, MFA, CRM HTTP mounting, Finance composition and the authenticated workspace were entirely absent. It does not supersede the `INTERNAL_ONLY` release gate or authorize deployment, production migrations or real customer data.
+
+### 12.1 What is now present in source
+
+- Event Core `server.mjs` composes the employee-login runtime and first-slice CRM runtime, then mounts `crmRuntime.handleCrmRequest` into the HTTP server. The login and MFA handlers are mounted alongside the CRM handler.
+- The employee runtime includes Argon2id adapter configuration, native employee credentials, opaque server-side sessions, MFA enrollment/verification, login rate limiting and explicit required runtime configuration. Missing or malformed security configuration prevents startup.
+- The first-slice CRM runtime composes the canonical CRM and Finance repositories/read models, domain commands, action authorization and scoped query adapters. CRM and Finance remain under Event Core as the sole backend/persistence owner.
+- Local Admin's authenticated browser workspace is implemented in `public/app.js`. With Event Core proxy mode enabled, the local JSON demo API is disabled and the browser loads the authenticated CRM workspace after login.
+- Local Admin's BFF uses an explicit path/method/query-key allowlist. The current source contains 79 exact route declarations, including agent/manager CRM workflows, Finance, analytics, KPI, operations, marketing spend, attachments and automation. Static review of the observed client URL templates found and fixed the missing agent recontact-task route; no broad `/api/crm/*` forwarding rule was introduced.
+- Saved-view mutation forwarding now matches the Event Core contract: method-specific query keys for default assignment, update and deletion; bodyless DELETE is supported by both the BFF and Local Admin HTTP adapter.
+- The object-capability registry v2 and safe client metadata projection exist as source-only foundations; the projection is not yet a public HTTP endpoint or a source of authorization.
+
+### 12.2 What this evidence does not establish
+
+- The branch is not merged into `main`; no PR is opened as part of this work.
+- No tests, GitHub Actions, browser/runtime acceptance, PostgreSQL acceptance, migration execution, deployment or production-data exercise has been performed for the current candidate changes. Tests added to the source are authored only.
+- Static route-path coverage does not prove request/response payload compatibility, every role/resource authorization outcome, transaction behavior, data isolation, browser UX or failure recovery.
+- Local Admin remains loopback-oriented. Its local JSON mode is synthetic-data-only; authenticated proxy mode is a candidate integration path, not an approved public multi-user deployment. No public HTTPS origin, reverse-proxy topology, production secrets, backup/restore process or production operating runbook is approved here.
+- Private attachment storage requires its configured storage runtime and fail-closed malware scanning. No production bucket, ClamAV service or retention/restore policy has been provisioned or accepted.
+- The bootstrap-first-manager utility still contains a stale completion message that should be reconciled against the current MFA runtime before it is treated as an operator runbook.
+
+### 12.3 Current release boundary and next gates
+
+Release remains **`INTERNAL_ONLY / NOT PRODUCTION APPROVED`**. Keep synthetic data only. Do not apply migrations to a production database, expose the application publicly, or import real client/employee PII.
+
+The next safe sequence is:
+1. Complete static UI → BFF → Event Core request/response and role/action/scope reconciliation for the full agent and manager workflows.
+2. Reconcile operator/bootstrap instructions and produce a complete non-secret environment/configuration inventory.
+3. Review the migration chain, attachment storage/scanning, audit retention, backup/restore and operational recovery requirements without applying production migrations.
+4. After the owner-authorized January 2027 CI window opens, run unit and disposable-PostgreSQL acceptance on the exact candidate commit; fix all failures before opening a PR.
+5. Perform browser acceptance with synthetic manager and agent accounts, including denial, concurrency, retry, upload and recovery scenarios.
+6. Only after those gates pass, prepare a separate owner decision for staging/public exposure and any controlled internal pilot.
+
+**Execution constraint:** GitHub Actions and PR creation remain prohibited until January 2027 and separate owner authorization. Static source inspection and isolated documentation/code changes may continue on the feature branch.
