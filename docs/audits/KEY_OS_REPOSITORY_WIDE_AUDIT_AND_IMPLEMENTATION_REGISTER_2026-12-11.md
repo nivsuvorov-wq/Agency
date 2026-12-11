@@ -283,3 +283,17 @@ The current Event Core package exposes PostgreSQL acceptance scripts but no prod
 
 **Confirmed P0 gap refined:** before designing a migration runner, build a read-only dependency map for every SQL file (objects changed, dependencies, data preconditions, transactional/destructive/re-runnable properties, and preflight/manual classification). Do not rename/resequence migrations until history and external references are understood. No PostgreSQL test or migration was run.
 
+
+
+## 16. P0 audit update — authentication/session/mutation boundary
+
+Source inspection confirms opaque 32-byte random session tokens, SHA-256 token and CSRF hashes stored in PostgreSQL, strict `__Host-key_os_session` cookie parsing, active-user/revocation/idle-expiry/absolute-expiry checks, capped idle extension, transactional session rotation and audit events. Principal resolution reloads the active user and does not trust a client-supplied role.
+
+The Event Core mutation verifier requires a configured exact HTTPS Origin allowlist, JSON content type, session-bound CSRF token hash and constant-time comparison. The BFF's shape check is only an early filter; Event Core is authoritative. Auth runtime fails closed if Argon2 parameters, rate-limit policy, session lifetimes, HTTPS origins, MFA encryption key or trusted-client resolver are missing. Trusted client address is taken from the TCP socket peer; forwarding headers are ignored.
+
+**Open deployment dependency:** reverse proxy/network must preserve the socket-peer trust assumption or use a separately reviewed trusted-proxy resolver. Production TLS/cookie flags, secret rotation, rate-limit concurrency, MFA/session browser acceptance and all negative resource-scope tests remain unverified.
+
+Role note refined: session store recognizes agent/manager/admin/operations; manager MFA self-management policy includes manager/admin, but the CRM workspace itself supports only agent/manager and the first-slice action policy currently grants actions only to agent/manager. This is an explicit product-role decision, not a reason to grant broader permissions automatically.
+
+No tests, browser, runtime or PostgreSQL were run.
+
