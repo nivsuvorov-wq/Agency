@@ -353,6 +353,85 @@ export function createWorkflowExecutionRepository(pool, { workflowVersionReposit
       const db = assertQueryable(input.transactionClient, 'workflow_execution_transaction_client_required');
       const { lease, execution } = await lockCurrentLease(db, input.lease);
       if (!['queued','running'].includes(execution.status)) throw invalid('workflow_execution_not_runnable');
+      // Recover a previously claimed non-action step only after the same
+      // queue row has advanced to a strictly newer delivery attempt. The step
+      // remains running; this transfers its claim fence rather than resetting it.
+      const running = await db.query(
+        `SELECT s.id,s.step_id,s.step_order,s.operation,s.config,s.effect_key,
+                s.status,s.revision,s.result,s.error_code,s.started_at,
+                s.claimed_job_id,s.claimed_attempt_number,s.claimed_worker_id
+         FROM key_crm_workflow_execution_steps s
+         WHERE s.execution_id=$1::uuid AND s.status='running'
+           AND NOT EXISTS (
+             SELECT 1 FROM key_crm_workflow_execution_steps prior
+             WHERE prior.execution_id=s.execution_id AND prior.step_order < s.step_order
+               AND prior.status NOT IN ('completed','skipped')
+           )
+         ORDER BY s.step_order ASC LIMIT 1 FOR UPDATE`,
+        [execution.id]
+      );
+      if (running.rowCount) {
+        const step = running.rows[0];
+        if (!step.claimed_job_id || step.claimed_job_id !== lease.jobId ||
+            !Number.isSafeInteger(Number(step.claimed_attempt_number)) ||
+            typeof step.claimed_worker_id !== 'string') {
+          throw invalid('workflow_running_step_claim_provenance_missing');
+        }
+        if (Number(step.claimed_attempt_number) >= lease.attemptNumber) {
+          throw invalid('workflow_running_step_already_owned_by_delivery');
+        }
+        // External actions need the effect repository's successor-lease fence
+        // and signed reconciliation path. Until both share this wake receipt
+        // authorization, fail closed instead of returning a redispatchable step.
+        if (step.operation === 'action') {
+          throw invalid('workflow_action_step_recovery_requires_reconciliation');
+        }
+        if (Number(step.revision) >= Number.MAX_SAFE_INTEGER ||
+            Number(execution.revision) >= Number.MAX_SAFE_INTEGER) {
+          throw invalid('workflow_execution_revision_overflow');
+        }
+        await assertLeaseStillLive(db, lease);
+        const reclaimed = await db.query(
+          `UPDATE key_crm_workflow_execution_steps
+           SET revision=revision+1,claimed_job_id=$3::uuid,
+               claimed_attempt_number=$4,claimed_worker_id=$5
+           WHERE id=$1::uuid AND status='running' AND revision=$2
+             AND claimed_job_id=$3::uuid AND claimed_attempt_number < $4
+           RETURNING revision`,
+          [step.id, step.revision, lease.jobId, lease.attemptNumber, lease.workerId]
+        );
+        if (!reclaimed.rowCount) throw invalid('workflow_running_step_recovery_race');
+        await assertLeaseStillLive(db, lease);
+        const executionUpdate = await db.query(
+          `UPDATE key_crm_workflow_executions
+           SET revision=revision+1
+           WHERE id=$1::uuid AND revision=$2 AND status='running'
+           RETURNING revision`,
+          [execution.id, Number(execution.revision)]
+        );
+        if (!executionUpdate.rowCount) throw invalid('workflow_execution_stale_revision');
+        const executionRevision = Number(executionUpdate.rows[0].revision);
+        await appendExecutionAudit(db, execution, 'workflow.execution.step.reclaimed', {
+          stepId: step.step_id, stepOrder: step.step_order, effectKey: step.effect_key,
+          stepRevision: Number(reclaimed.rows[0].revision), executionRevision,
+          previousAttempt: Number(step.claimed_attempt_number),
+          currentAttempt: lease.attemptNumber
+        }, execution.id);
+        return Object.freeze({
+          executionId: execution.id,
+          executionRevision,
+          step: Object.freeze({
+            id: step.id, stepId: step.step_id, stepOrder: step.step_order,
+            operation: step.operation, config: step.config, effectKey: step.effect_key,
+            status: 'running', revision: Number(reclaimed.rows[0].revision),
+            result: step.result ?? null, errorCode: step.error_code ?? null,
+            startedAt: step.started_at, recovered: true
+          }),
+          blocked: false,
+          recovered: true
+        });
+      }
+
       const next = await db.query(
         `SELECT s.id,s.step_id,s.step_order,s.operation,s.config,s.effect_key,s.revision
          FROM key_crm_workflow_execution_steps s
