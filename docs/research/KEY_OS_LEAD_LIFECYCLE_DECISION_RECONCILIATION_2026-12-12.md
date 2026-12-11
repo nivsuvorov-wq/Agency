@@ -25,7 +25,7 @@ Do not implement lead status/stage mutations yet. The owner has now approved the
 | Meaning of `status` | Initially `open / paused / won / lost`; later refined into commercial status + work state | Uses `unassigned / active / paused / inactive_exchange / closed / completed` as lifecycle statuses | Adopt separate commercial outcome and operational work state; exact field names and values need one canonical decision |
 | Exchange | Later proposal says `inactive_exchange` is work state, owner cleared, manager assigns | Operating process says three unanswered calls on three distinct calendar days move lead to inactive exchange; exchange claim/visibility policies need gates | Preserve business rule; do not map it to `lost` or `paused` |
 | Qualification | `pending / qualified / disqualified`; disqualified is not automatically lost | Outcome/reason vocabulary includes qualified, not a fit, unreachable, paused, reserved, completed, lost | Define whether existing `qualification_status` values can be expanded and where not-a-fit reason lives |
-| Sales stage | `new → first_contact → qualification → property_selection → showing → negotiation → booking → contract` | Lifecycle contract uses `intake`, `search`, and other labels; operating process has buyer journey stages but says they are process design, not existing runtime | Adopt one stage dictionary and objective exit evidence per stage |
+| Sales stage | Earlier proposal: `new → first_contact → qualification → property_selection → showing → negotiation → booking → contract` | Earlier contract draft: `intake/search/presentation/decision/reservation/transaction/aftercare`; operating process describes nine work stages | Reconciled proposal: `new → first_contact → qualification → property_selection → presentation → decision → booking → contract`; post-signature aftercare is a separate service process |
 | Successful result | Owner-confirmed: `won` after contract signing; booking alone is not won; commission is financial domain | Operating process reports reserved/completed/lost as distinct outcomes | Preserve signed contract as won criterion; reservation remains intermediate |
 | Do-not-contact | Distinct from exchange | Operating process explicitly says do not contact must never route to exchange | Preserve as a hard exclusion; decide whether it is a close reason or separate contact restriction flag |
 | Reopen | Proposed manager-only reopen from lost; won correction only via corrective action | Contract draft proposes manager correction and audit | Decide reopen policy before implementing terminal-state commands |
@@ -124,3 +124,12 @@ After reconciling the owner-confirmed operating process with the two lifecycle d
 **Transition controls:** no time/message/task/assignment-driven auto-advance; next-stage entry requires recorded outcome evidence. Backward movement requires a separate reasoned command and audit. Paused/unassigned/assigned/inactive_exchange work states do not alter stage. Exchange reassignment preserves stage. Booking cancellation requires an explicit evidence-based return to decision or property_selection.
 
 This dictionary is a recommendation, not an owner-approved enum. D-INT-06 remains partially approved; no schema, API mutation, Kanban or automation work is authorized by this proposal.
+
+
+## 10. Stage vocabulary reconciliation detail
+
+The lifecycle proposal and buyer CRM lifecycle draft now use the same proposed eight-stage dictionary. The earlier labels `showing` and `negotiation` were removed as separate stages: viewing is an activity/event within `presentation`; negotiation is handled within `decision`. The older `intake/search/reservation/transaction/aftercare` labels were aligned to `new/property_selection/booking/contract`, with aftercare explicitly moved to a separate post-sale service process.
+
+A key operational correction is recorded: manager assignment does not advance the sales stage. A newly accepted lead remains at `new` until the first outbound attempt is recorded. A missed call does not prove two-way contact and cannot advance to qualification.
+
+This dictionary is still PROPOSED and awaits explicit owner approval. The update reconciles documents; it does not authorize implementation.
