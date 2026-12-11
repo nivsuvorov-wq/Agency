@@ -52,6 +52,10 @@ const FIELD_COLUMNS = Object.freeze({
   deals: { booked_at:'r.booked_at', project_ref:'r.project_ref', property_ref:'r.property_ref', booking_agent_id:'r.booking_agent_id', created_at:'r.created_at' },
   interactions: { occurred_at:'r.occurred_at', channel:'r.channel', direction:'r.direction', outcome:'r.outcome' }
 });
+export const CRM_RECORD_QUERY_FIELDS = Object.freeze(Object.fromEntries(
+  Object.entries(FIELD_COLUMNS).map(([objectKey, fields]) => [objectKey, Object.freeze(Object.keys(fields))])
+));
+
 function relatedValueExpression(field, objectKey, principal, values) {
   const match=field.match(RELATED_SORT_FIELD);
   if(!match) return null;
