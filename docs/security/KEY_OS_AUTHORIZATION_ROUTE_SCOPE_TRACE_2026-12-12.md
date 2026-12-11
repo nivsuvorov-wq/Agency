@@ -136,3 +136,12 @@ The separate deal lifecycle route remains append-only. The repository rechecks c
 - Response-field classification and exhaustive negative-test inventory remain incomplete.
 
 Static source review only. No tests, CI, PostgreSQL, browser, migration or deployment acceptance was run.
+
+
+## 10. Native field/data classification follow-up — 2026-12-12
+
+The native field audit is recorded in [KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md](KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md). Current native projections expose contact name/phone/email, lead operational data, task description, interaction notes, deal booking metadata, developer phone/email and attachment review metadata. Custom fields are separately filtered by agentVisible/managerVisible; native fields do not use that policy.
+
+Material findings: attachment list returns review status, reviewer identity, review timestamp and review note to both agents and managers after parent authorization; property attachment reads currently check only that the property exists, not an agent-specific project/deal scope. These may be intended agency-sharing rules, so no change is made pending owner approval.
+
+Owner decisions: FIELD-01 attachment review metadata visibility; FIELD-02 property attachment sharing scope; FIELD-03 historical booking-agent access after reassignment; FIELD-04 manager contact detail endpoint; FIELD-05 developer phone/email visibility to agents. Full route × method × role × action/read-policy enumeration and exhaustive response-field mapping remain open. Static review only.
