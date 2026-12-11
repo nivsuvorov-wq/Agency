@@ -379,8 +379,16 @@ Static trace now covers the full path: migration 057, Event Core repository, CRM
 - Proposed migration number at the inspected branch snapshot: 066. This is a plan only; no migration file was created.
 - The design and unresolved policy questions are recorded in `docs/research/KEY_OS_SHOWING_PROJECT_AND_PROPERTY_TARGETS_DESIGN_2026-12-12.md`.
 
-**Owner decision recorded:** developer owns inventory availability and reservation confirmation. KEY OS does not reserve/hold/lock properties or projects. A project-only showing does not block all other showings in the ЖК. Availability is informational and must not hard-reject a showing solely because the latest cached property status is not `available`. A reservation may be recorded only from explicit developer/authorized-system confirmation with source and timestamp. The current Event Core hard availability gate is identified for removal but has not yet been changed. The existing same-property appointment-overlap rejection is a separate calendar/logistics rule and remains provisional, not owner-approved.
+**Owner decision recorded:** developer owns inventory availability and reservation confirmation. KEY OS does not reserve/hold/lock properties or projects. A project-only showing does not block all other showings in the ЖК. Availability is informational and must not hard-reject a showing solely because the latest cached property status is not `available`. A reservation may be recorded only from explicit developer/authorized-system confirmation with source and timestamp. The Event Core hard availability gate and same-property overlap rejection have now been removed (source commit `55494d75ecdf57764c20d927a7f80d3802c9d0d9`). Showing target validation resolves property identity only; it does not inspect cached status or lock inventory rows. A calendar/logistics overlap policy remains unapproved and is not enforced.
 
 Still open: mandatory target for a showing, project visit/access eligibility, project-only overall reaction capture, and any separate calendar/logistics overlap policy. The proposed migration 066 remains unimplemented pending these contract details.
 
-Tests, CI, PostgreSQL, browser and deployment acceptance: NOT_RUN. CI must not be launched.
+Regression fixtures were updated in commit `e378fc6939211ac76623fdc7ba9437626e7e0bf0` and are AUTHORED / NOT_RUN. They assert status-independent scheduling boundary and unknown-property validation, but deliberately stop after inventory identity resolution; they are not end-to-end create acceptance. CI, PostgreSQL, browser and deployment acceptance: NOT_RUN. CI must not be launched.
+
+
+### Event Core correction — 2026-12-11
+
+- **SOURCE_PRESENT:** showing target lookup no longer reads property status or locks project/property rows.
+- **SOURCE_PRESENT:** same-property appointment overlap rejection removed; no unapproved logistics policy is enforced.
+- **AUTHORED / NOT_RUN:** status-independent and unknown-ID regression fixtures updated.
+- **NOT_RUN:** Node tests, PostgreSQL race acceptance, browser acceptance, deployment and CI (CI prohibited).
