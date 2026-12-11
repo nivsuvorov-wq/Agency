@@ -163,3 +163,12 @@ The owner approved the following as the canonical design baseline:
 This is a scoped approval of vocabulary and business meaning for further design. It does not approve the eight-stage sales dictionary, qualification outcome enum, work-state persistence/derivation, contact-restriction field/API, reopen/correction rules, D-INT-04/D-INT-05 permissions, legacy mapping, migration, lifecycle mutation commands, Kanban actions or automation. The special boundaries in proposal §4 remain binding: unreachable stays open in manager-controlled exchange; duplicate is an administrative disposition; do-not-contact is a hard contact restriction and never exchange eligibility; no matching inventory is terminal only when the buyer declines waiting or broader criteria.
 
 D-INT-06 remains **PARTIALLY APPROVED**. Production read-only legacy inventory has not been run. No implementation is authorized by this decision.
+
+
+## 13. Qualification model — proposed, owner decision pending (2026-12-12)
+
+Reuse existing Event Core fields `qualification_status` and `disqualification_reason`; do not add a new aggregate or duplicate field. Proposed outcomes: `pending` (insufficient verified information), `qualified` (service-scope fit established and buyer requirements sufficiently understood), `disqualified` (confirmed mismatch with agency scope or an objective eligibility rule).
+
+Proposed disqualification reasons: `outside_service_area`, `unsupported_property_type`, `unsupported_transaction_type`, `below_minimum_budget` (only if an explicit agency minimum policy exists), `other_service_scope_mismatch` (written explanation + manager review). These are not approved values. Lack of current matching inventory is not disqualification; it belongs to inventory/close handling. Buyer refusal is a commercial close reason; unreachable remains pending/open and affects only exchange handling; duplicate, invalid contact and do-not-contact are administrative/contact controls, not fit reasons.
+
+A disqualified outcome requires one reason. Pending has none. Qualified requires recorded two-way contact and enough service/property/transaction criteria to establish fit. Qualification changes do not automatically close the lead, move sales stage, alter work state or change assignment. Corrections of a prior disqualification require a reason and audit. Existing schema defaults are evidence of field presence only; no production value inventory has been run.
