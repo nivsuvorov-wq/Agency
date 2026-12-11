@@ -1,0 +1,230 @@
+# KEY OS — master readiness audit and implementation control
+
+**Date:** 2026-12-12  
+**Repository:** `nivsuvorov-wq/Agency`  
+**Active branch:** `feature/key-os-phase2-won-milestone-ui`  
+**Product status:** `INTERNAL_ONLY` — no production approval  
+**Document status:** PROGRAM CONTROL BASELINE — consolidation started; deep audit and runtime acceptance remain open.
+
+## 1. Purpose and authority
+
+This document connects the existing repository inventory, donor audits, current implementation baseline, specialist audits and master roadmap into one execution control system.
+
+It answers four questions:
+1. What must a usable first-agency CRM do?
+2. What is already present, partial, missing, deferred or not yet verified?
+3. In what order must the remaining work be completed?
+4. What evidence is required before a capability or release gate can be called complete?
+
+**Authority rules**
+- This is the single navigation and execution-control index for readiness work.
+- `KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md` remains the program priority and phase-order authority.
+- `KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md` remains the detailed source-level map of current implementation.
+- `KEY_OS_REPOSITORY_WIDE_AUDIT_AND_IMPLEMENTATION_REGISTER_2026-12-11.md` remains the evidence/gap register and deep-audit queue.
+- Specialist contracts and audits remain authoritative for their narrow technical semantics.
+- Current source on the active branch is the implementation source of truth. Historical PR snapshots and older audit snapshots must not be silently treated as current.
+- No feature is complete merely because a file, contract, migration, test or UI control exists.
+
+This document does not replace the underlying evidence or certify production readiness.
+
+## 2. What has already been audited
+
+| Audit / artifact | What it establishes | Current limitation |
+|---|---|---|
+| Repository-wide inventory and implementation register | Repository structure, canonical app boundaries, source presence, initial P0/P1 audit queue, migration/runtime risks | Baseline inventory is complete; deep source/behavior audit is explicitly still in progress |
+| Master donor coverage matrix (Twenty + Topnlab) | Which platform and real-estate capabilities are adopted, partial, gaps, conditional or unknown | Source-level donor comparison; not runtime parity or acceptance |
+| PR #151 implementation inventory and acceptance matrix | Scope and disposition of the large integration change; useful sales workflow vs dormant/overbuilt workflow control plane | PR snapshot differs from active branch; re-reconcile ancestry and changed source before merge decisions |
+| Current implementation baseline | Current Event Core / Local Admin composition and source status by domain | Snapshot is dated; each work package must refresh exact source paths and commit |
+| Twenty object-by-object audit | Uneven capabilities across leads, contacts, tasks, interactions, deals and property catalogue | Static source review; no browser/runtime acceptance |
+| PostgreSQL migration dependency map | SQL file inventory, duplicate numeric prefixes, inferred dependencies, preflight/manual scripts and test-harness coverage | Proposed dependency graph; actual DB history and a single canonical migration chain remain unverified |
+| Workflow runtime end-to-end audit | Workflow definitions/persistence exist, but the complete producer → dispatcher → queue → worker → effect chain is not operationally established | Keep generic workflow expansion frozen |
+| Finance UI/BFF/Event Core audit | Finance routes and BFF allowlist are present and wired at source level | Accounting correctness, role scope and end-to-end reconciliation remain open |
+| Buyer Matching / showing / booking audits | Core buyer/property journey has substantial source implementation, including matching v2, showing feedback and canonical booking | Tests, PostgreSQL concurrency and browser journey remain NOT_RUN |
+
+### Consolidated diagnosis
+
+KEY OS is not an empty CRM and should not be rebuilt from scratch. It has substantial source-level foundations for authentication, CRM records, leads, contacts, tasks, interactions, deals, finance, real-estate inventory, buyer matching, showings, analytics, attachments and metadata-driven workspace behavior.
+
+However, source presence is not operational readiness. The most material program gaps currently visible are:
+- complete route × role × record-scope × field/action authorization acceptance;
+- consistent user-facing CRM workspace and object/view coverage;
+- end-to-end core buyer/sales journey acceptance;
+- full SQL migration dependency and release process;
+- production-safe runtime topology, supervision, observability, backup/restore and secrets;
+- secure attachment storage/scanning runtime acceptance if files are enabled;
+- accounting/finance invariant and reconciliation acceptance;
+- reconciliation of the separate root CFO Cockpit with Event Core finance;
+- explicit product decisions for unresolved lifecycle and role policies.
+
+The following remain conditional/deferred, not first-release blockers unless scope is reopened: Avito publication, PBX synchronization, partner inventory, generic import/export platform, service cases, broad hierarchy, email/calendar provider sync, AI/OCR/legal-document processing and generic workflow automation.
+
+## 3. Readiness status vocabulary
+
+Use these statuses consistently in every work package:
+
+- `SOURCE_PRESENT` — source exists and relevant composition/wiring was traced.
+- `PARTIAL` — a useful slice exists but scope or lifecycle coverage is incomplete.
+- `CONTRACT_ONLY` — design, schema, validator or pure contract exists without operational wiring evidence.
+- `MISSING` — required capability was not found after checking current composition and related modules.
+- `POLICY_DECISION_REQUIRED` — implementation must wait for an explicit product/owner rule.
+- `TEST_AUTHORED_NOT_RUN` — test source exists, execution evidence does not.
+- `STATICALLY_TRACED` — source path and contracts were manually followed; no runtime claim.
+- `RUNTIME_ACCEPTED` — exact active commit passed the approved API/database/browser acceptance for the stated scope.
+- `DEFERRED` / `NOT_REQUIRED` — intentionally excluded from current release scope.
+
+A capability may carry multiple labels, e.g. `SOURCE_PRESENT + PARTIAL + TEST_AUTHORED_NOT_RUN`. Do not collapse these into a generic “done”.
+
+## 4. First-agency CRM release scope
+
+The initial operational product is one agency's internal CRM and real-estate sales operating system. It is not a multi-tenant SaaS platform.
+
+### Required core capabilities
+
+1. Secure employee authentication, session lifecycle and role-aware workspace.
+2. Lead intake, assignment/reassignment, ownership, qualification and contact history.
+3. Contacts, tasks, interactions, calendar and record timeline.
+4. Real-estate developers, projects and canonical property/unit inventory.
+5. Buyer requirements, explainable matching, shortlist and property feedback.
+6. Client meetings/showings, attendance/outcome, follow-up and reminders.
+7. Canonical booking with inventory availability protection.
+8. Deal lifecycle, developer document handoff and signed-contract commercial `won` milestone.
+9. Sales, agent, operations and finance reporting based on canonical events.
+10. Audit trail, record/field/action permissions and safe private attachment handling where the agency retains files.
+11. Repeatable database release/migration process and operable API/worker/scheduler deployment.
+12. Browser-usable daily workflows for agent and manager.
+
+### Explicit boundaries
+
+- Event Core owns CRM API, domain logic, authorization, repositories and PostgreSQL persistence.
+- Local Admin is the authenticated client/BFF; it is not a second CRM write model.
+- Twenty is the primary platform/CRM architecture donor; Topnlab is the real-estate domain donor. Do not copy AGPL source or embed either donor as a runtime.
+- Developer legal teams own legal preparation and registration. KEY OS records agency-side handoff and commercial progress; it is not a legal case/document approval system.
+- Booking and signed contract are different milestones; signed contract is commercial `won`, registration/completion are later milestones.
+- Property availability is distinct from publication/channel state.
+- No second CRM core, task store, calendar, analytics engine, attachment store, event bus or generic workflow runtime.
+- Avito remains explicitly deferred. No provider-specific telephony/email/calendar integration without a selected provider and approved use case.
+
+## 5. Master implementation sequence
+
+The order below is mandatory unless the owner explicitly changes priorities. Work packages are evidence-first; no speculative implementation while a preceding gate is unresolved.
+
+### Phase 0 — consolidate the source of truth and finish the readiness audit
+
+**Priority:** P0 / current phase.
+
+| WP | Work package | Required output | Exit condition |
+|---|---|---|---|
+| 0.1 | Reconcile active branch, PR ancestry and audit snapshots | Exact active-ref/source index; historical artifacts labeled | No PR snapshot or old HEAD is mistaken for current source |
+| 0.2 | Consolidate functional capability register | One row per required capability, owner, source paths, status, dependencies, open decision and acceptance evidence | Every core release capability has a current status and evidence link |
+| 0.3 | Finish role/record/action/field authorization audit | Agent/manager (and any approved additional role) × object × action × record-scope matrix | Every core route and command has positive and negative scope evidence planned |
+| 0.4 | Finish CRM UI/API coverage audit | UI route → BFF → Event Core route → authorization → repository mapping | No unmatched core UI request or unexplained API surface |
+| 0.5 | Finish database and operational readiness audit | SQL dependency map, migration release requirements, runtime topology, backup/restore and monitoring checklist | All P0 operational blockers are explicit and ordered |
+| 0.6 | Confirm product policy decisions | Decision list: role scope, lead lifecycle, shortlist transitions, booking/deal lifecycle, attachment retention, first release role set | No implementation depends on an invented business rule |
+
+**Phase 0 exit:** signed-off first-release scope; complete P0/P1 gap register for required capabilities; one ordered implementation backlog; acceptance definitions for every P0 work package. Phase 0 does not require CI or production access.
+
+### Phase 1 — stabilize the CRM platform foundation (P0)
+
+| WP | Work package | Main scope | Acceptance evidence |
+|---|---|---|---|
+| 1.1 | Authentication and session boundary | Login/MFA, cookies, CSRF/Origin, expiry/revocation, rate limits, trusted proxy assumptions, recovery | API/security tests + browser login/logout/session-expiry flows |
+| 1.2 | Role and record authorization | Agent/manager matrix, ownership, assignment, field visibility/editability, named actions, finance scope | Positive and negative route/repository tests; no cross-agent leakage |
+| 1.3 | CRM workspace and views | Leads, contacts, tasks, deals; saved views, nested filters, columns, sort/group, table/Kanban/calendar where supported | Browser workflows per role/object; legacy view compatibility |
+| 1.4 | Record pages and relations | Detail pages, tabs, widgets, custom fields, relation navigation, versioned layouts | Browser coverage + authorization and version-conflict tests |
+| 1.5 | Search, navigation and timeline | Object coverage, ranking, scoped results, deep links, browser history, activities/timeline | API + browser coverage, scope isolation and pagination |
+| 1.6 | Tasks/calendar/notifications | Task lifecycle, calendar event, reminders, interactions, timeline and follow-up semantics | Duplicate/idempotency, permissions, timezone and lifecycle acceptance |
+
+**Phase 1 exit:** the agent and manager can securely perform their daily CRM work; every supported view and record page respects server-side scope; no critical navigation, authorization or task/calendar regression.
+
+### Phase 2 — complete the agency's core sales journey (P0)
+
+| WP | Work package | Main scope | Acceptance evidence |
+|---|---|---|---|
+| 2.1 | Lead qualification | Buyer-stated/confirmed/unknown requirements, financial context, qualification and ownership | Full lead lifecycle and audit; no duplicate qualification entity |
+| 2.2 | Real-estate catalogue | Developer/project/property integrity, filters, availability, history and navigation | Catalogue API/UI and inventory invariant acceptance |
+| 2.3 | Buyer matching and shortlist | Matching v2, SQL/evaluator parity, explanation, freshness, shortlist decisions | Unit + isolated PostgreSQL parity + browser selection and refresh |
+| 2.4 | Showing and feedback | One calendar event with properties, attendance, per-property feedback/history, next task | Multi-property/multi-showing isolation, correction/idempotency, buyer projection |
+| 2.5 | Canonical booking | Responsible-agent policy, property/project locks, availability recheck, conflict handling | Real PostgreSQL competing-booking race and rollback/audit assertions |
+| 2.6 | Deal lifecycle and developer handoff | Booking vs signing, requested/received/handed-off/developer-processing, signed `won`, registration/completion | Full state transition and manager authorization acceptance |
+| 2.7 | Sales analytics | Funnel, cohort, attribution, showing follow-up, multiple booking and won semantics | Reconcile UI metrics to canonical SQL events and test boundary dates |
+
+**Phase 2 exit:** one test lead can be taken from intake through qualification, suitable property, shortlist, showing, booking and developer handoff; manager can confirm signed-contract `won`; analytics agree with the canonical event history.
+
+### Phase 3 — data quality and one approved external channel (P1; only after Phases 1–2)
+
+| WP | Work package | Main scope | Acceptance evidence |
+|---|---|---|---|
+| 3.1 | Controlled import/export | Named source, mapping, preview, validation, dedup/merge, idempotency, row errors, access and audit | Repeatable import fixture and scoped export acceptance |
+| 3.2 | Property publication | Deferred Avito first-channel decision; channel listing identity/state/sync/reconciliation/media rights | Only after owner reopens scope and provider/account is available |
+| 3.3 | Provider call history | PBX webhook, provider IDs, dedup, direction/status/timestamps, recording consent/retention | Only after provider selection and end-to-end webhook acceptance |
+
+### Phase 4 — management scale and optional capabilities (P2 / conditional)
+
+Team hierarchy, configurable dashboards, service requests, legal-party extensions, document templates, email/calendar sync and other domain extensions require a named user, recurring workflow, data owner, permission model and approved benefit before design or implementation.
+
+## 6. Cross-cutting operational release gate (P0)
+
+This gate runs alongside Phases 1–2 but must be complete before external or production use.
+
+| Area | Current known status | Required work before release |
+|---|---|---|
+| Event Core migrations | SQL assets exist; no canonical production migration runner/manifest established in inspected package; duplicate numeric prefixes exist | Complete SQL dependency validation; owner-approved unique migration IDs/order/checksums; guarded runner, dry run, backup/rollback or forward recovery; empty and previous-version disposable DB acceptance |
+| PostgreSQL acceptance | Harness and many assertion fixtures exist; not all migrations are covered by one chain | Add focused coverage for uncovered critical migrations and one canonical fresh/upgrade path; execute only in approved disposable DB |
+| Unit tests | Many test files exist; current execution evidence absent under the runner quota restriction | Do not claim pass; review test/source contracts statically until execution is explicitly authorized and available |
+| Browser acceptance | UI and BFF source exists; comprehensive browser acceptance not performed | Agent + manager end-to-end scripts for login, leads, views, tasks/calendar, buyer journey, finance and attachments |
+| Worker/scheduler | Separate processes and partial handler registry exist; generic workflow execution is not operationally established | Define only required handlers; process supervision, health, missed-job recovery and graceful shutdown acceptance |
+| Workflow runtime | Extensive persistence/contracts; missing complete dispatcher/worker execution path | Keep frozen; no generic workflow engine release claim |
+| Attachments | Source pipeline includes storage/scanning components; production S3/ClamAV provisioning and full acceptance unverified | If enabled: private bucket, scanner, quarantine, signed URL scope, retention, recovery and malware/failure tests |
+| Finance | Event Core finance APIs/UI paths are present at source level; separate CFO Cockpit integration not reconciled | Verify ledger/decimal/commission/payout/reconciliation invariants and explicitly decide CFO Cockpit source-of-truth/UI integration |
+| Deployment/security operations | Runtime config fails closed for key auth settings; production topology and operations not established | TLS/proxy trust, secrets/rotation, readiness/liveness, metrics/alerts, backup/restore drill, incident and migration runbooks |
+
+## 7. Immediate ordered backlog
+
+The next work is not to add another feature. Complete the following sequence:
+
+1. **WP-0.1 — source snapshot reconciliation.** Reconcile active branch HEAD, PR #151/#152 ancestry, and dated audit snapshots. Mark stale refs.
+2. **WP-0.2 — canonical capability register.** Convert the baseline, donor matrix and PR inventory into one deduplicated register. Include exact source paths and statuses.
+3. **WP-0.3 — authorization matrix.** Finish role/object/action/field/record-scope gaps; settle dormant roles rather than granting them by assumption.
+4. **WP-0.4 — UI/BFF/Event Core route coverage.** Compare all current UI requests and dynamic paths against BFF allowlists and Event Core routes, including request/response semantics.
+5. **WP-0.5 — migration and runtime release blockers.** Finish dependency audit and release design; do not implement a migration runner until migration history and owner-approved strategy are known.
+6. **WP-0.6 — product policy decisions.** Record decisions for shortlist state graph, role scope, lead/deal lifecycle and attachment retention.
+7. Only then finalize Phase 1/2 implementation tickets and start targeted source changes.
+
+Each backlog item must be updated with: `status`, `evidence`, `dependencies`, `decision_owner`, `acceptance`, `commit`. No free-form “done” status.
+
+## 8. Verification policy and current hard constraints
+
+- **Do not launch, rerun or trigger GitHub Actions/CI.** Runner usage limits are exhausted and the user explicitly prohibited CI execution. Do not create a replacement workflow or attempt a workaround.
+- No PostgreSQL test, migration, EXPLAIN/load profile, browser acceptance, deployment or real-data operation without separate explicit authorization and the approved environment.
+- Continue static source review and manual test-fixture contract review. Label every such result as static, authored or not run.
+- PostgreSQL acceptance requires an approved disposable database and the explicit destructive-test guard; never infer permission from the presence of a test harness.
+- Product remains `INTERNAL_ONLY`. No production credentials or real client data.
+- Do not use CI failure-without-logs as evidence that tests failed. Root cause remains unverified unless logs become available.
+
+## 9. Definition of CRM readiness
+
+KEY OS may be called ready for internal operational use only when all of the following are true on one exact release candidate:
+1. Required Phase 1 and Phase 2 capabilities are implemented and connected across UI → BFF → Event Core → repository → database.
+2. Agent and manager permissions are demonstrated through positive and negative tests; no cross-agent data leakage exists.
+3. Authentication, CSRF/Origin, session lifecycle and sensitive-file controls pass the approved security acceptance.
+4. Canonical buyer/sales journey passes PostgreSQL and browser acceptance, including competing booking and audit integrity.
+5. Finance and sales reporting reconcile to canonical records and events.
+6. Migration release, backup/restore and runtime operations are repeatable and documented.
+7. Known limitations, deferred features and operational procedures are documented and accepted by the owner.
+8. The exact release commit has evidence for every required gate; no source-only or test-authored item is silently promoted to accepted.
+
+Until then the product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 10. Relationship to existing authoritative artifacts
+
+- [Master donor implementation roadmap](KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md)
+- [Current implementation baseline](KEY_OS_CURRENT_IMPLEMENTATION_BASELINE_2026-12-11.md)
+- [Repository-wide audit and implementation register](../audits/KEY_OS_REPOSITORY_WIDE_AUDIT_AND_IMPLEMENTATION_REGISTER_2026-12-11.md)
+- [Master donor coverage matrix](../research/KEY_OS_MASTER_DONOR_COVERAGE_MATRIX_2026-12-12.md)
+- [PR #151 implementation inventory and acceptance matrix](../research/KEY_OS_PR151_IMPLEMENTATION_INVENTORY_AND_ACCEPTANCE_MATRIX_2026-12-12.md)
+- [Twenty object-by-object coverage audit](../research/KEY_OS_TWENTY_OBJECT_BY_OBJECT_COVERAGE_AUDIT_2026-12-12.md)
+- [PostgreSQL migration dependency map](KEY_OS_POSTGRESQL_MIGRATION_DEPENDENCY_MAP_2026-12-11.md)
+- [Workflow runtime end-to-end audit](KEY_OS_WORKFLOW_RUNTIME_END_TO_END_AUDIT_2026-12-11.md)
+- [Buyer Matching v2 contract](KEY_OS_BUYER_MATCHING_V2_CONTRACT_2026-12-11.md)
+
+**Control rule:** when a specialist audit changes a capability status, update the current baseline, this control document's immediate backlog/register, and the master roadmap phase status in the same work package. Preserve historical audit snapshots and add dated corrections rather than silently rewriting their original findings.
