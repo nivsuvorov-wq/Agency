@@ -211,12 +211,13 @@ Static source audit recorded in `docs/research/KEY_OS_CRM_FOUNDATION_SAVED_VIEWS
 
 - Existing backend foundation is substantial: personal/shared saved views, personal and agency-wide defaults, recursive AND/OR filters (depth 4, 16 groups, 32 filters), parameterized SQL, static field adapters, custom-field role visibility, mandatory record scope and scoped related-record predicates.
 - No replacement filter engine or new entity is required.
-- **Confirmed UI defect:** object workspace stores only one child group at root. It restores only `definition.filterGroups.groups[0]` and saves only one root child, so sibling groups can be silently lost. Fix the frontend state/editor to round-trip the entire filter tree.
+- **Confirmed UI defect fixed at source:** object workspace now stores `nestedFilterGroups[]`, restores/saves/requests the complete root group array, snapshots all siblings, and supports root/nested group edits and reordering. Legacy in-session snapshots with the former single-group property remain restorable.
+- Added regression source for multi-sibling saved-view persistence and UI source-contract coverage. These tests have **not** been executed.
 - Manager record scope is agency-wide; no team/branch isolation exists in the defaults schema. This matches the current single-agency scope but must not be represented as multi-team isolation.
 - Saved-view and record-scope repositories currently allow only `agent` and `manager`; `admin` and `operations` remain denied by default pending explicit role-matrix approval.
-- Existing unit/HTTP test source covers normalization, SQL parameterization, scope preservation and selected route flows, but tests were not run because Actions are unavailable. PostgreSQL/browser acceptance remains pending.
+- GitHub Actions remain unavailable due to usage limits. PostgreSQL/browser acceptance remains pending; no runtime verification is claimed.
 
-**Next implementation slice:** fix full-tree filter round-trip in the existing Local Admin UI, add focused regression tests for sibling groups and saved-view permission/default rules (source-only until a runner is available), then continue static audit of record pages, fields and relations. Do not rebuild backend filtering.
+**Next implementation slice:** continue static audit of record pages, metadata-driven fields and relations. Do not rebuild backend filtering.
 
 ## 6A. WP-01 inventory checkpoint — 2026-12-12
 
