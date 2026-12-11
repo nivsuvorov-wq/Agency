@@ -90,14 +90,14 @@ const definitions = {
       list: 'current', detail: 'partial', create: 'current', update: 'current', search: 'current',
       savedViews: 'unsupported', views: ['table'],
       fields: { columns: ['name', 'legal_name', 'website', 'phone', 'email', 'description', 'status'], filters: ['status'], sorts: [], groupBy: [] },
-      widgets: 'unsupported', relations: 'partial', commands: ['status_change']
+      widgets: 'unsupported', relations: 'partial', commands: []
     }
   },
   projects: {
     domain: 'real_estate',
     adapters: { query: 'realEstateCatalog', detail: 'realEstateCatalog', commands: null, savedView: null },
     capabilities: {
-      list: 'current', detail: 'current', create: 'current', update: 'current', search: 'current',
+      list: 'current', detail: 'partial', create: 'current', update: 'current', search: 'current',
       savedViews: 'unsupported', views: ['table'],
       fields: { columns: ['developer_id', 'name', 'city', 'address', 'description', 'website', 'status'], filters: ['status'], sorts: [], groupBy: [] },
       widgets: 'unsupported', relations: 'partial', commands: ['status_change']
