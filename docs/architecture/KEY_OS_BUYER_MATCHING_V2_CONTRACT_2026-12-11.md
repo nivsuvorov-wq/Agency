@@ -497,3 +497,16 @@ A fresh read of the active branch confirms that the v2 implementation is already
 6. Add structured district/property-type/payment/mortgage/availability attributes only after identifying canonical data sources and maintenance/import ownership.
 
 **Audit boundary:** this reconciliation is based on current source and test wiring only. No tests, PostgreSQL, EXPLAIN, browser, Actions, migrations, deployment or production access were executed. Product remains INTERNAL_ONLY.
+
+
+## 16.13 Current buyer journey reconciliation — per-property feedback and shortlist policy — 2026-12-11
+
+The active branch source has advanced beyond the earlier target-only description in sections 16.10–16.11. The implemented source slice is recorded in roadmap sections 6Z.14–6Z.16 and baseline sections 17–19:
+
+- Per-property feedback is persisted per `(event_id, property_id)` and is constrained to a property linked to that showing. Recording requires an active responsible agent and a completed, held showing whose scheduled window has ended.
+- Feedback corrections append immutable versions with a required correction reason. Idempotency replay is accepted only for an identical payload. Audit and workflow outbox records are written in the same transaction.
+- The buyer shortlist projection exposes latest reaction and cross-showing immutable history for the same lead/property, limited to completed held showings. It omits free-text notes, correction rationale and actor identifiers; detailed history remains in the responsible-agent calendar view.
+- The integrated PostgreSQL fixture exercises multi-property independence, correction/version behavior, second-showing history, cross-lead isolation and buyer projection minimization. Fixture is wired but **NOT_RUN**.
+- `updateItem` does not implement a complete shortlist transition graph. It validates status vocabulary, requires held-showing evidence for `presented`, and checks current active/available eligibility for `interested`; other transitions remain unconstrained by predecessor state. This is a known product-policy gap already reserved for owner approval. Do not invent a transition matrix or trigger state changes from buyer reactions.
+
+The next source audit must trace showing creation and property attachment, then booking command transaction/concurrency/availability. Runtime acceptance and PostgreSQL execution remain separate gates and require an explicitly approved disposable database. No tests, DB, browser, Actions or migrations were executed during this reconciliation.
