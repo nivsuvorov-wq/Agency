@@ -239,3 +239,74 @@ test('actual Node HTTP boundary denies manager task status and rejects bad CSRF 
     assert.equal(agentPool.calls.some(x => x.kind === 'client' && x.sql.includes('UPDATE key_tasks')), false);
   });
 });
+
+
+test('runtime booking policy permits only the lead current responsible agent as booking beneficiary', async () => {
+  const managerId = 'c8b0d1e2-1234-4234-9234-123456789abc';
+  const assignedAgentId = 'd8b0d1e2-1234-4234-9234-123456789abc';
+  const otherAgentId = 'e8b0d1e2-1234-4234-9234-123456789abc';
+  const contactId = 'f8b0d1e2-1234-4234-9234-123456789abc';
+  const calls = [];
+  const pool = {
+    calls,
+    async query() { throw new Error('unexpected_pool_level_query'); },
+    async connect() {
+      return {
+        async query(sql, values = []) {
+          calls.push({ sql, values });
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rowCount: 0, rows: [] };
+          if (sql.includes('pg_advisory_xact_lock')) return { rowCount: 1, rows: [] };
+          if (sql.includes('SELECT id, role, active FROM key_users WHERE id=$1 FOR SHARE')) {
+            const id = values[0];
+            return { rowCount: 1, rows: [id === managerId
+              ? { id, role: 'manager', active: true }
+              : { id, role: 'agent', active: true }] };
+          }
+          if (sql.includes('FROM key_deals d') && sql.includes('idempotency_key')) return { rowCount: 0, rows: [] };
+          if (sql.includes('FROM key_leads') && sql.includes('FOR UPDATE')) {
+            return { rowCount: 1, rows: [{
+              lead_id: leadId, contact_id: contactId, responsible_user_id: assignedAgentId
+            }] };
+          }
+          if (sql.includes('INSERT INTO key_deals')) return { rowCount: 1, rows: [{
+            id: '11111111-1111-4111-8111-111111111111',
+            lead_id: leadId, contact_id: contactId, booking_agent_id: values[2], booked_at: values[3]
+          }] };
+          throw new Error('unexpected_booking_query: ' + sql);
+        },
+        release() {}
+      };
+    }
+  };
+  const runtime = createFirstSliceCrmRuntime({
+    pool,
+    authRuntime: {
+      async resolvePrincipal() {
+        return { userId: managerId, role: 'manager', active: true };
+      },
+      authorizeAction: createFirstSliceActionAuthorizer(),
+      async verifyMutationRequest() { return true; }
+    }
+  });
+  const url = '/api/crm/leads/' + leadId + '/deals';
+  const command = agent => ({
+    idempotencyKey: 'runtime-booking-' + agent,
+    bookingAgentId: agent,
+    bookedAt: '2026-12-11T12:00:00.000Z'
+  });
+
+  const denied = await runtime.handleCrmRequest({
+    method: 'POST', url, body: command(otherAgentId)
+  });
+  assert.equal(denied.status, 403);
+  assert.equal(calls.some(call => call.sql.includes('INSERT INTO key_deals')), false,
+    'a manager cannot book on behalf of an agent who is not currently responsible for the lead');
+
+  const accepted = await runtime.handleCrmRequest({
+    method: 'POST', url, body: command(assignedAgentId)
+  });
+  assert.equal(accepted.status, 201);
+  const insert = calls.find(call => call.sql.includes('INSERT INTO key_deals'));
+  assert.ok(insert);
+  assert.equal(insert.values[2], assignedAgentId);
+});
