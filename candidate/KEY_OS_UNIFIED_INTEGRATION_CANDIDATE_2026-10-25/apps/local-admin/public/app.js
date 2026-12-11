@@ -782,13 +782,25 @@ function visibleCrmLeads() {
 function crmStatusLabel(status) {
   return ({ unassigned: 'Не назначен', active: 'В работе', paused: 'Приостановлен', inactive_exchange: 'Биржа', closed: 'Закрыт', completed: 'Завершён', new: 'Новый' })[status] || status || 'Без статуса';
 }
+function renderCrmLeadAssignmentControl(lead, manager) {
+  if (!manager) return '';
+  const currentAgentId = lead.responsible_user_id || '';
+  const attribute = currentAgentId ? 'data-crm-reassign' : 'data-crm-assign';
+  return '<label class="crm-assign-control"><span>' + (currentAgentId ? 'Ответственный' : 'Назначить') +
+    '</span><select ' + attribute + '="' + esc(lead.lead_id) + '"' +
+    (currentAgentId ? ' data-current-agent="' + esc(currentAgentId) + '"' : '') + '>' +
+    (currentAgentId ? '' : '<option value="">Выбрать агента…</option>') +
+    crmState.agents.map(item => '<option value="' + esc(item.id) + '" ' +
+      (item.id === currentAgentId ? 'selected' : '') + '>' +
+      esc(item.display_name || item.email) + '</option>').join('') + '</select></label>';
+}
 function renderCrmKanban(leads, manager) {
   const statuses = [...new Set([...['unassigned', 'active', 'paused', 'inactive_exchange', 'closed', 'completed'], ...leads.map(item => item.status).filter(Boolean)])];
   return '<div class="crm-kanban">' + statuses.map(status => {
     const items = leads.filter(item => (item.status || '') === status);
     return '<section class="crm-kanban-column"><header><strong>' + esc(crmStatusLabel(status)) + '</strong><span>' + items.length + '</span></header>' +
       (items.length ? items.map(lead => '<article class="crm-kanban-card"><button type="button" data-crm-open="' + esc(lead.lead_id) + '"><strong>' + esc(lead.interest || lead.property || 'Запрос клиента') + '</strong><span>' + esc(lead.contact_name || 'Контакт') + '</span><small>' + esc(lead.source || 'Источник не указан') + ' · ' + esc(fmtDate(lead.received_at)) + '</small></button>' +
-        (manager && !lead.responsible_user_id ? '<label class="crm-assign-control"><span>Назначить</span><select data-crm-assign="' + esc(lead.lead_id) + '"><option value="">Выбрать агента…</option>' + crmState.agents.map(item => '<option value="' + esc(item.id) + '">' + esc(item.display_name || item.email) + '</option>').join('') + '</select></label>' : '') + '</article>').join('') : '<p class="crm-kanban-empty">Нет записей</p>') + '</section>';
+        renderCrmLeadAssignmentControl(lead, manager) + '</article>').join('') : '<p class="crm-kanban-empty">Нет записей</p>') + '</section>';
   }).join('') + '</div>';
 }
 function crmCalendarDateKey(date) {
@@ -2080,13 +2092,7 @@ function renderCrmWorkspace() {
   const visibleLeads = visibleCrmLeads();
   const leadRows = visibleLeads.map(lead => {
     const agent = crmState.agents.find(item => item.id === lead.responsible_user_id);
-    const assignment = manager
-      ? (lead.responsible_user_id
-        ? '<small class="crm-assigned-label">Ответственный: ' + esc(agent?.display_name || agent?.email || 'Агент') + '</small>'
-        : '<label class="crm-assign-control"><span>Назначить</span><select data-crm-assign="' + esc(lead.lead_id) + '"><option value="">Выбрать агента…</option>' +
-          crmState.agents.map(item => '<option value="' + esc(item.id) + '">' + esc(item.display_name || item.email) + '</option>').join('') +
-          '</select></label>')
-      : '';
+    const assignment = renderCrmLeadAssignmentControl(lead, manager);
     return '<div class="crm-lead-entry"><button type="button" class="crm-lead-row ' + (selected?.lead_id === lead.lead_id ? 'selected' : '') + '" data-crm-open="' + esc(lead.lead_id) + '">' +
       '<span class="crm-lead-main"><strong>' + esc(lead.interest || lead.property || 'Новый запрос') + '</strong><small>' +
       esc(lead.contact_name || 'Контакт') + ' · ' + esc(lead.contact_phone || lead.contact_email || 'Контакты не указаны') + '<br>' + esc(lead.source || 'Источник не указан') + ' · ' + esc(lead.lead_id) + '</small></span><span class="crm-lead-status">' +
@@ -2104,9 +2110,7 @@ function renderCrmWorkspace() {
     if (column === 'source') return esc(lead.source || '—');
     if (column === 'owner') {
       const owner = crmState.agents.find(item => item.id === lead.responsible_user_id);
-      return manager && !lead.responsible_user_id
-        ? '<select data-crm-assign="' + esc(lead.lead_id) + '" aria-label="Назначить ответственного"><option value="">Не назначен</option>' + crmState.agents.map(item => '<option value="' + esc(item.id) + '">' + esc(item.display_name || item.email) + '</option>').join('') + '</select>'
-        : esc(manager ? (owner?.display_name || owner?.email || 'Назначен') : 'Мой лид');
+      return manager ? renderCrmLeadAssignmentControl(lead, manager) : 'Мой лид';
     }
     if (column === 'status') return '<span class="crm-status-tag">' + esc(crmStatusLabel(lead.status)) + '</span>';
     if (column === 'received') return esc(fmtDate(lead.received_at, true));
@@ -2767,6 +2771,54 @@ document.addEventListener('click', event => {
 document.addEventListener('change', async event => {
   if(event.target.matches('[data-catalog-status]')){crmState.catalog.status=event.target.value;loadRealEstateCatalog();return;}
   if(event.target.matches('[data-catalog-search]')){crmState.catalog.query=event.target.value;loadRealEstateCatalog();return;}
+  const reassignSelect = event.target.closest('[data-crm-reassign]');
+  if (reassignSelect) {
+    const leadId = reassignSelect.dataset.crmReassign;
+    const targetAgentId = reassignSelect.value;
+    const currentAgentId = reassignSelect.dataset.currentAgent;
+    const resetSelection = () => {
+      reassignSelect.value = currentAgentId;
+      reassignSelect.disabled = false;
+    };
+    if (!targetAgentId || targetAgentId === currentAgentId) { resetSelection(); return; }
+    reassignSelect.disabled = true;
+    try {
+      const preview = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/assignment');
+      if (preview.item.currentAssigneeId !== currentAgentId) {
+        throw new Error('Ответственный уже изменился. Обновите список лидов.');
+      }
+      const reason = window.prompt('Укажи причину переназначения лида:');
+      if (reason === null) { resetSelection(); return; }
+      if (!reason.trim()) throw new Error('Для переназначения необходимо указать причину.');
+      const tasks = Array.isArray(preview.item.tasks) ? preview.item.tasks : [];
+      const taskSummary = tasks.length
+        ? '\nОткрытые задачи (' + tasks.length + ') также будут переданы новому ответственному.'
+        : '\nОткрытых задач для передачи нет.';
+      if (!window.confirm('Переназначить лид другому агенту?' + taskSummary)) { resetSelection(); return; }
+      await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/assignment', {
+        method: 'POST',
+        body: {
+          targetAgentId,
+          expectedCurrentAssigneeId: currentAgentId,
+          expectedLeadVersion: preview.item.leadVersion,
+          requestId: crypto.randomUUID(),
+          reason: reason.trim(),
+          taskHandoffs: tasks.map(task => ({
+            taskId: task.taskId,
+            expectedAssigneeId: task.assignedTo,
+            expectedVersion: task.taskVersion,
+            newAssigneeId: targetAgentId
+          }))
+        }
+      });
+      toast('Лид и открытые задачи переданы новому ответственному.');
+      await loadCrmWorkspace();
+    } catch (error) {
+      toast(error.message, 'error');
+      resetSelection();
+    }
+    return;
+  }
   const select = event.target.closest('[data-crm-assign]');
   if (!select || !select.value) return;
   const leadId = select.dataset.crmAssign, targetAgentId = select.value;
