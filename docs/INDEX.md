@@ -115,3 +115,6 @@
 
 
 34. [Property Catalogue Donor Transfer Audit — Twenty + Topnlab](research/KEY_OS_PROPERTY_CATALOG_TWENTY_TOPNLAB_TRANSFER_AUDIT_2026-12-11.md) — maps the first concrete property-inventory transfer, repairs catalogue pagination SQL and defines the next filters/views acceptance slice.
+
+
+34. [Twenty Source-to-Source Adoption Audit](audits/KEY_OS_TWENTY_SOURCE_TO_SOURCE_ADOPTION_AUDIT_2026-12-11.md) — сопоставляет конкретные механизмы Twenty с существующими модулями KEY OS и определяет, что адаптировать, что оставить доменным и что не переносить.
