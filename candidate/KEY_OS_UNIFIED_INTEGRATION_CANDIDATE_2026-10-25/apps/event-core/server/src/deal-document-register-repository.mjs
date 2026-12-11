@@ -17,7 +17,7 @@ function timestamp(value,name){
  if(typeof value!=='string')throw invalid('invalid_'+name);
  const match=value.match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,3}))?(Z|([+-])(\\d{2}):(\\d{2}))$/);
  if(!match)throw invalid('invalid_'+name);
- const [,year,month,day,hour,minute,second,fraction,zone,sign,offsetHour,offsetMinute]=match;
+ const year=match[1],month=match[2],day=match[3],hour=match[4],minute=match[5],second=match[6],fraction=match[7],offsetHour=match[10],offsetMinute=match[11];
  const parts=[year,month,day,hour,minute,second].map(Number);
  const [y,m,d,h,mi,se]=parts;
  const calendar=new Date(Date.UTC(y,m-1,d,h,mi,se,Number((fraction||'').padEnd(3,'0'))));
