@@ -102,3 +102,15 @@ test('whitespace-only city is excluded from searchable criteria count', async ()
   const repository = await readFile(new URL('../src/buyer-matching-repository.mjs', import.meta.url), 'utf8');
   assert.ok(repository.includes("typeof r.city==='string'&&r.city.trim().length>0"));
 });
+
+test('shortlist presentation revalidates active requirement and canonical inventory state', async () => {
+  const repository = await readFile(new URL('../src/buyer-matching-repository.mjs', import.meta.url), 'utf8');
+  assert.ok(repository.includes("['presented','interested'].includes(data.status)"));
+  assert.ok(repository.includes("requirement.rows[0].status!=='active'"));
+  assert.ok(repository.includes("p.status='available'"));
+  assert.ok(repository.includes("pr.status IN ('active','completed') AND d.status='active'"));
+  assert.ok(repository.includes('FOR SHARE OF p,pr,d'));
+  const postgresAssertions = await readFile(new URL('./buyer-matching-v2-postgres-assertions.mjs', import.meta.url), 'utf8');
+  assert.ok(postgresAssertions.includes("error?.message === 'buyer_requirement_not_active'"));
+  assert.ok(postgresAssertions.includes("error?.message === 'property_not_available'"));
+});
