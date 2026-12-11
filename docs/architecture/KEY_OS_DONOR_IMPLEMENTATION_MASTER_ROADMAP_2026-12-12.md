@@ -1029,10 +1029,13 @@ Confirmed gap:
 
 Created `docs/research/KEY_OS_SHOWING_PROJECT_AND_PROPERTY_TARGETS_DESIGN_2026-12-12.md` with the proposed typed junction, migration/backfill strategy, API/read-model contract, UI impact, parity matrix and acceptance sequence.
 
-**No runtime or migration changes were made.** The domain contract is explicitly marked NOT OWNER-APPROVED. Before migration 066, owner confirmation is required for:
-1. whether a project-only appointment blocks all overlapping showings within that project (recommended conservative default);
-2. project status eligibility for project-only visits (do not reuse booking status rules without approval);
-3. whether a showing must have at least one target;
-4. how overall client reaction is recorded when the appointment has only a project target.
+**Owner decision recorded — inventory reservation belongs to the developer (2026-12-11):**
+- KEY OS creates and tracks buyer appointments; it does not reserve, hold, lock or change developer inventory.
+- A showing of a project does not block all other showings in that project. The previously proposed project-wide overlap/serialization rule is rejected.
+- Property availability is contextual information/warning from the latest known developer data, not a KEY OS booking authority. The hard `status === available` guard in the current Event Core showing path must be removed in a separate source change.
+- A reservation is recorded only after explicit confirmation by the developer or its authorized system, retaining source and timestamp. A showing is never evidence of a reservation.
+- Calendar/logistics overlap rules, if needed, must be specified independently from inventory reservation; no project-wide inventory lock is authorized.
 
-No CI, tests, PostgreSQL, browser or deployment acceptance was run. CI remains prohibited under the current instruction.
+Still unresolved before migration 066: whether every showing must have at least one project/property target; project visit/access eligibility; and how overall client reaction is captured for a project-only visit. The typed inventory-target schema remains a proposed implementation direction, not yet implemented.
+
+No runtime or migration changes were made in this documentation update. No CI, tests, PostgreSQL, browser or deployment acceptance was run. CI remains prohibited under the current instruction.
