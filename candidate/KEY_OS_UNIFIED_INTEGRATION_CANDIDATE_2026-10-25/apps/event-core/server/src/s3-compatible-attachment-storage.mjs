@@ -47,7 +47,7 @@ export function createS3CompatibleAttachmentStorage({
   const bucketName = required(bucket, 'attachment_bucket');
   if (!client || typeof client.send !== 'function' ||
       !commands?.PutObjectCommand || !commands?.GetObjectCommand ||
-      !commands?.HeadObjectCommand || !commands?.GetObjectCommand || !commands?.CopyObjectCommand || !commands?.DeleteObjectCommand ||
+      !commands?.HeadObjectCommand || !commands?.CopyObjectCommand || !commands?.DeleteObjectCommand ||
       typeof getSignedUrl !== 'function') {
     throw new TypeError('s3_compatible_sdk_contract_required');
   }
