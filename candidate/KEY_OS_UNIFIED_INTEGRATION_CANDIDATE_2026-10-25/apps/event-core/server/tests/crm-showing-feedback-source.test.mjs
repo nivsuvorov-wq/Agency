@@ -77,9 +77,10 @@ test('property feedback does not fan out event-level outcome into every property
 
 
 test('latest per-property showing reaction is exposed in buyer shortlist without changing lifecycle state',async()=>{
- const [buyerRepository,ui]=await Promise.all([
+ const [buyerRepository,ui,postgres]=await Promise.all([
   read('src/buyer-matching-repository.mjs'),
-  read('../../local-admin/public/app.js')
+  read('../../local-admin/public/app.js'),
+  read('tests/crm-showing-feedback-postgres-assertions.mjs')
  ]);
  assert.match(buyerRepository,/latest_feedback\.reaction AS latest_buyer_reaction/);
  assert.match(buyerRepository,/JOIN key_calendar_events e ON e\.id=f\.event_id/);
@@ -111,4 +112,8 @@ test('buyer shortlist exposes a scoped cross-showing reaction history without fr
  assert.match(ui,/entry\.eventStartsAt/);
  assert.match(ui,/entry\.eventTitle/);
  assert.match(ui,/reactionLabel\[entry\.reaction\]/);
+ assert.match(postgres,/createBuyerMatchingRepository/);
+ assert.match(postgres,/buyerPropertyA\.buyer_feedback_history\.length,3/);
+ assert.match(postgres,/exclude feedback from another lead/);
+ assert.match(postgres,/must omit free-text notes, correction rationale and actor identifiers/);
 });
