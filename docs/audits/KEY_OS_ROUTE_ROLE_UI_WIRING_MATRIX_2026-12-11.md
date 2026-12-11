@@ -295,7 +295,7 @@ Static trace confirms the manager UI, route, runtime and database trigger chain.
 
 The lifecycle repository was statically traced and found to write `key_properties.status='sold'` on deal completion and `status='available'` on cancellation, but only when the property currently showed `reserved`. It also rejected a property-linked terminal transition if the property was not reserved. This meant an external developer/catalogue status was still being modified by agency-side deal progress.
 
-Removed the entire inventory status update, property history and property lifecycle audit branch, plus the `booked_property_not_reserved` conflict. The lifecycle repository now writes only the append-only deal lifecycle event and `deal.lifecycle_changed` audit. Source commit `9bb0d8115543c178a58344cf8475959d33af34c6`, blob SHA `c61bab1099eec02ef84ad0cdc56550dc20a212d4`.
+Removed the entire inventory status update, property history and property lifecycle audit branch, plus the `booked_property_not_reserved` conflict. The lifecycle repository now writes only the append-only deal lifecycle event and `deal.lifecycle_changed` audit. Source commit `9bb0d8115543c178a58344cf8475959d33af34c6`, blob SHA `34e41be11b948b99648176732bc85c729b064379`.
 
 The PostgreSQL fixture now simulates developer setting a property to `reserved`, then records cancellation and completion for two agency deals linked to that property and asserts the status remains `reserved`; it also checks no property history/reservation audit. Fixture AUTHORED_NOT_RUN, SHA `ec348fb136770264da86d1f516f6e403120e2ea4`.
 
