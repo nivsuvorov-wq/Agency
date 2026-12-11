@@ -197,3 +197,7 @@ Gaps: no mounted refund/reversal command; `getDealFinance()` is not mounted by H
 ### Finance monthly compensation reporting caveat — 2026-12-12
 
 Static read-model inspection shows monthly earned commission grouped by receipt/refund movement date and payout totals grouped by selected compensation month. The resulting monthly `net_due` is not a rolling carry-forward amount. Do not treat it as final payroll payable without an owner-approved reporting policy.
+
+## 15. Finance owner decisions and enforcement — 2026-12-12
+
+Receipt path now requires a confirmed, evidenced commission basis at repository level and filters the UI selector to eligible deals. Refund workflow is deferred; per-deal Finance panel is not part of the product scope. No new refund or per-deal UI route added. Fixture AUTHORED / NOT_RUN; no CI, DB or browser acceptance. See Release Control section 19.
