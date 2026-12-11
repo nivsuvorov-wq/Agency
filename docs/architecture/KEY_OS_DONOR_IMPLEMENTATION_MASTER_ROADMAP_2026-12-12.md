@@ -639,3 +639,28 @@ Migration 022 only requires JSONB object shape; migration 044 stores personal/te
 The earlier unified architecture document's canonical DTO example has been corrected to the nested `presentation/columns/query/domainState/calendar` shape and points to the compatibility design.
 
 **Implementation remains design-only.** No source code, tests, Actions, migrations, runtime or deployment were changed/run. Next implementation slice, once authorized, is pure adapter functions plus round-trip fixtures, not a DB conversion.
+
+
+## 6Z. Object Capability Registry specification
+
+Detailed proposal: `docs/architecture/KEY_OS_OBJECT_CAPABILITY_REGISTRY_SPEC_2026-12-12.md`.
+
+Static source audit confirms capability declarations are fragmented across:
+- `crm-record-scope-repository.mjs` (generic object query/field descriptors: contacts, tasks, interactions, deals);
+- `crm-saved-view-repository.mjs` (leads, contacts, tasks, deals; interactions excluded);
+- `crm-filter-group.mjs` (typed nested filter semantics and limits);
+- `record-page-widget-registry.mjs` (contacts, leads, tasks, interactions, deals);
+- Local Admin `CRM_OBJECT_LABELS`, `CRM_OBJECT_VIEW_FIELDS`, and page-layout fallback declarations;
+- `crm-global-search-repository.mjs` (all eight CRM/catalogue families);
+- `real-estate-catalog-repository.mjs` (separate catalogue CRUD and basic list query).
+
+The spec defines a server-owned, versioned registry describing capabilities and adapter IDs, while keeping authorization, row scope, field policy and domain commands separate. It explicitly distinguishes current source implementation from partial/planned/unsupported and runtime acceptance.
+
+Product/architecture recommendations:
+1. Interactions remain timeline-first; no saved views until a real activity-queue use case is approved.
+2. Properties are the first catalogue object for advanced list/query capabilities; projects and developers follow later.
+3. Registry drives safe metadata and consistency, but never grants permissions or replaces repositories.
+4. First code slice, when approved, is an immutable registry plus consistency tests; no route behavior change.
+5. Keep leads specialized, CRM objects typed, and catalogue domain-specific. No EAV conversion or generic CRUD rewrite.
+
+**Design-only:** no application source, tests, Actions, migrations, runtime or deployment were changed/run. GitHub Actions remain prohibited until January 2027 and separate user authorization.
