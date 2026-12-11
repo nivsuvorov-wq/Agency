@@ -1281,6 +1281,46 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         });
         return json(result.duplicate ? 200 : 201, { item: result.event, duplicate: result.duplicate });
       }
+      const recontactTaskMatch = path.match(/^\/api\/crm\/calendar\/events\/([0-9a-f-]{36})\/recontact-task$/i);
+      if (recontactTaskMatch) {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (!crmRepository || typeof crmRepository.createBuyerNoShowRecontactTask !== 'function') return fail(404, 'not_found');
+        if (url.search) return fail(400, 'invalid_query');
+        if (principal.role !== 'agent') return fail(403, 'forbidden');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = await verifyMutationRequest(request, principal) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try {
+          actionAllowed = typeof authorizeAction === 'function' &&
+            await authorizeAction(principal, 'calendar.event.recontact_task.create', {
+              resourceType: 'calendar_event', resourceId: recontactTaskMatch[1]
+            }) === true;
+        } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowed = ['idempotencyKey','dueAt','description','priority'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.idempotencyKey !== 'string' || !body.idempotencyKey.trim() ||
+            body.idempotencyKey.length > 200 ||
+            typeof body.dueAt !== 'string' ||
+            (body.description != null && typeof body.description !== 'string') ||
+            (body.priority != null && typeof body.priority !== 'string')) {
+          return fail(400, 'invalid_recontact_task_payload');
+        }
+        const result = await crmRepository.createBuyerNoShowRecontactTask({
+          calendarEventId: recontactTaskMatch[1],
+          actorId: principal.userId,
+          idempotencyKey: body.idempotencyKey,
+          dueAt: body.dueAt,
+          description: body.description,
+          priority: body.priority
+        });
+        return json(result.duplicate ? 200 : 201, { item: result });
+      }
       const interactionMatch = path.match(/^\/api\/crm\/leads\/([^/]+)\/interactions$/);
       if (interactionMatch) {
         if (method !== 'POST') return fail(405, 'method_not_allowed');
