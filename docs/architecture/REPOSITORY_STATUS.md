@@ -630,3 +630,11 @@ Confirmed source wiring exists across buyer-matching repository → canonical fi
 Next: pure deterministic explanation evaluator and versioned criterion evidence while preserving canonical requirement/shortlist domains. Unknown and unsupported must be separate from mismatch. Do not infer hard constraints or claim mortgage/affordability/purchase probability.
 
 Contract: `KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`. Static audit only; no runtime/test verification. Matching explainability remains NOT_ACCEPTED.
+
+### 12.19 Buyer matching explainability — first source slice implemented, acceptance pending (2026-12-11)
+
+Added pure criterion evaluator and wired it into the existing buyer-matching repository and Local Admin UI. Suggestions include per-criterion values/status/reasons, unknown vs mismatch distinction, unsupported states, score version `buyer-fit-v1`, coverage and data-quality warnings. SQL pre-ranking excludes missing supported inventory values from negative-match counts. Zero-fit suggestions are visibly marked as not recommendations. Added focused evaluator unit tests (not executed).
+
+Still open: canonical district identity, catalogue fields for type/payment/mortgage/availability, explicit required/preferred semantics and weights, suggestion pagination/continuation, runtime verification. Current UI window is 20 suggestions; API maximum 50. Matching remains NOT_ACCEPTED.
+
+Contract: `KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`. No tests, Actions, PostgreSQL, browser/runtime, workers or deployment run.
