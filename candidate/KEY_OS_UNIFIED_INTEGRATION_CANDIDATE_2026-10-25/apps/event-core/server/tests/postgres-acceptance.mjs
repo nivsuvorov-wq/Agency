@@ -2036,6 +2036,7 @@ try {
   await client.query(await sql('../sql/062_buyer_matching_v2_requirement_metadata.sql'));
   await client.query(await sql('../sql/063_calendar_event_property_feedback.sql'));
   await client.query(await sql('../sql/064_workflow_outbox_property_feedback_events.sql'));
+  await client.query(await sql('../sql/065_buyer_feedback_history_lookup_index.sql'));
   const showingFeedbackResult = await assertCrmShowingFeedback(client, scopedPool(showingFeedbackSchema));
   console.log('PASS: integrated per-property showing feedback, corrections, idempotency, append-only history and workflow outbox', showingFeedbackResult);
 
