@@ -609,3 +609,8 @@ Static trace: `docs/architecture/KEY_OS_POST_SHOW_FOLLOWUP_AND_LEAD_PROGRESS_CON
 - Feedback notes are free text, not structured per-property ratings. Match score rationale remains coarse.
 - Contract: `KEY_OS_SHOWING_FEEDBACK_AND_NEXT_ACTION_CONTRACT_2026-12-11.md`; full trace: `docs/audits/KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`.
 - Source-only. No tests, Actions, PostgreSQL, browser/runtime, worker or deployment run. Buyer journey is NOT_ACCEPTED.
+
+
+### 12.16 Unified calendar pagination — audit complete, implementation pending (2026-12-11)
+
+Confirmed dual 500-row source caps plus a final merged 500-row cap, timestamp-only merge ordering, one-shot browser loading and no continuation control. The warning does not provide access to omitted records. Contract approved for a shared global keyset cursor `(starts_at,event_type,id)`, bounded 100/200 pages, BFF forwarding and UI append/dedupe/load-more. No code change in this step. Runtime verification freeze remains in force.
