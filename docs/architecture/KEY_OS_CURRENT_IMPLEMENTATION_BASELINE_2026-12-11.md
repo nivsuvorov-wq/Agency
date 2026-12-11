@@ -808,3 +808,14 @@ The buyer-matching read model now includes an ordered history for each shortlist
 The query remains behind the buyer-matching repository's lead lock/scope check (agent: assigned lead; manager: manager scope), and each history lookup is constrained by the exact lead and shortlist property. The UI renders a collapsed per-property history without changing shortlist state or creating tasks/interactions. This is a source-level authorization and data-minimization decision, not a new team-wide feedback endpoint.
 
 Static source coverage and the disposable-PostgreSQL fixture are now authored. The fixture creates a second held showing for the same lead/property, verifies chronological history and correction versions, creates a second lead showing the same property, and asserts that the other lead's reaction is excluded. It also checks that notes, correction rationale and actor identifiers are absent from the buyer projection. All tests remain **NOT_RUN**. No PostgreSQL migration/test execution, browser, server, Actions or runtime acceptance was performed. Product remains **INTERNAL_ONLY**.
+
+
+## 20. Buyer journey — source reconciliation update (2026-12-11)
+
+The active source confirms the 6Z.14–6Z.16 per-property feedback implementation:
+- Per-showing feedback is keyed by event + canonical property, requires the responsible agent and a completed/held/ended showing, and is append-only with reasoned corrections and idempotent replay protection.
+- Buyer shortlist cards expose latest reaction plus a cross-showing history scoped to the same lead and property. The buyer projection omits notes, correction rationale and actor IDs; the agent's showing panel retains the detailed history.
+- The integrated PostgreSQL fixture covers multi-property separation, correction versions, repeated showings, cross-lead isolation and projection data minimization; authored/wired, **NOT_RUN**.
+- Shortlist status validation is not a full state machine. `presented` requires a matching held showing; `interested` requires an active requirement and eligible available property. The remaining status transitions are not governed by an approved predecessor matrix. Keep this as an owner policy gate, not an inferred implementation task.
+
+Next source audit: showing creation/property-link path, then booking transaction and inventory re-check. No runtime, DB, browser, test or migration execution occurred. Product remains **INTERNAL_ONLY**.
