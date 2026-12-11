@@ -213,3 +213,37 @@ Do not start a new broad audit or feature by default. Work the highest-priority 
 5. Then Gate 1 implementation.
 
 For each ticket record: ID, status, exact source paths + SHA, donor checked, change summary, dependencies, owner decision, acceptance evidence, commit. One bounded work package at a time; update this control and the relevant specialist artifact. No speculative parallel refactors.
+
+
+## 11. Current source snapshot — 2026-12-12
+
+The branch HEAD was re-fetched after the consolidation commits:
+`6208ad5813808f6d79544378a1c4b73de38a242e` (documentation-only latest commit at the time of this snapshot).
+
+Core source files re-fetched on the active branch:
+
+| Layer / domain | Current path | Blob SHA |
+|---|---|---|
+| Event Core server composition | `apps/event-core/server/src/server.mjs` | `32da2942f9be10fb3116d4df8c891ca935b1e4b8` |
+| CRM runtime composition | `apps/event-core/server/src/first-slice-crm-runtime.mjs` | `159b82f3a8dc46e4f16caac1b4a9e96deae5d73c` |
+| Action authorization | `apps/event-core/server/src/authz.mjs` | `f1776f0c6d8da2b0b7dfbdd59571e1f2e09930ed` |
+| Lead scope | `apps/event-core/server/src/lead-scope-repository.mjs` | `e1de765b6a44070d898b95c1adbdfb8ca85353b5` |
+| Task scope | `apps/event-core/server/src/task-scope-repository.mjs` | `e5378364fd7cff677066da76ece7d2cdbaee6bd1` |
+| Buyer Matching | `apps/event-core/server/src/buyer-matching-repository.mjs` | `0df9f6e01b89e136d6aaec6e7d6aa10a57fb16fa` |
+| Real-estate catalogue | `apps/event-core/server/src/real-estate-catalog-repository.mjs` | `ab49c67bef3760a3fbe82dff629fcb1c99002bc5` |
+| Deal lifecycle | `apps/event-core/server/src/deal-lifecycle-repository.mjs` | `5f5b8f20f38dc89fa32f0d2fbfedb9a2f1c58eee` |
+| Finance read model | `apps/event-core/server/src/finance-read-model.mjs` | `9dffb12d7c3738e34a74d848c84eaee511cfa81a` |
+| Calendar/showing repository | `apps/event-core/server/src/crm-calendar-event-repository.mjs` | `134596e275dcf79c604af3c2402943fa56467205` |
+| Local Admin UI | `apps/local-admin/public/app.js` | `e33c88d90642b6e02da5f9f9b349b3a83e19d1b7` |
+
+Paths above are relative to `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/` for Event Core and Local Admin source. The UI SHA includes the manager-selector interpolation correction. The table is a refresh anchor, not a claim of runtime acceptance. Re-fetch the file and SHA immediately before any edit; any source commit invalidates the relevant snapshot.
+
+## 12. Consolidation result and next active work
+
+- RC-0.1 branch identity is reconciled to the active branch and current HEAD; PR #151 and #152 remain historical/stacked context, not the current active branch source.
+- RC-0.2 initial release-level capability register is established in section 4. Per-ticket source-path and evidence refinement remains ongoing.
+- RC-0.4 owner-approved booking boundary is now explicitly reconciled in this release control, readiness control, donor roadmap and current baseline.
+- RC-0.3 is still open: finish exact caller × method × query × payload × response mapping and role/record/field negative-scope matrix.
+- RC-0.5 is still open: complete read-only SQL dependency map and runtime operations inventory before designing a migration runner or deployment change.
+
+**Next execution item:** RC-0.3, starting with the existing UI caller matrix and route/role audit. Do not repeat the already completed family-level route audit; close the exact unresolved paths and negative-access cases. After RC-0.3, close RC-0.5. No source feature implementation should begin until the resulting blocker list is reconciled.
