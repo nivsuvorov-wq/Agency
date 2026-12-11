@@ -291,3 +291,9 @@ Thus calendar reminder PostgreSQL acceptance is **INVALID_AS_CURRENTLY_WIRED** u
 Migration 062 was chosen because this repository already contains multiple duplicated prefixes 020–023 and a distinct 025 canonical booking inventory script. Do not assign another file to a duplicated prefix.
 
 **Execution status:** migration 062 is source-present only. The Event Core package does not expose a verified general-purpose production migration runner, and the PostgreSQL acceptance harness does not currently apply migration 024/062 in its fresh-schema path. Do not infer that the migration has been applied. A dedicated migration assertion and explicit test-harness wiring are still required before PostgreSQL acceptance.
+
+### 7.1 Harness wiring update
+
+The Event Core PostgreSQL acceptance harness now contains a dedicated buyer-matching v2 migration assertion path. It creates an isolated schema, applies the required prerequisite SQL assets (001, 003, 005, 020 metadata, 023 catalogue, 024 buyer matching), creates a legacy requirement row, applies 062, and asserts legacy explicitness defaults, criterion-importance JSON object semantics and invalid-shape rejection.
+
+This is **test source wiring only**. The PostgreSQL acceptance command has not been run, and migration 062 has not been applied to any persistent environment. The general migration-sequencing/production-runner gap remains unchanged.
