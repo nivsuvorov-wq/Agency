@@ -1,12 +1,11 @@
 import {
   LEAD_SAVED_VIEW_CAPABILITIES,
-  OBJECT_VIEW_CONFIG,
+  OBJECT_SAVED_VIEW_CAPABILITIES,
   SAVED_OBJECTS
 } from './crm-saved-view-repository.mjs';
-import { CRM_RECORD_QUERY_FIELDS } from './crm-record-scope-repository.mjs';
+import { CRM_RECORD_QUERY_CAPABILITIES } from './crm-record-scope-repository.mjs';
 import { LEAD_QUERY_CAPABILITIES } from './lead-scope-repository.mjs';
 import { RECORD_PAGE_WIDGET_OBJECTS } from './record-page-widget-registry.mjs';
-import { FILTER_GROUP_LIMITS, FILTER_GROUP_LOGICAL_OPERATORS, FILTER_GROUP_FILTER_OPERATORS } from './crm-filter-group.mjs';
 
 const STATUS = new Set(['current', 'partial', 'planned', 'unsupported', 'conditional']);
 
@@ -30,63 +29,36 @@ const leadSavedViews = {
     sorts: list(LEAD_SAVED_VIEW_CAPABILITIES.sorts),
     groupBy: list(LEAD_SAVED_VIEW_CAPABILITIES.groupBy)
   },
-  filterModes: ['flat'],
-  extensions: {
-    customFields: { columns: true, filters: true, sorts: true, groupBy: true },
-    relatedFields: { columns: false, filters: false, sorts: true, groupBy: false }
-  },
-  limits: { maxFlatFilters: 8, maxSorts: 3, maxPinnedColumns: 3 }
+  filterModes: list(LEAD_SAVED_VIEW_CAPABILITIES.filterModes),
+  extensions: LEAD_SAVED_VIEW_CAPABILITIES.extensions,
+  limits: LEAD_SAVED_VIEW_CAPABILITIES.limits
 };
 
 const genericSavedView = objectKey => {
-  const config = OBJECT_VIEW_CONFIG[objectKey];
+  const contract = OBJECT_SAVED_VIEW_CAPABILITIES[objectKey];
   return {
     status: 'current',
     adapter: 'crmSavedView',
-    views: list(config.views),
-    fields: {
-      columns: list(config.columns),
-      filters: list(config.filters),
-      sorts: list(config.sorts),
-      groupBy: list(config.columns)
-    },
-    filterModes: ['flat', 'nested'],
-    nestedFilterGroups: {
-      logicalOperators: list(FILTER_GROUP_LOGICAL_OPERATORS),
-      filterOperators: list(FILTER_GROUP_FILTER_OPERATORS),
-      limits: { ...FILTER_GROUP_LIMITS }
-    },
-    extensions: {
-      customFields: { columns: true, filters: true, sorts: true, groupBy: true },
-      relatedFields: { columns: true, filters: 'nested_only', sorts: true, groupBy: true }
-    },
-    limits: { maxFlatFilters: 8, maxSorts: 3, maxPinnedColumns: 3 }
+    views: list(contract.views),
+    fields: contract.fields,
+    filterModes: list(contract.filterModes),
+    nestedFilterGroups: contract.nestedFilterGroups,
+    extensions: contract.extensions,
+    limits: contract.limits
   };
 };
 
 const genericQuery = objectKey => {
-  const fields = list(CRM_RECORD_QUERY_FIELDS[objectKey]);
+  const contract = CRM_RECORD_QUERY_CAPABILITIES[objectKey];
   return {
     status: 'current',
     adapter: 'crmRecord',
-    fields: {
-      columns: fields,
-      filters: fields,
-      sorts: fields,
-      groupBy: fields
-    },
-    filterModes: ['flat', 'nested'],
-    flatFilterOperators: ['eq', 'contains', 'empty', 'not_empty'],
-    nestedFilterGroups: {
-      logicalOperators: list(FILTER_GROUP_LOGICAL_OPERATORS),
-      filterOperators: list(FILTER_GROUP_FILTER_OPERATORS),
-      limits: { ...FILTER_GROUP_LIMITS }
-    },
-    extensions: {
-      customFields: { columns: true, filters: true, sorts: true, groupBy: true },
-      relatedFields: { columns: true, filters: 'nested_only', sorts: true, groupBy: true }
-    },
-    limits: { maxFlatFilters: 8, maxSorts: 3, maxCustomColumns: 30, maxRelatedColumns: 30 }
+    fields: contract.fields,
+    filterModes: list(contract.filterModes),
+    flatFilterOperators: list(contract.flatFilterOperators),
+    nestedFilterGroups: contract.nestedFilterGroups,
+    extensions: contract.extensions,
+    limits: contract.limits
   };
 };
 
@@ -99,12 +71,10 @@ const leadQuery = {
     sorts: list(LEAD_QUERY_CAPABILITIES.sorts),
     groupBy: list(LEAD_QUERY_CAPABILITIES.groupBy)
   },
-  operators: ['eq', 'contains', 'empty', 'not_empty'],
-  filterModes: ['flat'],
-  extensions: {
-    customFields: { columns: true, filters: true, sorts: true, groupBy: true },
-    relatedFields: { filters: false, sorts: false, groupBy: false }
-  }
+  operators: list(LEAD_QUERY_CAPABILITIES.operators),
+  filterModes: list(LEAD_QUERY_CAPABILITIES.filterModes),
+  extensions: LEAD_QUERY_CAPABILITIES.extensions,
+  limits: LEAD_QUERY_CAPABILITIES.limits
 };
 
 const widgetObjects = new Set(RECORD_PAGE_WIDGET_OBJECTS);
