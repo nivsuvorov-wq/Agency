@@ -159,6 +159,15 @@ export function createCrmCalendarEventRepository(pool){
     const correction=old.attendance_result!==null&&old.attendance_result!==input.attendanceResult;
     if(correction){
      if(principal.role!=='manager'||!input.correctionReason?.trim())throw denied();
+     const downstream=await client.query(
+      `SELECT
+         EXISTS(SELECT 1 FROM key_interactions WHERE calendar_event_id=$1::uuid) AS has_linked_interaction,
+         EXISTS(SELECT 1 FROM key_tasks WHERE calendar_event_id=$1::uuid AND status<>'cancelled') AS has_active_event_task`,
+      [eventId]
+     );
+     if(downstream.rows[0].has_linked_interaction||downstream.rows[0].has_active_event_task){
+      throw Object.assign(new Error('showing_outcome_already_used'),{status:409});
+     }
     }else if(principal.role==='agent'&&old.responsible_agent_id!==principal.userId)throw denied();
     else if(principal.role!=='manager'&&principal.role!=='agent')throw denied();
     if(old.attendance_result===input.attendanceResult){await client.query('COMMIT');return {...old,duplicate:true};}
