@@ -352,3 +352,15 @@ The active feature branch now contains `066_deal_document_register.sql`. Static 
 The migration adds three tables, supporting indexes and append-only triggers for document-item events. It does not seed a document catalogue. Its table definitions are additive and use `IF NOT EXISTS` for tables/indexes; the trigger function and triggers are replaced/recreated.
 
 **Deployment boundary unchanged:** this migration has not been applied to PostgreSQL. The Event Core server package has no verified production migration command, and the broader SQL directory still has duplicate numbered prefixes and no canonical ordered manifest. Do not infer that numeric suffix 066 alone makes it safe to apply. A separately reviewed migration sequence/history reconciliation and PostgreSQL acceptance are still required. This is a static dependency note, not an execution result.
+
+
+## 7. Event Core migration execution-path verification (2026-12-12)
+
+A separate static check confirms:
+- apps/event-core/server/src/server.mjs does not invoke a migration runner.
+- apps/event-core/server/package.json defines start/test/worker/bootstrap scripts but no migration script.
+- apps/local-admin/scripts/migrate-postgres.mjs reads apps/local-admin/docs/db/migrations only. It is guarded as an internal-only runner and is not an Event Core SQL runner.
+- Therefore Event Core SQL assets, including 066_deal_document_register.sql, have no verified checked-in application path. Do not infer that the Local Admin runner covers them.
+- No migration was executed. This finding is static only; no database was accessed.
+
+Required next step: design a separately reviewed Event Core migration manifest/history runner after reconciling duplicate numeric prefixes and existing schema history. Do not simply add server/sql to the Local Admin runner; the two schema tracks are distinct and the existing Event Core migration inventory is not yet a safe ordered manifest.
