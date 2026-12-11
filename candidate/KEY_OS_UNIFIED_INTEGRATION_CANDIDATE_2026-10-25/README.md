@@ -13,7 +13,7 @@ The current owner-approved architecture decision supersedes the original 2026-10
 - **Event Core is the sole canonical CRM backend, API and persistence owner.**
 - **Local Admin is client/interface-only** and must not maintain an independent CRM write backend or source of truth.
 - The two application snapshots remain separate; this does not mean a single deployable runtime already exists.
-- Event Core CRM HTTP routes remain intentionally unmounted. Trusted employee authentication, session lifecycle, action permissions, resource authorization, CSRF/Origin controls and operational release gates are incomplete.
+- The current December feature branch now composes employee login/MFA and the first-slice CRM/Finance runtime into Event Core and mounts the CRM handler. Local Admin contains an authenticated CRM workspace and explicit BFF allowlist. These are source-level integration changes only: they are not yet merged into `main`, have not passed current-branch runtime/browser acceptance, and do not close all role/resource/operational release gates.
 - Local Admin's JSON server and its PostgreSQL/authentication design drafts are not the canonical CRM backend. Its local JSON mode is a synthetic-data-only development harness.
 
 See the current [repository status](../../../docs/architecture/REPOSITORY_STATUS.md), [MVP readiness and code health audit](../../../docs/audits/KEY_OS_MVP_READINESS_AND_CODE_HEALTH_AUDIT_2026-11-01.md), [architecture decision register](../../../docs/architecture/KEY_OS_NATIVE_EMPLOYEE_AUTH_DECISION_2026-10-31.md), and the linked decision records in `docs/architecture/`.
@@ -52,7 +52,7 @@ The narrow MVP remains a single-agency CRM vertical slice built on Event Core:
 6. One UI connected to the canonical Event Core API; no parallel Local Admin CRM write path.
 7. Synthetic-data end-to-end acceptance, operational controls and a controlled internal pilot.
 
-The assignment and contact-identity implementations currently exist as isolated technical proofs under draft pull requests, not as canonical runtime features. See PRs #51, #52, #54 and #55 and the current repository status for their precise boundaries.
+The older November statement that lead assignment remains only an isolated proof is superseded on the current December feature branch: `createLeadAssignmentRuntime` is now composed into `first-slice-crm-runtime.mjs` and exposed through the authenticated CRM handler. Contact identity normalization/deduplication and its safe migration/cutover contract remain separate open gates. The current branch's changes are source-only until authorized CI and browser/PostgreSQL acceptance are completed.
 
 ## Historical note
 
