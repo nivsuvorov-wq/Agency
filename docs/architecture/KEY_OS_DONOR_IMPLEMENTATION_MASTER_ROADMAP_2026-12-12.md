@@ -328,4 +328,16 @@ Audit report: `docs/research/KEY_OS_TWENTY_ACTIVITY_TASK_CALENDAR_TIMELINE_TRANS
 - Compared Twenty's generic Activity model with KEY OS's `recordInteractionAndCreateTask` command. KEY OS already creates an interaction and its next task atomically and idempotently, and validates showing-linked interactions against the canonical calendar event and lead/contact.
 - **No new task/interaction code was justified.** The current task and interaction aggregates are retained; no generic Activity table or duplicate status engine is added.
 
-**Next work package:** inspect Twenty's permission and record-visibility implementation as the donor baseline. Map it against KEY OS's current record scope, custom-field visibility, relation scope and action authorization. Keep the existing manager/agent boundary and unresolved admin/operations role decisions frozen while preparing an evidence-based gap matrix.
+**Next work package:** compare Twenty's global search implementation with KEY OS's current search repository, API, ranking, access scope and UI. Preserve server-side visibility; identify only high-value gaps in searchable objects, relevance, keyboard navigation and deep links.
+
+
+## 6G. Twenty permission-model donor audit — preserve current scope, no policy expansion
+
+Audit report: `docs/research/KEY_OS_TWENTY_PERMISSION_MODEL_TRANSFER_AUDIT_2026-12-12.md`.
+
+- Inspected Twenty's role service, object permission service, field permission service, row-level permission predicate service, related-record-path service and role-permission UI.
+- Confirmed Twenty separates role flags, per-object CRUD, field read/update and optional row-level predicate groups. Related-record paths are Enterprise/entitlement-gated and are not a dependency candidate for KEY OS.
+- Mapped these layers against KEY OS's SQL record scope, custom-field visibility/write checks, both-endpoint relation visibility, widget role allowlists and named action authorization.
+- **No permission code was changed.** The current manager/agent boundary, agency-wide manager scope and default denial for admin/operations remain unchanged. A generic RLS/policy engine would encode unresolved role and team rules and is not justified yet.
+
+**Next donor-transfer work package:** Twenty global search versus KEY OS global search. Inspect donor implementation and current search code before proposing any changes; retain SQL visibility predicates and current supported roles.
