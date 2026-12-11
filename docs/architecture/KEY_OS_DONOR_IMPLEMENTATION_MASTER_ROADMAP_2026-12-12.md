@@ -708,3 +708,25 @@ The saved-view validator now consumes per-object `config.views` metadata rather 
 This does not yet make the registry authoritative and does not change HTTP allowlists, authorization, record scope, Local Admin, or catalogue behavior. It is the parity foundation before any consumer is migrated.
 
 Tests are authored but not executed. GitHub Actions remain prohibited until January 2027 and separate user authorization. No runtime, browser, DB, migration, or deployment work was performed.
+
+
+
+### 6Z.4 — Separate query and saved-view capability contracts
+
+Architecture decision: `docs/architecture/KEY_OS_OBJECT_CAPABILITY_REGISTRY_QUERY_VS_SAVED_VIEW_CONTRACTS_2026-12-12.md`.
+
+Static review found that registry v1 currently groups several distinct field contracts under `capabilities.fields`:
+- native generic CRM query fields;
+- saved-view field allowlists;
+- specialized lead query fields and lead saved-view columns.
+
+This is semantically ambiguous even where current arrays overlap. Interactions demonstrate why: generic query support is current, while saved views are deliberately unsupported. Catalogue list parameters are a separate contract and must not inherit CRM query capabilities.
+
+Decision:
+1. Keep registry v1 non-authoritative.
+2. Split query and saved-view metadata into separate namespaces before wiring registry consumers.
+3. Keep record-page widget availability separate from both.
+4. Populate each namespace only from its own typed adapter exports.
+5. Add negative parity checks so query support cannot imply saved-view support and catalogue metadata cannot inherit CRM capabilities.
+
+No runtime behavior, routes, permissions, Local Admin, database, or UI changed in this slice. No tests were run. GitHub Actions remain prohibited until January 2027 and separate user authorization.
