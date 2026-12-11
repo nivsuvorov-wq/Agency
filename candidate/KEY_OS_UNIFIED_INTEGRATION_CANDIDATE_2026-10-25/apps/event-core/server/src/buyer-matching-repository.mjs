@@ -189,7 +189,7 @@ export function createBuyerMatchingRepository(pool){
     const requirement=await client.query('SELECT * FROM key_buyer_requirements WHERE lead_id=$1::uuid FOR SHARE',[leadId]);
     if(!requirement.rowCount||requirement.rows[0].status!=='active'){await client.query('COMMIT');return {requirement:requirement.rows[0]||null,items:[]};}
     const r=requirement.rows[0];
-    const searchableCriteriaCount=[r.city,r.budget_min!=null||r.budget_max!=null,r.rooms_min!=null||r.rooms_max!=null,r.area_min_sqm!=null||r.area_max_sqm!=null].filter(Boolean).length;
+    const searchableCriteriaCount=[typeof r.city==='string'&&r.city.trim().length>0,r.budget_min!=null||r.budget_max!=null,r.rooms_min!=null||r.rooms_max!=null,r.area_min_sqm!=null||r.area_max_sqm!=null].filter(Boolean).length;
     const unsupportedCriteria=[];
     if(r.property_type_explicit)unsupportedCriteria.push('propertyType');
     if(r.payment_methods?.length)unsupportedCriteria.push('paymentMethods');
