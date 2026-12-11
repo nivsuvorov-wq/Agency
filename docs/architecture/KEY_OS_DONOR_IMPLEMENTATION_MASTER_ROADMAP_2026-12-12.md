@@ -302,4 +302,18 @@ Reviewed Activity/Task/Calendar/Timeline implementation paths include:
 
 **Verification boundary:** source files were written to the branch and read back through GitHub. No test, GitHub Actions, PostgreSQL migration, browser or runtime execution was performed; Actions remain blocked by usage limits. Migration 057 has not been applied to any database.
 
-**Next donor-transfer slice:** compare Twenty's Timeline/Activity target model and unified timeline loading with KEY OS's current lead timeline projection. Identify whether calendar events and property targets are fully represented in the existing lead history. Reuse existing interaction/audit/calendar records; do not introduce a second event store or a generic activity aggregate. Keep the approved lead ownership and manager/agent scope boundaries unchanged.
+**Next donor-transfer slice:** compare Twenty's Task/Activity target and task-list behavior with KEY OS's existing task assignment and record-page widgets. First determine what is already present in the current UI and transfer only proven gaps; do not create a generic Activity table or replace the canonical task aggregate.
+
+
+## 6E. Twenty Activity/Timeline donor transfer — calendar event projection
+
+Audit report: `docs/research/KEY_OS_TWENTY_ACTIVITY_TASK_CALENDAR_TIMELINE_TRANSFER_AUDIT_2026-12-12.md`.
+
+- Inspected Twenty's Activity target model, task hooks/rows, calendar composer, timeline calendar-event service, timeline hook and paginated timeline UI at the pinned donor snapshot.
+- Confirmed KEY OS's lead timeline previously included interactions and selected task/lead audit events, but not calendar events as first-class timeline entries.
+- Extended the existing `timeline-scope-repository.mjs` projection with canonical calendar events and property/project targets. Preserved agent/current-lead-owner SQL scope and existing cursor pagination; no new timeline/event store.
+- Updated the existing lead timeline UI to display meeting/showing purpose, status, location and selected properties.
+- Added source-contract test `timeline-calendar-event-projection.test.mjs`.
+- **Verification:** static source review only. Tests and Actions were not run; migration 057 is not applied; runtime and browser behavior remain unverified.
+
+**Next work package:** donor-compare Twenty's task/activity UI with KEY OS task list, record-page task widgets and task assignment/status flows. Preserve the current task aggregate, owner-approved transition graph, assignee scope and optimistic concurrency contract. Do not introduce generic activity storage or expand task assignment without an approved policy.
