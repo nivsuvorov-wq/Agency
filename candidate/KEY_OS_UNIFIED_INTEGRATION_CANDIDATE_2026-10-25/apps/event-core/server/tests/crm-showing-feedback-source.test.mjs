@@ -21,6 +21,8 @@ test('per-property feedback is wired through migration, runtime, HTTP and Local 
  assert.match(migration,/BEFORE UPDATE OR DELETE[\s\S]*append_only/);
  assert.match(migration,/property_feedback_requires_held_showing/);
  assert.match(migration,/prevent_invalidating_property_feedback/);
+ assert.match(migration,/AS \$function\$/);
+ assert.match(migration,/NEW\.ends_at > clock_timestamp\(\)/);
  assert.match(outboxMigration,/calendar_event\.property_feedback_recorded/);
  assert.match(outboxMigration,/calendar_event\.property_feedback_corrected/);
  assert.match(repository,/FOR UPDATE/);
