@@ -57,7 +57,8 @@ test('storage streams only quarantine objects and promotes only matching attachm
   assert.match(calls[1].input.CopySource, /private-test-bucket/);
   assert.equal(calls[1].input.CopySourceIfMatch, 'etag-13');
   await assert.rejects(storage.readObject({ storageKey: destinationKey }), /attachment_scan_source_must_be_quarantined/);
-  await assert.rejects(storage.promoteObject({ sourceKey, destinationKey: 'key-os/private/attachments/b4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c/blob' }), /invalid_attachment_promotion/);
+  await assert.rejects(storage.promoteObject({ sourceKey, destinationKey: 'key-os/private/attachments/b4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c/blob', sourceETag: 'etag-13' }), /invalid_attachment_promotion/);
+  await assert.rejects(storage.promoteObject({ sourceKey, destinationKey, sourceETag: '' }), /attachment_source_etag_required/);
 });
 
 test('storage metadata and deletion reject traversal, foreign prefixes and unknown suffixes', async () => {
