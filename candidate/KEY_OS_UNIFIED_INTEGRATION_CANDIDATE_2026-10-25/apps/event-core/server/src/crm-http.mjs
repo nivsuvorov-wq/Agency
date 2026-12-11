@@ -1446,6 +1446,11 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           let assignAllowed=false;try{assignAllowed=typeof authorizeAction==='function'&&await authorizeAction(principal,'calendar.event.assign',{resourceType:'calendar_event',resourceId:calendarEventMatch[1]})===true;}catch{}
           if(!assignAllowed)return fail(403,'forbidden');
         }
+        if(patchBody?.status==='completed'||patchBody?.status==='cancelled'){
+          const action=patchBody.status==='completed'?'calendar.event.complete':'calendar.event.cancel';
+          let transitionAllowed=false;try{transitionAllowed=typeof authorizeAction==='function'&&await authorizeAction(principal,action,{resourceType:'calendar_event',resourceId:calendarEventMatch[1]})===true;}catch{}
+          if(!transitionAllowed)return fail(403,'forbidden');
+        }
         const item=await calendarEventRepository.update(principal,calendarEventMatch[1],patchBody);return json(200,{item});
       }
       const attendanceMatch=path.match(new RegExp('^/api/crm/calendar/events/([0-9a-f-]{36})/attendance$','i'));
