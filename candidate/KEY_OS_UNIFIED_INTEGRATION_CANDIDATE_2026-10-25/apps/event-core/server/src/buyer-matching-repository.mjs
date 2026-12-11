@@ -222,8 +222,8 @@ export function createBuyerMatchingRepository(pool){
        FROM candidates c
        CROSS JOIN LATERAL (VALUES
          ('city',COALESCE($14::jsonb->>'city','preferred'),
-           CASE WHEN NULLIF(trim($2::text),'') IS NULL THEN NULL
-                WHEN NULLIF(trim(c.city),'') IS NULL THEN 'unknown'
+           CASE WHEN NULLIF(btrim(regexp_replace($2::text,'[[:space:]]+',' ','g')),'') IS NULL THEN NULL
+                WHEN NULLIF(btrim(regexp_replace(c.city,'[[:space:]]+',' ','g')),'') IS NULL THEN 'unknown'
                 WHEN replace(lower(btrim(regexp_replace(c.city,'[[:space:]]+',' ','g'))),'ё','е')=
                      replace(lower(btrim(regexp_replace($2::text,'[[:space:]]+',' ','g'))),'ё','е') THEN 'match'
                 ELSE 'mismatch' END),
@@ -231,7 +231,7 @@ export function createBuyerMatchingRepository(pool){
            CASE WHEN cardinality($3::text[])>0 THEN 'unknown' ELSE NULL END),
          ('budget',COALESCE($14::jsonb->>'budget','preferred'),
            CASE WHEN $4::numeric IS NULL AND $5::numeric IS NULL THEN NULL
-                WHEN c.price IS NULL OR c.currency<>'RUB' THEN 'unknown'
+                WHEN c.price IS NULL OR c.currency IS DISTINCT FROM 'RUB' THEN 'unknown'
                 WHEN ($4::numeric IS NULL OR c.price >= $4::numeric)
                  AND ($5::numeric IS NULL OR c.price <= $5::numeric) THEN 'match'
                 ELSE 'mismatch' END),
