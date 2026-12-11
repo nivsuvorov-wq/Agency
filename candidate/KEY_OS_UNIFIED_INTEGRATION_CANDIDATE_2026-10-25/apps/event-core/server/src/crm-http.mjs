@@ -153,12 +153,16 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           const offsetRaw = url.searchParams.get('offset');
           const offset = offsetRaw === null ? 0 : (/^\d{1,5}$/.test(offsetRaw) ? Number(offsetRaw) : NaN);
           if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0 || offset > 10000) return fail(400, 'invalid_query');
-          const items = await realEstateCatalogRepository.list(principal, kind, {
+          const options = {
             limit, offset, query: url.searchParams.get('q') || '',
             projectId: url.searchParams.get('projectId') || null,
             status: url.searchParams.get('status') || null
-          });
-          return json(200, { items, limit, offset });
+          };
+          const [items,total] = await Promise.all([
+            realEstateCatalogRepository.list(principal, kind, options),
+            realEstateCatalogRepository.count(principal, kind, options)
+          ]);
+          return json(200, { items, total, limit, offset });
         }
         if (method !== 'POST') return fail(405, 'method_not_allowed');
         if (url.search) return fail(400, 'invalid_query');
