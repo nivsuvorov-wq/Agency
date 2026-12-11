@@ -496,3 +496,17 @@
 .crm-filter-chip>span{padding:0 3px}
 .crm-filter-chip button{border:0;background:transparent;color:inherit;cursor:pointer;padding:2px 4px}
 .crm-filter-chip button:disabled,.crm-filter-builder button:disabled{opacity:.35;cursor:not-allowed}
+
+
+/* Manager document review queue */
+.crm-attachment-review{display:grid;gap:14px;min-width:0}
+.crm-attachment-review-card{display:grid;gap:12px}
+.crm-attachment-review-card .crm-panel-heading{align-items:flex-start}
+.crm-attachment-review-card h3{margin:0;overflow-wrap:anywhere}
+.crm-status-pill.status-pending{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;background:#fff4d9;color:#825b12;font-size:12px;font-weight:650;white-space:nowrap}
+.crm-attachment-review-meta{display:flex;flex-wrap:wrap;gap:8px 18px;color:var(--muted,#667085);font-size:12px}
+.crm-attachment-review-note{display:grid;gap:6px;max-width:760px;font-size:13px;font-weight:600}
+.crm-attachment-review-note textarea{width:100%;min-height:64px;resize:vertical;border:1px solid var(--border,#d9dee8);border-radius:8px;padding:10px;font:inherit;font-weight:400;background:var(--panel,#fff);color:inherit}
+.crm-attachment-review-actions{display:flex;flex-wrap:wrap;gap:8px}
+.crm-attachment-review-actions button{min-height:38px}
+@media(max-width:680px){.crm-attachment-review-card .crm-panel-heading{flex-direction:column}.crm-attachment-review-actions{display:grid;grid-template-columns:1fr 1fr}.crm-attachment-review-actions button:first-child{grid-column:1/-1}}
