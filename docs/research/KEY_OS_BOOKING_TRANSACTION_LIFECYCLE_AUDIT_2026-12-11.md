@@ -171,3 +171,20 @@ The current attachment migration and repository were inspected after the initial
 **Conclusion:** KEY OS already has the basic secure attachment-to-deal link. Do not create a second document store or a new document aggregate for signed contracts.
 
 **Important limitation:** the attachment's verified/scanned state proves upload/storage and scanning checks only. It does not prove that the file is a fully signed contract, that all required parties signed, or that a manager verified its legal sufficiency. A separate narrow domain confirmation command must reference an attachment in an allowed, available state and record who confirmed the signature. Keep that legal confirmation fact separate from generic attachment verification metadata.
+
+
+## 11. Source correction — existing lifecycle implementation discovered
+
+A subsequent exact-path source inspection found that the repository already contains migration 026 and a lifecycle runtime. The earlier section 3.4 statement that the schema has no lifecycle status/table and the earlier proposed need to introduce an append-only lifecycle table were incorrect and are superseded.
+
+Existing implementation:
+- `key_deal_lifecycle_events` is append-only and seeded with `booking_confirmed` at deal creation.
+- `deal-lifecycle-repository.mjs` enforces an allowed transition graph and appends lifecycle/audit events.
+- `crm-http.mjs` exposes GET/POST `/api/crm/deals/:id/lifecycle`.
+- `first-slice-crm-runtime.mjs` already composes the repository.
+- Current lifecycle includes `contract_signed`, `registration`, `completed`, and `cancelled`.
+
+The actual missing control is that the generic transition command permits `contract_signed` without a signed-contract evidence attachment or signed date. See the corrected design:
+`docs/research/KEY_OS_DEAL_SIGNED_CONTRACT_CONFIRMATION_DESIGN_2026-12-11.md`.
+
+**Corrected decision:** extend the existing lifecycle event and command; do not create another lifecycle table or aggregate. The earlier audit's implementation sequence is superseded by the new signed-contract confirmation design. This audit remains useful for the booking identity/inventory boundary only.
