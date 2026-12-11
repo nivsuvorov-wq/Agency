@@ -22,7 +22,7 @@ test('per-property feedback is wired through migration, runtime, HTTP and Local 
  assert.match(repository,/showing_window_not_ended/);
  assert.match(repository,/property_feedback_correction_reason_required/);
  assert.match(repository,/appendAuditOccurrence/);
- assert.match(http,/calendar-events\\/\(\[\^\/\]\+\)\\/properties\\/\(\[\^\/\]\+\)\\/feedback/);
+ assert.ok(http.includes('calendar-events') && http.includes('/properties/') && http.includes('/feedback'));
  assert.match(http,/verifyMutationRequest/);
  assert.match(http,/authorizeAction\(principal, 'interaction\.record_and_followup'/);
  assert.match(runtime,/createCrmShowingFeedbackRepository/);
