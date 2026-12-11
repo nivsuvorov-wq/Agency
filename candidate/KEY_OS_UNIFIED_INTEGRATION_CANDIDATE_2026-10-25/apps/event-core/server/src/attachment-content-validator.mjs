@@ -61,12 +61,15 @@ function parseOoxml(buffer, kind) {
       centralOffset + centralSize > eocd) throw invalid('invalid_ooxml_zip');
 
   const seen = new Set();
+  const localOffsets = new Set();
+  const localRanges = [];
   const requiredParts = new Map();
   const requiredNames = new Set(['[Content_Types].xml', kind === 'docx' ? 'word/document.xml' : 'xl/workbook.xml']);
   let cursor = centralOffset;
   let expandedTotal = 0;
   for (let index = 0; index < entryCount; index++) {
     if (cursor + 46 > eocd || buffer.readUInt32LE(cursor) !== 0x02014b50) throw invalid('invalid_ooxml_zip');
+    const madeBy = buffer.readUInt16LE(cursor + 4);
     const flags = buffer.readUInt16LE(cursor + 8);
     const method = buffer.readUInt16LE(cursor + 10);
     const expectedCrc = buffer.readUInt32LE(cursor + 16);
@@ -79,15 +82,23 @@ function parseOoxml(buffer, kind) {
     const localOffset = buffer.readUInt32LE(cursor + 42);
     const next = cursor + 46 + nameLength + extraLength + commentLength;
     if (next > centralOffset + centralSize || !nameLength || diskStart !== 0 ||
-        (flags & 1) !== 0 || (flags & 0x40) !== 0 || ![0,8].includes(method) ||
+        (flags & ~0x0808) !== 0 || ![0,8].includes(method) ||
         compressedSize === 0xffffffff || expandedSize === 0xffffffff || localOffset === 0xffffffff ||
         expandedSize > MAX_ENTRY_BYTES) throw invalid('invalid_ooxml_zip');
     const nameBytes = buffer.subarray(cursor + 46, cursor + 46 + nameLength);
     let name;
     try { name = new TextDecoder('utf-8', { fatal: true }).decode(nameBytes); }
     catch { throw invalid('invalid_ooxml_zip'); }
-    if (!safeZipName(name) || seen.has(name)) throw invalid('invalid_ooxml_zip');
+    if (!safeZipName(name) || seen.has(name) || localOffsets.has(localOffset)) throw invalid('invalid_ooxml_zip');
+    // Reject Unix symbolic links and other non-regular filesystem entries.
+    const hostSystem = madeBy >>> 8;
+    const unixMode = buffer.readUInt32LE(cursor + 38) >>> 16;
+    const unixType = unixMode & 0xf000;
+    if (hostSystem === 3 && unixType !== 0 && unixType !== 0x8000 && unixType !== 0x4000) {
+      throw invalid('invalid_ooxml_zip');
+    }
     seen.add(name);
+    localOffsets.add(localOffset);
     expandedTotal += expandedSize;
     if (expandedTotal > MAX_EXPANDED_BYTES || (compressedSize === 0 && expandedSize > 0) ||
         (compressedSize > 0 && expandedSize / compressedSize > 200)) throw invalid('ooxml_expansion_limit_exceeded');
@@ -103,6 +114,7 @@ function parseOoxml(buffer, kind) {
     if (dataStart > centralOffset || dataEnd > centralOffset) throw invalid('invalid_ooxml_zip');
     const localName = buffer.subarray(localOffset + 30, localOffset + 30 + localNameLength);
     if (!localName.equals(nameBytes)) throw invalid('invalid_ooxml_zip');
+    localRanges.push([localOffset, dataEnd]);
     const compressed = buffer.subarray(dataStart, dataEnd);
     let expanded;
     try {
@@ -118,6 +130,10 @@ function parseOoxml(buffer, kind) {
     cursor = next;
   }
   if (cursor !== centralOffset + centralSize) throw invalid('invalid_ooxml_zip');
+  localRanges.sort((a, b) => a[0] - b[0]);
+  for (let index = 1; index < localRanges.length; index++) {
+    if (localRanges[index][0] < localRanges[index - 1][1]) throw invalid('invalid_ooxml_zip');
+  }
 
   const contentTypes = requiredParts.get('[Content_Types].xml');
   const mainPart = requiredParts.get(kind === 'docx' ? 'word/document.xml' : 'xl/workbook.xml');
