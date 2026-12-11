@@ -1157,3 +1157,11 @@ Corrected the malformed manager-only responsible-agent selector interpolation in
 Completed a static trace of showing completion → attendance → overall event reaction + next task → per-property feedback. Overall event summary and follow-up task are atomic; per-property feedback writes are independent, sequential and idempotent/resumable, not one multi-property transaction.
 
 Keep the current mandatory next-task rule until the owner explicitly decides whether event-level reaction can exist without a follow-up task. No tests, CI, PostgreSQL, browser or deployment acceptance.
+
+## 6Z.44 First-agency release control and booking-boundary correction — 2026-12-12
+
+The first-agency release scope, capability register, ordered work packages and acceptance gates are consolidated in [KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md). Use that document as the execution queue.
+
+**Supersedes stale booking work package:** prior Phase 2 WP 2.5 language requiring KEY OS canonical booking, inventory row locks, availability rechecks and competing-booking race acceptance is withdrawn. The owner-approved rule is that the developer owns inventory availability and reservation confirmation. KEY OS only records developer-confirmed booking evidence and agency-side lifecycle. No KEY OS reservation/hold/lock/block or inventory-booking race implementation is allowed. Showing remains a separate calendar event and never reserves inventory.
+
+Other older roadmap content remains valid only where consistent with this boundary and the current first-agency single-agency scope. No CI, tests, PostgreSQL, browser or deployment acceptance was run.
