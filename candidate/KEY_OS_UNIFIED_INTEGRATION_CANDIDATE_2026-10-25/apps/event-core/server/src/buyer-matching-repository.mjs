@@ -227,7 +227,6 @@ export function createBuyerMatchingRepository(pool){
      return {...property,...explanation,matchingV2,matched_criteria:explanation.matchedCount,total_criteria:explanation.evaluatedCount,match_score:explanation.score};
     }).sort((a,b)=>compareBuyerMatchingV2(a,b));
     const items=ranked.slice(0,limit);
-    const unsupportedCriteria=[...new Set(items.flatMap(item=>item.matchingV2.criteria.filter(c=>c.status==='unsupported').map(c=>c.key)))];
     await client.query('COMMIT');return {requirement:r,matching:{contractVersion:'buyer-matching-v2',scoreVersion:'buyer-fit-v2',status:'ready',searchableCriteriaCount,unsupportedCriteria,warnings:[]},items};
    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
   },
