@@ -41,3 +41,8 @@ Proposed outcomes (not approved): `pending / qualified / disqualified`. Candidat
 ## D-INT-06 financial qualification sub-decision — PROPOSED (2026-12-12)
 
 Financial discovery is part of the buyer journey, but no minimum budget, income, down-payment or monthly-payment threshold is established by the company philosophy. It must not be an automatic disqualification gate, lead score or conversion prediction. Candidate migration 024 already contains `budget_min/max`, `payment_methods`, `mortgage_preferred`, `desired_move_in` and `notes` on buyer requirements. Reuse where semantics fit; do not add a new finance aggregate, readiness enum or columns at this stage. Unknown and buyer-declined disclosure remain valid. Distinguish buyer-stated facts from current official bank/developer confirmation; `mortgage_preferred` is not mortgage approval. Detailed design: `docs/research/KEY_OS_BUYER_FINANCIAL_QUALIFICATION_DESIGN_2026-12-12.md`. This is a proposal only; owner approval and privacy/field-contract review remain open; no implementation authorized.
+
+
+## D-INT-06 — Local Admin financial qualification copy (OWNER APPROVED, 2026-12-12)
+
+Owner approved the minimal UI-only clarification in the existing lead → «Подбор» panel. Budget is explicitly a buyer-stated property-search range, planned funding route and mortgage preference are labelled accurately, notes carry provenance/privacy guidance, and property matching is distinguished from financial readiness. No new fields, schema, API, score, enum or migration. Implementation: `apps/local-admin/public/app.js`. This approval does not approve the broader financial qualification standard, structured readiness states or collection of sensitive evidence. Static review only; no tests/Actions.
