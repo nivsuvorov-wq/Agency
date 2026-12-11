@@ -98,3 +98,6 @@
 
 
 28. [Lead Lifecycle Command Contract](architecture/KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md) — proposed dedicated status-transition API, status semantics/graph, role and record scope, version/idempotency, audit/outbox, Local Admin and acceptance requirements. Transition graph remains draft pending approval.
+
+
+29. [Lead Version Schema Mismatch — Blocking Finding](architecture/KEY_OS_LEAD_LIFECYCLE_COMMAND_CONTRACT_2026-12-11.md#12-additional-source-audit--lead-version-schema-mismatch) — active details/assignment repositories rely on `key_leads.assignment_version`, but canonical migration chain lacks its DDL; isolated spike is not production migration. Blocks Lead Lifecycle implementation pending schema reconciliation.
