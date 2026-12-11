@@ -51,7 +51,7 @@ A row may carry multiple statuses. Priority: **P0** first-release blocker; **P1*
 | CRM-07 | Global search and navigation | P0 | VERIFIED_PRESENT; NOT_VERIFIED_RUNTIME | Source-level search spans CRM and catalogue families | Permission parity, ranking, pagination, deep links, browser history and empty/error states |
 | CRM-08 | Saved views, filters, sort, columns, grouping | P0 | PARTIALLY_IMPLEMENTED | Leads/contacts/tasks/deals with differing contracts; interactions excluded; property catalogue separate | Object-by-object query/view contract, permissions, legacy DTO compatibility and SQL safety |
 | CRM-09 | Record pages, tabs, widgets and relations | P0 | PARTIALLY_IMPLEMENTED | Metadata-driven record page/widget foundations for selected objects | Complete supported-object coverage and agent/manager browser acceptance |
-| CRM-10 | CRM UI → BFF → Event Core route mapping | P0 | SOURCE_WIRED; STATIC_TRACE_PARTIAL; NOT_VERIFIED_RUNTIME | Local Admin dual-mode switch, same-origin BFF, 81 CRM allowlist patterns, Event Core CRM handler mounted in server entrypoint; UI route-family parity documented in `KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md` | Exact 1:1 caller × method × query × body × response mapping; close logout/session bootstrap gaps; route-by-route contract tests and runtime acceptance |
+| CRM-10 | CRM UI → BFF → Event Core route mapping | P0 | SOURCE_WIRED; STATIC_TRACE_PARTIAL; NOT_VERIFIED_RUNTIME | Local Admin dual-mode switch, same-origin BFF, 81 CRM allowlist patterns, Event Core CRM handler mounted in server entrypoint; 100+ UI call-site occurrences grouped and statically matched by route family in `KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md` | Exact caller × method × query × JSON body × response projection mapping; injected repository/policy and SQL scope per caller; close logout/session bootstrap gaps; route-by-route contract tests and runtime acceptance |
 | CRM-11 | Notifications and reminder delivery | P0 | PARTIALLY_IMPLEMENTED; NOT_AUDITED | Calendar reminder handler and notification receipt foundations | Map all producers, channels, dedup/idempotency, delivery retries, permissions and user-visible preferences |
 
 ## 4. Buyer journey, catalogue and deal lifecycle
@@ -165,6 +165,7 @@ Generic workflow runtime expansion, Avito, PBX, service requests, provider synch
 - `docs/security/KEY_OS_AUTHORIZATION_MATRIX_AUDIT_2026-12-12.md` — initial role/action policy and authorization gap matrix.
 - `docs/security/KEY_OS_AUTHORIZATION_ROUTE_SCOPE_TRACE_2026-12-12.md` — route-family to repository and SQL resource-scope trace.
 - `docs/security/KEY_OS_LOCAL_ADMIN_EVENT_CORE_INTEGRATION_AUDIT_2026-12-12.md` — Local Admin dual-mode, BFF, UI route-family parity and session lifecycle gaps.
+- `docs/security/KEY_OS_UI_BFF_EVENT_CORE_CALLER_MATRIX_2026-12-12.md` — detailed UI caller source-line inventory and route-family crosswalk.
 - `docs/architecture/KEY_OS_MASTER_READINESS_AND_IMPLEMENTATION_CONTROL_2026-12-12.md` — program sequence and release gates.
 
 **Important:** this register is an initial consolidated index. It does not claim that every route, field, role, migration or browser workflow has been audited. `NOT_AUDITED` remains an explicit and actionable status.
