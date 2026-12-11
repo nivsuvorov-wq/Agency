@@ -145,3 +145,17 @@ A showing is one client appointment in the existing calendar. It can cover multi
 The appointment's calendar status does not establish client attendance. Internal attendee acceptance is staff participation only. Actual attendance must be an explicit outcome; cancelled and rescheduled appointments retain history. Post-showing feedback belongs in the existing interaction history, and the agreed next step belongs in the existing task model. Booking is a separate milestone tied to the selected canonical property/project.
 
 The preferred implementation candidate is a typed event-to-inventory association table with real foreign keys, plus a nullable event reference on the outcome interaction. These are design proposals, not approved schema changes. The detailed contract and implementation gates are in `docs/research/KEY_OS_SHOWING_MINIMAL_DOMAIN_CONTRACT_2026-12-12.md`.
+
+## 14. Owner decision — developer legal handoff boundary (2026-12-11)
+
+KEY OS is operated by one internal agency. The developer's own legal structure owns legal document preparation, legal review, contract execution process and registration. KEY OS owns the agency's commercial transaction record and operational visibility only.
+
+For the deal journey:
+- Keep existing canonical lifecycle states: booking_confirmed → documents_preparation → mortgage_approval / contract_preparation → contract_signed → registration → completed.
+- contract_signed is the commercial won milestone, confirmed by an authorized manager from a trusted developer status, notification or communication. It is not a legal opinion or a page-by-page review.
+- signed_at is required; an agency-held contract copy is optional. If retained, it must use the existing private attachment pipeline and security gates.
+- Track agency-side document handoff with lifecycle notes, responsible employee and timestamps where the existing record/history supports it. The developer's processing and registration statuses are external facts recorded by the agency.
+- Do not create a legal-document workspace, mandatory per-file manager review, legal approval queue, duplicate document store or a second lifecycle aggregate.
+- Do not collect/retain passports, bank statements, income proofs or other sensitive documents solely because the developer's legal team needs them. Retention needs an explicit agency purpose, access and retention policy.
+
+A granular document-by-document checklist is not yet authorized as a new data model. First verify whether the existing task/interaction primitives can represent the agency's actual handoff work without weakening their ownership/authorization rules. If a concrete recurring gap remains, specify it before adding schema or UI. No generic workflow expansion is justified by this handoff requirement.
