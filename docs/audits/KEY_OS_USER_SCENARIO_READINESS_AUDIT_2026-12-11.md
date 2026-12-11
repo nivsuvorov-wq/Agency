@@ -1,0 +1,224 @@
+# KEY OS — user-scenario readiness audit
+
+**Audit date:** 2026-12-11  
+**Repository:** `nivsuvorov-wq/Agency`  
+**Branch:** `feature/key-os-phase2-won-milestone-ui`  
+**Audited commit:** `1640fdb89b10317a9c476b62069217d6873d36a9`  
+**Audit type:** static source, route, UI, manifest and architecture-document inspection. No runtime, browser, database, migration, test or deployment execution was performed.  
+**Release state:** `INTERNAL_ONLY`.
+
+## 1. Executive conclusion
+
+KEY OS has moved beyond a collection of isolated backend experiments: the active Event Core entrypoint now composes employee authentication, CRM repositories and the CRM HTTP handler. The server source includes substantial domain functionality for leads, contacts, tasks, calendar events/showings, catalogue inventory, buyer matching, booking, deal lifecycle, attachments and analytics.
+
+However, **the current repository does not yet demonstrate an integrated, usable agency CRM**. The principal blocker is no longer simply the absence of backend code. It is the gap between the Event Core API and the Local Admin client:
+
+- Local Admin still renders the original demo workspace and its `app.js` requests `/api/health`, `/api/dashboard`, `/api/leads`, `/api/tasks`, `/api/events` and `/api/audit`.
+- When the Event Core auth proxy is enabled, Local Admin disables the demo API. Its proxy forwards only an explicit, incomplete subset of `/api/crm/*` routes.
+- The current Local Admin navigation contains only Overview, Leads, Tasks, Event Log and Audit. It does not expose the real-estate catalogue, buyer requirements/matching, showings, booking, deal lifecycle, CRM record workspace, contacts, analytics or management workspace.
+- The authenticated screen itself says that working CRM sections will be connected in a later phase.
+
+Consequently, a successful login is not evidence that an agent can perform the agency's sales work. In the configured proxy mode, the existing demo client calls paths that are disabled rather than the canonical CRM endpoints.
+
+**The next development priority must be the integrated user-facing vertical slice, not further expansion of the capability registry or another architecture abstraction.**
+
+## 2. Evidence and status vocabulary
+
+Statuses below describe evidence in the audited source tree, not operational certification.
+
+- `SOURCE_PRESENT` — implementation code exists in the candidate.
+- `API_PRESENT` — a corresponding Event Core HTTP route is present.
+- `CLIENT_PARTIAL` — some BFF/proxy or client support exists, but not a complete user flow.
+- `CLIENT_MISSING` — no corresponding working Local Admin UI flow was found.
+- `MIGRATION_PENDING` — migration source exists, but application to a database was not verified; for the showing slice, the implementation note explicitly says it has not been applied.
+- `RUNTIME_UNVERIFIED` — no runtime/browser/database execution was performed in this audit.
+- `DEFERRED` — intentionally not part of the immediate MVP.
+
+The old 2026-11-01 estimate of approximately 40% MVP readiness is not reused as a current score: it predates the recent Event Core runtime composition and the subsequent domain slices. A new percentage would require a weighted acceptance matrix and execution evidence, not a guess from file counts.
+
+## 3. Core agency journey — scenario-by-scenario
+
+| Business scenario | Event Core source | HTTP / integration | Local Admin client | Current assessment |
+|---|---|---|---|---|
+| Employee login and MFA | Login, session, MFA and principal-resolution modules exist; active Event Core server composes the auth runtime | Login/MFA handlers are mounted; CRM handler is passed to the HTTP server | Login UI and loopback BFF proxy exist | Foundation present; full authenticated workspace is not connected |
+| Lead intake | Lead ingress, manual lead and lead repositories exist | CRM lead routes and external form webhook path exist | Demo lead screen uses legacy `/api/leads`; no canonical CRM lead workspace | Backend present; real agent journey not integrated |
+| Lead assignment / reassignment | Assignment runtime and scoped lead repositories exist | Assignment route is in Event Core and in the BFF allowlist | No working manager assignment UI found | Backend/API present; operator workflow incomplete |
+| Contact management | Contact scope repository and generic CRM record support exist | Contacts and generic records are exposed by Event Core | Contacts/records are not in the BFF allowlist or visible navigation | Backend/API present; client missing |
+| Tasks and follow-up | Scoped task repository, task commands, lead interaction follow-up and calendar foundations exist | Task detail/status routes exist; task collection is not in the current BFF allowlist | Demo task UI calls legacy `/api/tasks` | Backend present; no integrated task workspace |
+| Developers / projects / properties | Dedicated catalogue repository supports list/create/update and inventory statuses | Catalogue routes exist in Event Core | Catalogue routes are absent from BFF and no catalogue UI exists | Backend/API present; client missing |
+| Buyer requirements and property matching | Buyer-matching repository supports requirement data, shortlist items and suggestions | Runtime composes the repository; route-level user journey needs explicit acceptance | No buyer requirement or matching UI exists | Domain foundation present; end-to-end journey unproven |
+| Showings | Calendar-event repository was extended for showing purpose, accountable agent, attendance and linked reaction | Event Core route logic and migrations 054/055 exist | No calendar/showing screen; BFF does not expose the attendance endpoint | Source/API slice present; migrations pending and client missing |
+| Booking / inventory reservation | Deal command repository creates canonical booking and reserves available inventory transactionally | Deal command is composed into CRM runtime; booking route is not in the BFF allowlist | No booking flow in Local Admin | Backend command present; end-to-end booking unavailable |
+| Contract signed / won milestone | Deal lifecycle repository and lifecycle migration family exist | Lifecycle command route exists in Event Core; BFF has a narrow lifecycle route | No deal workspace or lifecycle controls | Partial backend; business-state semantics and handoff scope need reconciliation |
+| Sales, agent and management analytics | Sales analytics, KPI, operations, marketing and finance read models are composed | Multiple analytics and KPI routes exist | No connected analytics workspace | Backend foundations present; client and metric acceptance missing |
+| Secure attachments | Attachment repository, private storage adapter and scanning/review logic exist | Attachment routes exist in Event Core | Upload/review/download UI is not connected to CRM client | Partial; storage/scanner configuration and lifecycle acceptance pending |
+| Workflow automation | Many workflow contracts, repositories and migrations exist | Some automation endpoints exist | No proven end-user automation authoring/operations journey | Freeze generic expansion; not a prerequisite for the first sales cycle |
+| Avito / external publication | No complete publication integration established | No approved live provider integration | No UI | Deferred by owner |
+
+### 3.1 Lead-to-booking journey
+
+The canonical journey should be:
+
+`Заявка → Квалификация → Требования покупателя → Подбор → Избранное → Показ → Результат показа → Повторное действие → Бронирование → Подписание договора → Won`
+
+The source tree contains significant pieces of this chain, but the chain is not currently exposed as one coherent client workflow. In particular:
+
+1. The buyer requirement, shortlist and suggestion logic is not reachable through the current Local Admin experience.
+2. Showing logic is an extension of existing calendar events and interactions, which is the right domain reuse; it is not yet surfaced in the client.
+3. Booking is a transactional repository command, but the client has no booking workflow.
+4. Contract lifecycle is present in backend code, but its detailed status model needs to respect the owner-approved boundary: the developer's legal function handles legal preparation and registration; KEY OS tracks the agency's commercial progress and operational handoff, not a duplicate legal department.
+
+## 4. Critical integration findings
+
+### 4.1 Event Core is composed, but composition is not product acceptance
+
+The active `server.mjs`:
+
+- creates the employee login runtime;
+- creates the first-slice CRM runtime using the same PostgreSQL pool;
+- passes `crmRuntime.handleCrmRequest` into `createKeyHttpServer`.
+
+This corrects older repository documentation that described the CRM handler as unmounted. It establishes source-level runtime composition only. It does not prove that the current environment has all required configuration, migrations, valid employee bootstrap data, reachable storage, browser compatibility or successful end-to-end behavior.
+
+### 4.2 Local Admin has two different modes, neither yet proves the complete CRM
+
+The Local Admin manifest still identifies the active storage as local JSON and marks production as disconnected. Its server has two modes:
+
+- Without Event Core proxy configuration: the local JSON demo API is active.
+- With Event Core proxy configuration: the demo API is disabled and only explicit auth/CRM proxy routes are forwarded.
+
+The current browser application still calls the legacy demo endpoints. Its authenticated panel explicitly says the CRM sections are a future connection. Therefore the proxy/auth work should be treated as an integration foundation, not a completed CRM UI.
+
+### 4.3 The BFF allowlist is narrower than the Event Core API
+
+The proxy currently includes selected routes for login/MFA, leads, lead assignment and interactions, saved views, selected calendar events, search, task detail/status, deal lifecycle, attachments, automation and notifications.
+
+It does not currently expose the complete set of routes needed for the planned product, including the catalogue, contact/generic-record workspace, buyer requirement/matching journey, booking command and full showing attendance flow. A route present in Event Core but absent from the BFF is not available to the current browser client through this architecture.
+
+Do not solve this by opening a broad `/api/crm/*` proxy wildcard. Extend the allowlist deliberately, route by route, with methods, query keys, body limits and mutation protections.
+
+### 4.4 No coherent agent or manager workspace exists yet
+
+The current HTML navigation and client code are still the small demo workspace. There is no connected set of screens for:
+
+- agent daily work and personal pipeline;
+- lead qualification and buyer requirements;
+- property search, matching and shortlist;
+- calendar and showing outcomes;
+- booking and deal progress;
+- manager assignment, catalogue maintenance and team oversight;
+- operational and sales analytics.
+
+This is the most visible product gap and should become the immediate delivery target.
+
+## 5. Domain and scope issues to reconcile before UI implementation
+
+### 5.1 Deal lifecycle is more elaborate than the approved operating boundary
+
+The current lifecycle repository declares statuses including document preparation/request/receipt, handoff to developer, mortgage approval, contract preparation, contract signed, registration, completed and cancelled.
+
+The owner-approved boundary is narrower: the developer's legal structure handles legal document preparation, signing arrangements and registration. KEY OS should record the agency's operational handoff, status, responsible employee, dates and commercial outcome. It must not become a second legal system or legal-document approval platform.
+
+Before building screens around every lifecycle status:
+
+- keep `contract_signed` as the commercial `won` milestone;
+- keep registration/completion as later external milestones where the agency needs visibility;
+- reduce legal-process statuses to the minimum operational handoff facts genuinely needed by the agency;
+- do not create an agency-side legal approval queue;
+- store document evidence only when the agency legitimately needs a copy, using the existing private attachment pipeline.
+
+### 5.2 Showing design reuses the correct existing aggregates
+
+The showing slice deliberately extends calendar events and interactions instead of introducing a second showing, task or activity store. That is directionally correct. Its migration note states that migrations 054/055 have not been applied and that the slice is not runtime-verified. It also explicitly defers UI, analytics and manager on-behalf reaction correction.
+
+### 5.3 Capability Registry v2 is not a blocker for the first usable workflow
+
+The v2 registry and safe metadata projection are architecture infrastructure. They are not yet wired to Local Admin and do not deliver an agent-facing capability. Keep them stable; do not expand them until the real client integration exposes a concrete need.
+
+### 5.4 Generic workflow runtime remains frozen
+
+The repository contains a large workflow contract and migration surface, but the roadmap itself records that an end-to-end generic CRM workflow handler has not been proven operational. Do not spend the next phase adding triggers, providers, steps or generic workflow metadata. The first sales journey can be delivered through explicit domain commands and existing tasks/calendar records.
+
+## 6. Readiness gates
+
+| Gate | Required evidence | Current audit status |
+|---|---|---|
+| Canonical backend ownership | Event Core is the only CRM write/persistence owner | Source-level composition present |
+| Employee identity and session | Login/MFA, trusted principal, active-user lookup, revocation and failure handling verified | Source present; runtime acceptance not performed |
+| API surface | Required routes exist with authorization, scope and mutation protection | Many routes exist; complete journey and BFF allowlist gap remain |
+| Agent UI | Agent can complete the entire core journey without demo APIs or manual database work | Not met |
+| Manager UI | Manager can assign leads, maintain catalogue and inspect team pipeline | Not met |
+| Database | Required migrations applied in order and rollback/recovery understood | Not verified; recent showing migrations explicitly pending |
+| End-to-end behavior | Browser acceptance with synthetic users and data across agent/manager roles | Not performed |
+| Data security | No cross-agent leakage; field/action scope and attachment isolation verified | Source controls exist; current end-to-end proof not performed |
+| Operations | Backup/restore, monitoring, retention, deployment, secrets and incident process | Not established by this audit |
+| Production approval | Explicit owner approval after release gates | Not approved; `INTERNAL_ONLY` remains |
+
+## 7. Recommended implementation order
+
+This is the order that most directly converts the existing backend into a usable product.
+
+### P0 — Make the canonical CRM visible and usable
+
+1. Freeze capability-registry expansion and generic workflow work.
+2. Define the first client shell around the actual daily roles: agent and manager.
+3. Connect authentication state to a real CRM bootstrap call (`/api/crm/me`) and load the user's permitted workspace.
+4. Replace demo API calls in the active client path; do not leave the demo JSON store as a fallback that can be mistaken for real CRM data.
+5. Add the required explicit BFF routes for the first vertical slice, beginning with leads, contacts, tasks, catalogue, buyer requirements/matching, calendar/showings and booking.
+6. Build one complete lead-to-booking flow, with authorization and empty/error/loading states.
+
+### P1 — Complete the commercial lifecycle and manager operations
+
+1. Reconcile deal lifecycle statuses with the developer/legal handoff boundary.
+2. Surface signed-contract confirmation as the `won` milestone and keep later registration/completion facts distinct.
+3. Add manager lead assignment, catalogue maintenance and team pipeline views.
+4. Connect operational analytics only after the underlying event definitions and UI flows are stable.
+
+### P2 — Acceptance and operational readiness
+
+1. Restore test execution only when the Actions quota is available and the owner authorizes it.
+2. Apply migrations only in a disposable, approved acceptance database first; record exact migration order and results.
+3. Perform browser acceptance with synthetic manager and agent accounts.
+4. Verify data isolation, mutation protection, attachment scanning/storage and rollback.
+5. Keep the product `INTERNAL_ONLY` until the owner explicitly approves the release gates.
+
+## 8. Immediate next deliverable
+
+The next implementation should be **the first connected Local Admin CRM workspace**, not another architecture document or metadata endpoint.
+
+A suitable first vertical slice is:
+
+- manager creates or receives a lead and assigns it;
+- agent opens the lead, qualifies the buyer and records requirements;
+- agent sees matching available properties and saves a shortlist;
+- agent schedules a showing and records the result;
+- agent records follow-up;
+- manager confirms booking, which reserves canonical inventory;
+- deal appears in the manager's pipeline with a clear pending-contract / signed-contract outcome.
+
+The exact UI should be built against existing Event Core commands and repository contracts. Any missing route or domain command should be implemented narrowly where this scenario proves it is needed.
+
+## 9. Evidence paths inspected
+
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/server.mjs`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/first-slice-crm-runtime.mjs`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/employee-login-runtime.mjs`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/authz.mjs`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/real-estate-catalog-repository.mjs`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/buyer-matching-repository.mjs`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/deal-repository.mjs`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/deal-lifecycle-repository.mjs`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/054_crm_showing_integrity.sql`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/sql/055_crm_showing_recontact_tasks.sql`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/manifest.json`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/server.mjs`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/index.html`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js`
+- `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/auth-ui.js`
+- `docs/research/KEY_OS_SHOWING_IMPLEMENTATION_SLICE_2026-12-12.md`
+- `docs/research/KEY_OS_BOOKING_TRANSACTION_LIFECYCLE_AUDIT_2026-12-11.md`
+- `docs/architecture/KEY_OS_DONOR_IMPLEMENTATION_MASTER_ROADMAP_2026-12-12.md`
+
+**Verification disclaimer:** This audit did not run unit tests, GitHub Actions, PostgreSQL, migrations, browser checks, deployment or production access. All implementation claims are source-presence claims unless explicitly stated otherwise.
