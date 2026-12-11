@@ -3,6 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { Pool } from 'pg';
 import { createBackgroundJobRepository } from './background-job-repository.mjs';
 import { createMeetingReminderHandler } from './meeting-reminder-handler.mjs';
+import { createAttachmentScanRecovery } from './attachment-scan-recovery.mjs';
 
 const workerId = process.env.KEY_JOB_WORKER_ID || `key-worker:${randomUUID()}`;
 const pollMs = boundedInt(process.env.KEY_JOB_POLL_MS, 1000, 100, 30000);
@@ -10,6 +11,8 @@ const batchSize = boundedInt(process.env.KEY_JOB_BATCH_SIZE, 10, 1, 50);
 const leaseSeconds = boundedInt(process.env.KEY_JOB_LEASE_SECONDS, 60, 10, 900);
 const concurrency = boundedInt(process.env.KEY_JOB_CONCURRENCY, 4, 1, 20);
 const maxBackoffMs = boundedInt(process.env.KEY_JOB_MAX_BACKOFF_MS, 15 * 60 * 1000, 1000, 24 * 60 * 60 * 1000);
+const attachmentRecoveryIntervalMs = boundedInt(process.env.KEY_ATTACHMENT_RECOVERY_INTERVAL_MS, 60000, 5000, 300000);
+const attachmentScanStaleAfterSeconds = boundedInt(process.env.KEY_ATTACHMENT_SCAN_STALE_AFTER_SECONDS, 900, 60, 86400);
 
 function boundedInt(raw, fallback, min, max) {
   const value = raw == null || raw === '' ? fallback : Number(raw);
@@ -36,6 +39,8 @@ const pool = new Pool({
   application_name: 'key-os-background-worker'
 });
 const repository = createBackgroundJobRepository(pool);
+const attachmentScanRecovery = createAttachmentScanRecovery(pool);
+let nextAttachmentRecoveryAt = 0;
 const handlers = new Map([
   ['system.noop.v1', { async handle() { return; } }],
   ['calendar.meeting_reminder.v1', { handle: createMeetingReminderHandler(pool) }]
@@ -107,6 +112,15 @@ async function run() {
   while (!stopping) {
     try {
       await repository.recoverExpiredLeases({ limit: 100 });
+      if (Date.now() >= nextAttachmentRecoveryAt) {
+        const recovered = await attachmentScanRecovery.recoverStaleScans({
+          limit: 50, staleAfterSeconds: attachmentScanStaleAfterSeconds
+        });
+        nextAttachmentRecoveryAt = Date.now() + attachmentRecoveryIntervalMs;
+        if (recovered.recovered > 0) {
+          process.stdout.write(JSON.stringify({ event: 'attachment_scans_recovered', count: recovered.recovered }) + '\\n');
+        }
+      }
       while (!stopping && active.size < concurrency) {
         const jobs = await repository.claim({
           workerId, limit: Math.min(batchSize, concurrency - active.size), leaseSeconds
