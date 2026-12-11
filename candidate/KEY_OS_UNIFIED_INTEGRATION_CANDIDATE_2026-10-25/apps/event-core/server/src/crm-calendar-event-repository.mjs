@@ -35,7 +35,7 @@ export function createCrmCalendarEventRepository(pool){
    if(principal.role==='agent'&&assigneeId)throw denied();
    if(assigneeId&&!UUID.test(assigneeId))throw invalid('invalid_assignee');
    const scope=principal.role==='manager'
-    ? '($4::uuid IS NULL OR e.responsible_agent_id=$4::uuid)'
+    ? '($4::uuid IS NULL OR (e.event_purpose=\'showing\' AND e.responsible_agent_id=$4::uuid) OR (e.event_purpose=\'meeting\' AND (e.created_by=$4::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$4::uuid))))'
     : '(l.responsible_user_id=$3::uuid OR e.responsible_agent_id=$3::uuid OR EXISTS(SELECT 1 FROM key_calendar_event_attendees x WHERE x.event_id=e.id AND x.user_id=$3::uuid))';
    const r=await pool.query(`SELECT 'calendar_event'::text AS event_type,e.id,e.lead_id,e.contact_id,e.title,e.description,e.starts_at,e.ends_at,e.status,e.location,
       e.event_purpose,e.responsible_agent_id,e.attendance_result,e.created_by,e.version,
@@ -153,14 +153,12 @@ export function createCrmCalendarEventRepository(pool){
     if(old.event_purpose!=='showing'||old.status!=='completed')throw Object.assign(new Error('showing_not_completed'),{status:409});
     const clock=await client.query('SELECT clock_timestamp() AS now');
     if(clock.rows[0].now<old.ends_at)throw Object.assign(new Error('showing_window_not_ended'),{status:409});
+    if(old.attendance_result===input.attendanceResult){await client.query('COMMIT');return {...old,duplicate:true};}
     const correction=old.attendance_result!==null;
     if(correction){
      if(principal.role!=='manager'||!input.correctionReason?.trim())throw denied();
     }else if(principal.role==='agent'&&old.responsible_agent_id!==principal.userId)throw denied();
     else if(principal.role!=='manager'&&principal.role!=='agent')throw denied();
-    if(correction&&old.attendance_result===input.attendanceResult){
-     await client.query('COMMIT');return {...old,duplicate:true};
-    }
     const upd=await client.query(`UPDATE key_calendar_events SET attendance_result=$2,updated_by=$3::uuid,version=version+1,updated_at=now()
       WHERE id=$1::uuid AND version=$4 RETURNING *`,[eventId,input.attendanceResult,principal.userId,input.expectedVersion]);
     if(!upd.rowCount)throw Object.assign(new Error('calendar_event_version_conflict'),{status:409});
