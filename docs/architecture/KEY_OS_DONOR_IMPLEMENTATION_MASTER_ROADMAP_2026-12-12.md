@@ -919,3 +919,16 @@ The isolated PostgreSQL acceptance harness now references migration 065 after th
 The existing fixture comment that says active HTTP routes remain unmounted is stale relative to `first-slice-crm-runtime.mjs` + `server.mjs`; correct that comment when touching the fixture. No tests, PostgreSQL, browser, Actions or migrations were executed during this source trace. Product remains **INTERNAL_ONLY**.
 
 **Next sequence:** (1) add propertyId-based competing-booking fixture coverage, (2) verify BFF + Local Admin booking path and permission behavior, (3) run integrated buyer→showing→booking acceptance on approved disposable PostgreSQL, then browser acceptance.
+
+
+## 6Z.20 — Competing canonical booking acceptance fixture and UI route trace — 2026-12-11
+
+The booking source trace is now extended through the Local Admin manager workflow. The UI renders a manager-only booking form, selects the lead's current `responsible_user_id` as booking-agent identity, selects a canonical inventory property, creates an idempotency key, and submits same-origin `POST /api/crm/leads/:leadId/deals` with CSRF protection. Event Core's authenticated CRM handler accepts only manager principals, verifies mutation protection, derives `actorId` from the trusted principal, and calls the runtime-injected canonical deal repository. The runtime policy rechecks that the selected booking agent is the lead's current responsible agent. The UI clears the picker and refreshes the deal list only after success.
+
+Added a PostgreSQL assertion case to `deal-postgres-assertions.mjs`: two different leads, distinct idempotency keys, same canonical `propertyId`, concurrent calls. It asserts exactly one fulfilled command and one `KEY_CRM_CONFLICT`/409, exactly one canonical deal and `deal.booked` audit, final property state `reserved`, and exactly one property reservation audit + status-history entry. The fixture's same-lead booking count accounts for which competing lead wins. This tests different command keys and independent lead locks, not just duplicate retries.
+
+Corrected the stale Event Core README section that claimed deal routes were unmounted; it now documents runtime composition, manager policy, Event Core POST/GET routes, Local Admin call path, property locking and current acceptance coverage.
+
+**Status:** source and fixture changes committed; race fixture **AUTHORED / NOT_RUN**. No PostgreSQL, unit tests, browser, Actions, migrations or deployment executed. The UI route trace is static only; no browser acceptance. The test still requires an explicitly approved disposable PostgreSQL environment. Product remains **INTERNAL_ONLY**.
+
+**Next:** run the deal PostgreSQL assertion in approved disposable DB; if it passes, run the integrated buyer → shortlist → showing → feedback → booking browser scenario, including manager/agent denial and stale inventory conflict. Then verify booking list/lifecycle refresh and race UX. Do not call concurrency accepted before runtime result is recorded.
