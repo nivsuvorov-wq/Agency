@@ -862,3 +862,11 @@ Remaining before workflow handler registration: handler orchestration and transa
 - After this audit, implement only the smallest UX/API correction that blocks the daily buyer journey. Every new table/service/automation must pass the business-value gate: concrete user problem, scenario that cannot be handled by existing records, existing-model alternative, ongoing complexity cost, and evidence the complexity is warranted.
 
 **Verification boundary:** no tests, GitHub Actions, migrations, runtime or deployment were run. No production behavior is claimed. PR #151 remains Draft; `main` unchanged.
+
+## Successor wake retry idempotency correction (2026-12-12)
+
+Static failure-path review found a lease-recovery gap in the new wake resume path: if `resumeWake` committed receipt consumption and step reactivation, but the worker lost its lease before claiming the reactivated step, a retry of the same queue row would see a consumed receipt and be rejected. The execution would remain queued while the queue delivery could exhaust its attempts.
+
+The repository now treats only the exact consumed receipt bound by `lockCurrentLease` to the same successor queue row as an idempotent resume when the execution is already queued and exactly one condition step remains pending with that receipt's wake generation. It returns the current execution revision and a refreshed lease without consuming the receipt again or changing state. Any mismatched state still fails closed.
+
+This closes the post-commit/pre-claim retry gap at the repository contract level. The worker handler is still not registered; trigger/condition orchestration, terminal paths and commit-before-completion-marker integration remain outstanding. Migration 052 is not applied. Tests and Actions were not run.
