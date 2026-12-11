@@ -368,3 +368,8 @@ The PostgreSQL fixture also creates a second lead with city + budget + payment-m
 A source review found that the earlier parity assertion compared the JS evaluator with `matchingV2`, which is itself produced by that evaluator. That was tautological and did not prove SQL metric parity. Corrected: the repository now exposes a separate `matchingV2SqlMetrics` projection directly from SQL aggregates/ranking columns, including matched, mismatched, unknown and unsupported counts. PostgreSQL fixture comparisons now use that SQL projection against the independent JS evaluator. This is the actual parity test; prior 16.6 wording should be interpreted as fixture coverage intent, not proof before this correction. Still NOT_RUN.
 
 Additional SQL/JS edge fixes: nullable currency uses `IS DISTINCT FROM 'RUB'` so NULL currency is unknown, and city blank detection collapses whitespace before testing emptiness. The seeded unknown-budget case now uses a non-null price with NULL currency. Static guards cover both.
+
+
+### 16.8 Search eligibility normalization
+
+The early `searchableCriteriaCount` gate now trims city before treating it as searchable. Whitespace-only city no longer launches a meaningless candidate scan; the evaluator already treats it as absent. Added evaluator and source-level regression coverage. NOT_RUN.
