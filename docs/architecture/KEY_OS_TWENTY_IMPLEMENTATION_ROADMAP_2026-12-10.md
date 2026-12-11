@@ -1009,3 +1009,14 @@ Next step after approval: edit only `apps/local-admin/public/app.js`; no tests o
 - Suggested-object match is explicitly a match to search criteria, not financial readiness or purchase probability; match percentage removed from the add-to-shortlist button to avoid score-like presentation.
 
 No new UI page, fields, enum, schema, API, repository behavior, migration or workflow automation. Tests/Actions were not run; this is static source review, not runtime acceptance. The broader finance discovery standard remains a documented proposal; only the UI wording change was approved. See `docs/research/KEY_OS_BUYER_FINANCIAL_QUALIFICATION_LOCAL_ADMIN_UI_AUDIT_2026-12-12.md`.
+
+
+## Product-first checkpoint — КЭВ as a distinct sales-funnel stage (2026-12-12)
+
+**OWNER CLARIFICATION RECORDED / STAGE CONTRACT DESIGN REQUIRED / IMPLEMENTATION NOT AUTHORIZED.** The owner explicitly confirmed that КЭВ is a key, distinct stage of the sales funnel. The canonical company journey in `docs/strategy/source/Выжимка_KEY.md` orders `Lead → Contact → Qualification → КЭВ / задача клиента → финансовая квалификация → подбор новостроек → ...`.
+
+This exposes a material defect in the earlier eight-stage CRM proposal: it omitted КЭВ and financial qualification as distinct stages by folding the journey into generic qualification and selection. That eight-stage proposal is withdrawn as incomplete; do not implement it or use it as the canonical funnel. Qualification, КЭВ and financial qualification are separate consecutive stages/concepts. Financial qualification remains service discovery, not a financial threshold or rejection gate.
+
+Next product-design slice is to define the Client Journey stage contracts from the company source, beginning with Qualification → КЭВ → Financial qualification. КЭВ needs its own objective, entry conditions, agent actions, client-confirmed outcome, CRM evidence, exit criteria, exceptions/revisit rules, linked Academy skills and quality measures. Do not invent an acronym expansion or KPI formula. The exact CRM stage count/dictionary must follow a review of the full journey, including ЖК and apartment presentations, viewing, objections/comparison/negotiation, booking, mortgage/approval, contract and post-sale service boundaries.
+
+This records the owner's distinct-stage decision only. Exact enums, stage transitions, CRM fields, KPIs, migration, APIs, UI and automation remain unapproved. No code/schema/runtime changes; no tests/Actions.
