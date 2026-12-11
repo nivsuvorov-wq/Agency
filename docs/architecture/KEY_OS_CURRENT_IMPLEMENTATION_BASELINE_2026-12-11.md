@@ -799,3 +799,12 @@ Local Admin renders a collapsed history section per property, with each version'
 Static integration coverage now checks the history projection and UI rendering. The integrated PostgreSQL fixture is extended to call the real repository list method after a correction and assert two versions in newest-first order, including correction rationale. These tests are authored/wired but **NOT_RUN**. No migration, PostgreSQL, browser, server, Actions or runtime acceptance was executed. The feature remains INTERNAL_ONLY.
 
 **Known limitation:** the history is shown in the calendar's per-showing feedback panel. The buyer shortlist card still shows only the latest reaction across showings; a cross-showing aggregate history/timeline in the buyer workspace is not implemented.
+
+
+## 19. Cross-showing buyer feedback history — source implementation slice
+
+The buyer-matching read model now includes an ordered history for each shortlisted property across completed, held showing events belonging to the same lead. Entries expose only showing identity/title, scheduled start, immutable feedback version, reaction and creation timestamp. Free-text notes, correction rationale and actor identifiers are intentionally excluded from this broader buyer-workspace projection; they remain available only in the existing responsible-agent showing-feedback panel.
+
+The query remains behind the buyer-matching repository's lead lock/scope check (agent: assigned lead; manager: manager scope), and each history lookup is constrained by the exact lead and shortlist property. The UI renders a collapsed per-property history without changing shortlist state or creating tasks/interactions. This is a source-level authorization and data-minimization decision, not a new team-wide feedback endpoint.
+
+Static source coverage is authored but **NOT_RUN**. The integrated PostgreSQL fixture still needs to prove the complete calendar → feedback versions → buyer shortlist history path, including exclusion of other leads and non-held/non-showing events. No PostgreSQL migration, test execution, browser, server, Actions or runtime acceptance was performed. Product remains **INTERNAL_ONLY**.
