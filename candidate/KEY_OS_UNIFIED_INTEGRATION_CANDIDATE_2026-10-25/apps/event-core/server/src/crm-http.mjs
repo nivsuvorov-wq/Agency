@@ -90,7 +90,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const result=await attachmentRepository.createUploadIntent(principal,body);
         return json(201,result);
       }
-      const attachmentMatch=path.match(/^\/api\/crm\/attachments\/([0-9a-f-]{36})(?:\/(complete|download))?$/i);
+      const attachmentMatch=path.match(/^\/api\/crm\/attachments\/([0-9a-f-]{36})(?:\/(complete|download|review))?$/i);
       if(attachmentMatch){
         if(!attachmentRepository)return fail(404,'not_found');
         const [,attachmentId,action]=attachmentMatch;
