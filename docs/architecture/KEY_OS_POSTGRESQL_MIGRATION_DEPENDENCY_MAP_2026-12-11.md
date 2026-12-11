@@ -305,3 +305,7 @@ Migration 062 now constrains `criterion_importance` to a JSON object whose value
 ### 7.3 Buyer Matching SQL repository-order acceptance fixture
 
 The buyer-matching PostgreSQL assertion helper now seeds the canonical developer/project/property tables and executes the real repository `suggest()` method against four ranking fixtures. It checks the returned order, dispositions and preference scores, including unknown inventory evidence and a required city mismatch. The helper uses the isolated buyer-matching schema and is wired into the PostgreSQL acceptance runner. It remains NOT_RUN; runtime parity and query-plan performance are not established.
+
+### 7.4 Full metric SQL/evaluator parity fixture
+
+The buyer matching PostgreSQL helper now imports the production JS evaluator and checks every seeded repository result against its independent evaluation: disposition, required pass, all criterion status counts, evaluated/applicable totals, coverage, preference score and confidence. The static parity test guards this assertion list. Wired but NOT_RUN. Query plan/performance is a separate acceptance item and remains unmeasured.
