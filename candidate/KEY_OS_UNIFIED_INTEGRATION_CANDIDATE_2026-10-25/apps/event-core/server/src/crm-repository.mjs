@@ -111,6 +111,11 @@ export function createCrmRepository(pool) {
           if (showing.lead_id !== leadId || showing.contact_id !== resolvedContactId) {
             throw forbidden('showing_event_identity_mismatch');
           }
+          if (showing.event_purpose !== 'showing') throw badInput('interaction_event_not_showing');
+          if (showing.status !== 'completed') throw badInput('showing_not_completed');
+          if (showing.attendance_result !== 'held') throw badInput('showing_not_held');
+          if (showing.window_ended !== true) throw badInput('showing_window_not_ended');
+          if (showing.responsible_agent_id !== actorId) throw forbidden('showing_outcome_requires_responsible_agent');
         } else if (lead.rows[0].responsible_user_id !== actorId) {
           throw forbidden('lead_not_assigned_to_actor');
         }
