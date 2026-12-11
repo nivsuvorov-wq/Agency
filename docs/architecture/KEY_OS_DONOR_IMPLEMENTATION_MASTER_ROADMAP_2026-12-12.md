@@ -1165,3 +1165,12 @@ The first-agency release scope, capability register, ordered work packages and a
 **Supersedes stale booking work package:** prior Phase 2 WP 2.5 language requiring KEY OS canonical booking, inventory row locks, availability rechecks and competing-booking race acceptance is withdrawn. The owner-approved rule is that the developer owns inventory availability and reservation confirmation. KEY OS only records developer-confirmed booking evidence and agency-side lifecycle. No KEY OS reservation/hold/lock/block or inventory-booking race implementation is allowed. Showing remains a separate calendar event and never reserves inventory.
 
 Other older roadmap content remains valid only where consistent with this boundary and the current first-agency single-agency scope. No CI, tests, PostgreSQL, browser or deployment acceptance was run.
+
+
+## 6Z.45 Active deal-create inventory mutation removed — 2026-12-12
+
+The manager route `POST /api/crm/leads/:leadId/deals` was statically traced through the active Event Core composition to `deal-repository.mjs`. Its previous implementation locked property/project rows, gated on availability/bookability, set the property to `reserved`, and wrote property history/audit. This was an active product-boundary regression.
+
+Corrected in commit `14d535e74dab530fdb7ecc110995eca3f2eccac9`: the deal command now resolves only canonical property/project identity; it does not lock or mutate inventory, gate on availability, or write property reservation history/audit. Manager UI copy now says it records an already developer-confirmed booking. The PostgreSQL acceptance fixture was updated to assert no inventory mutation (AUTHORED_NOT_RUN).
+
+This supersedes any older source or roadmap language that treats KEY OS as reservation authority. The current command still does not store a dedicated developer confirmation reference/evidence artifact; that remains an owner decision.
