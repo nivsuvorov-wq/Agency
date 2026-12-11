@@ -1002,3 +1002,17 @@ Local Admin calendar now inspects the property statuses already returned with ca
 ### 6Z.29 — Transactional inventory guard for showing creation/relink — 2026-12-11
 
 Event Core now validates linked property inventory inside the showing transaction. It locks property and project rows in stable `(project_id, property_id)` order, requires `key_properties.status='available'`, and applies the canonical booking rule `key_projects.status IN ('active','completed')`. The guard runs before showing creation and when a scheduled showing relinks properties or changes its scheduled date/window/status while remaining scheduled; current linked properties are revalidated when no replacement list is supplied. Unavailable properties and non-bookable projects return 409; unknown property IDs remain validation errors. Validation and calendar-event/property-link writes are in one transaction, serializing against canonical booking/status updates that lock the same rows. Added targeted regression fixtures for reserved/sold/off-market, non-bookable project, missing property, and unavailable replacement property during scheduled-showing relink. Fixtures authored, NOT_RUN. CI not launched; PostgreSQL/browser acceptance NOT_RUN. Existing already-scheduled events whose availability later changes remain preserved and are handled by the calendar warning; this guard does not retroactively cancel them.
+
+### 6Z.30 — Donor-aligned showing slot conflict guard and policy correction — 2026-12-11
+
+The Victory donor review identified a concrete reusable appointment rule: active showings for the same property must not overlap. KEY OS's existing calendar-event repository and property junction had no equivalent overlap check in the reviewed create/update path. Added a transactional check to the canonical Event Core repository:
+- after acquiring the same stable property/project row locks used by inventory booking, query existing linked calendar events;
+- reject another showing with status=scheduled when intervals overlap using half-open semantics (existing.starts_at < requested.ends_at AND existing.ends_at > requested.starts_at);
+- exclude the current event on update, and run the guard on creation plus scheduled-showing relink/reschedule;
+- adjacent slots are allowed; completed/cancelled events do not occupy a slot.
+
+The unverified project-status restriction (active|completed) inherited from booking was removed. Property availability remains checked; project eligibility for viewings is not inferred from booking policy and remains open for domain confirmation.
+
+**Parity/gap matrix:** Victory provides status lifecycle, date/end-time validation, overlap validation and notification hooks; KEY OS reuses its canonical calendar lifecycle, reminders, attendance/feedback and property junction, and now has a transactional property-slot conflict check. Topnlab's proprietary viewing implementation remains unverified; no dedicated showing API was found in the reviewed public integration files. KEY OS still lacks project-only appointment targets even though the showing domain contract allows a project-only visit; current junction represents property IDs only. This must be reconciled before claiming full showing-domain parity.
+
+Regression fixtures updated for unavailable inventory, unknown property IDs, overlapping create and relink; authored but **NOT_RUN**. No CI, PostgreSQL, concurrency or browser acceptance was run. Do not trigger CI. A real PostgreSQL race acceptance remains required before claiming concurrency correctness.
