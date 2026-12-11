@@ -1271,3 +1271,7 @@ Owner approved the linear status sequence: `needed → requested → received �
 - Open owner policy: whether a physical-only document may be marked «Получен» without a digital attachment; whether an external acknowledgement must include a source reference/evidence. Current implementation permits received without an attachment and treats acknowledgement as a manual employee record, not independently verified. These semantics must be confirmed before operational reliance.
 - Fixture `deal-document-register-repository.test.mjs` authored / NOT_RUN. No tests, CI, PostgreSQL, browser or deployment acceptance. Migration application and production runtime remain NOT VERIFIED.
 - Static review found and corrected the due-date timestamp regex; acknowledgement was left without a mandatory evidence prompt because evidence policy was not approved.
+
+### Static follow-up — API and schema fixture coverage
+
+Added focused source fixtures to `crm-http.test.mjs` for all document-register routes, named-action authorization, CSRF rejection, strict payloads and repository delegation; added `schema.test.mjs` assertions for migration 066, the approved state graph, append-only event triggers and same-deal clean-file boundary. Tightened due-date parsing to reject impossible calendar dates and updated its fixture. All fixtures remain AUTHORED / NOT_RUN; no tests or CI were executed.
