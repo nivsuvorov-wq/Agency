@@ -570,3 +570,10 @@ No duplicate lead-assignment migration is required. Lead Lifecycle must reuse th
 - match score считает совпадение пяти групп критериев и не объясняет результат; часть buyer preferences не участвует в scoring.
 
 Подробная трассировка и приоритеты: `docs/audits/KEY_OS_BUYER_JOURNEY_VERTICAL_TRACE_2026-12-11.md`. Рекомендованный первый кодовый slice — каталог/picker pagination без миграции. Текущий progress: Event Core repository использует общий builder фильтров и `listPage` с rows + filtered total в одном PostgreSQL `REPEATABLE READ READ ONLY` snapshot; API возвращает `items/total/limit/offset`; Local Admin BFF пропускает `offset` и `projectId`; основной каталог Local Admin использует 50-row pagination и project filter. Buyer-matching, booking и calendar property pickers ещё ограничены первыми 100 записями; page/filter browser-history persistence также остаётся открытой. Тесты/runtime не запускались.
+
+
+## 29. Shared buyer-journey property picker
+
+Local Admin now has a shared remote property picker used in buyer matching manual shortlist additions, manager deal booking, and calendar showing creation. It searches only available properties through the authenticated catalogue API, requests 25-row pages, appends further pages, and preserves selected IDs independently of the visible result page. Booking maps the selected property to canonical property/project IDs; calendar submits multiple property IDs. Eager first-100 property loads were removed from these three surfaces.
+
+This closes the source-level first-100 picker limitation for these three consumers, subject to runtime acceptance. Main catalogue project filter options remain initially bounded; main catalogue browser-history persistence is still open. No tests/runtime were run.
