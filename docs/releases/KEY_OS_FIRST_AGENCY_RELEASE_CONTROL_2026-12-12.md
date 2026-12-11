@@ -351,3 +351,10 @@ The PostgreSQL acceptance fixture was expanded (AUTHORED_NOT_RUN) to:
 Updated fixture blob SHA: `ec348fb136770264da86d1f516f6e403120e2ea4`.
 
 This supersedes any older lifecycle wording that implied KEY OS could mark inventory sold or release it after agency deal cancellation. Developer/catalogue source remains authoritative. No tests, CI, PostgreSQL, browser or deployment acceptance were run.
+
+
+## 17. Deal cancellation label clarified as agency-side closure — 2026-12-12
+
+The lifecycle UI previously labelled the `cancelled` deal state as `Бронь отменена`, which could be read as a claim that KEY OS cancelled the developer's reservation. The lifecycle repository now only closes the agency-side deal workflow and has no inventory side effect. Updated the deal lifecycle label to `Сделка закрыта без результата`, the stage analytics label to `Закрыта без результата`, and the agent summary column heading accordingly.
+
+Local Admin source commit: `c1e5b250d93afa1e618fabafb8b0adb423fb0a91`; current blob SHA: `fbb423b01e77fb36eaa535d7fcdc1b42e0a75dbf`. Browser acceptance NOT_RUN.
