@@ -200,3 +200,28 @@ test('proxy forwards only the explicit attachment upload, completion, download a
   assert.equal(calls.length, 4);
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/attachments/' + leadId + '/unknown', headers, body: {} })).status, 404);
 });
+
+test('management analytics routes are explicit, read methods stay read-only, and mutation routes require CSRF', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ report: {}, items: [], overview: {} }), { status: 200 });
+  }});
+  const get = url => proxy({ method: 'GET', url, headers: { cookie: sessionCookie } });
+  assert.equal((await get('/api/crm/analytics/sales?from=2026-12-01&to=2026-12-31')).status, 200);
+  assert.equal((await get('/api/crm/analytics/marketing?from=2026-12-01&to=2026-12-31')).status, 200);
+  assert.equal((await get('/api/crm/analytics/widgets?from=2026-12-01&to=2026-12-31&compare=previous')).status, 200);
+  assert.equal((await get('/api/crm/operations/overview')).status, 200);
+  assert.equal((await get('/api/crm/kpi/agents')).status, 200);
+  assert.equal((await get('/api/crm/kpi/plans?periodMonth=2026-12-01')).status, 200);
+  assert.equal((await get('/api/crm/kpi/performance?periodMonth=2026-12-01')).status, 200);
+  assert.equal((await get('/api/crm/marketing/spend?from=2026-12-01&to=2026-12-31')).status, 200);
+  assert.equal((await get('/api/crm/analytics/sales?from=2026-12-01&to=2026-12-31&role=manager')).status, 400);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/kpi/plans', headers: { cookie: sessionCookie }, body: { agentId: leadId } })).status, 403);
+  const plan = await proxy({ method: 'POST', url: '/api/crm/kpi/plans', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { agentId: leadId, periodMonth: '2026-12-01', targets: {}, idempotencyKey: 'plan-test' } });
+  assert.equal(plan.status, 200);
+  assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/analytics/sales', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 405);
+  assert.equal(calls.length, 9);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/analytics/sales?from=2026-12-01&to=2026-12-31');
+  assert.equal(calls[8].options.headers['x-csrf-token'], csrfToken);
+});
