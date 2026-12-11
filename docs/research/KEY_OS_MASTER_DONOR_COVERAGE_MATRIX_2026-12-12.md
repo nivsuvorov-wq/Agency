@@ -144,3 +144,17 @@ The detailed crosswalk is in `docs/research/KEY_OS_TWENTY_OBJECT_BY_OBJECT_COVER
 - Global search spans all eight families, but search coverage is not equivalent to CRUD/view parity.
 
 This confirms the next architecture task: define a shared typed query/view contract and object capability registry while preserving separate domain repositories and business invariants. Do not rewrite every entity as generic metadata objects.
+
+
+## 3B. Property catalogue donor-transfer checkpoint — 2026-12-11
+
+Detailed audit: `docs/research/KEY_OS_PROPERTY_CATALOG_TWENTY_TOPNLAB_TRANSFER_AUDIT_2026-12-11.md`.
+
+- The first concrete Topnlab domain transfer target is the existing owned-property catalogue, using Twenty list/view mechanics. Keep `key_properties` canonical; no EAV rewrite, duplicate catalogue, MLS or partner inventory.
+- Current catalogue has typed developer/project/property fields, agent/manager read and manager write, property history and audit. Its list query is limited to text, project ID, exact status, fixed sort and bounded pagination; the UI loads at most 100 records and has no saved inventory views or range filters.
+- Event Core accepts `projectId` but the BFF allowlist currently omits it; reconcile before exposing project filtering.
+- Static review found the list query source malformed and repeated method blocks. The current branch was reconstructed to one create/update method set and a parameterized `LIMIT/OFFSET` query.
+- Added focused tests for pagination placeholders and bound values. Tests are authored, not run.
+- Next: stable count/pagination, typed price/area/rooms/floor filters, allowlisted sorts, then a property-specific saved-view adapter reusing safe shared saved-view contracts.
+- Avito publication, MLS/partner inventory, parser data, PBX calls and generic BPM remain deferred.
+- No Actions, PostgreSQL, browser, migration or deployment was run; no PR opened.
