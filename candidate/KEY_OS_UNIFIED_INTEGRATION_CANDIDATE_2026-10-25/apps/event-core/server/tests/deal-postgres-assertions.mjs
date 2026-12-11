@@ -281,7 +281,8 @@ export async function assertCanonicalDealEntity(client, pool) {
     "SELECT count(*)::int AS n FROM key_deals WHERE lead_id=$1",
     [leadId]
   );
-  assert.equal(sameLead.rows[0].n, 3, 'one CRM lead may produce multiple distinct bookings');
+  assert.equal(sameLead.rows[0].n, 3 + (raceWinners[0].value.leadId === leadId ? 1 : 0),
+    'one CRM lead may produce multiple distinct bookings, including the winning race command when it targets this lead');
 
   await assert.rejects(
     client.query(
