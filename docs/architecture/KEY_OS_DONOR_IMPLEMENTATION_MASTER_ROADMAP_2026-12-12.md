@@ -1210,3 +1210,7 @@ Monthly earned commission is grouped by receipt/refund date, while payouts are g
 ## 6Z.50 Finance policy decisions implemented — 2026-12-12
 
 Owner-approved: no commission receipt without a confirmed documentary basis; refunds deferred; no per-deal Finance panel. Implemented transactionally in finance repository with basis `FOR SHARE`, confirmation/amount/evidence/currency validation, and UI picker filtered to confirmed deals. Unit fixture authored, NOT_RUN. No CI or runtime acceptance. See Release Control section 19.
+
+## 6Z.51 Deal-to-Finance boundary verified — 2026-12-12
+
+Lifecycle status changes do not automatically recognize commission or cash. Finance basis, receipt, reconciliation, agent allocation and payout remain independent manager operations. Agent allocation requires confirmed basis; payout capacity is limited by reconciled net receipts. Do not couple lifecycle `completed` to cash receipt without an explicit business rule. See Release Control section 20.
