@@ -107,8 +107,10 @@ Before runtime implementation or real client files:
 2. **Done in candidate source:** add ClamAV INSTREAM scanning, server-computed SHA-256, ETag-bound object identity, and a fail-closed `available` gate.
 3. **Done in candidate source:** add actual MIME/extension validation, bounded DOCX/XLSX ZIP/OOXML structure validation, and stale scan-claim recovery.
 4. **Next:** provision and wire the chosen private storage provider and private clamd service; do not enable uploads before this is complete.
-5. **Next:** add storage-object reconciliation for stale quarantine objects, rejected files, orphaned blobs and failed deletions.
-6. **Next:** complete record-page upload/list/download and manager review controls without creating another document store.
-7. **Next:** execute real PostgreSQL/S3/ClamAV end-to-end and security acceptance in staging.
+5. **Done in candidate source:** add a separate manager-review queue and decision API; signed-contract confirmation requires manager approval.
+6. **Next:** add storage-object reconciliation for stale quarantine objects, rejected files, orphaned blobs and failed deletions.
+7. **Next:** complete agent-side record-page upload/list/download controls without creating another document store.
+8. **Next:** connect AI document analysis as a separate provider-backed step; do not treat antivirus or manager review as AI analysis.
+9. **Next:** execute real PostgreSQL/S3/ClamAV end-to-end and security acceptance in staging.
 
 Until steps 4–7 are complete, keep the Files capability unavailable. This is intentional fail-closed behavior, not a partially working upload feature.
