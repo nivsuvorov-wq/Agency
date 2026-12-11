@@ -32,7 +32,7 @@ const attachmentScanner = process.env.CLAMAV_HOST
       timeoutMs: process.env.CLAMAV_TIMEOUT_MS ? Number(process.env.CLAMAV_TIMEOUT_MS) : 120000
     })
   : null;
-const attachmentStorageRuntime = createAttachmentStorageFromEnv(process.env);
+const attachmentStorageRuntime = await createAttachmentStorageFromEnv(process.env);
 const attachmentStorage = attachmentStorageRuntime.storage || attachmentStorageRuntime;
 if (attachmentStorage.enabled === true && !attachmentScanner) {
   throw new Error('clamav_required_when_private_attachment_storage_enabled');
