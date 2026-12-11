@@ -60,8 +60,8 @@ This roadmap replaces the fragmented sequence of donor-specific task lists as th
 | Showings and post-showing follow-up | Showing-specific implementation and query-driven follow-up reminders exist in source | Validate operational flow and reporting |
 | Sales/Marketing/Operations/Finance/Agent analytics | Existing read models and metric dictionary exist | Correctness, consistency and acceptance; no duplicate analytics subsystem |
 | Durable workflow contracts and queue | Large set of contracts exists; generic CRM workflow handler was not proven operational | Freeze; audit whether any current code is needed before further investment |
-| Attachments | Private attachment API/storage foundation exists; trusted scan-to-available path and UI are incomplete | Security prerequisite, then deal-page UI |
-| Signed contract / won outcome | Lifecycle evidence and manager-only confirmation source changes have begun; migration and acceptance remain open | Finish only as part of the existing deal flow |
+| Documents / handoff | Secure attachment API and deal-page controls are present in source; production storage and end-to-end acceptance remain unverified | Prioritize a lightweight developer-handoff checklist; retain secure file handling only for agency-held files. No in-house legal approval platform |
+| Signed contract / won outcome | Lifecycle evidence and manager-only confirmation source changes exist; migration and acceptance remain open | Keep manager confirmation as a sales milestone based on developer status/evidence; do not make manager legal review of every file a prerequisite |
 | Publication / Avito, partner inventory, PBX calls, service cases, import/export | Not established as complete operational capabilities | Prioritized future gaps, each gated by a concrete business/provider decision |
 
 ## 4. Ordered implementation program
@@ -127,18 +127,21 @@ Canonical journey:
    - Booking remains distinct from contract signing.
    - Keep `key_deals` as canonical booking and the existing append-only lifecycle as transaction progression.
    - Manager-confirmed signed contract is the `won` milestone; registration/completion remains a later operational measure.
-4. **Deal documents**
-   - Finish trusted upload security first (content validation, hash and malware scan); quarantined files must never be treated as reviewable.
-   - Then add upload/list/download and manager manual review in the existing deal record page.
-   - AI/OCR review stays deferred. No new document workspace, contract aggregate or workflow engine.
+4. **Document handoff — not an in-house legal workflow**
+   - The agency works with developers whose legal teams prepare and process transaction documents. KEY OS must not duplicate that legal department or build a legal-document approval platform.
+   - Keep a lightweight deal checklist and explicit operational states: required / requested / received / handed to developer / developer processing / signing confirmed / registration confirmed, with timestamps, responsible agent and notes.
+   - Keep the existing attachment capability only for files the agency genuinely needs to receive or retain. If files are uploaded, private storage, server-side content validation, malware scanning, integrity checks and scoped access remain mandatory; never make quarantined files available.
+   - Manager confirmation of a signed contract records the business milestone and may reference evidence/status received from the developer. It is not a legal review of the document. Do not require a separate manager approval of every uploaded document unless a real agency control need is demonstrated.
+   - Do not collect or retain passports, bank statements or other sensitive documents merely because the developer's legal team needs them. Define the minimum agency copy, lawful purpose, access and retention before enabling such collection.
+   - No AI/OCR review, legal drafting, e-signature or separate document workspace in V1.
 5. **Sales reporting**
    - Verify funnel conversion and cohort definitions from canonical events.
    - Keep won separate from operational completed; avoid double counting leads with multiple bookings.
 
 Exit gate:
-- An agent can take a real test lead through qualification, showing, booking and document handoff.
-- A manager can review evidence and confirm signing.
-- Sales analytics reflect the same canonical events as the CRM; tests prove no booking/upload alone creates won.
+- An agent can take a real test lead through qualification, showing, booking and developer document handoff, with ownership and timestamps visible.
+- A manager can confirm the signed-contract milestone from an authoritative developer update or retained evidence; this is a sales-control action, not legal document review.
+- Sales analytics reflect the same canonical events as the CRM; tests prove no booking or file upload alone creates won.
 
 ### Phase 3 — Data quality and one approved external channel
 
@@ -179,7 +182,7 @@ Exit gate:
 
 - Generic workflow-engine features (branches, loops, waits, arbitrary HTTP/code actions, provider catalog expansion) until a concrete agency process cannot be served by simple domain logic.
 - A second queue, event bus, scheduler, CRM core, analytics subsystem, calendar, task store or document store.
-- AI contract review, OCR and automatic legal-document classification.
+- In-house legal processing, legal-document approval queues, AI contract review, OCR and automatic legal-document classification.
 - Avito integration until the owner explicitly reopens the deferred channel work.
 - Partner inventory/parser/comparable data without a named source and freshness/ownership rules.
 - Telephony synchronization without a selected PBX/provider.
@@ -195,7 +198,7 @@ Exit gate:
 | Twenty CRM parity | Substantial source foundations, runtime acceptance incomplete | Phase 1 acceptance matrix and test execution |
 | Topnlab agency domain | Core buyer/property journey represented; optional domain gaps identified | Phase 2 core journey acceptance |
 | Workflow runtime | Persistence/contracts are extensive; generic handler execution not established and may be overbuilt | Freeze; do not add more runtime code |
-| Signed contract | Source implementation in progress; migration unapplied; attachment scan and UI incomplete | Finish only within Phase 2 after security scan path |
+| Signed contract / document handoff | Lifecycle and attachment controls exist in source; production storage and runtime acceptance are unverified | Keep handoff checklist and manager-confirmed signing milestone; legal processing remains with developer |
 | Avito/publication | Designed and selected as future channel, explicitly deferred | No implementation until owner reopens |
 | Import/export | Clear candidate gap; source and dedup rules not selected | Defer until Phase 3 source is named |
 | PBX/calls | Provider call ledger not established | Wait for provider decision |
