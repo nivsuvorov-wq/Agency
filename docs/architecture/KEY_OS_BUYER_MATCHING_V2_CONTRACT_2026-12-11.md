@@ -1,0 +1,283 @@
+# KEY OS — Buyer Matching v2 contract
+
+**Дата:** 2026-12-11  
+**Ветка:** `feature/key-os-phase2-won-milestone-ui`  
+**Статус:** DESIGN CONTRACT / NOT IMPLEMENTED / NO RUNTIME ACCEPTANCE
+
+## 1. Purpose
+
+Evolve the existing buyer-matching implementation into a deterministic, explainable and data-quality-aware ranking contract. This is an extension of the existing buyer-matching repository, explainer, canonical property catalogue and shortlist. It is not a second matching engine.
+
+The contract must answer four separate questions:
+1. Does a property satisfy mandatory buyer constraints?
+2. How well does it satisfy buyer preferences?
+3. How complete and trustworthy is the evidence?
+4. Why is the property ranked at this position?
+
+## 2. Core design principles
+
+- One canonical inventory source: `key_properties` joined to project/developer records.
+- One evaluation contract shared by candidate selection, scoring, sorting and explanation.
+- Missing data is never a positive match.
+- Unsupported criteria are never silently treated as satisfied or as hard filters.
+- Hard constraints and preferences have different semantics.
+- Match score, coverage and data confidence are separate measures.
+- Deterministic ordering, including stable final tie-breaker by property ID.
+- Every displayed reason must be traceable to a criterion result and the source attribute.
+- Preserve repository-level lead scope, role checks, row locks, transactional audit and shortlist uniqueness.
+- Backward-compatible API evolution; no breaking change to existing routes in the first rollout.
+
+## 3. Requirement model
+
+### 3.1 Existing fields retained
+
+Keep the existing requirement columns and API field names during migration:
+- property_type
+- city
+- districts
+- budget_min / budget_max
+- rooms_min / rooms_max
+- area_min_sqm / area_max_sqm
+- payment_methods
+- mortgage_preferred
+- desired_move_in
+- notes
+- status
+
+### 3.2 Explicitness
+
+The current SQL default `property_type='apartment'` destroys the distinction between an explicit buyer choice and a database default. V2 must introduce explicitness metadata for defaulted values.
+
+Proposed additive migration:
+- `property_type_explicit boolean NOT NULL DEFAULT false`.
+
+Write semantics:
+- If a new API payload explicitly contains `propertyType`, persist the value and set explicit=true.
+- If the field is omitted on an existing requirement, preserve current value and explicitness.
+- Existing rows default to explicit=false because historical intent cannot be reconstructed reliably.
+- Do not display or evaluate default apartment as buyer intent when explicit=false.
+
+No destructive rewrite and no inference from legacy value.
+
+### 3.3 Criterion importance
+
+V2 criterion result carries `importance: 'required' | 'preferred' | 'informational'`.
+
+Initial policy:
+- Explicit city, budget bounds, rooms bounds, area bounds and explicitly selected property type default to `preferred` until the user explicitly marks them required.
+- Districts, payment methods, mortgage preference and move-in timing default to preferred/informational depending on whether canonical inventory data exists.
+- Do not infer a hard constraint from the mere presence of a value.
+- Required criteria are only those explicitly marked required by a user/agent through a validated requirement policy.
+- Unknown required criterion is not a pass. It produces `needs_review` and prevents `qualified` status.
+- Mismatch on required criterion excludes the candidate from qualified matches, but the result may remain visible in a separate near-match/review group with a clear reason.
+
+Storage decision for implementation:
+- Additive JSONB policy map keyed by stable criterion keys, or a normalized child table if existing project conventions favour relational records. Choose only after inspecting migration conventions and API/UI patterns.
+- Never store duplicated copies of inventory attributes in buyer requirements.
+
+## 4. Evaluation contract
+
+Each criterion evaluation returns a stable structure:
+
+```json
+{
+  "key": "budget",
+  "label": "Бюджет",
+  "importance": "required",
+  "status": "match",
+  "buyerValue": {"min": 5000000, "max": 8000000, "currency": "RUB"},
+  "propertyValue": {"amount": 7200000, "currency": "RUB"},
+  "reasonCode": "price_within_budget",
+  "explanation": "Цена объекта находится в заданном бюджете.",
+  "evidence": {
+    "entity": "property",
+    "field": "price",
+    "observedAt": null,
+    "quality": "catalogue"
+  }
+}
+```
+
+Allowed statuses:
+- `match`: comparable evidence confirms the criterion.
+- `mismatch`: comparable evidence contradicts the criterion.
+- `unknown`: criterion is applicable, but required evidence is missing or stale.
+- `unsupported`: current catalogue/domain cannot evaluate the criterion.
+- `not_applicable`: criterion was not explicitly provided or does not apply.
+
+Allowed importance:
+- `required`
+- `preferred`
+- `informational`
+
+Important: unsupported and not_applicable are not evaluated matches. Unknown is not a mismatch, but it is a visible data-quality gap.
+
+## 5. Candidate classification
+
+Each candidate receives a separate disposition:
+- `qualified`: no required criterion mismatch or unknown; at least one evaluable criterion; required evidence complete.
+- `near_match`: at least one required criterion mismatch, but candidate is retained for transparent alternative presentation where product policy allows.
+- `needs_review`: a required criterion is unknown/unsupported, or no meaningful criteria can currently be evaluated.
+- `insufficient_criteria`: buyer has no searchable/evaluable criteria.
+- `excluded`: candidate fails a hard inventory eligibility rule (unavailable property, inactive developer, ineligible project, already shortlisted).
+
+Hard inventory eligibility remains distinct from buyer-fit constraints.
+
+No candidate is labelled qualified based only on preferred criteria when required criteria are unknown.
+
+## 6. Scoring and ranking
+
+### 6.1 Separate metrics
+
+Return:
+- `preferenceScore`: weighted score across evaluable preferred criteria only (0–100).
+- `requiredCriteriaPassed`: boolean/null when required evidence is incomplete.
+- `matchedCount`, `mismatchedCount`, `unknownCount`, `unsupportedCount`, `notApplicableCount`.
+- `evaluatedCount`, `applicableCount`, `coveragePercent`.
+- `dataConfidence`: `high | medium | low | insufficient`, derived from coverage and evidence quality, not from match score.
+- `scoreVersion`: `buyer-fit-v2`.
+
+Required criteria do not contribute to preferenceScore; they determine candidate disposition. This prevents a high preference score from compensating for failure of a mandatory condition.
+
+### 6.2 Initial weights
+
+Until product owner configures criterion weights, all preferred criteria have weight 1. No hidden or inferred weights. A future configuration may set explicit weights, but must be versioned and returned with the evaluation.
+
+`preferenceScore = round(100 * sum(weight for preferred match) / sum(weight for evaluated preferred criteria))`.
+
+If no preferred criteria are evaluable, preferenceScore is null.
+
+### 6.3 Canonical deterministic ordering
+
+One canonical comparator is used after evaluation:
+1. inventory eligibility (eligible first; ineligible never enters normal suggestions);
+2. disposition: qualified → needs_review → near_match (product decision may change this ordering);
+3. required criteria completeness/pass;
+4. preferenceScore descending, null last;
+5. coveragePercent descending;
+6. dataConfidence high → medium → low → insufficient;
+7. price ascending, null last;
+8. updated_at descending;
+9. property UUID ascending.
+
+The SQL candidate LIMIT must not run using a different approximate score. Either:
+- evaluate and rank all eligible candidates before applying limit using a query/CTE that exactly implements the same contract; or
+- use keyset/partitioned candidate retrieval with a provably equivalent ordering.
+Do not fetch an arbitrary oversized sample and sort it in JavaScript.
+
+For initial implementation, inspect inventory cardinality/indexes and PostgreSQL capabilities before selecting query strategy. The comparator contract is authoritative regardless of implementation.
+
+## 7. Geography contract
+
+Current substring matching against free-text address is not a verified district match.
+
+V2:
+- If structured district identifiers exist, compare stable IDs.
+- If only free-text address exists, return `unknown` or a distinct `text_hint` evidence type; never call it confirmed district membership.
+- Do not create a new geography taxonomy without identifying the canonical source and import/maintenance process.
+- UI copy must distinguish “текстовая подсказка в адресе” from “район подтверждён”.
+
+## 8. Result envelope
+
+Backward-compatible suggestion response should add a `matching` metadata object and richer per-item evaluation while preserving existing fields for existing clients during rollout.
+
+```json
+{
+  "requirement": {},
+  "matching": {
+    "contractVersion": "buyer-matching-v2",
+    "scoreVersion": "buyer-fit-v2",
+    "status": "ready",
+    "searchableCriteriaCount": 3,
+    "unsupportedCriteria": ["paymentMethods"],
+    "warnings": []
+  },
+  "items": [
+    {
+      "id": "property-uuid",
+      "disposition": "qualified",
+      "preferenceScore": 85,
+      "requiredCriteriaPassed": true,
+      "coveragePercent": 100,
+      "dataConfidence": "high",
+      "evaluation": {}
+    }
+  ]
+}
+```
+
+If no searchable criteria exist, return an explicit `matching.status='insufficient_criteria'` with explanatory metadata, not an indistinguishable empty list.
+
+## 9. Shortlist lifecycle
+
+Current status allowlist: proposed, presented, interested, rejected, removed. Before enforcing a transition graph, product owner must approve transition semantics.
+
+Proposed default transition matrix for review:
+- proposed → presented | rejected | removed
+- presented → interested | rejected | removed
+- interested → rejected | removed
+- rejected → proposed | removed (explicit reopen)
+- removed → proposed (restore; preserve row identity and audit history)
+
+A transition to `presented` should require a recorded presentation event or explicit confirmation. Do not equate shortlist status with booking/deal lifecycle. Booking remains a separate transactional domain.
+
+Before implementation, verify whether product workflow already defines these transitions elsewhere; reuse it if present.
+
+## 10. Audit and privacy
+
+- Requirement changes must record which fields changed.
+- Notes must not be copied as unrestricted plaintext into broadly readable audit payloads.
+- Record `notesChanged: true|false` and, if required, a protected/dedicated history mechanism with appropriate access controls.
+- Preserve requestId and actor identity.
+- Shortlist status changes record before/after status and transition reason.
+- Audit writes remain in the same transaction as domain mutations.
+
+## 11. API compatibility
+
+- Preserve current endpoints and existing top-level response fields during first rollout.
+- Add contractVersion, disposition, preferenceScore, coverage, confidence and evaluation fields.
+- Keep `match_score` as a deprecated alias only during a controlled compatibility window; document its v1 semantics and never silently repurpose it as v2.
+- Existing clients must not interpret null score as zero.
+- Strict payload validation remains; unknown fields rejected.
+
+## 12. Rollout and implementation sequence
+
+1. Confirm canonical inventory fields and data provenance for property type, payment methods, mortgage and move-in timing.
+2. Confirm existing workflow/state definitions and UI rendering contract.
+3. Add migration for explicitness and criterion policy (additive, backfillable without guessing).
+4. Implement pure v2 evaluator with unit tests and fixtures.
+5. Implement a single deterministic candidate ordering strategy; prove SQL/application comparator equivalence.
+6. Extend repository response while retaining v1 compatibility.
+7. Add focused repository, HTTP, migration and BFF tests.
+8. Update Local Admin UI with required/preferred distinctions, disposition, score, coverage, confidence and reasons.
+9. Add end-to-end buyer → suggestions → shortlist → booking acceptance when runtime approval is available.
+10. Update architecture baseline and readiness status from actual evidence.
+
+## 13. Decisions requiring product confirmation
+
+The implementation must not silently decide:
+- Whether each existing field is mandatory or preferred for a given buyer.
+- Whether near matches appear in the same list or a separate section.
+- Whether unknown required criteria block qualification (this contract proposes yes).
+- Exact shortlist transition policy and whether presentation requires an interaction record.
+- Authoritative source of structured district IDs and property attributes.
+- Whether weights should remain equal or be configurable by agency.
+
+Until confirmed, use safe defaults in this contract and expose policy explicitly.
+
+## 14. Non-goals
+
+- No second matching engine or copied inventory.
+- No speculative external geo provider.
+- No hidden scoring weights.
+- No treating missing/unsupported data as a match.
+- No automatic mortgage approval/affordability claims.
+- No booking/deal state mutation from matching.
+- No production-readiness claim before full acceptance.
+
+## 15. Status
+
+**Design:** drafted and recorded.  
+**Code implementation:** not started.  
+**Tests/runtime acceptance:** not run.  
+**Product status:** INTERNAL_ONLY.
