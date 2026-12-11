@@ -387,3 +387,12 @@ Saved-view relation columns are restored by the record-list endpoint from the pe
 ## Record Workspace column catalog
 
 The authenticated record workspace exposes `GET /api/crm/records/:objectKey/columns`. It returns the available native fields, active custom fields visible to the caller's role, and active relation-backed fields for the canonical related-record adapters. Each column descriptor includes its stable key, display label, data type, kind (`native`, `custom`, or `relation`), and supported workspace capabilities (`sortable`, `groupable`, `filterable`, and `filterGroupFilterable` where applicable). Relation descriptors publish their allowed scalar operators (`eq`, `contains`, `empty`, `not_empty`) for the recursive filter builder. Relation descriptors use `relation:<key>.<field>`; ambiguous related fields are omitted to match the current query compiler's allowlist. This endpoint describes selectable columns only; the record-list repository remains responsible for validating every selected field and enforcing row/field visibility during data projection.
+
+
+## Private CRM attachment malware scanning (candidate)
+
+The CRM attachment path includes a server-side ClamAV `INSTREAM` client. It streams quarantined object bytes to clamd without writing them to local disk, computes SHA-256 server-side, and permits promotion to the private final object only after a clean verdict and byte-count check. Infected files are rejected; scanner errors/timeouts and storage-promotion failures remain unavailable in quarantine.
+
+See `docs/CLAMAV_ATTACHMENT_SCANNING.md` for the private-network deployment contract and release gates.
+
+**Not enabled for production:** the active server composition still defaults attachment storage to disabled, and the repository does not provision S3 credentials or a ClamAV daemon. Configure `CLAMAV_HOST` only when a private clamd service is reachable. Real PostgreSQL/S3/ClamAV end-to-end acceptance, actual-content MIME detection and DOCX/XLSX archive validation remain required.
