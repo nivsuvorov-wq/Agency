@@ -77,10 +77,9 @@ test('property feedback does not fan out event-level outcome into every property
 
 
 test('latest per-property showing reaction is exposed in buyer shortlist without changing lifecycle state',async()=>{
- const [buyerRepository,ui,postgres]=await Promise.all([
+ const [buyerRepository,ui]=await Promise.all([
   read('src/buyer-matching-repository.mjs'),
-  read('../../local-admin/public/app.js'),
-  read('tests/crm-showing-feedback-postgres-assertions.mjs')
+  read('../../local-admin/public/app.js')
  ]);
  assert.match(buyerRepository,/latest_feedback\.reaction AS latest_buyer_reaction/);
  assert.match(buyerRepository,/JOIN key_calendar_events e ON e\.id=f\.event_id/);
@@ -94,9 +93,10 @@ test('latest per-property showing reaction is exposed in buyer shortlist without
 });
 
 test('buyer shortlist exposes a scoped cross-showing reaction history without free-text notes',async()=>{
- const [buyerRepository,ui]=await Promise.all([
+ const [buyerRepository,ui,postgres]=await Promise.all([
   read('src/buyer-matching-repository.mjs'),
-  read('../../local-admin/public/app.js')
+  read('../../local-admin/public/app.js'),
+  read('tests/crm-showing-feedback-postgres-assertions.mjs')
  ]);
  assert.match(buyerRepository,/COALESCE\(feedback_history\.entries,'\[\]'::jsonb\) AS buyer_feedback_history/);
  assert.match(buyerRepository,/JOIN key_calendar_events e ON e\.id=f\.event_id[\s\S]*e\.lead_id=\$2::uuid[\s\S]*e\.event_purpose='showing'[\s\S]*e\.status='completed'[\s\S]*e\.attendance_result='held'[\s\S]*f\.property_id=si\.property_id/);
