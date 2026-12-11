@@ -24,9 +24,23 @@ export async function assertCanonicalDealEntity(client, pool) {
   );
 
   const leadId = randomUUID();
+  const competingLeadId = randomUUID();
   await client.query(
-    "INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id) VALUES ($1, $2, 'deal-acceptance', 'deal-acceptance-lead', now(), $3::text, $3::uuid)",
-    [leadId, contact.rows[0].id, bookingAgentId]
+    "INSERT INTO key_leads (lead_id, contact_id, provider, submission_id, received_at, responsible_id, responsible_user_id) VALUES ($1, $2, 'deal-acceptance', 'deal-acceptance-lead', now(), $3::text, $3::uuid), ($4, $5, 'deal-acceptance', 'deal-acceptance-competing-lead', now(), $3::text, $3::uuid)",
+    [leadId, contact.rows[0].id, bookingAgentId, competingLeadId, secondContact.rows[0].id]
+  );
+
+  const developer = await client.query(
+    "INSERT INTO key_developers (name, created_by) VALUES ($1, $2::uuid) RETURNING id",
+    ['Deal Race Developer ' + randomUUID(), actorId]
+  );
+  const project = await client.query(
+    "INSERT INTO key_projects (developer_id, name, city, created_by) VALUES ($1::uuid, $2, 'Acceptance City', $3::uuid) RETURNING id",
+    [developer.rows[0].id, 'Deal Race Project ' + randomUUID(), actorId]
+  );
+  const property = await client.query(
+    "INSERT INTO key_properties (project_id, unit_number, status, created_by) VALUES ($1::uuid, $2, 'available', $3::uuid) RETURNING id",
+    [project.rows[0].id, 'RACE-' + randomUUID(), actorId]
   );
 
   // This fixture uses a narrow test policy for direct repository assertions.
@@ -34,7 +48,7 @@ export async function assertCanonicalDealEntity(client, pool) {
   const repository = createDealRepository(pool, {
     authorizeCreateDeal: ({ actor, lead, bookingAgent }) =>
       actor.role === 'manager' &&
-      lead.id === leadId &&
+      [leadId, competingLeadId].includes(lead.id) &&
       lead.responsibleUserId === bookingAgent.id &&
       bookingAgent.role === 'agent'
   });
@@ -196,6 +210,65 @@ export async function assertCanonicalDealEntity(client, pool) {
   assert.equal(concurrent.filter(result => result.duplicate).length, 1,
     'concurrent retries must produce exactly one new deal and one replay');
   assert.equal(concurrent[0].dealId, concurrent[1].dealId);
+
+  // Two independent leads and two distinct idempotency keys race for one
+  // canonical inventory row. The property lock + availability re-check must
+  // allow exactly one booking; the loser must leave no deal or audit residue.
+  const competingCommands = [
+    {
+      ...firstCommand,
+      leadId,
+      propertyId: property.rows[0].id,
+      idempotencyKey: 'deal-property-race-first-' + randomUUID(),
+      bookedAt: new Date(Date.now() + 259200000).toISOString()
+    },
+    {
+      ...firstCommand,
+      leadId: competingLeadId,
+      propertyId: property.rows[0].id,
+      idempotencyKey: 'deal-property-race-second-' + randomUUID(),
+      bookedAt: new Date(Date.now() + 259200000).toISOString()
+    }
+  ];
+  const propertyRace = await Promise.allSettled(
+    competingCommands.map(command => repository.createDeal(command))
+  );
+  const raceWinners = propertyRace.filter(result => result.status === 'fulfilled');
+  const raceLosers = propertyRace.filter(result => result.status === 'rejected');
+  assert.equal(raceWinners.length, 1,
+    'exactly one distinct booking command may reserve a canonical property');
+  assert.equal(raceLosers.length, 1,
+    'the competing booking command must fail after the winner reserves the property');
+  assert.equal(raceLosers[0].reason?.code, 'KEY_CRM_CONFLICT');
+  assert.equal(raceLosers[0].reason?.status, 409);
+
+  const propertyDeals = await client.query(
+    'SELECT id, lead_id FROM key_deals WHERE property_id=$1::uuid',
+    [property.rows[0].id]
+  );
+  assert.equal(propertyDeals.rowCount, 1,
+    'the losing property race must not leave a second canonical deal');
+  assert.equal(propertyDeals.rows[0].lead_id, raceWinners[0].value.leadId);
+
+  const propertyState = await client.query(
+    'SELECT status FROM key_properties WHERE id=$1::uuid',
+    [property.rows[0].id]
+  );
+  assert.equal(propertyState.rows[0].status, 'reserved');
+
+  const propertyBookingAudit = await client.query(
+    "SELECT count(*)::int AS n FROM key_audit_events WHERE event_type='property.reserved_by_booking' AND entity_type='property' AND entity_id=$1::uuid",
+    [property.rows[0].id]
+  );
+  assert.equal(propertyBookingAudit.rows[0].n, 1,
+    'only the winning booking may append the property reservation audit');
+
+  const propertyHistory = await client.query(
+    "SELECT count(*)::int AS n FROM key_property_history WHERE property_id=$1::uuid AND event_type='status_changed'",
+    [property.rows[0].id]
+  );
+  assert.equal(propertyHistory.rows[0].n, 1,
+    'only the winning booking may append property status history');
 
   const sameLead = await client.query(
     "SELECT count(*)::int AS n FROM key_deals WHERE lead_id=$1",
