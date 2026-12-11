@@ -84,7 +84,7 @@
 | Properties / units | `key_properties`, canonical inventory, booking и buyer matching integration | ЕСТЬ / ЧАСТИЧНО | Инварианты availability, конкурентное бронирование, статусы и отдельность channel publication |
 | Buyer matching / shortlist | `buyer-matching-repository.mjs`, matching and shortlist UI/API | ЕСТЬ / НЕ ПРОВЕРЕНО | Качество совпадений, объяснимость, end-to-end сценарий агента |
 | Booking / inventory | SQL migration 025 и deal booking command integration | ЕСТЬ / НЕ ПРОВЕРЕНО | PostgreSQL concurrency/race acceptance, rollback и availability invariants |
-| Finance / commissions / payouts | Finance repositories/read models, API/UI and migrations 012, 027–030 | ЕСТЬ / ЧАСТИЧНО | Route-to-manager-action mapping, decimal precision, ledger invariants, allocation, payout/reconciliation and audit |
+| Finance / commissions / payouts | Finance repositories/read models, API/UI and migrations 012, 027–030; finance routes are present in the Local Admin BFF allowlist and have dedicated proxy tests | ЕСТЬ / ЧАСТИЧНО | HTTP routes are manager-only and mutations require CSRF + named finance action; still audit decimal precision, ledger invariants, business rules, transaction semantics and end-to-end reconciliation |
 | Analytics / KPI / operations / marketing | Sales/marketing analytics, KPI, operations and marketing spend modules/UI | ЕСТЬ / ЧАСТИЧНО | Metric definitions, authorization, route forwarding and UI-to-DB reconciliation |
 | Calendar / showings | Calendar/showing repositories, migrations 035–036 and 054–057, Local Admin screens | ЕСТЬ / ЧАСТИЧНО | Full showing lifecycle, attendance, follow-up, role scope and browser acceptance |
 | Attachments / private storage | Attachment repository, S3-compatible storage, scanner, scan recovery, migrations 034/058/059 | ЕСТЬ / ЧАСТИЧНО | Production S3/scanner config, fail-closed checks, quarantine, signed URL scope, retention and recovery drill |
@@ -117,9 +117,11 @@ Workflow source and persistence design are substantial, but the inspected worker
 
 API, worker and scheduler are separate processes. Static source shows polling/lease/concurrency and graceful shutdown logic. Production supervision, readiness/liveness, metrics, alerts, deployment manifests, secret management and backup/restore acceptance are not established by this static audit.
 
-### 5.4 UI/BFF route coverage — PARTIAL
+### 5.4 UI/BFF route coverage — PARTIAL, with finance proxy coverage confirmed
 
-The authenticated workspace exists, and explicit BFF allowlist routes cover core CRM and a set of manager analytics/KPI/operations/marketing endpoints. The full route matrix is not complete. Finance routes and any dynamic or unlisted endpoints must be verified individually; do not infer reachability from the presence of UI controls.
+Static inspection found 111 `crmRequest(...)` call sites in `apps/local-admin/public/app.js` (62 distinct literal first-argument route expressions, plus dynamically concatenated resource paths). The BFF contains explicit method/query allowlist entries for the reviewed CRM, catalogue, saved-view, calendar, metadata, attachment, automation, analytics, KPI, operations, marketing and finance route families. Finance paths used by the UI—including expenses and expense payments, commission bases, movements/reconciliation, agent allocations/payouts, finance overview/deals/expenses/compensation—are present in the BFF allowlist. The Local Admin proxy test file contains a dedicated finance test covering GET/POST routes, method/query rejection, CSRF requirement and unknown-path rejection. Therefore the older note that finance routes remain unexposed is superseded for this audited ref.
+
+This is source-level route/allowlist evidence only. A complete generated route-method-query diff across all dynamically assembled UI paths, BFF patterns and Event Core branches remains outstanding; no browser/runtime acceptance was performed.
 
 ## 6. Architecture decisions and non-goals — do not regress
 
@@ -207,3 +209,53 @@ At every meaningful implementation change:
 7. Keep unresolved issues as PARTIAL/NOT_VERIFIED; never silently upgrade status.
 
 Before each new development task, read this document and the relevant audit row. If a capability is already present, work on its missing integration/acceptance rather than rebuilding it.
+
+
+## 11. UI → BFF → Event Core route trace — 2026-12-11
+
+### 11.1 Local Admin authenticated request path
+
+- Authenticated CRM workspace is in `apps/local-admin/public/app.js`; the legacy demo `loadAll()` path is called only when `/api/runtime` reports `authProxyEnabled=false`.
+- On `keyos:authenticated`, the workspace calls `loadCrmWorkspace()` and obtains identity from `GET /api/crm/me`.
+- All authenticated workspace requests go through `crmRequest()`, which uses same-origin credentials, no-store caching, and requires `window.KEYOS_AUTH.getCsrfToken()` for every non-GET request.
+- BFF proxy uses a closed `CRM_ROUTES` allowlist with exact methods and query-key sets; unknown paths/methods/query keys are rejected. It bounds request/response sizes, sets the configured Event Core Origin, forwards only the session cookie and validated CSRF token, disables redirects, and applies a timeout.
+- Event Core resolves the trusted session and current active user before CRM dispatch. Its CRM handler is mounted by the current server composition.
+
+### 11.2 Static UI call inventory
+
+Static extraction from the audited `app.js` found:
+- 111 `crmRequest(...)` call sites;
+- 62 distinct literal first-argument route expressions;
+- additional resource paths built by concatenating object keys and UUIDs (records, lead details/timeline/interactions, catalogue records, attachments, calendar events, tasks, deal lifecycle, metadata values).
+
+The reviewed route families include: identity, agents, leads, contacts, tasks, generic records, catalogue developers/projects/properties, saved views, metadata/fields/page layouts/widgets/custom values, global search, buyer matching/shortlists, calendar/showings, deal lifecycle, attachments, finance, KPI, analytics, operations, marketing spend, notifications and workflow automation.
+
+No obvious missing BFF allowlist entry was identified in the reviewed UI calls. This is not yet a formal exhaustive proof: the final audit must generate a complete normalized list of every UI path + method + query key and compare it mechanically to both BFF and Event Core route dispatch, including all dynamic path builders.
+
+### 11.3 Finance path correction and authorization evidence
+
+The earlier audit note saying finance routes remained unexposed is **superseded** on this audited ref. The BFF currently explicitly exposes the finance paths used by the UI:
+- GET: overview, deals, unreconciled movements, expenses, agent compensation and summary;
+- POST: expense creation and expense payment, commission basis, movements, movement reconciliation, agent compensation allocations and payouts.
+
+The Local Admin proxy test source includes a dedicated finance allowlist test. It checks accepted routes, query/method rejection, no-CSRF rejection, unknown-path rejection and forwarded URL/token. This test is **authored, not run**.
+
+Event Core finance HTTP branches inspected enforce manager role on finance read/write routes. Mutations additionally require CSRF verification and a specific action permission (for example `finance.expense.record`, `finance.movement.record`, `finance.movement.reconcile`, `finance.agent_compensation.configure`, `finance.agent_compensation.pay`, `finance.commission_basis.record`). Finance read-model composition separately calls `finance.read` for manager access. This establishes layered source guards; it does not prove accounting correctness or current runtime acceptance.
+
+### 11.4 Role model question
+
+The authenticated workspace explicitly supports only `agent` and `manager`. The principal/action policy source also recognizes additional role identifiers (including `admin` and `operations`), while the first-slice action map grants the reviewed capabilities to agent/manager only. Do not silently assume that admin/operations should have manager access. Record this as an owner-level role design decision: either keep these roles dormant/unsupported in the product UI or define explicit capabilities and acceptance scenarios before exposing them.
+
+### 11.5 Current route/security status
+
+| Slice | Status | Evidence / remaining work |
+|---|---|---|
+| Authenticated workspace request wrapper | SOURCE_PRESENT | `crmRequest()` uses same-origin credentials and CSRF token on mutations |
+| BFF closed route allowlist | SOURCE_PRESENT | Exact method/query allowlist; request/response bounds and redirect/timeout handling |
+| UI call inventory | PARTIAL_REVIEW | 111 call sites identified; finish dynamic path/method/query extraction |
+| Finance BFF routes | SOURCE_PRESENT | Finance routes explicitly present and dedicated proxy test authored |
+| Finance Event Core role/action guards | SOURCE_PRESENT | Manager checks + named action authorization in route branches and finance read model |
+| Proxy security tests | TEST_AUTHORED_NOT_RUN | 16 test cases in current test file; no current run evidence |
+| Full UI→BFF→Event Core diff | NOT_YET_COMPLETE | Produce normalized matrix and compare every call against both dispatch layers |
+| Browser journey acceptance | NOT_VERIFIED | Requires runtime/browser/DB environment and permitted test execution |
+
