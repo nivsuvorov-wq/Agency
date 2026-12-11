@@ -535,3 +535,8 @@ The PostgreSQL fixture now authors a true competing-booking case: two independen
 ## 16.16 Booking HTTP route regression coverage — 2026-12-11
 
 The Event Core HTTP unit fixture now covers the canonical deal creation route: agent denial, mutation integrity failure, missing verifier fail-closed behavior, unknown payload field rejection, invalid lead UUID, successful 201, duplicate 200, query-string rejection, 409 conflict propagation, and exact trusted identity/canonical-property argument forwarding. This is authored but **NOT_RUN**. It is separate from the PostgreSQL property-level concurrency fixture, also **NOT_RUN**; neither source test alone establishes runtime acceptance.
+
+
+## 16.17 Runtime booking-beneficiary policy regression — 2026-12-11
+
+A runtime-level test now composes the actual `createFirstSliceCrmRuntime` and canonical deal repository using a fake transaction pool. It asserts manager booking on behalf of a non-responsible active agent is rejected before deal insertion, while booking on behalf of the lead's current responsible agent is accepted and forwarded unchanged. Test is **NOT_RUN**; fake-pool evidence does not establish PostgreSQL concurrency or browser acceptance.
