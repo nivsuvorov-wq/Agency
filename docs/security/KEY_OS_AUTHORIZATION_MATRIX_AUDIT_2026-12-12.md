@@ -160,3 +160,10 @@ Created [KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md](KEY_OS_CRM_ROUTE_ROL
 Native field classification is in [KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md](KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md). The main unresolved decisions concern attachment review metadata/property scope, historical booking-agent access, manager contact detail, developer business contact visibility and cross-uploader attachment deletion.
 
 Remaining: exact query/body/response contract per route, exhaustive route-to-repository predicate evidence, runtime composition proof for each path and negative-test inventory. CI remains prohibited; no tests were run.
+
+
+## 12. Negative-test inventory follow-up
+
+Created [KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md](KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md). It maps existing test source and specifies missing negative cases for identity/roles, wrong-agent/wrong-parent scope, attachments, deal documents, native fields, mutation integrity and stale/idempotent requests.
+
+Highest-priority unproven areas are attachment parent scope/field projections, deal-scope SQL enforcement, generic native-field response projections and cross-agent isolation across all lead-derived route families. Tests were not run; CI remains prohibited.
