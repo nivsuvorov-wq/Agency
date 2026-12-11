@@ -72,7 +72,7 @@ export function createCrmCalendarEventRepository(pool){
      const valid=await client.query(`SELECT id FROM key_users WHERE id=$1::uuid AND role='agent' AND active=true`,[responsibleAgentId]);
      if(!valid.rowCount)throw invalid('responsible_agent_not_active_agent');
     }
-    const ids=[...new Set([...users,principal.userId])];
+    const ids=[...new Set([...users,principal.userId,...(responsibleAgentId?[responsibleAgentId]:[])])];
     const validAttendees=await client.query(`SELECT id FROM key_users WHERE id=ANY($1::uuid[]) AND active=true`,[ids]);
     if(validAttendees.rowCount!==ids.length)throw invalid('inactive_or_unknown_attendee');
     const created=await client.query(`INSERT INTO key_calendar_events(lead_id,contact_id,title,description,starts_at,ends_at,location,created_by,updated_by,event_purpose,responsible_agent_id)
@@ -99,9 +99,10 @@ export function createCrmCalendarEventRepository(pool){
     if(!q.rowCount)throw notFound();const old=q.rows[0];if(old.version!==input.expectedVersion)throw Object.assign(new Error('calendar_event_version_conflict'),{status:409});
     const showing=old.event_purpose==='showing';
     const now=await client.query('SELECT clock_timestamp() AS now');const dbNow=now.rows[0].now;
-    if(showing&&principal.role==='agent'&&(old.responsible_agent_id!==principal.userId||old.status!=='scheduled'||dbNow>=old.starts_at))throw denied();
+    if(showing&&principal.role==='agent'&&(old.responsible_agent_id!==principal.userId||old.status!=='scheduled'))throw denied();
     if(showing&&old.status!=='scheduled'&&('title'in input||'description'in input||'startsAt'in input||'endsAt'in input||'location'in input||'attendeeIds'in input||'responsibleAgentId'in input))throw Object.assign(new Error('showing_event_is_terminal'),{status:409});
-    if(showing&&('startsAt'in input||'endsAt'in input||'responsibleAgentId'in input)&&dbNow>=old.starts_at)throw Object.assign(new Error('showing_assignment_or_schedule_frozen'),{status:409});
+    if(showing&&('startsAt'in input||'endsAt'in input||'responsibleAgentId'in input||'title'in input||'description'in input||'location'in input||'attendeeIds'in input)&&dbNow>=old.starts_at)throw Object.assign(new Error('showing_schedule_or_details_frozen'),{status:409});
+    if(showing&&principal.role==='agent'&&(input.status==='cancelled')&&dbNow>=old.starts_at)throw denied();
     if(showing&&'responsibleAgentId'in input&&principal.role!=='manager')throw denied();
     if(!showing&&'responsibleAgentId'in input)throw invalid('responsible_agent_only_for_showing');
     const next={title:'title'in input?text(input.title,'title',200,true):old.title,description:'description'in input?text(input.description,'description',4000):old.description,
@@ -153,12 +154,12 @@ export function createCrmCalendarEventRepository(pool){
     if(old.event_purpose!=='showing'||old.status!=='completed')throw Object.assign(new Error('showing_not_completed'),{status:409});
     const clock=await client.query('SELECT clock_timestamp() AS now');
     if(clock.rows[0].now<old.ends_at)throw Object.assign(new Error('showing_window_not_ended'),{status:409});
-    if(old.attendance_result===input.attendanceResult){await client.query('COMMIT');return {...old,duplicate:true};}
-    const correction=old.attendance_result!==null;
+    const correction=old.attendance_result!==null&&old.attendance_result!==input.attendanceResult;
     if(correction){
      if(principal.role!=='manager'||!input.correctionReason?.trim())throw denied();
     }else if(principal.role==='agent'&&old.responsible_agent_id!==principal.userId)throw denied();
     else if(principal.role!=='manager'&&principal.role!=='agent')throw denied();
+    if(old.attendance_result===input.attendanceResult){await client.query('COMMIT');return {...old,duplicate:true};}
     const upd=await client.query(`UPDATE key_calendar_events SET attendance_result=$2,updated_by=$3::uuid,version=version+1,updated_at=now()
       WHERE id=$1::uuid AND version=$4 RETURNING *`,[eventId,input.attendanceResult,principal.userId,input.expectedVersion]);
     if(!upd.rowCount)throw Object.assign(new Error('calendar_event_version_conflict'),{status:409});
