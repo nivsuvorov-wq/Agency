@@ -8,26 +8,15 @@ function iso(v,key){const d=new Date(v);if(!v||Number.isNaN(d.getTime()))throw i
 function text(v,key,max,required=false){if(typeof v!=='string'||v.trim().length>max||(required&&!v.trim()))throw invalid('invalid_'+key);return v.trim();}
 function attendees(v){if(v==null)return [];if(!Array.isArray(v)||v.length>20||v.some(x=>!UUID.test(x))||new Set(v).size!==v.length)throw invalid('invalid_attendees');return v;}
 function propertyIds(v){if(v==null)return [];if(!Array.isArray(v)||v.length>20||v.some(x=>!UUID.test(x))||new Set(v).size!==v.length)throw invalid('invalid_property_ids');return v;}
-async function validateShowingProperties(client,ids,{startsAt,endsAt,eventId=null}={}){
+async function validateShowingProperties(client,ids){
  if(!ids.length)return [];
- // Reuse the canonical inventory/project row locks used by booking. The follow-up
- // overlap query runs as a new READ COMMITTED statement after any lock wait.
- const result=await client.query(`SELECT p.id,p.status
-  FROM key_properties p JOIN key_projects pr ON pr.id=p.project_id
-  WHERE p.id=ANY($1::uuid[]) ORDER BY pr.id,p.id FOR UPDATE OF p,pr`,[ids]);
+ // A showing is an appointment, not an inventory reservation. Resolve the
+ // referenced properties, but do not lock inventory or enforce availability
+ // / appointment-overlap policy here. Developer booking remains external.
+ const result=await client.query(`SELECT p.id
+  FROM key_properties p
+  WHERE p.id=ANY($1::uuid[]) ORDER BY p.id`,[ids]);
  if(result.rowCount!==ids.length)throw invalid('unknown_property');
- const unavailable=result.rows.find(row=>row.status!=='available');
- if(unavailable)throw Object.assign(new Error('property_not_available'),{status:409,code:'KEY_CRM_CONFLICT'});
- if(startsAt&&endsAt){
-  const overlap=await client.query(`SELECT e.id,ep.property_id
-   FROM key_calendar_event_properties ep
-   JOIN key_calendar_events e ON e.id=ep.event_id
-   WHERE ep.property_id=ANY($1::uuid[]) AND e.event_purpose='showing' AND e.status='scheduled'
-     AND e.starts_at < $3::timestamptz AND e.ends_at > $2::timestamptz
-     AND ($4::uuid IS NULL OR e.id<>$4::uuid)
-   ORDER BY e.id,ep.property_id LIMIT 1`,[ids,startsAt,endsAt,eventId]);
-  if(overlap.rowCount)throw Object.assign(new Error('showing_time_slot_conflict'),{status:409,code:'KEY_CRM_CONFLICT'});
- }
  return result.rows;
 }
 async function syncEventProperties(client,eventId,ids,actorId){
@@ -111,7 +100,7 @@ export function createCrmCalendarEventRepository(pool){
      const valid=await client.query(`SELECT id FROM key_users WHERE id=$1::uuid AND role='agent' AND active=true`,[responsibleAgentId]);
      if(!valid.rowCount)throw invalid('responsible_agent_not_active_agent');
     }
-    if(purpose==='showing')await validateShowingProperties(client,selectedPropertyIds,{startsAt,endsAt});
+    if(purpose==='showing')await validateShowingProperties(client,selectedPropertyIds);
     const ids=[...new Set([...users,principal.userId,...(responsibleAgentId?[responsibleAgentId]:[])])];
     const validAttendees=await client.query(`SELECT id FROM key_users WHERE id=ANY($1::uuid[]) AND active=true`,[ids]);
     if(validAttendees.rowCount!==ids.length)throw invalid('inactive_or_unknown_attendee');
@@ -168,7 +157,7 @@ export function createCrmCalendarEventRepository(pool){
     const previousAttendees=await client.query('SELECT user_id FROM key_calendar_event_attendees WHERE event_id=$1::uuid ORDER BY user_id FOR UPDATE',[eventId]);
     const previousProperties=await readEventProperties(client,eventId);
     const propertiesToValidate=selectedPropertyIds??previousProperties.map(row=>row.id);
-    if(showing&&next.status==='scheduled'&&('propertyIds'in input||'startsAt'in input||'endsAt'in input||'status'in input))await validateShowingProperties(client,propertiesToValidate,{startsAt:next.startsAt,endsAt:next.endsAt,eventId});
+    if(showing&&next.status==='scheduled'&&('propertyIds'in input||'startsAt'in input||'endsAt'in input||'status'in input))await validateShowingProperties(client,propertiesToValidate);
     const upd=await client.query(`UPDATE key_calendar_events SET title=$2,description=$3,starts_at=$4::timestamptz,ends_at=$5::timestamptz,location=$6,status=$7,
       responsible_agent_id=$8::uuid,updated_by=$9::uuid,version=version+1,updated_at=now() WHERE id=$1::uuid AND version=$10 RETURNING *`,
       [eventId,next.title,next.description,next.startsAt,next.endsAt,next.location,next.status,responsibleAgentId,principal.userId,input.expectedVersion]);
