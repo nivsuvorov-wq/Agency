@@ -985,3 +985,14 @@ Source review confirmed the company philosophy has no minimum budget/income/down
 Proposed behavior: agent-led, progressive and respectful discovery; separate buyer-stated, externally confirmed and unknown facts; no scoring, automatic disqualification, invented thresholds or collection of excessive financial/identity data. Keep the existing schema and interaction/audit path for now. A new structured readiness field or finance aggregate is not justified by current evidence.
 
 See `docs/research/KEY_OS_BUYER_FINANCIAL_QUALIFICATION_DESIGN_2026-12-12.md`. Next gates: owner approval of the service standard/privacy boundaries; verify actual Local Admin field semantics; only then consider a minimal UI improvement. No migration, API mutation, workflow automation, test or Actions run. This product-first audit takes precedence over additional workflow execution/provider architecture work until the buyer operating process is specified and validated.
+
+
+## Product-first checkpoint — financial qualification UI audit (2026-12-12)
+
+**Status: STATIC SOURCE AUDIT COMPLETE / UI COPY PROPOSED / OWNER APPROVAL REQUIRED.** The current workflow already has the right home for this: lead record → **«Подбор»** tab → buyer requirement form. It persists through the existing buyer-matching endpoint and schema. A separate finance page is unnecessary.
+
+Source audit found semantic ambiguity rather than a missing screen: budget min/max is a search range, not verified affordability; `mortgage_preferred` is a preference boolean, not application/approval; payment methods are free text; desired move-in is not purchase date; notes lack provenance/privacy guidance. Property matching percentage is based on search criteria, not buyer financial readiness.
+
+Smallest proposed change is UI-only: clarify the budget, funding-method and mortgage-preference labels; add a concise provenance/privacy helper near notes; explicitly label matching percentage as property criteria match. Do not add mandatory finance inputs, a readiness score/status, a new tab, fields, API or migration. The exact copy awaits owner approval. Details: `docs/research/KEY_OS_BUYER_FINANCIAL_QUALIFICATION_LOCAL_ADMIN_UI_AUDIT_2026-12-12.md`.
+
+Next step after approval: edit only `apps/local-admin/public/app.js`; no tests or Actions per owner instruction. Do not resume workflow-runtime/provider expansion until the buyer operating process is specified and validated.
