@@ -16,7 +16,7 @@ This contract defines a narrow domain command. It does not introduce generic CRU
 - Existing lead status values accepted by manual creation: `new`, `in_progress`, `qualified`, `closed`.
 - Lead query/listing already filters by `key_leads.status`.
 - `qualification_status` is a separate existing field. Do not silently merge it with lifecycle status.
-- Lead assignment uses `assignment_version` as its concurrency version. Details update also increments this field. A lifecycle command must therefore share this version domain and cannot introduce an unrelated version counter without a migration/design reason.
+- `lead-details-command-repository.mjs` and `lead-assignment-repository.mjs` both read/increment `key_leads.assignment_version`; however, the canonical Event Core migration chain does **not** add that column. The only inspected DDL adding it is `spikes/lead-assignment/sql/001_lead_assignment.sql`, explicitly marked non-production and outside the canonical source archive. Migration `010_task_assignment_version.sql` adds the version to `key_tasks`, not `key_leads`. Therefore lead versioning is not schema-complete in the canonical chain. Do not treat the lead version as an existing deployable schema contract.
 - Existing manager/agent visibility and record scope remain in the lead repository. Client-side filtering is never authorization.
 - Existing audit events and workflow trigger outbox are canonical. New status changes must write both in the same PostgreSQL transaction.
 - Deal lifecycle is separate: signed contract is the commercial `won` milestone; lead `closed` must not be used as a substitute for deal win/registration.
@@ -97,7 +97,7 @@ Any failure in status update, audit, outbox or idempotency persistence rolls bac
 
 ### Version semantics
 
-Use existing `assignment_version` as the aggregate concurrency version because assignment and detail updates already increment it. Verify every existing lead writer increments it before implementation. If any writer mutates the lead without incrementing it, repair that writer or introduce a properly named `lead_version` consistently; do not allow partial version discipline.
+**Blocked pending schema reconciliation.** The active assignment and lead-details repositories assume `key_leads.assignment_version`, but the canonical migration chain does not create it. The isolated lead-assignment spike migration adds it together with lead/task assignment history and idempotency tables, but that file is explicitly not a production migration. Before implementing lifecycle status, create a reviewed canonical migration plan for the required lead version column and reconcile the assignment spike's schema dependencies. Then verify all lead writers increment the same version. Do not silently add a second `lead_version` or assume the spike SQL is deployable.
 
 ## 7. Event contract
 
@@ -164,15 +164,31 @@ No test is considered passed until executed against the exact commit and schema.
 ## 10. Implementation sequence
 
 1. Owner confirms status meanings, transition graph and closure reasons.
-2. Verify all existing lead writers and version increments.
-3. Add repository command and tests.
-4. Wire action policy, HTTP route and composed runtime.
-5. Add BFF allowlist and HTTP proxy tests.
-6. Add Local Admin status controls with version conflict handling.
-7. Add migration only if closure metadata / idempotency ledger truly requires it; no speculative migration.
-8. Add PostgreSQL acceptance to canonical harness.
-9. Execute tests and acceptance only after the standing January 2027 CI/PostgreSQL authorization gate is lifted.
+2. Reconcile the missing canonical lead-version/assignment schema: compare active assignment repository requirements with the isolated spike DDL and canonical migration chain; design a canonical migration only after reviewing legacy data and migration ordering.
+3. Verify all existing lead writers and version increments against the resulting schema.
+4. Add repository command and tests.
+5. Wire action policy, HTTP route and composed runtime.
+6. Add BFF allowlist and HTTP proxy tests.
+7. Add Local Admin status controls with version conflict handling.
+8. Add any additional migration only if closure metadata / idempotency ledger truly requires it; no speculative migration.
+9. Add PostgreSQL acceptance to canonical harness.
+10. Execute tests and acceptance only after the standing January 2027 CI/PostgreSQL authorization gate is lifted.
 
 ## 11. Execution boundary
 
 This document is a proposal based on source inspection. No application source, SQL, migration, test or workflow file was changed. No tests, PostgreSQL, browser, worker, scheduler or GitHub Actions were run. The standing prohibition on GitHub Actions and PR creation before January 2027 remains active.
+
+
+## 12. Additional source audit — lead version schema mismatch
+
+A follow-up inspection of the canonical Event Core source and SQL chain found a blocking mismatch:
+
+- `lead-details-command-repository.mjs` selects `key_leads.assignment_version`, checks it against `expectedVersion`, and increments it on update.
+- `lead-assignment-repository.mjs` reads and compare-and-increments `key_leads.assignment_version`; `first-slice-crm-runtime.mjs` composes this assignment runtime and injects it into the active CRM HTTP handler.
+- The canonical migration chain documented by Event Core README ends with migration 012 and contains no migration adding `key_leads.assignment_version`.
+- Canonical migration `010_task_assignment_version.sql` adds `assignment_version` to `key_tasks`, not `key_leads`.
+- The only located DDL adding `key_leads.assignment_version` is `spikes/lead-assignment/sql/001_lead_assignment.sql`. Its header explicitly says it is an isolated proof, not a production migration and not part of the canonical source archive. It also creates assignment-history and command-receipt tables.
+
+**Impact:** lead details update and assignment command rely on a lead-version column absent from the canonical migration chain as documented. This is a schema/code acceptance blocker and likely runtime SQL failure on a database built strictly from canonical migrations. No live database was contacted, so actual deployment state is unknown.
+
+**Required order:** reconcile the assignment spike's DDL with canonical schema and current data; design a reviewed canonical migration for lead version and any required assignment-history/command receipt tables; repair canonical PostgreSQL acceptance coverage; only then implement lead status transitions on that shared version contract. Do not copy the spike migration wholesale without review.
