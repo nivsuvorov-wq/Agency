@@ -126,3 +126,17 @@ A read-only source inspection of migration `023_record_relations.sql`, `record-r
 Therefore, generic relations are not currently a drop-in way to connect a calendar event to a project/property. This does not justify a new showing aggregate. If canonical property attribution is required, the smallest options to compare are: (a) add calendar_event support to the existing relation repository and metadata with the necessary visibility/projection contract, or (b) add narrowly scoped nullable project/property references to the existing calendar event. Choose only after confirming whether a showing is expected to cover one or multiple objects. Do not implement both paths.
 
 This is a static source finding, not a runtime/metadata-state verification. Exact cardinality and permissions remain open.
+
+## 10. Showing cardinality and minimum domain contract (2026-12-12)
+
+The follow-up design resolves the cardinality question: **one calendar event = one client appointment**, regardless of how many projects or apartments are presented during it. A single appointment may reference multiple ЖКs and multiple apartments. A project-only visit is valid when no specific unit is being shown; each apartment already identifies its parent project through `key_properties.project_id`. Do not create one event per unit.
+
+The generic relation repository is not a suitable drop-in for this bounded requirement: its object registry lacks calendar events and inventory objects, and the generic relation table has no target-specific foreign keys. The preferred candidate is one narrowly typed event-to-inventory association table with an event FK, required project FK, optional property FK plus composite property/project FK, and presentation order. This is a relationship table, not a new showing aggregate. Do not implement both this and generic relation expansion.
+
+Keep calendar scheduling state distinct from actual attendance. Existing `completed` does not prove a client attended. Proposed explicit attendance outcomes are `held`, `buyer_no_show`, and `other_not_held`; cancellations remain cancellations. Employee attendee responses are internal staff participation, not buyer confirmation. Rescheduling retains the cancelled original event and creates a new event; history must not be overwritten.
+
+Reuse `key_interactions` for the post-showing client result and `key_tasks` for follow-up. Candidate minimal link: nullable `calendar_event_id` on interaction. A held showing should capture a concise client reaction and agreed next task; avoid a long questionnaire, sentiment score or purchase-probability score. Booking remains separate and uses canonical `key_deals.project_id/property_id`; positive feedback does not auto-create a booking or mark won.
+
+Initial metrics should count distinct events explicitly marked held, not calendar events completed or free-text meeting interactions. Conversion attribution window and policy must be defined before KPI implementation. Detailed proposal: `docs/research/KEY_OS_SHOWING_MINIMAL_DOMAIN_CONTRACT_2026-12-12.md`.
+
+**Status remains proposal only:** no migration, API, UI, repository or analytics implementation is authorized by this design note.
