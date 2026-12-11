@@ -67,3 +67,27 @@ Next code slice: forward migration 055, event-scoped idempotent task creation co
 - `other_not_held` does not silently create a recontact task.
 - Creating/completing a recontact task does not claim that a call occurred.
 - No tests, Actions, runtime, database or deployment validation was run for this audit.
+
+
+## Implemented code slice on PR #151
+
+Business rule was confirmed by the owner. The first implementation slice is now authored in the working branch:
+
+- Migration `055_crm_showing_recontact_tasks.sql` adds nullable `key_tasks.calendar_event_id`, a composite FK to the event's lead/contact identity, and a check requiring every task to reference either a real interaction or a calendar event. Existing tasks remain valid because they already have `interaction_id`.
+- The event-task unique index permits one non-cancelled task per event. A cancelled task does not resolve the no-show reminder and can be replaced; completed/open tasks suppress it.
+- `createBuyerNoShowRecontactTask` locks lead then event, validates completed showing + `buyer_no_show` + ended time + event-time responsible agent + active agent, then writes task, audit and workflow outbox in one transaction. Task has `interaction_id=NULL`; no call/meeting is fabricated.
+- HTTP command: `POST /api/crm/calendar/events/:eventId/recontact-task`. Body accepts `idempotencyKey`, agent-selected `dueAt`, optional `description`, optional `priority`. Title is a stable domain label. The event identity itself is the idempotency scope: same payload returns the existing task; a different payload conflicts; advisory lock serializes concurrent attempts.
+- Named action `calendar.event.recontact_task.create` is agent-only. Repository independently verifies the actor is the event-time responsible agent. Managers receive agency-wide notification visibility but cannot create or assign on behalf of the agent in this slice.
+- Notification kind `showing_buyer_no_show_recontact` appears while no non-cancelled event-linked task exists. Cancelling a task reopens the reminder; creating a replacement resolves it.
+- Existing held-showing interaction + next-task transaction now stores the same `calendar_event_id` on its task. Task list/detail projections expose the event reference.
+- `other_not_held` remains excluded from automatic recontact.
+
+Files changed:
+- `apps/event-core/server/sql/055_crm_showing_recontact_tasks.sql`
+- `apps/event-core/server/src/crm-repository.mjs`
+- `apps/event-core/server/src/crm-http.mjs`
+- `apps/event-core/server/src/crm-notification-repository.mjs`
+- `apps/event-core/server/src/task-scope-repository.mjs`
+- `apps/event-core/server/src/authz.mjs`
+
+Static review only. Migration 055 has not been applied. No tests, GitHub Actions, runtime, database or deployment validation was run. UI affordance for choosing the due time is not included in this server/API slice.
