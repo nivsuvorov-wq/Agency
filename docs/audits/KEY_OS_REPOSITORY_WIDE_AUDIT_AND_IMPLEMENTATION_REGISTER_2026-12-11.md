@@ -580,3 +580,20 @@ Additional edge correction: whitespace-only city is excluded from searchable cri
 **Coverage authored:** CRM repository unit cases for accepted held showing and rejected meeting/scheduled/no-show/wrong-agent events; Buyer Matching static source guard. **NOT_RUN**. Positive PG integration fixture for calendar + shortlist remains outstanding.
 
 **Residual:** showing event properties are not constrained to existing shortlist entries; one feedback outcome applies to an entire event, so per-property reactions are not represented; `interested` remains manually settable and the full transition graph is not implemented. These require explicit product decisions.
+
+## 27.9 Per-property showing feedback — confirmed data-model gap
+
+**Source evidence:**
+- `key_calendar_event_properties` (migration 057) supports multiple canonical properties on one showing event.
+- Local Admin currently renders one feedback form per event and submits one reaction plus one notes field.
+- `crm-http.mjs` validates one event-level reaction from the existing vocabulary.
+- `crm-repository.mjs` stores one event-linked interaction and one next task.
+- Migration 054's `key_interactions_one_event_reaction_uq` enforces at most one linked interaction per event.
+
+**Finding:** per-property buyer reactions cannot be represented by the current event-level interaction. Relaxing the unique index or copying one global reaction to every property would corrupt the domain model.
+
+**Target:** add a dedicated per-event/per-property feedback child record constrained to the exact `key_calendar_event_properties` pair, using existing reaction vocabulary, responsible-agent identity, per-property notes, idempotency and explicit audited correction semantics. Keep the existing event-level interaction/task as the lead-level summary/follow-up. Render one independent reaction control per property. Do not automatically mutate shortlist status until the transition graph is approved.
+
+**Boundary:** showing properties need not already be in the shortlist; current event-property linkage is the evidence of what was shown. Whether to auto-add new showing properties to shortlist remains a separate product decision.
+
+**Status:** GAP_CONFIRMED / CONTRACT_DRAFTED / IMPLEMENTATION_PENDING. No tests or runtime verification performed. Next slice: inspect migration dependency and repository composition, then implement migration, repository command, HTTP route, UI and integrated PostgreSQL fixture without changing the existing one-interaction-per-event invariant.
