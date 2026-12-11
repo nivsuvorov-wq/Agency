@@ -372,3 +372,21 @@ Audit report: `docs/research/KEY_OS_TWENTY_RECORD_NAVIGATION_TRANSFER_AUDIT_2026
 - **Verification:** static source read-back only. Test not executed; Actions remain blocked by usage limits; browser/runtime acceptance remains pending.
 
 **Next work package:** inspect Twenty's file-storage/upload architecture against KEY OS's existing attachment aggregate and trusted scanning lifecycle. The signed-contract V1 path must retain agent upload → security quarantine/scan → trusted available state → manager review/confirmation. Do not introduce OCR/AI review, another document store or a second attachment aggregate.
+
+
+## 6J. Twenty file-storage donor audit — preserve the KEY OS attachment aggregate
+
+Audit report: `docs/research/KEY_OS_TWENTY_FILE_STORAGE_TRANSFER_AUDIT_2026-12-12.md`.
+
+- Inspected Twenty's pinned file-upload, upload-target, completion, file-storage and file-serving services.
+- Reusable donor patterns: server-owned pending file identity, short-lived upload targets, exact size verification, server-side content sniffing, sanitization of active content, server-computed SHA-256, storage-driver abstraction and signed downloads.
+- Confirmed KEY OS already has a stronger domain-specific parent-scoped attachment aggregate, idempotent upload intent, private S3 quarantine key, short-lived encrypted upload URL, append-only audit and clean-state gates for downloads and signed-contract confirmation. Keep it; do not copy Twenty's generic FileEntity/storage subsystem.
+- **Critical gap confirmed:** KEY OS upload completion currently verifies only object existence/size and changes state to `quarantined`. No inspected scanner, content-read/hash/sniff, quarantine promotion or scan-result transition can make the attachment `available`. The deal lifecycle correctly rejects signed-contract evidence until clean scan, server SHA-256 and scan timestamp exist.
+- Twenty's generic upload path does not itself provide malware scanning or legal manager approval. Its MIME sniffing/sanitization is not an antivirus substitute.
+- Owner-approved scope remains agent upload → technical security checks → manual manager review/confirmation. AI/OCR/document understanding stays deferred.
+
+**Decision:** do not mark attachments available through a browser command, manual SQL or a fabricated clean result. Do not write a fake scanner. Before implementing the clean-state transition, select/provision the actual malware-scanning service/runtime; then add server-only read/stream, content sniffing, server SHA-256, scanner invocation, fail-closed error handling, private quarantine-to-blob promotion and append-only scan audit. Downloads and contract confirmation remain gated on `available`.
+
+**Verification:** static source inspection only. No storage bucket, scanner, database, test, Actions, browser or deployment validation was performed.
+
+**Next work package:** confirm the scanner/runtime choice and deployment boundary, then implement the narrow quarantine → verified-clean → available lifecycle inside the existing attachment repository/storage adapter. No new document aggregate, workflow engine, queue or AI review layer.
