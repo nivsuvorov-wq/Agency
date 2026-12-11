@@ -97,3 +97,16 @@ Keyset pagination is stable against ordinary inserts before the current cursor (
 ## 9. Verification boundary
 
 Source-only changes and documentation are permitted during the current freeze. Do not run PostgreSQL, tests, GitHub Actions, browser automation, workers or deployment. Runtime acceptance remains open.
+
+## 10. Source implementation status (2026-12-11)
+
+The contract above is now implemented in source across both Event Core repositories, Event Core HTTP, the authenticated Local Admin BFF route allowlist and Local Admin calendar UI.
+
+- Each source repository accepts the same global cursor tuple and bounded `limit + 1` window.
+- SQL cursor ordering normalizes timestamps to millisecond precision with `date_trunc('milliseconds', ...)`. This is deliberate: node-postgres exposes timestamps as JavaScript Dates, whose precision is milliseconds. Normalizing SQL comparison and ordering prevents a cursor generated from a JavaScript Date from repeatedly selecting a row whose PostgreSQL timestamp contains additional microseconds.
+- HTTP validates the query allowlist, duplicate keys, limit, cursor version and cursor scope (date range + assignee), fetches both sources, performs a deterministic three-part merge, and returns `nextCursor` / `hasMore`.
+- BFF forwards only `from,to,assigneeId,limit,cursor`.
+- UI loads 100-row pages, appends and de-duplicates by `event_type + id`, sorts deterministically, allows range changes to supersede in-flight requests, and exposes a continuation action until the final page.
+- Existing 42-day range and row-level authorization remain in place. The former 500-row per-source and merged caps are removed.
+
+This is source-level implementation, not runtime acceptance. No tests, PostgreSQL, Actions, browser automation, workers or deployment were run. The buyer journey and calendar remain NOT_ACCEPTED until frozen verification gates are reopened and end-to-end acceptance passes.
