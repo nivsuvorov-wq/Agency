@@ -945,7 +945,7 @@ function renderCrmCalendar() {
         const label = [item.project_name, item.unit_number, item.building, item.section].filter(Boolean).join(' · ') || item.property_id;
         const requestId = state.feedbackPropertyRequestIds[item.property_id] || '';
         const versionLabel = item.version ? ' · версия ' + item.version : ' · ещё не оценён';
-        const correction = item.feedback_id ? '<label>Причина исправления<textarea name="correctionReason" rows="2" maxlength="1000" required placeholder="Почему корректируем прежнюю реакцию?"></textarea></label>' : '';
+        const correction = item.feedback_id ? '<label>Причина исправления<textarea name="correctionReason" rows="2" maxlength="1000" placeholder="Почему корректируем прежнюю реакцию?"></textarea></label>' : '';
         return '<fieldset class="crm-showing-property-feedback" data-property-feedback data-property-id="' + esc(item.property_id) + '" data-request-id="' + esc(requestId) + '" data-initial-reaction="' + esc(item.reaction || '') + '" data-initial-notes="' + esc(item.notes || '') + '"><legend>' + esc(label + versionLabel) + '</legend><label>Реакция покупателя<select name="propertyReaction" required><option value="interested" ' + (item.reaction === 'interested' ? 'selected' : '') + '>Заинтересован</option><option value="considering" ' + (item.reaction === 'considering' ? 'selected' : '') + '>Рассматривает</option><option value="not_interested" ' + (item.reaction === 'not_interested' ? 'selected' : '') + '>Не заинтересован</option><option value="wants_another_showing" ' + (item.reaction === 'wants_another_showing' ? 'selected' : '') + '>Хочет посмотреть ещё</option></select></label><label>Комментарий по объекту<textarea name="propertyNotes" rows="2" maxlength="5000">' + esc(item.notes || '') + '</textarea></label>' + correction + '</fieldset>';
       }).join('');
       const eventSummaryForm = !state.feedbackRecordedEventIds.includes(task.id)
@@ -3029,8 +3029,9 @@ document.addEventListener('submit', async event => {
    }
    const rows=[...feedbackForm.querySelectorAll('[data-property-feedback]')];
    for(const row of rows){
-    const propertyId=row.dataset.propertyId,rowData=new FormData(row),reaction=String(rowData.get('propertyReaction')||''),notes=String(rowData.get('propertyNotes')||''),correctionReason=String(rowData.get('correctionReason')||'').trim();
+    const propertyId=row.dataset.propertyId,reaction=String(row.querySelector('[name="propertyReaction"]')?.value||''),notes=String(row.querySelector('[name="propertyNotes"]')?.value||''),correctionReason=String(row.querySelector('[name="correctionReason"]')?.value||'').trim();
     if(row.dataset.initialReaction&&reaction===row.dataset.initialReaction&&notes===row.dataset.initialNotes&&!correctionReason)continue;
+    if(row.dataset.initialReaction&&!correctionReason)throw new Error('Для исправления реакции по объекту укажите причину.');
     const requestId=row.dataset.requestId||(row.dataset.requestId=crypto.randomUUID());
     await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/calendar-events/'+encodeURIComponent(eventId)+'/properties/'+encodeURIComponent(propertyId)+'/feedback',{method:'POST',body:{idempotencyKey:requestId,reaction,notes,...(row.querySelector('[name="correctionReason"]')?{correctionReason}:{})}});
    }
