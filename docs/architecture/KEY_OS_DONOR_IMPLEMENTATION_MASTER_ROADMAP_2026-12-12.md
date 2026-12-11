@@ -622,3 +622,20 @@ Key source-grounded constraints:
 - Manager contact/interaction access and agent mutation/booking rights remain denied/open until owner decisions are explicit.
 
 **Implementation remains paused at design stage.** Next work should close the owner decision register and produce a migration-compatible DTO mapping. Do not change runtime permissions or stored saved-view JSON before approval. No code, tests, Actions, migrations or deployment were performed for this proposal.
+
+
+## 6Y. Saved-view compatibility and canonical DTO rollout
+
+Detailed audit/design: `docs/architecture/KEY_OS_SAVED_VIEW_COMPATIBILITY_AND_CANONICAL_DTO_DESIGN_2026-12-12.md`.
+
+Source inspection confirmed two persisted legacy definition families in the same `key_crm_saved_views.definition` JSONB column:
+- Leads: queue-specific `status`, legacy `sort` token + `sorts`, flat filters, lead columns, and calendar view/event types.
+- Contacts/tasks/deals: object-specific columns/sorts/filters and optional nested `filterGroups` with the exact shape `{operator, filters, groups}`.
+
+Migration 022 only requires JSONB object shape; migration 044 stores personal/team defaults. There is no DB-level definition version. Interactions are not in the saved-view allowlist. Generic nested filter limits are 4 levels, 16 groups, 32 filters, 120 chars; lead flat filters are capped at 8. Task is the only generic object supporting Kanban/calendar; leads have their own calendar semantics.
+
+**Decision recommendation:** pure legacy↔canonical adapters first; preserve database JSON and current API response shape in Phase A. Add explicit API format negotiation/compatibility serialization in Phase B. Canonical JSONB persistence only after all consumers support dual-read and rollback. No DB migration is currently justified.
+
+The earlier unified architecture document's canonical DTO example has been corrected to the nested `presentation/columns/query/domainState/calendar` shape and points to the compatibility design.
+
+**Implementation remains design-only.** No source code, tests, Actions, migrations, runtime or deployment were changed/run. Next implementation slice, once authorized, is pure adapter functions plus round-trip fixtures, not a DB conversion.
