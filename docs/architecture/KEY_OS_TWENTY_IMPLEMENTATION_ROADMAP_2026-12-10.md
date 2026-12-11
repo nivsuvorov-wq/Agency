@@ -1143,13 +1143,14 @@ Explicit limitation: no automatic recontact task is generated for buyer-no-show/
 Static review only; tests/Actions/runtime/DB/deployment not run.
 
 
-## Buyer no-show recontact — minimum-scope audit (2026-12-12)
+## Buyer no-show recontact — implementation slice (2026-12-12)
 
-- Static audit found a real gap: `buyer_no_show` is recorded, but there is no event-specific recontact task path. Existing `key_tasks.interaction_id` is NOT NULL, so creating a task through the held-showing interaction command would fabricate a client interaction and corrupt activity history.
-- Existing task scope repository exposes list/get/status only; inspected creation path is the atomic interaction + task command. A generic task on the same lead cannot safely resolve one particular no-show reminder.
-- **Owner confirmed the business rule: every recorded buyer no-show requires a recontact task.** Product-rule gate is closed.
-- Next code slice: forward migration 055 adds nullable `key_tasks.calendar_event_id` with composite event/lead/contact FK, permits a task without `interaction_id` only when it has a valid event link, and adds a partial unique event-task index. Add event-scoped idempotent task creation, audit/outbox, and event-specific reminder resolution. Existing held-showing reaction tasks also carry the event link.
-- First-slice permission default: event-time responsible agent creates/owns the recontact task; managers see agency-wide reminders but cannot create or reassign it on the agent's behalf until separately approved. Agent chooses due time; no fixed recontact delay or automatic client contact.
-- `other_not_held` remains distinct: current enum combines causes that do not imply one universal recontact action. Do not silently auto-create recontact for it.
-- Twenty's record CRUD/task action is a generic behavioral donor, not a reason to add a workflow graph. Reviewed public Topnlab evidence does not establish a canonical no-show/recontact command.
-- Evidence: `docs/research/KEY_OS_BUYER_NO_SHOW_RECONTACT_MINIMUM_SLICE_2026-12-12.md`. Static source review only; no tests, Actions, runtime, DB or deployment.
+- Owner confirmed: every recorded `buyer_no_show` requires a recontact task.
+- Implemented on the working branch: migration 055 adds nullable `key_tasks.calendar_event_id`, composite event/lead/contact FK, task-source check (real interaction OR calendar event), and one active event-linked task per event. Cancelled tasks are excluded from the unique index so the reminder can reopen and the agent can replace a cancelled task.
+- Added `createBuyerNoShowRecontactTask`: lead→event row locks; validates completed showing, buyer_no_show, ended time, event-time responsible agent and active agent; atomically creates task + audit + workflow outbox. The task has no interaction_id; no fake call is created.
+- Added `POST /api/crm/calendar/events/:eventId/recontact-task`, agent-only named action `calendar.event.recontact_task.create`; agent selects dueAt. Manager sees agency-wide notification but cannot create/assign on behalf in this slice.
+- Added notification `showing_buyer_no_show_recontact`, resolved only by a non-cancelled task linked to the exact event. Cancelled task reopens reminder. Added event reference to task list/detail reads.
+- Held-showing reaction + next-task command now links its task to the same calendar event as the interaction.
+- `other_not_held` remains excluded from automatic recontact. No new aggregate, workflow graph, queue, scheduler or outbound messaging.
+- Evidence: `docs/research/KEY_OS_BUYER_NO_SHOW_RECONTACT_MINIMUM_SLICE_2026-12-12.md`.
+- Static review only; migration 055 not applied; no tests, Actions, runtime, DB or deployment validation. The UI affordance for due-date selection is not part of this server/API slice.
