@@ -1126,3 +1126,18 @@ Audit result: this behavior is already implemented in the current branch using t
 - Future enhancement only if agency operation demonstrates missed alerts: scheduled durable delivery through the existing scheduler/queue and notification primitives. No second queue or generic engine expansion.
 - Evidence and acceptance checklist: `docs/research/KEY_OS_FIRST_RESPONSE_SLA_AUTOMATION_MINIMUM_SLICE_2026-12-12.md`.
 - Tests/Actions/runtime/DB validation were not run.
+
+### Post-showing follow-up — minimal existing-primitives implementation (2026-12-12)
+
+Static code review found that the branch already supports the core held-showing command: event-time responsible agent records a controlled client reaction, links one interaction to the calendar event, and atomically creates the next task plus audit/outbox records. The missing operational control was surfacing incomplete steps.
+
+Added three query-driven notification states to `crm-notification-repository.mjs`:
+- past scheduled showing → awaiting calendar completion;
+- completed showing with null attendance result → awaiting attendance result;
+- held showing without a linked interaction → awaiting client reaction + next task.
+
+This reuses `key_calendar_events`, `key_interactions`, `key_tasks`, and `key_notification_receipts`. No new entity/table/queue/scheduler/workflow node was added. Managers see agency-wide reminders; agents see event-time responsible showings. Reminders are generated on notification-list read/refresh, not background push.
+
+Explicit limitation: no automatic recontact task is generated for buyer-no-show/other-not-held; no manager on-behalf linked interaction; no analytics, inventory, KPI, booking or stage transition. Evidence and acceptance checklist: `docs/research/KEY_OS_POST_SHOWING_FOLLOW_UP_MINIMUM_SLICE_2026-12-12.md`.
+
+Static review only; tests/Actions/runtime/DB/deployment not run.
