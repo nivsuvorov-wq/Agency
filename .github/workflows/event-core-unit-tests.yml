@@ -1,0 +1,42 @@
+name: Event Core unit tests
+
+on:
+  push:
+    branches:
+      - feature/key-os-phase2-won-milestone-ui
+    paths:
+      - "candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/**"
+      - ".github/workflows/event-core-unit-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: event-core-unit-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Node 22 unit suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/package-lock.json
+      - name: Install dependencies
+        # The checked-in lockfile currently predates the AWS SDK dependencies
+        # declared by package.json. npm install resolves the manifest without
+        # requiring npm ci to accept a stale lockfile.
+        run: npm install --no-audit --no-fund
+      - name: Run unit tests
+        run: npm test
