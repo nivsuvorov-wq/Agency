@@ -119,3 +119,12 @@ This does not require a mortgage approval, disclosure of income, or a fully veri
 5. Confirm whether monthly payment comfort and own contribution belong in structured fields or remain in interaction notes for the first operating release.
 
 No schema migration, API command, UI change, automation, scoring or production data access is authorized by this proposal.
+
+
+## 9. Local Admin UI source audit (2026-12-12)
+
+The current agent path is the existing lead record → **«Подбор»** tab → buyer requirement form. It already captures budget range, free-text payment methods, mortgage preference, desired move-in date and notes. The form saves through the existing buyer-matching endpoint; no separate finance page is needed.
+
+Semantics are currently ambiguous: budget is a property-search criterion, not verified affordability; mortgage is a preference boolean, not an application/approval status; payment methods are free text; desired move-in is not necessarily purchase/financing date; notes have no provenance/privacy guidance. The displayed matching percentage concerns property criteria (city/district/budget/rooms/area), not buyer financial readiness.
+
+A minimal UI-only proposal is recorded in `docs/research/KEY_OS_BUYER_FINANCIAL_QUALIFICATION_LOCAL_ADMIN_UI_AUDIT_2026-12-12.md`: clarify labels and helper text, add safe note guidance, and explicitly label the matching percentage. No new tab, fields, enum, score, API or schema. This remains pending owner approval; no code was changed.
