@@ -23,7 +23,8 @@ const valid = overrides => ({
 test('registry exposes only currently implemented workflow capabilities', () => {
   assert.deepEqual(WORKFLOW_TRIGGER_REGISTRY.map(item => item.id), [
     'lead.created.manual', 'lead.assigned', 'lead.reassigned',
-    'interaction.recorded', 'task.created'
+    'interaction.recorded', 'calendar_event.property_feedback_recorded',
+    'calendar_event.property_feedback_corrected', 'task.created'
   ]);
   assert.deepEqual(WORKFLOW_ACTION_REGISTRY.map(item => item.id), [
     'notify_manager', 'notify_assignee'
