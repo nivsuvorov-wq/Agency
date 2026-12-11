@@ -766,3 +766,10 @@ No client consumer has been switched. Contract tests compare adapter exports and
 Removed manually authored command operation arrays from v2. Command behavior is distributed across separate lead, CRM-record, interaction and deal repositories; until those owners export a unified operation contract and route evidence is reconciled, the registry records command metadata as undeclared and exposes no operation names. The registry validates adapter identity without inventing a command inventory.
 
 List/detail/create/update/search statuses remain explicit registry-owned domain declarations. The catalogue query contract likewise remains undeclared rather than inferred.
+
+
+### 6Z.9 — Safe client metadata projection
+
+Added a pure client-metadata projection over the v2 registry. It returns UI capability metadata without adapter identities, roles, permissions or record scopes; command operation names remain withheld until adapter contracts exist, and catalogue query metadata remains explicitly undeclared. Returned objects are defensive copies.
+
+The projection is not an HTTP endpoint and is not wired to Local Admin. It establishes a safe serialization boundary for a future authenticated metadata route; server-side authorization and record scope remain mandatory.
