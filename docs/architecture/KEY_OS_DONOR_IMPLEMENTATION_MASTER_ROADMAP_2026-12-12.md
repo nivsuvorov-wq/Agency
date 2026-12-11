@@ -424,7 +424,7 @@ Implementation candidate on the integration branch:
 **Next acceptance gate:** verify private S3 storage wiring and real clamd deployment, then run unit tests and end-to-end PostgreSQL + S3 + ClamAV tests (including EICAR, timeout, scanner outage, oversize, malformed response, promotion failure and replay). Add stale-scan/orphan reconciliation and MIME/OOXML validation before enabling uploads with real contracts.
 
 
-- Operational hardening: the clamd client now has both an absolute/inactivity deadline and a per-process concurrent-scan cap (default 2, configurable up to 16). Excess scan requests fail closed and return to quarantine; they are not queued or marked clean.
+- Operational hardening: the clamd client now has both an absolute/inactivity deadline and a per-process concurrent-scan cap (default 1, configurable up to 16). Excess scan requests fail closed and return to quarantine; they are not queued or marked clean.
 - Added guarded PostgreSQL acceptance assertions that apply migrations 034 and 058, prove the new `scanning` state, reject `available` without clean scan evidence, accept a clean evidence tuple, and verify the attachment audit remains append-only. This acceptance source was added but not executed.
 
 
