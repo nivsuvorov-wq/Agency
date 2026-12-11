@@ -206,3 +206,12 @@ The new reconciliation audit documents all source writers, schema gaps, lock ord
 `KEY_OS_LEAD_ASSIGNMENT_CANONICAL_SCHEMA_RECONCILIATION_2026-12-11.md`.
 
 **No migration was authored or applied.** The assignment repository is not exposed through a dedicated HTTP route. D-03/D-04/D-05, Issue #45 legacy-consumer compatibility, Issue #47 task lifecycle and broader Issue #34 gates remain relevant. Lead Lifecycle remains blocked until canonical lead version schema and acceptance are repaired.
+
+
+## 14. Correction — shared lead version schema already exists
+
+The earlier sections describing the canonical lead-version migration as missing are superseded. Canonical migration `017_lead_assignment.sql` adds `key_leads.assignment_version`, creates the assignment history/idempotency structures, and is applied twice by the PostgreSQL acceptance harness. The harness also invokes `assertLeadAssignmentAtomicity()`.
+
+Therefore Lead Lifecycle does not need a new lead-version migration. It must use the existing shared `key_leads.assignment_version`, which is already incremented by lead-details and assignment commands. Remaining implementation blockers are the unresolved product transition policy, action/HTTP/BFF/UI wiring, and unexecuted PostgreSQL acceptance under the January gate.
+
+See `KEY_OS_LEAD_ASSIGNMENT_MIGRATION_017_REVIEW_2026-12-11.md`. This correction supersedes Sections 12–13 where they imply the version column is absent from canonical SQL.
