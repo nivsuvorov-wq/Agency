@@ -1,0 +1,233 @@
+# KEY OS — donor implementation master roadmap (Twenty + Topnlab)
+
+**Status:** owner-review baseline; strategic sequencing proposal, not deployment approval.  
+**Product:** KEY OS only. Twenty and Topnlab are reference donors, not embedded runtimes or parallel products.  
+**Branch baseline:** `feature/key-os-workflow-steps-integrated`, PR #151. All source-presence claims below are static-review claims unless an acceptance gate explicitly says otherwise.
+
+## 1. Executive decision
+
+The audits show that KEY OS already contains a substantial CRM foundation. The next phase must not be another architecture rewrite or a feature-by-feature clone of either donor. It must be a controlled completion and validation program:
+
+1. **Stabilize what already exists** — prove that the CRM foundations work end to end before adding more capability.
+2. **Finish the agency's actual sales workflow** — inquiry, qualification, showing, booking and signed contract, reusing current domain records.
+3. **Close only high-value gaps** — secure files, data import/export and selected property publication / provider integrations when their real source and business rules are approved.
+4. **Improve management and team operations** — permission matrix, team structure and configurable reporting only after actual use and metrics are stable.
+5. **Keep speculative infrastructure frozen** — especially a generic workflow engine, AI document review, broad service-case model, telephony platform and app marketplace.
+
+This roadmap replaces the fragmented sequence of donor-specific task lists as the **program-level priority order**. Existing detailed design documents remain technical references; they do not override the phase gates below.
+
+## 2. What the donor audits actually taught us
+
+### Twenty — borrow the mature CRM interaction model, not the whole platform
+
+| Finding | What it means for KEY OS | Decision |
+|---|---|---|
+| Metadata-driven objects, typed fields and relations are already present in KEY OS | The hybrid model is right: fixed relational tables for critical business aggregates; metadata for extension and presentation | Preserve; no generic EAV rewrite |
+| Saved views, table/Kanban/calendar, nested filters, sorting/grouping and workspace restoration are substantially represented | The next gap is end-to-end coverage, permissions, UX and acceptance—not rebuilding the list engine | Validate existing implementation across objects |
+| Record pages and widgets have persistence/configuration foundations | Schema presence is not proof of a complete page-builder UX | Verify useful widgets and role-aware record pages; avoid a general page-builder project |
+| Global search, tasks, calendar, interactions and timeline foundations exist | These should behave as one coherent workspace | Validate relevance, coverage and navigation |
+| Twenty's permissions are deeper than the currently proven KEY OS matrix | UI hiding is not security; record/action scope must be enforced server-side | Build and test a real agency permission matrix |
+| Twenty has a mature workflow model, but KEY OS has accumulated many workflow contracts without proven end-to-end handler execution | We risk investing in infrastructure before proving a need | Freeze generic workflow expansion; no second queue/worker/runtime |
+| Twenty import/export and connected email/calendar are useful patterns | They are not yet a demonstrated first-release requirement | Candidate later; select a provider/source before integration |
+| Twenty's app marketplace and enterprise/multi-tenant features do not match the first agency product | Copying them adds cost without improving the agency's daily work | Explicitly out of scope |
+
+### Topnlab — borrow the real-estate operating model and data distinctions
+
+| Finding | What it means for KEY OS | Decision |
+|---|---|---|
+| Buyer/order, property and service request are distinct business records | KEY OS already represents the core buyer/property path; service cases are not a reason to overload leads or tasks | Keep current core; service cases conditional |
+| Sales stage, business outcome and archive state are separate dimensions | One overloaded status field will corrupt funnel reporting and ownership | Preserve distinct lifecycle dimensions; finalize only approved transitions |
+| Owned property, publication listing, partner inventory and parser/comparable are not the same thing | KEY OS catalogue is not an MLS or external inventory integration | Keep separate bounded contexts |
+| Publication uses per-channel identifiers, status, sync health and reconciliation | This is a genuine future domain gap if publication is in product scope | Avito is selected as a future first channel but explicitly deferred by owner |
+| Provider call records carry provider IDs, direction, answer state, timestamps and recording references | A manually logged phone interaction is not a synchronized PBX call | Wait for a provider decision; then add a narrow call ledger/integration |
+| Team structure, departments and permission sets exist in Topnlab | KEY OS has basic roles, but should model the actual agency rather than clone a vendor hierarchy | Map actual roles/reporting lines before schema |
+| Reports are configurable, but KEY OS already has fixed operational analytics | The current gap is report configuration, not another analytics backend | Stabilize metric definitions first |
+| Import/export and batch API patterns are valuable | A controlled import pipeline is a likely high-value gap, but needs canonical IDs and deduplication rules | Candidate after core workflow validation |
+
+## 3. Current KEY OS baseline — avoid duplicate implementation
+
+| Capability | Baseline from source audit | Roadmap treatment |
+|---|---|---|
+| Contacts, leads, assignment, buyer requirements and shortlist | Core foundations exist; qualification/lifecycle details have been refined in recent work | Validate the complete agent/manager journey; do not add another buyer/order entity |
+| Developers → projects → properties and canonical booking | Existing domain model and booking foundation | Preserve canonical inventory and booking references |
+| CRM workspace, saved views, nested filters, list modes and history restoration | Substantial implementation exists; runtime/permission coverage remains to prove | Acceptance and gap closure, not rewrite |
+| Record pages, widgets, custom fields and relations | Metadata and configuration foundations exist | Verify per-object UX and access control |
+| Global search, tasks, interactions, calendar and timeline | Existing primitives; showing extension uses calendar event + linked interaction/task | Complete acceptance and workflow usability |
+| Showings and post-showing follow-up | Showing-specific implementation and query-driven follow-up reminders exist in source | Validate operational flow and reporting |
+| Sales/Marketing/Operations/Finance/Agent analytics | Existing read models and metric dictionary exist | Correctness, consistency and acceptance; no duplicate analytics subsystem |
+| Durable workflow contracts and queue | Large set of contracts exists; generic CRM workflow handler was not proven operational | Freeze; audit whether any current code is needed before further investment |
+| Attachments | Private attachment API/storage foundation exists; trusted scan-to-available path and UI are incomplete | Security prerequisite, then deal-page UI |
+| Signed contract / won outcome | Lifecycle evidence and manager-only confirmation source changes have begun; migration and acceptance remain open | Finish only as part of the existing deal flow |
+| Publication / Avito, partner inventory, PBX calls, service cases, import/export | Not established as complete operational capabilities | Prioritized future gaps, each gated by a concrete business/provider decision |
+
+## 4. Ordered implementation program
+
+### Phase 0 — Program control and source-of-truth baseline
+
+**Goal:** one accurate view of what is already implemented, what is only designed, and what is missing.
+
+Work:
+- Keep this document as the program-level roadmap and maintain one row per capability in a status register.
+- Reconcile PR #151 source against the existing detailed audits; classify each item as `source-present`, `partial`, `design-only`, `not-found`, `runtime-verified` or `deferred`.
+- Stop appending speculative design sections to the old roadmap without changing the priority order here.
+- Record tests, Actions, PostgreSQL, browser and migration evidence separately; never infer runtime readiness from source files.
+
+Exit gate:
+- Every Phase 1/2 capability has an owner, current source paths, known dependencies and an acceptance definition.
+- No unresolved duplicate entity or competing source-of-truth remains in the selected core journey.
+
+### Phase 1 — Stabilize the CRM foundations inherited from Twenty
+
+**Priority: P0 — before new broad modules.**
+
+1. **CRM workspace and saved views**
+   - Verify leads, contacts, tasks and deals across table/list modes; verify saved filters, nested AND/OR groups, sorting, grouping, pinned/selected columns and calendar/Kanban where supported.
+   - Verify legacy saved-view compatibility and manager/agent record scope.
+   - Validate empty/error/loading states, deep links, browser back/forward and stale-request behavior.
+2. **Record pages and metadata**
+   - Verify record detail, related records, timeline, widgets, custom fields and relation metadata for actual agency objects.
+   - Confirm that manager layout/configuration changes cannot overwrite newer versions and that agents see only permitted fields/actions.
+   - Do not build a universal page builder unless a concrete operator task cannot be completed with the current layout model.
+3. **Global search and navigation**
+   - Verify object coverage, access scoping, useful ranking, keyboard navigation and deep links.
+4. **Permissions and audit**
+   - Define the actual first-agency matrix: owner/admin, manager, agent (and finance role only if currently in product scope).
+   - Test object access, record scope, field visibility/editability and named actions on the server.
+   - Confirm audit trail distinguishes machine events, human notes and customer interactions.
+5. **Tasks, calendar and timeline**
+   - Verify assignment, due dates, event attendance, linked interactions, reminders and follow-up tasks.
+   - Keep one calendar, one task aggregate and one interaction/timeline model.
+
+Exit gate:
+- Full server unit suite and PostgreSQL acceptance pass on a supported runner.
+- Browser acceptance covers the daily agent and manager workflows.
+- No cross-agent data leakage; no critical navigation or saved-view regressions.
+- Migrations are reviewed and applied only through an explicitly approved environment procedure.
+
+### Phase 2 — Complete the agency's core sales journey
+
+**Priority: P0 — the product's central business value.**
+
+Canonical journey:
+`Заявка → Квалификация (КЭВ и финансовый контекст внутри) → Встреча/показ → Бронирование → Сделка`.
+
+1. **Lead qualification**
+   - Keep qualification and financial context together; preserve buyer-stated, confirmed and unknown values.
+   - No financial score, automatic rejection or duplicate qualification entity.
+   - Verify ownership/assignment, manager reassignment and audit history.
+2. **Showing**
+   - One calendar event represents one client meeting/showing and may include multiple projects/properties.
+   - Attendance, result, linked interaction and next task must be clear and auditable.
+   - The key funnel milestone is showing; do not create a second showing aggregate.
+3. **Booking and transaction**
+   - Booking remains distinct from contract signing.
+   - Keep `key_deals` as canonical booking and the existing append-only lifecycle as transaction progression.
+   - Manager-confirmed signed contract is the `won` milestone; registration/completion remains a later operational measure.
+4. **Deal documents**
+   - Finish trusted upload security first (content validation, hash and malware scan); quarantined files must never be treated as reviewable.
+   - Then add upload/list/download and manager manual review in the existing deal record page.
+   - AI/OCR review stays deferred. No new document workspace, contract aggregate or workflow engine.
+5. **Sales reporting**
+   - Verify funnel conversion and cohort definitions from canonical events.
+   - Keep won separate from operational completed; avoid double counting leads with multiple bookings.
+
+Exit gate:
+- An agent can take a real test lead through qualification, showing, booking and document handoff.
+- A manager can review evidence and confirm signing.
+- Sales analytics reflect the same canonical events as the CRM; tests prove no booking/upload alone creates won.
+
+### Phase 3 — Data quality and one approved external channel
+
+**Priority: P1 — start only after Phase 1 and Phase 2 gates.**
+
+1. **Import/export**
+   - Choose the first real source (existing spreadsheet, legacy CRM or other named system).
+   - Define canonical external IDs, field mapping, preview, validation, duplicate detection/merge policy, idempotent upsert, row-level errors, permissions and audit.
+   - Start with a controlled one-time or repeatable import; do not build a generic ETL platform.
+2. **Property publication**
+   - Owner selected Avito as a future first channel, but explicitly deferred implementation.
+   - Before activation, define property × channel-account identity, external listing ID, per-channel state, sync attempts/errors, field ownership, media/consent rights, idempotent upsert and reconciliation.
+   - Keep owned inventory separate from partner inventory and parser/comparable data.
+   - Do not add credentials, feed generation, Avito adapters or publication UI until the owner reopens this phase.
+3. **Provider call history**
+   - Conditional on selection of a PBX/telephony provider.
+   - Only then define webhook receipt, provider call ID, deduplication, call direction/status/timestamps, recording reference, retention/consent and lead/property linking.
+   - Do not treat a manual phone interaction as a provider-synchronized call.
+
+Exit gate:
+- One selected source/provider works end-to-end with retry, idempotency, observable errors and reconciliation; no general integration platform is introduced.
+
+### Phase 4 — Management scale and optional domain extensions
+
+**Priority: P2 / conditional.**
+
+- **Team hierarchy:** map real reporting lines, teams, manager scope and reassignment rules first; add only the minimum hierarchy required by access and reporting.
+- **Configurable reports/dashboards:** only after managers use and approve stable metric definitions; reuse existing analytics read models and widget infrastructure.
+- **Service requests:** add a distinct service-case aggregate only if the agency confirms mortgage/legal/post-sale service management is part of the product scope.
+- **Legal entities/signers/extended identity:** add only when a real transaction requires them; apply strict field-level access and retention for sensitive personal data.
+- **Document templates/numbering:** only after transaction checklist, legal requirements and template ownership are known.
+- **Email/calendar provider sync:** only after provider selection and a real daily workflow justify mailbox/calendar synchronization.
+
+Exit gate:
+- Each optional capability has a named user, recurring workflow, data owner, permission model and measurable benefit before schema or UI is approved.
+
+## 5. Frozen scope — do not build now
+
+- Generic workflow-engine features (branches, loops, waits, arbitrary HTTP/code actions, provider catalog expansion) until a concrete agency process cannot be served by simple domain logic.
+- A second queue, event bus, scheduler, CRM core, analytics subsystem, calendar, task store or document store.
+- AI contract review, OCR and automatic legal-document classification.
+- Avito integration until the owner explicitly reopens the deferred channel work.
+- Partner inventory/parser/comparable data without a named source and freshness/ownership rules.
+- Telephony synchronization without a selected PBX/provider.
+- Service cases, broad legal-party records and passport/bank/child data without approved product scope.
+- Twenty app marketplace, multi-tenant workspace architecture and Enterprise-only dependencies.
+- Topnlab/ Twenty source code or runtime embedding; adapt patterns independently within the existing KEY OS architecture and licensing boundary.
+
+## 6. Workstream status and next concrete actions
+
+| Workstream | Current status | Next action |
+|---|---|---|
+| Program roadmap | Donor audits exist; previous roadmap has become a long append-only implementation log | Use this document for priority decisions; preserve detailed docs as evidence |
+| Twenty CRM parity | Substantial source foundations, runtime acceptance incomplete | Phase 1 acceptance matrix and test execution |
+| Topnlab agency domain | Core buyer/property journey represented; optional domain gaps identified | Phase 2 core journey acceptance |
+| Workflow runtime | Persistence/contracts are extensive; generic handler execution not established and may be overbuilt | Freeze; do not add more runtime code |
+| Signed contract | Source implementation in progress; migration unapplied; attachment scan and UI incomplete | Finish only within Phase 2 after security scan path |
+| Avito/publication | Designed and selected as future channel, explicitly deferred | No implementation until owner reopens |
+| Import/export | Clear candidate gap; source and dedup rules not selected | Defer until Phase 3 source is named |
+| PBX/calls | Provider call ledger not established | Wait for provider decision |
+| Service cases | Conditional scope gap | No action until owner decision |
+
+### Immediate next 3 work packages
+
+1. **WP-01 — PR #151 implementation inventory and acceptance matrix.** Reconcile each changed capability against current source and donor evidence; list exact unit, PostgreSQL and browser tests still missing. Do not add features during this pass.
+2. **WP-02 — Phase 1 stabilization.** Run the supported test suites, resolve CI/runner visibility, complete PostgreSQL acceptance and browser acceptance for CRM workspace, views, record pages, permissions, search, tasks and calendar.
+3. **WP-03 — Phase 2 business journey acceptance.** Walk a test lead through qualification → showing → booking → signed contract; verify analytics and attachment security. Only fix gaps found by this walkthrough.
+
+**Do not begin Phase 3 until WP-01–WP-03 gates are met.**
+
+## 7. Definition of done for any donor-derived feature
+
+Every implementation proposal must include:
+1. Donor evidence: exact capability and behavior worth retaining.
+2. KEY OS evidence: current repository, migration, route and UI status.
+3. Gap: specific user-visible failure or missing operational capability.
+4. Smallest adaptation: reuse existing KEY OS entities and primitives.
+5. Scope boundary: what is deliberately not being copied.
+6. Acceptance: unit, PostgreSQL, permission/security, browser and migration evidence as relevant.
+7. Roadmap update: status, commit/PR, unresolved risks and next dependency.
+
+If no concrete gap or user outcome can be demonstrated, do not implement it.
+
+## 8. Evidence and limits
+
+This roadmap synthesizes:
+- `KEY_OS_FULL_DONOR_CAPABILITY_AUDIT_2026-12-11.md`
+- `KEY_OS_TWENTY_ENGINEERING_AUDIT_2026-12-11.md`
+- `KEY_OS_TOPNLAB_DOMAIN_CAPABILITY_AUDIT_2026-12-11.md`
+- `KEY_OS_TOPNLAB_DOMAIN_API_DEEP_AUDIT_2026-12-11.md`
+- `KEY_OS_DONOR_ALIGNMENT_AUDIT_2026-12-12.md`
+- `KEY_OS_TWENTY_FEATURE_TRANSFER_PLAN_2026-12-09.md`
+- `KEY_OS_TWENTY_CAPABILITY_PARITY_REGISTER_2026-12-10.md`
+- Existing agency workflow, showing, metric and signed-contract documents.
+
+Evidence is static source/documentation review. No fresh full test suite, GitHub Actions, PostgreSQL migration, browser acceptance, provider integration or production deployment was run while writing this plan. PR #151 must not be represented as production-ready.
