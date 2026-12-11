@@ -40,6 +40,41 @@ test('catalog list binds limit and offset as SQL parameters', async () => {
   ]);
 });
 
+test('catalogue page reads rows and total in one repeatable-read snapshot', async () => {
+  const calls = [];
+  const client = {
+    async query(sql, values) {
+      calls.push({ sql, values });
+      if (sql === 'COMMIT' || sql.startsWith('BEGIN') || sql === 'ROLLBACK') return { rows: [] };
+      return sql.includes('COUNT(*)')
+        ? { rows: [{ total: 17 }] }
+        : { rows: [{ id: 'property-1' }] };
+    },
+    release() { calls.push({ release: true }); }
+  };
+  const pool = {
+    async query() { throw new Error('pool_query_not_expected_for_snapshot_page'); },
+    async connect() { return client; }
+  };
+  const repository = createRealEstateCatalogRepository(pool);
+  const page = await repository.listPage(principal, 'properties', {
+    limit: 25,
+    offset: 50,
+    query: 'корпус',
+    projectId: '22222222-2222-4222-8222-222222222222',
+    status: 'available'
+  });
+
+  assert.deepEqual(page, { items: [{ id: 'property-1' }], total: 17 });
+  assert.equal(calls[0].sql, 'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+  const listWhere = calls[1].sql.match(/ WHERE (.*) ORDER BY /)?.[1];
+  const countWhere = calls[2].sql.match(/ WHERE (.*)$/)?.[1];
+  assert.equal(listWhere, countWhere);
+  assert.deepEqual(calls[1].values.slice(0, -2), calls[2].values);
+  assert.equal(calls[3].sql, 'COMMIT');
+  assert.deepEqual(calls[4], { release: true });
+});
+
 test('catalog list and count share the exact parameterized filter predicates', async () => {
   const captured = [];
   const pool = {
