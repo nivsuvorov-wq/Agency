@@ -2,7 +2,7 @@
 
 **Дата среза:** 2026-12-11  
 **Аудируемая ветка:** `feature/key-os-phase2-won-milestone-ui`  
-**Commit после фиксации аудита:** `f0d48f81160c2c3cac9e6500f9684576f0c67f34`  
+**Source commit перед этим baseline update:** `022ce0da6c8b758445124e343ad8bada68a05c38`  
 **Статус документа:** CURRENT SOURCE BASELINE / AUDIT IN PROGRESS  
 **Статус продукта:** INTERNAL_ONLY. Production не разрешён.
 
@@ -771,3 +771,20 @@ Showing creation may include a canonical property not yet in shortlist; feedback
 Migrations 063/064 and `crm-showing-feedback-repository.mjs` now implement append-only, versioned reactions tied by composite FK to the exact event/property junction; 064 extends the outbox SQL allowlist for the new event types. The command verifies completed + held + ended showing, same lead, responsible agent and exact attached property; corrections require a reason and idempotency replays require an identical payload. Audit/outbox events are registered; notes and correction free text are excluded from audit payloads. Runtime, Event Core HTTP GET/POST, Local Admin BFF explicit allowlist and Local Admin per-property controls are wired. Existing event-level interaction + next-task remains distinct and is not fanned out. A database trigger and calendar repository guard prevent attendance/event-state correction from invalidating the held-showing evidence after property feedback exists.
 
 Repository unit tests, static integration guards, BFF allowlist/CSRF coverage, workflow registry coverage and an integrated PostgreSQL fixture are authored/wired. **NOT_RUN**. Migration, PostgreSQL, browser, Actions and runtime acceptance are unverified. Local Admin submits property rows sequentially; each is independently transactional/idempotent, so a failed multi-property save may be partially committed and can be safely resumed by reopening the form. An integrated calendar/catalogue/buyer-matching PostgreSQL fixture remains outstanding. Shortlist auto-sync is not implemented.
+
+
+## 17. Per-property feedback → buyer shortlist read model — source implementation slice
+
+The buyer matching repository read model now enriches each shortlist item with the latest per-property reaction recorded on any linked showing for the same lead and canonical property. The lateral lookup is scoped by calendar event lead ID and property ID, and selects the newest feedback version deterministically. It returns reaction, timestamp and source event ID; it does not expose free-text feedback notes in the shortlist projection.
+
+Local Admin renders the latest reaction on the corresponding shortlist card and gives a non-mutating next-step prompt:
+- interested → clarify terms/readiness for booking;
+- considering → clarify objections and unresolved conditions;
+- not interested → capture the reason and prepare alternatives;
+- wants another showing → coordinate a repeat showing.
+
+No shortlist status is changed, and no task or interaction is created from this derived prompt. The event-level summary/follow-up remains separate. Shortlist cards without a per-property reaction explicitly show that feedback has not yet been recorded.
+
+A source-level static guard was added to crm-showing-feedback-source.test.mjs. It asserts the lead/property-scoped query, deterministic latest-version selection, UI reaction labels and non-mutating next-step guidance. NOT_RUN. No PostgreSQL migration, tests, browser, server, Actions or runtime acceptance was executed. The source query depends on migrations 063/064 being applied in the eventual acceptance schema; no persistent database was changed.
+
+**Status:** source present / integration NOT_RUNTIME_VERIFIED / INTERNAL_ONLY.
