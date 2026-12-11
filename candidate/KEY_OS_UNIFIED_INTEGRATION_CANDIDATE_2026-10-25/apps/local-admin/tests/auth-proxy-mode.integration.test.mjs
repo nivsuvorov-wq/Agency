@@ -42,6 +42,7 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
       url: req.url,
       origin: req.headers.origin,
       cookie: req.headers.cookie || null,
+      contentType: req.headers['content-type'] || null,
       body: chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null
     });
     res.writeHead(202, {
@@ -132,7 +133,7 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     assert.equal(upstreamRequests[2].method, 'DELETE');
     assert.equal(upstreamRequests[2].url, '/api/crm/saved-views?id=123e4567-e89b-42d3-a456-426614174000');
     assert.equal(upstreamRequests[2].body, null);
-    assert.equal(upstreamRequests[2].contentType, undefined);
+    assert.equal(upstreamRequests[2].contentType, null);
 
     await assert.rejects(readFile(storePath), { code: 'ENOENT' });
   } catch (error) {
