@@ -338,3 +338,17 @@ The integrated acceptance fixture now applies the dependency chain 001/003/005/0
 | 065_buyer_feedback_history_lookup_index.sql | Adds a property-leading composite index for buyer shortlist feedback-history lookups | 063 per-property feedback table; key_calendar_event_property_feedback(property_id,event_id,created_at,version,id) | Additive, guarded with IF NOT EXISTS. Supports the correlated buyer-history lookup's exact property filter and latest-per-property ordering. It does not replace the existing event/property/version uniqueness/index. |
 
 The index is a source-level query-support hypothesis based on the correlated lookup shape. No EXPLAIN (ANALYZE, BUFFERS) or representative-volume benchmark has been run. Confirm planner selection and write overhead on disposable PostgreSQL before production adoption. Migration 065 is source-present only; no environment schema state is inferred.
+
+
+## 9. Follow-up — migration 066 deal document register (2026-12-12)
+
+The active feature branch now contains `066_deal_document_register.sql`. Static dependency review identifies:
+- `key_deals` from migration 011;
+- `key_users` from migration 003;
+- `key_audit_events` from migration 005 (written by the repository in the same transaction);
+- `key_crm_attachments` and its scan-state columns from migrations 034, 058 and related attachment extensions;
+- PostgreSQL support for `gen_random_uuid()` and `hashtextextended()`, already used elsewhere in this schema/repository.
+
+The migration adds three tables, supporting indexes and append-only triggers for document-item events. It does not seed a document catalogue. Its table definitions are additive and use `IF NOT EXISTS` for tables/indexes; the trigger function and triggers are replaced/recreated.
+
+**Deployment boundary unchanged:** this migration has not been applied to PostgreSQL. The Event Core server package has no verified production migration command, and the broader SQL directory still has duplicate numbered prefixes and no canonical ordered manifest. Do not infer that numeric suffix 066 alone makes it safe to apply. A separately reviewed migration sequence/history reconciliation and PostgreSQL acceptance are still required. This is a static dependency note, not an execution result.
