@@ -269,3 +269,34 @@ Create `key_calendar_event_inventory_items` with `event_id`, `project_id NOT NUL
 - Whether a showing must have at least one target or targetless appointments remain allowed. Proposed default: preserve targetless backend compatibility; UI labels it as a generic showing without a selected ЖК/unit.
 - Whether selecting multiple project targets in one event is valid for real-world workflows. Proposed default: allow, matching current multi-property/multi-project behavior.
 - Whether overall reaction should ever be recordable without a next task. Proposed default for this implementation: no change; retain mandatory nextTask.
+
+## 14. Owner correction — apartment-only showings; multi-project shortlist — 2026-12-11
+
+**This section supersedes the project-target union proposal in section 13 wherever they conflict.**
+
+Owner clarified the actual sales workflow:
+
+- KEY OS sells specific lots/apartments, not residential complexes as abstract visit targets. A showing without at least one concrete property/unit is invalid.
+- A project/ЖК is contextual grouping derived from each selected property's canonical `project_id`; it is not a selectable showing target and there is no project-only visit mode.
+- A showing may and should often include specific properties from several ЖК. Multi-project selection is strongly recommended as a way to present alternatives to the buyer. Do not constrain one event to one project.
+- The existing `propertyIds[]` model already expresses this correctly: multiple specific property IDs; project identity/name is derived in read projection. The picker must make cross-project alternatives easy to select and visually group them by ЖК.
+- Therefore do **not** add `type:'project'` inventory targets, do not create migration 066 for a project-only target relation, and do not invent a project-level showing row.
+- Enforce at the Event Core domain boundary that a `showing` has at least one valid property ID on create and after a target-replacement PATCH. An omitted `propertyIds` on PATCH preserves existing links; an explicit empty array clears them and must be rejected for showings. Meetings remain unaffected.
+- Keep current maximum of 20 unique property IDs unless a separately evidenced product requirement changes it. Validate all IDs exist; derive each property's project. Do not impose inventory availability or reservation locks; developer remains owner of booking.
+- UI should label the selection as concrete apartments/units, group selected results by ЖК, and encourage alternatives across several ЖК. Do not offer a project-only selection mode. Availability remains informational and must not imply KEY OS can reserve.
+- Existing attendance, event-level buyer reaction and per-property feedback remain the aggregates; no new project feedback subsystem is needed.
+
+### Revised implementation path
+
+1. Drop the proposed migration 066 and typed project/property union.
+2. Keep migration 057 and existing `key_calendar_event_properties` as canonical relation.
+3. Tighten Event Core create validation: showing requires at least one property; non-showing cannot carry property IDs.
+4. Tighten PATCH semantics: if propertyIds is supplied for a showing, it must be a non-empty valid array; omission preserves current property links. Ensure no path can leave a scheduled showing targetless.
+5. Update Local Admin picker copy/behavior to select concrete units across multiple ЖК, show ЖК grouping and selected count, and guide agents to add alternatives. Do not silently cap the user at one project.
+6. Keep current property read projection and legacy `properties` response; no new `inventoryItems` field is required.
+7. Author focused fixtures for targetless create rejection, explicit empty PATCH rejection, omission-preserves-targets, multiple units same ЖК, units across several ЖК, duplicate/unknown IDs, meeting unaffected, and audit consistency. Fixtures AUTHORED / NOT_RUN.
+8. No CI or tests are run. PostgreSQL/browser acceptance remain NOT_RUN.
+
+### Clarification still needed only if product wants it
+
+The phrase describing multi-project selection as 'используется как кэВ' is preserved as owner wording; do not infer an expansion or encode an acronym until clarified. It does not change the unambiguous requirement: multiple ЖК are strongly recommended.
