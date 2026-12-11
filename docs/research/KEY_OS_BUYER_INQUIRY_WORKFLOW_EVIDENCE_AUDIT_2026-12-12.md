@@ -75,3 +75,58 @@ KEY OS уже содержит заметно больше реального CR
 - GitHub Actions и тесты не запускались по прямому решению владельца из-за billing limit.
 - Статусы в таблице означают наличие source/schema/API/UI anchors, а не подтверждённую production-доступность или успешный end-to-end сценарий.
 - Никаких schema/API/runtime изменений в рамках этого аудита не вносилось.
+
+
+## 7. Deep review of the five operational gates (current branch head)
+
+### 7.1 Qualification, lead status and loss/nurture reason
+
+- Manual intake accepts only `new`, `in_progress`, `qualified`, `closed`.
+- The Event Core `PATCH /api/crm/leads/:id/details` command changes only source, channel, property, interest type/text and next action; it is manager-only. It does not change lead status.
+- The reviewed `crm-http.mjs` has no Event Core lead-status transition route. A legacy Local Admin surface still contains a separate `PATCH /api/leads/:id` status call; this is not evidence that the current Event Core CRM route supports it.
+- No structured loss/disqualification/nurture reason was found in the reviewed lead command contract.
+- **Finding: confirmed workflow gap.** Status vocabulary exists, but the current Event Core command surface does not expose a controlled lead lifecycle transition with audit evidence. The allowed meaning/order of transitions and the required close/loss reasons need product definition before implementation. Do not silently overload `closed` as both successful and lost.
+
+### 7.2 Interaction outcome and next-task ergonomics
+
+- `crm-repository.mjs::recordInteractionAndCreateTask` requires `nextTask.title` and `nextTask.dueAt`, then commits interaction + task + two audit events atomically.
+- HTTP validation rejects an interaction payload without a complete `nextTask`.
+- Local Admin labels the form “Новое взаимодействие и следующая задача”; task title and due date are HTML-required.
+- Migration 003 makes `key_tasks.interaction_id` NOT NULL and UNIQUE, so a no-follow-up interaction cannot currently be stored through the same command/schema.
+- **Finding: confirmed rigidity, not necessarily a defect.** This guarantees follow-up discipline, but blocks honest recording of conversations that genuinely require no further action. Before relaxing it, decide whether no-follow-up is a valid explicit outcome and whether the task should remain one-to-one with an interaction. If approved, the smallest likely change is nullable `interaction_id` plus optional nextTask in the existing command; no new aggregate is indicated.
+
+### 7.3 Viewing: calendar event, property and outcome
+
+- Calendar events are linked to lead and contact, have attendees, start/end, location, status and version; reminder jobs are enqueued transactionally for scheduled events.
+- The calendar event contract and `key_calendar_events` schema have no `property_id` or property reference. Calendar status only records scheduled/completed/cancelled.
+- Shortlist status `presented` is a property-specific shortlist state, not evidence that a physical viewing happened.
+- Interaction can record a meeting and free-text outcome, but it does not provide a structured viewing result tied to a specific property.
+- **Finding: confirmed traceability gap.** The current records can schedule a meeting, but cannot reliably answer “which property was shown, and what was the client's reaction?” A schema change is justified only if the agency needs this as a measurable daily process. Prefer extending the existing calendar event with an optional property link and structured outcome over creating a separate Showing aggregate, unless multiple properties per one viewing session are a real requirement.
+
+### 7.4 Assignment, SLA and overdue control
+
+- The Event Core assignment route is present: GET preview and POST assignment, guarded by mutation verification; repository checks manager authorization, expected lead version, active/eligible agent and explicit task handoffs on reassignment.
+- Manager operations overview reports assigned leads, open/overdue tasks, due within 24h, unassigned leads and leads untouched for 48h. “Untouched” is currently a fixed 48-hour query based on absence of outbound interaction.
+- The reviewed assignment command does not itself enforce a first-response deadline or auto-assign policy. The 48-hour signal is a fixed report threshold, not a configurable SLA engine.
+- **Finding: core manual assignment and operational visibility exist; policy-driven SLA is partial.** Do not add a new SLA service yet. First define response targets by source/lead type, business hours, what counts as first response, reassignment/escalation owner and exception handling. Then see whether the existing workflow policies/background queue can implement the first policy.
+
+### 7.5 Booking and inventory invariants
+
+- Deal creation locks the lead, verifies active booking agent and checks canonical property/project availability.
+- Property-backed booking requires property status `available`; booking inserts the deal, changes property to `reserved`, writes property history and audit in the same transaction. The conditional update protects against concurrent reservations.
+- Deal lifecycle permits only explicit ordered transitions; completion changes reserved property to sold, cancellation returns it to available, with history/audit.
+- **Finding: strong source-level invariant coverage.** Keep deal as the booking/transaction aggregate, not as a pre-booking opportunity. Do not add another booking or opportunity entity. Runtime/database behavior remains unverified.
+
+## 8. Prioritized implementation decision
+
+The best first product slice is **lead lifecycle commands**, not a new domain aggregate:
+
+1. Define the allowed transition graph for the existing statuses and distinguish successful close from lost/disqualified/nurture. If the business cannot agree on these meanings, do not implement status automation.
+2. Add a versioned, idempotent, audited command to the existing lead command boundary, reusing current lead row, audit and Event Core write path.
+3. Add a role-aware UI control in the current lead workspace with a required reason only for transitions that need one.
+4. Keep status transitions separate from assignment and deal lifecycle.
+5. Only after that, decide whether to relax the interaction→task 1:1 constraint and whether calendar events need a property link.
+
+This is a product workflow correction on existing data, not a reason to expand universal workflow runtime.
+
+**No code/schema changes were made by this deep review.** It is a static source audit. Tests, Actions, migrations and deployment were not run.
