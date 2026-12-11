@@ -272,3 +272,16 @@ To avoid two sections with the same label and to keep concepts clear:
 - The existing deal attachment UI may remain adjacent, but must not be presented as a completed checklist.
 
 Source trace: Local Admin app.js (loadCrmObjectRecord, loadCrmRecordAttachments, renderCrmDealAttachmentsPanel, lifecyclePanel, KEY_OS_WIDGET_DATA_SOURCES) and CRM page-layout default for deals. Static source trace only; browser acceptance NOT_RUN.
+## 14. Owner decision — universal manual register first
+
+Owner approved the first-release direction: there is no predefined mandatory document catalogue and no prebuilt document templates. Employees create document requirements manually inside the specific deal. Templates by developer, mortgage type or deal type are deferred until actual agency workflows and recurring document sets are observed and approved.
+
+Implementation consequences:
+- `type_key` remains optional; the item title is the authoritative human-readable requirement for the deal.
+- Do not seed global document kinds, developer packs, mortgage packs or universal required-document lists.
+- Do not create a template editor in the first slice.
+- A deal can have zero document items; the register does not invent requirements or block lifecycle progression.
+- Required/optional is selected per manually created item, not inferred from a template.
+- This approval does not yet approve the proposed status transition graph, physical-only receipt semantics, external acknowledgement evidence, or waiver authority. Keep those as explicit open policy decisions before implementing transitions.
+- First implementation may proceed with schema and create/list/update surfaces only if those operations do not silently imply an unapproved state transition. Status mutation remains gated on owner confirmation.
+
