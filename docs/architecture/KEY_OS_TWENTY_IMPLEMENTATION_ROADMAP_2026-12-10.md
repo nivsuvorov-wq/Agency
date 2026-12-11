@@ -1020,3 +1020,18 @@ This exposes a material defect in the earlier eight-stage CRM proposal: it omitt
 Next product-design slice is to define the Client Journey stage contracts from the company source, beginning with Qualification → КЭВ → Financial qualification. КЭВ needs its own objective, entry conditions, agent actions, client-confirmed outcome, CRM evidence, exit criteria, exceptions/revisit rules, linked Academy skills and quality measures. Do not invent an acronym expansion or KPI formula. The exact CRM stage count/dictionary must follow a review of the full journey, including ЖК and apartment presentations, viewing, objections/comparison/negotiation, booking, mortgage/approval, contract and post-sale service boundaries.
 
 This records the owner's distinct-stage decision only. Exact enums, stage transitions, CRM fields, KPIs, migration, APIs, UI and automation remain unapproved. No code/schema/runtime changes; no tests/Actions.
+
+
+## Product-first correction — qualification and key showing stage (2026-12-12)
+
+**OWNER DECISION RECORDED / CLIENT JOURNEY MODEL CORRECTED / IMPLEMENTATION NOT AUTHORIZED.** The owner clarified that qualification and financial qualification are one combined process; КЭВ is not a separate CRM stage and remains part of agent discovery/qualification. The key sales-funnel stage is **встреча/показ**.
+
+Canonical high-level funnel for further design:
+
+`Заявка → Квалификация (КЭВ + финансовый контекст внутри) → Встреча/показ → Бронирование → Сделка`.
+
+This aligns with the strategy source summary funnel `заявки → квалификация → встреча/показ → бронирование → сделка`. Do not split qualification into two statuses or create a separate КЭВ module/entity. Do not turn every detailed buyer-journey activity (selection, ЖК/apartment presentation, objections, comparison, negotiation) into a persisted top-level stage without a proven management need.
+
+Next design slice: specify the combined qualification contract and the showing-stage contract. Prioritize showing operations: scheduled vs actually held, cancellation/no-show, participants, presented property/ЖК, client feedback, outcome, next action, responsible agent, manager review and conversion/quality metrics. Keep booking separate from signed-contract outcome; `won` only after verified signed contract. Avoid adding fields until existing meeting/calendar/interaction structures are audited for reuse.
+
+This supersedes the previous roadmap checkpoint that treated КЭВ and financial qualification as separate funnel stages. No code/schema/API/UI/automation changes are authorized; no tests/Actions run.
