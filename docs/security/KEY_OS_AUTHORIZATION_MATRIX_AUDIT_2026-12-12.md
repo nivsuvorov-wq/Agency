@@ -151,3 +151,12 @@ These actions are wired from the current `crm-http.mjs` document-item route fami
 Current `crm-http.mjs` blob: `216501d596fa83437c1c23485cc6a6e909500b93`; current runtime composition blob: `4c6d0f314d35ffa3d58b8322da31c1a92b417b27`.
 
 Verification remains static only; no tests or CI were run.
+
+
+## 11. Exact route/method inventory follow-up
+
+Created [KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md](KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md) from the active `crm-http.mjs` dispatch branches. The matrix lists route families, supported methods, explicit role gates, named action checks, mutation verifier requirements and repository/read policies. It is an initial static inventory, not runtime acceptance.
+
+Native field classification is in [KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md](KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md). The main unresolved decisions concern attachment review metadata/property scope, historical booking-agent access, manager contact detail, developer business contact visibility and cross-uploader attachment deletion.
+
+Remaining: exact query/body/response contract per route, exhaustive route-to-repository predicate evidence, runtime composition proof for each path and negative-test inventory. CI remains prohibited; no tests were run.
