@@ -35,7 +35,7 @@ export function createDealDocumentRegisterRepository(pool){
   await assertDealScope(client,principal,dealId,{lock});return q.rows[0];
  }
  async function appendEvent(client,{itemId,actorId,type,fromStatus=null,toStatus=null,note=null,attachmentId=null,idempotencyKey}){
-  const q=await client.query('SELECT COALESCE(max(sequence_no),0)+1 AS n FROM key_deal_document_item_events WHERE item_id=$1::uuid FOR UPDATE',[itemId]);
+  const q=await client.query('SELECT COALESCE(max(sequence_no),0)+1 AS n FROM key_deal_document_item_events WHERE item_id=$1::uuid',[itemId]);
   const seq=Number(q.rows[0].n);
   return client.query(`INSERT INTO key_deal_document_item_events(item_id,sequence_no,actor_id,event_type,from_status,to_status,note,attachment_id,idempotency_key)
    VALUES($1::uuid,$2,$3::uuid,$4,$5,$6,$7,$8::uuid,$9) RETURNING *`,
