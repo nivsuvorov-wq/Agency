@@ -88,3 +88,5 @@
 23. [Finance UI → BFF → Event Core Contract Audit](architecture/KEY_OS_FINANCE_UI_BFF_EVENT_CORE_CONTRACT_AUDIT_2026-12-11.md) — подтверждённые Finance routes и authorization layers; фиксирует недостающие Event Core HTTP/runtime acceptance tests.
 
 24. [Catalogue and Buyer Matching Contract Audit](architecture/KEY_OS_CATALOGUE_AND_BUYER_MATCHING_CONTRACT_AUDIT_2026-12-11.md) — проверка прав, lead scope, доступности объектов и transactional shortlist; фиксирует отсутствие специализированных repository/HTTP/PG acceptance tests.
+
+25. [Booking and Deal Lifecycle Acceptance Audit](architecture/KEY_OS_BOOKING_AND_DEAL_LIFECYCLE_ACCEPTANCE_AUDIT_2026-12-11.md) — booking transaction, inventory locking, deal milestones и подтверждённые дефекты PostgreSQL acceptance sequence/state fixture.
