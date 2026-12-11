@@ -142,3 +142,28 @@ Later, after owner approval, selected lifecycle actions may display warnings or 
 - Should any later milestone be warning-only or hard-gated by specific items?
 
 Until these are answered, no production document checklist, status gate, template catalog or migration should be implemented.
+
+## 11. Addendum — Victory document checklist donor inspected
+
+Further source inspection of public repository nick4man/victory at commit 12c3c0f41c24bcf49fe1a04ad94c0f983ed4760e found a real document-requirement implementation, not merely a Topnlab API client:
+
+- app/models/document_requirement.rb models a checklist item anchored to LeadEvent or Property, with 16 real-estate document kinds, a six-state lifecycle (not_requested, requested, received, verified, approved, rejected), actor/timestamp fields, per-kind SLA, soft deletion and a prerequisite graph.
+- DocumentChecklist::TemplateRegistry defines 16 templates by property type/deal type plus mortgage/evaluation inquiry flows. Required and conditional optional items are instantiated by Builder. Builder is idempotent through partial unique indexes/savepoints.
+- DocumentChecklist::Manager applies transitions in a transaction, tracks actors and presents grouped progress. SlaAssessor/DocumentReminderJob implement staged reminders.
+- ClientDocument is a separate client-upload intake model with OCR and masked PII. AutoMatchToRequirement links a classified upload to an open requirement using kind mapping and OCR confidence, with manual-review fallback.
+- Victory's checklist is tied to LeadEvent/Property rather than KEY OS Deal, and it has no equivalent in the inspected code to KEY OS's existing deal attachment security pipeline. It is a useful domain donor, not a drop-in module.
+
+### Reuse/adapt decisions
+
+Reuse the proven concepts: separate requirement record from uploaded file; per-deal checklist items; template instantiation; conditional optional items; explicit lifecycle and actor/time; idempotent creation; dependency graph only when policy is known; SLA reminders only after business targets are agreed; manual fallback for uncertain auto-matches.
+
+Do NOT copy as-is: Victory's Russian document taxonomy or its flat/room/house/land/commerce templates (they are not owner-approved for KEY OS); its six states with approved/rejected as legal-looking final states; TelegramUser authorization; ClientDocument/Telegram/Yandex Vision/Nextcloud intake; raw OCR PII fields; automatic marking received at OCR confidence >=0.7; or its LeadEvent/Property anchoring. KEY OS must anchor requirements to its canonical deal and link existing KEY OS attachments. OCR auto-match is not first-release scope.
+
+### Revised architecture conclusion
+
+The missing layer is narrower than initially thought: adapt Victory's DocumentRequirement + Builder + TemplateRegistry + Manager patterns into KEY OS's deal model, but retain KEY OS's secure attachment subsystem and its manager/agent authorization. First release can be manual checklist creation plus optional agency-approved templates; no OCR, automatic state changes, SLA reminders or legal approval status until separately approved. The owner decisions in section 10 remain open; no implementation or migration is authorized by this design note.
+
+### Inspected donor source paths
+
+- Victory: app/models/document_requirement.rb; app/services/document_checklist/builder.rb; app/services/document_checklist/template_registry.rb; app/services/document_checklist/manager.rb; app/services/document_checklist/sla_assessor.rb; app/services/document_checklist/auto_match_to_requirement.rb; db/migrate/20260528006000_create_document_requirements.rb; app/models/client_document.rb.
+- Twenty: packages/twenty-front/src/modules/activities/files/components/AttachmentList.tsx; packages/twenty-server/src/engine/workspace-manager/twenty-standard-application/utils/field-metadata/compute-attachment-standard-flat-field-metadata.util.ts.
