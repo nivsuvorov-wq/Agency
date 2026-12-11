@@ -623,3 +623,15 @@ The calendar pagination design is now implemented in source across both calendar
 Contract: `KEY_OS_UNIFIED_CALENDAR_PAGINATION_CONTRACT_2026-12-11.md`.
 
 Static source review only. No tests, Actions, PostgreSQL, browser/runtime, worker or deployment run. Calendar and Buyer Journey remain NOT_ACCEPTED.
+
+## 33. Buyer matching explainability — audit complete, implementation pending
+
+The existing matching subsystem is wired through canonical runtime, HTTP, BFF and Local Admin. It stores one buyer requirement per lead, uses canonical property IDs for shortlist entries, and audits requirement/shortlist writes.
+
+Current algorithm is only a coarse equal-weight count across city, free-text district substring, budget, rooms and area. It returns aggregate matched/total and integer match_score, but no per-criterion explanation. Null property attributes are treated as failed matches. Property type, payment methods, mortgage preference and desired move-in are captured on the buyer requirement but not evaluated because corresponding catalogue attributes are absent. Filled ranges are scored, not enforced as hard constraints; zero-fit inventory can still be returned. No must-have/preferred semantics, explicit weights or suggestions continuation exists.
+
+Approved next design: pure deterministic evaluator; per-criterion match/mismatch/unknown/unsupported evidence; coverage separate from fit score; no inferred hard constraints; versioned score; explicit low/no-fit handling; preserve existing shortlist and audit boundaries.
+
+Contract: `KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`.
+
+Source audit only. No tests, Actions, PostgreSQL, browser/runtime, worker or deployment run. Matching explainability remains NOT_ACCEPTED.
