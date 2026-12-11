@@ -854,3 +854,8 @@ No tests, PostgreSQL, browser or runtime acceptance were executed. Product remai
 ## 24. Runtime booking beneficiary policy regression (2026-12-11)
 
 `first-slice-crm-runtime.test.mjs` now authors a runtime composition test through the actual Node HTTP server, real booking repository and runtime policy, using a fake transaction pool. It asserts a manager cannot create a booking for an active agent who is not currently responsible for the lead (HTTP 403; no deal insert), while the current responsible agent succeeds (HTTP 201; exact booking-agent identity reaches canonical insert). Origin/CSRF verification and JSON body parsing are part of the test path. **NOT_RUN**; this is not database or browser acceptance.
+
+
+## 25. Node 22 CI workflow and dependency-lock drift (2026-12-11)
+
+A dedicated `.github/workflows/event-core-unit-tests.yml` was added for Node 22 `npm test` on the active feature branch. GitHub run `48849757130` and its retry both ended in failure before any step summaries were exposed; job logs were unavailable (`BlobNotFound`). This does **not** establish that the tests themselves failed or ran. CI execution root cause is **NOT_VERIFIED**. Static manifest review also found AWS SDK dependencies in `package.json` missing from the root dependency list in `package-lock.json`; workflow currently uses `npm install` as a temporary workaround. Regenerate lockfile and move CI to `npm ci` after execution environment is available.
