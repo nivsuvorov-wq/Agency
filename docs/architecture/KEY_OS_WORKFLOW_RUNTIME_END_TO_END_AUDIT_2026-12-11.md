@@ -35,11 +35,11 @@ Therefore current classification:
 | Immutable versions and activation | `crm-workflow-version-repository.mjs`, `crm-workflow-activation-repository.mjs` | SOURCE_PRESENT | Repositories and activation APIs exist; no worker runtime composition |
 | Audit-to-outbox producer | `crm-repository.mjs` and `lead-assignment-repository.mjs` instantiate `createWorkflowTriggerOutboxRepository` | PARTIAL | Confirmed call sites include interaction/task and no-show recontact audit events, plus lead assignment/reassignment; this is not evidence that every relevant domain event is emitted |
 | Outbox persistence | `crm-workflow-trigger-outbox-repository.mjs::appendFromAuditEvent/appendAuditOccurrence` | SOURCE_PRESENT | Same transaction client required; re-reads canonical immutable audit row; fingerprint/idempotency checks |
-| Outbox-to-queue handoff | `enqueuePending` selects pending rows with `FOR UPDATE SKIP LOCKED`, validates fingerprint, enqueues `crm.workflow.execute.v1` via queue repository, marks outbox enqueued in same transaction | SOURCE_PRESENT / NOT_WIRED | No periodic/runtime caller of `enqueuePending` found in inspected runtime entry points; no dispatcher process shown |
+| Outbox-to-queue handoff | `enqueuePending` selects pending rows with `FOR UPDATE SKIP LOCKED`, validates fingerprint, enqueues `crm.workflow.trigger.dispatch.v1` via queue repository, marks outbox enqueued in same transaction | SOURCE_PRESENT / NOT_WIRED | No periodic/runtime caller of `enqueuePending` found in inspected runtime entry points; no dispatcher process shown |
 | Background queue | `background-job-repository.mjs` | SOURCE_PRESENT | Claim, lease, heartbeat, complete, retry/dead-letter and expired-lease recovery are implemented |
 | Worker handler registry | `background-worker.mjs` | SOURCE_PRESENT BUT NARROW | Registered job handlers are only `system.noop.v1` and `calendar.meeting_reminder.v1`; attachment scan recovery is a separate periodic routine |
 | Workflow execution repository | `crm-workflow-execution-repository.mjs` | SOURCE_PRESENT | Implements initial execution enqueue/claim, immutable plan/provider snapshot, step claim/reclaim, wake-receipt validation and state/audit transitions |
-| Workflow execution job consumer | Worker registry | MISSING | No `crm.workflow.execute.v1` handler registered in inspected worker |
+| Workflow execution job consumer | Worker registry | MISSING | Neither `crm.workflow.trigger.dispatch.v1` nor `crm.workflow.execute.v1` is registered in the inspected worker |
 | Action-effect persistence | `crm-workflow-action-effect-repository.mjs` | SOURCE_PRESENT | Durable effect intent/status/fingerprint/idempotency and lease checks |
 | Provider dispatch command | `crm-workflow-action-executor-contract.mjs` | CONTRACT_ONLY | Builds an authorized dispatch command; explicitly performs no I/O and expects a separately deployed adapter |
 | Provider adapters and invocation | Provider registry / adapter pins | NOT_WIRED_IN_WORKER | No actual adapter invocation pipeline found in the inspected worker/runtime composition |
@@ -77,7 +77,7 @@ The inspected `background-worker.mjs` handler map contains:
 - `system.noop.v1`;
 - `calendar.meeting_reminder.v1`.
 
-Unknown job types are marked as permanent `unknown_job_handler` failures. The worker does not register `crm.workflow.execute.v1`. Thus even if an outbox row were manually enqueued, the current worker would not execute it.
+Unknown job types are marked as permanent `unknown_job_handler` failures. The worker does not register `crm.workflow.execute.v1`. Thus an outbox row enqueued as `crm.workflow.trigger.dispatch.v1` would be failed as unknown_job_handler. The later `crm.workflow.execute.v1` job type created by the execution repository would also be failed as unknown_job_handler.
 
 The worker does implement bounded concurrency, leases/heartbeats, exponential retry with jitter, dead-letter behaviour, expired-lease recovery and graceful shutdown. These are queue runtime capabilities, not proof of workflow execution.
 
@@ -118,3 +118,26 @@ Do not build a generic automation marketplace or a large library of speculative 
 - No tests, PostgreSQL, browser, worker, scheduler or server were run.
 - Do not use GitHub Actions until the user's stated January 2027 quota restoration window and explicit permission.
 - Do not open a PR or edit lockfiles/migrations as part of this audit.
+
+
+## 8. Trigger registry ↔ producer coverage cross-check
+
+A follow-up trace compared the enabled `WORKFLOW_TRIGGER_REGISTRY` in `crm-workflow-definition-contract.mjs` with actual audit/outbox producer call sites.
+
+| Enabled trigger | Entity | Producer source | Outbox call in same transaction | Result |
+|---|---|---|---|---|
+| `lead.created.manual` | lead | `manual-lead-repository.mjs` | Yes, after canonical audit insert | COVERED |
+| `lead.assigned` | lead | `lead-assignment-repository.mjs` | Yes, after canonical audit insert | COVERED |
+| `lead.reassigned` | lead | `lead-assignment-repository.mjs` | Yes, after canonical audit insert | COVERED |
+| `interaction.recorded` | interaction | `crm-repository.mjs` | Yes, after canonical audit insert | COVERED |
+| `task.created` | task | `crm-repository.mjs` interaction+next-task command and buyer-no-show recontact task | Yes, after canonical audit insert | COVERED |
+
+**Important correction:** earlier source pass had missed `manual-lead-repository.mjs`; the current enabled trigger registry is in fact covered by explicit producer call sites. This does not mean every business event is a workflow trigger: lead detail edits, booking/property status, deal lifecycle, calendar changes, catalogue, buyer matching, marketing spend, KPI and generic task status events have audit writes but are not in the current trigger registry. They should not be added automatically; add only after a concrete agency automation requirement and privacy-safe event contract are approved.
+
+## 9. Two distinct queue job types — corrected
+
+The outbox and execution layers use **two different job types**:
+- `crm.workflow.trigger.dispatch.v1`: emitted by `crm-workflow-trigger-outbox-contract.mjs` and enqueued by outbox `enqueuePending`. A trigger-dispatch handler must validate the occurrence, resolve the active immutable workflow version and invoke the execution repository.
+- `crm.workflow.execute.v1`: emitted by `crm-workflow-execution-repository.mjs` after a workflow occurrence is dispatchable. An execution handler must claim the execution/step, process conditions and actions, and persist effects/wake state.
+
+The current worker registers neither type. These are separate missing runtime layers, not one handler omission.
