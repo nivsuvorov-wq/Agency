@@ -497,3 +497,14 @@ Static comparison of the deal acceptance fixture with the actual migration seque
 - the fixture attempts `documents_preparation → contract_preparation`, while the current state machine requires document request/receipt and developer handoff before contract preparation.
 
 See `docs/architecture/KEY_OS_BOOKING_AND_DEAL_LIFECYCLE_ACCEPTANCE_AUDIT_2026-12-11.md`. This is a confirmed test-harness/fixture defect from static inspection; no PostgreSQL execution was performed. Production booking/lifecycle source has transactional safeguards, but the deal acceptance scenario remains **INVALID_AS_CURRENTLY_WIRED** until the harness and fixture are corrected and run.
+
+
+### 12.5 Calendar / showing acceptance correction — 2026-12-11
+
+See `docs/architecture/KEY_OS_CALENDAR_SHOWINGS_AND_REMINDERS_ACCEPTANCE_AUDIT_2026-12-11.md`.
+
+The calendar event repository and HTTP routes include showing purpose, responsible agent, attendance outcome/correction, attendee response, multi-property links, event-linked buyer no-show recontact tasks and version-fenced meeting reminders. The worker explicitly registers the meeting reminder handler.
+
+**Acceptance status is not green:** the PostgreSQL reminder helper applies only 020/035/036, then calls the current event repository, which requires columns from 054 and always reads the 057 property junction; 057 in turn requires catalogue table `key_properties` from 023. The fresh harness does not apply 023/054/057. Migration 055 is also absent for recontact-task schema acceptance. The calendar reminder PostgreSQL scenario is **INVALID_AS_CURRENTLY_WIRED** by static dependency comparison.
+
+The property and timeline test files are static source-text assertions, not repository/HTTP transaction tests. No focused showing/recontact repository or HTTP tests were found. No PostgreSQL execution was performed.
