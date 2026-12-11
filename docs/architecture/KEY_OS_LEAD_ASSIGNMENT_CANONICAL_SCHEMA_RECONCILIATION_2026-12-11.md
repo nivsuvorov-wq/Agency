@@ -127,3 +127,14 @@ Therefore the active-agent-only rule appears in runtime code, but the canonical 
 - No code or SQL changed by this audit.
 - No unit tests, PostgreSQL, browser, worker, scheduler or GitHub Actions run.
 - No PR opened.
+
+
+## 10. Correction — canonical migration 017 was missed in the initial inspection
+
+**This correction supersedes the schema-gap conclusion in Sections 1, 3, 4 and 8 above.**
+
+Canonical `apps/event-core/server/sql/017_lead_assignment.sql` exists. It adds `key_leads.assignment_version`, creates lead/task assignment history and idempotency receipt tables, and installs append-only/receipt triggers. The PostgreSQL acceptance harness applies migration 017 twice and calls `assertLeadAssignmentAtomicity()`.
+
+The prior conclusion that the canonical chain lacked this DDL was incorrect because the initial migration search stopped before checking the actual numbered migration and acceptance runner. Do not create another migration for these structures.
+
+The active schema is therefore present in source. Remaining gates are policy/issue reconciliation, no assignment HTTP route, no end-to-end BFF/UI path, receipt retention, and review of task-history task↔lead relational consistency. See `KEY_OS_LEAD_ASSIGNMENT_MIGRATION_017_REVIEW_2026-12-11.md` for the corrected assessment. PostgreSQL acceptance has not been run.
