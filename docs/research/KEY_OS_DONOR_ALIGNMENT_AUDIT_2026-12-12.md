@@ -110,3 +110,17 @@ Findings:
 **Disposition for KEY OS:** reuse the existing canonical calendar/event aggregate; compare the Victory schedule's slot validation, status lifecycle and notifications before adding more showing-specific logic. The new Event Core transactional availability guard is a KEY OS-specific protection not found in the reviewed donor code. However, the active|completed project-status gate currently reused from canonical booking is not established by Topnlab/Victory viewing semantics and needs a separate owner/domain check before it is treated as final. Keep this guard provisional until the exact property/project status contract is verified. Do not create a second viewing subsystem or copy Victory/Topnlab source wholesale.
 
 Static source review only; no donor application runtime or tests executed.
+
+### Follow-up implementation after the Victory viewing-schedule comparison
+
+The code-level comparison confirmed that the existing KEY OS calendar repository had no equivalent same-property time-overlap query in its showing create/update path. The Victory rule was adapted into the existing canonical Event Core aggregate rather than creating a separate scheduler:
+- scheduled showing intervals are compared per linked property using half-open overlap semantics;
+- the current event is excluded during its own reschedule/relink;
+- the check runs after stable inventory/project row locks and inside the same transaction as the event/property write;
+- completed and cancelled events do not reserve a viewing slot; adjacent time windows are allowed.
+
+The earlier project-status gate (active|completed) was removed because it was borrowed from booking semantics and not demonstrated by the viewing donor. Property inventory availability remains guarded. Project eligibility for viewing is still an owner/domain decision.
+
+One additional contract mismatch remains: the showing domain contract allows a project-only appointment, but migration 057 currently links calendar events to property IDs only. The new overlap guard therefore covers property-linked showings; project-only slot conflicts are not yet representable. Resolve this cardinality gap before claiming complete parity.
+
+**Verification state:** repository and fixture changes are authored and fetched back from the active branch. Tests are **NOT_RUN**; CI was not launched; PostgreSQL concurrency and browser acceptance remain **NOT_RUN**. Static implementation is not proof of race correctness.
