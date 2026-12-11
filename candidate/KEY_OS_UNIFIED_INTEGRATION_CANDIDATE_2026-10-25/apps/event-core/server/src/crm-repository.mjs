@@ -184,10 +184,11 @@ export function createCrmRepository(pool) {
         if (!contact.rowCount) throw badInput('contact_not_found');
 
         const actor = await client.query(
-          'SELECT id FROM key_users WHERE id=$1 AND active=true',
+          'SELECT id, role FROM key_users WHERE id=$1 AND active=true',
           [actorId]
         );
         if (!actor.rowCount) throw badInput('actor_not_active');
+        if (calendarEventId && actor.rows[0].role !== 'agent') throw forbidden('showing_outcome_requires_responsible_agent');
         const interaction = await client.query(
           `INSERT INTO key_interactions
              (contact_id, lead_id, actor_id, idempotency_key, channel, direction,
