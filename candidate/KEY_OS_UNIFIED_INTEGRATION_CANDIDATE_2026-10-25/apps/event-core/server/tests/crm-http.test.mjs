@@ -683,7 +683,7 @@ test('deal lifecycle endpoint validates and forwards bounded query plans',async(
  assert.equal((await handler({method:'GET',url:`/api/crm/deals/${dealId}/lifecycle?unknown=1`})).status,400);
 });
 
-test('contract_signed lifecycle request requires evidence attachment and signed date',async()=>{
+test('contract_signed lifecycle request requires signed date and allows optional evidence',async()=>{
  const manager={...principal,role:'manager'},calls=[];
  const dealId='11111111-1111-4111-8111-111111111111';
  const evidenceAttachmentId='22222222-2222-4222-8222-222222222222';
@@ -695,13 +695,17 @@ test('contract_signed lifecycle request requires evidence attachment and signed 
   dealLifecycleRepository:{async transition(p,id,input){calls.push([p.role,id,input]);return {duplicate:false,event:{id:'event-1',to_status:input.toStatus}};}}
  });
  const base={idempotencyKey:'signed-contract-confirmation-1',toStatus:'contract_signed'};
- assert.equal((await handler({method:'POST',url:`/api/crm/deals/${dealId}/lifecycle`,body:base})).status,400);
+ assert.equal((await handler({method:'POST',url:`/api/crm/deals/${dealId}/lifecycle`,body:base})).status,400,'signed date remains required');
+ assert.equal((await handler({method:'POST',url:`/api/crm/deals/${dealId}/lifecycle`,body:{...base,evidenceAttachmentId:'not-a-uuid',signedAt:'2026-12-11T12:00:00.000Z'}})).status,400);
  assert.equal((await handler({method:'POST',url:`/api/crm/deals/${dealId}/lifecycle`,body:{...base,evidenceAttachmentId,signedAt:'not-a-date'}})).status,400);
  assert.equal((await handler({method:'POST',url:`/api/crm/deals/${dealId}/lifecycle`,body:{idempotencyKey:'stage-change-1',toStatus:'documents_preparation',evidenceAttachmentId,signedAt:'2026-12-11T12:00:00.000Z'}})).status,400);
  const signedAt='2026-12-11T12:00:00.000Z';
- const accepted=await handler({method:'POST',url:`/api/crm/deals/${dealId}/lifecycle`,body:{...base,evidenceAttachmentId,signedAt}});
+ const accepted=await handler({method:'POST',url:`/api/crm/deals/${dealId}/lifecycle`,body:{...base,signedAt}});
  assert.equal(accepted.status,201);
- assert.deepEqual(calls,[[ 'manager',dealId,{...base,evidenceAttachmentId,signedAt,note:undefined} ]].map(([role,id,input])=>[role,id,{idempotencyKey:input.idempotencyKey,toStatus:input.toStatus,note:input.note,evidenceAttachmentId:input.evidenceAttachmentId,signedAt:input.signedAt}]));
+ assert.deepEqual(calls,[[ 'manager',dealId,{...base,signedAt,note:undefined,evidenceAttachmentId:undefined} ]].map(([role,id,input])=>[role,id,{idempotencyKey:input.idempotencyKey,toStatus:input.toStatus,note:input.note,evidenceAttachmentId:input.evidenceAttachmentId,signedAt:input.signedAt}]));
+ const withEvidence=await handler({method:'POST',url:`/api/crm/deals/${dealId}/lifecycle`,body:{...base,idempotencyKey:'signed-contract-with-evidence',evidenceAttachmentId,signedAt}});
+ assert.equal(withEvidence.status,201);
+ assert.equal(calls[1][2].evidenceAttachmentId,evidenceAttachmentId);
 });
 
 test('record relation endpoints validate mutations and delegate scoped access', async()=>{
