@@ -416,3 +416,8 @@ The candidate also has a separate, optional manager review state and queue for c
 
 
 The repository also contains `.github/workflows/event-core-unit-tests.yml`, targeting Node 22 and `npm test`. The first push run and one retry failed before GitHub exposed any job steps or logs; test execution is therefore **NOT_VERIFIED**, not a confirmed test failure. See [run 48849757130](https://github.com/nivsuvorov-wq/Agency/actions/runs/48849757130). `package.json` currently declares AWS SDK dependencies not listed in the lockfile root dependency set; regenerate the lockfile and switch CI to `npm ci` when a working Node/npm runner is available.
+
+
+### Showing inventory availability guard
+
+`crm-calendar-event-repository.mjs` now validates all linked inventory rows before creating a showing and before a scheduled showing's property relink or date/status reschedule. It locks `key_properties` and `key_projects` in stable `(project_id, property_id)` order with `FOR UPDATE`, requires property status `available`, and reuses the canonical booking rule that project status must be `active` or `completed`. Missing property IDs fail validation; unavailable inventory and non-bookable projects return a 409 conflict. Validation and event/property writes share the same transaction, so a competing booking/status update must serialize against these row locks. Targeted Node regression fixtures cover reserved/sold/off-market properties, non-bookable projects and missing properties; they are authored but **NOT_RUN**. CI, PostgreSQL and browser acceptance remain NOT_RUN.
