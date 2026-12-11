@@ -586,3 +586,20 @@ This supersedes any impression that the next step is simply more isolated CRM po
 4. Keep current source-level regression assertions as development safeguards, but defer comprehensive system acceptance until the target architecture and core agency workflows are stable.
 
 No existing subsystem is automatically deleted by this decision. First map dependencies, migrations and data contracts, then propose a bounded simplification/migration plan. No tests, migrations, deployment or GitHub Actions were run for this documentation update.
+
+
+## 6W. Twenty object-by-object audit — confirmed capability boundaries
+
+Detailed report: `docs/research/KEY_OS_TWENTY_OBJECT_BY_OBJECT_COVERAGE_AUDIT_2026-12-12.md`.
+
+The current source tree has three distinct tracks: (1) dedicated lead workspace, (2) generic CRM record browser for contacts/tasks/deals/interactions, and (3) dedicated real-estate catalogue for developers/projects/properties. They are not yet a uniform Twenty-style object system.
+
+Confirmed differences:
+- Leads, contacts, tasks and deals have saved-view support; interactions have generic record reads and page widgets but are excluded from saved-view repository and HTTP allowlists and from the UI's generic view-field config.
+- Generic record scope covers contacts/tasks/interactions/deals; leads remain on their dedicated path; developers/projects/properties remain on the catalogue API/UI.
+- Record-page widget registry covers contacts/leads/tasks/interactions/deals, not the real-estate catalogue entities.
+- Global search covers all eight families, but search does not establish full record-management parity.
+
+**Architecture decision:** design a shared typed query/view DTO and object capability registry. Keep one domain aggregate and repository adapter per real business object; do not convert the entire product into a generic metadata/EAV system. Preserve separate lead lifecycle and property availability/booking invariants. Share UI primitives only after contracts and role scopes are explicit.
+
+**Next design artifact before implementation:** object capability registry + manager/agent scope matrix + shared query/view DTO compatibility plan + property catalogue view requirements + decision on interaction saved views. No code change, tests, Actions, migrations or deployment were performed for this audit.
