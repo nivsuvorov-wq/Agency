@@ -1096,3 +1096,16 @@ Commits:
 - Current `app.js` SHA: `23b67f00adc83fe41f519673c3e40d92a983ef34`.
 
 Static re-fetch confirms the gate table is present and invoked from the CRM render path. Tests and syntax checking are NOT RUN. This is a UI guard, not a replacement for BFF/Event Core authorization. CRM remains globally disabled; no server, DB, migration, CI, browser, deployment or real-data operation occurred.
+
+## 18.36 RC-0.3 UI containment regression — assignment change event
+
+The UI containment source test now covers the one event type not handled by the original click/submit guards.
+
+- The manager assignment/reassignment controls are disabled by the central UI gate.
+- The old delegated assignment handler listens to `change`, not `click` or `submit`.
+- A capture-phase `change` guard now resolves the same blocked target, prevents default behavior and stops propagation before the delegated handler can issue the unsupported assignment-preview GET.
+- The source regression assertion is in `local-admin/tests/crm-ui-request-sequence.test.mjs`.
+
+Commits: UI guard `8ff78d8e0668ee16b826b22454cb3319e72e90a0`; test source `3d049304c6037baa0496fc75cf904d3395d6d6bd`.
+
+Status: `TEST_AUTHORED_NOT_RUN`. This is UI containment only. It does not grant or replace any server-side permission, named action, BFF method restriction, Event Core route check or repository scope rule. No tests, syntax check, CI, server, database, migration, browser or deployment was run.
