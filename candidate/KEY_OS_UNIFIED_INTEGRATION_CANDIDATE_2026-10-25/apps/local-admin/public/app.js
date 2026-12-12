@@ -2637,7 +2637,7 @@ function renderCrmEmployeeAccessPanel() {
     const email = agent.email || '';
     return '<article class="crm-employee-access-row"><div><strong>' + esc(agent.display_name || 'Сотрудник') + '</strong><small>' + esc(email || 'Email не указан') + '</small><small>' + (activated ? 'Учётная запись активирована' : 'Ожидает активации') + '</small></div><button type="button" class="outline-button" data-credential-issue="' + esc(agent.id) + '" data-credential-purpose="' + purpose + '" ' + (!email ? 'disabled' : '') + '>' + action + '</button></article>';
   }).join('');
-  return '<section class="crm-panel crm-employee-access"><div class="crm-panel-heading"><div><p class="eyebrow">ДОСТУП</p><h2>Учётные записи сотрудников</h2></div><span class="crm-muted">' + crmState.agents.length + ' агентов</span></div><p class="crm-hint">Менеджер может отправить ссылку активации неактивированной учётной записи или ссылку сброса пароля действующему сотруднику. Ссылка одноразовая и отправляется только на email из карточки сотрудника.</p>' + (rows || '<p class="crm-hint">Агенты пока не добавлены.</p>') + '</section>';
+  return '<section class="crm-panel crm-employee-access"><div class="crm-panel-heading"><div><p class="eyebrow">ДОСТУП</p><h2>Учётные записи сотрудников</h2></div><span class="crm-muted">' + crmState.agents.length + ' агентов</span></div><p class="crm-hint">Учётные записи создаёт администратор. Менеджер может отправить ссылку активации ожидающему сотруднику или ссылку сброса пароля действующему сотруднику. Ссылка одноразовая и отправляется только на email из карточки сотрудника.</p>' + (rows || '<p class="crm-hint">Агенты пока не добавлены.</p>') + '</section>';
 }
 
 
