@@ -73,7 +73,7 @@ test('campaign lead attribution and spend reconciliation use reviewed campaign I
  const captured={};
  const pool={async query(sql,values){captured.sql=sql;captured.values=values;return{rows:[{}]};}};
  const repository=createCrmMarketingAnalyticsRepository(pool);
- const result=await repository.getMarketingAnalytics(principal,{from:'2026-01-01',to:'2026-01-31'});
+ const result=await repository.getMarketingAnalytics(manager,{from:'2026-01-01',to:'2026-01-31'});
  assert.match(captured.sql,/key_marketing_campaign_utm_mappings/);
  assert.match(captured.sql,/c\.received_at>=m\.effective_from/);
  assert.match(captured.sql,/campaign_match\.campaign_id=spend\.campaign_id/);
