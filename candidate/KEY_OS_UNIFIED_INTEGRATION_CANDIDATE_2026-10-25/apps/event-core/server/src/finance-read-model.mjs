@@ -441,6 +441,21 @@ export function createFinanceReadModel(pool, {
                     sum(CASE WHEN evidence_valid THEN net_received*rate_percent/100 ELSE 0 END) AS payable_earned
              FROM earned_per_deal
              GROUP BY agent_id,agent_name,currency,month
+           ), refund_reserves AS (
+             SELECT a.agent_id, u.display_name AS agent_name, a.currency,
+                    date_trunc('month',m.movement_date)::date AS month,
+                    sum(m.amount*a.rate_percent/100) AS pending_refund_reserve
+             FROM key_finance_movements m
+             JOIN key_finance_agent_commission_allocations a ON a.deal_id=m.deal_id
+             JOIN key_users u ON u.id=a.agent_id
+             JOIN key_finance_commission_bases b
+               ON b.deal_id=a.deal_id AND b.expected_commission_confirmed=true
+             WHERE m.movement_type='commission_refund'
+               AND m.reconciliation_status='unreconciled'
+               AND m.currency=a.currency
+               AND m.movement_date >= $1::date
+               AND m.movement_date < ($2::date + interval '1 day')
+             GROUP BY a.agent_id,u.display_name,a.currency,date_trunc('month',m.movement_date)
            ), paid AS (
              SELECT m.agent_id, u.display_name AS agent_name, m.currency,
                     date_trunc('month',m.compensation_month)::date AS month,
@@ -489,11 +504,16 @@ export function createFinanceReadModel(pool, {
                     COALESCE(e.month,p.month) AS month,
                     COALESCE(e.earned,0)::numeric AS earned,
                     COALESCE(e.payable_earned,0)::numeric AS payable_earned,
+                    COALESCE(rr.pending_refund_reserve,0)::numeric AS pending_refund_reserve,
                     COALESCE(p.paid_total,0)::numeric AS paid_total,
                     COALESCE(p.reconciled_paid,0)::numeric AS reconciled_paid,
                     COALESCE(p.pending_paid,0)::numeric AS pending_paid
              FROM earned e FULL OUTER JOIN paid p
                ON p.agent_id=e.agent_id AND p.currency=e.currency AND p.month=e.month
+             FULL OUTER JOIN refund_reserves rr
+               ON rr.agent_id=COALESCE(e.agent_id,p.agent_id)
+              AND rr.currency=COALESCE(e.currency,p.currency)
+              AND rr.month=COALESCE(e.month,p.month)
            ), monthly AS (
              SELECT COALESCE(c.agent_id,cm.agent_id) AS agent_id,
                     COALESCE(c.agent_name,cm.agent_name) AS agent_name,
@@ -501,6 +521,7 @@ export function createFinanceReadModel(pool, {
                     COALESCE(c.month,cm.month) AS month,
                     COALESCE(c.earned,0)::numeric AS earned,
                     COALESCE(c.payable_earned,0)::numeric AS payable_earned,
+                    COALESCE(c.pending_refund_reserve,0)::numeric AS pending_refund_reserve,
                     COALESCE(c.paid_total,0)::numeric AS paid_total,
                     COALESCE(c.reconciled_paid,0)::numeric AS reconciled_paid,
                     COALESCE(c.pending_paid,0)::numeric AS pending_paid,
@@ -518,7 +539,8 @@ export function createFinanceReadModel(pool, {
                   pending_cash_out::text AS pending_cash_out,
                   pending_cash_return::text AS pending_cash_return,
                   (earned-paid_total)::text AS net_due,
-                  GREATEST(payable_earned-paid_total,0)::text AS payable_due
+                  pending_refund_reserve::text AS pending_refund_reserve,
+                  GREATEST(payable_earned-paid_total-pending_refund_reserve,0)::text AS payable_due
            FROM monthly
            WHERE month >= date_trunc('month',$1::date)
              AND month < date_trunc('month',$2::date) + interval '1 month'
@@ -548,6 +570,9 @@ export function createFinanceReadModel(pool, {
                       WHEN m.movement_type='commission_receipt' THEN m.amount
                       WHEN m.movement_type='commission_refund' THEN -m.amount ELSE 0 END)
                       FILTER (WHERE m.reconciliation_status='reconciled'),0),0) AS net_received,
+                    COALESCE(sum(m.amount) FILTER (
+                      WHERE m.movement_type='commission_refund' AND m.reconciliation_status='unreconciled'
+                    ),0) AS pending_refund_total,
                     COALESCE(sum(CASE WHEN m.movement_type='agent_payout'
                       THEN m.amount - COALESCE((SELECT sum(r.amount) FROM key_finance_movements r
                                                 WHERE r.reversal_of_id=m.id AND r.reconciliation_status='reconciled'),0)
@@ -570,7 +595,9 @@ export function createFinanceReadModel(pool, {
                   sum(p.paid_total)::text AS paid_total,
                   sum(p.reconciled_paid)::text AS reconciled_paid,
                   sum(p.pending_paid)::text AS pending_paid,
-                  sum(CASE WHEN p.evidence_valid THEN p.net_received*p.rate_percent/100-p.paid_total ELSE 0 END)::text AS outstanding
+                  sum(p.pending_refund_total*p.rate_percent/100)::text AS pending_refund_reserve,
+                  sum(CASE WHEN p.evidence_valid THEN p.net_received*p.rate_percent/100-p.paid_total ELSE 0 END)::text AS outstanding,
+                  sum(CASE WHEN p.evidence_valid THEN GREATEST(p.net_received*p.rate_percent/100-p.pending_refund_total*p.rate_percent/100-p.paid_total,0) ELSE 0 END)::text AS payable_outstanding
            FROM per_deal p JOIN key_users u ON u.id=p.agent_id
            GROUP BY p.agent_id,u.display_name,p.currency
            ORDER BY u.display_name,p.currency`
