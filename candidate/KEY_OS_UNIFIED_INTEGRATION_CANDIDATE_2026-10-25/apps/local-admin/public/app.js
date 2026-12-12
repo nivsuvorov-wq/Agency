@@ -4075,12 +4075,14 @@ document.addEventListener('submit', async event => {
   if (Number.isNaN(dueAt.getTime())) { errorNode.textContent = 'Укажите корректный срок следующей задачи.'; return; }
   button.disabled = true; errorNode.textContent = '';
   try {
+    const idempotencyKey = form.dataset.idempotencyKey || (form.dataset.idempotencyKey = crypto.randomUUID());
     await crmRequest('/api/crm/leads/' + encodeURIComponent(form.dataset.leadId) + '/interactions', {
       method: 'POST',
-      body: { idempotencyKey: crypto.randomUUID(), channel: data.get('channel'), direction: data.get('direction'),
+      body: { idempotencyKey, channel: data.get('channel'), direction: data.get('direction'),
         occurredAt: new Date().toISOString(), outcome: data.get('outcome'), notes: data.get('notes'),
         nextTask: { title: data.get('taskTitle'), dueAt: dueAt.toISOString(), priority: 'normal' } }
     });
+    delete form.dataset.idempotencyKey;
     toast('Взаимодействие и следующая задача сохранены атомарно.');
     await loadCrmWorkspace();
   } catch (error) { errorNode.textContent = error.message; }
