@@ -1352,3 +1352,14 @@ Both non-literal path expressions were resolved:
 The authenticated CRM request wrapper is the transport for all 125 callsites. The legacy demo helper is a separate opt-in mode; the signed object-storage PUT follows a gated upload-intent flow and is not an independent CRM API route. Static source trace only; no runtime forwarding is claimed. The Event Core active server still does not mount CRM/auth.
 
 Status: `STATICALLY_TRACED / DYNAMIC_CALLERS_RESOLVED`. Exact per-route payload/response and full role/record/field policy closure remain open. No tests, syntax check, CI/Actions, server, database, migration, browser, deployment or real-data operation was run.
+
+
+## 30.38 RC-0.3 correction — all four calendar command types have source-level replay contracts (2026-12-12)
+
+The earlier residual note that attendance and attendee-response replay semantics were not implemented is stale against the current candidate. Migration 074's actor-scoped immutable ledger allows `create`, `update`, `attendance`, and `response`. The calendar repository uses the shared actor/request advisory lock, command-type/resource/payload-hash conflict check and original-result replay for all four operations. Attendance replay is checked before expected-version rejection; response replay is checked before scheduled-state rejection. Local Admin retains the request IDs for attendance and response controls and clears them only after confirmed success.
+
+The current static test covers repository replay ordering, while the disposable PostgreSQL assertion covers concurrent attendance/response replay, changed-payload conflict, duplicate-audit prevention and rollback. `postgres-acceptance.mjs` imports the assertion, applies migration 074 in the isolated schema and invokes it.
+
+Evidence SHAs: repository `72e21232824229de9f28309d98b7ccbfa3f81d4a`; migration `19c3725477c487f8de41119d96e696bd7365c7ae`; static test `bcca87297bd638d643087c5e459502c627494a91`; PostgreSQL assertions `5f5d24a3bdf5d5a22cdd68ff0742f94a3a51fe3e`; acceptance runner `fa0437955c024a1cebea9d66bef45018915e026e`; UI sequence test `cc31ab5bc8eaa357796ac08bf5b80b1457271ec2`.
+
+Status: `SOURCE_PRESENT / STATICALLY_TRACED / ACCEPTANCE_AUTHORED_NOT_RUN`. No test, syntax check, CI/Actions, PostgreSQL, migration, server, browser, deployment or real-data operation was run. Do not list attendance/response replay as an open source gap; runtime acceptance remains open.
