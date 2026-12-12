@@ -359,3 +359,35 @@ test('account balance read rejects invalid as-of dates before opening a database
     error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR');
   assert.equal(connects, 0);
 });
+
+
+test('expense register separates registered payments from reconciled cash outflow', async () => {
+  const calls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params) {
+          calls.push({ sql, params });
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_expenses e')) return { rows: [{
+            id: 'expense-1', amount: '1000.00', paid_total: '400.00',
+            reconciled_paid_total: '250.00', pending_payment_total: '150.00', outstanding: '600.00'
+          }], rowCount: 1 };
+          if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          throw new Error('unexpected_query: ' + sql);
+        },
+        release() {}
+      };
+    }
+  };
+  const model = createFinanceReadModel(pool, policies);
+  const result = await model.listExpenses({ actorId });
+  assert.equal(result.items[0].paid_total, '400.00');
+  assert.equal(result.items[0].reconciled_paid_total, '250.00');
+  assert.equal(result.items[0].pending_payment_total, '150.00');
+  assert.equal(result.items[0].outstanding, '600.00');
+  const sql = calls.find(call => call.sql.includes('FROM key_finance_expenses e')).sql;
+  assert.match(sql, /registered_paid_total/);
+  assert.match(sql, /confirmed_paid_total/);
+  assert.match(sql, /FILTER \(WHERE payment\.reconciliation_status='reconciled'\)/);
+});
