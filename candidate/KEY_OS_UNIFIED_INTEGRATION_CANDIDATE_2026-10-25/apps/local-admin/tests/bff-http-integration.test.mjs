@@ -124,6 +124,7 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
   assert.match(sessionCookie, /HttpOnly/);
   assert.match(sessionCookie, /Secure/);
 
+  const cookie = sessionCookie.split(';', 1)[0];
   const employeePayload = {
     displayName: 'Synthetic Agent', email: 'new-agent@example.test',
     username: 'new.agent', role: 'agent',
@@ -147,7 +148,6 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
 
   const noSession = await fetch(base + '/api/crm/me');
   assert.equal(noSession.status, 401);
-  const cookie = sessionCookie.split(';', 1)[0];
   const me = await fetch(base + '/api/crm/me', { headers: { cookie } });
   assert.equal(me.status, 200);
   assert.deepEqual(await me.json(), { user: { id: 'agent-id', role: 'agent' } });
