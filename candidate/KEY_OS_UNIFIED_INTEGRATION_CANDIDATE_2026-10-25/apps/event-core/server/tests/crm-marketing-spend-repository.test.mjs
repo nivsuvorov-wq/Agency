@@ -15,7 +15,7 @@ function fixture(){
       return {rowCount:1,rows:[{id:values[0],role:'manager',active:true}]};
      }
      if(sql.includes('INSERT INTO key_marketing_spend_entries')){
-      return {rowCount:1,rows:[{id:'00000000-0000-4000-8000-000000000099',amount:values[4]}]};
+      return {rowCount:1,rows:[{id:'00000000-0000-4000-8000-000000000099',amount:values[5]}]};
      }
      return {rowCount:1,rows:[]};
     },
