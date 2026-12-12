@@ -266,3 +266,6 @@ ROMI remains `not_calculated`: the system still needs an approved contribution-m
 
 Spend reconciliation also exposes the portion of recorded campaign spend allocated to canonical expenses and the remaining unallocated recorded spend, with `no_expense_allocation`, `partially_allocated` or `fully_allocated` status. This prevents a spend row from appearing fully evidenced merely because it has a campaign ID. Allocated-to-expense is not proof of payment; only the separate reconciled cash-cost field is.
 
+### 15.4 Local Admin review workspace
+
+The candidate Local Admin marketing workspace now renders the canonical campaign registry, observed UTM combinations with review status, explicit campaign creation, exact UTM mapping form/history and spend association by Campaign ID. A row action pre-fills the exact observed tuple and first-seen date; the manager still explicitly selects the campaign and confirms the effective date. The raw UTM observation table and canonical reviewed campaign cohort are displayed separately. UI contract test authored / NOT_RUN. Mapping correction/reassignment remains a separate open workflow.
