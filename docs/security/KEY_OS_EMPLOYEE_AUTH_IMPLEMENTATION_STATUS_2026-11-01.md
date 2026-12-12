@@ -95,3 +95,10 @@
 - No real employee passwords, client PII, bank data or production secrets were used.
 
 **Release disposition:** login and CRM routes are conditionally mountable but must remain disabled until configuration, migration, activation/reset delivery, route authorization and actual-server acceptance gates are closed. Activation routes are not implemented; Finance remains separately gated. KEY OS remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+
+
+**Password-screening update — 2026-12-12**
+- The local-only first-manager bootstrap no longer contains an unconditional checker placeholder. It now uses `createPwnedPasswordRangeChecker` through the existing 12-code-point password policy.
+- The checker uses the Pwned Passwords k-anonymity range protocol: only the first five SHA-1 hex characters are sent; raw password/full digest stay local. Redirects, malformed/oversized responses and network/HTTP/timeout failures reject the password.
+- Isolated checker tests passed 4/4; this is not full bootstrap, Argon2 or PostgreSQL acceptance. The external provider dependency needs owner review before production.
+- This does not yet configure employee activation/reset delivery or admin-issued token routes; those remain release blockers.
