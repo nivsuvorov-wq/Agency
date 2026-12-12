@@ -1199,6 +1199,86 @@ test('notification list and mark-read delegate to the principal-scoped repositor
 });
 
 
+test('finance evidence, reconciliation and payout routes enforce manager, mutation and named-action gates', async () => {
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const basisId = '11111111-1111-4111-8111-111111111111';
+  const attachmentId = '22222222-2222-4222-8222-222222222222';
+  const movementId = '33333333-3333-4333-8333-333333333333';
+  const calls = [];
+  const actions = [];
+  const financeRepository = {
+    async addCommissionBasisEvidence(command) {
+      calls.push(['addEvidence', command]);
+      return { duplicate: false, commissionBasisId: basisId, attachmentId };
+    },
+    async reconcileMovement(command) {
+      calls.push(['reconcile', command]);
+      return { duplicate: false, movementId };
+    },
+    async recordMovement(command) {
+      calls.push(['movement', command]);
+      return { duplicate: false, movementId };
+    }
+  };
+  const createHandler = ({ role = 'manager', csrf = true, allowAction = true } = {}) => createCrmHttpHandler({
+    resolvePrincipal: async () => ({ ...manager, role }),
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    financeRepository,
+    verifyMutationRequest: async () => csrf,
+    authorizeAction: async (_principal, action) => { actions.push(action); return allowAction; }
+  });
+  const handler = createHandler();
+  const add = await handler({
+    method: 'POST', url: '/api/crm/finance/commission-basis-evidence/add',
+    body: { commissionBasisId: basisId, attachmentId, idempotencyKey: 'add-1', requestId: 'add-request-1' }
+  });
+  assert.equal(add.status, 201);
+  assert.equal(calls[0][0], 'addEvidence');
+  assert.equal(calls[0][1].actorId, otherId);
+  assert.deepEqual(actions, ['finance.commission_basis.evidence.add']);
+
+  const reconcile = await handler({
+    method: 'POST', url: '/api/crm/finance/movements/reconcile',
+    body: { movementId, evidenceRef: 'bank-statement-row-1', requestId: 'reconcile-request-1' }
+  });
+  assert.equal(reconcile.status, 200);
+  assert.equal(calls[1][0], 'reconcile');
+  assert.equal(calls[1][1].actorId, otherId);
+  assert.equal(actions[1], 'finance.movement.reconcile');
+
+  const payout = await handler({
+    method: 'POST', url: '/api/crm/finance/agent-compensation/payouts',
+    body: {
+      dealId: leadId, agentId, compensationMonth: '2026-12-01',
+      movementDate: '2026-12-12', amount: '1000', currency: 'RUB',
+      idempotencyKey: 'payout-1'
+    }
+  });
+  assert.equal(payout.status, 201);
+  assert.equal(calls[2][0], 'movement');
+  assert.equal(calls[2][1].actorId, otherId);
+  assert.equal(calls[2][1].movementType, 'agent_payout');
+  assert.equal(actions[2], 'finance.agent_compensation.pay');
+
+  const agentDenied = await createHandler({ role: 'agent' })({
+    method: 'POST', url: '/api/crm/finance/commission-basis-evidence/add',
+    body: { commissionBasisId: basisId, attachmentId, idempotencyKey: 'agent-add', requestId: 'agent-request' }
+  });
+  assert.equal(agentDenied.status, 403);
+  const csrfDenied = await createHandler({ csrf: false })({
+    method: 'POST', url: '/api/crm/finance/commission-basis-evidence/add',
+    body: { commissionBasisId: basisId, attachmentId, idempotencyKey: 'csrf-add', requestId: 'csrf-request' }
+  });
+  assert.equal(csrfDenied.status, 403);
+  const actionDenied = await createHandler({ allowAction: false })({
+    method: 'POST', url: '/api/crm/finance/commission-basis-evidence/add',
+    body: { commissionBasisId: basisId, attachmentId, idempotencyKey: 'denied-add', requestId: 'denied-request' }
+  });
+  assert.equal(actionDenied.status, 403);
+  assert.equal(calls.length, 3, 'denied requests must not reach finance repositories');
+});
+
 test('finance deals endpoint validates and forwards bounded pagination to the read model', async () => {
   const calls = [];
   const manager = { userId: otherId, role: 'manager', active: true };
