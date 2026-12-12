@@ -70,6 +70,9 @@ test('marketing analytics groups first-response metrics by canonical source and 
  assert.equal(result.unassignedMarketingSpend[0].recorded_spend,'5000.00');
  assert.equal(result.unattributedDirectExpenses[0].accrued_amount,'7000.00');
  assert.equal(result.marketingCashBasis,'reconciled_expense_payments_allocated_pro_rata_to_campaign_spend_expense_allocations');
+ assert.equal(result.budgetBasis,'not_available_no_campaign_budget_register');
+ assert.equal(result.contributionMarginBasis,'not_calculated_policy_not_approved');
+ assert.equal(result.romiBasis,'not_calculated_incomplete_contribution_margin_and_cost_coverage');
  assert.match(captured.sql,/booking_cancellation_rate_percent/);
  assert.match(captured.sql,/booking_completion_rate_percent/);
 });
@@ -116,6 +119,10 @@ test('campaign lead attribution and spend reconciliation use reviewed campaign I
  assert.match(captured.sql,/a\.currency=r\.currency/);
  assert.match(captured.sql,/campaign_spend_coverage AS/);
  assert.match(captured.sql,/campaign_spend_period AS/);
+ assert.match(captured.sql,/GROUP BY campaign_id,currency/);
+ assert.match(captured.sql,/GROUP BY s\.campaign_id,a\.currency/);
+ assert.match(captured.sql,/campaign_budget/);
+ assert.match(captured.sql,/romi_status/);
  assert.match(captured.sql,/campaign_expense_allocation_period AS/);
  assert.match(captured.sql,/unassigned_marketing_spend AS/);
  assert.match(captured.sql,/unattributed_direct_expenses AS/);
