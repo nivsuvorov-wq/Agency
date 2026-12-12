@@ -16,3 +16,16 @@ CREATE INDEX IF NOT EXISTS key_calendar_event_command_idempotency_resource_idx
 
 COMMENT ON TABLE key_calendar_event_command_idempotency IS
   'Actor-scoped, immutable replay records for calendar event create/update commands. Inserted atomically with the original command result.';
+
+CREATE OR REPLACE FUNCTION key_calendar_event_command_idempotency_immutable()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'calendar_event_command_idempotency_is_immutable';
+END;
+$$;
+
+DROP TRIGGER IF EXISTS key_calendar_event_command_idempotency_immutable_trg
+  ON key_calendar_event_command_idempotency;
+CREATE TRIGGER key_calendar_event_command_idempotency_immutable_trg
+BEFORE UPDATE OR DELETE ON key_calendar_event_command_idempotency
+FOR EACH ROW EXECUTE FUNCTION key_calendar_event_command_idempotency_immutable();
