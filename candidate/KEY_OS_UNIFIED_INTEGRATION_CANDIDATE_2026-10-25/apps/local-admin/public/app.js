@@ -2522,6 +2522,71 @@ async function loadCrmAttachmentReviewQueue() {
   }
 }
 
+
+const CRM_UNAPPROVED_WRITE_GATES = Object.freeze([
+  { selector: '[data-crm-assign], [data-crm-reassign]', reason: 'Назначение и переназначение лидов временно отключены: HTTP-маршрут ожидает отдельной приёмки.' },
+  { selector: '[data-crm-save-view], [data-crm-edit-view], [data-crm-duplicate-view], [data-crm-delete-view], [data-crm-lead-default]', reason: 'Изменение сохранённых представлений и назначение представления по умолчанию пока не разрешены политикой доступа.' },
+  { selector: '[data-buyer-requirement-save], [data-shortlist-add], [data-shortlist-update]', reason: 'Запись потребности и изменение подборки временно отключены до утверждения политики Buyer Matching.' },
+  { selector: '[data-record-create-deal]', reason: 'Создание бронирования из лида временно отключено до утверждения named-action и приёмки маршрута.' },
+  { selector: '[data-catalog-create], [data-catalog-update]', reason: 'Изменение каталога временно отключено до утверждения прав на создание и редактирование объектов.' },
+  { selector: '[data-deal-attachment-upload]', reason: 'Загрузка и завершение загрузки вложений временно отключены до утверждения прав на операции с файлами.' },
+  { selector: '[data-attachment-review]', reason: 'Решение по проверке вложений временно отключено до утверждения отдельного права review.' },
+  { selector: '[data-workflow-engine-create], [data-workflow-policy], [data-workflow-run], [data-workflow-toggle]', reason: 'Изменение и запуск автоматизаций временно отключены до утверждения соответствующих разрешений.' },
+  { selector: '[data-notification-read]', reason: 'Изменение статуса прочтения уведомлений временно отключено до утверждения отдельного разрешения.' },
+  { selector: '#crmKpiPlanForm', reason: 'Запись планов KPI временно отключена до утверждения прав на изменение планов.' },
+  { selector: '[data-marketing-spend-form]', reason: 'Запись рекламных расходов временно отключена до утверждения прав на изменение маркетинговых данных.' },
+  { selector: '[data-page-layout-action="save"]', reason: 'Сохранение конфигурации карточки временно отключено; просмотр и локальное редактирование макета сохранены.' },
+  { selector: '[data-widget-action="save-config"]', reason: 'Сохранение конфигурации виджета временно отключено до утверждения прав на изменение настроек.' },
+  { selector: '[data-custom-field-add], [data-field-presentation], [data-custom-values-save], [data-custom-object-save], [data-record-custom-save]', reason: 'Изменение пользовательских полей и их значений временно отключено до утверждения политики metadata/custom records.' },
+  { selector: '[data-record-standard-save]', reason: 'Изменение универсальных полей записи временно отключено: соответствующий HTTP-метод пока не входит в разрешённый BFF-контракт.' }
+]);
+function crmUnavailableWriteTarget(target) {
+  if (!target || typeof target.closest !== 'function') return null;
+  for (const gate of CRM_UNAPPROVED_WRITE_GATES) {
+    const element = target.closest(gate.selector);
+    if (element) return { element, reason: gate.reason };
+  }
+  return null;
+}
+function applyCrmUnavailableWriteGates(root = document) {
+  for (const gate of CRM_UNAPPROVED_WRITE_GATES) {
+    root.querySelectorAll(gate.selector).forEach(element => {
+      if (element.dataset.keyosGateApplied === 'true') return;
+      element.dataset.keyosGateApplied = 'true';
+      element.dataset.keyosGateReason = gate.reason;
+      element.setAttribute('aria-disabled', 'true');
+      element.setAttribute('title', gate.reason);
+      if (element.matches('form')) {
+        element.querySelectorAll('input, select, textarea, button').forEach(control => {
+          control.disabled = true;
+          control.setAttribute('aria-disabled', 'true');
+          control.setAttribute('title', gate.reason);
+        });
+      } else if ('disabled' in element) {
+        element.disabled = true;
+      }
+      const note = document.createElement('p');
+      note.className = 'crm-hint keyos-write-gate-note';
+      note.dataset.keyosGateNote = 'true';
+      note.setAttribute('role', 'status');
+      note.textContent = gate.reason;
+      element.insertAdjacentElement('afterend', note);
+    });
+  }
+}
+document.addEventListener('submit', event => {
+  const blocked = crmUnavailableWriteTarget(event.target);
+  if (!blocked) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
+document.addEventListener('click', event => {
+  const blocked = crmUnavailableWriteTarget(event.target);
+  if (!blocked) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
+
 function renderCrmWorkspace() {
   const nextWorkspaceKey=crmWorkspaceViewportKey();
   const previousWorkspaceKey=crmRenderedWorkspaceKey;
@@ -2707,6 +2772,7 @@ function renderCrmWorkspace() {
     (crmState.notifications.open ? renderCrmNotificationsPanel() : '') + (manager && crmState.workspaceTab === 'analytics' ? renderCrmAnalyticsPanel() : '') +
     (manager && crmState.workspaceTab === 'finance' ? renderCrmFinancePanel() : '') +
     '<footer class="crm-footer">Локальный MVP · Event Core — единственный источник данных · VPS не подключён</footer></div>';
+  applyCrmUnavailableWriteGates(root);
   const due = root.querySelector('input[name="dueAt"]');
   if (due) due.value = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
   updateCrmGlobalSearchPanel();
