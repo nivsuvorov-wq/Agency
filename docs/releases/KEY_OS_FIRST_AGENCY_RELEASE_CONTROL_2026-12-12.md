@@ -1566,3 +1566,9 @@ Completed static route reconciliation across the candidate UI, BFF allowlist, Ev
 - No route mismatch or missing BFF entry was identified in these three route families. This is source-level wiring evidence only.
 
 Existing task/interaction/proxy/calendar test sources are authored but NOT RUN. Calendar create/update retry-safe idempotency remains P1 and open (§47.28); CRM protected routes remain globally disabled until actual-server security acceptance and the remaining release gates. No UI/source behavior, database, migration or runtime configuration changed. No tests, CI, server, database, migration, browser, deployment or real-data operations were run.
+
+## 47.31 RC-0.3 BFF route allowlist syntax repair — 2026-12-12
+
+Removed one orphaned incomplete RegExp declaration in CRM_ROUTES for a metadata-relation records path with no corresponding UI/Event Core route. The malformed fragment left the BFF module syntactically invalid. The valid metadata relation catalogue GET and record-relations GET entries remain. Added proxy test-source assertion for the preserved metadata relation catalogue GET.
+
+Commits: BFF daccb50acb7499b227b28f2d0c480aa1567c47ab; proxy test c0f2d3cb9590d0e9e031c92f67f67c391dea5fda. Tests and syntax checking were not run. Do not mark BFF startup/runtime acceptance complete; protected CRM remains globally disabled and release remains INTERNAL_ONLY / NOT_RELEASE_READY.
