@@ -251,6 +251,8 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   assert.equal((await get('/api/crm/finance/deals')).status, 200);
   assert.equal((await get('/api/crm/finance/deals?limit=100&offset=200')).status, 200);
   assert.equal((await get('/api/crm/finance/deals?cursor=unexpected')).status, 400);
+  assert.equal((await get('/api/crm/finance/deals/' + leadId)).status, 200);
+  assert.equal((await get('/api/crm/finance/deals/' + leadId + '?unexpected=1')).status, 400);
   assert.equal((await get('/api/crm/finance/unreconciled-movements?limit=100')).status, 200);
   assert.equal((await get('/api/crm/finance/expenses?limit=200')).status, 200);
   assert.equal((await get('/api/crm/finance/agent-compensation?limit=200')).status, 200);
@@ -260,6 +262,9 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   assert.equal((await post('/api/crm/finance/expenses/' + leadId + '/payments')).status, 200);
   assert.equal((await post('/api/crm/finance/agent-compensation/allocations')).status, 200);
   assert.equal((await post('/api/crm/finance/agent-compensation/payouts')).status, 200);
+  assert.equal((await post('/api/crm/finance/agent-compensation/payout-reversals')).status, 200);
+  assert.equal((await post('/api/crm/finance/commission-basis-evidence/add')).status, 200);
+  assert.equal((await post('/api/crm/finance/commission-basis-evidence/revoke')).status, 200);
   assert.equal((await post('/api/crm/finance/commission-bases')).status, 200);
   assert.equal((await post('/api/crm/finance/movements')).status, 200);
   assert.equal((await post('/api/crm/finance/movements/reconcile')).status, 200);
@@ -267,6 +272,10 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   assert.equal((await proxy({
     method: 'POST', url: '/api/crm/finance/expenses',
     headers: { cookie: sessionCookie }, body: { idempotencyKey: 'no-csrf' }
+  })).status, 403);
+  assert.equal((await proxy({
+    method: 'POST', url: '/api/crm/finance/commission-basis-evidence/add',
+    headers: { cookie: sessionCookie }, body: { idempotencyKey: 'no-csrf-evidence' }
   })).status, 403);
   assert.equal((await get('/api/crm/finance/overview?role=manager')).status, 400);
   assert.equal((await get('/api/crm/finance/unreconciled-movements?limit=100&limit=50')).status, 400);
@@ -281,11 +290,14 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   })).status, 405);
   assert.equal((await get('/api/crm/finance/private-admin-export')).status, 404);
 
-  assert.equal(calls.length, 14);
+  assert.equal(calls.length, 18);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/finance/overview?from=2026-12-01&to=2026-12-31');
   assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/finance/deals?limit=100&offset=200');
-  assert.equal(calls[8].url, 'http://127.0.0.1:8787/api/crm/finance/expenses/' + leadId + '/payments');
-  assert.equal(calls[13].options.headers['x-csrf-token'], csrfToken);
+  assert.equal(calls[3].url, 'http://127.0.0.1:8787/api/crm/finance/deals/' + leadId);
+  assert.equal(calls[10].url, 'http://127.0.0.1:8787/api/crm/finance/agent-compensation/payout-reversals');
+  assert.equal(calls[11].url, 'http://127.0.0.1:8787/api/crm/finance/commission-basis-evidence/add');
+  assert.equal(calls[12].url, 'http://127.0.0.1:8787/api/crm/finance/commission-basis-evidence/revoke');
+  assert.equal(calls[17].options.headers['x-csrf-token'], csrfToken);
 });
 
 test('saved-view defaults and deletes forward their narrowly allowed query parameters', async () => {
