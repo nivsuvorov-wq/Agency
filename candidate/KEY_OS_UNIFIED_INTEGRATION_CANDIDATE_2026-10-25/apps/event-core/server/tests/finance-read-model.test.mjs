@@ -451,8 +451,8 @@ test('agent directory reads canonical key_users identities and retains historica
       return {
         async query(sql, params) {
           calls.push({ sql, params });
-          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
           if (sql.includes('FROM key_users u')) return { rows: [{ agent_id: dealId, display_name: 'Agent', active: false, current_role: 'manager' }], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
           if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
           throw new Error('unexpected_query');
         },
