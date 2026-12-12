@@ -1385,3 +1385,6 @@ A draft-only management margin and ROMI policy exists at docs/finance/KEY_OS_MAN
 
 Draft policy added at docs/finance/KEY_OS_COMMISSION_RECOGNITION_AND_AGENT_ACCRUAL_POLICY_DRAFT_2026-12-13.md. NOT APPROVED. No universal DDU/act recognition trigger inferred; partner terms/evidence required. Agent-month retroactive tier, own-client evidence, explicit guarantee eligibility and cross-month partial receipts are called out. Campaign-level agent share remains blocked where final month calculation or guarantee allocation is unavailable. No runtime, migration, test or payment execution changes.
 
+### WP-0.4bp — agent month-close gate (2026-12-13)
+
+Draft specification: `docs/finance/KEY_OS_MONTH_END_AGENT_COMPENSATION_CLOSE_DRAFT_2026-12-13.md`. Status: DRAFT / OWNER REVIEW REQUIRED / NOT APPROVED FOR RUNTIME. It defines immutable versioned month-close snapshots and strict separation between calculation, approved accrual, and reconciled bank payout. No production accrual, actual period close, schema/migration/runtime change or payment execution is authorized. Cross-month partial receipts and guarantee allocation remain unresolved; approved snapshot revision governance and payout allocation need owner decisions. No tests run; no Actions, DB, migration, runtime, browser or deployment.
