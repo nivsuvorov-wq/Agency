@@ -1724,3 +1724,16 @@ The same proxy test file now also has the §47.37 correction: assignment preview
 Final test-source commit: `5642c03a8c543626e4227fd37b58cbfce7e195db`; final re-fetched blob SHA: `cf15ae1bb593b3cefc3b0e3de35a989a383766bb`. Assignment correction commit: `085a35c8c627fe2eb484fa6ece3e8bc438cec0da`.
 
 **Verification:** the final file was re-fetched; both stale positive test names/expectations are absent, and the edited source contains no malformed method literal. Tests remain `AUTHORED_NOT_RUN`. No test command, parser, CI/Actions, server, database, migration, browser, deployment or real-data operation was run. RC-0.3 remains open; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 47.39 RC-0.3 current-server composition comments reconciled with actual entrypoint — 2026-12-12
+
+A current-source comparison confirmed that `apps/event-core/server/src/server.mjs` imports only the legacy ingress/voice handlers and deliberately calls `createKeyHttpServer` without employee-auth or CRM handlers. The first-slice CRM runtime factory and auth primitives exist, but they are not mounted by the active server. Two source headers incorrectly described them as mounted:
+- `authz.mjs` claimed the current runtime composes the primitives into mounted employee-auth/CRM handlers;
+- `first-slice-crm-runtime.mjs` claimed the active server entrypoint mounts the factory after auth configuration.
+
+Corrected both comments to distinguish source-present factory composition from active-server mounting. No runtime import, route, permission, handler, environment variable or UI behavior was changed. The active server remains intentionally fail-closed/unmounted pending security and release acceptance; do not infer availability from the factory or BFF allowlist.
+
+Commits: authz comment `463ec7002580461f28a507ebdea38ba8c4aa00b3`; runtime-factory comment `0bf98c98eb2e63a8d39c9ca44a9f9a8ca7bde0b4`.
+
+**Verification:** source files were re-fetched before and after each bounded edit. No parser, test, CI/Actions, server, database, migration, browser, deployment or real-data operation was run. This corrects source documentation only; RC-0.3 and the global runtime gate remain open.
