@@ -153,6 +153,8 @@ canonical_campaign_deals AS (
   AND c.received_at >= (m.effective_from::timestamp AT TIME ZONE 'UTC')
  JOIN key_marketing_campaigns mc ON mc.id=m.campaign_id
  JOIN key_deals d ON d.lead_id=c.lead_id
+ CROSS JOIN bounds b
+ WHERE d.booked_at < b.until_at
 ),
 campaign_receipts AS (
  SELECT cd.campaign_id,m.currency,
