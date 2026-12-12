@@ -9,6 +9,7 @@
   "registers": {
     "deals": [],
     "movements": [],
-    "expenses": []
+    "expenses": [],
+    "agents": []
   }
 }
