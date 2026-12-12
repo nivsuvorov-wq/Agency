@@ -52,7 +52,8 @@ const CRM_ROUTES = [
   { pattern: /^\/api\/crm\/attachments$/, methods: new Set(['GET']), query: new Set(['parentType','parentId','limit']) },
   { pattern: /^\/api\/crm\/attachments\/review-queue$/, methods: new Set(['GET']), query: new Set(['limit']) },
   { pattern: /^\/api\/crm\/attachments\/upload-intents$/, methods: new Set(['POST']), query: new Set() },
-  { pattern: new RegExp('^/api/crm/attachments/(' + CRM_UUID + ')/complete
+  { pattern: new RegExp('^/api/crm/attachments/(' + CRM_UUID + ')/complete$'), methods: new Set(['POST']), query: new Set() },
+  { pattern: new RegExp('^/api/crm/attachments/(' + CRM_UUID + ')/download$'), methods: new Set(['GET']), query: new Set() },
   { pattern: /^\/api\/crm\/tasks$/, methods: new Set(['GET']), query: new Set(['limit','before']) },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/tasks/(' + CRM_UUID + ')/status$'), methods: new Set(['PATCH']), query: new Set() },
