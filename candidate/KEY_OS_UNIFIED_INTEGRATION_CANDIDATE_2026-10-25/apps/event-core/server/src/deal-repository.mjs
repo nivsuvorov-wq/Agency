@@ -74,6 +74,7 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
       const propertyId = optionalUuid(command.propertyId, 'property_id');
 
       const client = await pool.connect();
+      let discardClientError = null;
       try {
         await client.query('BEGIN');
         // Serialize identical command keys before reading prior state. Concurrent
@@ -214,7 +215,6 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
           propertyId
         });
       } catch (error) {
-        let discardClientError = null;
         try {
           await client.query('ROLLBACK');
         } catch (rollbackError) {
