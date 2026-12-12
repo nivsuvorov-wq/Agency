@@ -430,7 +430,7 @@ export function createFinanceReadModel(pool, {
                AND m.currency=a.currency
                AND m.movement_date >= $1::date
                AND m.movement_date < ($2::date + interval '1 day')
-             GROUP BY d.booking_agent_id,u.display_name,a.currency,date_trunc('month',m.movement_date),a.deal_id,a.rate_percent
+             GROUP BY a.agent_id,u.display_name,a.currency,date_trunc('month',m.movement_date),a.deal_id,a.rate_percent
            ), earned AS (
              SELECT agent_id,agent_name,currency,month,
                     sum(net_received*rate_percent/100) AS earned,
