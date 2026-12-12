@@ -1447,3 +1447,13 @@ No source/UI change. No tests/CI/server/DB/migration/browser/deployment/real-dat
 A further BFF source check found that attachment upload-intent, completion, review and delete methods are explicitly present in event-core-auth-proxy.mjs route patterns. They are therefore not individually blocked by the proxy. The current protection is global: the protected CRM/auth-proxy surface is disabled in the active server configuration. Before enabling it, either remove these exact methods from the BFF allowlist or implement owner-approved D-05 named-action checks and negative HTTP tests. Earlier wording that implied these methods were individually unmounted is superseded.
 
 No source change. No tests/runtime operations. CRM remains globally unmounted; release remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+## 47.22 RC-0.3 BFF allowlist exposure inventory — 2026-12-12
+
+A complete static review of CRM_ROUTES in event-core-auth-proxy.mjs shows the BFF explicitly admits several mutation families whose named-action contracts remain unapproved or unresolved in D-05: notification mark-read; saved-view create/update/default/delete; buyer requirement update and shortlist create/update; lead-to-deal booking; attachment upload-intent/completion/review/delete; automation workflow create/update/run and policy update; KPI plan creation; marketing spend creation.
+
+Current candidate Event Core handlers apply request-integrity and repository role/scope/transaction checks to these operations, but those controls do not replace owner-approved named actions. Some paths have been previously documented individually; this section consolidates their BFF exposure. Document-register and finance write routes are separately action-gated in Event Core and still require exact D-05 key/scope verification.
+
+**Critical boundary:** these methods are not individually blocked by the BFF. The current protection is global disabling of the protected CRM/auth-proxy surface. Before enabling it, remove unapproved methods from CRM_ROUTES or obtain owner approval, enforce exact named actions before repository access, and add negative HTTP tests proving denial before repository calls. Do not describe the BFF allowlist as an authorization layer.
+
+No source/UI changes; no tests, CI, server, DB, migration, browser, deployment or real-data operations. CRM remains globally unmounted; status remains INTERNAL_ONLY / NOT_RELEASE_READY.
