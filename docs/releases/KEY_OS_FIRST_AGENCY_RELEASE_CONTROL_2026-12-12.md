@@ -1737,3 +1737,24 @@ Corrected both comments to distinguish source-present factory composition from a
 Commits: authz comment `463ec7002580461f28a507ebdea38ba8c4aa00b3`; runtime-factory comment `0bf98c98eb2e63a8d39c9ca44a9f9a8ca7bde0b4`.
 
 **Verification:** source files were re-fetched before and after each bounded edit. No parser, test, CI/Actions, server, database, migration, browser, deployment or real-data operation was run. This corrects source documentation only; RC-0.3 and the global runtime gate remain open.
+
+
+## 47.40 RC-0.3 refreshed UI caller count and dynamic-path resolution — 2026-12-12
+
+Re-fetched the current candidate `apps/local-admin/public/app.js` and counted balanced `crmRequest(...)` call expressions, excluding the helper declaration. The current blob SHA is `81fd76ff0442b5fe36fff0744768b9f31796db56`. Result: **125 actual callsites**. The BFF `event-core-auth-proxy.mjs` remains a single 249-line module with **76** explicit CRM route patterns and blob SHA `85db45d0991d0ec46b70d62d3af606958597826e`.
+
+Callsite method classification from the source:
+- 61 use the wrapper's default GET;
+- 39 explicitly use POST;
+- 15 explicitly use PATCH;
+- 7 explicitly use PUT;
+- 2 explicitly use DELETE;
+- 1 uses a conditional POST/PATCH method for saved-view create/update.
+
+The two non-literal path expressions were resolved rather than left as unknown:
+1. Saved-view save uses only `POST /api/crm/saved-views` or `PATCH /api/crm/saved-views?id=...`. Both mutation methods are absent from the BFF allowlist and the in-place UI gate blocks these handlers; the saved-view GET remains available.
+2. Finance pagination indexes a fixed local map of five collection keys (deals, unreconciled movements, expenses, agent compensation, payouts). Each resolves to one of the BFF-allowlisted finance GET collections and sends only `limit` and `offset`; payouts intentionally shares the agent-compensation endpoint and consumes its separate payouts projection.
+
+The wrapper is the only authenticated CRM transport used by these callsites. The separately traced direct object-storage PUT remains downstream of the gated upload-intent flow; the legacy demo helper is opt-in and not part of the authenticated CRM path. This is static source tracing, not live forwarding proof.
+
+**Status:** `STATICALLY_TRACED`; exact dynamic caller expressions resolved. No parser/test command, CI/Actions, server, database, migration, browser, deployment or real-data operation was run. The active Event Core server still does not mount CRM/auth. RC-0.3 remains open for per-route payload/response and full route × role × record × field × action/read-policy closure.
