@@ -257,8 +257,13 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
     if(!r.rowCount)throw notFound();
     const row=r.rows[0];await authorizeParent(client,principal,row.parent_type,row.parent_id,true);
     if(row.state==='scanning')throw Object.assign(new Error('attachment_scan_in_progress'),{status:409});
-    const evidence=await client.query('SELECT 1 FROM key_deal_lifecycle_events WHERE evidence_attachment_id=$1::uuid LIMIT 1',[attachmentId]);
-    if(evidence.rowCount)throw Object.assign(new Error('signed_contract_evidence_retention_required'),{status:409});
+    const evidence=await client.query(
+     `SELECT
+        EXISTS(SELECT 1 FROM key_deal_lifecycle_events WHERE evidence_attachment_id=$1::uuid) AS signed_contract,
+        EXISTS(SELECT 1 FROM key_finance_commission_basis_evidence WHERE attachment_id=$1::uuid) AS commission_basis
+     `,[attachmentId]);
+    if(evidence.rows[0]?.signed_contract)throw Object.assign(new Error('signed_contract_evidence_retention_required'),{status:409});
+    if(evidence.rows[0]?.commission_basis)throw Object.assign(new Error('commission_basis_evidence_retention_required'),{status:409});
     const updated=await client.query("UPDATE key_crm_attachments SET state='deleted',deleted_at=now(),deleted_by=$2::uuid WHERE id=$1::uuid RETURNING id,state,deleted_at,storage_key",[attachmentId,principal.userId]);
     await client.query("INSERT INTO key_crm_attachment_audit(attachment_id,actor_id,action,details) VALUES($1::uuid,$2::uuid,'delete_requested','{}'::jsonb)",[attachmentId,principal.userId]);
     return updated.rows[0];
