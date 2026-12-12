@@ -77,6 +77,12 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       return fail(status, code);
     }
 
+    const requireFinanceRead = async () => {
+      if (principal.role !== 'manager' || typeof authorizeAction !== 'function') return false;
+      try { return await authorizeAction(principal, 'finance.read') === true; }
+      catch { return false; }
+    };
+
     try {
       if (path === '/api/crm/attachments/review-queue' && method === 'GET') {
         if (!attachmentRepository) return fail(404,'not_found');
@@ -862,7 +868,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (path === '/api/crm/finance/unreconciled-movements') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
-        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!await requireFinanceRead()) return fail(403, 'forbidden');
         const keys = [...url.searchParams.keys()];
         if (keys.some(key => !['limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
         if (!financeReadModel || typeof financeReadModel.listUnreconciledMovements !== 'function') return fail(404, 'not_found');
@@ -898,7 +904,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (path === '/api/crm/finance/expenses') {
         if (!financeRepository || !financeReadModel) return fail(404, 'not_found');
         if (method === 'GET') {
-          if (principal.role !== 'manager') return fail(403, 'forbidden');
+          if (!await requireFinanceRead()) return fail(403, 'forbidden');
           const keys = [...url.searchParams.keys()];
           if (keys.some(key => !['status','limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
           const limit = url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : 100;
@@ -965,7 +971,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (path === '/api/crm/finance/agent-compensation') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
-        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!await requireFinanceRead()) return fail(403, 'forbidden');
         const keys = [...url.searchParams.keys()];
         if (keys.some(key => !['limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
         const limit = url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : 100;
@@ -978,7 +984,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (path === '/api/crm/finance/agent-compensation/summary') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
-        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!await requireFinanceRead()) return fail(403, 'forbidden');
         const keys = [...url.searchParams.keys()];
         if (keys.some(key => !['from','to'].includes(key)) || new Set(keys).size !== keys.length ||
             !url.searchParams.has('from') || !url.searchParams.has('to')) return fail(400, 'invalid_query');
@@ -1077,7 +1083,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const financeDealDetailMatch = path.match(/^\/api\/crm\/finance\/deals\/([0-9a-f-]{36})$/i);
       if (financeDealDetailMatch) {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
-        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!await requireFinanceRead()) return fail(403, 'forbidden');
         if (url.search) return fail(400, 'invalid_query');
         if (!UUID.test(financeDealDetailMatch[1])) return fail(400, 'invalid_resource_id');
         if (!financeReadModel || typeof financeReadModel.getDealFinance !== 'function') return fail(404, 'not_found');
