@@ -75,3 +75,22 @@ Local Admin `app.js` blob `8ca61339c6191f00d9f8b06a0220d2b6efcf5f20`, `renderCrm
 ### Attachment projection hardening — 2026-12-12
 
 Updated `crm-attachment-repository.mjs` blob `5804a083739d8691b0a0efe1fa964d850577adc9`: agent list projection retains the fields used by the deal panel, including review status/note, while excluding `reviewed_by`, `reviewed_at`, `uploaded_by` and `verified_at`. Manager projection is unchanged. Added `crm-attachment-repository.test.mjs` with role-specific projection, parent-scope SQL and unsupported-role assertions. Test source blob `2cca03298309549c3960145e4de8d14a20e514ed` is authored but NOT_RUN.
+
+### Contact and property catalogue projection audit — 2026-12-12
+
+Static source trace for the current contact and catalogue response contracts:
+
+- Generic contact records use a fixed native projection: `id,name,phone,email,created_at,updated_at`. Agent list/detail queries require an `EXISTS` link to a lead currently assigned to that agent. Manager list/detail queries use the active-manager predicate and are agency-wide.
+- `GET /api/crm/contacts/:id/leads` returns the contact's associated leads with agent current-assignment scope or active-manager agency scope. The repository currently caps this relation list at 100 rows and returns an array without a continuation signal; the widget displays at most its configured number (default 10). Treat the widget as a bounded summary, not a complete lead-history export.
+- The generic contact detail route `GET /api/crm/records/contacts/:id` supports manager agency scope, while the separate legacy contact detail route remains agent-assignment scoped. A dedicated manager-specific contact endpoint is still an owner UX/API decision, not an authorization bypass.
+- The real-estate catalogue accepts active agent/manager principals for reads and manager-only writes. Developer projection includes `phone` and `email`; the UI's generic detail renderer displays all non-null returned fields to both roles. This confirms the unresolved FIELD-05 visibility question is an actual UI exposure, not merely an unused API field. Do not mask or expose more until the owner confirms the business-contact sharing policy.
+- Project projection includes address/website/description; property projection includes lot identity, project reference/name, price, layout URL, status and descriptive fields. The property picker uses the same catalogue projection, labels status as reference information, and does not mutate or reserve developer inventory.
+- Catalogue page reads use a read-only REPEATABLE READ transaction for items and total; the Local Admin BFF permits the catalogue GET query keys `q,limit,offset,projectId,status`, and Event Core validates the same set and bounds.
+
+A source defect was discovered while auditing: `listPage()` in `real-estate-catalog-repository.mjs` had been truncated after the SQL `LIMIT`, and the beginning of the old `count()` method had been spliced into it. Restored the bounded items query, same-snapshot count query, COMMIT/ROLLBACK/release handling, and standalone `count()` method. Existing catalogue repository tests cover the snapshot transaction and list/count filter parity; tests remain NOT_RUN.
+
+Added contact-scope regression tests to `crm-record-scope-filter-groups.test.mjs` for agent assigned-lead scope, the fixed native projection, and active-manager scope. Authored, NOT_RUN.
+
+**Open policy decisions unchanged:** developer phone/email visibility for all agents; whether a dedicated manager contact-detail route is needed. No access-policy change was made. No CI, test runner, PostgreSQL, browser, migration or deployment acceptance was performed.
+
+**Status:** `SOURCE_REPAIRED / STATIC_CONTRACT_AUDIT_COMPLETE_FOR_CONTACT_AND_CATALOG_READS / TESTS_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED / BROWSER_ACCEPTANCE_NOT_RUN`.
