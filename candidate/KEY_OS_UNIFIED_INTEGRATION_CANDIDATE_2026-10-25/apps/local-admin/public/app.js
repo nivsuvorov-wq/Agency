@@ -2249,20 +2249,36 @@ async function createBuyerNoShowRecontactTask(eventId,button=null){
   if(crmState.workspaceTab==='objects'&&crmState.recordBrowser.objectKey==='tasks')await loadCrmObjectRecords('tasks',{preserveView:true});
  }catch(error){toast(error.message,'error');if(button)button.disabled=false;}
 }
+let crmNotificationsRequestSequence = 0;
 async function loadCrmNotifications(){
- const s=crmState.notifications;s.loading=true;s.error='';
- try{const result=await crmRequest('/api/crm/notifications?limit=100');s.items=result.items||[];}
- catch(e){s.error=e.message;}finally{s.loading=false;renderCrmWorkspace();}
+ const s=crmState.notifications,requestSequence=++crmNotificationsRequestSequence;s.loading=true;s.error='';
+ try{
+  const result=await crmRequest('/api/crm/notifications?limit=100');
+  if(crmNotificationsRequestSequence!==requestSequence)return;
+  s.items=Array.isArray(result.items)?result.items:[];
+ }catch(e){
+  if(crmNotificationsRequestSequence===requestSequence)s.error=e.message;
+ }finally{
+  if(crmNotificationsRequestSequence===requestSequence){s.loading=false;renderCrmWorkspace();}
+ }
 }
 function renderCrmNotificationsPanel(){
  const s=crmState.notifications,unread=s.items.filter(x=>!x.read).length;
  const rows=s.items.map(n=>'<article class="crm-notification '+(n.read?'is-read':'is-unread')+'"><div><strong>'+esc(n.title)+'</strong><p>'+esc(n.subject||'')+'</p><p class="crm-muted">'+esc(n.message)+'</p><small>'+esc(new Date(n.created_at).toLocaleString('ru-RU'))+'</small></div>'+(n.kind==='showing_buyer_no_show_recontact'&&crmState.user?.role==='agent'?'<button type="button" class="primary-button" data-notification-recontact="'+esc(n.entity_id)+'">Создать задачу</button>':'')+(n.read?'':'<button type="button" class="outline-button" data-notification-read="'+esc(n.notification_key)+'">Прочитано</button>')+'</article>').join('');
  return '<section class="crm-panel"><div class="crm-panel-heading"><div><p class="eyebrow">KEY OS / INBOX</p><h2>Уведомления <span class="crm-muted">('+unread+' новых)</span></h2></div><button type="button" class="outline-button" data-notifications-refresh '+(s.loading?'disabled':'')+'>Обновить</button></div>'+(s.error?'<div class="crm-error">'+esc(s.error)+'</div>':'')+(rows||'<p class="crm-empty">Новых уведомлений пока нет.</p>')+'<p class="crm-hint">Уведомления формируются из назначений, задач, приглашений и напоминаний о встречах, операционных сигналов и текущего сравнения KPI. Напоминание о встрече появляется в Inbox при загрузке или обновлении в течение 24 часов до начала. Прочтение не меняет состояние CRM-записей.</p></section>';
 }
+let crmOperationsRequestSequence = 0;
 async function loadCrmOperations(){
- const s=crmState.operations;s.loading=true;s.error='';renderCrmWorkspace();
- try{const result=await crmRequest('/api/crm/operations/overview');s.overview=result.overview||null;}
- catch(e){s.error=e.message;}finally{s.loading=false;renderCrmWorkspace();}
+ const s=crmState.operations,requestSequence=++crmOperationsRequestSequence;s.loading=true;s.error='';renderCrmWorkspace();
+ try{
+  const result=await crmRequest('/api/crm/operations/overview');
+  if(crmOperationsRequestSequence!==requestSequence)return;
+  s.overview=result.overview||null;
+ }catch(e){
+  if(crmOperationsRequestSequence===requestSequence)s.error=e.message;
+ }finally{
+  if(crmOperationsRequestSequence===requestSequence){s.loading=false;renderCrmWorkspace();}
+ }
 }
 async function loadCrmWorkflowAutomation(){
  if(crmState.user?.role!=='manager')return;
