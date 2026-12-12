@@ -39,15 +39,15 @@ COMMIT;
   assert.doesNotMatch(normalized, /^\s*COMMIT;\s*$/im);
   assert.match(normalized, /DO \$\$\s*\nBEGIN\s*\n  PERFORM 1;/);
   assert.throws(() => normalizeMigrationSql('ROLLBACK;'), /unsupported_transaction_control/);
-  assert.throws(() => normalizeMigrationSql('PREPARE TRANSACTION \\'tx-1\\';'), /unsupported_transaction_control/);
-  assert.throws(() => normalizeMigrationSql('\\\\copy sample TO \\'out.csv\\''), /psql_meta_command_not_supported/);
+  assert.throws(() => normalizeMigrationSql("PREPARE TRANSACTION 'tx-1';"), /unsupported_transaction_control/);
+  assert.throws(() => normalizeMigrationSql("\\copy sample TO 'out.csv'"), /psql_meta_command_not_supported/);
   assert.throws(() => normalizeMigrationSql('CREATE INDEX CONCURRENTLY sample_idx ON sample(id);'), /non_transactional_migration_statement/);
   for (const wrapper of [
-    'BEGIN TRANSACTION;\\nCREATE TABLE sample_tx(id uuid);\\nCOMMIT TRANSACTION;',
-    'START TRANSACTION;\\nCREATE TABLE sample_work(id uuid);\\nCOMMIT WORK;'
+    'BEGIN TRANSACTION;\nCREATE TABLE sample_tx(id uuid);\nCOMMIT TRANSACTION;',
+    'START TRANSACTION;\nCREATE TABLE sample_work(id uuid);\nCOMMIT WORK;'
   ]) {
     const safe = normalizeMigrationSql(wrapper);
-    assert.doesNotMatch(safe, /^\\s*(?:BEGIN|START|COMMIT)\\b/im);
+    assert.doesNotMatch(safe, /^\s*(?:BEGIN|START|COMMIT)\b/im);
     assert.match(safe, /CREATE TABLE sample_/);
   }
 });
