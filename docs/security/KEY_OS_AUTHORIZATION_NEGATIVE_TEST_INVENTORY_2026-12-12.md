@@ -836,3 +836,27 @@ Reviewed the active candidate `crm-http.mjs`, D-05 §2/§10, `authz.mjs`, and th
 Current HTTP test fixture grants the four approved CRM read actions and finance tests cover `finance.read`, but there is no route-wide negative matrix proving missing/throwing/wrong grants for calendar, analytics, KPI, global search, notification list, saved views, catalogue and metadata. Author such tests only after owner-approved read-action decisions; retain repository scope tests independently.
 
 No new capabilities or grants added. No source/UI changes. Tests not run.
+
+### 18.17 RC-0.3 buyer matching and lead-to-deal command gate
+
+Targeted source trace completed across `crm-http.mjs`, `buyer-matching-repository.mjs`, `deal-repository.mjs`, `first-slice-crm-runtime.mjs`, `authz.mjs`, HTTP tests and the Local Admin BFF route allowlist.
+
+**Buyer requirement / shortlist**
+- BFF allowlist includes GET/PUT buyer-matching, GET suggestions, POST shortlist and PATCH shortlist item.
+- HTTP GET routes call the repository directly; PUT/POST/PATCH require `verifyMutationRequest` (request-integrity/CSRF) but do not call `authorizeAction`.
+- Repository validates active agent/manager principal, locks the lead row, and limits agent access to the current lead owner; managers have agency-wide lead scope. Writes are transactional and write audit events.
+- These controls do not replace D-05 named action authorization. The current approved `KEY_OS_FIRST_SLICE_ACTION_POLICY` contains no buyer requirement/shortlist read or mutation keys. No action names or role grants are approved in this record.
+- Consequently buyer matching read and write route policy remains a release gate. Do not mount these routes as live CRM capabilities until owner approves the exact read/write action set and role/resource semantics, then wire and test it.
+
+**Lead-to-deal booking command**
+- BFF allowlist includes `POST /api/crm/leads/:leadId/deals`.
+- HTTP handler currently gates the command by manager role and mutation request-integrity, then validates the payload. It does not call a named `deal.create` authorizer.
+- Runtime-injected repository callback further requires manager actor and booking agent equal to the lead's current responsible agent. Repository locks the lead and active booking-agent rows, validates canonical property/project identity, serializes idempotency keys and checks the audit record on duplicate retry.
+- The repository does not itself write the `deal.booked` audit event in the inspected function; verify the database trigger/migration that supplies this audit before acceptance. Do not infer the callback to be an owner-approved named capability.
+- The command represents a manager recording a booking already confirmed externally; it must not reserve inventory or mutate developer availability.
+- No `deal.create` key exists in the current approved D-05 policy. Owner action decision and named-action wiring remain required before release.
+
+**HTTP reachability boundary**
+The candidate BFF has explicit route patterns for these paths, but the active Event Core server still composes ingress + voice only; employee-auth/CRM handlers remain deliberately unmounted. BFF allowlisting is transport routing, not authorization or proof of a live feature.
+
+No source or UI changes. No tests run. These remain static findings and release gates.
