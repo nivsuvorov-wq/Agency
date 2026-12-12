@@ -386,8 +386,20 @@ export function createFinanceRepository(pool, {
           if (agentAllocation.currency !== moneyCurrency) throw invalid('agent_payout_currency');
         }
         if (reversalOfId) {
-          const result = await client.query('SELECT id, movement_type, direction, amount, currency, deal_id, expense_id FROM key_finance_movements WHERE id=$1', [reversalOfId]);
-          if (!result.rows[0]) throw invalid('reversal_of_id');
+          const result = await client.query(
+            'SELECT id, movement_type, direction, amount, currency, deal_id, expense_id, reconciliation_status FROM key_finance_movements WHERE id=$1',
+            [reversalOfId]
+          );
+          const originalMovement = result.rows[0];
+          if (!originalMovement) throw invalid('reversal_of_id');
+          if (originalMovement.movement_type === 'agent_payout' &&
+              (originalMovement.direction !== 'outflow' ||
+               originalMovement.reconciliation_status !== 'reconciled' ||
+               movementType !== 'other_inflow' || direction !== 'inflow' ||
+               dealId !== originalMovement.deal_id ||
+               moneyCurrency !== originalMovement.currency)) {
+            throw invalid('agent_payout_reversal_requires_reconciled_original');
+          }
         }
         await authorize(authorizeRecordMovement, {
           actor: { id: actor.id, role: actor.role },
