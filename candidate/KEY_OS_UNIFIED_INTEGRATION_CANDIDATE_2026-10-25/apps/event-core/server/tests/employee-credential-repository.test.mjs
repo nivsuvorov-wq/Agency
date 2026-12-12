@@ -94,6 +94,33 @@ test('invalid token is rejected before password hashing', async () => {
   assert.equal(hashes, 0);
 });
 
+test('oversized UTF-8 passwords are rejected before policy evaluation and hashing', async () => {
+  let policyCalls = 0;
+  let hashCalls = 0;
+  const pool = poolFor(async sql => {
+    if (sql.includes('FROM key_user_activation_tokens AS t')) {
+      return { rows: [{ id: '00000000-0000-4000-8000-000000000003', user_id: userId, role: 'agent' }], rowCount: 1 };
+    }
+    throw new Error('database_must_not_be_touched_after_password_size_rejection');
+  });
+  const repo = createEmployeeCredentialRepository({
+    ...config,
+    pool,
+    passwordPolicy: async () => { policyCalls += 1; return true; },
+    hashPassword: async () => { hashCalls += 1; return phc; }
+  });
+  await assert.rejects(
+    repo.activateAccount({
+      token: 'A'.repeat(43),
+      password: 'я'.repeat(513),
+      requestId: 'oversized-password'
+    }),
+    error => error?.status === 400 && error?.message === 'invalid_password'
+  );
+  assert.equal(policyCalls, 0);
+  assert.equal(hashCalls, 0);
+});
+
 test('activation passes the locked employee role into the password policy', async () => {
   const tokenId = '00000000-0000-4000-8000-000000000003';
   let policyContext;
