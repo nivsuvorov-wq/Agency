@@ -19,9 +19,14 @@ function safeName(value){
 }
 async function withTransaction(pool,work){
  const client=await pool.connect();
+ let discardClientError=null;
  try{await client.query('BEGIN');const value=await work(client);await client.query('COMMIT');return value;}
- catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}
- finally{client.release();}
+ catch(error){
+  try{await client.query('ROLLBACK');}
+  catch(rollbackError){discardClientError=rollbackError;}
+  throw error;
+ }
+ finally{client.release(discardClientError);}
 }
 export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
  if(!pool||typeof pool.connect!=='function'||typeof pool.query!=='function')throw new TypeError('transaction_capable_pool_required');
