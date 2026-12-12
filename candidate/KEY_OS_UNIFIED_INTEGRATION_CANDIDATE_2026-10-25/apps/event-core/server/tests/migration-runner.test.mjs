@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   assertMigrationChecksum,
+  assertFreshBootstrapState,
   assertPreflightConfirmed,
   assertMigrationExecutionAllowed,
   listEventCoreMigrations,
@@ -90,4 +91,18 @@ test('data-sensitive migrations require exact manual preflight acknowledgement',
     '007_phone_key_ru_normalization_preflight.sql',
     '004_responsible_user_preflight.sql,007_phone_key_ru_normalization_preflight.sql'
   ), true);
+});
+
+
+test('migration runner refuses implicit adoption of an existing schema without history', () => {
+  assert.equal(assertFreshBootstrapState({ appliedCount: 0, existingDomainTables: [] }), true);
+  assert.equal(assertFreshBootstrapState({ appliedCount: 3, existingDomainTables: ['key_contacts'] }), true);
+  assert.throws(() => assertFreshBootstrapState({
+    appliedCount: 0,
+    existingDomainTables: ['key_contacts', 'key_leads']
+  }), /existing_event_core_schema_without_migration_history/);
+  assert.throws(() => assertFreshBootstrapState({
+    appliedCount: -1,
+    existingDomainTables: []
+  }), /migration_history_state_invalid/);
 });
