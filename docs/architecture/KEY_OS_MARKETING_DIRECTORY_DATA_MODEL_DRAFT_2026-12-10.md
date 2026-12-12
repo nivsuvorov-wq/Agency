@@ -270,3 +270,6 @@ A separate `canonicalCampaignFinancials` response collection joins approved camp
 
 The finance read model now reports campaign/currency marketing cost components from the existing append-only spend → expense allocation → canonical expense → bank movement chain. It distinguishes recorded/allocated spend, accrued allocated expense, reconciled cash settlement allocated pro-rata to the campaign, unreconciled payments and overpaid expense review. The cash amount is only the period's incremental settled portion, computed from cumulative reconciled payments before and through period end and capped at the expense obligation. No unreconciled amount is counted as paid marketing cash. This is management allocation, not payment execution or modification of bank movements. Unassigned campaigns and spend without expense allocation are not silently attributed.
 
+
+Campaign spend reconciliation includes `allocated_to_expense`, `unallocated_recorded_spend` and an explicit expense-allocation coverage status. This exposes gaps between recorded marketing spend and canonical expense obligations; it must not be interpreted as cash settlement.
+
