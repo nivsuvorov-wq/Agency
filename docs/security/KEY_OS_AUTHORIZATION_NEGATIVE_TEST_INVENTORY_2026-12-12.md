@@ -970,3 +970,14 @@ Cross-checked the current D-05 source (387f67984788cbb128aee1906e1e763f0fd3faa2)
 - Finance write routes enforce exact D-05 keys before repository access: finance.movement.reconcile, finance.expense.record, finance.movement.record, finance.agent_compensation.configure/pay/refund, finance.commission_basis.record, finance.commission_basis.evidence.add/revoke. D-05 §9 explicitly approves these keys for manager. The expense payment path continues to use finance.movement.record as previously documented; no separate unapproved payment key is implied.
 
 This supersedes the provisional “confirm exact keys” wording in §18.25. The unresolved BFF mutation families listed there remain unresolved; document-register and these finance writes are excluded from that unresolved set. Static source reconciliation only; no tests run and no runtime operations.
+
+### 18.27 Catalogue write allowlist closure
+
+D-05 §10.2 explicitly leaves catalogue create/update unapproved. The BFF previously admitted POST /api/crm/catalog/{developers|projects|properties} and PATCH /api/crm/catalog/{developers|projects|properties}/{id}; Event Core relied on manager-role plus mutation-integrity checks, with no named action.
+
+Closed at the BFF boundary:
+- Removed POST from the catalogue collection allowlist; GET remains.
+- Removed the catalogue item PATCH allowlist pattern.
+- Added proxy tests asserting both write methods return 404 without forwarding upstream.
+
+This is least-privilege containment, not a substitute for future owner-approved action gates. Candidate Event Core handler source remains unchanged; do not expose these writes through another ingress until D-05 approval and named-action enforcement are implemented. Test source authored but NOT RUN. Active CRM remains globally disabled.
