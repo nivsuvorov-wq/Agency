@@ -345,7 +345,7 @@ campaign_performance_keys AS (
  SELECT campaign_id,currency FROM campaign_spend_period WHERE campaign_id IS NOT NULL
 ),
 campaign_performance_rows AS (
- SELECT k.campaign_id,cc.campaign_name,k.currency,
+ SELECT k.campaign_id,campaign.display_name AS campaign_name,k.currency,
    COALESCE(cc.leads,0)::int AS leads,
    COALESCE(cc.leads_with_booking,0)::int AS leads_with_booking,
    COALESCE(cc.leads_with_completed_deal,0)::int AS leads_with_completed_deal,
@@ -382,6 +382,7 @@ campaign_performance_rows AS (
    'not_calculated'::text AS contribution_margin_status,
    'not_calculated'::text AS romi_status
  FROM campaign_performance_keys k
+ JOIN key_marketing_campaigns campaign ON campaign.id=k.campaign_id
  LEFT JOIN canonical_campaign_rows cc ON cc.campaign_id=k.campaign_id
  LEFT JOIN campaign_spend_period sp ON sp.campaign_id=k.campaign_id AND sp.currency IS NOT DISTINCT FROM k.currency
  LEFT JOIN campaign_expense_allocation_period ap ON ap.campaign_id=k.campaign_id AND ap.currency IS NOT DISTINCT FROM k.currency
