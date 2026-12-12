@@ -920,3 +920,22 @@ The provider-neutral mail relay now explicitly cancels/discards unused response 
 ## 47.54 BFF-forwarded Origin deployment invariant — 2026-12-12
 
 The Local Admin auth proxy deliberately replaces the browser's loopback Origin with the exact configured `KEY_EVENT_CORE_ORIGIN` before forwarding to Event Core. Therefore a deployment enabling auth must include that exact HTTPS origin in Event Core's `AUTH_ALLOWED_ORIGINS`, in addition to `AUTH_PUBLIC_APP_ORIGIN` (which must also be allowed when the relay is configured). The Event Core `.env.example` now calls out this cross-process requirement. This is a deployment configuration prerequisite; no cross-process env consistency can be proven by the Event Core config parser alone.
+
+## 47.55 WP-0.4 — prevent stale object-history restoration after workspace navigation — 2026-12-12
+
+Static UI request-sequence review found a stale continuation in the initial authenticated workspace bootstrap. When a deep-linked object workspace was loading, the user could navigate to another workspace/object/record before the request completed. The nested object loader already suppressed its own stale response, but the outer bootstrap then unconditionally restored the earlier history snapshot and could overwrite the newer record-browser selection.
+
+**Implementation**
+- After awaiting the initial object collection load, the bootstrap now re-reads the current object URL state.
+- It stops the old continuation unless the active workspace is still `objects`, the record browser still targets the originally requested object, and both the current URL object key and record ID still match the captured route.
+- Only a still-current bootstrap may restore the captured object history state or issue the follow-up deep-linked record load.
+- Added a focused static regression assertion to `apps/local-admin/tests/crm-ui-request-sequence.test.mjs`.
+
+**Source commits**
+- UI fix: `f774b5e6d17f60042ee58e37d56358866f2cda2e`
+- Regression assertion: `f14fd322629859329037410e86e4fc559b8c1068`
+
+**Verification**
+- Both updated files were re-fetched from the active branch after the commits; the guard and regression assertion are present.
+- Regression test is `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
+- Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; this closes one source-level stale-UI continuation only and does not complete WP-0.4 or RC-0.3.
