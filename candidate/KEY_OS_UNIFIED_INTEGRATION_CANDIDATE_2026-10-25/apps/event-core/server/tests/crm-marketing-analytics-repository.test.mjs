@@ -11,7 +11,7 @@ test('marketing analytics groups first-response metrics by canonical source and 
   summary:{leads:3,utm_attributed_leads:1,leads_with_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,leads_with_cancelled_booking:1,booking_cancellation_rate_percent:50,booking_completion_rate_percent:50},
   sources:[{source:'Avito',channel:'web',leads:2,leads_with_booking:1,leads_with_completed_deal:1,leads_with_cancelled_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,average_lead_to_booking_hours:18,median_lead_to_booking_hours:18,average_booking_to_completion_hours:72,median_booking_to_completion_hours:72,leads_with_first_response:1,average_first_response_hours:1.5,median_first_response_hours:1.5}],
   campaigns:[{utm_source:'avito',utm_medium:'cpc',utm_campaign:'winter',leads:2,leads_with_booking:1,leads_with_completed_deal:1,leads_with_cancelled_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,booking_cancellation_rate_percent:50,booking_completion_rate_percent:50,average_lead_to_booking_hours:18,median_lead_to_booking_hours:18,average_booking_to_completion_hours:72,median_booking_to_completion_hours:72}],spend_rows:[],
-  spend_reconciliation:[{source:'Avito',channel:'web',campaign:'winter',currency:'RUB',total_spend:'12000.00',entries:2,source_channel_leads:2,utm_campaign_leads:1,match_status:'exact_source_channel_and_utm_campaign'}]
+  spend_reconciliation:[{campaign_id:'campaign-1',campaign_name:'Winter',currency:'RUB',total_spend:'12000.00',entries:2,campaign_attributed_leads:1,match_status:'explicit_utm_mapping'}]
  }]};}};
  const result=await createCrmMarketingAnalyticsRepository(pool).getMarketingAnalytics(manager,period);
  assert.match(captured.sql,/first_responses AS/);
@@ -47,9 +47,9 @@ test('marketing analytics groups first-response metrics by canonical source and 
  assert.match(captured.sql,/exact_source_channel_and_utm_campaign/);
  assert.match(captured.sql,/LEFT JOIN source_rows source_match/);
  assert.match(captured.sql,/LEFT JOIN campaign_rows campaign_match/);
- assert.equal(result.spendReconciliation[0].match_status,'exact_source_channel_and_utm_campaign');
- assert.equal(result.spendReconciliation[0].source_channel_leads,2);
- assert.equal(result.spendReconciliation[0].utm_campaign_leads,1);
+ assert.equal(result.spendReconciliation[0].match_status,'explicit_utm_mapping');
+ assert.equal(result.spendReconciliation[0].campaign_attributed_leads,1);
+ assert.equal(result.spendReconciliation[0].campaign_id,'campaign-1');
  assert.equal(result.spendBasis,'recorded_marketing_spend_not_reconciled_cash');
  assert.deepEqual(result.romi,{status:'not_calculated',value:null,reason:'Marketing spend is not yet linked to canonical expense obligations, reconciled bank movements and attributed contribution margin.'});
  assert.match(captured.sql,/booking_cancellation_rate_percent/);
