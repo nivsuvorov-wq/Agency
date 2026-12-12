@@ -36,14 +36,18 @@ const ITEM_SELECT=`SELECT i.id,i.deal_id,i.type_key,i.title,i.is_required,i.stat
  LEFT JOIN key_users u ON u.id=i.responsible_employee_id`;
 export function createDealDocumentRegisterRepository(pool){
  if(!pool||typeof pool.connect!=='function'||typeof pool.query!=='function')throw new TypeError('transaction_capable_pool_required');
- async function assertDealScope(client,principal,dealId,{lock=false}={}){
-  const q=await client.query(`SELECT d.id,l.responsible_user_id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid ${lock?'FOR UPDATE OF d,l':''}`,[dealId]);
-  const deal=q.rows[0];if(!deal||(principal.role==='agent'&&deal.responsible_user_id!==principal.userId))throw denied();return deal;
+ async function assertDealScope(client,principal,dealId,{lock=false,write=false}={}){
+  const q=await client.query(`SELECT d.id,d.booking_agent_id,l.responsible_user_id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid ${lock?'FOR UPDATE OF d,l':''}`,[dealId]);
+  const deal=q.rows[0];
+  const currentOwner=deal?.responsible_user_id===principal.userId;
+  const bookingAgentRead=!write&&deal?.booking_agent_id===principal.userId;
+  if(!deal||(principal.role==='agent'&&!currentOwner&&!bookingAgentRead))throw denied();
+  return deal;
  }
- async function assertItemScope(client,principal,dealId,itemId,{lock=false}={}){
+ async function assertItemScope(client,principal,dealId,itemId,{lock=false,write=false}={}){
   // Canonical write-lock order across deal operations: deal + lead first,
   // then the document item. This avoids item -> deal inversion as workflows grow.
-  await assertDealScope(client,principal,dealId,{lock});
+  await assertDealScope(client,principal,dealId,{lock,write});
   const q=await client.query(`SELECT i.* FROM key_deal_document_items i WHERE i.id=$1::uuid AND i.deal_id=$2::uuid ${lock?'FOR UPDATE':''}`,[itemId,dealId]);
   if(!q.rowCount)throw Object.assign(new Error('not_found'),{status:404});
   return q.rows[0];
@@ -87,8 +91,8 @@ export function createDealDocumentRegisterRepository(pool){
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['deal-document-create:'+principal.userId+':'+idempotencyKey]);
     const prior=await client.query(ITEM_SELECT+` WHERE i.created_by=$1::uuid AND i.idempotency_key=$2`,[principal.userId,idempotencyKey]);
-    if(prior.rowCount){const item=prior.rows[0];if(item.deal_id!==dealId||item.title!==title||item.type_key!==typeKey||item.is_required!==input.isRequired||item.responsible_employee_id!==responsible||(item.due_at?new Date(item.due_at).toISOString():null)!==dueAt)throw conflict('idempotency_key_reused_with_different_payload');await assertDealScope(client,principal,dealId);await client.query('COMMIT');return {duplicate:true,item};}
-    await assertDealScope(client,principal,dealId,{lock:true});
+    if(prior.rowCount){const item=prior.rows[0];if(item.deal_id!==dealId||item.title!==title||item.type_key!==typeKey||item.is_required!==input.isRequired||item.responsible_employee_id!==responsible||(item.due_at?new Date(item.due_at).toISOString():null)!==dueAt)throw conflict('idempotency_key_reused_with_different_payload');await assertDealScope(client,principal,dealId,{write:true});await client.query('COMMIT');return {duplicate:true,item};}
+    await assertDealScope(client,principal,dealId,{lock:true,write:true});
     if(responsible){const u=await client.query("SELECT id FROM key_users WHERE id=$1::uuid AND active=true AND role='agent'",[responsible]);if(!u.rowCount)throw invalid('invalid_responsible_employee_id');}
     const inserted=await client.query(`INSERT INTO key_deal_document_items(deal_id,type_key,title,is_required,responsible_employee_id,due_at,created_by,idempotency_key)
      VALUES($1::uuid,$2,$3,$4,$5::uuid,$6::timestamptz,$7::uuid,$8) RETURNING id`,
@@ -115,8 +119,8 @@ export function createDealDocumentRegisterRepository(pool){
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['deal-document-transition:'+principal.userId+':'+idempotencyKey]);
     const prior=await client.query(`SELECT e.*,i.deal_id FROM key_deal_document_item_events e JOIN key_deal_document_items i ON i.id=e.item_id WHERE e.actor_id=$1::uuid AND e.idempotency_key=$2`,[principal.userId,idempotencyKey]);
-    if(prior.rowCount){const e=prior.rows[0];if(e.item_id!==itemId||e.deal_id!==dealId||e.to_status!==toStatus||(e.note??null)!==note)throw conflict('idempotency_key_reused_with_different_payload');await assertItemScope(client,principal,dealId,itemId);const q=await client.query(ITEM_SELECT+' WHERE i.id=$1::uuid',[itemId]);await client.query('COMMIT');return {duplicate:true,item:q.rows[0],event:e};}
-    const current=await assertItemScope(client,principal,dealId,itemId,{lock:true});
+    if(prior.rowCount){const e=prior.rows[0];if(e.item_id!==itemId||e.deal_id!==dealId||e.to_status!==toStatus||(e.note??null)!==note)throw conflict('idempotency_key_reused_with_different_payload');await assertItemScope(client,principal,dealId,itemId,{write:true});const q=await client.query(ITEM_SELECT+' WHERE i.id=$1::uuid',[itemId]);await client.query('COMMIT');return {duplicate:true,item:q.rows[0],event:e};}
+    const current=await assertItemScope(client,principal,dealId,itemId,{lock:true,write:true});
     if(current.version!==expectedVersion)throw conflict('document_item_version_conflict');
     if(!NEXT[current.status]?.includes(toStatus))throw conflict('invalid_document_item_transition');
     const stamp=toStatus==='requested'?'requested_at':toStatus==='received'?'received_at':toStatus==='handed_off'?'handed_off_at':toStatus==='acknowledged'?'acknowledged_at':null;
@@ -136,7 +140,7 @@ export function createDealDocumentRegisterRepository(pool){
   async linkAttachment(principal,dealId,itemId,attachmentId,idempotencyKey){
    validate(principal);if(!UUID.test(dealId||'')||!UUID.test(itemId||'')||!UUID.test(attachmentId||''))throw invalid('invalid_resource_id');
    const key=text(idempotencyKey,'idempotency_key',200,{required:true});if(key.length<8)throw invalid('invalid_idempotency_key');
-   const client=await pool.connect();let discardClientError=null;try{await client.query('BEGIN');await assertItemScope(client,principal,dealId,itemId,{lock:true});
+   const client=await pool.connect();let discardClientError=null;try{await client.query('BEGIN');await assertItemScope(client,principal,dealId,itemId,{lock:true,write:true});
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['deal-document-attachment:'+principal.userId+':'+key]);
     const prior=await client.query(`SELECT e.* FROM key_deal_document_item_events e WHERE e.actor_id=$1::uuid AND e.idempotency_key=$2`,[principal.userId,key]);
     if(prior.rowCount){if(prior.rows[0].item_id!==itemId||prior.rows[0].attachment_id!==attachmentId)throw conflict('idempotency_key_reused_with_different_payload');await client.query('COMMIT');return {duplicate:true,event:prior.rows[0]};}
