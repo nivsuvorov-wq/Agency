@@ -552,7 +552,7 @@ export function createFinanceRepository(pool, {
     async recordInternalTransfer(command = {}) {
       const actorId = uuid(command.actorId, 'actor_id');
       const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 180);
-      const transferGroupId = command.transferGroupId == null ? randomUUID() : uuid(command.transferGroupId, 'transfer_group_id');
+      const requestedTransferGroupId = command.transferGroupId == null ? null : uuid(command.transferGroupId, 'transfer_group_id');
       const movementDate = date(command.movementDate, 'movement_date');
       const amount = money(command.amount);
       const moneyCurrency = currency(command.currency);
@@ -594,7 +594,8 @@ export function createFinanceRepository(pool, {
           const out = byDirection.outflow, incoming = byDirection.inflow;
           const same = out && incoming &&
             out.movement_type === 'internal_transfer' && incoming.movement_type === 'internal_transfer' &&
-            out.transfer_group_id === transferGroupId && incoming.transfer_group_id === transferGroupId &&
+            out.transfer_group_id === incoming.transfer_group_id &&
+            (requestedTransferGroupId == null || out.transfer_group_id === requestedTransferGroupId) &&
             String(out.amount) === amount && String(incoming.amount) === amount &&
             out.currency === moneyCurrency && incoming.currency === moneyCurrency &&
             (out.movement_date?.toISOString?.().slice(0,10) ?? out.movement_date) === movementDate &&
@@ -604,6 +605,7 @@ export function createFinanceRepository(pool, {
           if (!same) throw conflict();
           return { duplicate: true, transferGroupId, outflowMovementId: out.id, inflowMovementId: incoming.id };
         }
+        const transferGroupId = requestedTransferGroupId ?? randomUUID();
         const outflow = await client.query(
           `INSERT INTO key_finance_movements
              (movement_date, movement_type, direction, amount, currency, transfer_group_id,
