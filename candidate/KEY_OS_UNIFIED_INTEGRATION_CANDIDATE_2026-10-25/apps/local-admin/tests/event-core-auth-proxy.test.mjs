@@ -28,6 +28,32 @@ test('auth routes replace browser Origin and preserve the session cookie', async
   assert.equal(calls[0].options.redirect, 'manual');
 });
 
+
+test('employee provisioning is forwarded only with a session cookie and CSRF token', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ ok: true, employeeId: leadId, invitationSent: true }), { status: 202 });
+  }});
+  const body = {
+    displayName: 'Synthetic Agent',
+    email: 'agent@example.test',
+    username: 'synthetic.agent',
+    role: 'agent',
+    idempotencyKey: '123e4567-e89b-42d3-a456-426614174000'
+  };
+  assert.equal((await proxy({ method: 'POST', url: '/api/auth/employees', headers: { 'x-csrf-token': csrfToken }, body })).status, 401);
+  assert.equal((await proxy({ method: 'POST', url: '/api/auth/employees', headers: { cookie: sessionCookie }, body })).status, 403);
+  const result = await proxy({ method: 'POST', url: '/api/auth/employees', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body });
+  assert.equal(result.status, 202);
+  assert.equal(result.body.invitationSent, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/auth/employees');
+  assert.equal(calls[0].options.headers.origin, 'https://crm.local');
+  assert.equal(calls[0].options.headers['x-csrf-token'], csrfToken);
+  assert.deepEqual(JSON.parse(calls[0].options.body), body);
+});
+
 test('MFA routes remain unavailable while MFA is deferred from the first slice', async () => {
   const calls = [];
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async () => {
