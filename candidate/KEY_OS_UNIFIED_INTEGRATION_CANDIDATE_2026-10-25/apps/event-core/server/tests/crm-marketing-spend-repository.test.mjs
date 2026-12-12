@@ -46,3 +46,30 @@ test('marketing spend rejects zero, negative, excess precision and values above 
   assert.equal(f.connects,0,'invalid amount must be rejected before acquiring a DB connection');
  }
 });
+
+test('marketing spend can be allocated to a canonical expense without recording a payment',async()=>{
+ const statements=[];
+ const item={id:'00000000-0000-4000-8000-000000000088',marketing_spend_id:'00000000-0000-4000-8000-000000000077',expense_id:'00000000-0000-4000-8000-000000000066',allocated_amount:'75.00',currency:'RUB'};
+ const pool={async connect(){return {async query(sql,values=[]){
+  statements.push({sql,values});
+  if(sql.includes('SELECT id,role,active FROM key_users'))return {rowCount:1,rows:[{id:principal.userId,role:'manager',active:true}]};
+  if(sql.includes('SELECT id,marketing_spend_id,expense_id'))return {rowCount:0,rows:[]};
+  if(sql.includes('INSERT INTO key_marketing_spend_expense_allocations'))return {rowCount:1,rows:[item]};
+  return {rowCount:1,rows:[]};
+ },release(){}};}};
+ const repository=createCrmMarketingSpendRepository(pool);
+ const result=await repository.allocateToExpense(principal,item.marketing_spend_id,{
+  expenseId:item.expense_id,allocatedAmount:'75.00',currency:'RUB',idempotencyKey:'marketing-allocation-1'
+ });
+ assert.equal(result.duplicate,false);
+ assert.equal(result.item.expense_id,item.expense_id);
+ assert.ok(statements.some(x=>x.sql.includes('key_audit_events')));
+ assert.ok(!statements.some(x=>/INSERT INTO key_finance_movements/.test(x.sql)));
+});
+
+test('marketing expense allocation rejects invalid identifiers and amount before acquiring a connection',async()=>{
+ let connects=0;
+ const repository=createCrmMarketingSpendRepository({async connect(){connects++;throw new Error('must_not_connect');}});
+ await assert.rejects(()=>repository.allocateToExpense(principal,'bad',{expenseId:'bad',allocatedAmount:'0',currency:'RUB',idempotencyKey:'x'}),/invalid_marketing_spend_id/);
+ assert.equal(connects,0);
+});
