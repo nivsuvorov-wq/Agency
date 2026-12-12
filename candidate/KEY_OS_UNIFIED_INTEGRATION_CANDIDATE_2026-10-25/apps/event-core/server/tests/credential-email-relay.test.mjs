@@ -16,11 +16,12 @@ const command = {
 
 test('relay sends the one-time token only in a fragment URL to the configured HTTPS mail relay', async () => {
   let request;
+  let bodyCancelled = false;
   const deliver = createCredentialEmailRelay({
     ...config,
     fetchImpl: async (url, options) => {
       request = { url: String(url), options };
-      return { ok: true, status: 202 };
+      return { ok: true, status: 202, body: { cancel: async () => { bodyCancelled = true; } } };
     }
   });
   const result = await deliver(command);
@@ -28,6 +29,7 @@ test('relay sends the one-time token only in a fragment URL to the configured HT
   assert.equal(request.url, config.endpoint);
   assert.equal(request.options.method, 'POST');
   assert.equal(request.options.redirect, 'error');
+  assert.equal(bodyCancelled, true, 'unused provider response body is discarded');
   assert.equal(request.options.headers.authorization, 'Bearer ' + config.bearerToken);
   const payload = JSON.parse(request.options.body);
   assert.equal(payload.to, command.recipientEmail);
@@ -47,9 +49,11 @@ test('relay rejects invalid recipients, token shapes and non-HTTPS endpoints bef
 });
 
 test('relay rejects provider failures without returning provider response content', async () => {
+  let bodyCancelled = false;
   const deliver = createCredentialEmailRelay({
     ...config,
-    fetchImpl: async () => ({ ok: false, status: 500, text: async () => 'secret provider internals' })
+    fetchImpl: async () => ({ ok: false, status: 500, body: { cancel: async () => { bodyCancelled = true; } }, text: async () => 'secret provider internals' })
   });
   await assert.rejects(deliver(command), /credential_mail_relay_rejected/);
+  assert.equal(bodyCancelled, true);
 });
