@@ -134,6 +134,21 @@ test('object metadata fallback does not overwrite the next object after a stale 
   assert.match(loader, /catch\{if\(isCurrentLoad\(\)\)state\.customFields=\[\];\}/);
 });
 
+test('workspace bootstrap does not restore stale object history after the user navigates away or changes records', () => {
+  const loader = sourceFunction('loadCrmWorkspace', "window.addEventListener('keyos:authenticated'");
+  const objectLoad = loader.indexOf('await loadCrmObjectRecords(requestedObjectState.objectKey');
+  const routeGuard = loader.indexOf('const currentObjectRoute=readCrmObjectUrlState()', objectLoad);
+  const historyRestore = loader.indexOf('restoreCrmObjectWorkspaceState(crmState.recordBrowser,historyObjectState)', routeGuard);
+  const recordLoad = loader.indexOf('await loadCrmObjectRecord(requestedObjectState.objectKey', historyRestore);
+  assert.ok(objectLoad >= 0 && routeGuard > objectLoad && historyRestore > routeGuard && recordLoad > historyRestore);
+  const guard = loader.slice(routeGuard, historyRestore);
+  assert.match(guard, /crmState\.workspaceTab!=='objects'/);
+  assert.match(guard, /crmState\.recordBrowser\.objectKey!==requestedObjectState\.objectKey/);
+  assert.match(guard, /currentObjectRoute\.objectKey!==requestedObjectState\.objectKey/);
+  assert.match(guard, /currentObjectRoute\.recordId!==requestedObjectState\.recordId/);
+  assert.match(guard, /return;/);
+});
+
 test('object collection loader does not publish an error after its object or workspace becomes stale', () => {
   const loader = sourceFunction('loadCrmObjectRecords', 'let crmRecordAttachmentsRequestSequence=0;');
   assert.match(loader, /const isCurrentLoad=\(\)=>loadSequence===crmObjectRecordsLoadSequence&&state\.objectKey===objectKey&&crmState\.workspaceTab==='objects'/);
