@@ -204,7 +204,7 @@ test('signed contract evidence attachment retention follows the final lifecycle 
   assert.match(migration, /e\.evidence_attachment_id=OLD\.id/);
   assert.match(migration, /signed_contract_evidence_attachment_retention_required/);
   assert.match(migration, /signed_contract_evidence_attachment_is_locked/);
-  for (const column of ['parent_type','parent_id','storage_key','state','scan_result','sha256_hex','scanned_at','byte_size']) {
+  for (const column of ['parent_type','parent_id','storage_key','original_filename','detected_media_type','uploaded_by','idempotency_key','created_at','state','scan_result','sha256_hex','scanned_at','byte_size']) {
     assert.match(migration, new RegExp('NEW\\.' + column + ' IS DISTINCT FROM'));
   }
   assert.doesNotMatch(migration, /evidence_attachment_id IS NOT NULL AND signed_at IS NOT NULL/);
