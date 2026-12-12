@@ -267,3 +267,6 @@ The marketing analytics read model may expose campaign-linked finance components
 
 Campaign-level marketing cash cost is derived only through explicit spend-entry → canonical expense allocation → reconciled `expense_payment` movement links. The allocated share is proportional to the marketing allocation / canonical expense amount. For a reporting period, only the incremental reconciled settlement in that period is attributed, based on capped cumulative paid amounts before and through period end. Unreconciled payments are shown separately and excluded. Payments exceeding the expense obligation trigger review; excess is not treated as marketing cost. This read model does not initiate or modify payments and does not rewrite expense or movement records. Missing campaign IDs or missing allocations remain unassigned.
 
+
+Marketing spend reconciliation must disclose both the amount allocated to canonical expense obligations and the unallocated remainder. Allocation is not payment evidence; the reconciled bank movement remains the only evidence of cash settlement.
+
