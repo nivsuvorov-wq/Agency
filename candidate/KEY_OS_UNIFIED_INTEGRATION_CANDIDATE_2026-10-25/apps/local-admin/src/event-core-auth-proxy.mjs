@@ -11,10 +11,9 @@ const CRM_ROUTES = [
   { pattern: /^\/api\/crm\/agents$/, methods: new Set(['GET']), query: new Set(['limit']) },
   { pattern: /^\/api\/crm\/leads$/, methods: new Set(['GET','POST']), query: new Set(['limit','before','offset','viewId','groupBy']) },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')$'), methods: new Set(['GET']), query: new Set() },
-  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/assignment
 
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/details$'), methods: new Set(['PATCH']), query: new Set() },
-  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/interactions
+  { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/interactions$'), methods: new Set(['POST']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/buyer-matching$'), methods: new Set(['GET']), query: new Set() },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/buyer-matching/suggestions$'), methods: new Set(['GET']), query: new Set(['limit']) },
   { pattern: new RegExp('^/api/crm/leads/(' + CRM_UUID + ')/relations$'), methods: new Set(['GET']), query: new Set() },
