@@ -681,3 +681,60 @@ The inspected candidate contains:
 - Assignment preview and commit are exposed through the CRM HTTP handler and assignment runtime. Commit is manager-authorized, requires mutation verification, strict body allowlist, active agent recipient, expected lead version, idempotency requestId, and (on reassignment) explicit reason plus exact open-task handoff set.
 
 **Remaining limitation:** these are source contracts and source-authored tests only. Test harnesses use mocked pools/handlers in the inspected unit files; no passing current-HEAD result or live PostgreSQL/browser behavior is established.
+
+
+### PostgreSQL CRM acceptance harness review — 2026-12-12
+
+Current branch HEAD at review: `8a7fda4d6c5dfa5b308ab7f6ff3ecea28ddc7073`.
+
+Inspected source:
+- `apps/event-core/server/tests/postgres-acceptance.mjs` blob `6e1d4c6209ea374da1615af81a47563f19294689`;
+- `apps/event-core/server/scripts/run-postgres16-acceptance.mjs` blob `bcb5de24cf838a34f3e126388be4bd07fa091b0b`;
+- `apps/event-core/server/src/postgres-test-safety.mjs` blob `e3b169d33bdc334d4c4b8d2bf47189c01ffe9b57`;
+- `apps/event-core/server/docker-compose.postgres-test.yml` blob `9095c33b479db48f75e7adcc722dc59562e6357e`;
+- `apps/event-core/server/package.json` blob `efccbd5a4a6b4d54f003e81126bf86fc2cd54e3a`;
+- `apps/event-core/server/ACCEPTANCE_TESTS.md` blob `152bb6579c4e914081c1cc246aa6b2b67dd03b2b`.
+
+#### What the existing PostgreSQL suite really covers
+
+The acceptance entrypoint directly imports the repositories and executes PostgreSQL assertions in uniquely named temporary schemas. For the first CRM slice, the suite includes:
+- manual manager lead/contact creation, exact idempotent replay, changed-payload conflict, duplicate identity conflict, audit/outbox append and rollback when audit insertion fails;
+- active vs inactive assignable-agent directory filtering;
+- lead assignment initial write, replay, payload conflict, same-agent no-op and handoff/task invariants;
+- interaction + follow-up task concurrent duplicate command, exactly one interaction/task, audit/outbox correspondence;
+- reassignment race: a former lead owner blocked on the lead row must be rejected after ownership changes, with zero interaction/task/audit writes;
+- agent lead-list/detail isolation and manager agency-wide visibility;
+- contact visibility only through a lead currently assigned to the requesting agent;
+- task visibility/status audit atomicity and append-only audit ledger checks.
+
+The suite is not merely mocked repository tests: it opens PostgreSQL connections and uses row locks, transactions, schema isolation and synthetic fixtures. It is still repository-level acceptance, not the full browser/BFF workflow.
+
+#### Important gaps and non-equivalences
+
+1. **The PostgreSQL acceptance suite does not execute the canonical migration runner.** It applies a hand-selected set of SQL migration files directly in test schemas (including deliberate repeat applications for some migrations). The inspected fresh-schema path applies selected migrations through `060`, not the complete numbered migration chain through the latest migration. Thus the suite does not prove that `migrate-event-core.mjs` can apply the full ordered migration set 001–073 from a clean database or upgrade a representative existing database.
+2. **Assignment recipient-policy decision is still open.** GitHub Issue #48 remains open. Its owner-authored decision record explicitly says the eligible task-recipient set is undecided and that the handoff command must not be implemented or mounted until that decision is made. The acceptance test injects a test-only policy (active manager actor; active agent recipient); its own comment says this does not decide the production policy. This is a release blocker for claiming per-task handoff is approved/production-ready. Do not silently treat the test fixture as an owner decision.
+3. **No full HTTP/BFF/browser acceptance is present in this PostgreSQL suite.** The relevant PostgreSQL assertions invoke repositories directly with synthetic principals; they do not prove session restore, CSRF, route mounting, UI response handling or a manager-to-agent browser handoff.
+4. **No full current-HEAD CI evidence was found.** A GitHub Actions run lookup for push events on the current HEAD returned no runs. The historical 2026-10-31 PostgreSQL acceptance records refer to a different immutable ZIP/normalized CI artifact and a CI-only patch overlay. They are useful prior evidence, but they do not certify the current branch HEAD.
+
+#### Safe test target contract
+
+The safe runner refuses unless all of the following hold:
+- `KEY_OS_ALLOW_DESTRUCTIVE_TESTS=1`;
+- `KEY_OS_TEST_DATABASE_URL` is PostgreSQL and loopback only;
+- database name is exactly `keyos_test`, username exactly `keyos_test`;
+- live server reports PostgreSQL 16;
+- live server address is loopback (when reported);
+- `public` schema contains zero tables;
+- no stale `keyos_it_*` schemas exist.
+
+The acceptance harness creates uniquely named schemas and drops them in cleanup. The compose service binds port 55432 to 127.0.0.1 and uses tmpfs for PostgreSQL data. This is a useful fail-closed design, but it does not absolve the operator from verifying the local Docker/compose target and the actual connection before authorizing a destructive run.
+
+#### Correct next execution plan — not yet authorized or executed
+
+A future owner-approved run should be split into independently attributable gates:
+A. **Preflight only:** verify Docker/Compose availability, inspect the exact compose project/container/port, start only the disposable PostgreSQL 16 service, query live database/user/version/address/public-schema state, and stop if any value differs. Do not run migrations or tests in this gate.
+B. **Canonical migration gate:** on a freshly recreated disposable database, run the actual `migrate:db` command with the migration runner's explicit opt-in environment; capture ordered migration names/checksums and resulting schema inventory. Separately test a representative legacy-upgrade fixture only if its source state is defined.
+C. **Repository acceptance gate:** run `test:postgres:safe` against the same approved disposable target and preserve complete output/exit status.
+D. **HTTP/BFF integration gate:** separately exercise manager login/session, create, assignment, agent session restore, scoped list/detail, interaction/follow-up, and manager verification. Do not claim browser acceptance from repository assertions.
+
+No Docker command, database connection, migration, test, CI workflow or browser session was started in this audit. Current status remains `INTERNAL_ONLY / NOT RELEASE_READY`.
