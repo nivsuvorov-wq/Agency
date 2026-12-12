@@ -1279,3 +1279,17 @@ Local Admin retains a key for identical payloads on create, showing edit, generi
 New test sources cover repository contract, HTTP replay status, UI retry lifecycle and PostgreSQL concurrency/actor-isolation/changed-payload/rollback cases. Migration 074 is wired into the isolated PostgreSQL acceptance schema. Current source SHAs and commits are recorded in Release Control §47.36.
 
 Status: `SOURCE_CORRECTED / TEST_AUTHORED_NOT_RUN`. No syntax check, tests, CI, migration, PostgreSQL, server, browser, deployment or real-data operation was run. Attendance and attendee-response request IDs still need their own replay contract; do not infer their idempotency from this create/update ledger. CRM remains unmounted.
+
+## 30.33 RC-0.3 Local Admin transport bypass scan — 2026-12-12
+
+Re-fetched current Local Admin `app.js` (`e234cff88d92f3ba2851c1f0530c6c34df1ac4d2`) and BFF `event-core-auth-proxy.mjs` (`85db45d0991d0ec46b70d62d3af606958597826e`). Static token scan found 126 `crmRequest(` occurrences: 125 actual callsites plus the helper declaration. The current BFF contains 76 CRM route-pattern entries.
+
+Direct `fetch(` callsites are limited to four source lines:
+- Legacy local-demo `request()` helper: guarded by the explicit `document.documentElement.dataset.legacyDemo === 'enabled'` opt-in and not enabled in the current candidate.
+- `GET /api/runtime`: mode discovery only; it does not call a CRM operation.
+- The internal fetch inside `crmRequest()` itself.
+- Signed object-storage `PUT` to the upload-intent URL; upload-intent and completion API commands themselves use `crmRequest()`.
+
+No additional direct fetch/XHR/sendBeacon CRM API path was found in the current `app.js` scan. The three non-literal `crmRequest` callsites are a conditional saved-view create/update path, a collection path selected from the fixed route map, and the helper declaration; they require callsite-by-callsite route resolution rather than counting only literal string prefixes.
+
+This is a static transport inventory, not proof of successful runtime forwarding. BFF method/query allowlist, Event Core named actions, record scope and repository checks remain separate gates. The active Event Core server still does not mount CRM/auth. No tests, syntax check, CI, server, database, migration, browser or deployment was run.
