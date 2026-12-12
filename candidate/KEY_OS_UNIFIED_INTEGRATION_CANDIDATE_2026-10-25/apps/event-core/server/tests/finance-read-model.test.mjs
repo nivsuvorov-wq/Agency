@@ -455,3 +455,25 @@ test('agent compensation availability reserves pending developer commission refu
  assert.match(register, /movement_type='commission_refund' AND reconciliation_status='unreconciled'/);
  assert.match(register, /COALESCE\(m\.net_received, 0\) \* a\.rate_percent \/ 100 - COALESCE\(m\.pending_refund_total, 0\) \* a\.rate_percent \/ 100 - COALESCE\(m\.paid_total, 0\)/);
 });
+
+
+test('monthly agent statement separates pending developer refund reserve from confirmed earned amount', () => {
+  const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
+  const start = source.indexOf('async listAgentCompensationSummary');
+  const end = source.indexOf('\n    async ', start + 10);
+  const summary = source.slice(start, end);
+  assert.match(summary, /refund_reserves AS \([\s\S]*movement_type='commission_refund'[\s\S]*reconciliation_status='unreconciled'/);
+  assert.match(summary, /sum\(m\.amount\*a\.rate_percent\/100\) AS pending_refund_reserve/);
+  assert.match(summary, /GREATEST\(payable_earned-paid_total-pending_refund_reserve,0\)::text AS payable_due/);
+  assert.match(summary, /\(earned-paid_total\)::text AS net_due/);
+});
+
+test('lifetime agent compensation totals distinguish historical outstanding from payout availability', () => {
+  const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
+  const start = source.indexOf('async listAgentCompensationSummary');
+  const end = source.indexOf('\n    async ', start + 10);
+  const summary = source.slice(start, end);
+  assert.match(summary, /pending_refund_total\*p\.rate_percent\/100\)::text AS pending_refund_reserve/);
+  assert.match(summary, /AS outstanding/);
+  assert.match(summary, /AS payable_outstanding/);
+});
