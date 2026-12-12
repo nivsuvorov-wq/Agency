@@ -1644,3 +1644,24 @@ This decision supersedes the reversal-oriented assumptions embedded in WP-0.4aq,
 Policy document: `docs/finance/KEY_OS_IMMUTABLE_FINANCIAL_MOVEMENT_POLICY.md`.
 
 No application code, schema, or existing data was changed in this policy-decision step. No tests, GitHub Actions, PostgreSQL, browser, API runtime, migration apply, or deployment were run.
+
+
+### WP-0.4ax — enforce immutable financial movements and remove reversal accounting — 2026-12-12
+
+Business decision: a recorded cash movement is a fact and cannot be reversed, cancelled, or netted away. A later real cash flow is an independent movement on its actual date. It does not reduce a prior commission receipt, agent payout, or expense payment. No automatic agent receivable/debt is created.
+
+Implemented:
+- Added migration `076_immutable_financial_movements.sql`. New inserts using legacy `commission_refund` or non-null `reversal_of_id` are rejected. Historical rows and the legacy column are retained; this migration does not rewrite or delete data.
+- Finance repository no longer accepts `commission_refund`, linked reversal inputs, or the agent payout reversal command. Expense payment capacity is based on registered expense-payment movements only. Agent payout capacity is based on confirmed commission receipts less registered payouts; no refund reserve or reversal offset is applied.
+- Agent compensation read models now calculate earned commission from confirmed commission receipts and payouts from recorded payout rows. Monthly and lifetime views no longer net later inflows against payouts, and expense totals no longer subtract linked inflows.
+- Local Admin no longer offers payout reversal forms or refund reserve/cash-return columns. Historical legacy movements remain visible in the general movement history with archival wording.
+- Replaced source-contract and database acceptance assertions to cover rejection of new legacy refund/reversal inserts and immutable compensation/expense projections.
+
+Commits:
+- repository boundary: `6738e5d`, `9e6e8c8`
+- database guard migration: `4bc7480`
+- read models: `85d4469`
+- Local Admin: `fb69fd0`, `5fc540e`
+- regression tests: `c2d62a8`, `6a7aa7e`, `eb95035`, `003012f`, `4ca33c1`, `f7a910b`
+
+Tests AUTHORED / NOT_RUN. No GitHub Actions, unit tests, PostgreSQL, browser, API runtime, migration apply, data migration, or deployment executed. Existing historical rows using `commission_refund` or `reversal_of_id` remain untouched and require a separate inventory before production migration. The separate CFO Cockpit prototype and older finance specifications still require alignment; this work package does not claim whole-repository completion.
