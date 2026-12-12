@@ -463,3 +463,42 @@ test("cash summary exposes every cash-flow component without counting internal t
   assert.equal(r.netCashMovement, 330);
   assert.equal(r.closingBalance, 1330);
 });
+
+
+test("fully paid commission received across multiple months requires explicit monthly allocation policy", () => {
+  const deals = [deal("d1")];
+  const movements = [
+    movement("m1", "2026-11-10", "commission_receipt", 400, { dealId: "d1" }),
+    movement("m2", "2026-12-10", "commission_receipt", 600, { dealId: "d1" })
+  ];
+  const november = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals, movements, month: "2026-11"
+  });
+  const december = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals, movements, month: "2026-12"
+  });
+
+  for (const result of [november, december]) {
+    assert.equal(result.status, "review_required");
+    assert.equal(result.payable, null);
+    assert.equal(result.remainingPayable, null);
+    assert.match(result.reviewReasons.join(" "), /span multiple months/);
+  }
+  assert.equal(november.paidDealCount, 0);
+  assert.equal(december.paidDealCount, 0);
+});
+
+test("commission fully received within one month remains eligible for normal monthly calculation", () => {
+  const result = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals: [deal("d1")],
+    movements: [
+      movement("m1", "2026-11-10", "commission_receipt", 400, { dealId: "d1" }),
+      movement("m2", "2026-11-20", "commission_receipt", 600, { dealId: "d1" })
+    ],
+    month: "2026-11"
+  });
+  assert.equal(result.status, "calculated");
+  assert.equal(result.paidDealCount, 1);
+  assert.equal(result.variableCompensation, 300);
+  assert.equal(result.payable, 300);
+});
