@@ -245,3 +245,21 @@ These are deliberately separate measures. Reconciled commission receipts are cas
 
 Marketing spend remains a separate recorded-spend / expense-allocation / bank-reconciliation chain. ROMI stays `not_calculated` until the contribution-margin recognition policy, complete cost allocation and reconciled marketing cash basis are established.
 
+
+### 15.5 Campaign-allocated marketing cash cost
+
+The campaign finance read model now includes the marketing-expense allocation bridge. It follows the existing canonical chain: marketing spend entry → append-only allocation → canonical expense obligation → bank movement. It does not create a second payable register or payment action.
+
+For each campaign/currency and requested period, the model reports:
+- recorded marketing spend allocation amount;
+- allocated amount whose canonical expense is accrued;
+- reconciled marketing cash cost allocated to the campaign;
+- unreconciled payment amount shown separately;
+- expense-allocation count and overpaid-expense review count/status.
+
+The cash allocation is proportional: allocated amount / canonical expense amount × the portion of the expense obligation settled by reconciled expense-payment movements during the reporting period. To avoid attributing the same obligation twice across periods, period settlement is calculated as the change between capped cumulative reconciled payments before the period and through the period end. The cumulative settled amount is capped at the expense obligation; any excess is surfaced as `overpaid_expense_review_required`, not counted as marketing cost. Unreconciled movements are never included in the reconciled cash cost.
+
+This is an allocation of bank-confirmed expense settlement to campaign management reporting, not a payment, refund, or change to the original movement. It relies on the manager-created spend-to-expense allocation and does not infer a campaign from text. Marketing spend records without canonical campaign IDs or explicit expense allocations remain outside campaign cash-cost attribution.
+
+ROMI remains `not_calculated`: the system still needs an approved contribution-margin recognition policy, complete campaign cost coverage (including relevant overhead/tax treatment where applicable), and an approved attribution model before presenting a return ratio.
+
