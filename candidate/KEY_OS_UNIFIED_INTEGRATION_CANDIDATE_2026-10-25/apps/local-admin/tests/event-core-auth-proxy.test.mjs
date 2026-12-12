@@ -156,15 +156,16 @@ test('core agency workspace routes are explicitly allowlisted with query and CSR
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/catalog/properties', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { name: 'Blocked candidate write' } })).status, 404);
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/catalog/developers/' + leadId, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { name: 'Blocked candidate update' } })).status, 404);
   assert.equal((await get('/api/crm/leads/' + leadId + '/buyer-matching')).status, 200);
+  assert.equal((await get('/api/crm/leads/' + leadId + '/buyer-matching/suggestions?limit=10')).status, 200);
   const bookingUrl = '/api/crm/leads/' + leadId + '/deals';
   const bookingBody = { idempotencyKey: 'booking-test', bookingAgentId: leadId, bookedAt: '2026-12-11T12:00:00.000Z' };
-  assert.equal((await proxy({ method: 'POST', url: bookingUrl, headers: { cookie: sessionCookie }, body: bookingBody })).status, 403);
-  assert.equal((await proxy({ method: 'POST', url: bookingUrl, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: bookingBody })).status, 200);
+  assert.equal((await proxy({ method: 'POST', url: bookingUrl, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: bookingBody })).status, 404);
+  assert.equal((await proxy({ method: 'PUT', url: '/api/crm/leads/' + leadId + '/buyer-matching', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 404);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/leads/' + leadId + '/shortlist', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 404);
+  assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/leads/' + leadId + '/shortlist/' + leadId, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 404);
   assert.equal((await get('/api/crm/not-an-approved-route')).status, 404);
   assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/catalog/properties?limit=50&offset=100&projectId='+leadId+'&status=available');
   assert.equal(calls.length, 5);
-  assert.equal(calls[4].url, 'http://127.0.0.1:8787' + bookingUrl);
-  assert.equal(calls[4].options.headers['x-csrf-token'], csrfToken);
 });
 
 test('assigned task status updates require CSRF and forward only the exact PATCH route', async () => {
@@ -188,7 +189,7 @@ test('assigned task status updates require CSRF and forward only the exact PATCH
 });
 
 
-test('proxy forwards only the explicit attachment upload, completion, download and signed-contract routes', async () => {
+test('proxy keeps attachment reads and signed-contract routes but blocks unapproved attachment mutations', async () => {
   const calls = [];
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
     calls.push({ url: String(url), options });
@@ -197,14 +198,16 @@ test('proxy forwards only the explicit attachment upload, completion, download a
   const headers = { cookie: sessionCookie, 'x-csrf-token': csrfToken };
   const upload = await proxy({ method: 'POST', url: '/api/crm/attachments/upload-intents', headers, body: { parentType: 'deal', parentId: leadId, filename: 'contract.pdf', mediaType: 'application/pdf', byteSize: 128, idempotencyKey: 'key-1' } });
   const complete = await proxy({ method: 'POST', url: '/api/crm/attachments/' + leadId + '/complete', headers, body: {} });
+  const review = await proxy({ method: 'POST', url: '/api/crm/attachments/' + leadId + '/review', headers, body: { decision: 'available' } });
+  const remove = await proxy({ method: 'DELETE', url: '/api/crm/attachments/' + leadId, headers });
   const download = await proxy({ method: 'GET', url: '/api/crm/attachments/' + leadId + '/download', headers: { cookie: sessionCookie } });
   const lifecycle = await proxy({ method: 'POST', url: '/api/crm/deals/' + leadId + '/lifecycle', headers, body: { idempotencyKey: 'key-2', toStatus: 'contract_signed', evidenceAttachmentId: leadId, signedAt: '2026-12-11T12:00:00Z' } });
-  assert.deepEqual([upload.status, complete.status, download.status, lifecycle.status], [200, 200, 200, 200]);
-  assert.equal(calls.length, 4);
+  assert.deepEqual([upload.status, complete.status, review.status, remove.status, download.status, lifecycle.status], [404, 404, 404, 404, 200, 200]);
+  assert.equal(calls.length, 2);
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/attachments/' + leadId + '/unknown', headers, body: {} })).status, 404);
 });
 
-test('management analytics routes are explicit, read methods stay read-only, and mutation routes require CSRF', async () => {
+test('management analytics reads remain available while unapproved KPI and marketing writes are blocked', async () => {
   const calls = [];
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
     calls.push({ url: String(url), options });
@@ -222,18 +225,16 @@ test('management analytics routes are explicit, read methods stay read-only, and
   assert.equal((await get('/api/crm/analytics/sales?from=2026-12-01&to=2026-12-31&role=manager')).status, 400);
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/kpi/plans', headers: { cookie: sessionCookie }, body: { agentId: leadId } })).status, 403);
   const plan = await proxy({ method: 'POST', url: '/api/crm/kpi/plans', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { agentId: leadId, periodMonth: '2026-12-01', targets: {}, idempotencyKey: 'plan-test' } });
-  assert.equal(plan.status, 200);
+  assert.equal(plan.status, 404);
   const spend = await proxy({
     method: 'POST', url: '/api/crm/marketing/spend',
     headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
     body: { spendDate: '2026-12-01', source: 'avito', amount: 1200 }
   });
-  assert.equal(spend.status, 200);
+  assert.equal(spend.status, 404);
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/analytics/sales', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 405);
-  assert.equal(calls.length, 10);
+  assert.equal(calls.length, 8);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/analytics/sales?from=2026-12-01&to=2026-12-31');
-  assert.equal(calls[8].options.headers['x-csrf-token'], csrfToken);
-  assert.equal(calls[9].url, 'http://127.0.0.1:8787/api/crm/marketing/spend');
 });
 
 test('finance routes are explicit, method-scoped, query-scoped and CSRF-protected', async () => {
@@ -302,78 +303,21 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   assert.equal(calls[17].options.headers['x-csrf-token'], csrfToken);
 });
 
-test('saved-view defaults and deletes forward their narrowly allowed query parameters', async () => {
+test('saved-view reads remain available while all unapproved saved-view mutations are blocked', async () => {
   const calls = [];
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
     calls.push({ url: String(url), options });
     return new Response(JSON.stringify({ personalViewId: null, teamViewId: null }), { status: 200 });
   }});
   const headers = { cookie: sessionCookie, 'x-csrf-token': csrfToken };
-  const defaults = await proxy({
-    method: 'PUT',
-    url: '/api/crm/saved-views?defaults=1&objectKey=leads',
-    headers,
-    body: { scope: 'personal', viewId: leadId }
-  });
-  assert.equal(defaults.status, 200);
+  const read = await proxy({ method: 'GET', url: '/api/crm/saved-views?defaults=1&objectKey=leads', headers });
+  assert.equal(read.status, 200);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/saved-views?defaults=1&objectKey=leads');
-  assert.deepEqual(JSON.parse(calls[0].options.body), { scope: 'personal', viewId: leadId });
-
-  const updated = await proxy({
-    method: 'PATCH',
-    url: '/api/crm/saved-views?id=' + leadId,
-    headers,
-    body: { name: 'Updated view', visibility: 'personal', definition: { view: 'table' } }
-  });
-  assert.equal(updated.status, 200);
-  assert.equal(calls[1].url, 'http://127.0.0.1:8787/api/crm/saved-views?id=' + leadId);
-  assert.deepEqual(JSON.parse(calls[1].options.body), { name: 'Updated view', visibility: 'personal', definition: { view: 'table' } });
-
-  const deleted = await proxy({
-    method: 'DELETE',
-    url: '/api/crm/saved-views?id=' + leadId,
-    headers
-  });
-  assert.equal(deleted.status, 200);
-  assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/saved-views?id=' + leadId);
-  assert.equal(calls[2].options.body, undefined);
-  assert.equal(calls[2].options.headers['content-type'], undefined);
-
-  assert.equal((await proxy({
-    method: 'PUT',
-    url: '/api/crm/saved-views?defaults=1&objectKey=leads&role=manager',
-    headers,
-    body: { scope: 'personal', viewId: leadId }
-  })).status, 400);
-  assert.equal((await proxy({
-    method: 'POST',
-    url: '/api/crm/saved-views?objectKey=leads',
-    headers,
-    body: { name: 'Invalid query mutation' }
-  })).status, 400);
-  assert.equal((await proxy({
-    method: 'PATCH',
-    url: '/api/crm/saved-views?id=' + leadId + '&objectKey=leads',
-    headers,
-    body: { name: 'Invalid method-specific query' }
-  })).status, 400);
-  assert.equal((await proxy({
-    method: 'PUT',
-    url: '/api/crm/saved-views?defaults=1&objectKey=leads&id=' + leadId,
-    headers,
-    body: { scope: 'personal', viewId: leadId }
-  })).status, 400);
-  assert.equal((await proxy({
-    method: 'DELETE',
-    url: '/api/crm/saved-views?id=' + leadId + '&objectKey=leads',
-    headers
-  })).status, 400);
-  assert.equal((await proxy({
-    method: 'DELETE',
-    url: '/api/crm/saved-views?id=' + leadId,
-    headers: { cookie: sessionCookie }
-  })).status, 403);
-  assert.equal(calls.length, 3);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/saved-views', headers, body: { name: 'Blocked' } })).status, 404);
+  assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/saved-views?id=' + leadId, headers, body: { name: 'Blocked' } })).status, 404);
+  assert.equal((await proxy({ method: 'PUT', url: '/api/crm/saved-views?defaults=1&objectKey=leads', headers, body: { viewId: leadId } })).status, 404);
+  assert.equal((await proxy({ method: 'DELETE', url: '/api/crm/saved-views?id=' + leadId, headers })).status, 404);
+  assert.equal(calls.length, 1);
 });
 
 test('calendar recontact-task is explicitly forwarded as a CSRF-protected POST', async () => {
@@ -466,28 +410,21 @@ test('deal document register routes are explicitly allowlisted with CSRF on writ
   assert.equal(calls[4].url, 'http://127.0.0.1:8787' + attachment);
 });
 
-test('CRM notifications list and mark-read are explicitly allowlisted with CSRF on writes', async () => {
+test('CRM notifications list remains available while unapproved mark-read mutation is blocked', async () => {
   const calls = [];
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
     calls.push({ url: String(url), options });
-    return new Response(JSON.stringify(options.method === 'POST' ? { item: { read: true } } : { items: [] }), { status: 200 });
+    return new Response(JSON.stringify({ items: [] }), { status: 200 });
   }});
   const listPath = '/api/crm/notifications?limit=100';
   const listed = await proxy({ method: 'GET', url: listPath, headers: { cookie: sessionCookie } });
   assert.equal(listed.status, 200);
   assert.deepEqual(listed.body, { items: [] });
-  assert.equal((await proxy({ method: 'GET', url: '/api/crm/notifications?role=manager', headers: { cookie: sessionCookie } })).status, 400);
-  const markPath = '/api/crm/notifications';
-  const body = { notificationKey: 'synthetic-notification-key' };
-  assert.equal((await proxy({ method: 'POST', url: markPath, headers: { cookie: sessionCookie }, body })).status, 403);
-  const marked = await proxy({ method: 'POST', url: markPath, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body });
-  assert.equal(marked.status, 200);
-  assert.deepEqual(JSON.parse(calls[1].options.body), body);
-  assert.equal(calls[1].options.headers['x-csrf-token'], csrfToken);
-  assert.equal((await proxy({ method: 'POST', url: markPath + '?limit=10', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body })).status, 400);
-  assert.equal((await proxy({ method: 'DELETE', url: markPath, headers: { cookie: sessionCookie } })).status, 405);
-  assert.equal(calls.length, 2);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/notifications', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { notificationKey: 'synthetic-notification-key' } })).status, 404);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + listPath);
 });
+
 
 
 test('employee logout is allowlisted only with session cookie and CSRF token', async () => {
