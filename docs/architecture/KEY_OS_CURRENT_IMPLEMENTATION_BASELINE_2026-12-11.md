@@ -980,3 +980,12 @@ The active source now contains a narrow manual per-deal document register; this 
 - No templates, taxonomy, legal review, automated reminders or lifecycle blocking. Existing attachments remain the only file store; linking requires a clean, available, integrity-verified deal attachment.
 
 A timestamp-regex defect that rejected valid ISO due dates was fixed in `f6feeeaa7b356d2239c8c91910300ce2d30e35aa`; a valid-date regression test was added in `ccd5ad9e0b8807e3a8dc9f2bd73a2a782046bdef`. Tests remain NOT_RUN. Migration 066, browser workflow and storage/scanner runtime are not accepted.
+
+
+## Active-branch implementation update — 2026-12-12 — notifications and logout
+
+The active branch now includes a source-wired `POST /api/auth/logout` path: Local Admin auth UI → Local Admin server/BFF → Event Core HTTP → employee auth runtime → `revokeCurrentSession`, followed by host-only HttpOnly cookie clearing. CSRF is required for a live session; the handler revokes only the authenticated session. Tests are authored but NOT_RUN. Browser acceptance must still replay the old cookie and confirm it no longer authenticates.
+
+The notification repository has also received a source-level scope audit: agent notification sources are actor-bound, manager team-wide signals are explicit role-derived branches, and read receipts are per actor. Runtime composition is confirmed. Dedicated repository regression tests are authored but NOT_RUN; PostgreSQL/migration and browser acceptance remain NOT_VERIFIED.
+
+This update supersedes earlier baseline references that described logout as having no HTTP/UI route, and earlier notification notes that left SQL scope/runtime injection unreviewed. It does not close session bootstrap/CSRF rehydration, full route projection audit, finance pagination, or browser/runtime release gates. No CI, tests, PostgreSQL, migration apply, browser or deployment acceptance was run.
