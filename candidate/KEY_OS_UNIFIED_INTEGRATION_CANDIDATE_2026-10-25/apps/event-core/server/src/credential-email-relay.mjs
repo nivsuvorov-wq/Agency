@@ -76,7 +76,11 @@ export function createCredentialEmailRelay({ endpoint, bearerToken, publicAppOri
       },
       body: JSON.stringify({ to: recipientEmail, subject, text })
     });
-    if (!response || !response.ok) throw new Error('credential_mail_relay_rejected');
+    if (!response || !response.ok) {
+      try { await response?.body?.cancel(); } catch { /* discard provider body without exposing it */ }
+      throw new Error('credential_mail_relay_rejected');
+    }
+    try { await response.body?.cancel(); } catch { /* response payload is intentionally unused */ }
     return Object.freeze({ delivered: true });
   };
 }
