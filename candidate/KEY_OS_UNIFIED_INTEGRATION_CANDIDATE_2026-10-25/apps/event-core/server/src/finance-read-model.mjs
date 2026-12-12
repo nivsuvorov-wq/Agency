@@ -312,7 +312,7 @@ export function createFinanceReadModel(pool, {
                   COALESCE(ev.evidence_valid,false) AS commission_evidence_valid,
                   a.id AS allocation_id, a.rate_percent::text AS rate_percent,
                   COALESCE(m.net_received, 0)::text AS net_received,
-                  CASE WHEN a.id IS NULL THEN '0'
+                  CASE WHEN a.id IS NULL OR NOT COALESCE(ev.evidence_valid,false) THEN '0'
                     ELSE (COALESCE(m.net_received, 0) * a.rate_percent / 100)::text END AS earned,
                   COALESCE(m.paid_total, 0)::text AS paid_total,
                   CASE WHEN a.id IS NULL OR NOT COALESCE(ev.evidence_valid,false) THEN '0'
@@ -329,6 +329,11 @@ export function createFinanceReadModel(pool, {
                JOIN key_crm_attachments attachment ON attachment.id=e.attachment_id
                JOIN key_finance_commission_bases basis ON basis.id=e.commission_basis_id
                WHERE basis.deal_id=d.id AND basis.expected_commission_confirmed=true
+                 AND NOT EXISTS (
+                   SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                   WHERE revoked.commission_basis_id=e.commission_basis_id
+                     AND revoked.attachment_id=e.attachment_id
+                 )
                  AND attachment.parent_type='deal' AND attachment.parent_id=d.id
                  AND attachment.state='available' AND attachment.scan_result='clean'
                  AND attachment.sha256_hex IS NOT NULL AND attachment.scanned_at IS NOT NULL
@@ -407,6 +412,20 @@ export function createFinanceReadModel(pool, {
                AND m.currency=a.currency
                AND m.movement_date >= $1::date
                AND m.movement_date < ($2::date + interval '1 day')
+               AND EXISTS (
+                 SELECT 1
+                 FROM key_finance_commission_basis_evidence e
+                 JOIN key_crm_attachments attachment ON attachment.id=e.attachment_id
+                 WHERE e.commission_basis_id=b.id
+                   AND NOT EXISTS (
+                     SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                     WHERE revoked.commission_basis_id=e.commission_basis_id
+                       AND revoked.attachment_id=e.attachment_id
+                   )
+                   AND attachment.parent_type='deal' AND attachment.parent_id=d.id
+                   AND attachment.state='available' AND attachment.scan_result='clean'
+                   AND attachment.sha256_hex IS NOT NULL AND attachment.scanned_at IS NOT NULL
+               )
              GROUP BY d.booking_agent_id,u.display_name,a.currency,date_trunc('month',m.movement_date),a.deal_id,a.rate_percent
            ), earned AS (
              SELECT agent_id,agent_name,currency,month,
