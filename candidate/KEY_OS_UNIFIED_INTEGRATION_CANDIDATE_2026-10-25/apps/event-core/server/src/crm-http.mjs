@@ -1276,6 +1276,19 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         });
         return json(item.duplicate ? 200 : 201, { item });
       }
+      if (path === '/api/crm/finance/agents') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (!await requireFinanceRead()) return fail(403, 'forbidden');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        if (!financeReadModel || typeof financeReadModel.listAgents !== 'function') return fail(404, 'not_found');
+        const limit = url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : 100;
+        const offset = url.searchParams.has('offset') ? Number(url.searchParams.get('offset')) : 0;
+        if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200 ||
+            !Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return fail(400, 'invalid_pagination');
+        const result = await financeReadModel.listAgents({ actorId: principal.userId, limit, offset });
+        return json(200, result);
+      }
       if (path === '/api/crm/finance/overview') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (!await requireFinanceRead()) return fail(403, 'forbidden');
