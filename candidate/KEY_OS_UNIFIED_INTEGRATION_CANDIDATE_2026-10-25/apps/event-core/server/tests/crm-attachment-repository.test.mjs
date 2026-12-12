@@ -17,7 +17,7 @@ const baseRow={
  verified_at:'2026-12-12T10:00:30.000Z'
 };
 
-function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=propertyId,propertyWork='deal',attachmentParentType='deal',attachmentParentId=dealId){
+function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=propertyId,propertyWork='deal',attachmentParentType='deal',attachmentParentId=dealId,bookingAgentId=userId){
  const calls=[];
  let downloadUrlCalls=0;
  const client={
@@ -29,7 +29,7 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
     return {rowCount:1,rows:[{id:attachmentId,parent_type:attachmentParentType,parent_id:attachmentParentId,state:'available'}]};
    }
    if(sql.includes('FROM key_deals d')&&sql.includes('WHERE d.id=$1::uuid')){
-    const allowed=role==='manager'||(sql.includes('responsible_user_id=$2::uuid')&&values[1]===currentAssigneeId);
+    const allowed=role==='manager'||(sql.includes('responsible_user_id=$2::uuid')&&values[1]===currentAssigneeId)||(sql.includes('booking_agent_id=$2::uuid')&&values[1]===bookingAgentId);
     return allowed?{rowCount:1,rows:[{id:dealId}]}:{rowCount:0,rows:[]};
    }
    if(sql.includes('FROM key_properties p')&&sql.includes('WHERE p.id=$1::uuid')){
@@ -70,6 +70,25 @@ test('agent attachment list keeps actionable review feedback but omits internal 
  assert.match(f.calls.find(call=>call.sql.includes('FROM key_deals d WHERE d.id=$1::uuid')).sql,/responsible_user_id/);
 });
 
+test('former booking agent can list and download deal attachments but cannot upload or delete them',async()=>{
+ const previousAgent='f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c';
+ const currentAgent='e4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c';
+ const former=fixture('agent',currentAgent,propertyId,'deal','deal',dealId,previousAgent);
+ const principal={userId:previousAgent,role:'agent',active:true};
+ const rows=await former.repository.list(principal,{parentType:'deal',parentId:dealId});
+ assert.equal(rows.length,1);
+ const downloaded=await former.repository.createDownload(principal,attachmentId);
+ assert.equal(downloaded.url,'signed');
+ assert.equal(former.downloadUrlCalls,1);
+ await assert.rejects(
+  former.repository.createUploadIntent(principal,{parentType:'deal',parentId:dealId,filename:'evidence.pdf',mediaType:'application/pdf',byteSize:100,idempotencyKey:'former-agent-upload-1'}),
+  error=>error?.status===403
+ );
+ await assert.rejects(
+  former.repository.delete(principal,attachmentId),
+  error=>error?.status===403
+ );
+});
 test('manager attachment list preserves the existing review and audit metadata projection',async()=>{
  const f=fixture('manager');
  const result=await f.repository.list({userId,role:'manager',active:true},{parentType:'deal',parentId:dealId});
