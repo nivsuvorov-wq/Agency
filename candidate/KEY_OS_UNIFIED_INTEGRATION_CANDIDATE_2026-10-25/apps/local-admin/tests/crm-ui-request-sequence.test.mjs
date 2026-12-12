@@ -258,8 +258,8 @@ test('finance overview never mixes stale projections into a partially successful
   assert.notEqual(renderStart, -1);
   assert.ok(renderEnd > renderStart);
   assert.match(loader, /state\.loadedSections=\{\};state\.truncation=\{\};state\.report=null;state\.deals=\[\];state\.unreconciled=\[\];state\.expenses=\[\];state\.compensation=\[\];state\.compensationPayouts=\[\];state\.compensationSummary=\[\];state\.compensationTotals=\[\]/);
-  assert.match(loader, /if\(result\.status==='rejected'\)\{state\.partialErrors\[key\]=[\s\S]*?return;\}state\.loadedSections\[key\]=true/);
-  assert.match(loader, /state\.error=state\.partialErrors\.report\?'Финансовый обзор недоступен:/);
+  assert.match(loader, /if\(result\.status==='rejected'\)\{state\.partialErrors\[key\]=[\s\S]*?return;\}const value=result\.value;const valid=/);
+  assert.match(loader, /if\(!valid\)\{state\.partialErrors\[key\]=label\+': некорректный формат ответа';return;\}state\.loadedSections\[key\]=true/);
   assert.doesNotMatch(loader, /Отображаются последние успешно загруженные данные/);
   assert.match(loader, /const pages=state\.pagination;for\(const \[key,limit\] of Object\.entries\([\s\S]*?pages\[key\]=\{offset:0,limit,hasMore:false,loading:false\};renderCrmWorkspace\(\)/);
   assert.match(render, /hasFinanceData=Object\.values\(state\.loadedSections\|\|\{\}\)\.some\(Boolean\)/);
