@@ -720,3 +720,17 @@ test('marketing campaign registry is allowlisted through authenticated BFF',asyn
  assert.equal(calls.length,2);
  assert.equal(calls[1].url,'http://127.0.0.1:8787'+path);
 });
+
+test('reviewed UTM observations and mapping decisions are allowlisted through BFF',async()=>{
+ const calls=[];
+ const proxy=createEventCoreAuthProxy({...config,fetchImpl:async(url,options)=>{
+  calls.push({url:String(url),options});
+  return new Response(JSON.stringify({items:[]}),{status:200});
+ }});
+ const observations='/api/crm/marketing/campaigns/utm-observations?from=2026-01-01&to=2026-01-31';
+ const mappings='/api/crm/marketing/campaigns/utm-mappings';
+ assert.equal((await proxy({method:'GET',url:observations,headers:{cookie:sessionCookie}})).status,200);
+ assert.equal((await proxy({method:'GET',url:mappings,headers:{cookie:sessionCookie}})).status,200);
+ assert.equal((await proxy({method:'POST',url:mappings,headers:{cookie:sessionCookie,'x-csrf-token':csrfToken},body:{campaignId:'b8b0d1e2-1234-4234-9234-123456789abc'}})).status,200);
+ assert.equal(calls.length,3);
+});
