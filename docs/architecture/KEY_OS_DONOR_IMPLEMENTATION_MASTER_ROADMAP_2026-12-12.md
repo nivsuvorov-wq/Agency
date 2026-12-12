@@ -1866,3 +1866,16 @@ Priority sequence for finance completion:
 7. Calculate ROMI only from attributed contribution margin and recognized marketing cost; otherwise show not_calculated and the reason.
 
 Do not create a second payable ledger for marketing or a payment execution subsystem. Detailed invariants are in docs/finance/CFO_COCKPIT_DATA_CONTRACT.md section 7.
+
+
+### Marketing expense linkage package
+
+Implemented at source level in the isolated Event Core integration candidate:
+- migration 077 adds append-only `key_marketing_spend_expense_allocations`;
+- amount/currency bounds prevent allocations exceeding either recorded spend or canonical expense obligation;
+- guarded manager command links spend entries to the existing expense register and records an audit event;
+- authenticated Local Admin BFF allowlist exposes only the intended POST route;
+- marketing spend listing includes linked expense metadata and reconciled/unreconciled expense-payment totals.
+
+This bridge does not create a second payable register and does not execute payments. Migration is not applied; endpoint is not activated/deployed; tests remain AUTHORED / NOT_RUN.
+
