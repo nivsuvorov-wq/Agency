@@ -37,6 +37,14 @@ export async function assertCalendarEventCommandIdempotency(client,pool){
  assert.equal(ledger.rowCount,1);
  assert.equal(ledger.rows[0].resource_id,eventId);
  assert.equal(ledger.rows[0].result.id,eventId);
+ await assert.rejects(
+  client.query('UPDATE key_calendar_event_command_idempotency SET payload_hash=$3 WHERE actor_id=$1::uuid AND request_id=$2',[agentId,requestId,'0'.repeat(64)]),
+  error=>error?.message==='calendar_event_command_idempotency_is_immutable',
+  'calendar command replay records must reject updates');
+ await assert.rejects(
+  client.query('DELETE FROM key_calendar_event_command_idempotency WHERE actor_id=$1::uuid AND request_id=$2',[agentId,requestId]),
+  error=>error?.message==='calendar_event_command_idempotency_is_immutable',
+  'calendar command replay records must reject deletes');
  const createAudit=await client.query(
   `SELECT count(*)::int AS n FROM key_audit_events WHERE actor_id=$1::uuid AND request_id=$2 AND entity_id=$3::uuid`,
   [agentId,requestId,eventId]);
