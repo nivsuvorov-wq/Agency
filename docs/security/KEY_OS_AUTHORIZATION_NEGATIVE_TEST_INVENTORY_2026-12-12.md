@@ -872,3 +872,12 @@ Current-source re-fetch of `crm-http.mjs`, `crm-calendar-event-repository.mjs`, 
 - These are distinct from notification-list reads and saved-view metadata reads; their existing repository scopes do not authorize mutation.
 
 No source or UI behavior changed; no new capability was invented. No tests, parser, CI, server, database, migrations, browser, deployment or real-data operation was run. Candidate CRM remains unmounted.
+
+### 18.19 RC-0.3 approved action-map call-graph reconciliation
+
+A static literal comparison of the current 36-key `authz.mjs` action map with `crm-http.mjs` found only two approved keys without a literal direct HTTP call; both have previously verified delegated enforcement paths:
+
+- `lead.reassign`: injected `assignmentRuntime` calls `createLeadAssignmentRepository`; the repository selects `lead.assign` versus `lead.reassign` from locked current assignment state and invokes its mandatory injected authorization callback inside the transaction. `first-slice-crm-runtime.mjs` composes this runtime and injects it into the CRM handler. This is not a missing direct-handler check.
+- `deal.contract.confirm_signed`: `first-slice-crm-runtime.mjs` injects `authorizeConfirmSigned` into `createDealLifecycleRepository`; the repository independently requires manager role and a successful callback for the exact deal ID before the signed transition.
+
+The other approved action keys occur in the HTTP source and their individual route checks are tracked in the preceding sections. This string comparison is a navigation aid, not a proof of execution or a substitute for route-specific review. No new capability or grant was added. Source and tests remain unexecuted; actual runtime composition/acceptance remains NOT_RUN.
