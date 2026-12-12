@@ -10,7 +10,7 @@ const phc = '$argon2id$v=19$m=19456,t=2,p=1$c2FsdA$SGFzaA';
 const allow = () => true;
 const options = {
   hashPassword: async () => phc,
-  passwordPolicy: async value => value.length >= 12,
+  passwordPolicy: async (value, context) => [...value].length >= (context.role === 'agent' ? 15 : 12),
   authorizeProvisionEmployee: allow,
   authorizeIssueActivationToken: allow,
   authorizeIssuePasswordResetToken: allow,
@@ -42,7 +42,7 @@ test('activation consumes a one-time token, stores only an Argon2id PHC hash and
       assert.deepEqual(values.slice(-2), [tokenHash, 'activation']);
       return { rows: [{ id: tokenId, user_id: userId, purpose: 'activation' }], rowCount: 1 };
     }
-    if (sql.includes('SELECT id, active FROM key_users')) return { rows: [{ id: userId, active: true }], rowCount: 1 };
+    if (sql.includes('SELECT id, role, active FROM key_users')) return { rows: [{ id: userId, role: 'agent', active: true }], rowCount: 1 };
     if (sql.includes('SELECT activated_at FROM key_user_credentials')) return { rows: [{ activated_at: null }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_credentials')) {
       storedHash = values[1];
