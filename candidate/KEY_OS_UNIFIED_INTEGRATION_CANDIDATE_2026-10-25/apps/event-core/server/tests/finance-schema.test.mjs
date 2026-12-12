@@ -8,6 +8,7 @@ const retentionMigration = await readFile(new URL('../sql/068_commission_evidenc
 const revocationMigration = await readFile(new URL('../sql/069_commission_evidence_revocation.sql', import.meta.url), 'utf8');
 const replacementMigration = await readFile(new URL('../sql/070_commission_evidence_replacement.sql', import.meta.url), 'utf8');
 const campaignIdentityMigration = await readFile(new URL('../sql/078_marketing_campaign_identity.sql', import.meta.url), 'utf8');
+const campaignUtmMappingMigration = await readFile(new URL('../sql/079_marketing_utm_campaign_review_mapping.sql', import.meta.url), 'utf8');
 const immutableMovementsMigration = await readFile(new URL('../sql/076_immutable_financial_movements.sql', import.meta.url), 'utf8');
 
 test('Finance persistence is bounded to canonical CRM deal/user IDs and exact numeric money fields', () => {
@@ -105,4 +106,15 @@ test('marketing campaigns have stable internal IDs and provider/account-scoped e
  assert.match(campaignIdentityMigration,/BEFORE UPDATE OR DELETE ON key_marketing_campaign_external_ids/i);
  assert.doesNotMatch(campaignIdentityMigration,/UPDATE key_marketing_spend_entries/i);
  assert.doesNotMatch(campaignIdentityMigration,/utm_campaign.*REFERENCES key_marketing_campaigns/is);
+});
+
+test('reviewed UTM mapping is exact, effective-dated and append-only',()=>{
+ assert.match(campaignUtmMappingMigration,/CREATE TABLE IF NOT EXISTS key_marketing_campaign_utm_mappings/i);
+ assert.match(campaignUtmMappingMigration,/UNIQUE\(utm_source,utm_medium,utm_campaign\)/i);
+ assert.match(campaignUtmMappingMigration,/effective_from date NOT NULL/i);
+ assert.match(campaignUtmMappingMigration,/UNIQUE\(created_by,idempotency_key\)/i);
+ assert.match(campaignUtmMappingMigration,/BEFORE UPDATE OR DELETE ON key_marketing_campaign_utm_mappings/i);
+ assert.match(campaignUtmMappingMigration,/BEFORE TRUNCATE ON key_marketing_campaign_utm_mappings/i);
+ assert.doesNotMatch(campaignUtmMappingMigration,/UPDATE key_leads/i);
+ assert.doesNotMatch(campaignUtmMappingMigration,/UPDATE key_marketing_spend_entries/i);
 });
