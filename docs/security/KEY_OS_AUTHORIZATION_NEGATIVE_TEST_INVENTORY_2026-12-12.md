@@ -221,3 +221,57 @@ The issue-comment history was fetched after the initial section 8 write. The fol
 Therefore, the task transition graph and active-agent-only recipient rule have explicit owner-acceptance comments, but their canonical decision/issue status is not reconciled. The current source's repository transition guard matches the Issue #47 decision comment; the runtime callback returning true does not bypass that hard repository guard. The current runtime/HTTP route mounting still conflicts with the later owner comments' stated route gate. The UI's forced `newAssigneeId = targetAgentId` remains a direct violation of Issue #34 regardless of the recipient-role decision.
 
 This subsection supersedes any wording in sections 7.2 and 8 that says the owner has made no decision at all. Status should be tracked as `OWNER_DECISION_COMMENT_PRESENT / CANONICAL_RECONCILIATION_REQUIRED / ROUTE_ACCEPTANCE_OPEN`, not simply `UNDECIDED`.
+
+
+## 9. RC-0.3 expanded UI → BFF → Event Core trace: BFF parse blocker and projection gaps — 2026-12-12
+
+**Status:** `P0 BFF SOURCE INTEGRITY BLOCKER / P1 ROUTE-PROJECTION GAPS / NOT FIXED`.
+
+### 9.1 BFF module contains an orphaned route-array fragment and duplicate export
+
+Current source evidence:
+- `apps/local-admin/src/server.mjs`, blob `9252f1bf5bbb46d85afc78a3501d3aa5f5e08e13`, imports `./event-core-auth-proxy.mjs` at line 7 unconditionally.
+- `apps/local-admin/src/event-core-auth-proxy.mjs`, blob `5df82f401b8616b4cce3bef904ed81eba7a37eeb`, defines `CRM_ROUTES` at line 9 and closes the first `createEventCoreAuthProxy` export at line 262. Lines 263–283 then contain an orphaned array tail beginning `), methods: new Set(['GET']), query: new Set() },`, followed by additional route entries and a closing `];` without an enclosing array declaration. A second `createEventCoreAuthProxy` export begins at line 317.
+- The active route resolver at lines 120–127 iterates the first `CRM_ROUTES` declaration.
+
+**Disposition:** P0 / BLOCKS LOCAL ADMIN STARTUP AND RC-0.3. Static source structure is syntactically invalid; no runtime reproduction or parser command was run. Because `server.mjs` imports this module unconditionally, this is not limited to the configured Event Core mode. Restore one valid route array and one export, then run a separately authorized syntax/startup check. Do not mark the BFF operational from source inspection alone.
+
+### 9.2 Finance UI routes are absent from the active BFF allowlist
+
+The Local Admin UI calls:
+- `GET /api/crm/finance/unreconciled-movements` (app.js around line 2156);
+- `POST /api/crm/finance/commission-basis-evidence/add` and `/revoke` (app.js around lines 3551 and 3568).
+
+Neither route is present in the first, active `CRM_ROUTES` array (BFF blob above, lines 9–101). Both appear only in the orphaned tail at lines 264–265. The active resolver uses only the first array, so even after repairing the syntax, these calls remain rejected by the BFF before reaching Event Core unless the routes are added to the canonical allowlist. Event Core has corresponding handler branches in `crm-http.mjs` blob `d2983036be63e98eae65f2454ea2733db8db58d9`.
+
+**Disposition:** P1 / FINANCE UI PATHS NOT END-TO-END WIRED. Add exact method/path/query entries to the one canonical BFF allowlist and verify BFF/Event Core query parity.
+
+### 9.3 Agent metadata listing returns manager-hidden custom-field definitions
+
+- UI call: `GET /api/crm/metadata/objects`, app.js blob `36512927986af9112a7d62f71a73630362921d2d`, around lines 604–605 and 2040.
+- BFF allowlist admits the route.
+- Event Core `crm-http.mjs` admits the metadata list for active principals.
+- `object-field-metadata-repository.mjs`, blob `7c6289c242536927d812593ee7b988fc28da8de9`, `listObjects` around lines 44–55 aggregates every active field with `to_jsonb(f)` without role filtering. `mapField` at lines 19–23 returns `settings`, `description`, `defaultValue`, `options` and other field metadata.
+- The UI filters `agentVisible` client-side after receiving the response. That does not protect the API response.
+
+**Disposition:** P1 / FIELD-METADATA PROJECTION LEAK. This is not evidence that hidden field values are exposed; it is evidence that agents receive definitions/settings for fields intended to be hidden from them. Apply role filtering in the repository response and add a raw-API negative assertion.
+
+### 9.4 Calendar attendee response lacks a named-action check
+
+- UI call: `POST /api/crm/calendar/events/:eventId/response`, app.js blob `36512927986af9112a7d62f71a73630362921d2d`, around line 3171.
+- BFF blob `5df82f401b8616b4cce3bef904ed81eba7a37eeb` admits this method/path.
+- Event Core `crm-http.mjs` blob `d2983036be63e98eae65f2454ea2733db8db58d9` verifies the mutation request and calls `calendarEventRepository.respond`, but does not call `authorizeAction`.
+- `crm-calendar-event-repository.mjs`, blob `134596e275dcf79c604af3c2402943fa56467205`, restricts response to an existing attendee on a scheduled event and writes an audit event.
+- `authz.mjs`, blob `80abced9ad2280e415f18d048cd76a3cec11e706`, has no `calendar.event.respond` grant.
+
+**Disposition:** P1 / NAMED-ACTION COVERAGE GAP, not a demonstrated cross-user write: repository attendee scope is present. Decide whether attendee response is a distinct capability; if yes, add its named action and enforce it in HTTP. Preserve the repository attendee check regardless.
+
+### 9.5 Property attachment read remains broader than assigned-work scope
+
+The UI attachment list calls `GET /api/crm/attachments?parentType=property&parentId=...` (app.js blob `36512927986af9112a7d62f71a73630362921d2d`, around line 673). BFF admits the route. Event Core delegates to `crm-attachment-repository.mjs`, blob `52aad98904c5f2a4881caf89c4a9e12e90a23fcd`. In `authorizeParent`, lead/contact/deal parents are scoped through the agent's current assigned lead, but property parents use only `SELECT p.id FROM key_properties p WHERE p.id=$1::uuid`; no assignment, project relationship or work-scope check is applied for reads. Property writes remain manager-only.
+
+**Disposition:** P1 / FIELD-02 OWNER POLICY REQUIRED. Until the owner clarifies whether property attachments are shared catalogue collateral or assigned-work material, do not widen access or assume all agents may read every property's attachments. Negative tests must include a known property outside the agent's assigned work.
+
+### 9.6 RC-0.3 consequence
+
+The route/caller trace now has one newly confirmed P0 BFF source-integrity blocker, a finance allowlist omission, and API projection/action-scope gaps. These are source findings only. No application code changed; no tests, CI, syntax check, PostgreSQL, migrations, browser, deployment or real-data operation was run.
