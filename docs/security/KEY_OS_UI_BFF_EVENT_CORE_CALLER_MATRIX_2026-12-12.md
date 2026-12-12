@@ -248,3 +248,13 @@ Migration 074 adds the append-only actor/request ledger. The repository hashes n
 Local Admin retains keys for identical payloads across retries and page refresh (Web Crypto + sessionStorage path); changed payloads receive a new key and successful commands clear the pending key. The sessionStorage value is only the request ID; the key name includes a SHA-256 payload digest, not raw payload data.
 
 Source tests and a PostgreSQL acceptance assertion module are authored and wired into the isolated acceptance schema. Status is `AUTHORED_NOT_RUN`; no syntax/test/CI/DB/migration/browser/server/deployment run occurred. Attendance and attendee-response replay semantics are not covered by this ledger and remain open. CRM remains unmounted.
+
+## 8. Local Admin direct-transport exception inventory — 2026-12-12
+
+Current `app.js` source `e234cff88d92f3ba2851c1f0530c6c34df1ac4d2` contains 125 actual `crmRequest` callsites (126 textual occurrences including the helper declaration). Current BFF source `85db45d0991d0ec46b70d62d3af606958597826e` has 76 CRM route-pattern entries.
+
+Only four `fetch(` source lines exist: the legacy local-demo request helper (behind the explicit disabled `data-legacy-demo` opt-in), the non-CRM `/api/runtime` mode probe, the `crmRequest` implementation itself, and the signed object-storage upload `PUT`. Upload intent and completion remain same-origin CRM requests through the BFF. No additional direct CRM API fetch, XHR or sendBeacon path was found in this static scan.
+
+Three `crmRequest` callers use non-literal route expressions and must be resolved from their fixed route map/conditional branches; they are not evidence of an unbounded path. This scan does not establish actual server reachability or browser behavior.
+
+No test, syntax check, CI, server, database, migration, browser or deployment was run. CRM remains unmounted.
