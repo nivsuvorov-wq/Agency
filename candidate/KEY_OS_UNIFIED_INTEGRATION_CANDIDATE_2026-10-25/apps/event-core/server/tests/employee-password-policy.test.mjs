@@ -13,6 +13,7 @@ test('all roles require a 12-code-point minimum', async () => {
   assert.equal(await policy('a'.repeat(11), { role: 'manager', purpose: 'password_reset' }), false);
   assert.equal(await policy('a'.repeat(12), { role: 'manager', purpose: 'password_reset' }), true);
   assert.equal(await policy('a'.repeat(12), { role: 'admin', purpose: 'activation' }), true);
+  assert.equal(await policy('a'.repeat(12), { role: 'operations', purpose: 'activation' }), true);
 });
 
 test('password length counts Unicode code points, not UTF-16 code units', async () => {
@@ -32,6 +33,6 @@ test('common or compromised passwords are rejected and checker failures fail clo
 
 test('unknown roles and purposes are rejected', async () => {
   const policy = createEmployeePasswordPolicy({ isCommonOrCompromised: async () => false });
-  assert.equal(await policy('a'.repeat(20), { role: 'operations', purpose: 'activation' }), false);
+  assert.equal(await policy('a'.repeat(20), { role: 'viewer', purpose: 'activation' }), false);
   assert.equal(await policy('a'.repeat(20), { role: 'agent', purpose: 'other' }), false);
 });
