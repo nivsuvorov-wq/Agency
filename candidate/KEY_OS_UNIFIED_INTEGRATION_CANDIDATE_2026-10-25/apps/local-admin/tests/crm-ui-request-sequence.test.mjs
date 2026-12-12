@@ -220,6 +220,9 @@ test('finance writes are serialized and overview refresh cannot clear an active 
   assert.match(begin, /state\.activeWrites=1;state\.saving=true/);
   assert.match(begin, /document\.querySelectorAll\(/);
   assert.match(begin, /\[data-finance-range\],\[data-finance-refresh\]/);
+  assert.match(begin, /\[data-finance-evidence-deal\],\[data-finance-evidence-load\]/);
+  assert.match(begin, /control\.disabled=true/);
+  assert.match(end, /control\.disabled=control\.matches\('\[data-finance-evidence-load\]'\)&&state\.dealFinanceLoading/);
   assert.match(end, /state\.activeWrites=Math\.max\(0,\(state\.activeWrites\|\|0\)-1\);state\.saving=state\.activeWrites>0/);
   assert.match(end, /submit\.disabled=false/);
   assert.match(end, /button\.disabled=state\.loading/);
