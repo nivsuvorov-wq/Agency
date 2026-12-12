@@ -690,3 +690,18 @@ test('manager credential issuance requires both session cookie and CSRF token', 
   assert.equal(calls[0].url, 'http://127.0.0.1:8787' + path);
   assert.deepEqual(JSON.parse(calls[0].options.body), {});
 });
+
+test('marketing spend expense allocation is allowlisted as authenticated POST only',async()=>{
+ const calls=[];
+ const proxy=createEventCoreAuthProxy({...config,fetchImpl:async(url,options)=>{
+  calls.push({url:String(url),options});
+  return new Response(JSON.stringify({duplicate:false,item:{id:'allocation-1'}}),{status:201});
+ }});
+ const path='/api/crm/marketing/spend/'+leadId+'/expense-allocations';
+ const body={expenseId:leadId,allocatedAmount:'25.00',currency:'RUB',idempotencyKey:'allocation-1'};
+ assert.equal((await proxy({method:'GET',url:path,headers:{cookie:sessionCookie}})).status,404);
+ const result=await proxy({method:'POST',url:path,headers:{cookie:sessionCookie,'x-csrf-token':csrfToken},body});
+ assert.equal(result.status,201);
+ assert.equal(calls.length,1);
+ assert.equal(calls[0].url,'http://127.0.0.1:8787'+path);
+});
