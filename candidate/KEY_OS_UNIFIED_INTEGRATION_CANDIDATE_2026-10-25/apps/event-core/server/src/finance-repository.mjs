@@ -366,6 +366,11 @@ export function createFinanceRepository(pool, {
       return withTransaction(pool, async client => {
         await lockCommand(client, actorId, idempotencyKey, 'finance-agent-commission-allocation');
         const actor = await lockActor(client, actorId);
+        const dealLock = await client.query(
+          'SELECT id FROM key_deals WHERE id=$1 FOR UPDATE',
+          [dealId]
+        );
+        if (!dealLock.rowCount) throw invalid('deal_id');
         const dealResult = await client.query(
           `SELECT d.id, d.booking_agent_id, b.currency,
                   EXISTS(
@@ -389,7 +394,7 @@ export function createFinanceRepository(pool, {
           [dealId]
         );
         const deal = dealResult.rows[0];
-        if (!deal || deal.has_valid_evidence !== true) throw invalid('deal_or_commission_basis_evidence');
+        if (!deal) throw invalid('deal_or_commission_basis_evidence');
         const agentResult = await client.query(
           'SELECT id, role, active FROM key_users WHERE id=$1 FOR SHARE',
           [deal.booking_agent_id]
@@ -410,6 +415,7 @@ export function createFinanceRepository(pool, {
               row.currency !== deal.currency || String(row.rate_percent) !== ratePercent) throw conflict();
           return { duplicate: true, allocationId: row.id };
         }
+        if (deal.has_valid_evidence !== true) throw invalid('deal_or_commission_basis_evidence');
         const inserted = await client.query(
           `INSERT INTO key_finance_agent_commission_allocations
              (deal_id, agent_id, currency, rate_percent, created_by, idempotency_key)
