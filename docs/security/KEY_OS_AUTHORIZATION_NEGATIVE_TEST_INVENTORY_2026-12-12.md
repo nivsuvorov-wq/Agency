@@ -995,3 +995,9 @@ Applied least-privilege route-table containment for the previously inventoried D
 Deal document-register create/transition/attachment-link routes and separately approved finance write routes remain unchanged. The earlier catalogue write containment remains in force. This does not resolve product policy; it prevents candidate proxy forwarding until owner-approved D-05 actions and Event Core checks exist.
 
 Added/updated proxy negative tests for blocked methods and retained GET/read paths. Source/test commits are recorded in Release Control §47.25. Tests authored but NOT RUN; no CI/server/DB/migration/browser/deployment/real-data operations. CRM remains globally disabled.
+
+## 18.28 RC-0.3 metadata and generic record mutation containment — 2026-12-12
+
+D-05 §10.2 explicitly leaves relation schema/record mutations, widget/page-layout/custom-field configuration and custom record-value updates unapproved. The BFF previously admitted these writes, plus a generic record-details PATCH route. The allowlist now blocks relation create/delete/link/unlink, custom-field create/update, custom record-value PATCH, page-layout PUT, widget-config PUT and generic record-details PATCH. Relation-record GET remains available; approved lead-specific update routes are not changed.
+
+Proxy negative tests cover each blocked method and assert that only the retained relation read reaches the upstream. Tests are authored but NOT RUN. No Event Core source, UI, database, migration, server or deployment change.
