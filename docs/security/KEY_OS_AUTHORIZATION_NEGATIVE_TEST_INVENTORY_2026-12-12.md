@@ -1080,3 +1080,19 @@ The proxy test source was corrected to reflect the actual resolver contract: a k
 Additional UI finding: app.js still renders controls for owner-unapproved writes (assignment, buyer shortlist/requirements, booking, saved-view changes, catalogue edits, metadata/custom-field changes, attachment upload/review, automation writes/run, notification mark-read, KPI-plan and marketing-spend writes). BFF now blocks these at the boundary, but the controls remain visible in the preserved UI and would return 404/405 after CRM activation. Before enabling CRM, gate these controls in-place with clear unavailable states or obtain the exact owner-approved policy and HTTP enforcement. Do not delete screens or redesign them.
 
 Tests and syntax checking are NOT RUN. Static structure and route text were re-fetched only. No UI, Event Core, database, migration, CI, server, browser, deployment or real-data operation was performed. CRM remains globally disabled.
+
+### 18.35 RC-0.3 in-place UI gates for unapproved CRM writes — 2026-12-12
+
+Implemented in `apps/local-admin/public/app.js` without removing screens, changing layout, deleting components, or removing backend handlers:
+- Central `CRM_UNAPPROVED_WRITE_GATES` maps blocked controls to explicit Russian explanations.
+- After each `renderCrmWorkspace()`, matching forms and controls are disabled and receive an adjacent status hint. This applies to assignment/reassignment; all saved-view create/update/duplicate/delete/default actions in lead and object workspaces; Buyer Matching requirement and shortlist writes; lead-to-deal booking; catalogue create/update; attachment upload/completion and review decisions; automation create/update/toggle/run; notification mark-read; KPI plan and marketing spend writes; page-layout and widget-config saves; metadata field presentation/creation; custom field values; and generic record-detail writes.
+- Capturing `submit` and `click` guards prevent delegated handlers from executing even if a blocked event is dispatched programmatically or a control is re-enabled by unrelated UI state.
+- Read-only controls remain available. Approved lead interaction, calendar event create/update/attendance/response, task status, deal lifecycle/document-register and finance flows are not included in the gate list.
+- Original screens, forms, handlers and styles remain in place. The change is additive: disabled controls plus explanatory hints.
+
+Commits:
+- UI gate implementation: `884cfd706d610fdb9becb3eb97759ae0716f24cd`
+- Additional saved-view gates for all CRM object workspaces: `39cf0c345092a3761a7ff45238d6e6668982bf8b`
+- Current `app.js` SHA: `23b67f00adc83fe41f519673c3e40d92a983ef34`.
+
+Static re-fetch confirms the gate table is present and invoked from the CRM render path. Tests and syntax checking are NOT RUN. This is a UI guard, not a replacement for BFF/Event Core authorization. CRM remains globally disabled; no server, DB, migration, CI, browser, deployment or real-data operation occurred.
