@@ -642,6 +642,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const contactMatch = path.match(/^\/api\/crm\/contacts\/([^/]+)$/);
       if (contactMatch && method === 'GET') {
         if (!UUID.test(contactMatch[1])) return fail(400, 'invalid_resource_id');
+        let readAllowed = false;
+        try { readAllowed = principal.role === 'agent' && typeof authorizeAction === 'function' && await authorizeAction(principal, 'contact.read.via_assigned_lead', { resourceType: 'lead', resourceId: contactMatch[1] }) === true; }
+        catch { readAllowed = false; }
+        if (!readAllowed) return fail(403, 'forbidden');
         if (!contactRepository || typeof contactRepository.getContactForAssignedLead !== 'function') return fail(404, 'not_found');
         const item = await contactRepository.getContactForAssignedLead(principal, contactMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
@@ -1801,6 +1805,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         return json(200,{items,from,to,limit,nextCursor,hasMore,truncated:hasMore});
       }
       if (path === '/api/crm/tasks' && method === 'GET') {
+        let readAllowed = false;
+        try { readAllowed = principal.role === 'agent' && typeof authorizeAction === 'function' && await authorizeAction(principal, 'task.read.visible') === true; }
+        catch { readAllowed = false; }
+        if (!readAllowed) return fail(403, 'forbidden');
         const limit = parseLimit(url.searchParams.get('limit'));
         const beforeToken = url.searchParams.get('before');
         const before = parseCursor(beforeToken, 'task');
@@ -1811,6 +1819,10 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const taskMatch = path.match(/^\/api\/crm\/tasks\/([^/]+)(?:\/status)?$/);
       if (taskMatch && method === 'GET' && !path.endsWith('/status')) {
         if (!UUID.test(taskMatch[1])) return fail(400, 'invalid_resource_id');
+        let readAllowed = false;
+        try { readAllowed = principal.role === 'agent' && typeof authorizeAction === 'function' && await authorizeAction(principal, 'task.read.visible', { resourceType: 'task', resourceId: taskMatch[1] }) === true; }
+        catch { readAllowed = false; }
+        if (!readAllowed) return fail(403, 'forbidden');
         const item = await taskRepository.getAssignedTask(principal, taskMatch[1]);
         return item ? json(200, { item }) : fail(404, 'not_found');
       }
