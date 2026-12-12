@@ -214,3 +214,16 @@ This addendum reconciles the original 2026-10-31 register with the explicit owne
 | Buyer lifecycle/exchange | OPEN | Existing operating invariants only; no lifecycle mutation/claim permission implied | Issues #49/#50: state graph, working calendar, pre-claim preview, claimant eligibility, former-owner reclaim, task behavior and manager exchange view |
 
 **Release boundary:** all protected CRM and employee-auth routes remain intentionally unmounted in the active Event Core server. This decision reconciliation does not authorize route mounting, production migration, deployment or use of real client data. Release remains `INTERNAL_ONLY / NOT RELEASE_READY` until D-03/D-04/D-05 implementation, actual-server acceptance and the remaining first-agency release gates are complete.
+
+## 7. D-03 password minimum refinement — owner approval 2026-12-12
+
+The project owner explicitly approved the role-specific minimum passphrase lengths in this conversation. This supersedes the earlier 12-character minimum for all accounts recorded in Issue #46:
+
+- **Agent:** minimum 15 Unicode code points; MFA remains deferred in the first slice.
+- **Manager and admin:** minimum 12 Unicode code points; MFA remains mandatory before real CRM data.
+- Passwords are stored only as Argon2id hashes. Administrators cannot view or set the employee's final password.
+- Activation and password reset use single-use, expiring tokens; credential changes revoke active sessions.
+
+The common/compromised-password block remains mandatory for every role. Its concrete checker/provider, privacy behavior and operational availability are still an implementation gate; a missing or failing checker must reject the password. This approval does not select a breach-check provider or authorize HTTP route mounting, employee provisioning with real identities, migration or deployment.
+
+**Implementation status:** role-aware policy module and credential-repository role context are source-present on the feature branch. Runtime composition, checker selection, credential HTTP endpoints, UI lifecycle and acceptance tests remain open. Do not mark D-03 implementation complete.
