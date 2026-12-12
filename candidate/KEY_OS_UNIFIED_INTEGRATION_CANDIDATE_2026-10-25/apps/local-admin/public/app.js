@@ -3808,6 +3808,23 @@ document.addEventListener('submit', async event => {
  const kpiForm=event.target.closest('#crmKpiPlanForm');
  if(kpiForm){event.preventDefault();const d=new FormData(kpiForm),s=crmState.kpi;const targets=['leads_received','first_responses','average_first_response_hours','meetings_logged','bookings','completed_deals','completed_tasks'].map(metric=>({metric,target:d.get('target_'+metric)})).filter(item=>item.target!==null&&String(item.target).trim()!=='').map(item=>({metric:item.metric,target:Number(item.target)}));if(!targets.length){s.error='Укажите хотя бы одну цель.';renderCrmWorkspace();return;}s.idempotencyKey=s.idempotencyKey||crypto.randomUUID();s.saving=true;const submitButton=kpiForm.querySelector('button[type="submit"]');if(submitButton)submitButton.disabled=true;try{await crmRequest('/api/crm/kpi/plans',{method:'POST',body:{agentId:d.get('agentId'),periodMonth:s.periodMonth,targets,idempotencyKey:s.idempotencyKey}});s.idempotencyKey=null;toast('План сохранён. Создана новая версия.');await loadCrmKpi();}catch(e){s.error=e.message;s.saving=false;if(submitButton)submitButton.disabled=false;toast(e.message,'error');}return;}
 
+  const accountForm=event.target.closest('[data-finance-account-form]');
+  if(accountForm){
+    event.preventDefault();const data=Object.fromEntries(new FormData(accountForm).entries());
+    data.idempotencyKey=accountForm.dataset.idempotencyKey||(accountForm.dataset.idempotencyKey=crypto.randomUUID());
+    if(!beginCrmFinanceWrite(accountForm))return;
+    try{await crmRequest('/api/crm/finance/accounts',{method:'POST',body:data});delete accountForm.dataset.idempotencyKey;toast('Счёт открыт. Начальный остаток зафиксирован.');await refreshCrmFinanceAfterMutation();}
+    catch(error){toast(error.message,'error');}finally{endCrmFinanceWrite(accountForm);}return;
+  }
+  const transferForm=event.target.closest('[data-finance-transfer-form]');
+  if(transferForm){
+    event.preventDefault();const data=Object.fromEntries(new FormData(transferForm).entries());
+    if(data.sourceAccountRef===data.destinationAccountRef){toast('Выберите два разных счёта.','error');return;}
+    data.idempotencyKey=transferForm.dataset.idempotencyKey||(transferForm.dataset.idempotencyKey=crypto.randomUUID());
+    if(!beginCrmFinanceWrite(transferForm))return;
+    try{await crmRequest('/api/crm/finance/transfers',{method:'POST',body:data});delete transferForm.dataset.idempotencyKey;toast('Перевод зарегистрирован двумя связанными движениями.');await refreshCrmFinanceAfterMutation();}
+    catch(error){toast(error.message,'error');}finally{endCrmFinanceWrite(transferForm);}return;
+  }
   const commissionForm=event.target.closest('[data-finance-commission-form]');
   if(commissionForm){
     event.preventDefault();const data=Object.fromEntries(new FormData(commissionForm).entries());
