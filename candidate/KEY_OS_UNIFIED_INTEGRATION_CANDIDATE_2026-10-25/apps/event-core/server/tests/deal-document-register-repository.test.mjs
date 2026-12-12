@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createDealDocumentRegisterRepository } from '../src/deal-document-register-repository.mjs';
 
 const manager = {
@@ -168,4 +169,15 @@ test('existing document attachment links still reserve their idempotency key', a
     error => error?.status === 409
   );
   assert.equal(eventInsertCount, 1);
+});
+
+test('document mutations acquire deal and lead locks before item locks', () => {
+  const source = readFileSync(new URL('../src/deal-document-register-repository.mjs', import.meta.url), 'utf8');
+  const start = source.indexOf('async function assertItemScope');
+  const end = source.indexOf('async function appendEvent', start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const scope = source.slice(start, end);
+  assert.ok(scope.indexOf('await assertDealScope(client,principal,dealId,{lock})') <
+    scope.indexOf('SELECT i.* FROM key_deal_document_items'));
 });
