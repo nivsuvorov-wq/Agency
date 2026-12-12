@@ -87,4 +87,11 @@ test('credential mail relay is optional as a complete unit and partial configura
     ...valid,
     AUTH_CREDENTIAL_MAIL_RELAY_URL: 'https://mail-relay.example.test/v1/send'
   }), /AUTH_CREDENTIAL_MAIL_RELAY_TOKEN/);
+
+  assert.throws(() => readEmployeeAuthConfig({
+    ...valid,
+    AUTH_CREDENTIAL_MAIL_RELAY_URL: 'https://mail-relay.example.test/v1/send',
+    AUTH_CREDENTIAL_MAIL_RELAY_TOKEN: 'a'.repeat(32),
+    AUTH_PUBLIC_APP_ORIGIN: 'https://wrong-origin.example'
+  }), /AUTH_PUBLIC_APP_ORIGIN/);
 });
