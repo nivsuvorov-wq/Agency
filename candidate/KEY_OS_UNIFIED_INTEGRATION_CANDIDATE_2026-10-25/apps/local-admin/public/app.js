@@ -2931,7 +2931,10 @@ async function loadCrmWorkspace() {
           const recordResponse = await crmRequest('/api/crm/leads/' + encodeURIComponent(requestedRecordId));
           if (!isCurrentBootstrap()) return;
           if (recordResponse.item) crmState.leads.unshift(recordResponse.item);
-        } catch { /* The scoped record endpoint may reject records unavailable to this user. */ }
+        } catch {
+          if (!isCurrentBootstrap()) return;
+          /* The scoped record endpoint may reject records unavailable to this user. */
+        }
       }
       if (requestedRecordId && crmState.leads.some(item => item.lead_id === requestedRecordId)) crmState.selectedLeadId = requestedRecordId;
       else if (!crmState.leads.some(item => item.lead_id === crmState.selectedLeadId)) crmState.selectedLeadId = crmState.leads[0]?.lead_id || null;
