@@ -130,3 +130,14 @@ Runtime composition injects the repository into `createCrmHttpHandler` using the
 Added `crm-notification-repository.test.mjs` with mocked-pool regression cases for agent-bound query parameters, manager-only team-wide predicates, actor-scoped read receipts, and invalid principal/limit rejection. Test blob: `a21b9f64bfa1fc7d689907203c9251d506cbd96d`. Test authored, **NOT_RUN**. SQL migration `030_notification_receipts.sql` is present; migration application and PostgreSQL acceptance are **NOT_RUN**.
 
 Remaining caveats: the mark-read repository accepts a syntactically valid notification key without proving that the key is currently present in that actor's derived inbox. The receipt is nevertheless written only under the authenticated actor and cannot alter another user's read state. Whether to add an existence check is a product/abuse-hardening choice, not a cross-user data disclosure demonstrated by this review. No runtime or browser isolation claim is made.
+
+
+## 11. Authenticated logout route — source wiring — 2026-12-12
+
+Added an explicit `POST /api/auth/logout` flow across the browser, Local Admin BFF, Event Core HTTP server and employee-auth runtime. The browser sends an empty JSON object plus its in-memory CSRF token; the BFF requires both the existing session cookie and a syntactically valid CSRF token; Event Core resolves the trusted principal, verifies the session-bound CSRF token and calls `revokeCurrentSession` with that principal's user ID and session hash. The response clears the host-only HttpOnly session cookie using the same Secure/SameSite attributes. The UI clears the in-memory token by reloading only after a successful response.
+
+A missing/expired session is treated as an idempotent logout and receives a cleared cookie. A live session without valid CSRF is rejected without revocation. No caller-supplied user/session identifiers are accepted.
+
+Source blobs: logout handler `e3cfda453af0b3811da0e2e7709a3fa9da0e90ca`; employee auth runtime `e9a0ee02bd13242870666056bdf0aecff0286d29`; Event Core HTTP server `65ae73fc227097c46f876f08f58407be384fbace`; Event Core entrypoint `b6b4eb3979ea02dfc36f91c4b6ecf7445e054ce8`; Local Admin BFF `03ba73bee2ce6746a554908e845b4c8e476f309e`; Local Admin server `9252f1bf5bbb46d85afc78a3501d3aa5f5e08e13`; auth UI `59eea725fb0281976ab9dfe1b37b32f20984eadf`; HTML `64df23c8982fb4270aec7e623dad5a310aaecfc0`; CSS `baff113835e4af81f5024c1ab9d91d040fe3e72a`.
+
+Regression tests authored: `employee-logout-http.test.mjs` blob `cebee5da4b1f6a5e7dabafecff5fd44ac6628c90`; Event Core `http-server.test.mjs` blob `45508e44115ab90b34fc7ff053652716c36d20c9`; BFF `event-core-auth-proxy.test.mjs` blob `341821a4aa3bc05306a4f584df41f44778c95ec1`. All are **NOT_RUN**. This closes the source wiring gap, not runtime acceptance. A browser acceptance check must still prove that the pre-logout cookie cannot authenticate after logout.
