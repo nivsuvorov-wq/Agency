@@ -1326,3 +1326,11 @@ The owner clarified that every real financial operation is performed through the
 Current source gap identified during static review: key_marketing_spend_entries records append-only spend using source/channel/campaign text fields, while marketing analytics reconciles those strings to source/UTM cohorts. This does not yet link canonical expense obligations, reconciled bank movements, stable campaign IDs or realized contribution margin. Treat current spend reconciliation as provisional, not verified ROMI. The finance contract section 7 is the detailed semantic boundary.
 
 Acceptance must verify that no finance UI or API can initiate payments, that bank import is read-only/idempotent, that planned/owed/paid states remain distinct, and that ДДС/P&L/marketing performance use their respective recognition bases. Runtime acceptance remains NOT_RUN.
+
+
+### Marketing spend to expense linkage — source-level only
+
+The Event Core candidate now contains an append-only allocation bridge from marketing spend records to canonical `key_finance_expenses`. It validates currency and available allocation balances, emits an audit event, and reports settlement separately using reconciled expense-payment movements. It never writes a bank movement or marks an expense paid.
+
+Migration 077 is authored but NOT_APPLIED. API/BFF source and regression tests are authored; tests are NOT_RUN. The candidate runtime is not activated or deployed. Marketing campaign identity/attribution and contribution-margin ROMI remain separate open work; this allocation bridge alone does not establish campaign ROI.
+
