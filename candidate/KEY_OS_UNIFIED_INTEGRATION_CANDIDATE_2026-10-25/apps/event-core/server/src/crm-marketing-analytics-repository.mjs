@@ -221,7 +221,7 @@ campaign_finance_keys AS (
  UNION SELECT campaign_id,currency FROM campaign_marketing_costs
 ),
 canonical_campaign_financial_rows AS (
- SELECT k.campaign_id,mc.display_name AS campaign_name,k.currency,
+ SELECT k.campaign_id,campaign.display_name AS campaign_name,k.currency,
    COALESCE(r.reconciled_commission_receipts,'0') AS reconciled_commission_receipts,
    COALESCE(r.reconciled_receipt_movements,0)::int AS reconciled_receipt_movements,
    COALESCE(r.deals_with_reconciled_receipts,0)::int AS deals_with_reconciled_receipts,
@@ -233,23 +233,23 @@ canonical_campaign_financial_rows AS (
    CASE WHEN COALESCE(r.deals_with_reconciled_receipts,0)=0 THEN 'not_applicable'
         WHEN COALESCE(a.deals_with_agent_allocation,0)=r.deals_with_reconciled_receipts THEN 'complete'
         ELSE 'missing_agent_allocations' END AS agent_share_status,
-   COALESCE(mc.allocated_marketing_spend,'0') AS allocated_marketing_spend,
-   COALESCE(mc.accrued_allocated_marketing_cost,'0') AS accrued_allocated_marketing_cost,
-   COALESCE(mc.reconciled_allocated_marketing_cash_cost,'0') AS reconciled_allocated_marketing_cash_cost,
-   COALESCE(mc.unreconciled_allocated_payment_amount,'0') AS unreconciled_allocated_payment_amount,
-   COALESCE(mc.allocated_expense_count,0)::int AS allocated_expense_count,
-   COALESCE(mc.overpaid_expense_count,0)::int AS overpaid_expense_count,
-   CASE WHEN COALESCE(mc.overpaid_expense_count,0)>0 THEN 'overpaid_expense_review_required'
-        WHEN COALESCE(mc.unreconciled_allocated_payment_amount,'0')::numeric>0 THEN 'unreconciled_payment_present'
-        WHEN COALESCE(mc.allocated_expense_count,0)=0 THEN 'no_expense_allocation'
+   COALESCE(mcost.allocated_marketing_spend,'0') AS allocated_marketing_spend,
+   COALESCE(mcost.accrued_allocated_marketing_cost,'0') AS accrued_allocated_marketing_cost,
+   COALESCE(mcost.reconciled_allocated_marketing_cash_cost,'0') AS reconciled_allocated_marketing_cash_cost,
+   COALESCE(mcost.unreconciled_allocated_payment_amount,'0') AS unreconciled_allocated_payment_amount,
+   COALESCE(mcost.allocated_expense_count,0)::int AS allocated_expense_count,
+   COALESCE(mcost.overpaid_expense_count,0)::int AS overpaid_expense_count,
+   CASE WHEN COALESCE(mcost.overpaid_expense_count,0)>0 THEN 'overpaid_expense_review_required'
+        WHEN COALESCE(mcost.unreconciled_allocated_payment_amount,'0')::numeric>0 THEN 'unreconciled_payment_present'
+        WHEN COALESCE(mcost.allocated_expense_count,0)=0 THEN 'no_expense_allocation'
         ELSE 'allocation_present' END AS marketing_cost_reconciliation_status,
    'cash_receipts_and_accrued_cost_components_separate;not_profit_or_romi'::text AS accounting_basis
  FROM campaign_finance_keys k
- JOIN key_marketing_campaigns mc ON mc.id=k.campaign_id
+ JOIN key_marketing_campaigns campaign ON campaign.id=k.campaign_id
  LEFT JOIN campaign_receipts r ON r.campaign_id=k.campaign_id AND r.currency=k.currency
  LEFT JOIN campaign_direct_costs e ON e.campaign_id=k.campaign_id AND e.currency=k.currency
  LEFT JOIN campaign_agent_shares a ON a.campaign_id=k.campaign_id AND a.currency=k.currency
- LEFT JOIN campaign_marketing_costs mc ON mc.campaign_id=k.campaign_id AND mc.currency=k.currency
+ LEFT JOIN campaign_marketing_costs mcost ON mcost.campaign_id=k.campaign_id AND mcost.currency=k.currency
 ),
 summary AS (
  SELECT count(*)::int AS leads,
