@@ -261,6 +261,7 @@ test('finance overview never mixes stale projections into a partially successful
   assert.match(loader, /if\(result\.status==='rejected'\)\{state\.partialErrors\[key\]=[\s\S]*?return;\}state\.loadedSections\[key\]=true/);
   assert.match(loader, /state\.error=state\.partialErrors\.report\?'Финансовый обзор недоступен:/);
   assert.doesNotMatch(loader, /Отображаются последние успешно загруженные данные/);
+  assert.match(loader, /const pages=state\.pagination;for\(const \[key,limit\] of Object\.entries\([\s\S]*?pages\[key\]=\{offset:0,limit,hasMore:false,loading:false\};renderCrmWorkspace\(\)/);
   assert.match(render, /hasFinanceData=Object\.values\(state\.loadedSections\|\|\{\}\)\.some\(Boolean\)/);
   assert.match(render, /Неуспешные наборы не отображаются, чтобы не смешивать данные разных загрузок/);
   assert.match(render, /Очередь сверки не загружена/);
@@ -270,5 +271,8 @@ test('finance overview never mixes stale projections into a partially successful
   assert.match(render, /Сводка движений не загружена/);
   assert.match(render, /Помесячная ведомость не загружена/);
   assert.match(render, /Список сделок не загружен/);
+  assert.match(render, /compensationUnavailable=!!state\.partialErrors\?\.compensation/);
+  assert.match(render, /!dealsUnavailable&&!compensationUnavailable&&allocationDeals\.length/);
+  assert.match(render, /Новое распределение временно недоступно/);
   assert.match(render, /dealsUnavailable\?'disabled':''/);
 });
