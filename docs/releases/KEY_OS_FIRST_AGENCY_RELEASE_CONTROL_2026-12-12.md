@@ -859,3 +859,31 @@ Issue comment history was re-fetched:
 Updated specialist artifact: `docs/security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md`, correction section 8.4, commit `4445278008e1a646c9ae326413d9af08226f032d`, blob `b74012030d05689aa94f31fa890ccf1391868e48`.
 
 No application code changed. No tests, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run. Release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 25. RC-0.3 route/caller continuation: BFF blocker and API projection gaps — 2026-12-12
+
+**Status:** `P0 BFF SOURCE INTEGRITY BLOCKER / P1 ROUTE AND PROJECTION GAPS / NOT FIXED`.
+
+The next bounded slice of the 115-callsite trace is recorded in `docs/security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md`, section 9 (current blob `72a3a47e339af888bc96588cf8221752de7027d3`).
+
+### Release-blocking finding
+
+The active Local Admin server imports `src/event-core-auth-proxy.mjs` unconditionally. The current BFF file blob `5df82f401b8616b4cce3bef904ed81eba7a37eeb` closes its first exported proxy at line 262, then contains an orphaned route-array fragment at lines 263–283 and a second export declaration beginning at line 317. The source is syntactically invalid. This blocks Local Admin startup at module-load time; this conclusion is from static source structure, not a runtime reproduction. No syntax/startup command was run.
+
+### Additional route and authorization findings
+
+1. **Finance allowlist omission:** UI calls for unreconciled movements and commission-basis evidence add/revoke are not in the active first `CRM_ROUTES` array; their entries appear only in the orphaned fragment. The active resolver iterates the first array. Repairing syntax alone will not wire these calls.
+2. **Metadata projection:** `GET /api/crm/metadata/objects` returns all field definitions/settings to agents; the UI hides some only after receiving the response. Repository-level role filtering is required. Hidden field values were not shown to be exposed by this finding.
+3. **Calendar response:** attendee response is protected by mutation verification and repository attendee membership, but has no named-action check and no `calendar.event.respond` policy grant. Track as a named-action coverage gap, not as a demonstrated cross-user write.
+4. **Property attachments:** agent reads for `parentType=property` verify only that the property exists; unlike lead/contact/deal attachments, they do not verify assigned-work/project scope. This remains FIELD-02 and requires owner policy.
+
+### Required order
+
+A. Repair the BFF module structure to one route array and one export; then separately authorize and run syntax/startup validation.
+B. Add the two missing finance routes to the canonical BFF allowlist and reconcile its method/query contract with Event Core.
+C. Filter metadata definitions at the repository/API boundary, not in the browser.
+D. Decide whether calendar attendee response requires its own named action and enforce the decision.
+E. Resolve FIELD-02 before changing property attachment read scope; add wrong-property negative coverage.
+
+No application code changed. No tests, CI, syntax check, PostgreSQL, migrations, browser, deployment or real-data operation was run. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
