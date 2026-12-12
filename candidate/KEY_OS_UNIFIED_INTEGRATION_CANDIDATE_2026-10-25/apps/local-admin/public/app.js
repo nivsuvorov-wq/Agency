@@ -2562,7 +2562,7 @@ async function loadCrmAttachmentReviewQueue() {
 
 
 const CRM_UNAPPROVED_WRITE_GATES = Object.freeze([
-  { selector: '[data-crm-assign], [data-crm-reassign]', reason: 'Назначение и переназначение лидов временно отключены: HTTP-маршрут ожидает отдельной приёмки.' },
+  { selector: '[data-crm-assign], [data-crm-reassign]', reason: 'Назначение и переназначение лидов временно отключены до выполнения интеграционной приёмки BFF и Event Core.' },
   { selector: '[data-crm-save-view], [data-crm-edit-view], [data-crm-duplicate-view], [data-crm-delete-view], [data-crm-lead-default], [data-crm-object-save-view], [data-crm-object-update-view], [data-crm-object-delete-view], [data-crm-object-default]', reason: 'Изменение сохранённых представлений и назначение представления по умолчанию пока не разрешены политикой доступа.' },
   { selector: '[data-buyer-requirement-save], [data-shortlist-add], [data-shortlist-update]', reason: 'Запись потребности и изменение подборки временно отключены до утверждения политики Buyer Matching.' },
   { selector: '[data-record-create-deal]', reason: 'Создание бронирования из лида временно отключено до утверждения named-action и приёмки маршрута.' },
