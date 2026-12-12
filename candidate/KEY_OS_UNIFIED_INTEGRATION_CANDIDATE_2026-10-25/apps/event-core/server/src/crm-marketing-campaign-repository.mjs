@@ -3,7 +3,7 @@ const denied=()=>Object.assign(new Error('forbidden'),{status:403});
 const invalid=field=>Object.assign(new Error('invalid_'+field),{status:400});
 const conflict=field=>Object.assign(new Error(field),{status:409});
 const parseDate=(value,field)=>{
- if(typeof value!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))throw invalid(field);
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))throw invalid(field);
  const parsed=new Date(value+'T00:00:00.000Z');
  if(Number.isNaN(parsed.getTime())||parsed.toISOString().slice(0,10)!==value)throw invalid(field);
  return value;
@@ -47,9 +47,9 @@ export function createCrmMarketingCampaignRepository(pool){
    if(span>365)throw invalid('date_range_too_large');
    const result=await pool.query(`
     WITH observed AS (
-      SELECT btrim(COALESCE(NULLIF(l.raw_metadata->>'utm_source',''),l.raw_metadata#>>'{utm,source}')) AS utm_source,
-        btrim(COALESCE(NULLIF(l.raw_metadata->>'utm_medium',''),l.raw_metadata#>>'{utm,medium}')) AS utm_medium,
-        btrim(COALESCE(NULLIF(l.raw_metadata->>'utm_campaign',''),l.raw_metadata#>>'{utm,campaign}')) AS utm_campaign,
+      SELECT COALESCE(NULLIF(btrim(l.raw_metadata->>'utm_source'),''),NULLIF(btrim(l.raw_metadata#>>'{utm,source}'),'')) AS utm_source,
+        COALESCE(NULLIF(btrim(l.raw_metadata->>'utm_medium'),''),NULLIF(btrim(l.raw_metadata#>>'{utm,medium}'),'')) AS utm_medium,
+        COALESCE(NULLIF(btrim(l.raw_metadata->>'utm_campaign'),''),NULLIF(btrim(l.raw_metadata#>>'{utm,campaign}'),'')) AS utm_campaign,
         count(*)::int AS lead_count,min(l.received_at) AS first_seen_at,max(l.received_at) AS last_seen_at
       FROM key_leads l
       WHERE l.received_at >= $1::date AND l.received_at < ($2::date + 1)
