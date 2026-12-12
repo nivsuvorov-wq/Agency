@@ -45,6 +45,15 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
       });
       return res.end(JSON.stringify({ csrfToken: 'C'.repeat(43) }));
     }
+    if (req.url === '/api/auth/employees' && req.method === 'POST') {
+      if (req.headers.cookie !== '__Host-key_os_session=' + 'S'.repeat(43) ||
+          req.headers['x-csrf-token'] !== 'C'.repeat(43)) {
+        res.writeHead(403, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ error: 'mutation_request_rejected' }));
+      }
+      res.writeHead(202, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ ok: true, invitationSent: true }));
+    }
     if (req.url === '/api/crm/me' && req.method === 'GET') {
       if (req.headers.cookie !== '__Host-key_os_session=' + 'S'.repeat(43)) {
         res.writeHead(401, { 'content-type': 'application/json' });
@@ -115,6 +124,27 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
   assert.match(sessionCookie, /HttpOnly/);
   assert.match(sessionCookie, /Secure/);
 
+  const employeePayload = {
+    displayName: 'Synthetic Agent', email: 'new-agent@example.test',
+    username: 'new.agent', role: 'agent',
+    idempotencyKey: '123e4567-e89b-42d3-a456-426614174000'
+  };
+  const employeeWithoutCsrf = await fetch(base + '/api/auth/employees', {
+    method: 'POST',
+    headers: { origin, cookie, 'content-type': 'application/json' },
+    body: JSON.stringify(employeePayload)
+  });
+  assert.equal(employeeWithoutCsrf.status, 403);
+  const employee = await fetch(base + '/api/auth/employees', {
+    method: 'POST',
+    headers: {
+      origin, cookie, 'x-csrf-token': 'C'.repeat(43), 'content-type': 'application/json'
+    },
+    body: JSON.stringify(employeePayload)
+  });
+  assert.equal(employee.status, 202);
+  assert.deepEqual(await employee.json(), { ok: true, invitationSent: true });
+
   const noSession = await fetch(base + '/api/crm/me');
   assert.equal(noSession.status, 401);
   const cookie = sessionCookie.split(';', 1)[0];
@@ -134,12 +164,15 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
   assert.match(logout.headers.get('set-cookie'), /Max-Age=0/);
 
   assert.deepEqual(upstreamRequests.map(item => item.url), [
-    '/api/auth/activate', '/api/auth/login', '/api/crm/me', '/api/auth/logout'
+    '/api/auth/activate', '/api/auth/login', '/api/auth/employees', '/api/crm/me', '/api/auth/logout'
   ]);
   for (const request of upstreamRequests) {
     assert.equal(request.origin, 'https://crm.local');
   }
   assert.deepEqual(upstreamRequests[0].body, activationPayload);
   assert.equal(upstreamRequests[2].cookie, cookie);
-  assert.equal(upstreamRequests[3].csrf, 'C'.repeat(43));
+  assert.equal(upstreamRequests[2].csrf, 'C'.repeat(43));
+  assert.deepEqual(upstreamRequests[2].body, employeePayload);
+  assert.equal(upstreamRequests[3].cookie, cookie);
+  assert.equal(upstreamRequests[4].csrf, 'C'.repeat(43));
 });
