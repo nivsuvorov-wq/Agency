@@ -921,3 +921,17 @@ The exact UI → BFF → HTTP → repository path was re-fetched.
 **Disposition:** confirmed P1 reliability gap, not an authorization bypass. The approved calendar.event.create named action remains enforced. Before runtime acceptance, implement actor-scoped idempotency with canonical payload fingerprint and replay of the original event result; changed-payload reuse must conflict. Persist the same client key across retries until a definitive response, then rotate it for a new intentional event. The idempotency claim, event, attendees/properties, audit and reminder enqueue must commit atomically. Add concurrent same-key, retry-after-commit, changed-payload conflict, rollback-on-audit/reminder-failure and different-actor isolation tests. No source change is made in this trace because the persistent command record/schema contract must be designed with the migration chain rather than adding an in-memory or audit-only approximation.
 
 No tests run; no server, DB, migration, browser, deployment or real-data operation. CRM remains unmounted.
+
+### 18.23 Attachment mutation route/action reconciliation
+
+Re-fetched current attachment HTTP handler and repository.
+
+- POST /api/crm/attachments/upload-intents: mutation-integrity check, payload validation, then createUploadIntent; no D-05 named action check. Repository write-scope allows an agent to create intents for eligible lead/contact/deal parents under its current record scope; property-parent writes are manager-only.
+- POST /api/crm/attachments/:id/complete: mutation-integrity check, then completeUpload; no named action check. Repository repeats parent write-scope and uploader/state/scanning constraints.
+- POST /api/crm/attachments/:id/review: mutation-integrity check, then review; repository enforces manager role and pending/available state, but no named action check.
+- DELETE /api/crm/attachments/:id: mutation-integrity check, then delete; repository repeats parent write-scope and prevents deletion when referenced as signed-contract or commission-basis evidence; no named action check.
+- GET list/download and manager review queue remain scoped as documented previously.
+
+D-05 currently approves no generic attachment upload-intent, completion, review or delete action keys. Repository role/parent/state checks and mutation integrity do not constitute an approved named action grant. Therefore these candidate write routes must remain unavailable until the owner approves exact action names, actors and resource semantics, or be removed from the mounted route surface. Do not invent capability names or treat manager-only repository guards as equivalent to D-05 approval. Add HTTP negative tests proving denial before repository calls once the owner-approved contract is supplied.
+
+This is a candidate-source authorization-contract blocker; no active server behavior was changed. No tests run; no server, DB, migration, browser, deployment or real-data operation.
