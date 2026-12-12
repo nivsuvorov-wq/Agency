@@ -57,6 +57,8 @@ export function calculateCfoCockpitViewModel({
     period: { from, to, asOf, currency },
     cash: {
       grossCommissionReceipts: cash.grossCommissionReceipts,
+      legacyCommissionRefunds: cash.legacyCommissionRefunds,
+      legacyCommissionRefundCount: cash.legacyCommissionRefundCount,
       agentPayouts: cash.agentPayouts,
       paidExpenses: cash.paidExpenses,
       taxPayments: cash.taxPayments,
@@ -108,6 +110,7 @@ export function calculateCfoCockpitViewModel({
     dataQuality: {
       unreconciledMovementCount: unreconciledIds.size,
       unallocatedCommissionMovementCount: deals.unallocatedMovements.length,
+      legacyCommissionRefundCount: deals.legacyCommissionRefunds.length,
       unallocatedExpensePaymentCount: expenses.unallocatedMovements.length,
       currencyMismatchMovementCount: expenses.currencyMismatchMovementCount,
       currencyMismatchDealCount: dealCurrencyMismatchRows.length,
