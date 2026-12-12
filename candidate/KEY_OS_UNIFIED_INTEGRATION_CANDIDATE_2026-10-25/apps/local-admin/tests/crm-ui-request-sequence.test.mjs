@@ -548,3 +548,29 @@ test('widget config reload ignores stale responses after record navigation or a 
   assert.match(handler, /catch\(error\)\{if\(isCurrentLoad\(\)\)toast\(error\.message,'error'\);\}/);
   assert.match(handler, /finally\{if\(isCurrentLoad\(\)\)reloadWidgetConfig\.disabled=false;\}/);
 });
+
+
+test('page-layout reload ignores stale route, draft edits, and newer requests', () => {
+  const start = appSource.indexOf("else if(action==='reload-latest')");
+  const end = appSource.indexOf("renderCrmWorkspace();return;", start);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /const objectKey=state\.objectKey/);
+  assert.match(handler, /draftAtStart=JSON\.stringify\(state\.pageLayoutDraft\)/);
+  assert.match(handler, /state\.pageLayoutRequestSequence===sequence&&JSON\.stringify\(state\.pageLayoutDraft\)===draftAtStart/);
+  assert.ok(handler.indexOf('if(!isCurrent())return;') > handler.indexOf('await crmRequest('));
+  assert.match(handler, /catch\(error\)\{if\(isCurrent\(\)\)toast\(error\.message,'error'\);\}/);
+});
+
+test('page-layout save cannot apply stale results or discard edits made while saving', () => {
+  const start = appSource.indexOf("else if(action==='save')", appSource.indexOf("const pageLayoutControl="));
+  const end = appSource.indexOf("renderCrmWorkspace();return;", start);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /state\.pageLayoutRequestSequence===sequence/);
+  assert.match(handler, /const draftSnapshot=JSON\.stringify\(state\.pageLayoutDraft\)/);
+  assert.ok(handler.indexOf('if(!isCurrent())return;') > handler.indexOf('await crmRequest('));
+  assert.match(handler, /if\(JSON\.stringify\(state\.pageLayoutDraft\)===draftSnapshot\)\{/);
+  assert.match(handler, /catch\(error\)\{if\(!isCurrent\(\)\)return;/);
+  assert.match(handler, /page_layout_version_conflict/);
+});
