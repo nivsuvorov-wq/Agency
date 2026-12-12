@@ -90,6 +90,9 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     assert.equal(browserScript.status, 200);
     assert.doesNotMatch(browserCode, /localStorage|sessionStorage/);
     assert.match(browserCode, /__Host-key_os_csrf/);
+    assert.match(browserCode, /auth\$\('#logoutBtn'\)\.hidden = false/);
+    assert.match(browserCode, /auth\$\('#logoutBtn'\)\.hidden = true/);
+    assert.match(browserCode, /Сессия истекла\. Войдите снова\./);
     assert.match(browserCode, /SameSite=Strict/);
     assert.match(browserCode, /function readCsrfCookie/);
     assert.match(browserCode, /fetch\('\/api\/crm\/me'/);
