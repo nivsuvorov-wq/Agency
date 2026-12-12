@@ -62,9 +62,12 @@ export function mapAgentRecord(record) {
 
 export function mapDealRecord(record) {
   if (!record || typeof record !== "object") throw new TypeError("deal record is required");
-  const dealType = requiredString(record.deal_type, "deal_type");
-  if (!DEAL_TYPES.has(dealType)) throw new TypeError("unsupported deal_type");
+  const dealType = record.deal_type == null ? null : requiredString(record.deal_type, "deal_type");
+  if (dealType !== null && !DEAL_TYPES.has(dealType)) throw new TypeError("unsupported deal_type");
   const evidenceRefs = arrayOrEmpty(record.evidence_refs, "evidence_refs");
+  const hasCommissionBasis = record.expected_commission != null || record.expected_commission_confirmed === true;
+  if (hasCommissionBasis && (dealType === null || record.currency == null)) throw new TypeError("commission basis requires deal_type and currency");
+  if (!hasCommissionBasis && ((dealType === null) !== (record.currency == null))) throw new TypeError("uncommissioned deal type and currency must both be present or absent");
   if (record.expected_commission_confirmed === true && evidenceRefs.length === 0) throw new TypeError("confirmed expected_commission requires evidence_refs");
   if (record.expected_commission_confirmed === true && (typeof record.expected_commission !== "number" || !Number.isFinite(record.expected_commission) || record.expected_commission <= 0)) throw new TypeError("confirmed expected_commission requires a positive amount");
   if (record.expected_commission_confirmed != null && typeof record.expected_commission_confirmed !== "boolean") throw new TypeError("expected_commission_confirmed must be boolean");
@@ -72,7 +75,7 @@ export function mapDealRecord(record) {
     dealId: requiredString(record.deal_id, "deal_id"),
     agentId: optionalString(record.agent_id),
     dealType,
-    currency: requiredCurrency(record.currency),
+    currency: record.currency == null ? null : requiredCurrency(record.currency),
     expectedCommission: record.expected_commission == null ? null : requiredPositiveNumber(record.expected_commission, "expected_commission"),
     expectedCommissionConfirmed: record.expected_commission_confirmed === true,
     evidenceRefs,
