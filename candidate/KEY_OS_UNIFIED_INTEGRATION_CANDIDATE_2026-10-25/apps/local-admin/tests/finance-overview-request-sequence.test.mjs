@@ -53,3 +53,11 @@ test('account balance panel displays the read-model as-of date', () => {
   assert.match(panel, /esc\\(balanceData\\.asOfDate\\|\\|'—'\\)/);
   assert.match(panel, /Срез на /);
 });
+
+test('period movement summary is explicitly distinguished from account cash balances', () => {
+  const panelStart = appSource.indexOf('function renderCrmFinancePanel');
+  const panel = appSource.slice(panelStart);
+  assert.match(panel, /Движения денег за период/);
+  assert.match(panel, /не является остатком на счетах/);
+  assert.match(panel, /Валюты не складываются/);
+});
