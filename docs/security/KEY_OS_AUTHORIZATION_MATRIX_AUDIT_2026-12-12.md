@@ -167,3 +167,18 @@ Remaining: exact query/body/response contract per route, exhaustive route-to-rep
 Created [KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md](KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md). It maps existing test source and specifies missing negative cases for identity/roles, wrong-agent/wrong-parent scope, attachments, deal documents, native fields, mutation integrity and stale/idempotent requests.
 
 Highest-priority unproven areas are attachment parent scope/field projections, deal-scope SQL enforcement, generic native-field response projections and cross-agent isolation across all lead-derived route families. Tests were not run; CI remains prohibited.
+
+
+## 13. Current RC-0.3 reconciliation snapshot — 2026-12-12
+
+The route/action table and native-field inventory have since been extended and corrected. Current candidate source evidence is recorded in `KEY_OS_CRM_ROUTE_ROLE_ACTION_MATRIX_2026-12-12.md`, `KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md`, and Release Control §§47.37–47.41.
+
+Superseding corrections:
+- Current BFF contains 76 route patterns; Local Admin contains 125 actual CRM request callsites. Two dynamic path expressions are resolved (saved-view writes are blocked; finance pagination is a fixed map of allowlisted GET routes).
+- Assignment Event Core handler exists but BFF has no assignment pattern; assignment preview/commit remain blocked and UI-gated.
+- Buyer requirement/shortlist writes, booking, saved-view/catalogue/attachment/automation/notification/KPI/marketing/metadata generic writes remain blocked and UI-gated. Admitted writes remain the explicit owner-approved first-slice set.
+- FIELD-01 is resolved in source; FIELD-02 property attachment scope and FIELD-03 former booking-agent read-only deal scope are owner-approved and source-fixed; FIELD-04 dedicated manager contact endpoint remains a UX/API decision; FIELD-05 developer contact visibility remains open.
+- Calendar create/update/attendance/response share migration 074's actor-scoped immutable replay ledger. Static and PostgreSQL acceptance tests are authored and wired, NOT_RUN.
+- Active Event Core server mounts ingress/voice only; CRM and employee-auth remain unmounted.
+
+The full route × method × role × action/read-policy × repository predicate × field projection matrix is still partial. Outstanding owner decisions include FIELD-05, attachment deletion by a non-uploader, free-text handling, calendar read policy, analytics/KPI/reporting read scope, buyer matching action/shortlist transition policy, and Issues #49/#50. No permission grants are inferred. Static review only; no tests, CI/Actions, PostgreSQL, server, browser, migration or deployment acceptance.
