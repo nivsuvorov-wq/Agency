@@ -789,3 +789,23 @@ Commits:
 - `b90117719cc44b6db838c4cf872f7d3709fa6a33` — test source for allowed, missing-action and wrong-role cases.
 
 Tests NOT RUN. No server, database, migrations or deployment touched.
+
+### 18.15 Attachment and catalogue read-scope reconciliation — no new D-05 grants
+
+Reviewed the actual HTTP branches, repositories and existing repository tests.
+
+**Attachments**
+- `GET /api/crm/attachments?parentType=...` delegates to `crm-attachment-repository.list`; the repository authorizes the referenced parent in SQL before returning rows.
+- Agent scope is limited to assigned leads and linked contacts; current lead owner or immutable booking agent for a deal; and properties linked to the agent's current assigned deal or explicitly assigned showing work. Manager scope is agency-wide.
+- Agent projection omits internal reviewer/uploader identity and timestamps; manager projection retains review/audit metadata.
+- Download re-reads and locks the attachment, repeats parent authorization, requires available state, and writes an audit event before issuing the private URL.
+- Review queue is manager-only; review locks the row, repeats parent authorization, enforces pending/available state and writes audit.
+- Existing repository tests cover former booking-agent read-only access, reassignment revocation, property deal/showing scope, manager agency-wide access and agent property-write denial.
+- D-05 does not approve generic attachment upload/complete/review/delete capabilities. No new action keys or grants were added. Existing repository controls do not constitute owner approval for those mutation families; they remain blocked from release wiring.
+
+**Catalogue**
+- Catalogue GET list/page uses active-principal validation and returns only the kind-specific projection. Writes remain manager-only in both HTTP and repository layers.
+- Developer projection currently includes phone and email for both agent and manager. FIELD-05 remains an explicit owner decision; do not silently redact or approve these fields. This is a release blocker, not a closed permission item.
+- No new named read capability is specified in D-05 for catalogue reads; do not invent one.
+
+Source references inspected: `crm-attachment-repository.mjs`, `real-estate-catalog-repository.mjs`, `crm-http.mjs`, `crm-attachment-repository.test.mjs`. No source behavior changed in this pass. Tests were not run.
