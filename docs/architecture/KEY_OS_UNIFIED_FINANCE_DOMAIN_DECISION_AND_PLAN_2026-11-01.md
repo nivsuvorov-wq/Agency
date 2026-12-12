@@ -165,7 +165,7 @@ CRM и Finance — bounded contexts, а не дублирующие прилож
 3. Никакого browser→PostgreSQL direct access.
 4. Ни один CRM status не превращается автоматически в cash receipt.
 5. Expected commission, receivable, accrued obligation, cash movement, agent accrual and agent payout — разные понятия.
-6. Confirmed money movement is not physically edited/deleted; correction is a linked reversal/correction with reason and audit.
+6. A recorded money movement is an immutable fact and is never reversed, cancelled, deleted, edited, or netted against a later movement. A later real cash flow is a separate movement on its actual date. Any future data-correction workflow must be separately approved, append-only, and must not rewrite the original fact.
 7. Amounts use exact numeric/decimal representation in PostgreSQL; JS calculations must explicitly handle safe precision and currency.
 8. Finance access is narrower than general CRM access; no broad P&L/cash access for agents by default.
 9. No raw PII/bank data in repository, logs, CI fixtures, issue bodies or audit metadata.
