@@ -1668,3 +1668,52 @@ test('finance movement history endpoint requires finance.read and forwards valid
   assert.equal((await denied({ method: 'GET', url: '/api/crm/finance/movements/history' })).status, 403);
   assert.equal(reads, 0);
 });
+
+
+test('finance account opening route requires mutation protection and forwards only the supported payload', async () => {
+  const calls = [];
+  const common = {
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => true,
+    verifyMutationRequest: async () => true,
+    financeRepository: { async createAccount(input) { calls.push(input); return { duplicate: false, accountId: leadId, accountRef: 'bank-main' }; } }
+  };
+  const handler = createCrmHttpHandler(common);
+  const body = {
+    accountRef: 'bank-main', displayName: 'Основной счёт', currency: 'RUB',
+    openingBalance: '0.00', openingBalanceDate: '2026-12-01',
+    openingBalanceEvidenceRef: 'statement-ref', idempotencyKey: 'account-open-http'
+  };
+  const result = await handler({ method: 'POST', url: '/api/crm/finance/accounts', body });
+  assert.equal(result.status, 201);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].actorId, otherId);
+  assert.equal(calls[0].openingBalanceEvidenceRef, 'statement-ref');
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/finance/accounts', body: { ...body, surprise: true } })).status, 400);
+  const denied = createCrmHttpHandler({ ...common, verifyMutationRequest: async () => false });
+  assert.equal((await denied({ method: 'POST', url: '/api/crm/finance/accounts', body })).status, 403);
+});
+
+test('finance internal transfer route forwards one paired command and rejects malformed payloads', async () => {
+  const calls = [];
+  const common = {
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    authorizeAction: async () => true,
+    verifyMutationRequest: async () => true,
+    financeRepository: { async recordInternalTransfer(input) { calls.push(input); return { duplicate: false, transferGroupId: leadId, outflowMovementId: contactId, inflowMovementId: taskId }; } }
+  };
+  const handler = createCrmHttpHandler(common);
+  const body = {
+    movementDate: '2026-12-01', amount: '100.00', currency: 'RUB',
+    sourceAccountRef: 'bank-main', destinationAccountRef: 'cash-desk',
+    purpose: 'Перемещение', idempotencyKey: 'transfer-http'
+  };
+  const result = await handler({ method: 'POST', url: '/api/crm/finance/transfers', body });
+  assert.equal(result.status, 201);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].actorId, otherId);
+  assert.equal(calls[0].sourceAccountRef, 'bank-main');
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/finance/transfers', body: { ...body, direction: 'outflow' } })).status, 400);
+  const denied = createCrmHttpHandler({ ...common, authorizeAction: async () => false });
+  assert.equal((await denied({ method: 'POST', url: '/api/crm/finance/transfers', body })).status, 403);
+});
