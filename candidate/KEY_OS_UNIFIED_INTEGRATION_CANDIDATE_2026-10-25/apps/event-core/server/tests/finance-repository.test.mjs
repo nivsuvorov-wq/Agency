@@ -359,3 +359,54 @@ test('commission basis idempotent replay compares documentary reference arrays b
   assert.ok(calls.includes('COMMIT'));
   assert.equal(calls.some(sql => sql.includes('INSERT INTO key_finance_commission_bases')), false);
 });
+
+test('payout reversal locks original movement before deal to match reconciliation order', async () => {
+  const originalId = '00000000-0000-4000-8000-000000000010';
+  const calls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params) {
+          calls.push({ sql, params });
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return {
+            rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1
+          };
+          if (sql.includes('FROM key_finance_movements WHERE id=$1 FOR UPDATE')) return {
+            rows: [{
+              id: originalId, movement_type: 'agent_payout', direction: 'outflow',
+              amount: '100.00', currency: 'RUB', deal_id: dealId,
+              reconciliation_status: 'reconciled'
+            }], rowCount: 1
+          };
+          if (sql.includes('FROM key_deals WHERE id=$1 FOR SHARE')) return {
+            rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: actorId }], rowCount: 1
+          };
+          if (sql.includes('WHERE reversal_of_id=$1')) return {
+            rows: [{ within_limit: true }], rowCount: 1
+          };
+          if (sql.includes('FROM key_finance_movements WHERE created_by=$1 AND idempotency_key=$2')) {
+            return { rows: [], rowCount: 0 };
+          }
+          if (sql.includes('INSERT INTO key_finance_movements')) {
+            return { rows: [{ id: movementId }], rowCount: 1 };
+          }
+          throw new Error('unexpected_query: ' + sql);
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool);
+  const result = await repo.recordMovement({
+    actorId, idempotencyKey: 'payout-reversal-lock-order',
+    movementDate: '2026-12-12', movementType: 'other_inflow',
+    direction: 'inflow', amount: '25.00', currency: 'RUB',
+    dealId, reversalOfId: originalId, purpose: 'Payout correction'
+  });
+  assert.deepEqual(result, { duplicate: false, movementId });
+  const originalLock = calls.findIndex(x => x.sql.includes('FROM key_finance_movements WHERE id=$1 FOR UPDATE'));
+  const dealLock = calls.findIndex(x => x.sql.includes('FROM key_deals WHERE id=$1 FOR SHARE'));
+  assert.ok(originalLock >= 0 && dealLock > originalLock);
+});
