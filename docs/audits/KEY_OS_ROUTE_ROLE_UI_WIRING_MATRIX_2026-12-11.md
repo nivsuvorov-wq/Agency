@@ -1211,3 +1211,52 @@ The direct presigned-storage `PUT` in the UI is downstream of the attachment upl
 **Disposition:** the change-event bypass is source-corrected. No other active UI control was found in this pass that can invoke one of the intentionally unapproved write handlers through ordinary UI interaction. The old assignment handler remains in source but is unreachable through the disabled control and capture-phase change guard; its BFF route remains absent.
 
 This is static source evidence only. Tests and syntax checking are NOT_RUN. No CI, server, database, migrations, browser, deployment or real-data operation was performed. UI gates remain defense-in-depth, not authorization. The Event Core active server still intentionally leaves CRM and employee-auth routes unmounted. RC-0.3 remains partial pending the remaining exact payload/response, route-action/read-policy, field-projection and negative-scope closure.
+
+## 30.31 RC-0.3 lead and deal-document request-contract retry reconciliation — 2026-12-12
+
+Current Local Admin UI/test source:
+- `app.js`: `fd167c022060b47b02866779bcb640f6e6750e34`
+- `crm-ui-request-sequence.test.mjs`: `794700bf2d9c8251adcfa2b927c26a500d66347b`
+Event Core/BFF sources:
+- `crm-http.mjs`: `c5741b31dabedcffa7544f43c8fe8885432b32e1`
+- `event-core-auth-proxy.mjs`: `85db45d0991d0ec46b70d62d3af606958597826e`
+- `manual-lead-repository.mjs`: `0216704ee44695cf8220a081bed7ac886b1b8236`
+- `lead-details-command-repository.mjs`: `b01668646053519ebefaa2ca7d026f69d5430cc6`
+- `crm-repository.mjs`: `216c04990e919ecdb63a2b1439036cad66023152`
+- `deal-document-register-repository.mjs`: `d55e3fbd33357f8fbbacf3f8b44fc20e649f6efe`
+
+### Exact route and payload contracts
+
+| UI operation | BFF | Event Core / repository contract | UI response handling |
+|---|---|---|---|
+| Manager creates lead | `POST /api/crm/leads` | Manager role; mutation-integrity verification; `lead.create` or `lead.create_from_existing_contact`; strict request allowlist. New contact and selected contact are mutually exclusive. Repository fingerprints payload and replays same-key/same-payload requests. | Reads `item.duplicate`; resets/hides form only after success, then reloads workspace. |
+| Manager updates lead details | `PATCH /api/crm/leads/:id/details` | Manager role; mutation integrity; `lead.update.details`; requestId + expectedVersion + nonempty allowlisted changes. Repository locks lead, checks version, fingerprints payload and writes audit atomically. | Reloads after success; stale version is surfaced distinctly. |
+| Agent records interaction/follow-up | `POST /api/crm/leads/:id/interactions` | Mutation integrity; `interaction.record_and_followup` scoped to lead; strict body allowlist; repository uses actor-scoped idempotency lock and verifies complete interaction/task payload before replay. Interaction, next task and audit commit in one transaction. | Refreshes workspace after success. |
+| Deal document item create | `POST /api/crm/deals/:id/document-items` | Deal-scoped create action; repository stores creator-scoped idempotency key and rejects changed-payload reuse. | Existing form already retained its key. |
+| Deal document attachment link | `POST /api/crm/deals/:id/document-items/:itemId/attachments` | Deal/item scope; clean available attachment required; repository records idempotency key and event/audit. | Now retains key on form across failed/ambiguous retries and clears only after success. |
+| Deal document transition | `POST /api/crm/deals/:id/document-items/:itemId/transitions` | Deal/item scope; expectedVersion; repository replays by actor-scoped key and rejects changed payload. | Now retains key on action control across failed/ambiguous retries and clears only after success. |
+
+### Client retry-key corrections
+
+The source trace found four client retry-key gaps where Event Core already supported replay:
+1. Manual lead create generated a new requestId on every submit despite repository payload-fingerprint replay.
+2. Lead details update generated a new requestId on every submit despite repository audit-backed replay.
+3. The ordinary `crmInteractionForm` generated a new idempotencyKey on every submit. Other showing-feedback and record-workspace interaction forms already retained their keys. The ordinary form also regenerated occurredAt, changing the payload on retry.
+4. Deal document attachment-link and transition controls generated fresh keys on every attempt despite repository replay support.
+
+Corrections:
+- Lead create/details retain requestId on the form for the operation and clear it only after confirmed success.
+- Ordinary interaction form retains idempotencyKey and occurredAt across retry and clears both after success.
+- Deal document attachment-link form and transition action retain their keys across retry and clear them after success.
+
+Commits:
+- Lead create/details UI `914dfc9eac95ff57d938de028699f86de7823d95`; tests `fb57b0fa59d05e0a364004a05bded5bb16e3254a`.
+- Interaction key UI `ab7d2b4a4fe7db7795fcdb048b339c4c6558725a`; test `3b26ef5efa307786806a196979820b6fcebec7a8`.
+- Stable interaction timestamp UI `0257cb3352114408b237cd4919ae18e3c39c8e0e`; test `1a6b4c8f4ecf1d7499cf95dad4079f0154a8f517`.
+- Deal-document key UI `2d4435842e078a77ace819e9031f90567636aa6c`; tests `9ddc740631c5e8a9d5a6e941151cf557fed8ac59`.
+
+### Remaining retry gap
+
+Calendar event create/update remains a separate P1 gap from §47.19: Event Core stores requestId as audit correlation, not an actor-scoped idempotency ledger; the UI still creates a fresh requestId per submit. Do not treat this client-side work as a fix for calendar event replay. Attendance uses expectedVersion; attendee response writes request correlation to audit. These paths need their own replay semantics/acceptance.
+
+This is source-level contract reconciliation only. Regression tests are AUTHORED_NOT_RUN; no syntax check, tests, CI, server, database, migration, browser, deployment or real-data operation was performed.
