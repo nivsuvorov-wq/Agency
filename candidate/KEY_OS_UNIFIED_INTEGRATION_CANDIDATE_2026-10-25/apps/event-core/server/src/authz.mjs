@@ -138,6 +138,8 @@ export async function requireResourceAccess(principal, { resourceType, resourceI
 export const KEY_OS_FIRST_SLICE_ACTION_POLICY = Object.freeze({
   'lead.read.assigned': Object.freeze(['agent']),
   'lead.read.agency': Object.freeze(['manager']),
+  'contact.read.via_assigned_lead': Object.freeze(['agent']),
+  'task.read.visible': Object.freeze(['agent']),
   'lead.create': Object.freeze(['manager']),
   'lead.create_from_existing_contact': Object.freeze(['manager']),
   'lead.update.details': Object.freeze(['manager']),
