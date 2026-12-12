@@ -1,5 +1,5 @@
 const TYPES = new Set([
-  "commission_receipt", "agent_payout", "expense_payment",
+  "commission_receipt", "commission_refund", "agent_payout", "expense_payment",
   "tax_payment", "owner_distribution", "internal_transfer", "other_inflow", "other_outflow"
 ]);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -45,7 +45,7 @@ export function calculateCashSummary({ movements = [], from = null, to = null, o
   const receipts = total("commission_receipt");
   const inflows = sum([receipts, total("other_inflow")]);
   const outflows = sum([
-    total("agent_payout"), total("expense_payment"), total("tax_payment"),
+    total("commission_refund"), total("agent_payout"), total("expense_payment"), total("tax_payment"),
     total("owner_distribution"), total("other_outflow")
   ]);
   const netMovement = sum([inflows, -outflows]);
@@ -192,7 +192,7 @@ export function calculateDealLedger({ deals = [], movements = [], asOf = null } 
     };
   });
   const unallocatedMovements = rowsInScope.filter((m) =>
-    m.type === "commission_receipt" && (!m.dealId || !ids.has(m.dealId))
+    ["commission_receipt", "commission_refund"].includes(m.type) && (!m.dealId || !ids.has(m.dealId))
   );
   const unreconciledMovements = movements.filter((m) => m.reconciliationStatus !== "reconciled" && (!asOf || m.date <= asOf));
   return {
