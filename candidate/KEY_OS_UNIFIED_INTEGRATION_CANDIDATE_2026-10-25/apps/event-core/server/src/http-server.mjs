@@ -94,8 +94,8 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
         return send(result.status, result.body, result.headers);
       }
       if (isCredentialIssueRoute) {
-        if (!employeeCredentialIssueHandler) return send(404, { error: 'not_found' });
         if (req.method !== 'POST') return send(405, { error: 'method_not_allowed' }, { allow: 'POST' });
+        if (!employeeCredentialIssueHandler) return send(503, { error: 'credential_delivery_unavailable' });
         if (size > 2) return send(400, { error: 'invalid_request' });
         const contentType = req.headers['content-type'] || '';
         if (typeof contentType !== 'string' || contentType.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
