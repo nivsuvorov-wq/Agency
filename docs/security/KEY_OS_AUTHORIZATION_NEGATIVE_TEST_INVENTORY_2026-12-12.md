@@ -586,3 +586,47 @@ The prior §16.3 item describing tenant isolation as an unresolved P0 is superse
 4. Capture exact response schemas for timeline, relations, buyer matching/shortlist, calendar, finance and attachment download routes during the later isolated acceptance phase.
 
 No application source or UI was changed. No tests, parser, CI, server, database, migrations, browser, deployment or network probe was run. Release remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+## 18. RC-0.3 mutation-to-action authorization matrix — source review (2026-12-12)
+
+**Scope:** static review of `crm-http.mjs` and `authz.mjs`. These handlers belong to the dormant candidate CRM runtime; the active Event Core server still does not mount employee-auth/CRM. Findings below identify missing or present named-action checks in source, not live exploitable routes.
+
+### 18.1 Mutation families with explicit named-action checks
+
+| Mutation family | Named action in HTTP handler | Additional boundary |
+|---|---|---|
+| Lead create / create from existing contact | `lead.create` / `lead.create_from_existing_contact` | Manager role, request-integrity check, repository transaction |
+| Lead detail update | `lead.update.details` | Manager role, request integrity, command repository |
+| Lead assignment / reassignment | `lead.assign` / `lead.reassign` in assignment runtime | Manager-controlled assignment contract; task handoffs separately validated |
+| Interaction + follow-up task | `interaction.record_and_followup` | Lead resource scope, request integrity, repository |
+| Calendar create/update/assign/complete/cancel/attendance/respond | Corresponding `calendar.event.*` action | Event resource scope; attendance correction manager-only |
+| Task complete/cancel | `task.status.complete` / `task.status.cancel` | Task resource scope; reopen explicitly denied |
+| Deal document register transitions | `deal.document_item.*` actions | Deal resource scope and repository checks |
+| Finance reconcile, expense, movement, commission basis/evidence, compensation | Corresponding `finance.*` action | Manager-only action policy plus request integrity |
+
+### 18.2 Mutations with no distinct named-action check in the reviewed handler
+
+The following operations have request-integrity checks and, in some cases, role gates or repository-level ownership checks, but the reviewed HTTP branch does not call `authorizeAction` with an operation-specific capability:
+
+- Buyer matching: `PUT /leads/:id/buyer-matching`; shortlist `POST /leads/:id/shortlist` and `PATCH /leads/:id/shortlist/:itemId`. Repository scope/transaction checks exist, but the HTTP action capability is absent.
+- Saved views: create, update, set default and delete. The repository applies owner/scope rules, but no named action is checked in these branches.
+- Metadata and schema configuration: page-layout update; field presentation update; field creation; custom record-value update; relation create/delete and relation-record add/remove; widget configuration upsert. Some branches are manager-only, others rely on repository scope, but no operation-specific action capability is checked in the inspected HTTP branches.
+- Workflow automation: workflow create/update/delete and automation policy update. Request integrity and repository controls exist; named action checks are absent in the inspected branches.
+- KPI plan creation and notification mutation paths also require an explicit action/role reconciliation; request integrity alone is not an authorization decision.
+
+These are **authorization design gaps to resolve**, not a blanket conclusion that every operation is reachable or improperly scoped. The candidate runtime is not mounted. Do not patch by inventing action names or role grants: define owner-approved capabilities, then add HTTP negative tests and repository scope assertions.
+
+### 18.3 Buyer matching decision and lifecycle dependency
+
+Buyer matching and shortlist require separate capabilities for requirement update, shortlist add and shortlist-item update (or an explicitly approved grouped capability). Their exact role matrix must be decided; do not infer that lead-read permission grants matching mutation rights.
+
+Issues #49 and #50 remain open design gates. Issue #49 has not approved the buyer lifecycle status/stage graph, transition actors, completion evidence or close reasons. Issue #50 has not approved exchange preview fields, claimant eligibility, manager exchange view or task behavior on claim. Do not activate lifecycle/exchange mutations or infer permissions from the current proposal.
+
+### 18.4 Acceptance requirements
+
+1. Produce a complete route × HTTP method × named action × role × resource scope matrix, including all mutation paths rather than only the representative families above.
+2. Every mutation must have request-integrity protection, an explicit action capability (or a documented owner-approved exception), and independent repository-level record/field/transition scope.
+3. Add negative tests for missing action, wrong role, wrong resource owner, stale version, duplicate request and audit/transaction failure.
+4. Keep lifecycle/exchange paths unmounted until Issues #49/#50 and dependent identity/assignment decisions are closed.
+
+No application source, permissions, route activation or UI changed. No tests, parser, CI, server, database, migrations, browser, deployment or network probe was run.
