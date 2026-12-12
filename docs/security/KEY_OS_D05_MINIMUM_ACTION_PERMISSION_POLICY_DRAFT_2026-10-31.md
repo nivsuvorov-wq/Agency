@@ -171,3 +171,47 @@ No permission is granted by UI visibility, lead-read, task-read, handoff preview
 
 ### Implementation gates
 Implement and inject named action policy; keep missing policy fail-closed; enforce task transitions inside the locked repository transaction and preserve shared task version used by handoff; add actual HTTP positive/negative tests for actions, forged actor fields, Origin/CSRF and no-write behavior. Validate actual origins and TLS/proxy topology. CRM routes remain unmounted until all gates pass.
+
+## 10. RC-0.3 reconciliation of extended route inventory — 2026-12-12
+
+This section reconciles the proposed extended capability taxonomy against the actual owner-approved D-05 boundary in §9 and the open decision gates. It does not expand the approved policy.
+
+### 10.1 Owner-approved capabilities that may be wired (subject to runtime gates)
+
+| Capability | Approved actor | Approved resource/transition scope | Source of decision |
+|---|---|---|---|
+| `lead.create`, `lead.create_from_existing_contact`, `lead.update.details` | Manager | Exact lead create / existing-contact create / lead detail update command; repository validation and agency scope still apply | Existing D-05 capability catalogue and owner-approved manager lead operations |
+| `lead.assign`, `lead.reassign` | Manager | Unassigned/assigned lead as applicable; reassignment reason mandatory; explicit active-agent recipient for every open task; atomic handoff | D-05 §3 and Issue #48 reconciliation |
+| `interaction.record_and_followup` | Agent | Currently assigned lead; follow-up task assigned to actor | D-05 §9 |
+| `task.status.complete`, `task.status.cancel` | Current task assignee (agent) | Only `open → completed` or `open → cancelled`; terminal states immutable in ordinary command; same-state no-op | D-05 §9 and Issue #47 reconciliation |
+| `calendar.event.create`, `calendar.event.update`, `calendar.event.complete`, `calendar.event.cancel` | Agent, manager | Calendar event repository's own event/participant/resource scope; no implied access to unrelated lead/contact records | Existing explicit policy entries in `authz.mjs`; retain current grants only |
+| `calendar.event.assign` | Manager | Event assignment under repository's event scope | Existing explicit policy entry; retain current grant only |
+| `calendar.event.attendance.record`, `calendar.event.respond` | Agent, manager | Participant/responsible-agent constraints remain independently enforced | Existing explicit policy entries; retain current grants only |
+| `calendar.event.attendance.correct` | Manager | Correction only under existing reason/state constraints | Existing explicit policy entry; retain current grant only |
+| `calendar.event.recontact_task.create` | Agent | Responsible agent and completed/held showing constraints | Existing explicit policy entry; retain current grant only |
+| `deal.contract.confirm_signed` | Manager | Deal-scoped contract-signed transition with signed date and optional valid evidence | Existing explicit policy entry; retain current grant only |
+| `deal.document_item.read/create/transition/attachment.link` | Agent, manager | Agent only on currently assigned deal; former booking agent read-only; manager scope as repository defines | Existing explicit policy entries; retain current grants only |
+| `finance.read`, `finance.commission_basis.record`, `finance.commission_basis.evidence.add/revoke`, `finance.agent_compensation.configure/pay/refund`, `finance.expense.record`, `finance.movement.record/reconcile` | Manager | Finance repository's exact command/read scope, transactional and audit invariants | Existing explicit policy entries; retain current grants only |
+
+The calendar, deal-document and finance rows above are included because their action keys already exist in the current owner-controlled policy map. Their presence does not authorize mounting routes or imply that adjacent unlisted mutations are approved.
+
+### 10.2 Extended routes that remain NOT APPROVED
+
+No owner-approved first-slice decision was found authorizing new capabilities for: attachment upload/complete/review/delete; catalogue create/update; task/contact detail edits; saved-view create/update/default/delete; relation record/schema mutations; widget/page-layout/custom-field schema configuration; custom record-value update; workflow create/update/policy update/run; notification mark-read; KPI plan create; marketing spend create; deal create; buyer requirement/shortlist mutations; or a distinct expense-payment capability.
+
+Current manager-role gates, repository checks, UI visibility, request-integrity verification and existing adjacent capability keys are not owner approval for these additional operations. Keep these routes blocked from protected runtime composition until each action has an explicit owner decision and a matching named capability. In particular:
+- do not infer `attachment.upload` from deal-document attachment linking;
+- do not infer `deal.create` from `deal.contract.confirm_signed` or document-item actions;
+- do not infer workflow execution from manager-only workflow repository scope;
+- do not infer notification mark-read permission from recipient-scoped repository predicates;
+- do not reuse `finance.movement.record` as proof of approval for a separate expense-payment action;
+- do not infer buyer-matching/shortlist permissions from `lead.update.details`.
+
+### 10.3 Explicit decision dependencies
+
+- Issues #49 and #50 remain OPEN; buyer lifecycle, exchange preview and claim mutations remain out of scope and unapproved.
+- FIELD-05 (developer phone/email visibility) remains unresolved; preserve current source projection as a known release blocker, not as approved agent visibility.
+- D-05 first-slice approved actions may be wired only after D-03/D-04 trusted identity/session and request-integrity gates are satisfied, actual HTTP and repository negative tests are accepted, and the active-server release gate is explicitly closed.
+- The extended proposed taxonomy in Security Inventory §18.9 is subordinate to this section. Where that taxonomy suggests a candidate role, it is not an approval.
+
+**Disposition:** the owner-approved capability set is now reconciled against the extended mutation inventory. The remaining extended operations are deliberately denied/not mounted, not “temporarily granted” by role-only checks. No change to `authz.mjs` is authorized by this reconciliation.
