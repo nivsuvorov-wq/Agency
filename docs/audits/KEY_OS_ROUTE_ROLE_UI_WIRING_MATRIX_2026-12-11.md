@@ -1302,3 +1302,17 @@ The active BFF `CRM_ROUTES` table has no `/api/crm/leads/:id/assignment` entry. 
 Corrected `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs` to assert that both methods return 404 without upstream calls, while the independent contacts GET remains forwarded. The test-source update is commit `085a35c8c627fe2eb484fa6ece3e8bc438cec0da`; current test blob SHA `8b213721a3a93b052cc0f56903f7a82cdb7e5cde`.
 
 Status: `SOURCE_RECONCILED / TEST_AUTHORED_NOT_RUN`. This does not enable assignment or change UI behavior. No tests, syntax check, CI/Actions, server, database, migration, browser, deployment or real-data operation was run.
+
+## 30.34 RC-0.3 calendar attendance and response replay closure — 2026-12-12
+
+Extends §30.32: the actor-scoped migration-074 ledger and repository helpers now cover `create`, `update`, `attendance` and `response`. Existing BFF paths and HTTP authorization remain unchanged.
+
+Attendance (`POST /api/crm/calendar/events/:id/attendance`): the repository verifies event/agent scope, then replays a same-key/same-payload result before checking current attendance state, correction/downstream guards or expectedVersion. The normalized payload includes event ID, expectedVersion, result and correction reason. New writes and their audit + replay result are atomic. An initial no-op result is also persisted; same-key changed payload is 409.
+
+Attendee response (`POST /api/crm/calendar/events/:id/response`): the repository verifies event and attendee membership, then replays before requiring the event to remain scheduled. The normalized payload includes event ID and accepted/declined response. State change, audit and replay result are atomic; same-state no-op is persisted without duplicate audit.
+
+All four command types use the same `(actor_id, request_id)` primary key and immutable ledger, so keys cannot be silently reused across command types. UI response and attendance controls now retain the same key across identical retries and page refresh through the shared SHA-256/sessionStorage helper.
+
+PostgreSQL acceptance source now covers concurrent replay, changed-payload conflict, audit de-duplication, actor isolation, immutable ledger and forced replay-ledger insert rollback for create/update/attendance/response. Tests are authored but not run. Current SHAs are in Release Control §47.37.
+
+Status: `SOURCE_CORRECTED / TEST_AUTHORED_NOT_RUN`. No test, syntax check, CI, migration, PostgreSQL, server, browser, deployment or real-data operation was performed. CRM remains unmounted.
