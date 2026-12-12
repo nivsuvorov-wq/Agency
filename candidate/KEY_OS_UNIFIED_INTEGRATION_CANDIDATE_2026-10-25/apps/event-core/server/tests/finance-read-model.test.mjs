@@ -339,6 +339,14 @@ test('account balances keep confirmed and pending movements separate by account 
   assert.deepEqual(calls.filter(call => call.sql.includes('FROM key_finance_accounts a') || call.sql.includes('FROM key_finance_movements m')).map(call => call.params), [['2026-12-12'], ['2026-12-12']]);
   assert.match(calls.find(call => call.sql.includes('FROM key_finance_accounts a')).sql, /m\.movement_date >= a\.opening_balance_date/);
   assert.match(calls.find(call => call.sql.includes('FROM key_finance_accounts a')).sql, /confirmed_balance/);
+  const accountSql = calls.find(call => call.sql.includes('FROM key_finance_accounts a')).sql;
+  const unallocatedSql = calls.find(call => call.sql.includes('FROM key_finance_movements m')).sql;
+  assert.match(accountSql, /m\.movement_type <> 'internal_transfer' OR COALESCE\(t\.reconciled_count,0\)=2/);
+  assert.match(accountSql, /count\(\*\) FILTER \(WHERE reconciliation_status='reconciled'\)/);
+  assert.match(accountSql, /m\.movement_type='internal_transfer' AND COALESCE\(t\.reconciled_count,0\)<2/);
+  assert.match(unallocatedSql, /m\.movement_type='internal_transfer' AND COALESCE\(t\.reconciled_count,0\)<2/);
+  assert.match(unallocatedSql, /before_opening_balance/);
+
   assert.match(calls.find(call => call.sql.includes('FROM key_finance_movements m')).sql, /before_opening_balance/);
   assert.match(calls.find(call => call.sql.includes('FROM key_finance_movements m')).sql, /currency_mismatch/);
 });
