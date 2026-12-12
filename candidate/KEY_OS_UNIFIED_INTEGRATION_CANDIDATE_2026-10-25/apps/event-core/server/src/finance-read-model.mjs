@@ -631,16 +631,21 @@ export function createFinanceReadModel(pool, {
           [asOfDate]
         );
         const unallocated = await client.query(
-          `SELECT m.currency,
+          `SELECT m.currency, m.account_ref,
+                  CASE WHEN m.account_ref IS NULL THEN 'missing_account'
+                       WHEN NOT EXISTS (SELECT 1 FROM key_finance_accounts a WHERE a.account_ref=m.account_ref) THEN 'unknown_account'
+                       ELSE 'before_opening_balance' END AS reason,
                   COALESCE(sum(CASE WHEN m.reconciliation_status='reconciled'
                     THEN CASE WHEN m.direction='inflow' THEN m.amount ELSE -m.amount END ELSE 0 END),0)::text AS reconciled_net_movement,
                   COALESCE(sum(CASE WHEN m.reconciliation_status='unreconciled' AND m.direction='inflow' THEN m.amount ELSE 0 END),0)::text AS pending_inflow,
                   COALESCE(sum(CASE WHEN m.reconciliation_status='unreconciled' AND m.direction='outflow' THEN m.amount ELSE 0 END),0)::text AS pending_outflow,
                   count(*)::int AS movement_count
            FROM key_finance_movements m
-           WHERE (m.account_ref IS NULL OR NOT EXISTS (SELECT 1 FROM key_finance_accounts a WHERE a.account_ref=m.account_ref))
+           WHERE (m.account_ref IS NULL
+             OR NOT EXISTS (SELECT 1 FROM key_finance_accounts a WHERE a.account_ref=m.account_ref)
+             OR EXISTS (SELECT 1 FROM key_finance_accounts a WHERE a.account_ref=m.account_ref AND m.movement_date < a.opening_balance_date))
              AND ($1::date IS NULL OR m.movement_date <= $1)
-           GROUP BY m.currency ORDER BY m.currency`,
+           GROUP BY m.currency, m.account_ref, reason ORDER BY m.currency, m.account_ref`,
           [asOfDate]
         );
         return { asOfDate, accounts: accounts.rows.map(row => ({
@@ -650,7 +655,7 @@ export function createFinanceReadModel(pool, {
           reconciledNetMovement: row.reconciled_net_movement,
           confirmedBalance: row.confirmed_balance,
           pendingInflow: row.pending_inflow, pendingOutflow: row.pending_outflow, movementCount: row.movement_count
-        })), unallocated: unallocated.rows.map(row => ({ currency: row.currency,
+        })), unallocated: unallocated.rows.map(row => ({ currency: row.currency, accountRef: row.account_ref, reason: row.reason,
           reconciledNetMovement: row.reconciled_net_movement, pendingInflow: row.pending_inflow,
           pendingOutflow: row.pending_outflow, movementCount: row.movement_count
         })) };
