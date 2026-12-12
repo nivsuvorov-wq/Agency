@@ -29,7 +29,7 @@ A row may carry multiple statuses. Priority: **P0** first-release blocker; **P1*
 
 | ID | Capability | Priority | Status | Current evidence | Gap / acceptance gate |
 |---|---|---:|---|---|---|
-| ID-01 | Employee login, session, MFA | P0 | SOURCE_WIRED; PARTIALLY_IMPLEMENTED; NOT_VERIFIED_RUNTIME | `employee-login-runtime.mjs`, session/principal resolver, MFA services/handlers mounted in Event Core; Local Admin auth UI/BFF wired; current-session revoke primitive exists but no logout HTTP/UI route | Add current-session logout/revocation endpoint and UI; safe refresh/session bootstrap, recovery, cookie/expiry/revocation, rate-limit and secret-rotation acceptance |
+| ID-01 | Employee login, session, MFA and logout | P0 | SOURCE_WIRED; LOGOUT_SOURCE_WIRED; REGRESSION_TESTS_AUTHORED_NOT_RUN; NOT_VERIFIED_RUNTIME | `employee-login-runtime.mjs`, trusted principal resolver, session-bound CSRF verifier, `employee-logout-http.mjs`, Event Core HTTP route, Local Admin BFF and sign-out UI; logout revokes only the current session and clears the HttpOnly cookie | Browser acceptance must prove old-cookie replay fails after logout; safe refresh/session bootstrap, recovery, expiry, rate-limit and secret-rotation acceptance remain open |
 | ID-02 | Trusted principal and mutation integrity | P0 | VERIFIED_PRESENT; NOT_VERIFIED_RUNTIME | `authz.mjs`, mutation verifier, exact HTTPS Origin allowlist, session-bound CSRF; repository-wide audit §16 | Full negative HTTP tests and deployment/proxy trust acceptance |
 | ID-03 | Role/action authorization | P0 | PARTIALLY_IMPLEMENTED; STATIC_ROUTE_MATRIX_CREATED; NEGATIVE_TEST_INVENTORY_CREATED; POLICY_DECISIONS_OPEN | 26 named action keys; route × method × role × action/read-policy inventory and explicit negative-test inventory; repository scope trace | Complete per-route query/body/response contracts, repository predicate proof and executable test coverage; resolve five remaining attachment/contact/booking visibility decisions; admin/operations remain ungranted |
 | ID-04 | Record ownership and resource scope | P0 | PARTIALLY_IMPLEMENTED; STATIC_TRACE_PARTIAL | SQL scope traced for leads, contacts, tasks, interactions, deals, timeline, search, relations, calendar, buyer matching and attachments; see route-scope trace | Finish route-by-route repository mapping and wrong-agent/wrong-parent negative-test inventory; runtime tests not run |
@@ -180,3 +180,6 @@ Generic workflow runtime expansion, Avito, PBX, service requests, provider synch
 
 
 New security evidence: `docs/security/KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2026-12-12.md`.
+
+
+**ID-01 update — 2026-12-12:** The earlier gap statement is superseded for source implementation: `POST /api/auth/logout` is now wired end-to-end. Regression tests are authored but not run. Do not mark logout runtime-verified until browser cookie-replay acceptance is complete.
