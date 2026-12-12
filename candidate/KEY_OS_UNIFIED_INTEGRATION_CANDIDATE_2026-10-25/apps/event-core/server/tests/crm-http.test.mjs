@@ -1362,3 +1362,40 @@ test('finance deals endpoint validates and forwards bounded pagination to the re
   assert.equal((await handler({ method: 'GET', url: '/api/crm/finance/deals?cursor=abc' })).status, 400);
   assert.equal((await handler({ method: 'POST', url: '/api/crm/finance/deals' })).status, 405);
 });
+
+
+test('calendar event response requires named action before attendee repository mutation', async () => {
+  const eventId = '918b0d1e-1234-4234-9234-123456789abc';
+  const calls = [];
+  const base = {
+    resolvePrincipal: async () => principal,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    calendarEventRepository: {
+      async respond(actor, id, body) { calls.push(['respond', actor.userId, id, body]); return { eventId: id, response: body.response }; }
+    },
+    verifyMutationRequest: async () => true
+  };
+  const request = { method: 'POST', url: `/api/crm/calendar/events/${eventId}/response`, body: { response: 'accepted', requestId: 'calendar-response-1' } };
+
+  const noActionPolicy = createCrmHttpHandler(base);
+  assert.equal((await noActionPolicy(request)).status, 403);
+  assert.equal(calls.length, 0, 'missing action authorizer must fail closed');
+
+  const denied = createCrmHttpHandler({ ...base, authorizeAction: async (_actor, action, resource) => {
+    assert.equal(action, 'calendar.event.respond');
+    assert.deepEqual(resource, { resourceType: 'calendar_event', resourceId: eventId });
+    return false;
+  } });
+  assert.equal((await denied(request)).status, 403);
+  assert.equal(calls.length, 0, 'denied named action must not reach attendee repository');
+
+  const allowed = createCrmHttpHandler({ ...base, authorizeAction: async (_actor, action, resource) => {
+    assert.equal(action, 'calendar.event.respond');
+    assert.deepEqual(resource, { resourceType: 'calendar_event', resourceId: eventId });
+    return true;
+  } });
+  const response = await allowed(request);
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, [['respond', agentId, eventId, request.body]]);
+});
