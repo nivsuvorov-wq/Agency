@@ -550,3 +550,39 @@ This section supersedes stale rows and statements in §§7–8 where later owner
 The current active `server.mjs` is confirmed to compose ingress and voice only. The dormant first-slice runtime still contains the assignment/task policy callbacks described above, but this does not expose them through the active entrypoint. Do not restore employee-auth or CRM mounting during this source inventory.
 
 No test, parser, CI, server, database, migration, browser, deployment or network probe was run in this recheck. Existing test source and historical CI records do not establish that the current candidate passes. Release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 17. Native-field projection inventory — current candidate source review (2026-12-12)
+
+**Scope:** source-level response projections only. This section distinguishes fields selected by repositories from fields that exist in storage. It is not a runtime response capture and does not claim that any route is currently mounted.
+
+### 17.1 Role × object × native fields
+
+| Object / response path | Agent projection and scope | Manager projection and scope | Classification / remaining decision |
+|---|---|---|---|
+| Leads: list/detail | Assigned leads only. Returns lead/contact IDs, received/source/channel/property/interest/status/qualification/next-action fields, responsible user and assignment version; contact name, phone and email are joined into both list and detail. | Agency-wide lead list/detail with the same native fields and contact name/phone/email. | Contact PII is exposed to agents only through leads assigned to them, consistent with the approved contact-access rule; manager agency-wide lead scope is owner-approved. No raw_metadata or attribution payload is selected by this repository. |
+| Contacts: detail/search | Detail returns id/name/phone/email/timestamps only when at least one linked lead is assigned to the agent. | Lead-creation search returns id/name/phone/email; HTTP route additionally requires manager role and named lead-create-from-existing-contact action. | Shared identity access remains lead-linked; no unrestricted agent contact directory. |
+| Tasks: list/detail | Returns task/contact/lead/interaction/calendar IDs, title, description, assignee, creator, due date, priority, status and timestamps. Repository read predicate is task assignee OR current lead owner. | Generic record-scope manager projection includes the same task fields, agency-wide. The first-slice task repository itself is agent-only. | Task description is free text and is returned without content-level redaction. Whether descriptions may contain client PII, sensitive notes or third-party data needs an owner-approved content/retention rule and negative assertions. |
+| Interactions: generic record list/detail | Generic record projection returns IDs, actor, channel, direction, outcome, notes, occurred/created timestamps; scoped to current lead owner. | Same projection with manager agency-wide record scope. | notes is free text and is returned unredacted. Owner decision required for allowed content, visibility/retention and whether manager/agent projections should differ. |
+| Deals: dedicated deal scope | Returns deal/lead IDs, booking date, project/property refs and IDs/names/unit/building/section, booking-agent ID/name and created timestamp. Agent can read if current lead owner OR immutable booking agent. Lead deal list remains current-owner scoped. | Same deal data for agency leads. | No commission amount, payment details, customer documents or raw deal metadata appear in this dedicated projection. Verify other deal/finance endpoints separately in their domain gates. |
+| Real-estate catalogue | Agent and manager read the same catalogue projection. Developers include name, legal name, website, phone, email, description and status; projects/properties include descriptive/location and property/price fields. | Same read projection; writes are manager-only. | FIELD-05 remains OWNER_DECISION_REQUIRED specifically for developer phone/email: shared business contact or manager-only/internal. Do not mask by assumption. Catalogue descriptions are free text; content rule remains open. |
+| Attachments | Agent list projection includes file name/type/size/state/review status/review note/timestamps; parent access is scoped to assigned lead/contact/deal/showing work. | Manager list adds reviewer identity and verification timestamp, with agency-wide parent scope. | Review note and filename are free text. Confirm allowed content and PII handling; storage keys and signed URLs are not in the list projection. |
+
+### 17.2 Other projection findings
+
+- Generic CRM record lists expose configurable native columns plus explicitly requested custom/related fields. Custom fields are filtered by agentVisible / managerVisible; this does not classify native free-text fields.
+- Lead list/detail SQL selects contact PII but not raw_metadata; interaction notes, task description, attachment review_note, and catalogue descriptions are selected directly.
+- The generic record-list object registry does not expose a raw_metadata column. This is a source fact, not proof that every other response family excludes it.
+- The first-slice contact repository intentionally omits attribution/raw metadata and exposes no general contact listing for agents.
+
+### 17.3 Tenant-boundary correction
+
+The prior §16.3 item describing tenant isolation as an unresolved P0 is superseded. Owner decision D-02 in docs/decisions/KEY_OS_ARCHITECTURE_DECISION_REGISTER_2026-10-31.md explicitly limits the product to one agency / one legal entity and rejects multi-tenancy and organization-membership partitioning. Therefore multi-tenant SQL predicates are not a release requirement for the approved product scope. The required acceptance remains cross-agent isolation within the single agency (agent A cannot read or mutate agent B's assigned records; manager scope remains agency-wide).
+
+### 17.4 Required owner decisions and acceptance evidence
+
+1. FIELD-05 developer phone/email: explicitly classify as shared business contact or manager-only/internal.
+2. Free-text policy: define permitted content, retention, visibility and redaction rules for task descriptions, interaction notes, attachment review notes and catalogue descriptions.
+3. Add raw-response negative assertions for prohibited PII/metadata fields across each route family; do not infer coverage from repository SELECT lists alone.
+4. Capture exact response schemas for timeline, relations, buyer matching/shortlist, calendar, finance and attachment download routes during the later isolated acceptance phase.
+
+No application source or UI was changed. No tests, parser, CI, server, database, migrations, browser, deployment or network probe was run. Release remains INTERNAL_ONLY / NOT_RELEASE_READY.
