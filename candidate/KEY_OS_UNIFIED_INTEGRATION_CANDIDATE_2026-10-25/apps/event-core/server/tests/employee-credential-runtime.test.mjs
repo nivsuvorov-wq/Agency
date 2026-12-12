@@ -56,12 +56,17 @@ test('credential runtime composes the repository without mounting routes or touc
   assert.equal(Object.isFrozen(runtime), true);
 });
 
-test('credential runtime does not invent an authorization policy for operations', () => {
+test('credential runtime does not call the password checker or database during composition', () => {
+  let checkerCalls = 0;
   const runtime = createEmployeeCredentialRuntime({
     pool,
     argon2Parameters,
-    isCommonOrCompromised: async () => false,
+    isCommonOrCompromised: async () => {
+      checkerCalls += 1;
+      return false;
+    },
     authorizationPolicies
   });
-  assert.equal(typeof runtime.credentialRepository.provisionEmployee, 'function');
+  assert.equal(checkerCalls, 0);
+  assert.equal(typeof runtime.credentialRepository.activateAccount, 'function');
 });
