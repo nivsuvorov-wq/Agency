@@ -1199,7 +1199,7 @@ Next: finance route family and its action policies, idempotency, evidence, recon
 
 Traced Finance UI routes through BFF, Event Core handlers, read models, command repository and migration 012. Route/method/query contracts match, including expense-payment route. Finance reads require manager `finance.read`; writes require explicit manager action grants from the trusted authorization runtime. Source invariants cover confirmed commission basis/evidence, booking-agent allocation, expense/payment separation, positive directional cash movements, idempotency, evidence-backed one-way reconciliation and amount-bounded reversals. Migration 012 provides shared audit triggers and delete/truncate protection for commission bases, expenses and movements.
 
-**Specific audit gap:** adding/revoking a commission-basis evidence link writes the association/revocation tables, but no audit trigger or explicit shared-ledger insert for those association decisions was found. The attachment's scan audit is not equivalent to the financial decision to link/revoke evidence. Close this before Finance acceptance.
+**Historical finding superseded by later migrations:** migration `067_commission_basis_attachment_evidence.sql` adds an AFTER INSERT audit trigger for evidence links, and migration `069_commission_evidence_revocation.sql` adds an AFTER INSERT audit trigger for revocations. The financial link/revoke decisions therefore have dedicated audit events; the attachment scan audit is separate. A narrower request-correlation defect remains and is recorded in §47.13.
 
 Detailed evidence is in Route matrix §27. Active candidate server remains ingress + voice; CRM/auth remain deliberately unmounted. No tests, CI, database, migrations, browser, deployment or real financial operations were run. RC-0.3 remains partial; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
@@ -1344,3 +1344,17 @@ A re-fetch of the current branch resolved several apparent contradictions in the
 **Current RC-0.3 implication:** do not spend another pass repairing the already-fixed BFF syntax or re-auditing the four repaired findings. Continue exact route/caller/payload/projection closure and the remaining owner-policy gaps. Candidate handler/BFF routes remain dormant while the active server keeps auth/CRM unmounted.
 
 No source or UI behavior changed. No parser, tests, CI, server, database, migrations, browser, deployment or network probe was run. Release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 47.13 RC-0.3 finance evidence audit request-correlation correction — 2026-12-12
+
+A targeted re-fetch of the current finance repository and migrations corrected the earlier audit-gap classification in §44.
+
+**Confirmed:**
+- Migration `067_commission_basis_attachment_evidence.sql` installs an AFTER INSERT trigger on `key_finance_commission_basis_evidence`, emitting `finance.commission_basis.evidence_linked`.
+- Migration `069_commission_evidence_revocation.sql` installs an AFTER INSERT trigger on the append-only revocation table, emitting `finance.commission_basis.evidence_revoked`.
+- Revocation audit uses the exact `NEW.request_id` from the revocation command.
+- Evidence-add repository writes the command's `requestId` into `link_request_id`; however, migration 067's trigger currently selects `last_request_id` from the commission-basis row and uses that value for the evidence-link audit event. For later evidence additions this is the commission-basis command correlation, not the current link command's `link_request_id`. Initial evidence links created with the commission basis have no per-link request ID and need an explicit fallback rule.
+
+**Remaining source/schema correction:** revise the evidence-link audit trigger so the audit event uses the per-link `NEW.link_request_id` when present, with a documented fallback for initial evidence links created in the same commission-basis command. This requires a forward migration (do not edit historical migration 067 in place), a migration-order/manifest decision under RC-0.5, and PostgreSQL assertions that the exact request ID is recorded and that audit failure rolls back the evidence link. No new audit event type or permission is required.
+
+The prior statement that no evidence-link/revocation audit exists is withdrawn. Revocation audit correlation is already exact at source level. No source or SQL was changed in this pass; no tests, parser, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run. RC-0.3 remains partial; Finance acceptance remains NOT_RUN; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
