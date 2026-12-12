@@ -1407,3 +1407,15 @@ Manager-only create/edit controls do not mitigate the read exposure.
 **Release decision required (FIELD-05 remains OPEN):** owner must explicitly decide agent permission for (a) viewing developer phone/email in catalogue detail, (b) searching by these fields, and (c) opening a global-search match into a detail containing these fields. Do not choose allow or deny/mask by inference. After approval, implement role-specific server-side projection and matching behavior; UI-only hiding is insufficient. Add repository/HTTP positive and negative assertions for agent versus manager.
 
 No source or UI change was made because the owner decision is unresolved. Tests, parser, CI, server, DB, migrations, browser, deployment and real-data operations were not run. CRM remains unmounted; RC-0.3 remains partial and release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 47.18 RC-0.3 buyer matching and deal booking route authorization — 2026-12-12
+
+Candidate runtime composition and HTTP handlers were rechecked against D-05 and current Issues #49/#50.
+
+**Buyer matching:** the repository is composed and injected into candidate CRM HTTP. Suggestions/read and buyer requirement GET have no named action check; requirement PUT and shortlist POST/PATCH only verify mutation request integrity before repository calls. Transactional locks, lead scope and audit writes do not authorize the HTTP operation. D-05 §10.2 leaves buyer requirement/shortlist mutations unapproved and contains no approved buyer-matching action contract.
+
+**Deal booking:** lead-to-deal POST is manager-role gated and request-integrity protected, but there is no owner-approved `deal.create` named action. The repository separately checks current lead owner / booking-agent consistency and transactional idempotency; those controls do not replace named HTTP authorization.
+
+Issues #49 and #50 remain OPEN and still prohibit source/schema/route activation pending owner decisions for lifecycle transitions, completion evidence, calendar, exchange preview fields, claimant eligibility, manager exchange view, and task behavior on claim.
+
+**Disposition:** do not add guessed capability names or role grants. Keep buyer-matching and deal-create routes unmounted until the owner approves action names, actors, scopes and read projections. Then enforce named actions before repository access and add HTTP negative tests. No source/UI change. Tests, server, DB, migrations, browser, deployment and real-data operations not run. Candidate CRM remains unmounted; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
