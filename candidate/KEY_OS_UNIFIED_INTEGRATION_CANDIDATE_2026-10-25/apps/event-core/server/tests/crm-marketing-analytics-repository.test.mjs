@@ -56,6 +56,7 @@ test('marketing analytics groups first-response metrics by canonical source and 
  assert.equal(result.canonicalCampaignFinancials[0].reconciled_allocated_marketing_cash_cost,'12000.00');
  assert.equal(result.canonicalCampaignFinancials[0].unreconciled_allocated_payment_amount,'1000.00');
  assert.equal(result.canonicalCampaignFinancials[0].marketing_cost_reconciliation_status,'unreconciled_payment_present');
+ assert.equal(result.marketingCashBasis,'reconciled_expense_payments_allocated_pro_rata_to_campaign_spend_expense_allocations');
  assert.match(captured.sql,/booking_cancellation_rate_percent/);
  assert.match(captured.sql,/booking_completion_rate_percent/);
 });
@@ -90,6 +91,8 @@ test('campaign lead attribution and spend reconciliation use reviewed campaign I
  assert.match(captured.sql,/missing_agent_allocations/);
  assert.match(captured.sql,/canonical_campaign_financials/);
  assert.match(captured.sql,/campaign_marketing_costs AS/);
+ assert.match(captured.sql,/LEFT JOIN campaign_marketing_costs mcost/);
+ assert.doesNotMatch(captured.sql,/JOIN key_marketing_campaigns mc ON mc\.id=k\.campaign_id[\s\S]*LEFT JOIN campaign_marketing_costs mc ON/);
  assert.match(captured.sql,/key_marketing_spend_expense_allocations/);
  assert.match(captured.sql,/m\.movement_type='expense_payment'/);
  assert.match(captured.sql,/m\.direction='outflow'/);
