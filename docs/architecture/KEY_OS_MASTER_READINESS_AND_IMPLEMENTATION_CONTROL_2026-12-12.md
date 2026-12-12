@@ -1304,3 +1304,10 @@ The monthly compensation kernel correctly attributes an agent payout to its decl
 - No second agent directory, new user fields, guarantee eligibility inference, finance writes, or movement mutations.
 - This is an isolated Event Core candidate route. The active server remains gated by the authenticated runtime/security release controls; no route was enabled or deployed.
 - Tests: `AUTHORED / NOT_RUN`; no Actions, local tests, PostgreSQL, browser, migration or deployment.
+
+
+### WP-0.4bf — unified CFO register snapshot endpoint — 2026-12-13
+- Added a finance-scoped, manager-authorized Event Core snapshot read and authenticated Local Admin BFF route.
+- Agents, deals, all movements and all expenses are read from one REPEATABLE READ READ ONLY transaction; full cumulative collections are returned, with a 20,000-row cap per collection and HTTP 413 on overflow.
+- Snapshot opening balance remains null. Deals without a commission basis remain explicitly unclassified with null type/currency; references are preserved without invented financial basis.
+- Tests are AUTHORED / NOT_RUN. No Actions, PostgreSQL, browser, migration apply, server start or deployment.
