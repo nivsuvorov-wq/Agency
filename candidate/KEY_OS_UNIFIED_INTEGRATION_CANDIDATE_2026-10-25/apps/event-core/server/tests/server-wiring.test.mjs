@@ -24,6 +24,9 @@ test('first-slice auth and CRM are mounted only after explicit validated opt-in 
   assert.match(serverSource, /createEmployeeCredentialRuntime\(\{/);
   assert.match(serverSource, /createEmployeeCredentialPublicHttpHandler\(\{/);
   assert.match(serverSource, /createEmployeeCredentialIssueHttpHandler\(\{/);
+  assert.match(serverSource, /createEmployeeProvisionHttpHandler\(\{/);
+  assert.match(serverSource, /employeeProvisionHandler\s*=\s*createEmployeeProvisionHttpHandler/);
+  assert.match(serverSource, /employeeProvisionHandler,/
   assert.match(serverSource, /createCredentialEmailRelay\(authConfig\.credentialEmailRelay\)/);
   assert.match(serverSource, /employeeCredentialIssueHandler:\s*credentialIssueHandler/);
   assert.match(serverSource, /employeeCredentialCompletionHandler:\s*credentialCompletionHandler/);
