@@ -1897,3 +1897,9 @@ The marketing analytics response now distinguishes `utm_observed_leads` from the
 
 
 Remaining WP-0.4bi follow-through: Local Admin review screen and a governed mapping correction/reassignment workflow are not implemented. Current mapping registry is API/BFF-only and append-only.
+
+
+### WP-0.4bj — campaign-linked financial components (source-level)
+
+Marketing analytics now follows approved campaign mapping → lead → canonical deal and reports separate campaign/currency components: reconciled commission receipt cash, accrued direct-deal costs, and derived agent commission share from immutable allocation rates. Missing agent allocations are explicit. No legacy refund netting, no unreconciled receipt inclusion, no profit or ROMI claim. ROMI remains NOT_CALCULATED pending contribution-margin policy and complete reconciled marketing cost allocation. Tests AUTHORED / NOT_RUN.
+
