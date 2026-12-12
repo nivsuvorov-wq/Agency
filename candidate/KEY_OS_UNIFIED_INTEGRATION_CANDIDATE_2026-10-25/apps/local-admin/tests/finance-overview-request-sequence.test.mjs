@@ -31,3 +31,18 @@ test('account balance exceptions are labelled by their actual scope', () => {
   assert.match(panel, /До даты начального остатка/);
   assert.match(panel, /Валюта движения не совпадает со счётом/);
 });
+
+test('finance monetary display formats decimal strings without binary floating-point conversion', () => {
+  const panelStart = appSource.indexOf('function renderCrmFinancePanel');
+  const panel = appSource.slice(panelStart);
+  const formatterStart = panel.indexOf('const number=value=>{');
+  const formatterEnd = panel.indexOf(';\\n const balanceData=', formatterStart);
+  assert.notEqual(formatterStart, -1, 'finance decimal formatter must exist');
+  assert.notEqual(formatterEnd, -1, 'finance decimal formatter must end before balance data');
+  const formatter = panel.slice(formatterStart, formatterEnd);
+  assert.match(formatter, /String\\(value\\?\\?0\\)/);
+  assert.match(formatter, /match\\[2\\]\\+fraction\\.slice\\(0,2\\)/);
+  assert.match(formatter, /fraction\\[2\\]>='5'/);
+  assert.doesNotMatch(formatter, /Number\\s*\\(/);
+  assert.doesNotMatch(formatter, /parseFloat|toLocaleString/);
+});
