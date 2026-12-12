@@ -1032,9 +1032,14 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (path === '/api/crm/finance/deals') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
-        if (url.search) return fail(400, 'invalid_query');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
         if (!financeReadModel || typeof financeReadModel.listDeals !== 'function') return fail(404, 'not_found');
-        const result = await financeReadModel.listDeals({ actorId: principal.userId, limit: 200 });
+        const limit = url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : 200;
+        const offset = url.searchParams.has('offset') ? Number(url.searchParams.get('offset')) : 0;
+        if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200 ||
+            !Number.isSafeInteger(offset) || offset < 0 || offset > 100000) return fail(400, 'invalid_pagination');
+        const result = await financeReadModel.listDeals({ actorId: principal.userId, limit, offset });
         return json(200, result);
       }
       if (path === '/api/crm/finance/commission-bases') {
