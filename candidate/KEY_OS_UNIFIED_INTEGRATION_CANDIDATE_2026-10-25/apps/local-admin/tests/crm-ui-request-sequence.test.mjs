@@ -185,3 +185,15 @@ test('finance evidence detail commits only the latest request for the selected d
   assert.match(handler, /catch\(error\)\{if\(isCurrentLoad\(\)\)state\.dealFinanceError/);
   assert.match(handler, /finally\{if\(isCurrentLoad\(\)\)\{state\.dealFinanceLoading=false;renderCrmWorkspace\(\);\}\}/);
 });
+
+
+test('related-lead navigation ignores responses after the originating record or workspace context changes', () => {
+  const loader = sourceFunction('openCrmRelatedLead', 'async function openCrmRelatedObject');
+  assert.match(loader, /requestSequence=\+\+crmRelatedLeadOpenSequence/);
+  assert.match(loader, /workspaceAtStart=crmState\.workspaceTab/);
+  assert.match(loader, /recordIdAtStart=crmState\.recordBrowser\.selectedId/);
+  assert.match(loader, /selectedLeadAtStart=crmState\.selectedLeadId/);
+  assert.match(loader, /recordTabAtStart=crmState\.recordTab,leadViewAtStart=crmState\.leadView/);
+  assert.match(loader, /if\(!isCurrentLoad\(\)\)return/);
+  assert.match(loader, /catch\(error\)\{if\(isCurrentLoad\(\)\)toast/);
+});
