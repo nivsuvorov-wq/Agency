@@ -1479,3 +1479,12 @@ Static navigation review found one remaining detached-view side effect in `openS
 The opener now verifies that its backdrop is still connected and is still the active showing-edit backdrop before focusing the search field. This complements the existing picker request-sequence invalidation; it does not change picker data, edit permissions, or server-side authorization.
 
 Added a source-contract regression in `apps/local-admin/tests/crm-ui-request-sequence.test.mjs`. App commit: `cc3f1f221aeca867d8b78c22ced148826bbef541`; test commit: `98b75052ec213bf14ecdda357545c809c5650cbb`. Both files were re-read from GitHub after writes and the expected guard/test were confirmed. Test AUTHORED / NOT_RUN. No test runner, GitHub Actions, browser, API runtime, PostgreSQL, migration apply or deployment executed. WP-0.4 remains open.
+
+
+### WP-0.4aj — account balance read-model presentation guard — 2026-12-12
+
+The account-balance calculation path is present in the finance read model and is exposed through `GET /api/crm/finance/accounts/balances`; the Local Admin finance workspace already renders per-account confirmed balances, pending inflow/outflow and unallocated exceptions. The read model keeps currencies separate, includes only reconciled movements in confirmed balances, requires both legs of an internal transfer to be reconciled before either leg affects a confirmed balance, and surfaces movements without a usable account/opening-balance context separately.
+
+Corrected the UI heading and explanatory copy: the exception list is not limited to movements with no registered account. It also includes unknown account references, currency mismatches and movements dated before the account's opening-balance date. The copy now explicitly states that these amounts are not added to registered-account balances. Added a source-contract regression for the exception categories and non-addition statement.
+
+Commits: UI `7939f981d4b3f5e6f829b17b6df6b1f02bf98897`; test `4dec27c05a636b977c1f201da81d316a3603361e`. Test AUTHORED / NOT_RUN. No test runner, GitHub Actions, browser, API runtime, PostgreSQL, migration apply or deployment executed. Account balance arithmetic and PostgreSQL acceptance remain unverified at runtime.
