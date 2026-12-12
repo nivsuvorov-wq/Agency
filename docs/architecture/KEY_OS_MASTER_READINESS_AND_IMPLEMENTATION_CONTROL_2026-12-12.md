@@ -1187,3 +1187,26 @@ The CFO prototype's adapter correctly keeps historical `commission_refund` rows 
 - All five changed files were re-fetched from the active branch after the commits; the new fields, calculations, UI disclosure and regression assertions are present.
 - Tests are `AUTHORED / NOT_RUN`. No local test command, syntax check, GitHub Actions, PostgreSQL, browser, migration apply, server start or deployment was run.
 - No historical rows, schema or migrations were changed. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
+
+
+### WP-0.4az — expose the complete reconciled cash-flow breakdown — 2026-12-12
+
+The CFO status panel previously showed commission receipts, agent payouts, expense payments and net movement, but omitted tax payments, owner distributions, other inflows/outflows and the amount of internal transfers excluded from net cash movement. The kernel calculated most of these components, but the view model/UI did not expose them consistently.
+
+**Implementation**
+- Cash summary and view model now expose other inflows, other outflows, tax payments, owner distributions, internal transfers excluded from net movement, and opening balance.
+- CFO status panel displays each component separately, alongside agent payouts, expense payments, net movement and closing balance.
+- Internal transfers remain visible as a separate informational amount and are not counted as income or expense in net cash movement.
+- Added kernel and view-model regression assertions for the full cash-flow breakdown.
+
+**Source commits**
+- Kernel: `6e670d6f3070f560aa2ba107aa36b8c4abc9b4ee`
+- View model: `a4ca0e1080196875f0e119037b722f7f00d77f9e`
+- CFO UI: `4f81189665ea44b0662e668c70eabdc51de1d093`
+- Kernel regression tests: `b90b6a3e7b12c07b630448c0bb47601d458f2785`
+- View-model regression tests: `0f425c3d2d88355d33774186b66128bd73dfe9be`
+
+**Verification**
+- Tests are `AUTHORED / NOT_RUN`. No local test command, syntax check, GitHub Actions, PostgreSQL, browser, migration apply, server start or deployment was run.
+- Source changes are limited to the CFO calculation/view-model/presentation and focused tests. No financial records or database schema were changed.
+- Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
