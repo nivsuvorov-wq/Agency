@@ -1297,3 +1297,9 @@ Commits: `1afc37b` (policy), `1b1bd35` (HTTP), `46e1494` (test source). Tests no
 Closed the finance GET action gap using the existing owner-approved `finance.read` capability. All finance read-model routes now check this named capability (manager-only) before repository access. No new capability was invented; finance write actions remain separate.
 
 Commits: `1ab9da2`, `c5c6f71`; test source `b901177`. Tests not run. RC-0.3 remains open.
+
+### 47.9 RC-0.3 attachment/catalogue read-scope reconciliation
+
+Confirmed repository-level attachment parent scope and projection controls, including current assignment, former booking-agent read-only deal access, property deal/showing scope, manager agency-wide access, available-state download authorization and audit, and manager-only review queue/review. Existing repository test source covers these boundaries; not executed.
+
+No new attachment mutation capabilities were introduced because D-05 does not approve them. Catalogue reads remain principal-validated and projection-based; writes are manager-only. Developer phone/email are still returned to agents: FIELD-05 remains unresolved and blocks release. No source behavior changed; no tests or runtime operations performed.
