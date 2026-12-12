@@ -27,7 +27,6 @@ BEGIN
       AND a.parent_id=basis_deal_id
       AND a.state='available'
       AND a.scan_result='clean'
-      AND a.review_status='approved'
       AND a.sha256_hex IS NOT NULL
       AND a.scanned_at IS NOT NULL
     FOR SHARE
@@ -60,7 +59,6 @@ BEGIN
        OR NEW.storage_key IS DISTINCT FROM OLD.storage_key
        OR NEW.state IS DISTINCT FROM 'available'
        OR NEW.scan_result IS DISTINCT FROM 'clean'
-       OR NEW.review_status IS DISTINCT FROM 'approved'
        OR NEW.sha256_hex IS DISTINCT FROM OLD.sha256_hex
        OR NEW.scanned_at IS DISTINCT FROM OLD.scanned_at
        OR NEW.byte_size IS DISTINCT FROM OLD.byte_size THEN
