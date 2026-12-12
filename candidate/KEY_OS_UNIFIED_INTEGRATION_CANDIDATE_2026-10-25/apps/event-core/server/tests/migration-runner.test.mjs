@@ -135,6 +135,28 @@ test('migration runner refuses implicit adoption of an existing schema without h
 });
 
 
+test('deal lifecycle repository statuses remain aligned with the final SQL constraint', async () => {
+  const repository = await fs.readFile(path.join(serverRoot, 'src/deal-lifecycle-repository.mjs'), 'utf8');
+  const migration = await fs.readFile(path.join(serverRoot, 'sql/071_deal_lifecycle_schema_alignment.sql'), 'utf8');
+  const repositoryStatuses = repository.match(/DEAL_LIFECYCLE_STATUSES=Object\.freeze\(\[([^\]]+)\]\)/)?.[1];
+  const sqlStatuses = migration.match(/key_deal_lifecycle_to_status_ck[\s\S]*?CHECK \(to_status IN \(([\s\S]*?)\)\)/)?.[1];
+  assert.ok(repositoryStatuses, 'repository lifecycle status list must be discoverable');
+  assert.ok(sqlStatuses, 'final SQL lifecycle status constraint must be discoverable');
+  const extract = value => [...value.matchAll(/'([a-z_]+)'/g)].map(match => match[1]).sort();
+  assert.deepEqual(extract(repositoryStatuses), extract(sqlStatuses));
+});
+
+test('deal document register repository status list remains aligned with SQL checks', async () => {
+  const repository = await fs.readFile(path.join(serverRoot, 'src/deal-document-register-repository.mjs'), 'utf8');
+  const migration = await fs.readFile(path.join(serverRoot, 'sql/066_deal_document_register.sql'), 'utf8');
+  const repositoryStatuses = repository.match(/STATUSES=Object\.freeze\(\[([^\]]+)\]\)/)?.[1];
+  const sqlStatuses = migration.match(/status text NOT NULL DEFAULT 'needed'[\s\S]*?CHECK \(status IN \(([\s\S]*?)\)\)/)?.[1];
+  assert.ok(repositoryStatuses, 'document repository status list must be discoverable');
+  assert.ok(sqlStatuses, 'document item SQL status constraint must be discoverable');
+  const extract = value => [...value.matchAll(/'([a-z_]+)'/g)].map(match => match[1]).sort();
+  assert.deepEqual(extract(repositoryStatuses), extract(sqlStatuses));
+});
+
 test('core schema migrations preserve repository dependency order', async () => {
   const migrations = await listEventCoreMigrations(path.join(serverRoot, 'sql'));
   const before = (earlier, later) => {
