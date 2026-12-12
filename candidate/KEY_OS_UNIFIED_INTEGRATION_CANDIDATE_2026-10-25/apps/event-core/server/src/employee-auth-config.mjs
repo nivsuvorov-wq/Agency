@@ -76,6 +76,19 @@ export function readEmployeeAuthConfig(env = process.env) {
     throw new TypeError('invalid_employee_auth_config_AUTH_SESSION_IDLE_TIMEOUT_SECONDS');
   }
 
+  const mailRelayFields = [
+    env.AUTH_CREDENTIAL_MAIL_RELAY_URL,
+    env.AUTH_CREDENTIAL_MAIL_RELAY_TOKEN,
+    env.AUTH_PUBLIC_APP_ORIGIN
+  ];
+  const credentialEmailRelay = mailRelayFields.every(value => value === undefined || value === '')
+    ? null
+    : Object.freeze({
+        endpoint: requiredText(env, 'AUTH_CREDENTIAL_MAIL_RELAY_URL'),
+        bearerToken: requiredText(env, 'AUTH_CREDENTIAL_MAIL_RELAY_TOKEN'),
+        publicAppOrigin: requiredText(env, 'AUTH_PUBLIC_APP_ORIGIN')
+      });
+
   return Object.freeze({
     argon2Parameters,
     rateLimitPolicy,
@@ -83,6 +96,7 @@ export function readEmployeeAuthConfig(env = process.env) {
     allowedOrigins: Object.freeze(httpsOrigins(env)),
     maxLoginBodyBytes: integer(env, 'AUTH_LOGIN_MAX_BODY_BYTES', { min: 256, max: 65536 }),
     maxCredentialCompletionBodyBytes: integer(env, 'AUTH_CREDENTIAL_COMPLETION_MAX_BODY_BYTES', { min: 256, max: 16384 }),
-    credentialTokenTtlSeconds: integer(env, 'AUTH_CREDENTIAL_TOKEN_TTL_SECONDS', { min: 300, max: 86400 })
+    credentialTokenTtlSeconds: integer(env, 'AUTH_CREDENTIAL_TOKEN_TTL_SECONDS', { min: 300, max: 86400 }),
+    credentialEmailRelay
   });
 }
