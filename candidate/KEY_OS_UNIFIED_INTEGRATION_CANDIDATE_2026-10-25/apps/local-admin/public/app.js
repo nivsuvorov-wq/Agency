@@ -1353,6 +1353,9 @@ function syncCrmSectionUrlState(){
 function restoreCrmSectionUrlState(){
   const saved=readCrmSectionUrlState();
   if(!saved.section)return false;
+  const previousSection=crmState.workspaceTab;
+  if(previousSection==='catalog'&&saved.section!=='catalog')crmState.catalog.requestSequence+=1;
+  if(previousSection==='finance'&&saved.section!=='finance')crmState.finance.requestSequence+=1;
   crmState.workspaceTab=saved.section;
   if(saved.analyticsTab)crmState.analyticsTab=saved.analyticsTab;
   if(saved.catalogKind)crmState.catalog.kind=saved.catalogKind;
@@ -1366,6 +1369,8 @@ function restoreCrmSectionUrlState(){
 }
 function pushCrmSectionHistoryState(section){
   if(!['analytics','finance','catalog','metadata','records','objects','documents'].includes(section))return;
+  if(crmState.workspaceTab==='catalog'&&section!=='catalog')crmState.catalog.requestSequence+=1;
+  if(crmState.workspaceTab==='finance'&&section!=='finance')crmState.finance.requestSequence+=1;
   persistCrmHistoryUiState();
   const url=new URL(window.location.href);
   ['crmWorkspace','crmEntity','crmSavedView','crmSelectedRecord','crmObject','crmObjectView','crmObjectRecord','crmView','crmRecord','crmRecordTab'].forEach(key=>url.searchParams.delete(key));
