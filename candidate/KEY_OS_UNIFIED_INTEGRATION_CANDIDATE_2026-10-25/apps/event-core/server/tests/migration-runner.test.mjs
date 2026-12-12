@@ -17,6 +17,17 @@ import {
 
 const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+test('immutable financial movement migration is part of the ordered Event Core sequence', async () => {
+  const files = await listEventCoreMigrations(path.join(serverRoot, 'sql'));
+  assert.ok(files.includes('076_immutable_financial_movements.sql'));
+  assert.equal(files.indexOf('076_immutable_financial_movements.sql'), files.length - 1);
+  const sql = await fs.readFile(path.join(serverRoot, 'sql', '076_immutable_financial_movements.sql'), 'utf8');
+  assert.match(sql, /NEW\.reversal_of_id IS NOT NULL/);
+  assert.match(sql, /NEW\.movement_type = 'commission_refund'/);
+  assert.match(sql, /financial records cannot be deleted or reversed/);
+  assert.doesNotMatch(sql, /^\s*(BEGIN|COMMIT|ROLLBACK)\s*;/im);
+});
+
 test('migration checksum is stable and rejects changed or untrusted history', () => {
   const checksum = sha256Text('SELECT 1;');
   assert.match(checksum, /^[a-f0-9]{64}$/);
