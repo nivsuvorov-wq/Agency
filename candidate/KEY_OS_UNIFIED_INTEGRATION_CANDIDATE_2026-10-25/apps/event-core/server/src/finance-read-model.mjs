@@ -606,6 +606,54 @@ export function createFinanceReadModel(pool, {
       });
     },
 
+    async listMovements(query = {}) {
+      const actorId = uuid(query.actorId, 'actor_id');
+      const fromDate = isoDate(query.fromDate, 'from_date');
+      const toDate = isoDate(query.toDate, 'to_date');
+      if (fromDate && toDate && fromDate > toDate) throw invalid('date_range');
+      const limit = page(query.limit, 100, 200);
+      const offset = page(query.offset, 0, 100000);
+      const movementType = query.movementType == null ? null : query.movementType;
+      const direction = query.direction == null ? null : query.direction;
+      const currency = query.currency == null ? null : query.currency;
+      const reconciliationStatus = query.reconciliationStatus == null ? null : query.reconciliationStatus;
+      const dealId = query.dealId == null ? null : uuid(query.dealId, 'deal_id');
+      if (movementType != null && !MOVEMENT_TYPES.has(movementType)) throw invalid('movement_type');
+      if (direction != null && !['inflow', 'outflow'].includes(direction)) throw invalid('direction');
+      if (currency != null && !/^[A-Z]{3}$/.test(currency)) throw invalid('currency');
+      if (reconciliationStatus != null && !['unreconciled', 'reconciled'].includes(reconciliationStatus)) throw invalid('reconciliation_status');
+
+      return withReadSnapshot(pool, async client => {
+        const actor = await activeActor(client, actorId);
+        await authorize(authorizeReadFinance, {
+          actor: { id: actor.id, role: actor.role },
+          purpose: 'movement_register',
+          fromDate, toDate, movementType, direction, currency, reconciliationStatus, dealId
+        });
+        const result = await client.query(
+          `SELECT m.id, m.movement_date, m.movement_type, m.direction,
+                  m.amount::text AS amount, m.currency, m.deal_id, m.expense_id,
+                  m.agent_id, agent.display_name AS agent_name,
+                  m.reversal_of_id, m.counterparty_ref, m.purpose, m.account_ref,
+                  m.reconciliation_status, m.evidence_ref, m.reconciled_by,
+                  m.reconciled_at, m.version, m.created_by, m.created_at
+           FROM key_finance_movements m
+           LEFT JOIN key_users agent ON agent.id=m.agent_id
+           WHERE ($1::date IS NULL OR m.movement_date >= $1)
+             AND ($2::date IS NULL OR m.movement_date <= $2)
+             AND ($3::text IS NULL OR m.movement_type=$3)
+             AND ($4::text IS NULL OR m.direction=$4)
+             AND ($5::text IS NULL OR m.currency=$5)
+             AND ($6::text IS NULL OR m.reconciliation_status=$6)
+             AND ($7::uuid IS NULL OR m.deal_id=$7)
+           ORDER BY m.movement_date DESC, m.id DESC
+           LIMIT $8 OFFSET $9`,
+          [fromDate, toDate, movementType, direction, currency, reconciliationStatus, dealId, limit + 1, offset]
+        );
+        return Object.freeze({ items: result.rows.slice(0, limit), limit, offset, hasMore: result.rows.length > limit });
+      });
+    },
+
     async listUnreconciledMovements(query = {}) {
       const actorId = uuid(query.actorId, 'actor_id');
       const limit = page(query.limit, 50, 100);
