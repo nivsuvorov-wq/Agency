@@ -981,3 +981,17 @@ Closed at the BFF boundary:
 - Added proxy tests asserting both write methods return 404 without forwarding upstream.
 
 This is least-privilege containment, not a substitute for future owner-approved action gates. Candidate Event Core handler source remains unchanged; do not expose these writes through another ingress until D-05 approval and named-action enforcement are implemented. Test source authored but NOT RUN. Active CRM remains globally disabled.
+
+### 18.28 RC-0.3 BFF containment of unresolved mutation families
+
+Applied least-privilege route-table containment for the previously inventoried D-05-unapproved writes:
+- buyer-matching PUT, shortlist POST/PATCH and lead-to-deal booking POST removed; buyer-matching and suggestion GET remain;
+- saved-view POST/PATCH/PUT/DELETE removed; GET remains;
+- attachment upload-intent, completion, review and delete removed; attachment list/download and manager review-queue GET remain;
+- automation policy PUT, workflow POST/PUT and run POST removed; automation GET surfaces remain;
+- notification mark-read POST removed; notification list GET remains;
+- KPI plan POST and marketing spend POST removed; their GET reports remain.
+
+Deal document-register create/transition/attachment-link routes and separately approved finance write routes remain unchanged. The earlier catalogue write containment remains in force. This does not resolve product policy; it prevents candidate proxy forwarding until owner-approved D-05 actions and Event Core checks exist.
+
+Added/updated proxy negative tests for blocked methods and retained GET/read paths. Source/test commits are recorded in Release Control §47.25. Tests authored but NOT RUN; no CI/server/DB/migration/browser/deployment/real-data operations. CRM remains globally disabled.
