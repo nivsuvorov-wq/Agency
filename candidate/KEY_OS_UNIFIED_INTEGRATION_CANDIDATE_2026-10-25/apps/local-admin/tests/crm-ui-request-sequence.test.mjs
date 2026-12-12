@@ -134,3 +134,22 @@ test('object collection loader does not publish an error after its object or wor
   assert.match(loader, /catch\(error\)\{if\(isCurrentLoad\(\)\)state\.error=error\.message;\}/);
   assert.match(loader, /finally\{if\(isCurrentLoad\(\)\)\{state\.loading=false/);
 });
+
+test('saved lead-view refresh ignores stale user-context responses and loading cleanup', () => {
+  const loader = sourceFunction('loadSavedLeadViews', 'function snapshotCrmLeadWorkspaceState');
+  assert.match(loader, /requestSequence=\+\+crmSavedLeadViewsRequestSequence/);
+  assert.match(loader, /String\(crmState\.user\?\.id\|\|''\)===userId/);
+  assert.match(loader, /if\(!isCurrentLoad\(\)\)return/);
+  assert.match(loader, /if\(isCurrentLoad\(\)\)\{crmState\.savedViewsLoading = false/);
+  assert.match(loader, /const defaults=await crmRequest/);
+});
+
+test('leaving lead workspace invalidates all record-scoped list, timeline, relation, matching and calendar reads', () => {
+  const start = appSource.indexOf('function invalidateCrmWorkspaceReadRequests(nextSection)');
+  const end = appSource.indexOf('\nfunction restoreCrmSectionUrlState', start);
+  const invalidation = appSource.slice(start, end);
+  assert.match(invalidation, /crmTimelineRequestSequence\+=1;crmState\.timeline\.loading=false/);
+  assert.match(invalidation, /crmRelationsRequestSequence\+=1;crmState\.relations\.loading=false/);
+  assert.match(invalidation, /buyerMatchingRequestSequence\+=1;crmState\.buyerMatching\.loading=false/);
+  assert.match(invalidation, /crmState\.calendar\.requestSequence\+=1;crmState\.calendar\.loading=false/);
+});
