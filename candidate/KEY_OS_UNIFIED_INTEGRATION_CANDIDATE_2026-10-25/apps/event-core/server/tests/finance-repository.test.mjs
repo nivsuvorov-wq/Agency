@@ -431,3 +431,27 @@ test('commission evidence replacement and revocation serialize on the deal and p
   assert.ok(movement.indexOf('if \(prior\.rowCount\)') < movement.indexOf("movementType === 'commission_receipt' && commissionBasis\?\.has_valid_evidence !== true"));
   assert.match(movement, /movementType === 'commission_receipt' && commissionBasis\?\.has_valid_evidence !== true/);
 });
+
+
+test('commission refunds reserve pending payouts and cannot reduce net receipts below paid commission', () => {
+  const source = readFileSync(new URL('../src/finance-repository.mjs', import.meta.url), 'utf8');
+  const reconcileStart = source.indexOf('async reconcileMovement');
+  const reconcile = source.slice(reconcileStart);
+  assert.match(reconcile, /movement_type='commission_receipt' AND reconciliation_status='reconciled'/);
+  assert.match(reconcile, /movement_type='commission_refund' AND reconciliation_status='reconciled'/);
+  assert.match(reconcile, /WHEN movement_type='agent_payout' THEN amount/);
+  assert.match(reconcile, /WHEN reversal_of_id IS NOT NULL AND reconciliation_status='reconciled'/);
+  assert.match(reconcile, /commission_refund_exceeds_received_or_agent_earned/);
+  assert.match(reconcile, /SELECT id FROM key_deals WHERE id=\$1 FOR UPDATE/);
+});
+
+test('partial payout reversals are serialized on the original movement and reserve unreconciled reversal capacity', () => {
+  const repository = readFileSync(new URL('../src/finance-repository.mjs', import.meta.url), 'utf8');
+  const schema = readFileSync(new URL('../sql/012_finance_core.sql', import.meta.url), 'utf8');
+  const movement = repository.slice(repository.indexOf('async recordMovement'), repository.indexOf('async recordAgentPayoutReversal'));
+  assert.match(movement, /SELECT id, movement_type, direction, amount, currency, deal_id, expense_id, agent_id, reconciliation_status FROM key_finance_movements WHERE id=\$1 FOR UPDATE/);
+  assert.match(movement, /FROM key_finance_movements\s+WHERE reversal_of_id=\$1/);
+  assert.match(movement, /agent_payout_reversal_exceeds_remaining/);
+  assert.match(schema, /FROM key_finance_movements\s+WHERE id = NEW\.reversal_of_id\s+FOR UPDATE/);
+  assert.match(schema, /SELECT COALESCE\(sum\(amount\), 0\)[\s\S]*?WHERE reversal_of_id = original\.id/);
+});
