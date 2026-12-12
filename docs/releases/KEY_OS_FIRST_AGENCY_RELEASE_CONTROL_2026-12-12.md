@@ -1419,3 +1419,17 @@ Candidate runtime composition and HTTP handlers were rechecked against D-05 and 
 Issues #49 and #50 remain OPEN and still prohibit source/schema/route activation pending owner decisions for lifecycle transitions, completion evidence, calendar, exchange preview fields, claimant eligibility, manager exchange view, and task behavior on claim.
 
 **Disposition:** do not add guessed capability names or role grants. Keep buyer-matching and deal-create routes unmounted until the owner approves action names, actors, scopes and read projections. Then enforce named actions before repository access and add HTTP negative tests. No source/UI change. Tests, server, DB, migrations, browser, deployment and real-data operations not run. Candidate CRM remains unmounted; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 47.19 RC-0.3 calendar event create retry gap — 2026-12-12
+
+Exact create path rechecked in current branch:
+- UI create handler generates crypto.randomUUID() inline on every submit; it does not persist the key across retries.
+- BFF forwards POST /api/crm/calendar/events.
+- Event Core validates requestId and passes it to calendarEventRepository.create().
+- Repository inserts event, attendees, property links, audit row and meeting reminders in one transaction. The request ID is written only to audit correlation; there is no actor-scoped idempotency ledger, payload fingerprint, replay result or unique constraint in the create command.
+
+A single attempt is transactional, but an ambiguous network response followed by retry can create duplicate meetings/showings and reminders. This is a confirmed P1 reliability defect, not an authorization gap; the approved calendar.event.create action remains in place.
+
+**Required closure before runtime acceptance:** actor-scoped idempotency key + canonical payload hash + stored original result; same-key/same-payload replay returns original event; same-key/changed-payload conflicts; event, attendee/property links, audit, reminders and idempotency record commit atomically. UI retains key across retries and rotates after definitive success or a new intentional form session. Test concurrent replay, retry after commit, changed payload, actor isolation and rollback on each transactional failure. Implement alongside a designed SQL migration and migration-chain inventory; do not add a partial in-memory or audit-only fix.
+
+No source change. No tests/parser/CI/server/DB/migration/browser/deployment/real-data operations. CRM remains unmounted; RC-0.3 remains partial and release remains INTERNAL_ONLY / NOT_RELEASE_READY.
