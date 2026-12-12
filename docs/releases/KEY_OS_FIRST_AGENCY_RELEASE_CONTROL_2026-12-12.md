@@ -1580,3 +1580,13 @@ Correction to §47.31: the BFF file contained repeated/truncated module fragment
 BFF commit fae68232433dc5ec57a26346d6f601ce6e79adf7; current SHA 85db45d0991d0ec46b70d62d3af606958597826e. Proxy test commit ece5993b3493d227f24c0f7288a52072fd81882e; current test SHA f477847521fddb5d893fab3a9a138e8e6ce5fd8e.
 
 The UI retains active-looking controls for blocked writes. Before CRM can be enabled, those controls must be gated in-place without deleting or redesigning screens, or exact owner-approved action contracts must be supplied and enforced. This is now an explicit release blocker. Tests and syntax checking remain NOT RUN; no CI/server/database/migration/browser/deployment/real-data operation occurred. Status remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+## 47.33 RC-0.3 in-place UI gates for blocked mutations — 2026-12-12
+
+Completed the UI containment follow-up to §47.32. `app.js` now applies a central gate table after every CRM workspace render, disables controls/forms whose write routes are unapproved or absent, adds explanatory status hints, and uses capturing click/submit guards so existing delegated handlers cannot execute these writes. Coverage includes assignment/reassignment, saved-view mutations/defaults in both lead and object workspaces, Buyer Matching writes, lead booking, catalogue writes, attachment upload/review, automation writes/run, notification mark-read, KPI plan, marketing spend, page-layout/widget configuration saves, metadata field mutations, custom-field values and generic record-detail writes.
+
+No screen, UI layout, visual design, component, form or handler was deleted or simplified. Approved interactions, calendar actions, task status, deal lifecycle/document-register and finance controls are intentionally untouched. The gate is not an authorization substitute; BFF/Event Core enforcement remains mandatory.
+
+Commits `884cfd706d610fdb9becb3eb97759ae0716f24cd` and `39cf0c345092a3761a7ff45238d6e6668982bf8b`; current `app.js` SHA `23b67f00adc83fe41f519673c3e40d92a983ef34`.
+
+Static source verification only. Tests and syntax checking NOT RUN. No CI, server, database, migrations, browser, deployment or real-data operations. CRM remains INTERNAL_ONLY / NOT_RELEASE_READY.
