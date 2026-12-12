@@ -108,3 +108,10 @@
 - Strict HTTPS Origin allowlist, JSON-only exact `{ token, password }` body, bounded body size, generic invalid/expired-link response, no-store/no-referrer/nosniff headers.
 - A rate-limit dependency is mandatory and runs before token consumption. Six focused tests passed in an isolated Node test directory; this is not full repository or live-server acceptance.
 - The handler is not mounted. A distributed rate limiter and owner-approved secure email delivery/recipient policy are still missing. Token-issuance endpoints and end-to-end account activation/reset are therefore not yet available.
+
+
+**Manager-issued credential links — 2026-12-12**
+- Added manager/admin-only activation and password-reset link issuance handler. It resolves the trusted principal, checks session-bound CSRF/Origin integrity and named action permissions, and requires a host-supplied rate limiter.
+- Added a vendor-neutral email delivery adapter with server-side recipient lookup. The one-time token is placed in the URL fragment and is never returned to the browser. If delivery fails, the exact issued token is revoked.
+- Added optional Event Core HTTP dispatch for credential issue/completion handlers; active server composition still does not mount them.
+- Focused tests were authored but not executed. No provider, provider credentials, distributed issuance rate limiter, frontend fragment handling, or end-to-end live route has been configured. Account activation/reset remains unavailable until those dependencies are integrated and verified.
