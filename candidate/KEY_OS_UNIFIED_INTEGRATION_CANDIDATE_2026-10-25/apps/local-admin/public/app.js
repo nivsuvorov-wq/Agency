@@ -4449,7 +4449,7 @@ document.addEventListener('click', event => {
 
 document.addEventListener('change',event=>{
   const movementFilter=event.target.closest('[data-finance-movement-filter]');
-  if(movementFilter){const state=crmState.finance,key=movementFilter.dataset.financeMovementFilter;if(['type','direction','currency','status'].includes(key)){state.movementFilters[key]=key==='currency'?movementFilter.value.trim().toUpperCase():movementFilter.value;loadCrmFinanceOverview(state.rangeDays);}return;}
+  if(movementFilter){const state=crmState.finance,key=movementFilter.dataset.financeMovementFilter;if(['type','direction','currency','status'].includes(key)){const value=key==='currency'?movementFilter.value.trim().toUpperCase():movementFilter.value;if(key==='currency'&&value&&!/^[A-Z]{3}$/.test(value)){movementFilter.value=state.movementFilters.currency;toast('Укажите код валюты из трёх заглавных букв.','error');return;}state.movementFilters[key]=value;loadCrmFinanceOverview(state.rangeDays);}return;}
   const groupField=event.target.closest('[data-crm-filter-group-field]');
   if(groupField){
     const container=groupField.closest('[data-crm-filter-group-path]'),field=groupField.value,descriptor=crmState.recordBrowser.columnCatalog.find(column=>column.key===field);
