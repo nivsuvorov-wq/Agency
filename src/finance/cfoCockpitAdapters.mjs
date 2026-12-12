@@ -47,6 +47,19 @@ function arrayOrEmpty(value, field) {
   return [...value];
 }
 
+export function mapAgentRecord(record) {
+  if (!record || typeof record !== "object") throw new TypeError("agent record is required");
+  if (record.guarantee_eligible != null && typeof record.guarantee_eligible !== "boolean") {
+    throw new TypeError("guarantee_eligible must be boolean");
+  }
+  return {
+    agentId: requiredString(record.agent_id, "agent_id"),
+    displayName: optionalString(record.display_name) || optionalString(record.name),
+    currency: record.currency == null ? "RUB" : requiredCurrency(record.currency),
+    guaranteeEligible: record.guarantee_eligible === true
+  };
+}
+
 export function mapDealRecord(record) {
   if (!record || typeof record !== "object") throw new TypeError("deal record is required");
   const dealType = requiredString(record.deal_type, "deal_type");
@@ -133,11 +146,12 @@ export function mapExpenseRecord(record) {
   };
 }
 
-export function mapFinanceRegisters({ deals = [], movements = [], expenses = [] } = {}) {
-  if (!Array.isArray(deals) || !Array.isArray(movements) || !Array.isArray(expenses)) {
+export function mapFinanceRegisters({ agents = [], deals = [], movements = [], expenses = [] } = {}) {
+  if (!Array.isArray(agents) || !Array.isArray(deals) || !Array.isArray(movements) || !Array.isArray(expenses)) {
     throw new TypeError("finance registers must be arrays");
   }
   const mapped = {
+    agents: agents.map(mapAgentRecord),
     deals: deals.map(mapDealRecord),
     movements: movements.map(mapMovementRecord),
     expenses: expenses.map(mapExpenseRecord)
@@ -152,6 +166,7 @@ export function mapFinanceRegisters({ deals = [], movements = [], expenses = [] 
     }
     return seen;
   };
+  assertUnique(mapped.agents, "agentId", "agent_id");
   const dealIds = assertUnique(mapped.deals, "dealId", "deal_id");
   const expenseIds = assertUnique(mapped.expenses, "expenseId", "expense_id");
   assertUnique(mapped.movements, "movementId", "movement_id");
