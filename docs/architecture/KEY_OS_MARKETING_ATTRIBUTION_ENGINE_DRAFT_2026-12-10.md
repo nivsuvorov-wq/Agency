@@ -221,3 +221,12 @@ This does not resolve raw UTM values to campaigns. There is no implicit text joi
 
 A manager-only Event Core campaign registry API is authored for bounded listing and idempotent, audited creation. Optional provider identity is accepted only as a complete provider + provider account key + external campaign ID tuple. Spend registration accepts an explicit canonical campaign UUID and reporting preserves that UUID as a separate field. The Local Admin BFF allowlist is updated. This does not resolve UTM values or enable lead/deal attribution.
 
+
+### 15.3 Exact reviewed UTM association — source-level implementation
+
+Candidate migration 079 and the campaign repository/API now support exact manager-reviewed mapping of a complete UTM tuple (`utm_source`, `utm_medium`, `utm_campaign`) to a canonical campaign UUID. Mappings are append-only, idempotent and effective-dated. The review queue groups observed complete UTM tuples by lead count and first/last observation date; it does not auto-assign campaigns. The authenticated routes are `GET /api/crm/marketing/campaigns/utm-observations?from=...&to=...`, `GET /api/crm/marketing/campaigns/utm-mappings`, and guarded `POST /api/crm/marketing/campaigns/utm-mappings`.
+
+Marketing analytics now emits a separate canonical campaign cohort only for exact mapped tuples and leads received on/after the mapping's UTC effective date. Spend reconciliation joins by the canonical campaign UUID only; prior source/channel/free-text campaign matching is removed from this spend reconciliation. Raw UTM campaign rows remain available as observations.
+
+This is not a first/last-touch attribution model and does not prove that the campaign was the sole cause of a deal. No lead or spend history is rewritten. ROMI remains `not_calculated` until reconciled marketing cash cost and attributed contribution margin are available.
+
