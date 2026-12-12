@@ -2356,7 +2356,7 @@ function renderCrmFinancePanel(){
  const state=crmState.finance,report=state.report,truncation=state.truncation||{},hasFinanceData=Object.values(state.loadedSections||{}).some(Boolean),reportUnavailable=!!state.partialErrors?.report,dealsUnavailable=!!state.partialErrors?.deals,compensationUnavailable=!!state.partialErrors?.compensation;
  const number=value=>{
   const raw=String(value??0).trim();
-  const match=raw.match(/^(-?)(\d+)(?:\\.(\d+))?$/);
+  const match=raw.match(/^(-?)(\d+)(?:\.(\d+))?$/);
   if(!match)return '—';
   const fraction=(match[3]||'').padEnd(3,'0');
   let scaled=(match[2]+fraction.slice(0,2)).replace(/^0+(?=\d)/,'');
