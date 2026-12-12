@@ -2356,10 +2356,10 @@ function renderCrmFinancePanel(){
  const state=crmState.finance,report=state.report,truncation=state.truncation||{},hasFinanceData=Object.values(state.loadedSections||{}).some(Boolean),reportUnavailable=!!state.partialErrors?.report,dealsUnavailable=!!state.partialErrors?.deals,compensationUnavailable=!!state.partialErrors?.compensation;
  const number=value=>{
   const raw=String(value??0).trim();
-  const match=raw.match(/^(-?)(\\d+)(?:\\.(\\d+))?$/);
+  const match=raw.match(/^(-?)(\d+)(?:\\.(\d+))?$/);
   if(!match)return '—';
   const fraction=(match[3]||'').padEnd(3,'0');
-  let scaled=(match[2]+fraction.slice(0,2)).replace(/^0+(?=\\d)/,'');
+  let scaled=(match[2]+fraction.slice(0,2)).replace(/^0+(?=\d)/,'');
   if(fraction[2]>='5'){
    let carry=1;
    const digits=scaled.split('');
@@ -2372,7 +2372,7 @@ function renderCrmFinancePanel(){
    scaled=digits.join('');
   }
   scaled=scaled.padStart(3,'0');
-  const integer=scaled.slice(0,-2).replace(/\\B(?=(\\d{3})+(?!\\d))/g,'\\u00a0');
+  const integer=scaled.slice(0,-2).replace(/\B(?=(\d{3})+(?!\d))/g,'\u00a0');
   const negative=match[1]==='-'&&/[1-9]/.test(scaled);
   return (negative?'−':'')+integer+','+scaled.slice(-2);
  };
@@ -3757,7 +3757,7 @@ document.addEventListener('click', event => {
     document.getElementById('crmContactSearch').focus();
   }
 });
-document.addEventListener('change',event=>{const monthInput=event.target.closest('[data-kpi-month]');if(monthInput&&/^\\d{4}-\\d{2}$/.test(monthInput.value)){crmState.kpi.periodMonth=monthInput.value+'-01';loadCrmKpi();}});
+document.addEventListener('change',event=>{const monthInput=event.target.closest('[data-kpi-month]');if(monthInput&&/^\d{4}-\d{2}$/.test(monthInput.value)){crmState.kpi.periodMonth=monthInput.value+'-01';loadCrmKpi();}});
 document.addEventListener('submit', async event => {
  const feedbackForm=event.target.closest('form[data-showing-feedback]');
  if(feedbackForm){
