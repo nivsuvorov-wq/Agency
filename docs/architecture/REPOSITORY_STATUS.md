@@ -638,3 +638,11 @@ Added pure criterion evaluator and wired it into the existing buyer-matching rep
 Still open: canonical district identity, catalogue fields for type/payment/mortgage/availability, explicit required/preferred semantics and weights, suggestion pagination/continuation, runtime verification. Current UI window is 20 suggestions; API maximum 50. Matching remains NOT_ACCEPTED.
 
 Contract: `KEY_OS_BUYER_MATCHING_EXPLAINABILITY_CONTRACT_2026-12-11.md`. No tests, Actions, PostgreSQL, browser/runtime, workers or deployment run.
+
+
+### 12.20 Finance account opening and paired transfers — source slice implemented (2026-12-12)
+
+- Added Event Core migration `061_finance_accounts_transfers.sql`: immutable account register, one-time opening baseline with mandatory evidence reference, account-open audit event, and deferred exact-pair constraint for internal transfers.
+- Added repository commands for idempotent account opening and atomic paired transfer recording. The generic single-row movement command rejects internal transfers. Both commands use the existing injected finance movement authorization policy; no HTTP route is mounted.
+- Added unit contracts and synthetic PostgreSQL acceptance assertions; acceptance runner now includes migration 061. Tests/Actions/PostgreSQL/browser/runtime/deployment were not run.
+- This does not yet calculate verified or available balances. Transfers are not treated as confirmed cash until both sides are reconciled; finance remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.
