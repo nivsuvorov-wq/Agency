@@ -192,3 +192,5 @@ New security evidence: `docs/security/KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_20
 **WP-0.4p update — 2026-12-12:** Real-estate catalogue UI now protects against stale asynchronous responses during rapid category/filter/page changes by snapshotting request inputs and sequence-guarding primary and dependent reads. Static regression test authored, NOT_RUN. Runtime/browser acceptance remains NOT_VERIFIED; WP-0.4 remains open.
 
 **WP-0.4q update — 2026-12-12:** Primary CRM lead-list loading is sequence-guarded against stale asynchronous responses; group and offset inputs are snapshotted. Static regression test authored, NOT_RUN. Runtime verification remains open.
+
+**WP-0.4r update — 2026-12-12:** Finance overview refresh/range loading now uses request sequencing and workspace ownership checks to prevent stale responses replacing current data. Static regression test authored, NOT_RUN. Runtime/browser acceptance remains open.
