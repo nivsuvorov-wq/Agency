@@ -46,4 +46,5 @@ test('manager employee access UI provisions agents and issues credential links t
   assert.match(appJs, /employee_invitation_unavailable/);
   assert.match(appJs, /crmCommandRequestId\(form, payload, 'employee-provision'\)/);
   assert.match(appJs, /crmClearCommandRequestId\(form\)/);
+  assert.match(appJs, /Создание сотрудников отключено/);
 });
