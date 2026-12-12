@@ -3057,7 +3057,7 @@ document.addEventListener('click', async event => {
     loadCrmCalendar(); return;
   }
   const viewButton = event.target.closest('[data-crm-view]');
-  if (viewButton) { crmState.leadView = viewButton.dataset.crmView; renderCrmWorkspace(); if (crmState.leadView === 'calendar') loadCrmCalendar(); return; }
+  if (viewButton) { crmState.leadView = viewButton.dataset.crmView; if (crmState.leadView !== 'calendar') { crmState.calendar.requestSequence += 1; crmState.calendar.loading = false; } renderCrmWorkspace(); if (crmState.leadView === 'calendar') loadCrmCalendar(); return; }
   if (event.target.closest('[data-crm-save-view]')) { saveCurrentLeadView(); return; }
   const leadDefaultButton = event.target.closest('[data-crm-lead-default]');
   if (leadDefaultButton) {
