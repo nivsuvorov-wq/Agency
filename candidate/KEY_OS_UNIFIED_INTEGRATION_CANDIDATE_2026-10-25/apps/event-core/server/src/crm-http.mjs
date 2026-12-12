@@ -1208,6 +1208,59 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         });
         return json(item.duplicate ? 200 : 201, { item });
       }
+      if (path === '/api/crm/finance/accounts') {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.createAccount !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.movement.record') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowed = ['accountRef','displayName','currency','openingBalance','openingBalanceDate','openingBalanceEvidenceRef','idempotencyKey'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            ['accountRef','displayName','currency','openingBalanceDate','openingBalanceEvidenceRef','idempotencyKey'].some(key => typeof body[key] !== 'string') ||
+            (typeof body.openingBalance !== 'string' && typeof body.openingBalance !== 'number')) {
+          return fail(400, 'invalid_finance_account_payload');
+        }
+        const item = await financeRepository.createAccount({ actorId: principal.userId, ...body });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
+      if (path === '/api/crm/finance/transfers') {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.recordInternalTransfer !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.movement.record') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        const allowed = ['movementDate','amount','currency','sourceAccountRef','destinationAccountRef','purpose','transferGroupId','idempotencyKey'];
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !allowed.includes(key)) ||
+            typeof body.movementDate !== 'string' ||
+            (typeof body.amount !== 'string' && typeof body.amount !== 'number') ||
+            typeof body.currency !== 'string' ||
+            typeof body.sourceAccountRef !== 'string' || typeof body.destinationAccountRef !== 'string' ||
+            typeof body.idempotencyKey !== 'string' ||
+            (body.purpose != null && typeof body.purpose !== 'string') ||
+            (body.transferGroupId != null && (typeof body.transferGroupId !== 'string' || !UUID.test(body.transferGroupId)))) {
+          return fail(400, 'invalid_internal_transfer_payload');
+        }
+        const item = await financeRepository.recordInternalTransfer({ actorId: principal.userId, ...body });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
       if (path === '/api/crm/finance/movements') {
         if (method !== 'POST') return fail(405, 'method_not_allowed');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
