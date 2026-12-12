@@ -16,14 +16,17 @@ export function createCrmMarketingCampaignRepository(pool){
    authorize(principal);
    const result=await pool.query(`
     SELECT c.id,c.display_name,c.description,c.created_at,
-      COALESCE(json_agg(json_build_object('provider',x.provider,'providerAccountKey',x.provider_account_key,
-        'externalCampaignId',x.external_campaign_id) ORDER BY x.provider,x.provider_account_key,x.external_campaign_id)
-        FILTER(WHERE x.id IS NOT NULL),'[]'::json) AS external_ids,
-      count(DISTINCT s.id)::int AS spend_entries
+      COALESCE(x.external_ids,'[]'::json) AS external_ids,
+      COALESCE(s.spend_entries,0)::int AS spend_entries
     FROM key_marketing_campaigns c
-    LEFT JOIN key_marketing_campaign_external_ids x ON x.campaign_id=c.id
-    LEFT JOIN key_marketing_spend_entries s ON s.campaign_id=c.id
-    GROUP BY c.id
+    LEFT JOIN LATERAL (
+      SELECT json_agg(json_build_object('provider',provider,'providerAccountKey',provider_account_key,
+        'externalCampaignId',external_campaign_id) ORDER BY provider,provider_account_key,external_campaign_id) AS external_ids
+      FROM key_marketing_campaign_external_ids WHERE campaign_id=c.id
+    ) x ON TRUE
+    LEFT JOIN LATERAL (
+      SELECT count(*)::int AS spend_entries FROM key_marketing_spend_entries WHERE campaign_id=c.id
+    ) s ON TRUE
     ORDER BY c.created_at DESC,c.id
     LIMIT 500
    `);
