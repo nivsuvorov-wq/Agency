@@ -881,3 +881,16 @@ A static literal comparison of the current 36-key `authz.mjs` action map with `c
 - `deal.contract.confirm_signed`: `first-slice-crm-runtime.mjs` injects `authorizeConfirmSigned` into `createDealLifecycleRepository`; the repository independently requires manager role and a successful callback for the exact deal ID before the signed transition.
 
 The other approved action keys occur in the HTTP source and their individual route checks are tracked in the preceding sections. This string comparison is a navigation aid, not a proof of execution or a substitute for route-specific review. No new capability or grant was added. Source and tests remain unexecuted; actual runtime composition/acceptance remains NOT_RUN.
+
+### 18.20 RC-0.3 FIELD-05 end-to-end UI/API projection trace
+
+Re-fetched current candidate UI, HTTP handler, catalogue repository, global-search repository and D-05 §10.3. The UI/API path confirms FIELD-05 is a real data-exposure decision, not merely a display-label question:
+
+- Catalogue UI `renderRealEstateCatalogPanel()` loads `/api/crm/catalog/developers` for both active roles. Selecting a developer renders every returned property except `id`, `created_by`, `created_at`, `updated_at`; therefore `phone` and `email` from the developer projection are displayed to agents. Manager-only guards apply to create/edit forms, not read projection.
+- `real-estate-catalog-repository.mjs` developer `SPECS.select` explicitly includes `phone,email`; repository `validate()` admits both active agents and managers. The HTTP GET list/detail paths call this repository without a role-specific field projection.
+- Global search UI renders each result's `title` and `subtitle`. Developer search SQL does not place phone/email in the returned subtitle, but it searches `d.phone,d.email` and returns a matching developer row to an agent. This creates a match/no-match discovery side channel even though the contact values are not rendered in the result row. Opening the result navigates to the catalogue developer detail, where phone/email are rendered from the full response.
+- Project and property search are not currently agent-filtered by assignment; FIELD-05 specifically covers developer contact fields, while the broader global-search/catalogue visibility policy remains separately scoped in §18.16.
+
+**No implementation change is authorized yet.** D-05 §10.3 explicitly leaves FIELD-05 unresolved. Do not mask fields, narrow search, or change catalogue visibility by assumption. Owner must decide whether agents may: (a) see developer phone and email in catalogue detail; (b) search by those fields; and (c) reach those fields through global-search navigation. The conservative deny/mask alternative is also an owner decision because it changes the approved data contract and UI behavior. After decision, implement a role-specific server projection (not a UI-only hide), align search predicates/result visibility, and add positive/negative HTTP and repository assertions. Preserve manager access and the existing catalogue UI structure.
+
+No source or UI changes. No tests run; candidate CRM remains unmounted.
