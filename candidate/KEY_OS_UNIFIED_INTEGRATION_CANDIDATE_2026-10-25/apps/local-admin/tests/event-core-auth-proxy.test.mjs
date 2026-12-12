@@ -588,3 +588,43 @@ test('unapproved CRM metadata schema and relation mutations are blocked while re
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/metadata/relations/' + relationId + '/records?sourceRecordId=' + sourceId);
 });
+
+
+test('public activation and password-reset completion routes are allowlisted without a session cookie', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  }});
+  for (const path of ['/api/auth/activate', '/api/auth/password-reset']) {
+    const result = await proxy({
+      method: 'POST', url: path,
+      headers: { origin: 'http://127.0.0.1:4173' },
+      body: { token: 'T'.repeat(43), password: 'a-valid-12-char-password' }
+    });
+    assert.equal(result.status, 200);
+  }
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].options.headers.origin, 'https://crm.local');
+  assert.equal(JSON.parse(calls[0].options.body).token, 'T'.repeat(43));
+});
+
+test('manager credential issuance requires both session cookie and CSRF token', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ ok: true }), { status: 202 });
+  }});
+  const path = '/api/auth/employees/' + leadId + '/activation-link';
+  assert.equal((await proxy({ method: 'POST', url: path, body: {} })).status, 401);
+  assert.equal((await proxy({ method: 'POST', url: path, headers: { cookie: sessionCookie }, body: {} })).status, 403);
+  const result = await proxy({
+    method: 'POST', url: path,
+    headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
+    body: {}
+  });
+  assert.equal(result.status, 202);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787' + path);
+  assert.deepEqual(JSON.parse(calls[0].options.body), {});
+});
