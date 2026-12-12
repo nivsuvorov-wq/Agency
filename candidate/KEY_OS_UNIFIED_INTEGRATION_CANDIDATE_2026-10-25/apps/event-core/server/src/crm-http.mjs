@@ -875,6 +875,17 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const items = await dealScopeRepository.listDealsForLead(principal, dealsMatchGet[1]);
         return json(200, { items });
       }
+      if (path === '/api/crm/finance/accounts/balances') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (!await requireFinanceRead()) return fail(403, 'forbidden');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => key !== 'asOf') || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
+        if (!financeReadModel || typeof financeReadModel.getAccountBalances !== 'function') return fail(404, 'not_found');
+        const asOfDate = url.searchParams.get('asOf');
+        if (asOfDate != null && !/^\\d{4}-\\d{2}-\\d{2}$/.test(asOfDate)) return fail(400, 'invalid_as_of_date');
+        const result = await financeReadModel.getAccountBalances({ actorId: principal.userId, asOfDate });
+        return json(200, result);
+      }
       if (path === '/api/crm/finance/unreconciled-movements') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (!await requireFinanceRead()) return fail(403, 'forbidden');
