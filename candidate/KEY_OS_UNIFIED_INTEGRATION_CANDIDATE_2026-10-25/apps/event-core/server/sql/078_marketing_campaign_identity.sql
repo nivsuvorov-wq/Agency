@@ -8,6 +8,10 @@ CREATE TABLE IF NOT EXISTS key_marketing_campaigns (
   created_by uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE key_marketing_spend_entries
+  ADD COLUMN IF NOT EXISTS campaign_id uuid REFERENCES key_marketing_campaigns(id) ON DELETE RESTRICT;
+CREATE INDEX IF NOT EXISTS key_marketing_spend_campaign_id_idx
+  ON key_marketing_spend_entries(campaign_id,spend_date);
 CREATE INDEX IF NOT EXISTS key_marketing_campaigns_created_at_idx
   ON key_marketing_campaigns(created_at DESC,id);
 CREATE TABLE IF NOT EXISTS key_marketing_campaign_external_ids (
