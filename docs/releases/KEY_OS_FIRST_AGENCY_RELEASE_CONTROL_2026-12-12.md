@@ -1812,3 +1812,21 @@ Static review found that the initial authenticated loadCrmWorkspace() bootstrap 
 - Local Admin request-sequence test: 91bfc233a5fe90bec13adcf83d21d2c22e16b960 (blob cb19d2c9caf1c9b027efe5d5a48734f90c3aa0f2).
 
 **Verification boundary:** updated files were re-fetched from the active feature branch and the route guards/static assertions were inspected. The regression test is AUTHORED_NOT_RUN; no local test command, syntax check, GitHub Actions, browser, server, PostgreSQL, migration, deployment or real-data operation was run. This closes one source-level stale-bootstrap continuation only. WP-0.4 and RC-0.3 remain open; CRM remains unmounted and the product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+ 
+## 47.44 BFF proxy source restoration — 2026-12-12
+
+A source inspection found that Local Admin src/event-core-auth-proxy.mjs on the active feature branch had been corrupted by repeated function declarations and route-table fragments interleaved with function bodies. The file had grown to 1,425,409 bytes / 20,610 lines and contained 84 declarations of createEventCoreAuthProxy. This is a source-integrity defect; no claim is made that runtime execution had been attempted.
+
+**Correction:** restored the canonical, single-definition proxy implementation from the validated RC-0.3 branch, then reapplied the feature-branch contract required by its existing tests:
+- public POST activation and password-reset completion routes;
+- employee provisioning and manager credential issuance with session cookie + CSRF;
+- MFA remains unavailable in this first slice;
+- authenticated lead assignment preview/mutation;
+- authenticated attachment upload-intent and completion;
+- existing explicit CRM route/query/method allowlists, canonical raw-path check, body/response limits, manual redirect handling, and CSRF requirements retained.
+- No attachment review/delete, automation writes, or other unapproved mutations were opened.
+
+**Source commit:** ede5351f6ed2c532cd5ca3f812c18d3e634612c5 (blob d1a4bb71cc8c13d71c1550f00c5ebbb5640e1989). Re-fetched result: 18,960 bytes / 268 lines; one proxy export, one CRM route table, 79 explicit route entries. Feature-branch proxy regression tests remain present and were not modified.
+
+**Verification boundary:** structural source checks and GitHub re-fetch completed. No Node syntax check, unit/integration test, GitHub Actions, browser, server, database, migration or deployment was run. Mark runtime/test acceptance NOT_RUN; WP-0.4 and RC-0.3 remain open, product remains INTERNAL_ONLY / NOT_RELEASE_READY.
