@@ -399,3 +399,23 @@ test('lead interaction retries preserve the original occurredAt with the idempot
   assert.match(handler, /body: \{ idempotencyKey,[\s\S]*?occurredAt,/);
   assert.ok(handler.indexOf('delete form.dataset.occurredAt') > handler.indexOf("await crmRequest('/api/crm/leads/'"));
 });
+
+test('deal document attachment linking retains its idempotency key across retries', () => {
+  const start = appSource.indexOf("const linkForm=event.target.closest('form[data-deal-document-link]')");
+  const end = appSource.indexOf("\ndocument.addEventListener('click',async event=>{", start + 10);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /linkForm\.dataset\.idempotencyKey\|\|\(linkForm\.dataset\.idempotencyKey=crypto\.randomUUID\(\)\)/);
+  assert.match(handler, /body:\{attachmentId,idempotencyKey\}/);
+  assert.ok(handler.indexOf('delete linkForm.dataset.idempotencyKey') > handler.indexOf("await crmRequest('/api/crm/deals/'"));
+});
+
+test('deal document status transition retains its idempotency key across retries', () => {
+  const start = appSource.indexOf("const action=event.target.closest('[data-deal-document-transition]')");
+  const end = appSource.indexOf("\n});", start);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /action\.dataset\.idempotencyKey\|\|\(action\.dataset\.idempotencyKey=crypto\.randomUUID\(\)\)/);
+  assert.match(handler, /body:\{toStatus,expectedVersion:Number\(action\.dataset\.version\),idempotencyKey\}/);
+  assert.ok(handler.indexOf('delete action.dataset.idempotencyKey') > handler.indexOf("await crmRequest('/api/crm/deals/'"));
+});
