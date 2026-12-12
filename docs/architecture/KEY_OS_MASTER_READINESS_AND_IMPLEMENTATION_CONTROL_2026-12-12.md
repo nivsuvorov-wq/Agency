@@ -1350,3 +1350,5 @@ Source-level candidate implementation includes migration 079, exact complete UTM
 
 The analytics response labels raw UTM presence as `utm_observed_leads`; legacy `utm_attributed_leads` is retained only as a compatibility alias and is not verified attribution.
 
+
+The manager review experience is currently API/BFF-only; a Local Admin screen for reviewing observed UTM tuples and creating mappings has not yet been implemented. Mapping correction/reassignment workflow is also open; current mapping rows are append-only and each exact tuple is unique.
