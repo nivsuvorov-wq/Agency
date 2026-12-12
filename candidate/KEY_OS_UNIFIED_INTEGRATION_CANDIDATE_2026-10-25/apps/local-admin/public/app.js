@@ -2983,11 +2983,18 @@ window.addEventListener('popstate', () => {
     crmState.workspaceTab='objects';
     const historyObjectState=historyUiState?.object?.objectKey===route.objectKey?historyUiState.object:null;
     if(historyObjectState)restoreCrmObjectWorkspaceState(crmState.recordBrowser,historyObjectState);
-    loadCrmObjectRecords(route.objectKey,{preserveView:!!historyObjectState}).then(async()=>{
+    loadCrmObjectRecords(route.objectKey,{preserveView:!!historyObjectState}).then(async collection=>{
+      const currentRoute=readCrmUrlState();
+      if(!collection||collection.loadSequence!==crmObjectRecordsLoadSequence||crmState.workspaceTab!=='objects'||crmState.recordBrowser.objectKey!==route.objectKey||currentRoute.workspace!=='objects'||currentRoute.objectKey!==route.objectKey||currentRoute.recordId!==route.recordId||crmState.recordBrowser.selectedId!==collection.selectedId)return;
       if(historyObjectState)restoreCrmObjectWorkspaceState(crmState.recordBrowser,historyObjectState);
-      if(route.recordId&&readCrmUrlState().objectKey===route.objectKey)await loadCrmObjectRecord(route.objectKey,route.recordId,{pushUrl:false});
+      const restoredRoute=readCrmUrlState();
+      if(collection.loadSequence!==crmObjectRecordsLoadSequence||crmState.workspaceTab!=='objects'||crmState.recordBrowser.objectKey!==route.objectKey||restoredRoute.objectKey!==route.objectKey||restoredRoute.recordId!==route.recordId)return;
+      if(route.recordId)await loadCrmObjectRecord(route.objectKey,route.recordId,{pushUrl:false});
       else renderCrmWorkspace();
-    }).catch(error=>{crmState.recordBrowser.error=error.message;renderCrmWorkspace();});
+    }).catch(error=>{
+      const currentRoute=readCrmUrlState();
+      if(crmState.workspaceTab==='objects'&&crmState.recordBrowser.objectKey===route.objectKey&&currentRoute.workspace==='objects'&&currentRoute.objectKey===route.objectKey&&currentRoute.recordId===route.recordId){crmState.recordBrowser.error=error.message;renderCrmWorkspace();}
+    });
     return;
   }
   invalidateCrmWorkspaceReadRequests('records');
