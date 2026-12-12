@@ -521,7 +521,7 @@ export function createFinanceRepository(pool, {
       return withTransaction(pool, async client => {
         await lockCommand(client, actorId, idempotencyKey, 'finance-movement');
         const actor = await lockActor(client, actorId);
-        let deal = null, expense = null, agent = null;
+        let deal = null, expense = null, agent = null, commissionBasis = null;
         if (dealId) {
           const result = await client.query('SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR ' + (movementType === 'agent_payout' ? 'UPDATE' : 'SHARE'), [dealId]);
           deal = result.rows[0];
@@ -549,10 +549,9 @@ export function createFinanceRepository(pool, {
              FOR SHARE OF b`,
             [dealId]
           );
-          const commissionBasis = basisResult.rows[0];
+          commissionBasis = basisResult.rows[0];
           if (!commissionBasis || commissionBasis.expected_commission_confirmed !== true ||
-              !commissionBasis.expected_commission ||
-              (movementType === 'commission_receipt' && commissionBasis.has_valid_evidence !== true)) {
+              !commissionBasis.expected_commission) {
             throw invalid('commission_basis_not_confirmed');
           }
           if (commissionBasis.currency !== moneyCurrency) throw invalid('commission_currency');
@@ -599,7 +598,7 @@ export function createFinanceRepository(pool, {
           agentAllocation = allocationResult.rows[0];
           if (!agentAllocation || agentAllocation.agent_id !== agentId) throw invalid('agent_commission_allocation');
           if (agentAllocation.currency !== moneyCurrency) throw invalid('agent_payout_currency');
-          if (agentAllocation.evidence_valid !== true) throw invalid('agent_commission_evidence_not_valid');
+
         }
         if (reversalOfId) {
           const result = await client.query(
@@ -659,6 +658,12 @@ export function createFinanceRepository(pool, {
           });
           if (!same) throw conflict();
           return { duplicate: true, movementId: row.id };
+        }
+        if (movementType === 'commission_receipt' && commissionBasis?.has_valid_evidence !== true) {
+          throw invalid('commission_basis_not_confirmed');
+        }
+        if (movementType === 'agent_payout' && agentAllocation?.evidence_valid !== true) {
+          throw invalid('agent_commission_evidence_not_valid');
         }
         if (movementType === 'expense_payment') {
           const capacity = await client.query(
