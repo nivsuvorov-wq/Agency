@@ -2589,7 +2589,6 @@ const CRM_UNAPPROVED_WRITE_GATES = Object.freeze([
   { selector: '[data-notification-read]', reason: 'Изменение статуса прочтения уведомлений временно отключено до утверждения отдельного разрешения.' },
   { selector: '#crmKpiPlanForm', reason: 'Запись планов KPI временно отключена до утверждения прав на изменение планов.' },
   { selector: '[data-marketing-spend-form]', reason: 'Запись рекламных расходов временно отключена до утверждения прав на изменение маркетинговых данных.' },
-  { selector: '[data-page-layout-action="save"]', reason: 'Сохранение конфигурации карточки временно отключено; просмотр и локальное редактирование макета сохранены.' },
   { selector: '[data-widget-action="save-config"]', reason: 'Сохранение конфигурации виджета временно отключено до утверждения прав на изменение настроек.' },
   { selector: '[data-custom-field-add], [data-field-presentation], [data-custom-values-save], [data-custom-object-save], [data-record-custom-save]', reason: 'Изменение пользовательских полей и их значений временно отключено до утверждения политики metadata/custom records.' },
   { selector: '[data-record-standard-save]', reason: 'Изменение универсальных полей записи временно отключено: соответствующий HTTP-метод пока не входит в разрешённый BFF-контракт.' }
@@ -3123,10 +3122,10 @@ document.addEventListener('click', async event => {
     }else if(action==='reset'){state.pageLayoutDraft=cloneKeyOsPageLayout({sections:KEY_OS_RECORD_PAGE_LAYOUTS[state.objectKey]||[]});}
     else if(action==='cancel'){state.pageLayoutDraft=null;state.pageLayoutEditing=false;state.pageLayoutConflict=false;}
     else if(action==='reload-latest'){
-      const objectKey=state.objectKey;
+      const objectKey=state.objectKey,recordId=state.selectedId;
       if(!state.pageLayoutRequestSequence)state.pageLayoutRequestSequence=0;
       const sequence=++state.pageLayoutRequestSequence,draftAtStart=JSON.stringify(state.pageLayoutDraft);
-      const isCurrent=()=>crmState.workspaceTab==='objects'&&state.objectKey===objectKey&&state.pageLayoutRequestSequence===sequence&&JSON.stringify(state.pageLayoutDraft)===draftAtStart;
+      const isCurrent=()=>crmState.workspaceTab==='objects'&&state.objectKey===objectKey&&state.selectedId===recordId&&state.pageLayoutRequestSequence===sequence&&JSON.stringify(state.pageLayoutDraft)===draftAtStart;
       try{
         const latest=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/page-layout');
         if(!isCurrent())return;
@@ -3134,11 +3133,13 @@ document.addEventListener('click', async event => {
       }catch(error){if(isCurrent())toast(error.message,'error');}
     }
     else if(action==='save'){
-      const objectKey=state.objectKey;
+      if(state.pageLayoutSaving){toast('Сохранение конфигурации уже выполняется.','error');return;}
+      const objectKey=state.objectKey,recordId=state.selectedId;
       if(!state.pageLayoutRequestSequence)state.pageLayoutRequestSequence=0;
       const sequence=++state.pageLayoutRequestSequence;
       const draftSnapshot=JSON.stringify(state.pageLayoutDraft);
-      const isCurrent=()=>crmState.workspaceTab==='objects'&&state.objectKey===objectKey&&state.pageLayoutRequestSequence===sequence;
+      const isCurrent=()=>crmState.workspaceTab==='objects'&&state.objectKey===objectKey&&state.selectedId===recordId&&state.pageLayoutRequestSequence===sequence;
+      state.pageLayoutSaving=true;pageLayoutControl.disabled=true;
       try{
         const response=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/page-layout',{method:'PUT',body:{layout:JSON.parse(draftSnapshot),expectedVersion:state.pageLayoutVersion}});
         if(!isCurrent())return;
@@ -3146,6 +3147,7 @@ document.addEventListener('click', async event => {
         if(JSON.stringify(state.pageLayoutDraft)===draftSnapshot){state.pageLayoutDraft=null;state.pageLayoutEditing=false;state.pageLayoutConflict=false;}
         toast('Конфигурация карточки сохранена.');
       }catch(error){if(!isCurrent())return;if(error.message.includes('page_layout_version_conflict'))state.pageLayoutConflict=true;toast(error.message,'error');}
+      finally{if(state.pageLayoutRequestSequence===sequence){state.pageLayoutSaving=false;if(isCurrent())renderCrmWorkspace();}}
     }
     renderCrmWorkspace();return;
   }
