@@ -1608,3 +1608,12 @@ Changed the monthly aggregation GROUP BY to a.agent_id, matching the selected ag
 Read-model commit: f8543c785fca4bdd5024c372cbc9398b2481ae96; test commit: 0719cd4a2a8cd684e1369e58b9890b1c38166428.
 
 Test AUTHORED / NOT_RUN. No unit tests, GitHub Actions, PostgreSQL, browser, API runtime or deployment executed.
+
+
+### WP-0.4av — reserve pending developer commission refunds from agent payout availability — 2026-12-12
+
+Static review after WP-0.4at/0.4au found a double-reservation gap: a registered but unreconciled developer commission refund reserved agency receipt capacity during refund reconciliation, but did not reduce agent payout availability in the compensation register or payout command. This could allow an agent payout to be registered while a developer refund was already pending.
+
+The per-deal compensation read model now exposes `pending_refund_total` and `pending_refund_reserve` separately. Confirmed `net_received` and `earned` remain based only on reconciled receipts/refunds; pending refunds reduce `available` without rewriting confirmed earned history. The payout command subtracts the same unreconciled-refund reserve before accepting a new agent payout. Agent payout creation and developer commission-refund registration serialize on the deal row using an UPDATE lock. Focused source-contract regressions were added.
+
+Tests AUTHORED / NOT_RUN. No GitHub Actions, unit tests, PostgreSQL, browser, API runtime, migration apply or deployment executed. Pending-refund reservation and concurrent transaction behavior remain unverified at runtime.
