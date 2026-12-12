@@ -89,6 +89,12 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     const browserCode = await browserScript.text();
     assert.equal(browserScript.status, 200);
     assert.doesNotMatch(browserCode, /localStorage|sessionStorage/);
+    assert.match(browserCode, /__Host-key_os_csrf/);
+    assert.match(browserCode, /SameSite=Strict/);
+    assert.match(browserCode, /function readCsrfCookie/);
+    assert.match(browserCode, /fetch\('\/api\/crm\/me'/);
+    assert.match(browserCode, /clearCsrfCookie\(\)/);
+    assert.doesNotMatch(browserCode, /document\.cookie\s*=\s*['"]Domain=/);
 
     const demo = await fetch(base + '/api/leads');
     assert.equal(demo.status, 404);
@@ -138,6 +144,14 @@ test('Event Core mode proxies auth only and never initializes or serves demo JSO
     assert.equal(upstreamRequests[2].url, '/api/crm/saved-views?id=123e4567-e89b-42d3-a456-426614174000');
     assert.equal(upstreamRequests[2].body, null);
     assert.equal(upstreamRequests[2].contentType, null);
+
+    const restore = await fetch(base + '/api/crm/me', {
+      headers: { cookie: '__Host-key_os_session=opaque; __Host-key_os_csrf=' + 'C'.repeat(43) }
+    });
+    assert.equal(restore.status, 202);
+    assert.equal(upstreamRequests[3].url, '/api/crm/me');
+    assert.match(upstreamRequests[3].cookie, /__Host-key_os_session=opaque/);
+    assert.match(upstreamRequests[3].cookie, /__Host-key_os_csrf=/);
 
     await assert.rejects(readFile(storePath), { code: 'ENOENT' });
   } catch (error) {
