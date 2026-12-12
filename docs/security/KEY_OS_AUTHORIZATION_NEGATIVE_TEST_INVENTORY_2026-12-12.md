@@ -646,3 +646,39 @@ Extended review of the same candidate handler adds these concrete mutation paths
 The recontact-task creation and property-feedback branches do invoke named action checks in the inspected source; keep them in the explicit-action family, subject to their repository resource-scope assertions. Deal-document operations also have named action checks, but the inspected code should be included in the eventual full method/action matrix rather than assumed complete from the summary table.
 
 These are source-level findings in a dormant candidate handler. No route is thereby considered live or approved for activation.
+
+### 18.6 Full-surface supplemental mutation inventory — extended source pass
+
+The route-handler pass was extended to attachment, catalogue, record detail, metadata, relation, saved-view, assignment, and finance subroutes. The following candidate mutations also lack a distinct named-action call in the inspected HTTP branch:
+
+| Route family / mutation | Controls visible in handler | Required capability decision |
+|---|---|---|
+| Attachment upload-intent create, upload complete, review, delete | Request-integrity check; repository methods receive principal and enforce parent/attachment scope | Define separate upload, complete, review and delete capabilities, or document an owner-approved grouped attachment capability. |
+| Catalogue developer/project/property create and update | Manager role + request integrity; repository validates entity and fields | Define catalogue create/update capability (or explicit manager-only policy exception). |
+| Task/contact detail PATCH | Request integrity + repository record scope | Separate task-details and contact-details capabilities; clarify which role may edit each field. |
+| Saved-view create/update/default/delete | Request integrity + repository owner/scope checks | Decide self-service agent/manager capabilities and personal/team default scope. |
+| Relation-record add/remove | Request integrity + relation repository checks | Define relation-record mutation capability and endpoint-specific role policy. |
+| Relation metadata create/delete | Manager role + request integrity | Define manager-only relation-schema capabilities. |
+| Widget config upsert and page-layout upsert | Manager role + request integrity + expected-version repository calls | Define widget/layout configuration capabilities. |
+| Custom object field presentation update, custom field create, custom record value update | Manager role for schema paths; agent PATCH is allowed for record values; request integrity + repository visibility/version checks | Define schema-edit and record-value-edit capabilities, including explicit agent-visible field policy. |
+| Workflow create/update and automation policy update | Request integrity + workflow repository controls | Define workflow configuration capabilities and role scope. |
+| Workflow run/process | Request integrity + repository processing | Define automation execution capability and permitted actor/trigger model. |
+| Notification mark-read | Request integrity + principal passed to repository | Decide whether this is an explicit self-service exception or named notification capability. |
+| KPI plan create | Request integrity + repository validation | Define KPI-plan capability and manager-only or delegated role policy. |
+| Marketing spend create | Request integrity + repository validation | Define marketing-spend capability and role policy. |
+| Deal create from lead | Manager role + request integrity + idempotency key + deal command repository | Add explicit deal-create capability or owner-approved manager-only exception. |
+| Finance expense payment | Request integrity + current handler checks `finance.movement.record` | Confirm semantic correctness: payment may need a distinct `finance.expense.payment.record` capability rather than movement-record permission. |
+
+The assignment mutation route also performs request-integrity and manager gating and delegates to the assignment command repository; the handler must be included in the final action matrix alongside the assignment runtime's `lead.assign` / `lead.reassign` checks. Do not count the two paths as equivalent until their actual call graph is verified.
+
+### 18.7 Positive and negative controls observed
+
+- Lead create and lead detail update invoke named action authorization.
+- Interaction/follow-up, calendar event create/update/assign/transition/attendance/respond, task status complete/cancel and deal document item operations invoke named action authorization.
+- Finance reconcile, expense record, movement record, compensation configure/pay/refund, commission basis record and evidence add/revoke invoke named action authorization.
+- Recontact-task creation and property-feedback invoke named action authorization.
+- The finance expense-payment branch currently reuses `finance.movement.record`; treat this as an action-semantic decision, not as proven least-privilege separation.
+
+### 18.8 Closure rule
+
+Do not mechanically add a capability to every route without considering product semantics. For each row, record: exact method/path, actor role, named capability or approved exception, resource type/id, repository scope invariant, field/transition constraints, audit event, idempotency/version requirement, and negative-test cases. A route is closed only when both the capability policy and repository-level invariants are evidenced. No route activation is authorized by this inventory.
