@@ -62,6 +62,7 @@ test('activation and reset tokens are hashed and returned only once', async () =
     if (sql.includes('pg_advisory_xact_lock')) return empty();
     if (sql.includes('WHERE id = ANY($1::uuid[])')) return { rows: [{ id: actorId, role: 'admin', active: true }, { id: userId, role: 'agent', active: true }], rowCount: 2 };
     if (sql.includes('SELECT activated_at FROM key_user_credentials')) return { rows: [{ activated_at: null }], rowCount: 1 };
+    if (sql.includes('SELECT email FROM key_users')) return { rows: [{ email: 'agent@example.test' }], rowCount: 1 };
     if (sql.includes('SELECT now()')) return { rows: [{ current_time: new Date('2026-11-01T20:00:00Z') }], rowCount: 1 };
     if (sql.includes('UPDATE key_user_activation_tokens')) return empty();
     if (sql.includes('INSERT INTO key_user_activation_tokens')) {
@@ -75,6 +76,7 @@ test('activation and reset tokens are hashed and returned only once', async () =
     actorId, userId, expiresAt: '2026-11-02T20:00:00Z', requestId: 'activation-1'
   });
   assert.match(result.token, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(result.recipientEmail, 'agent@example.test');
   assert.equal(JSON.stringify(pool.calls).includes(result.token), false);
 });
 
