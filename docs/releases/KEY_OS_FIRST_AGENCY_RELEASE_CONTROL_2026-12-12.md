@@ -1097,3 +1097,33 @@ Removed five demo-only top-level declarations from `apps/local-admin/public/app.
 Source commit: `1db5b2bd4c05ab1109a396763c55608a4ca2122d`.
 
 Legacy demo function declarations remain dormant behind the explicit `data-legacy-demo` opt-in guard; the legacy demo is not a supported mode and must not be enabled. Full function deletion remains deferred until the remaining legacy-only call graph and HTML dependencies are isolated. Static text inspection only; no tests, syntax check, browser, server, CI, database, migrations or deployment were run. Release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 39. RC-0.3 continued route/role contract slices — 2026-12-12
+
+**Status:** `PARTIAL / STATICALLY_TRACED / ROUTE MATRIX EXPANDED / NO RUNTIME ACCEPTANCE`.
+
+The detailed route × role × UI matrix was extended through sections 14–22. Bounded source traces now cover:
+- refreshed CRM UI callsite inventory and saved-view method/query parity;
+- lead collection/detail/timeline/relations read paths;
+- lead interactions and follow-up task creation;
+- lead assignment/reassignment and per-task handoff payloads;
+- buyer requirement, suggestions and shortlist;
+- developer-confirmed deal creation and deal lifecycle;
+- deal document register, file linking, upload/scan/review/download and signing evidence.
+
+**Count correction:** the older §13 snapshot's 115-callsite count is stale. A refreshed scan of current `app.js` found 126 textual `crmRequest(` occurrences: one function declaration and **125 actual invocations**, across 113 distinct string expressions. The older 115 count must not be used as the current inventory total. Exact dynamic path expansion and complete route × role × field negative matrix remain open.
+
+**Buyer-matching correction:** route matrix §19 initially said the repository had not been located. A direct active-branch source-directory listing identified `buyer-matching-repository.mjs`; §22 supersedes that specific statement. Its active-principal validation, manager/assigned-agent lead scope, row locking, catalogue-availability checks, shortlist showing evidence and audit writes are now statically confirmed. The repository is still not injected into the active candidate server.
+
+**Deal-document findings:** document register and lifecycle repositories enforce deal/lead scope, versioned transitions, idempotency and audit writes. Attachment repository enforces parent scope, private signed-URL workflow, content/MIME validation, SHA-256, scanner clean-state promotion, manager review and evidence-retention checks. These are source properties only; storage/scanner configuration and actual operations are not accepted.
+
+**Important source-state boundary:** active candidate `server.mjs` remains deliberately limited to ingress and voice handlers under RC-0.3 containment (§35). CRM/auth implementations and repositories remain dormant source capability; none of the audited UI routes is currently live through that entrypoint. The master readiness audit's former pre-containment composition statement was explicitly superseded in commit `e6ca3c3d9c8afe242b6cbe5f98b8331fe87273d9`.
+
+Route matrix commits:
+- `e94952106d6bd61204934005d5cb145f2f5f4fbe` — assignment/handoff;
+- `b285631` — buyer matching UI/BFF/handler trace;
+- `8e654a034e083d8b9f18f06981d200a758c07386` — deal creation/lifecycle;
+- `a38fb430e99095b138b8349f4fdf060cc91170c5` — documents/attachments;
+- `45673e4f0a77a0de988d4b703c309ac7ed944c77` — buyer-matching repository correction.
+
+**Next execution:** continue RC-0.3 against the remaining exact UI callsites and negative role × record × field cases; do not jump to Gate 1 or runtime acceptance. RC-0.4 owner policy reconciliation and RC-0.5 read-only migration/runtime inventory remain ordered after RC-0.3. Current constraints remain in force: no tests, CI, PostgreSQL, migrations, browser, deployment or real-data operations. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
