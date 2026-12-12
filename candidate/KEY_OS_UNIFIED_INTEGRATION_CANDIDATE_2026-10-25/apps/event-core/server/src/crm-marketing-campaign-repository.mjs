@@ -56,7 +56,12 @@ export function createCrmMarketingCampaignRepository(pool){
       GROUP BY 1,2,3
     )
     SELECT o.utm_source,o.utm_medium,o.utm_campaign,o.lead_count,o.first_seen_at,o.last_seen_at,
-      CASE WHEN m.id IS NULL THEN 'needs_review' ELSE 'already_mapped' END AS review_status,
+      CASE
+        WHEN m.id IS NULL THEN 'needs_review'
+        WHEN (o.first_seen_at AT TIME ZONE 'UTC')::date >= m.effective_from THEN 'already_mapped'
+        WHEN (o.last_seen_at AT TIME ZONE 'UTC')::date < m.effective_from THEN 'mapping_effective_after_observed_period'
+        ELSE 'mapping_effective_within_observed_period'
+      END AS review_status,
       m.campaign_id,m.effective_from
     FROM observed o
     LEFT JOIN key_marketing_campaign_utm_mappings m
