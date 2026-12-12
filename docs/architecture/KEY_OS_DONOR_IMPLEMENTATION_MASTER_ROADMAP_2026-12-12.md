@@ -1399,3 +1399,10 @@ Added a source-contract regression to `apps/local-admin/tests/crm-ui-request-seq
 Static navigation tracing found that switching from the CRM calendar to the lead-list view did not invalidate an in-flight calendar collection request. The sequence guard already handled month/date changes and leaving the records workspace, but a response could still populate the hidden calendar state and trigger a workspace render after the user had returned to the list. The view switch now increments the calendar request generation and releases its loading flag whenever the target view is not the calendar; entering calendar still starts a fresh read.
 
 Added a source-contract regression to `apps/local-admin/tests/crm-ui-request-sequence.test.mjs`. App and fixture are to be re-read after writes. Test AUTHORED / NOT_RUN. No CI, test runner, browser, API runtime, PostgreSQL, migration apply or deployment executed. WP-0.4 remains open.
+
+
+### WP-0.4aa — guard stale metadata fallback in object collection loader — 2026-12-12
+
+A focused review of the object collection's nested metadata request found one remaining stale-write path: when the metadata request failed after the user had switched to another object or left the objects workspace, the nested catch still assigned an empty `customFields` array to the shared record-browser state. The success path already checked request ownership, but the failure fallback did not. The catch now applies that fallback only while the same object-list request still owns the active object workspace.
+
+Added a source-contract regression to `apps/local-admin/tests/crm-ui-request-sequence.test.mjs` asserting both the post-await ownership check and guarded fallback. App and fixture were re-read from GitHub after writes. Commits: app `af10e21a4b3e380e962dce701e9068f635f9e5cc`; test `613a113256d26eaea688c48737f8400c47f2c8d9`. Test AUTHORED / NOT_RUN. This closes only the identified stale fallback path, not the broader object metadata/runtime acceptance. No CI, test runner, browser, API runtime, PostgreSQL, migration apply or deployment executed. WP-0.4 remains open.
