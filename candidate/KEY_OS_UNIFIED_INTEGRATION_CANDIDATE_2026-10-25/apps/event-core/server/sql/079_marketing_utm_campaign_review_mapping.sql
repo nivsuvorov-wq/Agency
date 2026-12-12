@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS key_marketing_campaign_utm_mappings (
   utm_source text NOT NULL CHECK (length(trim(utm_source)) BETWEEN 1 AND 200),
   utm_medium text NOT NULL CHECK (length(trim(utm_medium)) BETWEEN 1 AND 200),
   utm_campaign text NOT NULL CHECK (length(trim(utm_campaign)) BETWEEN 1 AND 200),
+  effective_from date NOT NULL,
   created_by uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
   idempotency_key text NOT NULL CHECK (length(trim(idempotency_key)) BETWEEN 1 AND 200),
   created_at timestamptz NOT NULL DEFAULT now(),
