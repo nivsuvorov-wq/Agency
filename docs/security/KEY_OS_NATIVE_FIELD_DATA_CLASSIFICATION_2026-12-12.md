@@ -94,3 +94,20 @@ Added contact-scope regression tests to `crm-record-scope-filter-groups.test.mjs
 **Open policy decisions unchanged:** developer phone/email visibility for all agents; whether a dedicated manager contact-detail route is needed. No access-policy change was made. No CI, test runner, PostgreSQL, browser, migration or deployment acceptance was performed.
 
 **Status:** `SOURCE_REPAIRED / STATIC_CONTRACT_AUDIT_COMPLETE_FOR_CONTACT_AND_CATALOG_READS / TESTS_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED / BROWSER_ACCEPTANCE_NOT_RUN`.
+
+
+## 8. Current owner-policy and source corrections — 2026-12-12
+
+The initial table in §5 is a historical decision snapshot. The following superseding source/policy closures are recorded in the current release control:
+
+| ID | Current disposition | Evidence / remaining boundary |
+|---|---|---|
+| FIELD-01 attachment review feedback | **RESOLVED** | Agent projection keeps actionable `review_status`/`review_note` and omits reviewer/uploader/internal verification identifiers; manager projection remains extended. Regression test authored, NOT_RUN. |
+| FIELD-02 property attachment read scope | **OWNER APPROVED / SOURCE FIXED** | Agents may read property attachments only through a canonical booked deal linked to a currently assigned lead, or a non-cancelled scheduled/completed showing linked to the property where they are current lead owner, responsible agent or attendee. Managers retain agency-wide read; agent property writes remain denied. Tests authored, NOT_RUN. Release Control §24. |
+| FIELD-03 historical booking-agent deal access | **OWNER APPROVED / SOURCE FIXED** | Immutable booking agent retains read-only access to that deal, its lifecycle/document register and its own deal attachments after lead reassignment; no lead/contact/task/interactions access is implied and all writes remain current-owner/manager only. Tests authored, NOT_RUN. Release Control §31. |
+| FIELD-04 manager contact detail | **PARTIALLY RESOLVED / UX DECISION OPEN** | Manager can read the fixed contact projection through agency-scoped generic records/lead paths. No dedicated manager-only contact endpoint is required for authorization; whether a dedicated route is desirable remains a UX/API decision. |
+| FIELD-05 developer phone/email | **OPEN OWNER DECISION** | Current catalogue and global-search projections expose developer business phone/email to agents and managers. Do not mask or further expose until the owner confirms the sharing policy. |
+| Attachment deletion by non-uploader | **OPEN OWNER DECISION** | Parent-scope authorization permits an in-scope agent to request deletion even when another employee uploaded the attachment. No change until owner decides uploader-only vs parent-scope policy. |
+| Free-text fields | **OPEN POLICY** | Task descriptions, interaction notes, lead notes and review notes can contain personal/confidential material. They remain internal CRM data, not public catalogue data; retention/content guidance and response projection policy still need owner confirmation. |
+
+Property catalogue visibility does not grant property attachment access. Deal visibility after reassignment is current owner plus immutable former booking agent for that deal only. These source-level fixes do not imply that Event Core CRM routes are live; the active server remains unmounted and all regression tests remain NOT_RUN.
