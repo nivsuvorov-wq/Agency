@@ -45,6 +45,46 @@ export function createCrmMarketingSpendRepository(pool){
    `,[start,end]);
    return {from:start,to:end,items:r.rows,totals:totals.rows};
   },
+  async allocateToExpense(principal,marketingSpendId,input={}){
+   authorize(principal);
+   if(typeof marketingSpendId!=='string'||!UUID.test(marketingSpendId))throw invalid('marketing_spend_id');
+   const expenseId=typeof input.expenseId==='string'&&UUID.test(input.expenseId)?input.expenseId.toLowerCase():null;
+   if(!expenseId)throw invalid('expense_id');
+   const value=amount(input.allocatedAmount);
+   const currency=clean(input.currency,'currency',3,{required:true}).toUpperCase();
+   if(!/^[A-Z]{3}$/.test(currency))throw invalid('currency');
+   const idempotencyKey=clean(input.idempotencyKey,'idempotency_key',200,{required:true});
+   const client=await pool.connect();
+   try{
+    await client.query('BEGIN');
+    const actor=await client.query("SELECT id,role,active FROM key_users WHERE id=$1::uuid FOR SHARE",[principal.userId]);
+    if(!actor.rowCount||actor.rows[0].role!=='manager'||actor.rows[0].active!==true)throw denied();
+    const prior=await client.query(
+     'SELECT id,marketing_spend_id,expense_id,allocated_amount::text AS allocated_amount,currency FROM key_marketing_spend_expense_allocations WHERE created_by=$1::uuid AND idempotency_key=$2',
+     [principal.userId,idempotencyKey]
+    );
+    if(prior.rowCount){
+     const row=prior.rows[0];
+     if(row.marketing_spend_id!==marketingSpendId.toLowerCase()||row.expense_id!==expenseId||Number(row.allocated_amount)!==Number(value)||row.currency!==currency)throw Object.assign(new Error('idempotency_key_reused_with_different_payload'),{status:409});
+     await client.query('COMMIT');
+     return {duplicate:true,item:row};
+    }
+    const inserted=await client.query(`
+     INSERT INTO key_marketing_spend_expense_allocations
+      (marketing_spend_id,expense_id,allocated_amount,currency,created_by,idempotency_key)
+     VALUES($1::uuid,$2::uuid,$3::numeric,$4,$5::uuid,$6)
+     RETURNING id,marketing_spend_id,expense_id,allocated_amount::text AS allocated_amount,currency,created_by,created_at
+    `,[marketingSpendId.toLowerCase(),expenseId,value,currency,principal.userId,idempotencyKey]);
+    const item=inserted.rows[0];
+    await client.query(`
+     INSERT INTO key_audit_events(actor_id,event_type,entity_type,entity_id,before_state,after_state,request_id,occurred_at)
+     VALUES($1::uuid,'marketing.spend.expense_allocated','marketing_spend_expense_allocation',$2::uuid,'{}'::jsonb,$3::jsonb,$4,now())
+    `,[principal.userId,item.id,JSON.stringify({marketingSpendId:item.marketing_spend_id,expenseId:item.expense_id,allocatedAmount:value,currency}), 'marketing-expense-allocation:'+item.id]);
+    await client.query('COMMIT');
+    return {duplicate:false,item};
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}
+   finally{client.release();}
+  }
   async create(principal,input={}){
    authorize(principal);
    const spendDate=parseDate(input.spendDate);
