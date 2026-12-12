@@ -148,6 +148,40 @@ auth$('#loginForm').addEventListener('submit', submitLogin);
 auth$('#confirmEnrollment').addEventListener('click', confirmEnrollment);
 auth$('#verifyMfa').addEventListener('click', verifyMfa);
 auth$('#restartLogin').addEventListener('click', restartLogin);
+async function logout() {
+  const button = auth$('#logoutBtn');
+  const status = auth$('#logoutStatus');
+  const token = csrfToken;
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    status.textContent = 'Сессия не подтверждена. Обновите страницу.';
+    return;
+  }
+  button.disabled = true;
+  status.textContent = '';
+  try {
+    const response = await fetch('/api/auth/logout', {
+      method: 'POST',
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json', 'x-csrf-token': token },
+      body: '{}'
+    });
+    let data;
+    try { data = await response.json(); } catch { data = {}; }
+    if (!response.ok || data.ok !== true) {
+      throw new Error(data.error || 'Не удалось завершить сеанс.');
+    }
+    csrfToken = null;
+    window.location.reload();
+  } catch (error) {
+    status.textContent = error.message || 'Не удалось завершить сеанс.';
+  } finally {
+    button.disabled = false;
+  }
+}
+
+auth$('#logoutBtn').addEventListener('click', logout);
+
 auth$('#copySecret').addEventListener('click', async () => {
   if (!enrollmentSecret) return;
   try {
@@ -161,6 +195,7 @@ auth$('#copySecret').addEventListener('click', async () => {
 fetch('/api/runtime', { cache: 'no-store' })
   .then(response => response.ok ? response.json() : Promise.reject(new Error('runtime_unavailable')))
   .then(runtime => {
+    auth$('#logoutBtn').hidden = !runtime.authProxyEnabled;
     if (runtime.authProxyEnabled) {
       auth$('#authScreen').hidden = false;
       document.querySelector('.app-shell')?.setAttribute('hidden', '');
@@ -171,6 +206,7 @@ fetch('/api/runtime', { cache: 'no-store' })
     }
   })
   .catch(() => {
+    auth$('#logoutBtn').hidden = true;
     auth$('#authScreen').hidden = false;
     showAuthStep('login', 'Авторизация недоступна', 'Не удалось определить режим приложения. Проверьте локальный сервер.');
     auth$('#loginForm').hidden = true;
