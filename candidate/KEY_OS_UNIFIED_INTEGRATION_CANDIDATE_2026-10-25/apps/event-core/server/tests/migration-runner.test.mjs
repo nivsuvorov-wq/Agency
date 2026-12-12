@@ -30,6 +30,7 @@ CREATE TABLE sample(id uuid);
 DO $$
 BEGIN
   PERFORM 1;
+  assert.match(normalized, /^\s*END;\s*$/im);
 END;
 $$;
 COMMIT;
