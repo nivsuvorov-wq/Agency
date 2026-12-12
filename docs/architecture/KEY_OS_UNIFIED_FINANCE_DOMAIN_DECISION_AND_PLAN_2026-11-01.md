@@ -81,7 +81,7 @@ CRM и Finance — bounded contexts, а не дублирующие прилож
 - финансовой карточкой транзакции/основания комиссии;
 - версией подтверждённых партнёрских условий и документальными references;
 - ожидаемой/подтверждённой комиссией (не денежным фактом);
-- фактическими поступлениями, возвратами и прочими движениями денег;
+- фактическими поступлениями и самостоятельными движениями денег;
 - расходами/обязательствами и их частичными оплатами;
 - расчётом агентского вознаграждения и фактическими выплатами;
 - статусами сверки, периодами и контрольной полнотой данных.
@@ -114,7 +114,7 @@ CRM и Finance — bounded contexts, а не дублирующие прилож
 - Проверить точный список migrations, migration runner и source/archive parity.
 - Уточнить canonical deal/transaction lifecycle и его связь с lead/contact/agent.
 - Зафиксировать минимальные Finance permissions и роль владельца финансовых записей.
-- Утвердить audit event vocabulary, idempotency и reversal/correction policy.
+- Утвердить audit event vocabulary, idempotency и immutable-movement policy.
 - Не менять CRM auth/route gates и не создавать параллельную реализацию.
 
 **Выход:** проверяемая data map и command/API contracts; отсутствие неоднозначности в ключевых связях.
@@ -179,7 +179,7 @@ CRM и Finance — bounded contexts, а не дублирующие прилож
 - A CRM transaction/deal is linked to a single canonical finance commission basis without duplicating contact/agent identity.
 - Commission basis, confirmed receivable and cash receipt are shown as separate values.
 - A receipt is recorded once; exact idempotent retry creates no duplicate.
-- Partial receipt and refund are represented without overwriting the original event.
+- Partial receipts and later independent cash movements are represented without changing the original event.
 - CFO totals reconcile to the same rows returned by Finance API and drill down to CRM entities.
 - Agent sees only explicitly permitted personal compensation information; cannot access agency-wide cash/P&L.
 - Unauthorized, invalid-session, CSRF/Origin failure and missing-policy requests cannot read or mutate finance records.
