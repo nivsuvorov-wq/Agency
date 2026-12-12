@@ -153,3 +153,15 @@ test('deal document register migration keeps manual per-deal requirements and im
   assert.match(repository, /parent_type='deal' AND parent_id=\$2::uuid/);
   assert.doesNotMatch(migration, /INSERT INTO key_deal_document_items|CREATE TABLE IF NOT EXISTS key_document_templates/i);
 });
+
+test('agent commission ownership is a single immutable allocation on an immutable booked deal', async () => {
+  const allocation = await readSql('../sql/028_agent_commission_allocations.sql');
+  const deal = await readSql('../sql/011_crm_deals.sql');
+
+  assert.match(allocation, /deal_id uuid NOT NULL UNIQUE REFERENCES key_deals\(id\)/i);
+  assert.match(allocation, /BEFORE UPDATE OR DELETE ON key_finance_agent_commission_allocations/i);
+  assert.match(allocation, /key_finance_agent_allocation_before_insert/);
+  assert.match(deal, /BEFORE UPDATE OR DELETE ON key_deals/i);
+  assert.match(deal, /confirmed deal is immutable/i);
+});
+
