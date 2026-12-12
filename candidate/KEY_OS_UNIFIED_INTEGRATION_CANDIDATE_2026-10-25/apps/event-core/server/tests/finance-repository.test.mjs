@@ -433,18 +433,19 @@ test('commission evidence replacement and revocation serialize on the deal and p
 });
 
 
-test('commission refunds reserve pending payouts and cannot reduce net receipts below paid commission', () => {
+test('commission refunds reserve all pending refunds but are not blocked by prior agent payouts', () => {
   const source = readFileSync(new URL('../src/finance-repository.mjs', import.meta.url), 'utf8');
   const reconcileStart = source.indexOf('async reconcileMovement');
   const reconcile = source.slice(reconcileStart);
   assert.match(reconcile, /movement_type='commission_receipt' AND reconciliation_status='reconciled'/);
-  assert.match(reconcile, /movement_type='commission_refund' AND reconciliation_status='reconciled'/);
-  assert.match(reconcile, /WHEN movement_type='agent_payout' THEN amount/);
-  assert.match(reconcile, /WHEN reversal_of_id IS NOT NULL AND reconciliation_status='reconciled'/);
-  assert.match(reconcile, /commission_refund_exceeds_received_or_agent_earned/);
+  assert.match(reconcile, /movement_type='commission_refund'/);
+  assert.match(reconcile, /AS net_after_refunds/);
+  assert.match(reconcile, /commission_refunds_exceed_received/);
   assert.match(reconcile, /SELECT id FROM key_deals WHERE id=\$1 FOR UPDATE/);
+  assert.match(reconcile, /SELECT id FROM key_finance_agent_commission_allocations WHERE deal_id=\$1 FOR UPDATE/);
+  assert.doesNotMatch(reconcile, /covers_paid|commission_refund_exceeds_received_or_agent_earned/);
+  assert.doesNotMatch(reconcile, /AS paid/);
 });
-
 test('partial payout reversals are serialized on the original movement and reserve unreconciled reversal capacity', () => {
   const repository = readFileSync(new URL('../src/finance-repository.mjs', import.meta.url), 'utf8');
   const schema = readFileSync(new URL('../sql/012_finance_core.sql', import.meta.url), 'utf8');
