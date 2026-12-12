@@ -1120,3 +1120,7 @@ Final BFF re-fetch confirms no nested assignment route remains in CRM_ROUTES. Bo
 Calendar BFF mutations were cross-checked against active candidate HTTP handlers, named D-05 actions and repository operations. Create/update, attendance/correction, attendee response, recontact-task creation and property feedback have corresponding handlers and action checks; repository-level scope/state checks remain independent. Calendar read remains unchanged.
 
 A P1 reliability gap blocks acceptance of calendar event create/update as retry-safe: create `requestId` is audit correlation only, not an idempotency key; the UI generates a fresh UUID on every submit. Update has optimistic version conflict protection but requestId remains audit-only. Recontact and property-feedback flows already use explicit idempotency keys. Do not disable the approved calendar routes as an authorization workaround; keep them behind the existing globally disabled CRM surface until the idempotency ledger, UI retry-key lifecycle and DB tests are delivered.
+
+### 30.24 correction — interaction BFF route restored
+
+The exact interaction POST entry is present in the active CRM route allowlist and matches the implemented Event Core handler. The route requires the approved `interaction.record_and_followup` action and repository lead scope. Assignment remains blocked.
