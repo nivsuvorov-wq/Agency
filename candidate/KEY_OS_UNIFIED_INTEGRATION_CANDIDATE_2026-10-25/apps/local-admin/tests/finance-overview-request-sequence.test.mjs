@@ -46,3 +46,10 @@ test('finance monetary display formats decimal strings without binary floating-p
   assert.doesNotMatch(formatter, /Number\s*\(/);
   assert.doesNotMatch(formatter, /parseFloat|toLocaleString/);
 });
+
+test('account balance panel displays the read-model as-of date', () => {
+  const panelStart = appSource.indexOf('function renderCrmFinancePanel');
+  const panel = appSource.slice(panelStart);
+  assert.match(panel, /esc\\(balanceData\\.asOfDate\\|\\|'—'\\)/);
+  assert.match(panel, /Срез на /);
+});
