@@ -1732,7 +1732,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
            typeof body.leadId!=='string'||typeof body.title!=='string'||typeof body.startsAt!=='string'||typeof body.endsAt!=='string'||
            (body.eventPurpose!=null&&!['meeting','showing'].includes(body.eventPurpose))||
            (body.responsibleAgentId!=null&&typeof body.responsibleAgentId!=='string'))return fail(400,'invalid_calendar_event_payload');
-        const item=await calendarEventRepository.create(principal,body);return json(201,{item});
+        const item=await calendarEventRepository.create(principal,body);return json(item?.duplicate?200:201,{item});
       }
       const calendarEventMatch=path.match(/^\/api\/crm\/calendar\/events\/([0-9a-f-]{36})$/i);
       if(calendarEventMatch&&method==='PATCH'){
