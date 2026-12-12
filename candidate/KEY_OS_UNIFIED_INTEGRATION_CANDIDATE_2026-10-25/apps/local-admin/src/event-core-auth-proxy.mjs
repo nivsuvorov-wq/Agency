@@ -149,6 +149,21 @@ export function createEventCoreAuthProxy({
       return { status: 404, body: { error: 'not_found' }, headers: {} };
     }
 
+    // URL parsing normalizes encoded dot-segments and backslashes. Reject any
+    // request whose raw path differs from the canonical path used for matching,
+    // so an unapproved path cannot alias an allowlisted CRM endpoint.
+    const rawUrl = String(request.url || '/');
+    const schemeSeparator = rawUrl.indexOf('://');
+    let rawPath = rawUrl;
+    if (schemeSeparator >= 0) {
+      const pathStart = rawUrl.indexOf('/', schemeSeparator + 3);
+      rawPath = pathStart < 0 ? '/' : rawUrl.slice(pathStart);
+    }
+    rawPath = rawPath.split(/[?#]/, 1)[0] || '/';
+    if (rawPath !== target.pathname) {
+      return { status: 404, body: { error: 'not_found' }, headers: {} };
+    }
+
     const method = String(request.method || 'GET').toUpperCase();
     const authMethods = AUTH_ROUTES.get(target.pathname);
     const crmMatch = resolveCrmRoute(target.pathname, method);
