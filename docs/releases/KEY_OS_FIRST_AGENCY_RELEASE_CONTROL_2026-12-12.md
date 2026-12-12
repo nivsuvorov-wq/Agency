@@ -909,3 +909,12 @@ Page-layout and widget-config reads are intentionally available to active agents
 The remaining confirmed BFF route mismatch is bounded to the finance unreconciled-movements GET and commission-basis evidence add/revoke POSTs already listed in section 25: the Event Core handlers exist, but the routes are missing from the active allowlist and only appear in the orphaned malformed tail. The P0 BFF module-structure blocker still prevents treating any of these static routes as runtime-ready.
 
 **RC-0.3 disposition:** the route trace for these control surfaces is complete at source level. Remaining work is remediation and negative-test evidence, not further expansion of WP-0.4. No application code changed and no tests/runtime operations were run.
+
+
+## 28. P0 BFF source repair — 2026-12-12
+
+The malformed orphaned duplicate tail in `apps/local-admin/src/event-core-auth-proxy.mjs` was removed. The canonical module now has one proxy export and one active CRM allowlist. The missing finance allowlist entries were added for unreconciled movements and commission-basis evidence add/revoke.
+
+Application commit: `11da5e73be7fab6d426942e372b481303848a085`.
+
+**Status:** source repair committed; syntax, unit, integration and startup validation remain pending. The file was re-fetched and inspected after the commit, but no parser/test/CI/runtime command was executed. Do not mark the P0 release gate closed until those checks pass. This does not change `INTERNAL_ONLY / NOT_RELEASE_READY`.
