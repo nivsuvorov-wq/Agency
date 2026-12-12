@@ -34,5 +34,5 @@ test('lead reassignment requires an independent active-agent recipient choice fo
   assert.match(handler, /newAssigneeId: eligibleAgents\[choiceIndex\]\.id/);
   assert.match(handler, /taskHandoffs\s*$/m);
   assert.doesNotMatch(handler, /newAssigneeId:\s*targetAgentId/);
-  assert.match(appSource, /employeeDirectoryRepository\.listAssignableAgents/);
+  assert.match(appSource, /crmRequest\('\/api\/crm\/agents\?limit=100'\)/);
 });
