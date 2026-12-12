@@ -147,6 +147,11 @@ test('rejects non-canonical CRM paths before route matching or upstream forwardi
     url: '/api/crm/leads/',
     headers: { cookie: sessionCookie }
   })).status, 404);
+  assert.equal((await proxy({
+    method: 'GET',
+    url: '/api\\crm\\notifications',
+    headers: { cookie: sessionCookie }
+  })).status, 404);
   assert.equal(calls, 0);
 });
 
