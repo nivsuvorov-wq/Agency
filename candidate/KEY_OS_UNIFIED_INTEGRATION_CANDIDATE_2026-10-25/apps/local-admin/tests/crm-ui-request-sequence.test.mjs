@@ -36,3 +36,13 @@ test('sales analytics loader only commits the latest response for the active sal
   assert.match(loader, /if\(requestSequence===crmSalesAnalyticsRequestSequence&&crmState\.workspaceTab==='analytics'&&crmState\.analyticsTab==='sales'\)state\.error/);
   assert.match(loader, /if\(requestSequence===crmSalesAnalyticsRequestSequence\)[\s\S]*?state\.loading=false/);
 });
+
+test('KPI loader commits only the latest period response for the active sales analytics tab', () => {
+  const loader = sourceFunction('loadCrmKpi', 'function renderCrmKpi');
+  assert.match(loader, /requestSequence=\+\+crmKpiRequestSequence/);
+  assert.match(loader, /periodMonth=s\.periodMonth/);
+  assert.match(loader, /new URLSearchParams\(\{periodMonth\}\)/);
+  assert.match(loader, /requestSequence!==crmKpiRequestSequence\|\|s\.periodMonth!==periodMonth\|\|crmState\.workspaceTab!=='analytics'\|\|crmState\.analyticsTab!=='sales'/);
+  assert.match(loader, /if\(requestSequence===crmKpiRequestSequence&&s\.periodMonth===periodMonth&&crmState\.workspaceTab==='analytics'&&crmState\.analyticsTab==='sales'\)s\.error/);
+  assert.match(loader, /if\(requestSequence===crmKpiRequestSequence\)[\s\S]*?s\.loading=false/);
+});
