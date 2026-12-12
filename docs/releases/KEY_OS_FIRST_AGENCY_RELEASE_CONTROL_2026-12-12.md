@@ -539,3 +539,48 @@ Additional migration-path finding (2026-12-12): the existing Local Admin migrato
 ### UI follow-up — document creation retry safety
 
 The document checklist form now rotates its idempotency key when its payload is edited, while preserving the key for unchanged retries after ambiguous network failures. Added static UI contract assertions in crm-record-tab-deep-link.test.mjs. Fixture AUTHORED / NOT_RUN; no tests or browser acceptance.
+
+
+## 9. Release audit checkpoint — 2026-12-12
+
+**Audited branch HEAD:** `59317a126860b342c555749784f2ea3146c995ef`  
+**Audit type:** read-only source and documentation reconciliation. No CI, tests, PostgreSQL, migrations, browser, deployment or production access executed.  
+**Decision:** stop expanding WP-0.4 as a workstream. Keep its existing code; only fix a WP-0.4 defect when it blocks a named release acceptance scenario or a P0 security/data-integrity gate.
+
+### 9.1 Product target reaffirmed
+
+The first release is one agency's internal operating system, not a multi-tenant SaaS. It must support the owner/manager role and agent daily work; it is not a generic CRM platform release. The product is judged by completion of the daily business journey, not by work-package count, number of commits, or source-file presence.
+
+### 9.2 Evidence-based current state
+
+- Event Core employee-auth + CRM runtime composition and Local Admin authenticated workspace/BFF exist in source.
+- The authenticated client contains agent and manager areas for leads, contacts, tasks, calendar/showings, catalogue, buyer matching/shortlist, booking/deal lifecycle, analytics and finance.
+- Core API paths are statically traced at route-family level; exact caller × method × query × body × response × role/scope acceptance is incomplete.
+- Authentication/session, authorization, lead/contact lifecycle, shortlist, showings, booking, deal lifecycle, finance and attachments remain only partially or statically verified in several P0 areas.
+- Showing migrations 054/055 and matching migration 062 are present as SQL assets but are not accepted as applied to a database.
+- A canonical Event Core migration release mechanism is still missing in the inspected server package.
+- Runtime deployment topology, backup/restore, monitoring, secrets operations and attachment storage/scanning are not release-accepted.
+- Tests and fixtures exist, but the current release evidence does not establish a passing current-HEAD runtime/browser/PostgreSQL acceptance. Respect the repository's prohibition on running CI/tests/DB/browser/deployment work until the owner authorizes an approved environment.
+
+### 9.3 The only product-critical journey
+
+The release must prove this one coherent journey on a single exact candidate:
+
+`Manager login → create/receive lead → assign agent → agent login → qualify buyer and record requirements → search canonical units → explainable matching → shortlist → schedule multi-unit showing → record attendance and per-unit feedback → follow-up task → manager records developer-confirmed booking evidence → developer handoff/document milestones → signed contract = commercial won → manager sees reconciled pipeline and finance.`
+
+Domain boundaries are mandatory: developer owns availability and reservation confirmation; KEY OS records confirmed evidence and agency-side progress only. A showing is not a reservation. Developer legal staff own legal preparation and registration. Signed contract is `won`; registration/completion are later milestones.
+
+### 9.4 Work deliberately removed from the critical path
+
+Do not expand or build these for the first release: multi-tenant SaaS, Avito publication, PBX/telephony, external email/calendar sync, generic workflow designer/runtime, broad import/export platform, service-case system, legal approval system, OCR/AI document processing, marketplace/app-store concepts, or a parallel CRM/finance/task/calendar store. Keep existing source stable where useful; do not make these release prerequisites.
+
+### 9.5 Execution rule from this checkpoint
+
+1. Stop creating further WP-0.4 substeps for UI lock edge cases unless a P0 journey or security/data-integrity gate is blocked.
+2. Keep the existing source; do not rewrite implemented modules because runtime acceptance is missing.
+3. Next source work must be tied to a named step in §9.3 and include the exact current UI → BFF → Event Core → authorization → repository → migration path.
+4. Resolve only owner decisions that directly block that step: first-role grants, lead lifecycle, shortlist transitions, showing feedback/next-task rule, booking evidence, attachment inclusion/retention, and canonical finance surface.
+5. After source gaps are closed, obtain explicit authorization and an approved disposable environment for runtime/PostgreSQL/browser acceptance. Do not claim release readiness before those gates pass.
+6. The release is complete only when an agent and manager can finish the journey without demo APIs, manual database edits or hidden operator intervention, and the manager's pipeline/finance views reconcile to canonical records.
+
+**Current release decision:** `INTERNAL_ONLY / NOT_RELEASE_READY`. The next progress measure is the number of accepted steps in §9.3, not the number of WP-0.4 commits.
