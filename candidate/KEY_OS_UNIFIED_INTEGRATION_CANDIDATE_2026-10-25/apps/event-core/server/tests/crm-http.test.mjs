@@ -1450,7 +1450,8 @@ test('finance deals endpoint validates and forwards bounded pagination to the re
         calls.push(query);
         return { items: [{ deal_id: 'deal-1' }], limit: query.limit, offset: query.offset, hasMore: true };
       }
-    }
+    },
+    authorizeAction: async (_principal, action) => action === 'finance.read'
   });
   const response = await handler({ method: 'GET', url: '/api/crm/finance/deals?limit=50&offset=200' });
   assert.equal(response.status, 200);
@@ -1460,6 +1461,26 @@ test('finance deals endpoint validates and forwards bounded pagination to the re
   assert.equal((await handler({ method: 'GET', url: '/api/crm/finance/deals?limit=201' })).status, 400);
   assert.equal((await handler({ method: 'GET', url: '/api/crm/finance/deals?cursor=abc' })).status, 400);
   assert.equal((await handler({ method: 'POST', url: '/api/crm/finance/deals' })).status, 405);
+
+  let deniedReadCalls = 0;
+  const noPermission = createCrmHttpHandler({
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    financeReadModel: { async listDeals(){ deniedReadCalls++; return { items: [] }; } }
+  });
+  assert.equal((await noPermission({ method: 'GET', url: '/api/crm/finance/deals' })).status, 403);
+  assert.equal(deniedReadCalls, 0, 'missing finance.read must deny before finance repository access');
+
+  const wrongRole = createCrmHttpHandler({
+    resolvePrincipal: async () => ({ ...manager, role: 'agent' }),
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    financeReadModel: { async listDeals(){ deniedReadCalls++; return { items: [] }; } },
+    authorizeAction: async () => true
+  });
+  assert.equal((await wrongRole({ method: 'GET', url: '/api/crm/finance/deals' })).status, 403);
+  assert.equal(deniedReadCalls, 0, 'non-manager must remain denied even if callback returns true');
 });
 
 
