@@ -97,7 +97,7 @@ The Local Admin finance panel now derives cap indicators for the existing respon
 
 Changed source: `apps/local-admin/public/app.js` blob `1ba3ae38213b07dd5baf58a32bb1a7002498ea2d`; commit `ad8f827e682979a9eb653b24e86e1cd0565a1e0e`.
 
-This is a visibility/safety improvement, not pagination. At-cap lists can still omit older records, and there is no count/hasMore signal. No automated test was added or run for this UI-only change. No CI, PostgreSQL, browser acceptance, migration or deployment was performed. FIN-READ-UI-02 remains open for actual pagination and safe selection of older deals; FIN-READ-ACCEPT-01 remains NOT_RUN.
+This was the interim visibility-only state and is superseded by section 9 below: source pagination and next-page controls are now implemented. The earlier section remains as historical audit context. No runtime or browser acceptance was performed; FIN-READ-ACCEPT-01 remains NOT_RUN.
 
 ## 9. Finance register pagination — source implementation — 2026-12-12
 
