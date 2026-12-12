@@ -222,3 +222,17 @@ Until these decisions are approved, no canonical directory tables, alias tables,
 7. Pilot only with synthetic data until a separate owner decision authorizes any real-data use.
 
 **Current implementation status:** conceptual model only. No schema, migrations, aliases, mapping records, APIs, permissions or production behavior have been added.
+
+
+## 12. Narrow implementation decision — stable internal campaign identity
+
+The owner approved the need for a stable internal campaign ID so campaign reporting does not depend on free-text spelling. A narrow identity foundation is now authored in candidate migration 078:
+
+- `key_marketing_campaigns.id` is the stable internal UUID; display name is descriptive, not identity.
+- `key_marketing_campaign_external_ids` stores provider-scoped identifiers. Uniqueness is scoped to the tuple `provider + provider_account_key + external_campaign_id`; the same external ID in another provider/account is not assumed to be the same campaign.
+- Marketing spend entries gain nullable `campaign_id`. New spend records may explicitly reference an existing canonical campaign. Existing historical spend rows remain NULL; migration does not guess or backfill identity.
+- The raw `source`, `channel`, `campaign` and UTM values remain preserved as entered/observed. No case folding, fuzzy matching, aliasing or implicit spend-to-UTM join is introduced.
+- Spend analytics exposes the stable campaign ID as a separate dimension while retaining raw labels. This identifies recorded spend, but does not yet attribute leads or revenue to that campaign.
+
+This is deliberately not the full directory/review workflow. UTM-to-campaign resolution, historical remapping, alias namespaces, attribution rules and reviewer permissions remain unapproved. No campaign-level CAC/ROMI is enabled by this identity foundation. Migration 078 is authored but NOT_APPLIED.
+
