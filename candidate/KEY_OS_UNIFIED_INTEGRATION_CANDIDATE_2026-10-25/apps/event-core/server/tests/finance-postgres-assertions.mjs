@@ -252,6 +252,14 @@ export async function assertFinanceCore(client, dealFixture) {
   assert.deepEqual(transferPair.rows.map(row => row.direction).sort(), ['inflow', 'outflow']);
   assert.equal(transferPair.rows[0].amount, '2500.000000');
   assert.equal(transferPair.rows[1].amount, '2500.000000');
+  const transferAudit = await client.query(
+    "SELECT after_state FROM key_audit_events WHERE entity_type='finance_movement' AND after_state->>'transferGroupId'=$1",
+    [transferGroupId]
+  );
+  assert.equal(transferAudit.rowCount, 2);
+  assert.deepEqual(new Set(transferAudit.rows.map(row => row.after_state.accountRef)),
+    new Set(['it-bank-main', 'it-cash-desk']));
+
 
   const invalidTransferGroupId = randomUUID();
   await client.query('SAVEPOINT incomplete_finance_transfer');
