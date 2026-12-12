@@ -3539,7 +3539,7 @@ document.addEventListener('submit', async event => {
       const dealId=crmState.finance.selectedDealFinanceId;
       await loadCrmDealFinanceEvidence(dealId);
       await loadCrmFinanceOverview();
-    }catch(error){toast(error.message,'error');renderCrmWorkspace();}
+    }catch(error){toast(error.message,'error');}
     finally{endCrmFinanceWrite(evidenceAddForm);}return;
   }
   const evidenceRevokeForm=event.target.closest('[data-finance-evidence-revoke-form]');
@@ -3557,7 +3557,7 @@ document.addEventListener('submit', async event => {
       const dealId=crmState.finance.selectedDealFinanceId;
       await loadCrmDealFinanceEvidence(dealId);
       await loadCrmFinanceOverview();
-    }catch(error){toast(error.message,'error');renderCrmWorkspace();}
+    }catch(error){toast(error.message,'error');}
     finally{endCrmFinanceWrite(evidenceRevokeForm);}return;
   }
   const expenseForm=event.target.closest('[data-finance-expense-form]');
@@ -4145,7 +4145,9 @@ function endCrmFinanceWrite(form) {
  const state=crmState.finance;
  if(form)delete form.dataset.financeSubmitting;
  state.activeWrites=Math.max(0,(state.activeWrites||0)-1);state.saving=state.activeWrites>0;
- if(crmState.workspaceTab==='finance')renderCrmWorkspace();
+ if(state.saving)return;
+ document.querySelectorAll('[data-finance-commission-form],[data-finance-receipt-form],[data-finance-reconcile-form],[data-finance-agent-allocation-form],[data-finance-agent-payout-form],[data-finance-agent-payout-reversal-form],[data-finance-evidence-add-form],[data-finance-evidence-revoke-form],[data-finance-expense-form],[data-finance-expense-payment-form]').forEach(item=>{const submit=item.querySelector('button[type="submit"]');if(submit)submit.disabled=false;});
+ document.querySelectorAll('[data-finance-range],[data-finance-refresh]').forEach(button=>{button.disabled=state.loading;});
 }
 document.addEventListener('submit',async event=>{
  const createForm=event.target.closest('form[data-deal-document-create]');
