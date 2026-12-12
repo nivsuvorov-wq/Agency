@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createAttachmentScannerFromEnv } from '../src/attachment-scanner-runtime.mjs';
 
 test('attachment scanner is not initialized while private object storage is disabled', () => {
-  assert.equal(createAttachmentScannerFromEnv({}).null, undefined);
+  assert.equal(createAttachmentScannerFromEnv({}), null);
   assert.equal(createAttachmentScannerFromEnv({}, { storageEnabled: false }), null);
 });
 
