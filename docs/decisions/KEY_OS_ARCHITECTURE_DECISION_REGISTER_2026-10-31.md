@@ -14,8 +14,8 @@
 | D-03 | Identity/session authority | OWNER-DECIDED (2026-10-31) | Native KEY OS employee accounts: each employee has an individual login and password; Event Core owns credential verification and opaque server-side sessions. No external SSO/managed IdP dependency in the initial model. Login identifier and credential lifecycle details remain open. | Protected API |
 | D-04 | Trusted principal contract | OPEN | user + effective role/permissions + verified session state; no organization/membership context | Every protected request |
 | D-05 | Role and permission matrix | PARTIALLY DECIDED | Agent sees assigned leads; manager sees all agency leads; remaining action permissions stay open | RBAC |
-| D-06 | Lead assignment lifecycle | PARTIALLY OWNER-DECIDED | Manager assigns/reassigns; initial reason optional, reassignment reason mandatory; same-agent no-op; atomic current state/history/audit | Lead routing |
-| D-07 | Task assignee, visibility and reassignment handoff | OWNER-DECIDED | Independent task assignee; task visible to assignee OR current lead owner; manager chooses each open task recipient during lead reassignment | Task schema/API |
+| D-06 | Lead assignment lifecycle | OWNER-DECIDED BUSINESS POLICY / IMPLEMENTATION GATES OPEN | Manager assigns/reassigns; initial reason optional, reassignment reason mandatory; same-agent no-op; exact open-task set with explicit per-task recipients; atomic current state/history/audit | Lead routing |
+| D-07 | Task assignee, visibility and reassignment handoff | OWNER-DECIDED POLICY / IMPLEMENTATION GATES OPEN | Independent assignee; visibility executor OR current lead owner; manager explicitly chooses each open-task recipient; eligible recipient is active agent only; handoff is atomic | Task schema/API |
 | D-08 | Contact identity and deduplication | PARTIALLY OWNER-DECIDED | Shared contact across leads/agents; normalized phone/email collision warns for manual review; merge manual only, never automatic | Contacts/PII |
 | D-09 | Activity, external events and audit | OPEN | Three separate contracts with different retention and permissions | History/integrations |
 | D-10 | Audit immutability and retention | OPEN | Separate DB owner/migration role; app role append-only; allowlisted payloads and tested backup/retention | Sensitive writes |
@@ -118,10 +118,9 @@ Reassignment and audit/history commit atomically; stale concurrent reassignment 
 - During lead reassignment, the manager explicitly chooses the recipient of every open task individually. No automatic bulk transfer is permitted.
 - Manager receives a narrow handoff capability to view and select recipients for open tasks linked to the lead being reassigned; this is not general task access.
 
-**Implementation still open**
-- Eligible task-recipient set and behavior when manager chooses the current assignee again.
-- Atomic command/transaction combining lead reassignment with every open-task recipient choice; partial handoff must roll back.
-- Audit payload, task transition permissions and behavior during exchange claim.
+**Additional owner decision applied — 2026-11-01 (Issue #48):** only an active KEY OS employee whose authoritative role is `agent` may receive a handed-off task. Manager/admin/operations recipients are not eligible in the first slice. Eligibility must be revalidated against the authoritative user row inside the handoff transaction. Selecting the current eligible executor again leaves that task unchanged; no redundant task assignment history is written. The recipient may differ from the new lead owner.
+
+**Implementation still open:** canonical runtime integration, route/HTTP acceptance, shared lock/version contract, exact task-set validation, assignment history/idempotency/audit retention, D-03/D-04/D-05 acceptance and external legacy-field compatibility. The isolated proof and source implementation do not authorize route mounting or production use.
 
 **Acceptance**
 - SQL predicate grants task read to assignee OR current lead owner and denies everyone else.
@@ -171,7 +170,7 @@ Provider credentials and provider IDs must resolve server-side to this agency an
 
 ## 3. Minimum decisions required before implementation
 
-Before implementing the first shared backend vertical slice, close D-01 and D-03 through D-06, and define the implementation details of the owner-decided D-07 and D-08 rules. D-09 and D-10 must be specified enough to make transaction and audit semantics testable. D-11 through D-13 can remain separate modules, but their ownership boundaries must be clear before those features are enabled.
+Before implementing or enabling the first shared backend vertical slice, close D-01 and D-03 through D-06 implementation/acceptance gates, and complete the implementation details of owner-decided D-07 and D-08 rules. D-09 and D-10 must be specified enough to make transaction and audit semantics testable. D-11 through D-13 can remain separate modules, but their ownership boundaries must be clear before those features are enabled.
 
 ## 4. Safe work that can continue without architecture approval
 
