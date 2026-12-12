@@ -4,6 +4,7 @@ import {
   calculateCashSummary,
   calculateDealLedger,
   calculateAgentMonthlyCompensation,
+  calculateAgentCompensationBalance,
   calculateExpenseLedger
 } from "../../src/finance/cfoCockpitKernel.mjs";
 
@@ -501,4 +502,66 @@ test("commission fully received within one month remains eligible for normal mon
   assert.equal(result.paidDealCount, 1);
   assert.equal(result.variableCompensation, 300);
   assert.equal(result.payable, 300);
+});
+
+
+test("cumulative agent balance carries a later registered payout against its original month", () => {
+  const result = calculateAgentCompensationBalance({
+    agent: { agentId: "a1" },
+    deals: [deal("d1")],
+    movements: [
+      movement("receipt-nov", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
+      movement("payout-dec", "2026-12-15", "agent_payout", 100, {
+        agentId: "a1", compensationMonth: "2026-11"
+      })
+    ],
+    fromMonth: "2026-11",
+    throughMonth: "2026-12"
+  });
+
+  assert.equal(result.status, "calculated");
+  assert.equal(result.totalAccrued, 300);
+  assert.equal(result.totalPaid, 100);
+  assert.equal(result.outstanding, 200);
+  assert.deepEqual(result.months.map((row) => row.month), ["2026-11", "2026-12"]);
+  assert.equal(result.months[0].accrued, 300);
+  assert.equal(result.months[0].paid, 100);
+  assert.equal(result.months[0].outstanding, 200);
+  assert.equal(result.months[1].accrued, 0);
+});
+
+test("cumulative agent balance does not count payouts dated after the as-of month", () => {
+  const result = calculateAgentCompensationBalance({
+    agent: { agentId: "a1" },
+    deals: [deal("d1")],
+    movements: [
+      movement("receipt-nov", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
+      movement("payout-jan", "2027-01-15", "agent_payout", 100, {
+        agentId: "a1", compensationMonth: "2026-11"
+      })
+    ],
+    fromMonth: "2026-11",
+    throughMonth: "2026-12"
+  });
+  assert.equal(result.totalAccrued, 300);
+  assert.equal(result.totalPaid, 0);
+  assert.equal(result.outstanding, 300);
+});
+
+test("cumulative agent balance requires review when a payout exceeds its monthly accrual", () => {
+  const result = calculateAgentCompensationBalance({
+    agent: { agentId: "a1" },
+    deals: [deal("d1")],
+    movements: [
+      movement("receipt-nov", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
+      movement("payout-dec", "2026-12-15", "agent_payout", 350, {
+        agentId: "a1", compensationMonth: "2026-11"
+      })
+    ],
+    fromMonth: "2026-11",
+    throughMonth: "2026-12"
+  });
+  assert.equal(result.status, "review_required");
+  assert.equal(result.outstanding, null);
+  assert.match(result.reviewReasons.join(" "), /exceeds monthly accrued compensation/);
 });
