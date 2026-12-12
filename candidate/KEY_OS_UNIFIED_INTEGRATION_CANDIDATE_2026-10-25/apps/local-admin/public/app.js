@@ -1955,17 +1955,29 @@ function renderObjectMetadataPanel() {
     }).join('') + '</fieldset>').join('') + '<button class="primary-button" type="submit">Сохранить поля объекта</button></form>' : '<p class="crm-hint">Введите UUID записи и загрузите её, чтобы управлять значениями дополнительных полей.</p>') + '</section>';
   return '<section class="crm-panel crm-metadata-panel"><div class="crm-panel-heading"><div><p class="eyebrow">МОДЕЛЬ ДАННЫХ</p><h2>Объекты и поля</h2></div><span class="crm-muted">' + metadata.objects.length + ' объектов</span></div><p class="crm-hint">Добавляйте собственные поля. Их значения хранятся отдельно в PostgreSQL, без изменения основных таблиц CRM.</p><div class="crm-metadata-grid">' + cards + '</div>' + valuesForm + genericEditor + '</section>';
 }
+let crmCustomLeadValuesRequestSequence = 0;
 async function loadCustomLeadValues() {
-  if (!crmState.metadata.loaded || !crmState.leads.length) { crmState.metadata.values = []; crmState.metadata.recordValues = []; return; }
+  const requestSequence = ++crmCustomLeadValuesRequestSequence;
+  if (!crmState.metadata.loaded || !crmState.leads.length) {
+    crmState.metadata.values = [];
+    crmState.metadata.recordValues = [];
+    crmState.metadata.valuesLoading = false;
+    crmState.metadata.valuesError = '';
+    return;
+  }
+  const leadIds = crmState.leads.map(item => item.lead_id);
   crmState.metadata.valuesLoading = true; crmState.metadata.valuesError = '';
   crmState.metadata.values = []; crmState.metadata.recordValues = [];
   try {
-    const ids = crmState.leads.map(item => item.lead_id);
-    const response = await crmRequest('/api/crm/metadata/objects/leads/records/values?ids=' + ids.map(encodeURIComponent).join(','));
+    const response = await crmRequest('/api/crm/metadata/objects/leads/records/values?ids=' + leadIds.map(encodeURIComponent).join(','));
+    if (requestSequence !== crmCustomLeadValuesRequestSequence) return;
     crmState.metadata.recordValues = Array.isArray(response.items) ? response.items : [];
     crmState.metadata.values = crmState.metadata.recordValues.filter(item => item.recordId === crmState.selectedLeadId);
-  } catch(error) { crmState.metadata.valuesError = error.message; }
-  finally { crmState.metadata.valuesLoading = false; }
+  } catch(error) {
+    if (requestSequence === crmCustomLeadValuesRequestSequence) crmState.metadata.valuesError = error.message;
+  } finally {
+    if (requestSequence === crmCustomLeadValuesRequestSequence) crmState.metadata.valuesLoading = false;
+  }
 }
 async function loadObjectMetadata() {
   crmState.metadata.loading = true;
@@ -1984,19 +1996,29 @@ async function loadObjectMetadata() {
   }
 }
 
+let crmSalesAnalyticsRequestSequence = 0;
 async function loadCrmSalesAnalytics(rangeDays=crmState.salesAnalytics.rangeDays) {
   const state=crmState.salesAnalytics;
+  const requestSequence=++crmSalesAnalyticsRequestSequence;
   state.rangeDays=rangeDays; syncCrmSectionUrlState(); state.loading=true; state.error='';
   const end=new Date(); const start=new Date(end);
   start.setUTCDate(start.getUTCDate()-rangeDays+1);
-  state.from=start.toISOString().slice(0,10); state.to=end.toISOString().slice(0,10);
+  const from=start.toISOString().slice(0,10), to=end.toISOString().slice(0,10);
+  state.from=from; state.to=to;
   renderCrmWorkspace();
   try {
-    const params=new URLSearchParams({from:state.from,to:state.to,compare:'previous'});
+    const params=new URLSearchParams({from,to,compare:'previous'});
     const response=await crmRequest('/api/crm/analytics/widgets?'+params.toString());
+    if(requestSequence!==crmSalesAnalyticsRequestSequence||crmState.workspaceTab!=='analytics'||crmState.analyticsTab!=='sales')return;
     state.report=response.dashboard||null;
-  } catch(error) { state.error=error.message; }
-  finally { state.loading=false; renderCrmWorkspace(); }
+  } catch(error) {
+    if(requestSequence===crmSalesAnalyticsRequestSequence&&crmState.workspaceTab==='analytics'&&crmState.analyticsTab==='sales')state.error=error.message;
+  } finally {
+    if(requestSequence===crmSalesAnalyticsRequestSequence) {
+      state.loading=false;
+      if(crmState.workspaceTab==='analytics'&&crmState.analyticsTab==='sales')renderCrmWorkspace();
+    }
+  }
 }
 function renderCrmSalesAnalyticsPanel() {
   const state=crmState.salesAnalytics,report=state.report,summary=report?.summary||{};
