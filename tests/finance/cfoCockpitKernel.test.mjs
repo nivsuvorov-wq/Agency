@@ -565,3 +565,20 @@ test("cumulative agent balance requires review when a payout exceeds its monthly
   assert.equal(result.outstanding, null);
   assert.match(result.reviewReasons.join(" "), /exceeds monthly accrued compensation/);
 });
+
+
+test("cumulative agent balance excludes commission receipts recorded after the as-of date", () => {
+  const result = calculateAgentCompensationBalance({
+    agent: { agentId: "a1" },
+    deals: [deal("d1")],
+    movements: [
+      movement("receipt-after-cutoff", "2026-11-25", "commission_receipt", 1000, { dealId: "d1" })
+    ],
+    fromMonth: "2026-11",
+    throughMonth: "2026-11"
+  });
+  assert.equal(result.status, "calculated");
+  assert.equal(result.totalAccrued, 0);
+  assert.equal(result.totalPaid, 0);
+  assert.equal(result.outstanding, 0);
+});
