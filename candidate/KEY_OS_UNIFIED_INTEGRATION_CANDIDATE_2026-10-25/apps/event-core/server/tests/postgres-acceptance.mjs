@@ -21,6 +21,7 @@ import { assertRecordRelations } from './record-relation-postgres-assertions.mjs
 import { assertRecordPageLayouts } from './record-page-layout-postgres-assertions.mjs';
 import { assertBuyerMatchingV2Migration } from './buyer-matching-v2-postgres-assertions.mjs';
 import { assertCrmShowingFeedback } from './crm-showing-feedback-postgres-assertions.mjs';
+import { assertCalendarEventCommandIdempotency } from './calendar-event-idempotency-postgres-assertions.mjs';
 const connectionString = process.env.KEY_OS_TEST_DATABASE_URL;
 const explicitConsent = process.env.KEY_OS_ALLOW_DESTRUCTIVE_TESTS === '1';
 
@@ -2035,10 +2036,13 @@ try {
   await client.query(await sql('../sql/057_calendar_event_properties.sql'));
   await client.query(await sql('../sql/062_buyer_matching_v2_requirement_metadata.sql'));
   await client.query(await sql('../sql/063_calendar_event_property_feedback.sql'));
+  await client.query(await sql('../sql/074_calendar_event_command_idempotency.sql'));
   await client.query(await sql('../sql/064_workflow_outbox_property_feedback_events.sql'));
   await client.query(await sql('../sql/065_buyer_feedback_history_lookup_index.sql'));
   const showingFeedbackResult = await assertCrmShowingFeedback(client, scopedPool(showingFeedbackSchema));
   console.log('PASS: integrated per-property showing feedback, corrections, idempotency, append-only history and workflow outbox', showingFeedbackResult);
+  const calendarIdempotencyResult = await assertCalendarEventCommandIdempotency(client, scopedPool(showingFeedbackSchema));
+  console.log('PASS: calendar event create/update replay, actor isolation, concurrent retry and transactional rollback', calendarIdempotencyResult);
 
   console.log('PostgreSQL acceptance: PASS (including workflow trigger outbox, immutable workflow versions, activation, execution handoff and buyer matching v2 metadata)');
 } catch (error) {
