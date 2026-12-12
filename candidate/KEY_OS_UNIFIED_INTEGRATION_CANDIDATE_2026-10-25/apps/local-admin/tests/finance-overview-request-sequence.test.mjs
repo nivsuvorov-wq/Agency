@@ -21,3 +21,13 @@ test('finance overview ignores stale range responses and only current request cl
   assert.match(appSource, /finance: \{[\s\S]*?requestSequence: 0/);
   assert.match(appSource, /function invalidateCrmWorkspaceReadRequests\(nextSection\)[\s\S]*?finance\.requestSequence\+=1/);
 });
+
+
+test('account balance exceptions are labelled by their actual scope', () => {
+  const panelStart = appSource.indexOf('function renderCrmFinancePanel');
+  const panel = appSource.slice(panelStart);
+  assert.match(panel, /Движения вне подтверждённого остатка/);
+  assert.match(panel, /не прибавляются к подтверждённым остаткам/);
+  assert.match(panel, /До даты начального остатка/);
+  assert.match(panel, /Валюта движения не совпадает со счётом/);
+});
