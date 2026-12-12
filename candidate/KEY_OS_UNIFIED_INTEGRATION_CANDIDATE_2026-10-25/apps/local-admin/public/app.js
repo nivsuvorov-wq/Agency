@@ -3032,6 +3032,32 @@ document.addEventListener('click', async event => {
   const globalSearchResult = event.target.closest('[data-global-search-kind]');
   if (globalSearchResult) { await openCrmGlobalSearchResult(globalSearchResult.dataset.globalSearchKind, globalSearchResult.dataset.globalSearchId, globalSearchResult.dataset.globalSearchLeadId, globalSearchResult.dataset.globalSearchTitle); return; }
   if (event.target.closest('[data-global-search-clear]')) { crmState.globalSearch.open = false; crmState.globalSearch.query = ''; crmState.globalSearch.items = []; const input = document.getElementById('crmGlobalSearchInput'); if (input) input.value = ''; updateCrmGlobalSearchPanel(); return; }
+  if(event.target.closest('[data-crm-access-toggle]')){
+    const next=crmState.workspaceTab==='access'?'records':'access';
+    pushCrmSectionHistoryState(next);
+    crmState.workspaceTab=next;
+    renderCrmWorkspace();
+    return;
+  }
+  const credentialIssueButton=event.target.closest('[data-credential-issue]');
+  if(credentialIssueButton){
+    if(credentialIssueButton.disabled)return;
+    const userId=credentialIssueButton.dataset.credentialIssue;
+    const purpose=credentialIssueButton.dataset.credentialPurpose;
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId||'')||
+       !['activation','password-reset'].includes(purpose))return;
+    credentialIssueButton.disabled=true;
+    try{
+      const route=purpose==='activation'?'activation-link':'password-reset-link';
+      await crmRequest('/api/auth/employees/'+encodeURIComponent(userId)+'/'+route,{method:'POST',body:{}});
+      toast(purpose==='activation'?'Ссылка активации отправлена на email сотрудника':'Ссылка сброса пароля отправлена на email сотрудника');
+    }catch(error){
+      toast('Не удалось отправить ссылку: '+error.message,'error');
+    }finally{
+      credentialIssueButton.disabled=false;
+    }
+    return;
+  }
   if(event.target.closest('[data-crm-documents-toggle]')){const next=crmState.workspaceTab==='documents'?'records':'documents';pushCrmSectionHistoryState(next);crmState.workspaceTab=next;renderCrmWorkspace();if(crmState.workspaceTab==='documents')loadCrmAttachmentReviewQueue();return;}
   if(event.target.closest('[data-attachment-review-refresh]')){loadCrmAttachmentReviewQueue();return;}
   const attachmentReviewButton=event.target.closest('[data-attachment-review]');
