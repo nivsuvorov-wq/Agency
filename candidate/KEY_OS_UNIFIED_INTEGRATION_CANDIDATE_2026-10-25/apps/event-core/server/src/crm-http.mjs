@@ -882,7 +882,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if (keys.some(key => key !== 'asOf') || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
         if (!financeReadModel || typeof financeReadModel.getAccountBalances !== 'function') return fail(404, 'not_found');
         const asOfDate = url.searchParams.get('asOf');
-        if (asOfDate != null && !/^\\d{4}-\\d{2}-\\d{2}$/.test(asOfDate)) return fail(400, 'invalid_as_of_date');
+        if (asOfDate != null && !/^\d{4}-\d{2}-\d{2}$/.test(asOfDate)) return fail(400, 'invalid_as_of_date');
         const result = await financeReadModel.getAccountBalances({ actorId: principal.userId, asOfDate });
         return json(200, result);
       }
