@@ -11,7 +11,7 @@ test('marketing analytics groups first-response metrics by canonical source and 
   summary:{leads:3,utm_observed_leads:1,utm_attributed_leads:1,leads_with_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,leads_with_cancelled_booking:1,booking_cancellation_rate_percent:50,booking_completion_rate_percent:50},
   sources:[{source:'Avito',channel:'web',leads:2,leads_with_booking:1,leads_with_completed_deal:1,leads_with_cancelled_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,average_lead_to_booking_hours:18,median_lead_to_booking_hours:18,average_booking_to_completion_hours:72,median_booking_to_completion_hours:72,leads_with_first_response:1,average_first_response_hours:1.5,median_first_response_hours:1.5}],
   campaigns:[{utm_source:'avito',utm_medium:'cpc',utm_campaign:'winter',leads:2,leads_with_booking:1,leads_with_completed_deal:1,leads_with_cancelled_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,booking_cancellation_rate_percent:50,booking_completion_rate_percent:50,average_lead_to_booking_hours:18,median_lead_to_booking_hours:18,average_booking_to_completion_hours:72,median_booking_to_completion_hours:72}],spend_rows:[],
-  spend_reconciliation:[{campaign_id:'campaign-1',campaign_name:'Winter',currency:'RUB',total_spend:'12000.00',entries:2,campaign_attributed_leads:1,match_status:'explicit_utm_mapping'}],
+  spend_reconciliation:[{campaign_id:'campaign-1',campaign_name:'Winter',currency:'RUB',total_spend:'12000.00',entries:2,allocated_to_expense:'9000.00',unallocated_recorded_spend:'3000.00',expense_allocation_status:'partially_allocated',campaign_attributed_leads:1,match_status:'explicit_utm_mapping'}],
   canonical_campaign_financials:[{campaign_id:'campaign-1',campaign_name:'Winter',currency:'RUB',reconciled_commission_receipts:'500000.00',reconciled_receipt_movements:2,deals_with_reconciled_receipts:1,accrued_direct_deal_costs:'25000.00',accrued_direct_expense_count:1,deals_with_accrued_direct_costs:1,derived_agent_commission_share:'100000.00',deals_with_agent_allocation:1,agent_share_status:'complete',accounting_basis:'cash_receipts_and_accrued_cost_components_separate;not_profit_or_romi',allocated_marketing_spend:'15000.00',accrued_allocated_marketing_cost:'15000.00',reconciled_allocated_marketing_cash_cost:'12000.00',unreconciled_allocated_payment_amount:'1000.00',allocated_expense_count:1,overpaid_expense_count:0,marketing_cost_reconciliation_status:'unreconciled_payment_present'}]
  }]};}};
  const result=await createCrmMarketingAnalyticsRepository(pool).getMarketingAnalytics(manager,period);
@@ -47,6 +47,9 @@ test('marketing analytics groups first-response metrics by canonical source and 
  assert.equal(result.spendReconciliation[0].match_status,'explicit_utm_mapping');
  assert.equal(result.spendReconciliation[0].campaign_attributed_leads,1);
  assert.equal(result.spendReconciliation[0].campaign_id,'campaign-1');
+ assert.equal(result.spendReconciliation[0].allocated_to_expense,'9000.00');
+ assert.equal(result.spendReconciliation[0].unallocated_recorded_spend,'3000.00');
+ assert.equal(result.spendReconciliation[0].expense_allocation_status,'partially_allocated');
  assert.equal(result.spendBasis,'recorded_marketing_spend_not_reconciled_cash');
  assert.deepEqual(result.romi,{status:'not_calculated',value:null,reason:'Campaign financial components are shown separately: reconciled commission cash receipts, accrued direct deal costs, derived agent commission share and campaign-allocated reconciled marketing cash cost. Contribution-margin policy and complete cost attribution are not yet established; ROMI remains not_calculated.'});
  assert.equal(result.canonicalCampaignFinancials[0].reconciled_commission_receipts,'500000.00');
@@ -107,6 +110,10 @@ test('campaign lead attribution and spend reconciliation use reviewed campaign I
  assert.match(captured.sql,/overpaid_expense_review_required/);
  assert.doesNotMatch(captured.sql,/commission_refund/);
  assert.match(captured.sql,/campaign_match\.campaign_id=spend\.campaign_id/);
+ assert.match(captured.sql,/allocated_to_expense/);
+ assert.match(captured.sql,/unallocated_recorded_spend/);
+ assert.match(captured.sql,/expense_allocation_status/);
+ assert.match(captured.sql,/key_marketing_spend_expense_allocations/);
  assert.doesNotMatch(captured.sql,/campaign_match\.utm_campaign=spend\.campaign/i);
  assert.doesNotMatch(captured.sql,/source_match\.source=spend\.source/i);
  assert.ok(Array.isArray(result.canonicalCampaigns));
