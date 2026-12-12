@@ -871,3 +871,17 @@ Aligned the existing Local Admin authentication surface with the owner-approved 
 - BFF route tests were added/extended but have not been executed. No browser run, full Node suite, real email send, live HTTP server, database transaction, migration, GitHub Actions or deployment was performed.
 - Activation/reset endpoints remain unavailable in runtime until server composition supplies the credential repository, approved distributed rate limiter, and configured email provider. The frontend and route plumbing are ready to connect, not yet live.
 
+
+## 47.49 RC-0.3 — credential completion runtime composed over canonical auth/session runtime — 2026-12-12
+
+The activation/reset completion path is now composed in Event Core when `KEY_OS_AUTH_ENABLED=true`:
+
+- `createEmployeeCredentialRuntime` uses the same canonical PostgreSQL pool and explicit Argon2id parameters as login.
+- Repository authorization policies adapt to the canonical first-slice action authorizer. Provision/deactivate are admin-only; activation/reset link issuance actions are manager/admin.
+- The Pwned Passwords range checker is wired into the credential password policy for both activation and reset; provider/network errors fail closed.
+- The public completion handler is mounted only inside the same explicit auth opt-in. It uses the existing PostgreSQL login limiter with a SHA-256 token-derived synthetic subject and trusted socket peer. It never trusts forwarding headers.
+- Required explicit settings added: `AUTH_CREDENTIAL_COMPLETION_MAX_BODY_BYTES` and `AUTH_CREDENTIAL_TOKEN_TTL_SECONDS`. The latter prepares the issuance boundary; no token issuance endpoint is mounted yet.
+- Event Core completion routes are dispatched by the HTTP server and proxied through Local Admin BFF.
+
+**Not complete:** email provider selection/configuration, recipient lookup adapter in the live server composition, issuance handler composition, and distributed rate limiting for manager issuance. Therefore no manager can yet issue a working email link from the running app. Completion endpoints are wired but cannot be used end-to-end until a valid one-time token is delivered. Browser acceptance and full Node tests remain unrun.
+
