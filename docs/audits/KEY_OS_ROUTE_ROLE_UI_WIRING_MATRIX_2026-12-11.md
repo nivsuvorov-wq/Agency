@@ -1086,3 +1086,7 @@ The current D-05 §9 (source SHA 387f67984788cbb128aee1906e1e763f0fd3faa2), auth
 - Finance write handlers use the exact manager-approved keys finance.movement.reconcile, finance.expense.record, finance.movement.record, finance.agent_compensation.configure/pay/refund, finance.commission_basis.record, finance.commission_basis.evidence.add/revoke.
 
 These are not missing-action gaps. This corrects the provisional verification note in §30.19; unresolved BFF mutation families remain as listed. No tests/runtime operations.
+
+### 30.21 Catalogue mutation BFF containment
+
+D-05 §10.2 marks catalogue create/update NOT APPROVED. Removed POST on /api/crm/catalog/{developers|projects|properties} and PATCH on /api/crm/catalog/{kind}/{id} from CRM_ROUTES; catalogue GET remains available in the route table. Added proxy negative assertions (404, no upstream forwarding implied by route miss). Event Core source is unchanged and remains inaccessible through active CRM while global protected surface is disabled. Tests authored, NOT RUN.
