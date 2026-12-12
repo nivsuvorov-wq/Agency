@@ -966,3 +966,9 @@ Commits: policy `1afc37b`, HTTP `1b1bd35`, test source `46e1494`. Tests not run.
 All manager finance GET surfaces in `crm-http.mjs` now require the already-approved `finance.read` action before read-model access: unreconciled movements, expenses, agent compensation/list and summary, finance deals/list and detail, and overview. Role check remains manager-only; repository/read-model scope remains independently required. Missing/throwing policy denies.
 
 Commits: `1ab9da2`, `c5c6f71`; test source `b901177`. Tests not run.
+
+### 30.9 Attachment and catalogue read-scope reconciliation
+
+Source review confirms generic attachment reads are parent-scoped in the repository before projection: assigned lead/contact; current owner or immutable booking agent for deal; property through current assigned deal/showing. Manager access remains agency-wide. Download repeats authorization under row lock and requires available state. Review queue/review are manager-only and audited. Existing attachment repository tests cover former booking-agent read-only, reassignment, property scope and manager/agent separation.
+
+No generic attachment mutation capability is owner-approved by D-05; no grant was added. Catalogue GET remains active-principal + repository projection; catalogue writes are manager-only. Developer phone/email remain exposed to agents and FIELD-05 unresolved. No source changes; tests not run.
