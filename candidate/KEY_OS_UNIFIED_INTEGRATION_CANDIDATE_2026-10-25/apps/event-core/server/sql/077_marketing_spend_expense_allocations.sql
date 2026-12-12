@@ -27,10 +27,10 @@ DECLARE
   expense_allocated numeric(24,6);
 BEGIN
   SELECT amount,currency INTO spend_amount,spend_currency
-    FROM key_marketing_spend_entries WHERE id=NEW.marketing_spend_id FOR SHARE;
+    FROM key_marketing_spend_entries WHERE id=NEW.marketing_spend_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'marketing spend entry not found' USING ERRCODE='23503'; END IF;
   SELECT amount,currency,status INTO expense_amount,expense_currency,expense_status
-    FROM key_finance_expenses WHERE id=NEW.expense_id FOR SHARE;
+    FROM key_finance_expenses WHERE id=NEW.expense_id FOR UPDATE;
   IF NOT FOUND OR expense_status='cancelled' THEN
     RAISE EXCEPTION 'active finance expense required' USING ERRCODE='23514';
   END IF;
