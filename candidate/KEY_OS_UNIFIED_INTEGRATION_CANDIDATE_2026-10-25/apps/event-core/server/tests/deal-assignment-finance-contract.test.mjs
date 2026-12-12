@@ -78,3 +78,43 @@ test('HTTP, BFF and manager UI expose reassignment without exposing booking-agen
   assert.match(reassignmentUi, /taskHandoffs:/);
   assert.doesNotMatch(reassignmentUi, /bookingAgentId|booking_agent_id/);
 });
+
+test('document register and lifecycle reads follow the current lead assignee for lists and details', () => {
+  const documents = read('../src/deal-document-register-repository.mjs');
+  const lifecycle = read('../src/deal-lifecycle-repository.mjs');
+  const attachments = read('../src/crm-attachment-repository.mjs');
+
+  assert.match(documents, /SELECT d\.id,l\.responsible_user_id FROM key_deals d JOIN key_leads l/);
+  assert.match(documents, /principal\.role==='agent'&&deal\.responsible_user_id!==principal\.userId/);
+  assert.match(documents, /async list\(principal,dealId\)[\s\S]*?assertDealScope\(client,principal,dealId\)/);
+  assert.match(documents, /async detail\(principal,dealId,itemId\)[\s\S]*?assertItemScope\(client,principal,dealId,itemId\)/);
+  assert.match(documents, /async function assertItemScope[\s\S]*?await assertDealScope\(client,principal,dealId/);
+
+  assert.match(lifecycle, /l\.responsible_user_id/);
+  assert.match(lifecycle, /async list\(principal,dealId[\s\S]*?assertDealScope\(client,principal,dealId\)/);
+  assert.match(lifecycle, /async transition\(principal,dealId[\s\S]*?assertDealScope\(client,principal,dealId,\{lock:true\}\)/);
+
+  assert.match(attachments, /parentType==='deal'[\s\S]*?l\.responsible_user_id=\$2::uuid/);
+  assert.match(attachments, /async list\(principal[\s\S]*?authorizeParent\(client,principal,parentType,parentId,false\)/);
+  assert.match(attachments, /async createDownload\(principal,attachmentId\)[\s\S]*?authorizeParent\(client,principal,row\.parent_type,row\.parent_id,false\)/);
+});
+
+test('reassignment cannot rewrite signed lifecycle, document event or financial evidence history', () => {
+  const lifecycleSchema = read('../sql/026_deal_lifecycle.sql');
+  const documentSchema = read('../sql/066_deal_document_register.sql');
+  const signedRetention = read('../sql/072_signed_contract_evidence_attachment_retention.sql');
+  const signedValidation = read('../sql/073_signed_contract_evidence_database_validation.sql');
+  const financeEvidence = read('../sql/067_commission_basis_attachment_evidence.sql');
+  const financeRetention = read('../sql/068_commission_evidence_attachment_retention.sql');
+
+  assert.match(lifecycleSchema, /key_deal_lifecycle_no_mutation[\s\S]*?BEFORE UPDATE OR DELETE ON key_deal_lifecycle_events/);
+  assert.match(lifecycleSchema, /key_deal_lifecycle_no_truncate[\s\S]*?BEFORE TRUNCATE ON key_deal_lifecycle_events/);
+  assert.match(documentSchema, /key_deal_document_item_events_no_update_delete[\s\S]*?BEFORE UPDATE OR DELETE ON key_deal_document_item_events/);
+  assert.match(documentSchema, /key_deal_document_item_events_no_truncate[\s\S]*?BEFORE TRUNCATE ON key_deal_document_item_events/);
+  assert.match(signedRetention, /signed_contract_evidence_attachment_retention_required/);
+  assert.match(signedRetention, /signed_contract_evidence_attachment_is_locked/);
+  assert.match(signedValidation, /signed_contract_confirmation_manager_required/);
+  assert.match(financeEvidence, /key_finance_commission_basis_evidence_no_mutation_trigger[\s\S]*?BEFORE UPDATE OR DELETE/);
+  assert.match(financeRetention, /commission_basis_evidence_attachment_retention_required/);
+  assert.match(financeRetention, /commission_basis_evidence_attachment_is_locked/);
+});
