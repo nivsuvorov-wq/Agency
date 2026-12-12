@@ -65,7 +65,7 @@ The narrow manager preview is part of `lead.reassign`, not a manager-wide task r
 - candidate allowlist pending privacy review: task ID, current assignee identifier, status, due date and priority. Free-text title/description are excluded until their PII exposure is reviewed and approved.
 - preview is advisory. Commit must lock/re-read the lead and exact open-task set, compare versions and reject the whole command if anything changed.
 
-The recipient decision records conflict: section 9 below records active agents only as owner-approved, while Issue #48 remains open and says no option is approved. Until the decision register and Issue #48 are reconciled, keep the runtime callback mandatory and do not mount the command. A foreign key proving that a user exists is insufficient: the command must revalidate active status and approved recipient capability inside the transaction.
+**Owner decision applied (2026-11-01, Issue #48):** active KEY OS agents only. The recipient must be active and have authoritative role `agent` when revalidated inside the handoff transaction. The new lead owner and task recipient are independent; the recipient may differ from the new lead owner. Manager/admin/operations recipients are denied. A foreign key proving that a user exists is insufficient: the command must revalidate active status and role inside the transaction. Issue #48 remains open for implementation acceptance, not policy selection.
 
 ## 4. Verified source gaps that must be closed before enabling writes
 
@@ -74,7 +74,7 @@ Bounded source review of the candidate files:
 - `crm-http.mjs` has no interaction-creation or assignment/handoff route. The handler is not mounted by `server.mjs`.
 - The canonical candidate now contains `lead-assignment-repository.mjs` and migration `017_lead_assignment.sql`: manager-only assignment/reassignment, lead/task row-version checks, exact open-task set, explicit per-task recipients, append-only assignment history, audit and immutable idempotency receipts are transactional. Both action authorization and task-recipient eligibility are mandatory injected policies; there is no default recipient policy.
 - `createLeadAssignmentRuntime()` resolves the actor from the trusted auth runtime and passes authoritative DB actor state into the named D-05 action authorizer. It is not mounted in HTTP. The handoff preview is one-lead-only and omits title/description/contact details; its field allowlist remains a technical proposal pending owner review.
-- `task-scope-repository.mjs` enforces the narrow `task_assignee` SQL predicate and hard-coded first-slice graph `open → completed|cancelled` under row lock; same-state is a no-op. A separate injected transition callback is still required and fails closed. `crm-http.mjs` separately checks the named action and request-integrity callback. Issue #47 still conflicts with section 9's owner-approved label; no active route is mounted.
+- `task-scope-repository.mjs` enforces the narrow `task_assignee` SQL predicate and hard-coded first-slice graph `open → completed|cancelled` under row lock; same-state is a no-op. A separate injected transition callback is still required and fails closed. `crm-http.mjs` separately checks the named action and request-integrity callback. Issue #47's transition-policy decision is owner-approved; implementation/HTTP/runtime acceptance remains open and no active route is mounted.
 - `crm-repository.mjs` accepts an `actorId` command field and now locks/re-reads the lead by lead ID + contact ID before contact access or writes, then requires `responsible_user_id = actorId`. The command rejects a former owner before contact access and before interaction/task/audit writes. Unit tests cover the denial; PostgreSQL acceptance additionally tests the reassignment-first lock race. The HTTP route remains absent.
 - `lead-scope-repository.mjs`, `contact-scope-repository.mjs` and `task-scope-repository.mjs` contain useful SQL read scopes; those are not a complete route-level policy.
 
@@ -111,7 +111,7 @@ Avoid a generic `requirePermission(role)` wrapper that is not tied to an action.
 | Agent interaction + follow-up | Assigned lead, contact matches, follow-up assigned to actor | Other/unassigned lead, forged actor, inactive actor, changed lead owner during transaction, cross-agent task recipient |
 | Manager assignment | Unassigned lead, eligible recipient | Agent/admin/operations, already assigned lead, inactive/ineligible recipient, two-manager race |
 | Manager reassignment/handoff | Assigned lead + explicit map for every open task | Missing reason, missing task choice, unrelated task ID, stale lead/task version, task status changed after preview, inactive/ineligible recipient, audit failure |
-| Task status | No route until Issue #47 closed | All status mutation denied while policy unresolved |
+| Task status | Current assignee: open→completed or open→cancelled only; terminal states immutable in ordinary command | Manager/other agent; reopen/restore/cross-transition; missing named action; failed request-integrity check |
 | Search/export/merge/admin support | No first-slice route | Deny all roles until separately specified |
 
 For each mounted action, run:
@@ -126,7 +126,7 @@ For each mounted action, run:
 
 **Owner-decided and must be preserved:** single agency/no teams; Event Core sole CRM write owner; agent assigned-lead scope; manager agency-wide lead read; shared-contact access through an assigned lead; task visibility as executor OR current lead owner; manager-only assignment/reassignment; mandatory reassignment reason; same-agent no-op; per-task explicit open-task recipient selection; no silent bulk transfer.
 
-**Not decided by this document:** exact eligible task-recipient set; whether interaction + follow-up action is approved as first-slice agent capability; task status transition graph; exact D-05 capability map beyond the owner-decided scopes/actions; manager handoff preview fields; admin/operations CRM access; search/count/export; stage changes; contact merge.
+**Not decided by this document:** exact D-05 capability map beyond owner-decided scopes/actions; manager handoff preview field allowlist; admin/operations CRM access; search/count/export; stage changes; contact merge. Task recipient eligibility and ordinary task status transition graph are owner-decided in Issue #48 and #47 respectively; their implementation/acceptance gates remain open.
 
 **D-03/D-04 remain separate gates:** this draft assumes a trusted principal interface but does not choose the identity provider, approve assurance metadata, or complete the session lifecycle.
 
@@ -134,11 +134,12 @@ For each mounted action, run:
 
 Keep CRM writes and routes unmounted until:
 - D-03/D-04 are approved and the real session lifecycle/browser boundary is implemented;
-- the owner approves the exact D-05 capability rows needed for the first release;
+- the approved D-05 capability rows are implemented and accepted at the actual HTTP boundary;
 - every route has named permission wiring and positive/negative HTTP tests;
 - resource scope is enforced in SQL/transaction;
 - interaction repository command enforces assigned-lead scope and has a PostgreSQL reassignment-lock race test;
-- assignment/history/handoff/idempotency/recipient policy and task status policy are closed where those actions are exposed;
+- assignment/history/handoff/idempotency and the owner-approved active-agent-only recipient rule are implemented and accepted where those actions are exposed;
+- the owner-approved task status graph is enforced in the locked repository transaction and accepted at HTTP boundary;
 - audit grants/retention and migration rollback are accepted.
 
 No source, SQL, schema, migration, production configuration or data is changed by this policy draft.
@@ -162,7 +163,7 @@ This section supersedes conflicting proposed/open labels in the earlier draft. I
 - `task.status.complete`: current task assignee only, from `open` to `completed`.
 - `task.status.cancel`: current task assignee only, from `open` to `cancelled`.
 - `completed` and `cancelled` are terminal in the ordinary status command. Same-state requests are no-op. No generic PATCH may reopen, restore or cross-transition a terminal task. Any correction requires a separate named action, mandatory reason, append-only audit and a new owner decision.
-- Lead assignment/reassignment remains manager-only under the already-approved business contract. Every open-task recipient is selected explicitly and atomically with the lead owner change. This section records active agents only as the approved recipient set; Issue #48 and the decision register still conflict, so the code keeps the recipient policy injected and the route disabled pending reconciliation.
+- Lead assignment/reassignment remains manager-only under the already-approved business contract. Every open-task recipient is selected explicitly and atomically with the lead owner change. Issue #48 and D-07 both record active agents only as the owner-approved recipient set. The implementation must keep the recipient policy injected/fail-closed until a trusted production policy is composed and accepted; this policy decision does not authorize route mounting.
 
 ### Denied / not in first slice
 Manager task status mutation or general task list/detail access; admin/operations client-data access by role; generic task update/reopen; cross-agent task delegation; broad search/count/export; dashboards with client data; contact merge; stage changes; client-data deletion.
