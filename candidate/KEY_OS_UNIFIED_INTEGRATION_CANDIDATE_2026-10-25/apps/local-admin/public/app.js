@@ -4151,6 +4151,7 @@ function beginCrmFinanceWrite(form) {
  form.dataset.financeSubmitting='true';state.activeWrites=1;state.saving=true;
  document.querySelectorAll('[data-finance-commission-form],[data-finance-receipt-form],[data-finance-reconcile-form],[data-finance-agent-allocation-form],[data-finance-agent-payout-form],[data-finance-agent-payout-reversal-form],[data-finance-evidence-add-form],[data-finance-evidence-revoke-form],[data-finance-expense-form],[data-finance-expense-payment-form]').forEach(item=>{const submit=item.querySelector('button[type="submit"]');if(submit)submit.disabled=true;});
  document.querySelectorAll('[data-finance-range],[data-finance-refresh]').forEach(button=>{button.disabled=true;});
+ document.querySelectorAll('[data-finance-evidence-deal],[data-finance-evidence-load]').forEach(control=>{control.disabled=true;});
  return true;
 }
 function endCrmFinanceWrite(form) {
@@ -4160,6 +4161,7 @@ function endCrmFinanceWrite(form) {
  if(state.saving)return;
  document.querySelectorAll('[data-finance-commission-form],[data-finance-receipt-form],[data-finance-reconcile-form],[data-finance-agent-allocation-form],[data-finance-agent-payout-form],[data-finance-agent-payout-reversal-form],[data-finance-evidence-add-form],[data-finance-evidence-revoke-form],[data-finance-expense-form],[data-finance-expense-payment-form]').forEach(item=>{const submit=item.querySelector('button[type="submit"]');if(submit)submit.disabled=false;});
  document.querySelectorAll('[data-finance-range],[data-finance-refresh]').forEach(button=>{button.disabled=state.loading;});
+ document.querySelectorAll('[data-finance-evidence-deal],[data-finance-evidence-load]').forEach(control=>{control.disabled=control.matches('[data-finance-evidence-load]')&&state.dealFinanceLoading;});
 }
 document.addEventListener('submit',async event=>{
  const createForm=event.target.closest('form[data-deal-document-create]');
