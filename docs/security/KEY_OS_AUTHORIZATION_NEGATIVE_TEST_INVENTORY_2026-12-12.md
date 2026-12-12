@@ -935,3 +935,13 @@ Re-fetched current attachment HTTP handler and repository.
 D-05 currently approves no generic attachment upload-intent, completion, review or delete action keys. Repository role/parent/state checks and mutation integrity do not constitute an approved named action grant. Therefore these candidate write routes must remain unavailable until the owner approves exact action names, actors and resource semantics, or be removed from the mounted route surface. Do not invent capability names or treat manager-only repository guards as equivalent to D-05 approval. Add HTTP negative tests proving denial before repository calls once the owner-approved contract is supplied.
 
 This is a candidate-source authorization-contract blocker; no active server behavior was changed. No tests run; no server, DB, migration, browser, deployment or real-data operation.
+
+### 18.24 Correction: attachment mutations are BFF-allowlisted
+
+The BFF route table in event-core-auth-proxy.mjs explicitly admits:
+- POST /api/crm/attachments/upload-intents
+- POST /api/crm/attachments/:id/complete
+- POST /api/crm/attachments/:id/review
+- DELETE /api/crm/attachments/:id
+
+Therefore these operations are not individually excluded at the BFF boundary. The current safety property is only that the entire CRM/auth-proxy protected surface remains disabled in the active Event Core/server configuration pending acceptance. Do not describe the attachment routes as individually unmounted. Before enabling the protected CRM surface, either remove these exact method patterns from the BFF allowlist or add owner-approved named-action enforcement in Event Core and negative tests. The same restriction applies to any route whose policy remains unresolved.
