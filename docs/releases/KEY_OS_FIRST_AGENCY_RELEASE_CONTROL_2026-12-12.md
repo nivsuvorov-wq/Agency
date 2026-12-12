@@ -1325,7 +1325,7 @@ Completed targeted route-to-repository trace for buyer matching and lead-to-deal
 **Unclosed release gates:**
 1. Buyer requirement/shortlist GET and mutation routes lack named D-05 action checks. Current policy has no approved read/write keys. Owner must decide actor roles, resource scope and separate read/write grants; then wire exact actions and add HTTP negative tests.
 2. Deal booking POST is manager-role + request-integrity gated and has a runtime callback for manager/current-owner booking agent, but no approved `deal.create` named action. Owner decision and action wiring required.
-3. Verify the source of the `deal.booked` audit event (likely DB trigger/migration) before acceptance; the repository function inserts the deal but the inspected function does not explicitly insert that audit event.
+3. The audit source is verified: migration `011_crm_deals.sql` installs an AFTER INSERT trigger that writes `deal.booked` into `key_audit_events` in the same transaction. PostgreSQL execution/rollback behavior remains untested.
 4. Keep lifecycle/exchange behavior in Issues #49/#50 unimplemented and unmounted until their separate owner decisions are closed.
 
 BFF patterns are present but do not confer permission. Active Event Core still does not mount employee-auth/CRM. No source/UI changes; tests not run. RC-0.3 remains partial, release remains INTERNAL_ONLY / NOT_RELEASE_READY.
