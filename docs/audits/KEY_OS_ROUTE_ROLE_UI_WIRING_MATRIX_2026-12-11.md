@@ -305,3 +305,28 @@ No tests, CI, PostgreSQL, browser or deployment acceptance were run. The change 
 ## 13. Deal cancellation wording aligned with agency-only lifecycle — 2026-12-12
 
 The lifecycle `cancelled` status remains an agency-side deal workflow state. The Local Admin label `Бронь отменена` incorrectly implied that KEY OS cancels the developer's reservation. Updated it to `Сделка закрыта без результата`; stage analytics and manager summary now use `Закрыта без результата` / `Закрыто без результата`. Source blob SHA `fbb423b01e77fb36eaa535d7fcdc1b42e0a75dbf`. Browser acceptance NOT_RUN.
+
+## 14. RC-0.3 caller inventory refresh after December 12 UI changes
+
+**Status:** `SOURCE_SNAPSHOT_REFRESHED / CALLSITE_COUNT_RECONCILED / CONTRACT_MAPPING_OPEN`.
+
+The active branch was re-fetched after the later Local Admin UI source changes. The previous section 9 count of 115 actual invocations is stale for the current source snapshot.
+
+Current source evidence:
+- Local Admin UI callers: `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/public/app.js`, blob SHA `eb619290d54f682f529780f1fb6b2d9c93b79424`.
+- Local Admin BFF route allowlist: `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/src/event-core-auth-proxy.mjs`, blob SHA `7f34356ef23bf123764fa50c8633279c6b2acea3`.
+- Event Core CRM HTTP router: `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/event-core/server/src/crm-http.mjs`, blob SHA `00dc89fd4bc8b84c7d0645666e8a6cba4f39495b`.
+
+A fresh literal source scan found 126 occurrences of `crmRequest(` in `app.js`, comprising one function declaration and **125 actual invocations**. The invocations occur across 113 distinct source-line expressions. The count is a static inventory aid: it is not an AST-derived contract proof, and several lines contain multiple invocations or conditional expressions. It supersedes the earlier 115-callsite count for this source snapshot.
+
+The BFF source re-fetch confirms the canonical route array is present as a single active declaration in the inspected source; this does not establish that every caller's method, query, body or response contract matches its BFF and Event Core branch.
+
+### Remaining RC-0.3 work — unchanged
+
+1. Build the callsite-level mapping for all 125 current invocations, including dynamic IDs/object keys and conditional methods.
+2. Record method, query keys, body schema, response projection and UI consumer per callsite.
+3. Complete role × object × record-owner × field-projection × action negative-scope mapping.
+4. Compare BFF query allowlists against Event Core validators for pagination, filters, sorting, saved-view method exceptions and response truncation.
+5. Keep runtime/browser/negative-access acceptance `NOT_RUN` until the approved acceptance environment is used.
+
+**Verification boundary:** GitHub source fetch and static text counting only. No parser, test, CI, server, PostgreSQL, migration, browser, deployment or network command was executed. No runtime acceptance is claimed. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
