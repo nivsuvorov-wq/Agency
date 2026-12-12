@@ -143,13 +143,13 @@ SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
  COALESCE((SELECT json_agg(source_rows ORDER BY leads DESC,source,channel) FROM source_rows),'[]'::json) AS sources,
  COALESCE((SELECT json_agg(campaign_rows ORDER BY leads DESC,utm_campaign NULLS LAST) FROM campaign_rows),'[]'::json) AS campaigns,
  COALESCE((SELECT json_agg(spend_rows ORDER BY total_spend DESC,source,channel,currency) FROM (
-   SELECT source,channel,campaign,currency,sum(amount)::numeric(18,2)::text AS total_spend,count(*)::int AS entries
+   SELECT campaign_id,source,channel,campaign,currency,sum(amount)::numeric(18,2)::text AS total_spend,count(*)::int AS entries
    FROM key_marketing_spend_entries CROSS JOIN bounds
    WHERE spend_date >= $1::date AND spend_date <= $2::date
-   GROUP BY source,channel,campaign,currency
+   GROUP BY campaign_id,source,channel,campaign,currency
  ) spend_rows),'[]'::json) AS spend_rows,
  COALESCE((SELECT json_agg(reconciliation ORDER BY total_spend DESC,source,channel,campaign,currency) FROM (
-   SELECT spend.source,spend.channel,spend.campaign,spend.currency,
+   SELECT spend.campaign_id,spend.source,spend.channel,spend.campaign,spend.currency,
           spend.total_spend,spend.entries,
           COALESCE(source_match.leads,0)::int AS source_channel_leads,
           COALESCE(campaign_match.leads,0)::int AS utm_campaign_leads,
@@ -160,11 +160,11 @@ SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
             ELSE 'unmatched'
           END AS match_status
    FROM (
-     SELECT source,channel,campaign,currency,
+     SELECT campaign_id,source,channel,campaign,currency,
             sum(amount)::numeric(18,2)::text AS total_spend,count(*)::int AS entries
      FROM key_marketing_spend_entries CROSS JOIN bounds
      WHERE spend_date >= $1::date AND spend_date <= $2::date
-     GROUP BY source,channel,campaign,currency
+     GROUP BY campaign_id,source,channel,campaign,currency
    ) spend
    LEFT JOIN source_rows source_match
      ON source_match.source=spend.source AND source_match.channel=spend.channel
