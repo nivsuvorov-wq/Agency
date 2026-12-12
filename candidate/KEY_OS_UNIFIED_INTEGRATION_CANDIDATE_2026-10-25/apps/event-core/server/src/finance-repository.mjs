@@ -4,7 +4,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const DECIMAL = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 const CURRENCY = /^[A-Z]{3}$/;
 const MOVEMENT_TYPES = new Set([
-  'commission_receipt', 'commission_refund', 'agent_payout',
+  'commission_receipt', 'agent_payout',
   'expense_payment', 'tax_payment', 'owner_distribution',
   'internal_transfer', 'other_inflow', 'other_outflow'
 ]);
@@ -661,35 +661,23 @@ export function createFinanceRepository(pool, {
       } else if (compensationMonth) throw invalid('compensation_month');
       const transferGroupId = command.transferGroupId == null ? null : uuid(command.transferGroupId, 'transfer_group_id');
       if ((movementType === 'internal_transfer') !== Boolean(transferGroupId)) throw invalid('transfer_group_id');
-      const reversalOfId = command.reversalOfId == null ? null : uuid(command.reversalOfId, 'reversal_of_id');
       const counterpartyRef = optionalText(command.counterpartyRef, 'counterparty_ref', 200);
       const purpose = command.purpose == null ? '' : (typeof command.purpose === 'string' && command.purpose.length <= 2000 ? command.purpose : (() => { throw invalid('purpose'); })());
       const accountRef = optionalText(command.accountRef, 'account_ref', 200);
       if (movementType === 'expense_payment' && !expenseId) throw invalid('expense_id');
-      if (['commission_receipt', 'commission_refund'].includes(movementType) && !dealId) throw invalid('deal_id');
+      if (movementType === 'commission_receipt' && !dealId) throw invalid('deal_id');
 
       return withTransaction(pool, async client => {
         await lockCommand(client, actorId, idempotencyKey, 'finance-movement');
         const actor = await lockActor(client, actorId);
         let deal = null, expense = null, agent = null, commissionBasis = null;
-        // Reversal reconciliation locks the movement before its deal. Keep the
-        // same order here to avoid a movement <-> deal lock cycle.
-        let reversalOriginal = null;
-        if (reversalOfId) {
-          const result = await client.query(
-            'SELECT id, movement_type, direction, amount, currency, deal_id, expense_id, agent_id, reconciliation_status FROM key_finance_movements WHERE id=$1 FOR UPDATE',
-            [reversalOfId]
-          );
-          reversalOriginal = result.rows[0];
-          if (!reversalOriginal) throw invalid('reversal_of_id');
-        }
         if (dealId) {
-          const serializesAgentPayout = ['agent_payout', 'commission_refund'].includes(movementType);
+          const serializesAgentPayout = movementType === 'agent_payout';
           const result = await client.query('SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR ' + (serializesAgentPayout ? 'UPDATE' : 'SHARE'), [dealId]);
           deal = result.rows[0];
           if (!deal) throw invalid('deal_id');
         }
-        if (['commission_receipt', 'commission_refund'].includes(movementType) && dealId) {
+        if (movementType === 'commission_receipt' && dealId) {
           const basisResult = await client.query(
             `SELECT b.currency, b.expected_commission, b.expected_commission_confirmed,
                     EXISTS(
@@ -762,54 +750,12 @@ export function createFinanceRepository(pool, {
           if (agentAllocation.currency !== moneyCurrency) throw invalid('agent_payout_currency');
 
         }
-        if (reversalOriginal?.movement_type === 'expense_payment') {
-          if (reversalOriginal.direction !== 'outflow' ||
-              reversalOriginal.reconciliation_status !== 'reconciled' ||
-              movementType !== 'other_inflow' || direction !== 'inflow' ||
-              !expenseId || expenseId !== reversalOriginal.expense_id ||
-              dealId !== reversalOriginal.deal_id ||
-              moneyCurrency !== reversalOriginal.currency) {
-            throw invalid('expense_payment_reversal_requires_reconciled_original');
-          }
-          // Reserve the original payment's reversal capacity, including pending
-          // reversals. The original movement is locked above to serialize races.
-          const reversalCapacity = await client.query(
-            `SELECT COALESCE(sum(amount), 0)::numeric + $2::numeric <= $3::numeric AS within_limit
-             FROM key_finance_movements
-             WHERE reversal_of_id=$1`,
-            [reversalOriginal.id, amount, reversalOriginal.amount]
-          );
-          if (reversalCapacity.rows[0]?.within_limit !== true) {
-            throw invalid('expense_payment_reversal_exceeds_remaining');
-          }
-        }
-        if (reversalOriginal?.movement_type === 'agent_payout') {
-          if (reversalOriginal.direction !== 'outflow' ||
-              reversalOriginal.reconciliation_status !== 'reconciled' ||
-              movementType !== 'other_inflow' || direction !== 'inflow' ||
-              dealId !== reversalOriginal.deal_id ||
-              moneyCurrency !== reversalOriginal.currency) {
-            throw invalid('agent_payout_reversal_requires_reconciled_original');
-          }
-          // Every created partial reversal reserves capacity, including those
-          // not yet reconciled. The original row is already locked before the
-          // deal row, matching reconcileMovement's lock order.
-          const reversalCapacity = await client.query(
-            `SELECT COALESCE(sum(amount), 0)::numeric + $2::numeric <= $3::numeric AS within_limit
-             FROM key_finance_movements
-             WHERE reversal_of_id=$1`,
-            [reversalOriginal.id, amount, reversalOriginal.amount]
-          );
-          if (reversalCapacity.rows[0]?.within_limit !== true) {
-            throw invalid('agent_payout_reversal_exceeds_remaining');
-          }
-        }
         await authorize(authorizeRecordMovement, {
           actor: { id: actor.id, role: actor.role },
           deal: deal ? { id: deal.id, leadId: deal.lead_id } : null,
           expense: expense ? { id: expense.id, dealId: expense.deal_id, currency: expense.currency } : null,
           agent: agent ? { id: agent.id } : null,
-          movementType, direction, reversalOfId
+          movementType, direction
         });
         const prior = await client.query(
           'SELECT * FROM key_finance_movements WHERE created_by=$1 AND idempotency_key=$2',
@@ -823,13 +769,13 @@ export function createFinanceRepository(pool, {
             currency: row.currency, deal_id: row.deal_id, expense_id: row.expense_id,
             agent_id: row.agent_id,
             compensation_month: row.compensation_month?.toISOString?.().slice(0,10) ?? row.compensation_month,
-            transfer_group_id: row.transfer_group_id, reversal_of_id: row.reversal_of_id,
+            transfer_group_id: row.transfer_group_id,
             counterparty_ref: row.counterparty_ref, purpose: row.purpose, account_ref: row.account_ref
           }, {
             movement_date: movementDate, movement_type: movementType, direction, amount,
             currency: moneyCurrency, deal_id: dealId, expense_id: expenseId, agent_id: agentId,
             compensation_month: compensationMonth, transfer_group_id: transferGroupId,
-            reversal_of_id: reversalOfId, counterparty_ref: counterpartyRef, purpose, account_ref: accountRef
+            counterparty_ref: counterpartyRef, purpose, account_ref: accountRef
           });
           if (!same) throw conflict();
           return { duplicate: true, movementId: row.id };
@@ -843,24 +789,14 @@ export function createFinanceRepository(pool, {
         if (movementType === 'expense_payment') {
           const capacity = await client.query(
             `SELECT amount,
-                    COALESCE((SELECT sum(CASE
-                              WHEN m.movement_type='expense_payment' AND m.direction='outflow' THEN m.amount
-                              WHEN m.reversal_of_id IS NOT NULL AND m.reconciliation_status='reconciled'
-                                AND EXISTS (SELECT 1 FROM key_finance_movements original
-                                            WHERE original.id=m.reversal_of_id
-                                              AND original.movement_type='expense_payment')
-                                THEN -m.amount
-                              ELSE 0 END)
-                            FROM key_finance_movements m WHERE m.expense_id=$1), 0)::numeric AS paid_total,
-                    COALESCE((SELECT sum(CASE
-                              WHEN m.movement_type='expense_payment' AND m.direction='outflow' THEN m.amount
-                              WHEN m.reversal_of_id IS NOT NULL AND m.reconciliation_status='reconciled'
-                                AND EXISTS (SELECT 1 FROM key_finance_movements original
-                                            WHERE original.id=m.reversal_of_id
-                                              AND original.movement_type='expense_payment')
-                                THEN -m.amount
-                              ELSE 0 END)
-                            FROM key_finance_movements m WHERE m.expense_id=$1), 0)::numeric + $2::numeric <= amount AS within_limit
+                    COALESCE((SELECT sum(m.amount)
+                              FROM key_finance_movements m
+                              WHERE m.expense_id=$1 AND m.movement_type='expense_payment'
+                                AND m.direction='outflow'), 0)::numeric AS paid_total,
+                    COALESCE((SELECT sum(m.amount)
+                              FROM key_finance_movements m
+                              WHERE m.expense_id=$1 AND m.movement_type='expense_payment'
+                                AND m.direction='outflow'), 0)::numeric + $2::numeric <= amount AS within_limit
              FROM key_finance_expenses WHERE id=$1`,
             [expenseId, amount]
           );
@@ -870,34 +806,14 @@ export function createFinanceRepository(pool, {
         if (movementType === 'agent_payout') {
           const capacity = await client.query(
             `SELECT
-               GREATEST(COALESCE(sum(CASE
-                 WHEN movement_type='commission_receipt' THEN amount
-                 WHEN movement_type='commission_refund' THEN -amount
-                 ELSE 0 END) FILTER (WHERE reconciliation_status='reconciled'), 0), 0)
-                 * $2::numeric / 100 AS earned,
-               COALESCE(sum(amount) FILTER (WHERE movement_type='commission_refund' AND reconciliation_status='unreconciled'), 0) * $2::numeric / 100 AS pending_refund_reserve,
-               COALESCE(sum(CASE
-                 WHEN movement_type='agent_payout' THEN amount
-                 WHEN reversal_of_id IS NOT NULL AND reconciliation_status='reconciled'
-                   AND EXISTS (SELECT 1 FROM key_finance_movements original
-                               WHERE original.id=key_finance_movements.reversal_of_id
-                                 AND original.movement_type='agent_payout')
-                   THEN -amount
-                 ELSE 0 END), 0) AS paid,
-               (GREATEST(COALESCE(sum(CASE
-                 WHEN movement_type='commission_receipt' THEN amount
-                 WHEN movement_type='commission_refund' THEN -amount
-                 ELSE 0 END) FILTER (WHERE reconciliation_status='reconciled'), 0), 0)
-                 * $2::numeric / 100
-                 - COALESCE(sum(amount) FILTER (WHERE movement_type='commission_refund' AND reconciliation_status='unreconciled'), 0) * $2::numeric / 100
-                 - COALESCE(sum(CASE
-                   WHEN movement_type='agent_payout' THEN amount
-                   WHEN reversal_of_id IS NOT NULL AND reconciliation_status='reconciled'
-                     AND EXISTS (SELECT 1 FROM key_finance_movements original
-                                 WHERE original.id=key_finance_movements.reversal_of_id
-                                   AND original.movement_type='agent_payout')
-                     THEN -amount
-                   ELSE 0 END), 0)) >= $4::numeric AS within_limit
+               COALESCE(sum(amount) FILTER (
+                 WHERE movement_type='commission_receipt' AND reconciliation_status='reconciled'
+               ), 0) * $2::numeric / 100 AS earned,
+               COALESCE(sum(amount) FILTER (WHERE movement_type='agent_payout'), 0) AS paid,
+               (COALESCE(sum(amount) FILTER (
+                 WHERE movement_type='commission_receipt' AND reconciliation_status='reconciled'
+               ), 0) * $2::numeric / 100
+                 - COALESCE(sum(amount) FILTER (WHERE movement_type='agent_payout'), 0)) >= $4::numeric AS within_limit
              FROM key_finance_movements
              WHERE deal_id=$1 AND currency=$3`,
             [dealId, agentAllocation.rate_percent, moneyCurrency, amount]
@@ -908,42 +824,15 @@ export function createFinanceRepository(pool, {
         const inserted = await client.query(
           `INSERT INTO key_finance_movements
              (movement_date, movement_type, direction, amount, currency, deal_id, expense_id,
-              agent_id, compensation_month, transfer_group_id, reversal_of_id, counterparty_ref,
+              agent_id, compensation_month, transfer_group_id, counterparty_ref,
               purpose, account_ref, created_by, idempotency_key)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
            RETURNING id`,
           [movementDate, movementType, direction, amount, moneyCurrency, dealId, expenseId,
-            agentId, compensationMonth, transferGroupId, reversalOfId, counterpartyRef,
+            agentId, compensationMonth, transferGroupId, counterpartyRef,
             purpose, accountRef, actorId, idempotencyKey]
         );
         return { duplicate: false, movementId: inserted.rows[0].id };
-      });
-    },
-
-    async recordAgentPayoutReversal(command = {}) {
-      const originalMovementId = uuid(command.originalMovementId, 'original_movement_id');
-      const result = await withTransaction(pool, client => client.query(
-        "SELECT id, deal_id, movement_type, direction, currency, account_ref, reconciliation_status FROM key_finance_movements WHERE id=$1",
-        [originalMovementId]
-      ));
-      const original = result.rows[0];
-      if (!original || original.movement_type !== 'agent_payout' || original.direction !== 'outflow' ||
-          original.reconciliation_status !== 'reconciled' || !original.deal_id) {
-        throw invalid('agent_payout_original');
-      }
-      return this.recordMovement({
-        actorId: command.actorId,
-        idempotencyKey: command.idempotencyKey,
-        movementDate: command.movementDate,
-        amount: command.amount,
-        currency: original.currency,
-        dealId: original.deal_id,
-        accountRef: command.accountRef ?? original.account_ref,
-        reversalOfId: original.id,
-        movementType: 'other_inflow',
-        direction: 'inflow',
-        counterpartyRef: command.counterpartyRef,
-        purpose: command.purpose
       });
     },
 
@@ -974,7 +863,7 @@ export function createFinanceRepository(pool, {
         );
         const movement = result.rows[0];
         if (!movement) throw invalid('movement_id');
-        if (['commission_receipt', 'commission_refund'].includes(movement.movement_type) && movement.deal_id) {
+        if (movement.movement_type === 'commission_receipt' && movement.deal_id) {
           // Serialize commission reconciliation with evidence revoke/replacement.
           // Refunds also need the deal lock because their limits depend on the
           // reconciled receipt and payout totals for this deal.
@@ -983,38 +872,6 @@ export function createFinanceRepository(pool, {
             [movement.deal_id]
           );
           if (!dealLock.rowCount) throw invalid('deal_id');
-        }
-        if (['commission_receipt', 'commission_refund'].includes(movement.movement_type) && movement.deal_id) {
-          await client.query(
-            'SELECT id FROM key_finance_agent_commission_allocations WHERE deal_id=$1 FOR UPDATE',
-            [movement.deal_id]
-          );
-          if (movement.movement_type === 'commission_refund' && movement.reconciliation_status !== 'reconciled') {
-            // Reserve every registered refund (including other pending refunds)
-            // against reconciled receipts. A real developer refund must not be
-            // blocked merely because the agent was already paid: the resulting
-            // negative compensation balance is an informational advance, not
-            // an automatically-created agent receivable.
-            const totals = await client.query(
-              `SELECT
-                 COALESCE(sum(amount) FILTER (
-                   WHERE movement_type='commission_receipt' AND reconciliation_status='reconciled'
-                 ), 0)::numeric
-                 - COALESCE(sum(amount) FILTER (
-                   WHERE movement_type='commission_refund'
-                 ), 0)::numeric AS net_after_refunds
-               FROM key_finance_movements
-               WHERE deal_id=$1 AND currency=$2`,
-              [movement.deal_id, movement.currency]
-            );
-            const guard = await client.query(
-              'SELECT $1::numeric >= 0 AS within_received_commission',
-              [totals.rows[0].net_after_refunds]
-            );
-            if (!guard.rows[0].within_received_commission) {
-              throw invalid('commission_refunds_exceed_received');
-            }
-          }
         }
         await authorize(authorizeReconcileMovement, {
           actor: { id: actor.id, role: actor.role },
