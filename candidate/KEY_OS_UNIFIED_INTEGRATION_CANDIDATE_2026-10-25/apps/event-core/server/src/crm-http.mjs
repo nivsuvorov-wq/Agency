@@ -53,7 +53,7 @@ function parseCursor(value, kind) {
  * principal resolver and authoritative user lookup. Resource visibility is
  * enforced by scoped repositories, not by client-side filtering.
  */
-export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, recordPageLayoutRepository = null, recordPageWidgetConfigRepository = null, objectRelationMetadataRepository = null, recordRelationRepository = null, crmSavedViewRepository = null, calendarRepository = null, calendarEventRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, dealDocumentRegisterRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, widgetAggregationRepository = null, marketingSpendRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, showingFeedbackRepository = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
+export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRepository, contactRepository = null, crmRepository = null, timelineRepository = null, dealScopeRepository = null, leadRelationsRepository = null, assignmentRuntime = null, manualLeadRepository = null, leadDetailsCommandRepository = null, employeeDirectoryRepository = null, objectFieldMetadataRepository = null, recordPageLayoutRepository = null, recordPageWidgetConfigRepository = null, objectRelationMetadataRepository = null, recordRelationRepository = null, crmSavedViewRepository = null, calendarRepository = null, calendarEventRepository = null, globalSearchRepository = null, crmRecordScopeRepository = null, crmRecordCommandRepository = null, dealCommandRepository = null, dealLifecycleRepository = null, dealDocumentRegisterRepository = null, salesAnalyticsRepository = null, agentKpiRepository = null, operationsRepository = null, notificationRepository = null, workflowAutomationRepository = null, workflowEngineRepository = null, marketingAnalyticsRepository = null, widgetAggregationRepository = null, marketingSpendRepository = null, marketingCampaignRepository = null, financeReadModel = null, financeRepository = null, realEstateCatalogRepository = null, buyerMatchingRepository = null, showingFeedbackRepository = null, attachmentRepository = null, authorizeAction = null, verifyMutationRequest = null }) {
   if (typeof resolvePrincipal !== 'function' || !leadRepository || !taskRepository) {
     throw new TypeError('trusted_auth_and_scoped_repositories_required');
   }
@@ -1473,6 +1473,31 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           typeof body.expenseId!=='string'||(typeof body.allocatedAmount!=='string'&&typeof body.allocatedAmount!=='number')||
           typeof body.currency!=='string'||typeof body.idempotencyKey!=='string')return fail(400,'invalid_marketing_expense_allocation_payload');
         const result=await marketingSpendRepository.allocateToExpense(principal,marketingSpendAllocationMatch[1],body);
+        return json(result.duplicate?200:201,result);
+      }
+      if(path==='/api/crm/marketing/campaigns'){
+        if(!marketingCampaignRepository)return fail(404,'not_found');
+        if(method==='GET'){
+          if(url.search)return fail(400,'invalid_query');
+          const items=await marketingCampaignRepository.list(principal);
+          return json(200,{items});
+        }
+        if(method!=='POST')return fail(405,'method_not_allowed');
+        if(url.search)return fail(400,'invalid_query');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let mutationAllowed=false;
+        try{mutationAllowed=(await verifyMutationRequest(request,principal))===true;}
+        catch(error){if(error?.status===503)throw error;}
+        if(!mutationAllowed)return fail(403,'mutation_request_rejected');
+        const body=request?.body;
+        const allowed=['displayName','description','idempotencyKey','provider','providerAccountKey','externalCampaignId'];
+        if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k))||
+          typeof body.displayName!=='string'||typeof body.idempotencyKey!=='string'||
+          (body.description!=null&&typeof body.description!=='string')||
+          (body.provider!=null&&typeof body.provider!=='string')||
+          (body.providerAccountKey!=null&&typeof body.providerAccountKey!=='string')||
+          (body.externalCampaignId!=null&&typeof body.externalCampaignId!=='string'))return fail(400,'invalid_marketing_campaign_payload');
+        const result=await marketingCampaignRepository.create(principal,body);
         return json(result.duplicate?200:201,result);
       }
       if (path === '/api/crm/marketing/spend') {
