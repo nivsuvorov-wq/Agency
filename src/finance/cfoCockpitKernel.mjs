@@ -56,10 +56,12 @@ export function calculateCashSummary({ movements = [], from = null, to = null, o
   return {
     hasConfirmedData: hasData, currency, openingBalance,
     grossCommissionReceipts: receipts,
+    otherInflows: total("other_inflow"),
     legacyCommissionRefunds,
     legacyCommissionRefundCount: rows.filter((m) => m.type === "commission_refund").length,
     agentPayouts: total("agent_payout"), paidExpenses: total("expense_payment"),
     taxPayments: total("tax_payment"), ownerDistributions: total("owner_distribution"),
+    otherOutflows: total("other_outflow"),
     internalTransfersExcluded: total("internal_transfer"), netCashMovement: netMovement,
     closingBalance: hasData && openingBalance !== null ? sum([openingBalance, netMovement]) : null,
     confirmedMovementCount: rows.length, unreconciledMovementCount: unverified.length,
