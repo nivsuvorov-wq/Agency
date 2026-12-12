@@ -738,3 +738,47 @@ C. **Repository acceptance gate:** run `test:postgres:safe` against the same app
 D. **HTTP/BFF integration gate:** separately exercise manager login/session, create, assignment, agent session restore, scoped list/detail, interaction/follow-up, and manager verification. Do not claim browser acceptance from repository assertions.
 
 No Docker command, database connection, migration, test, CI workflow or browser session was started in this audit. Current status remains `INTERNAL_ONLY / NOT RELEASE_READY`.
+
+
+## 22. RC-0.3 authorization matrix consolidation — 2026-12-12
+
+**Status:** `PARTIAL / STATIC_MATRIX_CONSOLIDATED / ROUTE_CALLER_CLOSURE_OPEN`.
+
+The first-agency role × object × record-scope × field matrix has been consolidated in:
+- `docs/security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md`, section 7;
+- updated artifact commit: `6758c5a61a58894fcbd4a141aa22ae0c65ea1be2`;
+- updated artifact blob: `ad81f72badef00a3c8e63541800165b9284bc419`.
+
+### Confirmed source-level policy
+
+- `authz.mjs` blob `80abced9ad2280e415f18d048cd76a3cec11e706` contains 26 named first-slice action grants. The policy is deny-by-default when a named action has no grant. `admin` and `operations` are recognized principal roles but receive no first-slice grants.
+- Agent lead reads are limited by current `responsible_user_id`; manager lead reads are agency-wide, including unassigned leads.
+- Agent contact reads require a contact linked to a currently assigned lead; manager contact search and generic-record reads are agency-scoped.
+- Agent task visibility is current executor OR current linked-lead owner; task status mutation is narrower and requires current assignee. The task transition graph remains owner-unapproved (Issue #47).
+- Agent deal reads follow current lead owner; manager reads are agency-scoped. Booking-agent identity does not independently grant former-owner access; FIELD-03 remains open.
+- Agent attachment reads for lead/contact/deal parents follow current record scope; attachment writes/review are manager-only. Agent property-parent reads currently check property existence without assigned-work scope; FIELD-02 remains an explicit policy blocker.
+- Catalogue reads are available to active agent/manager; writes are manager-only. Developer phone/email are returned and rendered to agents; FIELD-05 remains an explicit owner decision.
+- Per-property showing feedback is restricted to the responsible agent. Finance actions are manager-only.
+- Contact PII, task descriptions and interaction notes are native fixed-projection fields; custom-field visibility flags do not automatically classify or mask native fields.
+
+### Owner decisions still open
+
+- FIELD-02 property attachment sharing scope.
+- FIELD-03 historical booking-agent access after lead reassignment.
+- FIELD-04 whether a dedicated manager contact-detail endpoint is needed (UX/API decision).
+- FIELD-05 developer phone/email visibility for agents.
+- Issue #47 task status transition graph and correction permissions.
+- Issue #48 eligible recipient set for per-task handoff; active-agent-only is recommended but not approved.
+- Issue #49 lead lifecycle status/stage, transitions and exchange visibility/claim rules.
+
+No expected test result was invented for any open decision. Existing tests remain authored/source evidence only unless separately marked as executed on the exact candidate.
+
+### Remaining RC-0.3 work
+
+1. Finish the 115 actual UI callsite → BFF route → Event Core branch → named action/read policy → repository scope mapping, including dynamic IDs, object keys and conditional methods.
+2. Complete method/query/body/response projection mapping for each route and each relevant role.
+3. Close the route-wide wrong-agent/wrong-parent/field-projection negative inventory, including attachment and deal relations.
+4. Reconcile BFF query allowlists with Event Core validators for pagination, filters, sorting, saved-view method exceptions and response truncation.
+5. Keep runtime/browser/negative-access acceptance NOT_RUN until the approved environment is available.
+
+**No application code changed.** This update is documentation-only. No tests, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
