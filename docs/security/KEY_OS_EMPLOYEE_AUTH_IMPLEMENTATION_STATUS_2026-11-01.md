@@ -115,3 +115,11 @@
 - Added a vendor-neutral email delivery adapter with server-side recipient lookup. The one-time token is placed in the URL fragment and is never returned to the browser. If delivery fails, the exact issued token is revoked.
 - Added optional Event Core HTTP dispatch for credential issue/completion handlers; active server composition still does not mount them.
 - Focused tests were authored but not executed. No provider, provider credentials, distributed issuance rate limiter, frontend fragment handling, or end-to-end live route has been configured. Account activation/reset remains unavailable until those dependencies are integrated and verified.
+
+
+**Password-only UI and BFF alignment — 2026-12-12**
+- Removed TOTP enrollment/verification and MFA API calls from the existing auth UI. Login now follows direct password authentication.
+- Added activation/reset form handling: token is read from the URL fragment, removed from browser history immediately, kept only in page memory, and posted in the JSON body.
+- Local Admin BFF now allowlists activation/reset completion and manager/admin issuance. Issuance requires session cookie + CSRF; public completion does not require an existing session.
+- Removed dormant MFA route dispatch from Event Core HTTP server. MFA remains deferred.
+- These are source changes only. Browser acceptance and focused BFF tests have not run. Runtime still does not mount lifecycle handlers; provider, distributed issuance/completion rate limits and credential runtime composition remain outstanding.
