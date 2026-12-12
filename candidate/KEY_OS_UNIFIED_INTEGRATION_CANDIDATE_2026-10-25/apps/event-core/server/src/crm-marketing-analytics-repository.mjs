@@ -127,6 +127,23 @@ campaign_rows AS (
  WHERE c.utm_source IS NOT NULL OR c.utm_medium IS NOT NULL OR c.utm_campaign IS NOT NULL
  GROUP BY c.utm_source,c.utm_medium,c.utm_campaign,cct.average_booking_to_completion_hours,cct.median_booking_to_completion_hours
 ),
+canonical_campaign_rows AS (
+ SELECT m.campaign_id,mc.display_name AS campaign_name,
+   count(*)::int AS leads,
+   count(*) FILTER(WHERE o.bookings>0)::int AS leads_with_booking,
+   count(*) FILTER(WHERE o.completed_deals>0)::int AS leads_with_completed_deal,
+   count(*) FILTER(WHERE o.cancelled_bookings>0)::int AS leads_with_cancelled_booking,
+   COALESCE(sum(o.bookings),0)::int AS bookings,
+   COALESCE(sum(o.completed_deals),0)::int AS completed_deals,
+   COALESCE(sum(o.cancelled_bookings),0)::int AS cancelled_bookings
+ FROM cohort c
+ JOIN outcomes o USING(lead_id)
+ JOIN key_marketing_campaign_utm_mappings m
+   ON m.utm_source=c.utm_source AND m.utm_medium=c.utm_medium
+  AND m.utm_campaign=c.utm_campaign AND c.received_at>=m.effective_from
+ JOIN key_marketing_campaigns mc ON mc.id=m.campaign_id
+ GROUP BY m.campaign_id,mc.display_name
+),
 summary AS (
  SELECT count(*)::int AS leads,
    count(*) FILTER(WHERE c.utm_source IS NOT NULL OR c.utm_medium IS NOT NULL OR c.utm_campaign IS NOT NULL)::int AS utm_attributed_leads,
@@ -142,6 +159,7 @@ summary AS (
 SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
  COALESCE((SELECT json_agg(source_rows ORDER BY leads DESC,source,channel) FROM source_rows),'[]'::json) AS sources,
  COALESCE((SELECT json_agg(campaign_rows ORDER BY leads DESC,utm_campaign NULLS LAST) FROM campaign_rows),'[]'::json) AS campaigns,
+ COALESCE((SELECT json_agg(canonical_campaign_rows ORDER BY leads DESC,campaign_name) FROM canonical_campaign_rows),'[]'::json) AS canonical_campaigns,
  COALESCE((SELECT json_agg(spend_rows ORDER BY total_spend DESC,source,channel,currency) FROM (
    SELECT campaign_id,source,channel,campaign,currency,sum(amount)::numeric(18,2)::text AS total_spend,count(*)::int AS entries
    FROM key_marketing_spend_entries CROSS JOIN bounds
@@ -151,13 +169,11 @@ SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
  COALESCE((SELECT json_agg(reconciliation ORDER BY total_spend DESC,source,channel,campaign,currency) FROM (
    SELECT spend.campaign_id,spend.source,spend.channel,spend.campaign,spend.currency,
           spend.total_spend,spend.entries,
-          COALESCE(source_match.leads,0)::int AS source_channel_leads,
-          COALESCE(campaign_match.leads,0)::int AS utm_campaign_leads,
+          COALESCE(campaign_match.leads,0)::int AS campaign_attributed_leads,
           CASE
-            WHEN COALESCE(source_match.leads,0)>0 AND COALESCE(campaign_match.leads,0)>0 THEN 'exact_source_channel_and_utm_campaign'
-            WHEN COALESCE(source_match.leads,0)>0 THEN 'source_channel_only'
-            WHEN COALESCE(campaign_match.leads,0)>0 THEN 'utm_campaign_only'
-            ELSE 'unmatched'
+            WHEN spend.campaign_id IS NULL THEN 'campaign_id_missing'
+            WHEN COALESCE(campaign_match.leads,0)>0 THEN 'explicit_utm_mapping'
+            ELSE 'no_matching_leads_for_campaign'
           END AS match_status
    FROM (
      SELECT campaign_id,source,channel,campaign,currency,
@@ -166,12 +182,8 @@ SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
      WHERE spend_date >= $1::date AND spend_date <= $2::date
      GROUP BY campaign_id,source,channel,campaign,currency
    ) spend
-   LEFT JOIN source_rows source_match
-     ON source_match.source=spend.source AND source_match.channel=spend.channel
-   LEFT JOIN campaign_rows campaign_match
-     ON campaign_match.utm_source=spend.source
-    AND campaign_match.utm_medium=spend.channel
-    AND campaign_match.utm_campaign=spend.campaign
+   LEFT JOIN canonical_campaign_rows campaign_match
+     ON campaign_match.campaign_id=spend.campaign_id
  ) reconciliation),'[]'::json) AS spend_reconciliation
 `;
 export function createCrmMarketingAnalyticsRepository(pool){
@@ -190,10 +202,11 @@ export function createCrmMarketingAnalyticsRepository(pool){
     summary:row.summary||{leads:0,utm_attributed_leads:0,leads_with_booking:0,bookings:0,completed_deals:0,cancelled_bookings:0,leads_with_cancelled_booking:0,booking_cancellation_rate_percent:null,booking_completion_rate_percent:null},
     sources:Array.isArray(row.sources)?row.sources:[],
     campaigns:Array.isArray(row.campaigns)?row.campaigns:[],
+    canonicalCampaigns:Array.isArray(row.canonical_campaigns)?row.canonical_campaigns:[],
     spendRows:Array.isArray(row.spend_rows)?row.spend_rows:[],
     spendReconciliation:Array.isArray(row.spend_reconciliation)?row.spend_reconciliation:[],
     spendBasis:'recorded_marketing_spend_not_reconciled_cash',
-    romi:{status:'not_calculated',value:null,reason:'Marketing spend is not yet linked to canonical expense obligations, reconciled bank movements and attributed contribution margin.'}
+    romi:{status:'not_calculated',value:null,reason:'Campaign association requires an explicit reviewed exact-UTM mapping; contribution margin and reconciled marketing cash costs are not yet available for ROMI.'}
    });
   }
  });
