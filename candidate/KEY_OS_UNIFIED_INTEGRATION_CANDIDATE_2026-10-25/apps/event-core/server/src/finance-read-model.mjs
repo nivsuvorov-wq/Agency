@@ -244,7 +244,7 @@ export function createFinanceReadModel(pool, {
            ) m ON true
            ORDER BY d.booked_at DESC, d.id DESC
            LIMIT $1 OFFSET $2`,
-          [limit, offset]
+          [limit + 1, offset]
         );
         const payouts = await client.query("SELECT m.id, m.deal_id, m.agent_id, u.display_name AS agent_name, c.name AS contact_name, m.movement_date, m.compensation_month, m.amount::text AS amount, m.currency, m.counterparty_ref, m.reconciliation_status, m.evidence_ref FROM key_finance_movements m JOIN key_users u ON u.id=m.agent_id JOIN key_deals d ON d.id=m.deal_id JOIN key_contacts c ON c.id=d.contact_id WHERE m.movement_type='agent_payout' ORDER BY m.movement_date DESC, m.id DESC LIMIT $1 OFFSET $2", [limit + 1, offset]);
         return Object.freeze({ items: result.rows.slice(0, limit), payouts: payouts.rows.slice(0, limit), limit, offset, hasMore: result.rows.length > limit, payoutsHasMore: payouts.rows.length > limit });
