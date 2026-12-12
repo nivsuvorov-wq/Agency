@@ -1226,3 +1226,18 @@ The current candidate server still composes ingress + voice only. The first-slic
 Detailed corrections are in Security Inventory §16 and Route matrix §28. No tests, parser, CI, server, database, migrations, browser, deployment or network probe was run. Existing test source is not evidence of current-candidate passing status. RC-0.3 remains partial; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
 Next: close the remaining owner/policy decisions and native-field projection inventory, then continue RC-0.3 route/action negative coverage in roadmap order. No runtime activation until the security gate is separately accepted.
+
+## 46. RC-0.3 native-field projection and single-agency scope reconciliation — 2026-12-12
+
+**Status:** SOURCE PROJECTIONS MAPPED / FIELD-05 AND FREE-TEXT POLICY OPEN / NO RUNTIME ACCEPTANCE.
+
+Current source projections were mapped by role for leads, contacts, tasks, interactions, deals, real-estate catalogue and attachments. Key findings:
+- Lead list/detail includes contact name, phone and email for assigned agents and agency-wide managers; agent contact detail remains linked-lead scoped.
+- Task descriptions and interaction notes are unredacted free-text response fields; content/retention policy needs owner decision.
+- Dedicated deal read model exposes booking and property/project metadata but not commission/payment detail.
+- Developer phone/email are returned to both roles; FIELD-05 remains an explicit owner decision.
+- Attachment list includes filename and review note, while storage keys/signed URLs are not part of the list projection.
+
+**Scope correction:** D-02 already owner-approves one agency / one legal entity and rejects multi-tenancy. Remove multi-tenant partitioning as a release blocker; preserve cross-agent isolation and manager agency-wide scope acceptance.
+
+Detailed matrix and required negative-response assertions are in Security Inventory §17 and Route matrix §29. Remaining RC-0.3 work includes explicit FIELD-05 decision, free-text policy, buyer-matching named-action decision, lead lifecycle Issue #49 and full route/action negative coverage. No source/UI behavior changed; no tests, parser, CI, server, database, migrations, browser, deployment or network probe was run. Release remains INTERNAL_ONLY / NOT_RELEASE_READY.
