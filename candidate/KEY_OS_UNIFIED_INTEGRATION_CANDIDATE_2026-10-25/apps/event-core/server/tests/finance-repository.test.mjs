@@ -467,10 +467,10 @@ test('expense payment reversals require a reconciled original and reserve partia
   assert.match(movement, /movementType !== 'other_inflow'/);
   assert.match(movement, /expenseId !== reversalOriginal\.expense_id/);
   assert.match(movement, /expense_payment_reversal_exceeds_remaining/);
-  assert.match(movement, /FROM key_finance_movements\\s+WHERE reversal_of_id=\\$1/);
+  assert.match(movement, /FROM key_finance_movements\s+WHERE reversal_of_id=\$1/);
   assert.match(schema, /original\.reconciliation_status <> 'reconciled'/);
   assert.match(schema, /NEW\.movement_type <> 'other_inflow'/);
-  assert.match(schema, /SELECT COALESCE\(sum\(amount\), 0\)[\\s\\S]*?WHERE reversal_of_id = original\.id/);
+  assert.match(schema, /SELECT COALESCE\(sum\(amount\), 0\)[\s\S]*?WHERE reversal_of_id = original\.id/);
 });
 
 test('account opening validates non-negative baseline and evidence before DB access', async () => {
