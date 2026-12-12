@@ -153,3 +153,10 @@ test('leaving lead workspace invalidates all record-scoped list, timeline, relat
   assert.match(invalidation, /buyerMatchingRequestSequence\+=1;crmState\.buyerMatching\.loading=false/);
   assert.match(invalidation, /crmState\.calendar\.requestSequence\+=1;crmState\.calendar\.loading=false/);
 });
+
+test('finance pagination suppresses stale errors after leaving the finance workspace', () => {
+  const loader = sourceFunction('loadMoreCrmFinance', 'let crmMarketingAnalyticsRequestSequence');
+  assert.match(loader, /state\.requestSequence===overviewSequence&&state\.pagination\?\.\[collection\]===page&&crmState\.workspaceTab==='finance'\)toast/);
+  assert.match(loader, /if\(state\.pagination\?\.\[collection\]===page\)\{[\s\S]*?page\.loading=false/);
+  assert.match(loader, /if\(crmState\.workspaceTab==='finance'\)renderCrmWorkspace\(\)/);
+});
