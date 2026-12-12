@@ -34,7 +34,7 @@ test("view model keeps cash, deal accrual, and expense obligations separate", ()
   assert.equal(vm.cash.netCashMovement, 35000);
   assert.equal(vm.cash.closingBalance, 45000);
   assert.equal(vm.deals.confirmedExpectedCommission, 100000);
-  assert.equal(vm.deals.netCommissionReceivedToDate, 40000);
+  assert.equal(vm.deals.commissionReceivedToDate, 40000);
   assert.equal(vm.deals.receivableTotal, 60000);
   assert.equal(vm.expenses.accruedInPeriod, 20000);
   assert.equal(vm.expenses.paidInPeriod, 5000);
@@ -56,7 +56,7 @@ test("view model does not count unreconciled receipt as cash or commission recei
   });
   assert.equal(vm.cash.grossCommissionReceipts, 0);
   assert.equal(vm.cash.hasConfirmedData, false);
-  assert.equal(vm.deals.netCommissionReceivedToDate, null);
+  assert.equal(vm.deals.commissionReceivedToDate, null);
   assert.equal(vm.deals.receivableTotal, 100000);
   assert.equal(vm.dataQuality.unreconciledMovementCount, 1);
 });
