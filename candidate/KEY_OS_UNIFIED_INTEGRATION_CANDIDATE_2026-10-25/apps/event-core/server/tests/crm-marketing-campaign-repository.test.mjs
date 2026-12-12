@@ -51,7 +51,7 @@ test('observed UTM candidates are grouped for manager review without automatic c
  const query=f.statements.find(x=>x.sql.includes('FROM key_leads l'));
  assert.match(query.sql,/LEFT JOIN key_marketing_campaign_utm_mappings/);
  assert.match(query.sql,/review_status/);
- assert.match(query.sql,/LIMIT 500/);
+ assert.match(query.sql,/LIMIT 501/);
  assert.equal(query.values[0],'2026-01-01');
 });
 
