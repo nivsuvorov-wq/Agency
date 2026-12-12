@@ -249,3 +249,15 @@ test('commission history remains visible while payable earnings require active e
   assert.match(source, /r\.revoked_at,r\.revoked_by,r\.reason AS revocation_reason/);
   assert.match(source, /ORDER BY e\.created_at,a\.id/);
 });
+
+
+test('payout balances subtract only reconciled partial reversals in monthly and lifetime projections', () => {
+  const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
+  const monthly = source.slice(source.indexOf('), paid AS ('), source.indexOf('), cash_by_movement_month AS ('));
+  const lifetime = source.slice(source.indexOf('async getAgentCompensation'), source.indexOf('async listExpenses'));
+  assert.equal((monthly.match(/r\.reconciliation_status='reconciled'/g) || []).length, 2);
+  assert.match(monthly, /WHERE r\.reversal_of_id=m\.id AND r\.reconciliation_status='reconciled'/);
+  assert.match(lifetime, /WHERE r\.reversal_of_id=m\.id AND r\.reconciliation_status='reconciled'/);
+  assert.match(lifetime, /m\.reconciliation_status='unreconciled'/);
+  assert.match(source, /WHERE original\.movement_type='agent_payout' AND m\.direction='inflow'/);
+});
