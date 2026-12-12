@@ -46,3 +46,19 @@ test('KPI loader commits only the latest period response for the active sales an
   assert.match(loader, /if\(requestSequence===crmKpiRequestSequence&&s\.periodMonth===periodMonth&&crmState\.workspaceTab==='analytics'&&crmState\.analyticsTab==='sales'\)s\.error/);
   assert.match(loader, /if\(requestSequence===crmKpiRequestSequence\)[\s\S]*?s\.loading=false/);
 });
+
+test('deal document-register loader ignores stale responses and errors after deal selection changes', () => {
+  const loader = sourceFunction('loadCrmDealDocumentItems', 'async function loadCrmDealDocumentItemDetail');
+  assert.match(loader, /requestSequence=\+\+crmDealDocumentItemsRequestSequence/);
+  assert.match(loader, /requestSequence!==crmDealDocumentItemsRequestSequence\|\|state\.selectedId!==dealId/);
+  assert.match(loader, /if\(requestSequence===crmDealDocumentItemsRequestSequence&&state\.selectedId===dealId\)state\.documentItemsError/);
+  assert.match(loader, /if\(requestSequence===crmDealDocumentItemsRequestSequence\)[\s\S]*?state\.documentItemsLoading=false/);
+});
+
+test('attachment review queue loader commits only the latest request while its workspace is active', () => {
+  const loader = sourceFunction('loadCrmAttachmentReviewQueue', 'function renderCrmWorkspace');
+  assert.match(loader, /requestSequence=\+\+crmAttachmentReviewQueueRequestSequence/);
+  assert.match(loader, /requestSequence!==crmAttachmentReviewQueueRequestSequence\|\|crmState\.workspaceTab!=='documents'/);
+  assert.match(loader, /if\(requestSequence===crmAttachmentReviewQueueRequestSequence&&crmState\.workspaceTab==='documents'\)review\.error/);
+  assert.match(loader, /if\(requestSequence===crmAttachmentReviewQueueRequestSequence\)[\s\S]*?review\.loading = false/);
+});
