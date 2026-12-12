@@ -318,3 +318,40 @@ test('manager credential issuance remains not found when relay-backed handler is
   assert.equal(response.status, 404);
   assert.deepEqual(await response.json(), { error: 'not_found' });
 });
+
+
+test('employee provisioning route dispatches bounded JSON to the injected handler', async (t) => {
+  let received;
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 200, body: { ok: true } }),
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 1024,
+    internalApiToken: 'test-token',
+    employeeProvisionHandler: async request => {
+      received = request;
+      return { status: 202, body: { ok: true, invitationSent: true } };
+    }
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+  const payload = {
+    displayName: 'Test Agent',
+    email: 'agent@example.test',
+    username: 'test.agent',
+    role: 'agent',
+    idempotencyKey: '123e4567-e89b-42d3-a456-426614174000'
+  };
+  const response = await fetch(base + '/api/auth/employees', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  assert.equal(response.status, 202);
+  assert.deepEqual(await response.json(), { ok: true, invitationSent: true });
+  assert.deepEqual(received.body, payload);
+  assert.equal(received.method, 'POST');
+  assert.match(received.requestId, /^[0-9a-f-]{36}$/i);
+  assert.ok(Number.isSafeInteger(received.bodyBytes));
+  assert.equal(typeof received.remoteAddress, 'string');
+});
