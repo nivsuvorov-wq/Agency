@@ -303,3 +303,35 @@ test('finance mutation success remains distinct from follow-up projection refres
     assert.match(branch, new RegExp('finally\\{endCrmFinanceWrite\\('+form+'\\);\\}return;'));
   }
 });
+
+
+test('finance write lock preserves period and evidence-deal context during in-flight mutations', () => {
+  const start = appSource.indexOf("const commissionForm=event.target.closest('[data-finance-commission-form]')");
+  const end = appSource.indexOf("const spendForm=event.target.closest('[data-marketing-spend-form]')", start);
+  const handlers = appSource.slice(start, end);
+  const evidenceStart = appSource.indexOf("const evidenceDealOptions=state.deals.map");
+  const evidenceEnd = appSource.indexOf("const commissionForm=", evidenceStart);
+  const evidencePanel = appSource.slice(evidenceStart, evidenceEnd);
+  const clickStart = appSource.indexOf("const financeMore=event.target.closest('[data-finance-load-more]')");
+  const clickEnd = appSource.indexOf("const analyticsKind=", clickStart);
+  const financeClicks = appSource.slice(clickStart, clickEnd);
+  const loadEvidenceStart = appSource.lastIndexOf("document.addEventListener('click',async event=>", appSource.indexOf("const loadEvidence=event.target.closest"));
+  const loadEvidenceEnd = appSource.indexOf("\n});", loadEvidenceStart);
+  const evidenceClick = appSource.slice(loadEvidenceStart, loadEvidenceEnd);
+  assert.ok(start >= 0 && end > start);
+  assert.match(evidencePanel, /data-finance-evidence-deal '\+\(state\.saving\?'disabled':''\)/);
+  assert.match(evidencePanel, /state\.dealFinanceLoading\|\|state\.saving/);
+  assert.match(financeClicks, /if\(crmState\.finance\.saving\)return;loadCrmFinanceOverview\(Number\(financeRange\.dataset\.financeRange\)\)/);
+  assert.match(financeClicks, /if\(crmState\.finance\.saving\)return;loadCrmFinanceOverview\(\)/);
+  assert.match(financeClicks, /if\(crmState\.finance\.saving\)return;loadMoreCrmFinance/);
+  assert.match(evidenceClick, /if\(crmState\.finance\.saving\)return/);
+  for (const [form, message] of [['evidenceAddForm','Новое доказательство добавлено'],['evidenceRevokeForm','Отзыв доказательства зафиксирован']]) {
+    const branchStart = handlers.indexOf('const '+form+'=');
+    const branchEnd = handlers.indexOf('\n  const ', branchStart + 10);
+    const branch = handlers.slice(branchStart, branchEnd < 0 ? handlers.length : branchEnd);
+    assert.match(branch, /const dealId=crmState\.finance\.selectedDealFinanceId/);
+    assert.ok(branch.indexOf('const dealId=crmState.finance.selectedDealFinanceId') < branch.indexOf("await crmRequest("));
+    assert.ok(branch.indexOf(message) < branch.indexOf('refreshCrmFinanceAfterMutation({dealId})'));
+    assert.doesNotMatch(branch, /const dealId=crmState\.finance\.selectedDealFinanceId;[\s\S]*?const dealId=crmState\.finance\.selectedDealFinanceId/);
+  }
+});
