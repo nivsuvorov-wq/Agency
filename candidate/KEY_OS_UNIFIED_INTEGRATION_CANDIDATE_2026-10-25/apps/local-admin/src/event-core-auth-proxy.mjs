@@ -30,7 +30,6 @@ const CRM_ROUTES = [
   { pattern: /^\/api\/crm\/metadata\/page-widgets$/, methods: new Set(['GET']), query: new Set(['objectKey']) },
 
 
-  { pattern: new RegExp('^/api/crm/metadata/relations/(' + CRM_UUID + ')/records
   { pattern: /^\/api\/crm\/metadata\/relations$/, methods: new Set(['GET']), query: new Set() },
   { pattern: /^\/api\/crm\/metadata\/objects\/[a-z][a-z0-9_]*$/, methods: new Set(['GET']), query: new Set() },
 
