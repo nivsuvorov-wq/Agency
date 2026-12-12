@@ -1581,3 +1581,19 @@ Tests AUTHORED / NOT_RUN. No GitHub Actions, unit tests, PostgreSQL, browser, AP
 
 
 WP-0.4at follow-up: clarified the cumulative compensation panel's negative-balance explanation so it explicitly says the amount is an informational advance already paid to the agent and does not automatically create an agent debt. Added a Local Admin source-contract assertion for the “Аванс агенту” column and this disclosure. UI clarification commit: 377da9e0cdaf456046fcd073e534fdee30dfcb31; UI test commit: 8d03dd8a0ab727474ca927bc1d110d666db26d70. Both tests remain AUTHORED / NOT_RUN.
+
+
+### WP-0.4at — reconcile developer commission refunds independently from prior agent payouts — 2026-12-12
+
+Static review found that reconcileMovement rejected a valid, reconciled developer commission refund whenever the agent's already-recorded payouts exceeded the reduced commission share. This coupled the agency's actual cash refund to the agent's historical payout and could prevent recording a real bank movement.
+
+Corrected the rule:
+- Commission refunds are now limited by the agency's reconciled commission receipts, not by whether the agent has already been paid.
+- All registered commission refunds, including other pending refunds, reserve capacity against reconciled receipts. The deal row and allocation row remain locked while the refund is reconciled.
+- If a refund reduces the agent's earned share below amounts already paid, KEY OS keeps the historical payout intact and treats the difference as an informational advance; no automatic agent receivable/debt is created.
+- The per-deal compensation read model now exposes advance_amount separately from available, and the Finance UI displays an explicit “Аванс агенту” column.
+- Added focused source-contract regressions for refund capacity and advance visibility.
+
+Repository commit: f8cb0a816adba9eb278e71518f113a527219aefa; repository test commit: 4d0f8a1064f25fc2b13f3d1880e3bded877f87a0; read-model commit: 46665153e3ec8b659d73fb1a275fe86d4355b3bd; read-model test commit: f8337e77affd244d00e39b35fd1c4cb49c3f298e; Finance UI commit: 51f0a4a924d38b9a2f00777d961be695717f0a24.
+
+Tests AUTHORED / NOT_RUN. No GitHub Actions, unit tests, PostgreSQL, browser, API runtime or deployment executed. This is a static source correction; actual reconciliation, pending-refund contention and UI behavior remain unverified.
