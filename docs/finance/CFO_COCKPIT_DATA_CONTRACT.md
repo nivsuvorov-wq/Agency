@@ -246,3 +246,6 @@ The candidate Event Core model now defines `key_marketing_spend_expense_allocati
 
 Marketing spend records may optionally reference a stable internal campaign UUID. This is a dimension/reference only: it does not prove that the campaign generated a lead, deal or commission. Existing spend rows remain unassigned unless explicitly linked through a separately authorized process; no historical backfill by text similarity is permitted. Raw source/channel/campaign labels remain available for provenance.
 
+
+Campaign registry records are created and listed through the authenticated Event Core API. New spend entries may reference a campaign UUID explicitly. Free-text labels and raw UTM values are not automatically resolved to the registry; old records are not backfilled. A campaign reference on a spend entry is still not evidence of leads, deals, received commission or ROMI.
+
