@@ -894,3 +894,17 @@ Re-fetched current candidate UI, HTTP handler, catalogue repository, global-sear
 **No implementation change is authorized yet.** D-05 §10.3 explicitly leaves FIELD-05 unresolved. Do not mask fields, narrow search, or change catalogue visibility by assumption. Owner must decide whether agents may: (a) see developer phone and email in catalogue detail; (b) search by those fields; and (c) reach those fields through global-search navigation. The conservative deny/mask alternative is also an owner decision because it changes the approved data contract and UI behavior. After decision, implement a role-specific server projection (not a UI-only hide), align search predicates/result visibility, and add positive/negative HTTP and repository assertions. Preserve manager access and the existing catalogue UI structure.
 
 No source or UI changes. No tests run; candidate CRM remains unmounted.
+
+### 18.21 RC-0.3 buyer-matching and deal-booking action boundary recheck
+
+Re-fetched current `crm-http.mjs`, `first-slice-crm-runtime.mjs`, `buyer-matching-repository.mjs`, and Issues #49/#50.
+
+- Buyer matching runtime is composed and injected into the candidate CRM HTTP handler. This does not mean the active Event Core mounts it; active-server CRM remains intentionally disabled pending acceptance.
+- HTTP buyer-matching suggestions GET and requirement GET call repository reads without a D-05 named action check. Requirement PUT, shortlist POST and shortlist PATCH verify mutation-request integrity but do not require a named action. Repository transactions lock requirement/shortlist rows and write audit, but repository scoping/audit/request integrity do not replace D-05 named authorization.
+- D-05 §10.2 explicitly leaves buyer requirement/shortlist mutations unapproved. No buyer-matching read/write capability or actor/resource contract is approved. Do not invent capability names or mount these routes.
+- Lead-to-deal POST is manager-role gated and mutation-integrity protected, then delegates to the deal command repository. No `deal.create` named action is approved. The runtime repository separately enforces current lead-owner booking agent and transactional/idempotent booking invariants; those checks do not substitute for an approved HTTP action.
+- Issue #49 and #50 remain OPEN and their bodies still mark lifecycle graph, transition actors, completion evidence, working calendar, exchange preview, claimant eligibility, manager exchange preview and task-on-claim behavior as decisions/design only. No newer owner decision is present in the issue payloads.
+
+**Disposition:** no source change. Keep buyer matching and deal-create routes out of the protected runtime until owner approves action keys, roles, scopes and read projections, then add HTTP negative tests proving denial before repository access. Do not treat successful repository isolation as permission to expose the route.
+
+No tests run; no active server, DB, migration, browser, deployment or real-data operation. CRM remains unmounted.
