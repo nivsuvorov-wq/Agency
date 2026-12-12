@@ -79,6 +79,27 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
       res.writeHead(201, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ item: { leadId: '123e4567-e89b-42d3-a456-426614174000', assigned: true } }));
     }
+    if (req.url === '/api/crm/attachments/upload-intents' && req.method === 'POST') {
+      if (req.headers.cookie !== '__Host-key_os_session=' + 'S'.repeat(43) ||
+          req.headers['x-csrf-token'] !== 'C'.repeat(43)) {
+        res.writeHead(403, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ error: 'mutation_request_rejected' }));
+      }
+      res.writeHead(201, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({
+        upload: { url: 'https://storage.example.test/upload' },
+        attachment: { id: '523e4567-e89b-42d3-a456-426614174000' }
+      }));
+    }
+    if (req.url === '/api/crm/attachments/523e4567-e89b-42d3-a456-426614174000/complete' && req.method === 'POST') {
+      if (req.headers.cookie !== '__Host-key_os_session=' + 'S'.repeat(43) ||
+          req.headers['x-csrf-token'] !== 'C'.repeat(43)) {
+        res.writeHead(403, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ error: 'mutation_request_rejected' }));
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ item: { id: '523e4567-e89b-42d3-a456-426614174000', state: 'pending' } }));
+    }
     if (req.url === '/api/auth/logout' && req.method === 'POST') {
       res.writeHead(200, {
         'content-type': 'application/json',
@@ -193,6 +214,38 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
     item: { leadId: '123e4567-e89b-42d3-a456-426614174000', assigned: true }
   });
 
+  const uploadIntentUrl = base + '/api/crm/attachments/upload-intents';
+  const uploadIntentPayload = {
+    parentType: 'deal', parentId: '123e4567-e89b-42d3-a456-426614174000',
+    filename: 'contract.pdf', mediaType: 'application/pdf', byteSize: 128,
+    idempotencyKey: '623e4567-e89b-42d3-a456-426614174000'
+  };
+  const uploadIntentWithoutCsrf = await fetch(uploadIntentUrl, {
+    method: 'POST', headers: { origin, cookie, 'content-type': 'application/json' },
+    body: JSON.stringify(uploadIntentPayload)
+  });
+  assert.equal(uploadIntentWithoutCsrf.status, 403);
+  const uploadIntent = await fetch(uploadIntentUrl, {
+    method: 'POST',
+    headers: { origin, cookie, 'x-csrf-token': 'C'.repeat(43), 'content-type': 'application/json' },
+    body: JSON.stringify(uploadIntentPayload)
+  });
+  assert.equal(uploadIntent.status, 201);
+  assert.deepEqual(await uploadIntent.json(), {
+    upload: { url: 'https://storage.example.test/upload' },
+    attachment: { id: '523e4567-e89b-42d3-a456-426614174000' }
+  });
+  const uploadCompleteUrl = base + '/api/crm/attachments/523e4567-e89b-42d3-a456-426614174000/complete';
+  const uploadComplete = await fetch(uploadCompleteUrl, {
+    method: 'POST',
+    headers: { origin, cookie, 'x-csrf-token': 'C'.repeat(43), 'content-type': 'application/json' },
+    body: '{}'
+  });
+  assert.equal(uploadComplete.status, 200);
+  assert.deepEqual(await uploadComplete.json(), {
+    item: { id: '523e4567-e89b-42d3-a456-426614174000', state: 'pending' }
+  });
+
   const logout = await fetch(base + '/api/auth/logout', {
     method: 'POST',
     headers: {
@@ -208,6 +261,8 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
     '/api/auth/activate', '/api/auth/login', '/api/auth/employees', '/api/crm/me',
     '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment',
     '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment',
+    '/api/crm/attachments/upload-intents',
+    '/api/crm/attachments/523e4567-e89b-42d3-a456-426614174000/complete',
     '/api/auth/logout'
   ]);
   for (const request of upstreamRequests) {
@@ -225,4 +280,12 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
   assert.equal(upstreamRequests[5].cookie, cookie);
   assert.equal(upstreamRequests[5].csrf, 'C'.repeat(43));
   assert.deepEqual(upstreamRequests[5].body, assignmentPayload);
+  assert.equal(upstreamRequests[6].method, 'POST');
+  assert.equal(upstreamRequests[6].cookie, cookie);
+  assert.equal(upstreamRequests[6].csrf, 'C'.repeat(43));
+  assert.deepEqual(upstreamRequests[6].body, uploadIntentPayload);
+  assert.equal(upstreamRequests[7].method, 'POST');
+  assert.equal(upstreamRequests[7].cookie, cookie);
+  assert.equal(upstreamRequests[7].csrf, 'C'.repeat(43));
+  assert.deepEqual(upstreamRequests[7].body, {});
 });
