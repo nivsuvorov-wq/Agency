@@ -2895,32 +2895,41 @@ let crmWorkspaceAuthRequested = false;
 async function loadCrmWorkspace() {
   if (crmState.loading) return;
   crmState.loading = true; crmState.error = '';
+  let bootstrapRoute = window.location.href;
+  const isCurrentBootstrap = () => window.location.href === bootstrapRoute;
   try {
     const identity = await crmRequest('/api/crm/me');
+    if (!isCurrentBootstrap()) return;
     crmState.user = identity.user;
     loadCrmNotifications();
     await loadSavedLeadViews();
+    if (!isCurrentBootstrap()) return;
     const historyUiState=window.history.state?.crmUiState||null;
     if(historyUiState&&historyUiState.ownerUserId&&String(historyUiState.ownerUserId)===String(identity.user?.id))restoreCrmHistoryUiState(historyUiState);
     else if(historyUiState)discardCrmHistoryUiStateForOtherUser();
     restoreCrmWorkspaceUrlState({preserveSession:!!(historyUiState?.lead||historyUiState?.leadViewContext)});
     const restoredSection=restoreCrmSectionUrlState();
+    bootstrapRoute = window.location.href;
     if (!['agent', 'manager'].includes(crmState.user?.role)) {
       crmState.leads = []; crmState.tasks = [];
     } else {
       await loadCrmLeads(crmState.serverViewActive ? crmState.selectedSavedViewId : '');
+      if (!isCurrentBootstrap()) return;
       if (crmState.user.role === 'manager') {
         const agents = await crmRequest('/api/crm/agents?limit=100');
+        if (!isCurrentBootstrap()) return;
         crmState.agents = Array.isArray(agents.items) ? agents.items : [];
       } else crmState.agents = [];
       if (crmState.user.role === 'agent') {
         const tasks = await crmRequest('/api/crm/tasks?limit=50');
+        if (!isCurrentBootstrap()) return;
         crmState.tasks = Array.isArray(tasks.items) ? tasks.items : [];
       } else crmState.tasks = [];
       const requestedRecordId = readCrmWorkspaceUrlState().recordId;
       if (requestedRecordId && !crmState.leads.some(item => item.lead_id === requestedRecordId)) {
         try {
           const recordResponse = await crmRequest('/api/crm/leads/' + encodeURIComponent(requestedRecordId));
+          if (!isCurrentBootstrap()) return;
           if (recordResponse.item) crmState.leads.unshift(recordResponse.item);
         } catch { /* The scoped record endpoint may reject records unavailable to this user. */ }
       }
@@ -2929,6 +2938,7 @@ async function loadCrmWorkspace() {
     }
       if (crmState.metadata.loaded) await loadCustomLeadValues();
       else await loadObjectMetadata();
+      if (!isCurrentBootstrap()) return;
       const requestedObjectState=readCrmObjectUrlState();
       if(requestedObjectState.objectKey) {
         invalidateCrmWorkspaceReadRequests('objects');
@@ -2936,6 +2946,7 @@ async function loadCrmWorkspace() {
         const historyObjectState=historyUiState?.ownerUserId&&String(historyUiState.ownerUserId)===String(identity.user?.id)&&historyUiState.object?.objectKey===requestedObjectState.objectKey?historyUiState.object:null;
         if(historyObjectState)restoreCrmObjectWorkspaceState(crmState.recordBrowser,historyObjectState);
         await loadCrmObjectRecords(requestedObjectState.objectKey,{preserveView:!!historyObjectState});
+        if (!isCurrentBootstrap()) return;
         const currentObjectRoute=readCrmObjectUrlState();
         if(crmState.workspaceTab!=='objects'||crmState.recordBrowser.objectKey!==requestedObjectState.objectKey||currentObjectRoute.objectKey!==requestedObjectState.objectKey||currentObjectRoute.recordId!==requestedObjectState.recordId)return;
         if(historyObjectState)restoreCrmObjectWorkspaceState(crmState.recordBrowser,historyObjectState);
@@ -2945,11 +2956,18 @@ async function loadCrmWorkspace() {
         if(crmState.workspaceTab==='analytics'){
           if(crmState.analyticsTab==='marketing')await loadCrmMarketingAnalytics(crmState.marketingAnalytics.rangeDays);
           else await loadCrmSalesAnalytics(crmState.salesAnalytics.rangeDays);
-          await loadCrmKpi();await loadCrmOperations();if(crmState.user?.role==='manager')await loadCrmWorkflowAutomation();
+          if (!isCurrentBootstrap()) return;
+          await loadCrmKpi();
+          if (!isCurrentBootstrap()) return;
+          await loadCrmOperations();
+          if (!isCurrentBootstrap()) return;
+          if(crmState.user?.role==='manager')await loadCrmWorkflowAutomation();
         }else if(crmState.workspaceTab==='finance')await loadCrmFinanceOverview(crmState.finance.rangeDays);
         else if(crmState.workspaceTab==='catalog')await loadRealEstateCatalog(crmState.catalog.kind);
+        if (!isCurrentBootstrap()) return;
       }
   } catch (error) {
+    if (!isCurrentBootstrap()) return;
     const sessionExpired = /Сессия истекла|Войдите повторно/.test(error.message);
     const networkFailure = error instanceof TypeError || /Failed to fetch|NetworkError|Load failed|network/i.test(error.message);
     crmState.error = networkFailure
