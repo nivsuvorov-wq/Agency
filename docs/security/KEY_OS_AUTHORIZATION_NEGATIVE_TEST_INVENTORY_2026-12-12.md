@@ -1029,3 +1029,14 @@ Required follow-up before calendar create/update is accepted for pilot: actor-sc
 ### 18.30 correction — restored the implemented interaction route
 
 Final BFF re-fetch verifies `POST /api/crm/leads/:id/interactions` is present with POST-only method matching. Its Event Core handler enforces request integrity, `interaction.record_and_followup`, assigned-lead scope and the repository command. The BFF test asserts successful forwarding and no extra calls from blocked routes. Assignment remains absent.
+
+### 18.31 RC-0.3 calendar create/update/attendance HTTP negative coverage — 2026-12-12
+
+Added focused HTTP test source coverage for three calendar mutation paths:
+- Create: missing authorizer and denied `calendar.event.create` both fail before repository invocation; exact approved action permits the command.
+- Update: `calendar.event.update` alone is insufficient when responsible-agent assignment is changed; `calendar.event.assign` is also required. Completing an event additionally requires `calendar.event.complete`. Tests assert denial before repository access and successful exact-action path.
+- Manager attendance correction: both `calendar.event.attendance.record` and `calendar.event.attendance.correct` are required; neither action substitutes for the other. Tests assert denial before repository access and successful exact-action path.
+
+Test source commit: `da240e378d39e48f39cbc74e94d71c7d42fa646f` (create/update) and `9ca13fb55717d03aa0e63dfb2e35f460d9ce71df` (attendance). Final test file SHA: `9abed60f90e4c3335ce5b4c4be22b9319fc62c3d`.
+
+Tests are AUTHORED_NOT_RUN. This does not close actual-server acceptance or calendar retry/idempotency. No source handler, UI, database, migration, server, CI, browser or deployment change.
