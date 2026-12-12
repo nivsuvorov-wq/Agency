@@ -663,3 +663,9 @@ test('finance manager workspace can open accounts and submit paired internal tra
   assert.match(appSource, /delete accountForm\.dataset\.idempotencyKey/);
   assert.match(appSource, /data\.sourceAccountRef===data\.destinationAccountRef/);
 });
+
+
+test('showing editor does not focus a detached modal after a newer modal replaces it', () => {
+  const opener = sourceFunction('openShowingEditModal', 'function selectPropertyPickerItem');
+  assert.match(opener, /await loadPropertyPicker\('calendar-edit'\);[\s\S]*?if\(!backdrop\.isConnected\|\|document\.querySelector\('\[data-showing-edit-backdrop\]'\)!==backdrop\)return;[\s\S]*?backdrop\.querySelector\('\[data-property-picker-search="calendar-edit"\]'\)\?\.focus\(\)/);
+});
