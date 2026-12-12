@@ -275,3 +275,39 @@ The UI attachment list calls `GET /api/crm/attachments?parentType=property&paren
 ### 9.6 RC-0.3 consequence
 
 The route/caller trace now has one newly confirmed P0 BFF source-integrity blocker, a finance allowlist omission, and API projection/action-scope gaps. These are source findings only. No application code changed; no tests, CI, syntax check, PostgreSQL, migrations, browser, deployment or real-data operation was run.
+
+
+## 10. RC-0.3 caller trace continuation: buyer-matching mutations and action-policy parity — 2026-12-12
+
+**Status:** `P1 NAMED-ACTION POLICY GAP / RECORD SCOPE PRESENT / OWNER DECISION REQUIRED`.
+
+### 10.1 Buyer requirement save
+
+- UI: `PUT /api/crm/leads/:leadId/buyer-matching`, `app.js` blob `36512927986af9112a7d62f71a73630362921d2d`, around line 3612.
+- BFF: active `CRM_ROUTES` admits GET/PUT for this exact path family, blob `5df82f401b8616b4cce3bef904ed81eba7a37eeb`, line 18.
+- Event Core: `crm-http.mjs` blob `d2983036be63e98eae65f2454ea2733db8db58d9`, around lines 759–778, verifies mutation integrity and strict method/query, then calls `buyerMatchingRepository.save`; no `authorizeAction` call is made.
+- Repository: `buyer-matching-repository.mjs` blob `0df9f6e01b89e136d6aaec6e7d6aa10a57fb16fa`, around lines 80–95 and 150 onward, locks the lead and permits manager or the current responsible agent; the write is transactional and audited.
+- Action policy: `authz.mjs` blob `80abced9ad2280e415f18d048cd76a3cec11e706` has no buyer-requirement update action.
+
+**Finding:** no demonstrated cross-lead write from this path; repository lead scope is present. However, the capability is not represented in the named-action policy, unlike the neighboring interaction/calendar/deal commands. Owner must decide whether buyer-requirement editing is an explicit capability and which roles may invoke it. If yes, add a named action and enforce it before repository mutation.
+
+### 10.2 Shortlist mutations
+
+- UI: `POST /api/crm/leads/:leadId/shortlist` and `PATCH /api/crm/leads/:leadId/shortlist/:itemId`, `app.js` around lines 3619 and 3625.
+- BFF: active route entries admit these methods, blob `5df82f401b8616b4cce3bef904ed81eba7a37eeb`, lines 20–21.
+- Event Core: `crm-http.mjs` around lines 779–808 verifies mutation integrity and strict payload/method, then calls `addProperty` / `updateItem`; no `authorizeAction` call is made.
+- Repository: `buyer-matching-repository.mjs` locks the current lead under manager/current-agent scope, requires an active buyer requirement, checks property availability and performs transactional writes/audit.
+
+**Finding:** record-level scope and state invariants exist, but there are no separate named actions for shortlist add/update in `KEY_OS_FIRST_SLICE_ACTION_POLICY`. Treat as the same owner decision family as buyer-requirement editing; do not call it an authorization bypass without a failing scope test.
+
+### 10.3 Metadata custom-field write boundary — correction to avoid overstatement
+
+The earlier section 9 metadata finding concerns `GET /api/crm/metadata/objects` definitions/settings only. It must not be interpreted as evidence that agents can write arbitrary custom fields:
+- `object-field-metadata-repository.mjs`, blob `7c6289c242536927d812593ee7b988fc28da8de9`, rejects agent writes for every object except `leads`, checks current lead assignment under row lock, and only accepts active fields visible to the acting role.
+- Agent record-value reads/writes are limited to leads; manager writes remain active-object scoped.
+
+The exposed metadata definitions/settings remain a response-projection issue; custom-field value write scope is separately enforced in the repository.
+
+### 10.4 RC-0.3 disposition
+
+Add owner policy reconciliation for buyer-requirement and shortlist actions to the authorization decision queue. Preserve the existing repository lead lock, property-availability check, transaction and audit invariants. No application code changed; no runtime or acceptance tests were run.
