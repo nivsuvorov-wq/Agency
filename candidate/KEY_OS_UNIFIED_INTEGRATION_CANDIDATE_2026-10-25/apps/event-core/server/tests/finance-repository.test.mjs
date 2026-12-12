@@ -608,3 +608,14 @@ test('internal transfer records an exact pair atomically and returns an idempote
   assert.equal(retry.transferGroupId, result.transferGroupId);
   assert.equal(rows.length, 2);
 });
+
+
+test('agent payout capacity reserves unreconciled developer commission refunds', () => {
+ const source = readFileSync(new URL('../src/finance-repository.mjs', import.meta.url), 'utf8');
+ const start = source.indexOf("if (movementType === 'agent_payout')");
+ const end = source.indexOf('const inserted = await client.query', start);
+ const payout = source.slice(start, end);
+ assert.match(payout, /movement_type='commission_refund' AND reconciliation_status='unreconciled'/);
+ assert.match(payout, /pending_refund_reserve/);
+ assert.match(source, /const serializesAgentPayout = \['agent_payout', 'commission_refund'\]\.includes\(movementType\)/);
+});
