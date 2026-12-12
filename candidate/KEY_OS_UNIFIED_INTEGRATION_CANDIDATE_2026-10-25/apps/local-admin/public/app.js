@@ -3279,9 +3279,11 @@ document.addEventListener('click', async event => {
     if (!eventId || !['accepted','declined'].includes(response)) return;
     responseButton.disabled = true;
     try {
+      const command={response};
       await crmRequest('/api/crm/calendar/events/' + encodeURIComponent(eventId) + '/response', {
-        method: 'POST', body: { response, requestId: crypto.randomUUID() }
+        method: 'POST', body: { ...command, requestId: await crmCommandRequestId(responseButton,command,'calendar-response:'+eventId) }
       });
+      crmClearCommandRequestId(responseButton);
       toast(response === 'accepted' ? 'Участие подтверждено.' : 'Отказ от встречи сохранён.');
       await loadCrmCalendar();
     } catch(error) { toast(error.message,'error'); responseButton.disabled = false; }
@@ -3337,7 +3339,9 @@ document.addEventListener('click', async event => {
     }
     attendanceButton.disabled=true;
     try{
-      await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(eventId)+'/attendance',{method:'POST',body:{expectedVersion:item.version,attendanceResult,...(correction?{correctionReason:correctionReason.trim()}:{}),requestId:crypto.randomUUID()}});
+      const command={expectedVersion:item.version,attendanceResult,...(correction?{correctionReason:correctionReason.trim()}: {})};
+      await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(eventId)+'/attendance',{method:'POST',body:{...command,requestId:await crmCommandRequestId(attendanceButton,command,'calendar-attendance:'+eventId)}});
+      crmClearCommandRequestId(attendanceButton);
       toast(correction?'Результат показа исправлен с указанием причины.':attendanceResult==='held'?'Показ отмечен состоявшимся.':attendanceResult==='buyer_no_show'?'Неявка клиента зафиксирована.':'Зафиксировано, что показ не состоялся.');
       await loadCrmCalendar();await loadCrmNotifications();
     }catch(error){toast(error.message,'error');attendanceButton.disabled=false;}
