@@ -164,6 +164,7 @@ export function createObjectFieldMetadataRepository(pool) {
       if (typeof pool.connect !== 'function') throw new TypeError('transaction_capable_pool_required');
 
       const client = await pool.connect();
+      let discardClientError = null;
       try {
         await client.query('BEGIN');
         const object = await client.query('SELECT id,table_name FROM key_object_metadata WHERE object_key=$1 AND is_active=true FOR SHARE', [objectKey]);
@@ -203,9 +204,10 @@ export function createObjectFieldMetadataRepository(pool) {
         }
         await client.query('COMMIT');
       } catch(error) {
-        try { await client.query('ROLLBACK'); } catch { /* discard the failed transaction client below */ }
+        try { await client.query('ROLLBACK'); }
+        catch(cleanupError) { discardClientError = cleanupError; }
         throw error;
-      } finally { client.release(); }
+      } finally { client.release(discardClientError); }
       return this.getRecordValues(principal,objectKey,recordId);
     }
   });
