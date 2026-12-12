@@ -425,3 +425,22 @@ The repository also contains `.github/workflows/event-core-unit-tests.yml`, targ
 The previous `key_projects.status IN ('active','completed')` gate was removed: that rule came from booking semantics and was not established as a viewing policy by the reviewed donor evidence. Project-state eligibility remains an explicit domain decision, not an inferred rule. This guard currently checks property-linked appointments only; project-only appointments are not represented by the current `key_calendar_event_properties` junction and remain a known contract gap.
 
 Targeted Node regression fixtures cover unavailable property statuses, unknown property IDs, overlapping scheduled showings on create and relink; fixtures are authored but **NOT_RUN**. CI, PostgreSQL concurrency acceptance and browser acceptance remain **NOT_RUN**.
+
+## Finance commission evidence lifecycle — current source contract (2026-12-12)
+
+This section supersedes earlier historical notes in this README that describe Finance commands as unmounted or limited to the initial commission-basis/receipt slice.
+
+The active Event Core runtime composes the finance repository and read model into the authenticated CRM handler. Finance reads are manager-only and use the explicit `finance.read` capability. Finance writes are manager-only, require the browser mutation-integrity verifier, and use explicit named capabilities for basis creation, evidence add/revoke, allocation, movement recording, reconciliation, payout and payout reversal. The trusted actor ID is always derived from the resolved server principal.
+
+Commission basis evidence is append-only:
+- A basis is confirmed once against a canonical deal and at least one same-deal attachment that is available, malware-scan clean, checksummed and scanned.
+- Revocation is an audited append-only event. It does not delete the attachment or its original link.
+- A replacement document is added as a new link to the same basis. Re-linking the same attachment is rejected; old links and revocation reasons remain visible.
+- Internal legal/business review status is not a prerequisite. Malware scan validity and same-deal provenance are the relevant technical gates.
+- If any active valid evidence remains, the basis remains usable. If the last active evidence is revoked, new commission receipts, allocations and agent payouts are blocked until a replacement is linked.
+- Historical earned commission and registered payouts remain visible after revocation. Read models distinguish historical earnings from the currently payable amount. Reconciliation of a pending commission receipt is also gated by active evidence; an already reconciled command replay remains idempotent.
+- Commission receipt reconciliation, evidence revoke/replacement and payout/allocation operations serialize on the canonical deal row before locking basis/allocation rows. This is a source-level lock-order contract; PostgreSQL race acceptance remains outstanding.
+
+Relevant schema migrations are `067_commission_basis_attachment_evidence.sql`, `068_commission_evidence_attachment_retention.sql`, `069_commission_evidence_revocation.sql` and `070_commission_evidence_replacement.sql`. They live in `server/sql/`. **There is currently no Event Core migration runner that applies this directory automatically.** The separate Local Admin draft migrator reads only `apps/local-admin/docs/db/migrations/`; it does not apply Event Core SQL. Apply Event Core migrations manually, in numeric order after their prerequisites (067 after 066; then 068, 069 and 070), only to a reviewed disposable PostgreSQL database. Do not infer that a migration is applied from its presence in Git. Migration 070 and the full 067–070 lifecycle remain unapplied/unverified until the database history is inspected and disposable PostgreSQL acceptance is completed.
+
+Tests for repository commands, read-model projections and HTTP contracts are authored in `tests/finance-repository.test.mjs`, `tests/finance-read-model.test.mjs` and `tests/crm-http.test.mjs`. They have not been executed in this work cycle. No CI, PostgreSQL, browser or live HTTP acceptance is claimed.
