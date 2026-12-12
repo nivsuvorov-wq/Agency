@@ -18,11 +18,11 @@ function setup(overrides = {}) {
   const credentialRepository = {
     async issueActivationToken(command) {
       calls.push(['issue-activation', command]);
-      return { token, userId, recipientEmail: 'agent@example.test', purpose: 'activation', expiresAt: new Date('2026-12-13T00:00:00Z') };
+      return { token, userId, recipientEmail: 'agent@example.test', purpose: 'activation', expiresAt: new Date(Date.now() + 60 * 60 * 1000) };
     },
     async issuePasswordResetToken(command) {
       calls.push(['issue-reset', command]);
-      return { token, userId, recipientEmail: 'agent@example.test', purpose: 'password_reset', expiresAt: new Date('2026-12-13T00:00:00Z') };
+      return { token, userId, recipientEmail: 'agent@example.test', purpose: 'password_reset', expiresAt: new Date(Date.now() + 60 * 60 * 1000) };
     },
     async revokeIssuedOneTimeToken(command) { calls.push(['revoke', command]); return { revoked: true }; }
   };
