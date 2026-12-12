@@ -586,3 +586,27 @@ The repository requires an injected storage adapter and validates the parent rec
 **Disposition:** document checklist, file attachment and signing-evidence paths have coherent source-level contracts, scoped repository checks, version/idempotency handling and audit writes. They are not runtime-accepted and are not currently reachable from the active candidate server. Preserve the existing UI and its caveats; do not treat antivirus-clean, manager-reviewed or staff-entered statuses as legal/developer confirmation.
 
 **Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment, object-storage upload or scanner operation was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 22. Correction to §19: buyer-matching repository located and statically traced
+
+**Correction reason:** §19 said the buyer-matching repository implementation had not been located. That statement was incomplete: repository code-search did not return it, but a direct listing of the active branch's Event Core source directory identified `buyer-matching-repository.mjs`. The repository was then fetched and reviewed. This section supersedes only §19's statement that repository implementation/policy could not be confirmed; the active-server integration blocker remains unchanged.
+
+Source:
+- `buyer-matching-repository.mjs`: `0df9f6e01b89e136d6aaec6e7d6aa10a57fb16fa`.
+- Handler, BFF, UI and active-server source SHAs remain as recorded in §19.
+
+### Repository facts now confirmed
+
+- Every public repository operation validates an active principal with role `agent` or `manager` and a UUID user ID.
+- Lead access is enforced in SQL while locking the lead: managers may access any lead; agents only a lead whose `responsible_user_id` is their own. An out-of-scope lead returns no result rather than exposing the record.
+- Requirement create/update runs transactionally, locks the lead and existing requirement, and writes a `buyer_requirement.created/updated` audit event. Audit projections deliberately omit free-text notes.
+- Adding a property requires an active buyer requirement and a catalogue property whose current status is `available`; the property row is share-locked. Existing shortlist rows are reactivated idempotently rather than duplicated. New/re-added entries are audited.
+- Suggestion queries use only catalogue-available properties under active/completed projects and active developers, exclude already-shortlisted non-removed items, and return explicit matching contract/score versions, unsupported criteria and warnings. The algorithm reports insufficient criteria rather than fabricating a candidate list when none of the supported searchable criteria is populated.
+- Shortlist status `presented` requires a completed, held showing for the same lead and property. Status `interested` rechecks that property, project and developer remain eligible/available under row locks. Mutations are audited.
+- The SQL uses lead ownership and catalogue availability checks; no explicit agency/tenant discriminator is visible in this repository's inspected query set. If KEY OS is intended to support multiple agencies sharing one database/catalogue, agency isolation remains a separate schema/policy acceptance item. Do not infer multi-tenant isolation from the current lead-owner predicate.
+
+### Updated disposition
+
+Repository-level lead ownership, active principal validation, transactional locking, shortlist availability checks and audit writes are now source-confirmed. This improves the §19 result materially. It does **not** make matching runtime-ready: active candidate `server.mjs` still does not compose or inject the authenticated CRM handler or `buyerMatchingRepository`; route acceptance and runtime tests remain open.
+
+**Verification boundary:** repository directory listing and static source fetch only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or network probe was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
