@@ -674,12 +674,23 @@ async function loadCrmRecordAttachments(parentId,{render=true}={}) {
   }catch(error){attachments.error=error.message;}
   finally{attachments.loading=false;if(render&&crmState.workspaceTab==='objects'&&crmState.recordBrowser.selectedId===parentId)renderCrmWorkspace();}
 }
+let crmDealDocumentItemsRequestSequence=0;
 async function loadCrmDealDocumentItems(dealId,{render=false}={}) {
-  const state=crmState.recordBrowser;state.documentItemsLoading=true;state.documentItemsError='';
+  const state=crmState.recordBrowser,requestSequence=++crmDealDocumentItemsRequestSequence;
+  state.documentItemsLoading=true;state.documentItemsError='';
   if(render)renderCrmWorkspace();
-  try{const response=await crmRequest('/api/crm/deals/'+encodeURIComponent(dealId)+'/document-items');if(state.selectedId!==dealId)return;state.documentItems=Array.isArray(response.items)?response.items:[];}
-  catch(error){state.documentItemsError=error.message;}
-  finally{state.documentItemsLoading=false;if(render&&crmState.workspaceTab==='objects'&&state.selectedId===dealId)renderCrmWorkspace();}
+  try{
+    const response=await crmRequest('/api/crm/deals/'+encodeURIComponent(dealId)+'/document-items');
+    if(requestSequence!==crmDealDocumentItemsRequestSequence||state.selectedId!==dealId)return;
+    state.documentItems=Array.isArray(response.items)?response.items:[];
+  }catch(error){
+    if(requestSequence===crmDealDocumentItemsRequestSequence&&state.selectedId===dealId)state.documentItemsError=error.message;
+  }finally{
+    if(requestSequence===crmDealDocumentItemsRequestSequence){
+      state.documentItemsLoading=false;
+      if(render&&crmState.workspaceTab==='objects'&&state.selectedId===dealId)renderCrmWorkspace();
+    }
+  }
 }
 async function loadCrmDealDocumentItemDetail(dealId,itemId) {
   const state=crmState.recordBrowser;
@@ -2431,18 +2442,22 @@ function renderCrmAttachmentReviewPanel() {
     (review.loading ? '<section class="crm-panel"><p>Загружаем очередь документов…</p></section>' : rows || '<section class="crm-panel"><h3>Очередь пуста</h3><p class="crm-hint">Нет документов, ожидающих решения руководителя.</p></section>') +
     '</section>';
 }
+let crmAttachmentReviewQueueRequestSequence=0;
 async function loadCrmAttachmentReviewQueue() {
-  const review = crmState.attachmentReview;
+  const review = crmState.attachmentReview,requestSequence=++crmAttachmentReviewQueueRequestSequence;
   review.loading = true; review.error = '';
   renderCrmWorkspace();
   try {
     const response = await crmRequest('/api/crm/attachments/review-queue?limit=50');
+    if(requestSequence!==crmAttachmentReviewQueueRequestSequence||crmState.workspaceTab!=='documents')return;
     review.items = Array.isArray(response.items) ? response.items : [];
   } catch (error) {
-    review.error = error.message;
+    if(requestSequence===crmAttachmentReviewQueueRequestSequence&&crmState.workspaceTab==='documents')review.error = error.message;
   } finally {
-    review.loading = false;
-    renderCrmWorkspace();
+    if(requestSequence===crmAttachmentReviewQueueRequestSequence){
+      review.loading = false;
+      if(crmState.workspaceTab==='documents')renderCrmWorkspace();
+    }
   }
 }
 
