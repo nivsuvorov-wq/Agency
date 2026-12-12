@@ -43,11 +43,11 @@ test('migration discovery sorts by numeric prefix and excludes preflight scripts
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'key-event-migrations-'));
   try {
     for (const name of [
-      '010_later.sql', '002_second.sql', '002_first.sql',
+      '071_deal_lifecycle_schema_alignment.sql', '010_later.sql', '002_second.sql', '002_first.sql',
       '003_manual_preflight.sql', 'preflight_inventory.sql', 'README.md'
     ]) await fs.writeFile(path.join(directory, name), '-- fixture');
     assert.deepEqual(await listEventCoreMigrations(directory), [
-      '002_first.sql', '002_second.sql', '010_later.sql'
+      '002_first.sql', '002_second.sql', '010_later.sql', '071_deal_lifecycle_schema_alignment.sql'
     ]);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
