@@ -585,3 +585,12 @@ test('failed deal record loading clears the lifecycle loading indicator', () => 
   assert.match(loader, /catch\(error\)\{if\(!isCurrentLoad\(\)\)return;state\.error=error\.message;state\.detail=null;state\.lifecycleLoading=false;\}/);
   assert.ok(loader.indexOf('state.lifecycleLoading=false;') > loader.indexOf('catch(error)'));
 });
+
+
+test('record loader rejects a successful response without a record item', () => {
+  const loader = sourceFunction('loadCrmObjectRecord', 'async function loadCrmRecordAttachments');
+  assert.match(loader, /const response=await crmRequest\([^;]+;if\(!isCurrentLoad\(\)\)return;/);
+  assert.match(loader, /if\(!response\?\.item\|\|typeof response\.item!=='object'\)throw new Error\('Запись не найдена или недоступна\.'\);/);
+  assert.match(loader, /state\.detail=response\.item;/);
+  assert.match(loader, /catch\(error\)\{if\(!isCurrentLoad\(\)\)return;state\.error=error\.message;state\.detail=null;state\.lifecycleLoading=false;\}/);
+});
