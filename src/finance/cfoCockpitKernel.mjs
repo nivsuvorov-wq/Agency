@@ -196,7 +196,7 @@ export function calculateDealLedger({ deals = [], movements = [], asOf = null } 
     else if (basis && receivable > 0) status = "awaiting_receipt";
     else if (basis) status = "settled";
     return {
-      dealId: d.dealId, agentId: d.agentId || null, currency: d.currency || "RUB",
+      dealId: d.dealId, agentId: d.agentId || null, currency: d.currency || null,
       expectedCommission: basis ? d.expectedCommission : null, grossReceipts: receipts,
       netReceived: net, receivable, overReceived, status
     };
