@@ -29,13 +29,19 @@ test('credential password UI enforces the approved 12-character minimum', () => 
 });
 
 
-test('manager employee access UI issues only activation or password-reset actions through the CSRF-aware BFF', async () => {
+test('manager employee access UI provisions agents and issues credential links through the CSRF-aware BFF', async () => {
   const appJs = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
   assert.match(appJs, /renderCrmEmployeeAccessPanel/);
   assert.match(appJs, /data-crm-access-toggle/);
+  assert.match(appJs, /data-employee-provision/);
+  assert.match(appJs, /name="displayName"/);
+  assert.match(appJs, /name="email"/);
+  assert.match(appJs, /name="username"/);
+  assert.match(appJs, /crmRequest\('\/api\/auth\/employees', \{ method: 'POST', body: payload \}\)/);
   assert.match(appJs, /data-credential-issue/);
   assert.match(appJs, /activation-link/);
   assert.match(appJs, /password-reset-link/);
-  assert.match(appJs, /crmRequest\('\/api\/auth\/employees\/'/);
+  assert.match(appJs, /crmRequest\('\/api\/auth\/employees\//);
   assert.match(appJs, /activated_at/);
+  assert.match(appJs, /employee_invitation_unavailable/);
 });
