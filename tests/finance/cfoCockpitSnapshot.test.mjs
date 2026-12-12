@@ -122,3 +122,20 @@ test("rejects duplicate agent identities in the snapshot", () => {
   input.registers.agents.push({ ...input.registers.agents[0] });
   assert.throws(() => parseCfoRegisterSnapshot(JSON.stringify(input)), /duplicate agent_id/);
 });
+
+
+test("snapshot parser preserves deal references without inventing commission basis", () => {
+  const input = validSnapshot();
+  input.registers.movements.push({
+    movement_id: "movement-uncommissioned", date: "2026-10-20", type: "other_inflow",
+    amount: 1000, currency: "RUB", deal_id: "deal-without-basis",
+    reconciliation_status: "reconciled"
+  });
+  const parsed = parseCfoRegisterSnapshot(JSON.stringify(input));
+  const placeholder = parsed.registers.deals.find((deal) => deal.dealId === "deal-without-basis");
+  assert.ok(placeholder);
+  assert.equal(placeholder.dealType, null);
+  assert.equal(placeholder.currency, null);
+  assert.equal(placeholder.expectedCommission, null);
+  assert.equal(placeholder.expectedCommissionConfirmed, false);
+});
