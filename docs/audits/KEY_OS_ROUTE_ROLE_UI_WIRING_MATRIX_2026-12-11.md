@@ -1293,3 +1293,12 @@ Direct `fetch(` callsites are limited to four source lines:
 No additional direct fetch/XHR/sendBeacon CRM API path was found in the current `app.js` scan. Two actual `crmRequest` callsites use non-literal route expressions: a conditional saved-view create/update path and a collection path selected from the fixed route map. The third non-literal textual occurrence is the helper declaration. The two dynamic callers require callsite-by-callsite route resolution rather than counting only literal string prefixes.
 
 This is a static transport inventory, not proof of successful runtime forwarding. BFF method/query allowlist, Event Core named actions, record scope and repository checks remain separate gates. The active Event Core server still does not mount CRM/auth. No tests, syntax check, CI, server, database, migration, browser or deployment was run.
+
+
+## 30.34 RC-0.3 correction — assignment proxy test matches active route policy (2026-12-12)
+
+The active BFF `CRM_ROUTES` table has no `/api/crm/leads/:id/assignment` entry. This is intentional containment: per-task recipient selection and the assignment HTTP acceptance contract are not complete. A legacy proxy test still expected both assignment preview GET and assignment POST to be forwarded, contradicting the current allowlist and Release Control §§47.27/47.34.
+
+Corrected `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs` to assert that both methods return 404 without upstream calls, while the independent contacts GET remains forwarded. The test-source update is commit `085a35c8c627fe2eb484fa6ece3e8bc438cec0da`; current test blob SHA `8b213721a3a93b052cc0f56903f7a82cdb7e5cde`.
+
+Status: `SOURCE_RECONCILED / TEST_AUTHORED_NOT_RUN`. This does not enable assignment or change UI behavior. No tests, syntax check, CI/Actions, server, database, migration, browser, deployment or real-data operation was run.
