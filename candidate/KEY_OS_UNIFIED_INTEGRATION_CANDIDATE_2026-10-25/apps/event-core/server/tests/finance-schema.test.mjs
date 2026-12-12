@@ -7,6 +7,7 @@ const evidenceMigration = await readFile(new URL('../sql/067_commission_basis_at
 const retentionMigration = await readFile(new URL('../sql/068_commission_evidence_attachment_retention.sql', import.meta.url), 'utf8');
 const revocationMigration = await readFile(new URL('../sql/069_commission_evidence_revocation.sql', import.meta.url), 'utf8');
 const replacementMigration = await readFile(new URL('../sql/070_commission_evidence_replacement.sql', import.meta.url), 'utf8');
+const immutableMovementsMigration = await readFile(new URL('../sql/076_immutable_financial_movements.sql', import.meta.url), 'utf8');
 
 test('Finance persistence is bounded to canonical CRM deal/user IDs and exact numeric money fields', () => {
   assert.match(migration, /CREATE TABLE IF NOT EXISTS key_finance_commission_bases/i);
@@ -43,6 +44,15 @@ test('cash movements use positive amounts, explicit direction, reconciliation an
   assert.match(migration, /reversal_of_id uuid REFERENCES key_finance_movements\(id\)/i);
   assert.match(migration, /reversed_total \+ NEW.amount > original.amount/i);
   assert.match(migration, /movement is immutable except for one-way reconciliation/i);
+});
+
+test('new financial movements cannot be represented as reversals or commission refunds', () => {
+  assert.match(immutableMovementsMigration, /NEW\.reversal_of_id IS NOT NULL/);
+  assert.match(immutableMovementsMigration, /linked movement reversals are not supported/);
+  assert.match(immutableMovementsMigration, /NEW\.movement_type = 'commission_refund'/);
+  assert.match(immutableMovementsMigration, /commission_refund is retired/);
+  assert.match(immutableMovementsMigration, /new movement must begin unreconciled at version one/);
+  assert.match(immutableMovementsMigration, /Legacy-only field retained for historical rows/);
 });
 
 test('finance changes append to shared audit and cannot be deleted or silently rewritten', () => {
