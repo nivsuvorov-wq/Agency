@@ -222,3 +222,24 @@ test("view model does not show a fabricated cumulative total without an agent re
   assert.equal(vm.agentCompensation.status, "not_available");
   assert.equal(vm.agentCompensation.outstanding, null);
 });
+
+
+test("view model never sums agent balances across different currencies", () => {
+  const vm = calculateCfoCockpitViewModel({
+    registers: {
+      agents: [
+        { agent_id: "a1", currency: "RUB" },
+        { agent_id: "a2", currency: "USD" }
+      ],
+      deals: [],
+      movements: [],
+      expenses: []
+    },
+    from: "2026-11-01", to: "2026-11-30", asOf: "2026-11-30", currency: "RUB"
+  });
+  assert.equal(vm.agentCompensation.status, "review_required");
+  assert.equal(vm.agentCompensation.totalAccrued, null);
+  assert.equal(vm.agentCompensation.totalPaid, null);
+  assert.equal(vm.agentCompensation.outstanding, null);
+  assert.equal(vm.agentCompensation.currencyMismatchCount, 1);
+});
