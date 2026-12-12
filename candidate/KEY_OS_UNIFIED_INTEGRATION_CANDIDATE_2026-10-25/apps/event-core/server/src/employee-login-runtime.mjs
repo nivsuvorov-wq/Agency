@@ -12,6 +12,7 @@ import { createEmployeeMfaEnrollmentService } from './employee-mfa-enrollment-se
 import { createEmployeeMfaPreauthService } from './employee-mfa-preauth-service.mjs';
 import { createEmployeeMfaLoginService } from './employee-mfa-login-service.mjs';
 import { createEmployeeMfaHttpHandler } from './employee-mfa-http.mjs';
+import { createEmployeeLogoutHttpHandler } from './employee-logout-http.mjs';
 
 /**
  * Compose the first-slice Event Core employee-auth services over one canonical
@@ -133,11 +134,17 @@ export async function createEmployeeLoginRuntime({
     sessionStore,
     allowedOrigins
   });
+  const handleLogoutRequest = createEmployeeLogoutHttpHandler({
+    resolvePrincipal,
+    verifyMutationRequest,
+    sessionStore
+  });
   const authorizeAction = createFirstSliceActionAuthorizer();
 
   return Object.freeze({
     handleLoginRequest,
     handleMfaRequest,
+    handleLogoutRequest,
     mfaRepository,
     challengeRepository,
     sessionStore,
