@@ -1339,3 +1339,16 @@ The current `server.mjs` does not import or mount `createFirstSliceCrmRuntime` o
 Corrected stale module-header comments in `authz.mjs` and `first-slice-crm-runtime.mjs` so they no longer claim active mounting. Commits: `463ec7002580461f28a507ebdea38ba8c4aa00b3` and `0bf98c98eb2e63a8d39c9ca44a9f9a8ca7bde0b4`.
 
 No runtime behavior or UI was changed. Status remains `SOURCE_PRESENT / NOT_MOUNTED / NOT_RUNTIME_ACCEPTED`. No tests, syntax check, CI/Actions, server, database, migration, browser, deployment or real-data operation was run.
+
+
+## 30.37 RC-0.3 exact current UI caller count and dynamic route resolution (2026-12-12)
+
+Re-fetched current Local Admin `public/app.js` and extracted balanced `crmRequest(...)` expressions, excluding the helper declaration: **125 actual callsites** (blob SHA `81fd76ff0442b5fe36fff0744768b9f31796db56`). The BFF contains one canonical route table with **76** explicit patterns (blob SHA `85db45d0991d0ec46b70d62d3af606958597826e`). Method distribution: 61 default GET, 39 explicit POST, 15 explicit PATCH, 7 explicit PUT, 2 explicit DELETE and one conditional POST/PATCH saved-view call.
+
+Both non-literal path expressions were resolved:
+- Saved-view save selects only the saved-view collection POST or `?id=` PATCH route. These are intentionally not allowlisted and are stopped by the central in-place UI gate. Read-only saved-view GETs remain allowlisted.
+- Finance pagination selects only fixed keys from a local map: `deals`, `unreconciled`, `expenses`, `compensation`, `payouts`. They resolve to the allowlisted finance collection GETs and use only `limit`/`offset`; payouts shares the agent-compensation collection and reads its separate `payouts` projection.
+
+The authenticated CRM request wrapper is the transport for all 125 callsites. The legacy demo helper is a separate opt-in mode; the signed object-storage PUT follows a gated upload-intent flow and is not an independent CRM API route. Static source trace only; no runtime forwarding is claimed. The Event Core active server still does not mount CRM/auth.
+
+Status: `STATICALLY_TRACED / DYNAMIC_CALLERS_RESOLVED`. Exact per-route payload/response and full role/record/field policy closure remain open. No tests, syntax check, CI/Actions, server, database, migration, browser, deployment or real-data operation was run.
