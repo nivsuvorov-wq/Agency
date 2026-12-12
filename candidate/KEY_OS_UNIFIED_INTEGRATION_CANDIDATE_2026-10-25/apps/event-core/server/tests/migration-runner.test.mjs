@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   assertMigrationChecksum,
+  assertPreflightConfirmed,
   assertMigrationExecutionAllowed,
   listEventCoreMigrations,
   normalizeMigrationSql,
@@ -71,4 +72,22 @@ test('migration runner fails closed without explicit target and credentials', ()
     KEY_EVENT_CORE_MIGRATION_TARGET: 'disposable',
     DATABASE_URL: 'postgres://localhost/db'
   }), true);
+});
+
+
+test('data-sensitive migrations require exact manual preflight acknowledgement', () => {
+  assert.throws(() => assertPreflightConfirmed(
+    '007_phone_key_ru_normalization.sql',
+    '007_phone_key_ru_normalization_preflight.sql'
+  ), /manual_preflight_required/);
+  assert.throws(() => assertPreflightConfirmed(
+    '007_phone_key_ru_normalization.sql',
+    '007_phone_key_ru_normalization_preflight.sql',
+    '004_responsible_user_preflight.sql'
+  ), /manual_preflight_required/);
+  assert.equal(assertPreflightConfirmed(
+    '007_phone_key_ru_normalization.sql',
+    '007_phone_key_ru_normalization_preflight.sql',
+    '004_responsible_user_preflight.sql,007_phone_key_ru_normalization_preflight.sql'
+  ), true);
 });
