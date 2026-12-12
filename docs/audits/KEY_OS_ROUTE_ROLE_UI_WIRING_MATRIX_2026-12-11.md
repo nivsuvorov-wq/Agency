@@ -1078,3 +1078,11 @@ Their current Event Core branches rely on mutation integrity and repository role
 Document-register and finance write routes also appear in BFF; Event Core contains named-action gates for document register and the finance paths have their own approved write-action checks. Verify exact D-05 names/scopes before activation; BFF presence alone is not proof.
 
 Before enabling CRM, remove each unresolved method from the BFF allowlist or obtain exact owner approval, enforce named actions before repository access, and add denial-before-repository tests. No source/UI change or runtime operation.
+
+### 30.20 Correction: approved document-register and finance write gates verified
+
+The current D-05 §9 (source SHA 387f67984788cbb128aee1906e1e763f0fd3faa2), authz map and HTTP handlers agree:
+- Deal document register uses deal.document_item.read/create/attachment.link/transition with deal resource scope before repository access; D-05 approves these for agent/manager, subject to repository deal scope.
+- Finance write handlers use the exact manager-approved keys finance.movement.reconcile, finance.expense.record, finance.movement.record, finance.agent_compensation.configure/pay/refund, finance.commission_basis.record, finance.commission_basis.evidence.add/revoke.
+
+These are not missing-action gaps. This corrects the provisional verification note in §30.19; unresolved BFF mutation families remain as listed. No tests/runtime operations.
