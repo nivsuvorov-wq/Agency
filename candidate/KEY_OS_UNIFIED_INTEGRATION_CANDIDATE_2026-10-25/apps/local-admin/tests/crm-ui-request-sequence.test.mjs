@@ -605,5 +605,6 @@ test('workspace bootstrap stops when a newer browser route supersedes an awaited
   assert.ok(bootstrap.includes('bootstrapRoute = window.location.href'));
   assert.ok(bootstrap.indexOf('if (!isCurrentBootstrap()) return;') > bootstrap.indexOf("await loadCrmLeads(crmState.serverViewActive ? crmState.selectedSavedViewId : '')"));
   assert.ok(bootstrap.includes('catch (error) {\n    if (!isCurrentBootstrap()) return;'));
+  assert.ok(bootstrap.includes('catch {\n          if (!isCurrentBootstrap()) return;'));
   assert.ok((bootstrap.match(/if \(!isCurrentBootstrap\(\)\) return;/g) || []).length >= 10);
 });
