@@ -941,3 +941,13 @@ A handler-only grep is insufficient to classify delegated authorization. The cur
 - The separate `spikes/lead-assignment/src/repository.mjs` enforces injected `lead.assign` / `lead.reassign` authorization inside its transaction. The generic CRM handler accepts an injected `assignmentRuntime`, but the canonical `first-slice-crm-runtime.mjs` does not instantiate or inject the spike repository/runtime. The active Event Core server remains ingress + voice only. Treat assignment as a proven isolated command plus an outstanding canonical integration/acceptance item, not as an active route.
 
 These corrections supersede any handler-only interpretation in §30.3–30.4. No grants, UI, source behavior, tests or route mounting changed.
+
+### 30.6 D-05 named action enforcement for lead reads
+
+Implemented the missing named-action checks in the CRM HTTP handler for lead list and detail:
+- Agent reads require `lead.read.assigned`.
+- Manager reads require `lead.read.agency`.
+- Missing/throwing policy, unknown role or mismatched capability denies before repository access.
+- SQL-level assigned-agent and manager agency scope remains independently enforced.
+
+The source and negative-test changes are commits `90d8c8fadd3821620c851b6edd7f9dead0be4103` and `44646898c4727c1fe4cc528a3a58a176a356375e`. Test source has not been executed. This does not mount CRM routes or close actual-server acceptance.
