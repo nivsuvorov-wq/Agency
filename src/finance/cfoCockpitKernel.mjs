@@ -250,11 +250,12 @@ export function calculateAgentCompensationBalance({
   const all = confirmed(movements);
   const monthSet = new Set(months);
   const cutoffDate = throughMonth + "-31";
+  const asOfMovements = movements.filter((movement) => movement.date <= cutoffDate);
   const monthRows = [];
   const reviewReasons = [];
 
   for (const month of months) {
-    const result = calculateAgentMonthlyCompensation({ agent, deals, movements, month });
+    const result = calculateAgentMonthlyCompensation({ agent, deals, movements: asOfMovements, month });
     if (result.status === "review_required") {
       reviewReasons.push(...result.reviewReasons.map((reason) => month + ": " + reason));
       monthRows.push({
