@@ -1380,3 +1380,8 @@ Unified campaign/currency performance read model is authored with funnel, spend,
 
 A draft-only management margin and ROMI policy exists at docs/finance/KEY_OS_MANAGEMENT_MARGIN_AND_ROMI_POLICY_DRAFT_2026-12-13.md. Status NOT_APPROVED. It explicitly prevents treating cash receipts as earned P&L revenue, requires eligible accrued direct costs and agent compensation basis, keeps overhead separate absent a governed allocator, and blocks ROMI until attribution/cost coverage/maturity prerequisites are met. No calculation, migration, API or runtime behavior was changed. Owner approval and accounting/legal review remain mandatory.
 
+
+### WP-0.4bo — commission recognition and agent accrual gate
+
+Draft policy added at docs/finance/KEY_OS_COMMISSION_RECOGNITION_AND_AGENT_ACCRUAL_POLICY_DRAFT_2026-12-13.md. NOT APPROVED. No universal DDU/act recognition trigger inferred; partner terms/evidence required. Agent-month retroactive tier, own-client evidence, explicit guarantee eligibility and cross-month partial receipts are called out. Campaign-level agent share remains blocked where final month calculation or guarantee allocation is unavailable. No runtime, migration, test or payment execution changes.
+
