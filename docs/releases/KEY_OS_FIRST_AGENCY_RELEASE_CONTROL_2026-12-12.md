@@ -1667,3 +1667,21 @@ Create stores the event, attendees, property links, audit row, meeting reminders
 **Authored acceptance coverage:** concurrent same-key create and update; same-key replay after commit; changed-payload conflict; actor isolation; no duplicate audit/reminders; immutable replay ledger; and rollback of event, audit and reminders when the idempotency insert is forced to fail. The new migration is included in the isolated showing-feedback PostgreSQL acceptance schema.
 
 **Verification boundary:** tests are `AUTHORED_NOT_RUN`; syntax/parser, CI, PostgreSQL, migration runner, server, browser, deployment and real-data acceptance were not run. Migration 074 has not been applied to any database. The source correction does not close attendance/response replay semantics: those remain separate calendar-command review items. CRM remains unmounted and product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 47.37 RC-0.3 BFF proxy test reconciled with current assignment containment — 2026-12-12
+
+A current-ref comparison found a stale positive proxy test: `event-core-auth-proxy.test.mjs` expected GET and POST `/api/crm/leads/:id/assignment` to forward, while the active `CRM_ROUTES` table intentionally contains no assignment subroute. The release contract in §§47.27 and 47.34 explicitly keeps assignment unavailable until the per-task recipient handoff contract and acceptance gates are complete.
+
+Corrected the test to assert:
+- assignment preview GET returns 404 and does not call the upstream;
+- assignment POST returns 404 and does not call the upstream;
+- the independent scoped contacts GET remains allowlisted and forwards exactly once;
+- DELETE remains unavailable.
+
+This is a test-contract correction only. It does not restore or change the assignment UI, route, Event Core handler, repository, authorization policy or screens. The existing UI gate and BFF deny-by-default boundary remain intact.
+
+Commit: `085a35c8c627fe2eb484fa6ece3e8bc438cec0da`.
+Current proxy test blob SHA after re-fetch: `8b213721a3a93b052cc0f56903f7a82cdb7e5cde`.
+
+**Verification:** source re-fetched and exact assertions inspected. Test is still `AUTHORED_NOT_RUN`; no test command, syntax check, CI/Actions, server, database, migration, browser, deployment or real-data operation was run. This closes the identified source/test contradiction only; it does not close RC-0.3 or change `INTERNAL_ONLY / NOT_RELEASE_READY`.
