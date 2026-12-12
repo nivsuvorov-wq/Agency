@@ -1127,3 +1127,24 @@ Route matrix commits:
 - `45673e4f0a77a0de988d4b703c309ac7ed944c77` — buyer-matching repository correction.
 
 **Next execution:** continue RC-0.3 against the remaining exact UI callsites and negative role × record × field cases; do not jump to Gate 1 or runtime acceptance. RC-0.4 owner policy reconciliation and RC-0.5 read-only migration/runtime inventory remain ordered after RC-0.3. Current constraints remain in force: no tests, CI, PostgreSQL, migrations, browser, deployment or real-data operations. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 40. RC-0.3 calendar and showing workflow trace — 2026-12-12
+
+**Status:** `STATICALLY_TRACED / METHOD-QUERY PARITY CONFIRMED / ONE RETRY-SAFETY GAP RECORDED / ACTIVE RUNTIME UNMOUNTED`.
+
+Extended the route × role matrix through section 23. Calendar aggregate reads, event creation/update, attendee responses, showing attendance, per-property feedback, buyer-no-show recontact tasks and task status transitions have been traced from UI through BFF and Event Core into their repositories.
+
+Confirmed source behavior:
+- Agent and manager calendar read scopes are distinct; agent cannot query an arbitrary assignee.
+- Showing creation requires concrete catalogue properties, an active responsible agent and active attendees; lead ownership is checked under lock.
+- Showing schedule/details freeze at start; event state/version and terminal transition rules are enforced server-side.
+- Attendance requires completed/ended showing; manager correction requires a reason and is blocked after downstream interactions, tasks or property feedback.
+- Per-property feedback is responsible-agent-only, requires a held showing and linked property, and has versioned corrections/idempotency/audit.
+- Buyer-no-show follow-up is restricted to the responsible active agent and at most one active follow-up task per event.
+- Task reads permit assignee-or-current-lead-owner visibility, while status mutation requires current task assignee and only permits `open → completed/cancelled`; reopen is denied. UI status controls are agent-only.
+
+**P1 reliability gap:** calendar event creation validates and records `requestId` for audit but does not implement command idempotency. A retry after an ambiguous network response can create duplicate meetings/showings and reminders. Section 23 records the exact source evidence and the recommended actor-scoped idempotency contract. No code change was made; this should be closed before runtime acceptance.
+
+This is static evidence only. Active candidate server remains ingress + voice; CRM/auth remain deliberately unmounted. No tests, CI, PostgreSQL, migrations, browser, server, worker, notification delivery or deployment were run. RC-0.3 remains partial; current release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+Next: continue exact UI-callsite and negative role × record × field closure; do not jump to RC-0.4/0.5 or runtime acceptance ahead of the ordered release control.
