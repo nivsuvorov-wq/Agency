@@ -1241,3 +1241,11 @@ Current source projections were mapped by role for leads, contacts, tasks, inter
 **Scope correction:** D-02 already owner-approves one agency / one legal entity and rejects multi-tenancy. Remove multi-tenant partitioning as a release blocker; preserve cross-agent isolation and manager agency-wide scope acceptance.
 
 Detailed matrix and required negative-response assertions are in Security Inventory §17 and Route matrix §29. Remaining RC-0.3 work includes explicit FIELD-05 decision, free-text policy, buyer-matching named-action decision, lead lifecycle Issue #49 and full route/action negative coverage. No source/UI behavior changed; no tests, parser, CI, server, database, migrations, browser, deployment or network probe was run. Release remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+## 47. RC-0.3 mutation/action authorization reconciliation — 2026-12-12
+
+**Status:** NAMED-ACTION COVERAGE PARTIAL / ADDITIONAL MUTATION FAMILIES REQUIRE OWNER POLICY / CRM STILL UNMOUNTED.
+
+Source review confirms explicit action checks on the principal lead, interaction, calendar, task, deal-document and finance mutation families. Missing operation-specific `authorizeAction` checks were identified in buyer matching/shortlist, saved views, metadata/schema/relation/widget configuration, workflow automation and KPI-plan mutation branches. Request-integrity checks and repository ownership checks do not replace a named capability decision.
+
+No permission names or grants were invented and no source behavior changed. The complete gap inventory and acceptance requirements are in Security Inventory §18 and Route matrix §30. Issues #49 (buyer lifecycle) and #50 (exchange preview/claim/task behavior) remain open design gates. Keep lifecycle/exchange operations unmounted until their decisions and negative tests are complete. No tests, parser, CI, server, database, migrations, browser, deployment or network probe was run; release remains INTERNAL_ONLY / NOT_RELEASE_READY.
