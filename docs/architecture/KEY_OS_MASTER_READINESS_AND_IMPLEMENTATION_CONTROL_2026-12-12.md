@@ -898,3 +898,11 @@ The manager-issued activation/reset path is now implemented through the server b
 
 **Remaining external dependency / acceptance:** no relay provider or endpoint has been selected/configured in this repository. A deployment owner must provision a trusted HTTPS mail relay implementing the documented JSON contract and supply its endpoint, bearer secret and public app origin. The application cannot send a real email until that is done. No real mail send, browser acceptance, live PostgreSQL run, full Node test suite, migration, GitHub Actions or deployment was performed. Focused tests were added/updated but not executed.
 
+
+## 47.51 Credential route fail-closed behavior — 2026-12-12
+
+A follow-up consistency correction was applied to the HTTP server: when the manager credential issuance handler is not composed (the normal state until the three mail-relay settings are explicitly supplied), activation-link and password-reset-link issue routes now return the same generic `404 not_found` as other unmounted auth routes. They no longer disclose relay availability with a `503`. A focused HTTP-server test was added for this disabled state. This is a route-hardening correction; it does not change the provider/owner dependency or constitute runtime acceptance.
+
+The public credential completion page is already present in the existing Local Admin `index.html` + `auth-ui.js`: `/activate#token=...` and `/password-reset#token=...` read the fragment token, immediately remove it from browser history, enforce matching passwords and the 12-character minimum, and POST to the public completion endpoints. The manager UI added in §47.50 uses the existing manager-only `/api/crm/agents` feed, which now includes `activated_at`; its buttons call the BFF allowlisted protected issue routes.
+
+Focused tests added/updated in this continuation: disabled issuance route returns 404; actual HTTP server dispatches bounded issuance requests; mail relay validates HTTPS configuration and delivery contract; manager issuance passes the resolved email only to server-side delivery; directory query includes activation state; UI contract checks manager actions. These tests remain authored but not executed. No GitHub Actions were run.
