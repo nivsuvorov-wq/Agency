@@ -98,3 +98,68 @@ Added `crm-attachment-repository.test.mjs` to cover the role-specific attachment
 
 
 Current regression test blob: `2cca03298309549c3960145e4de8d14a20e514ed`.
+
+
+## 7. Explicit first-agency role × object × record-scope matrix — 2026-12-12
+
+This matrix consolidates the currently observed source behavior. It is not a grant of new permissions and does not close unresolved owner decisions. “Manager agency scope” means the active manager can read agency records where the specific repository exposes that operation; it does not imply unrestricted access to every endpoint.
+
+| Object / operation | Agent | Manager | Admin / operations | Record and field boundary / unresolved policy |
+|---|---|---|---|---|
+| Leads: list/detail | Read current assigned leads only | Read agency leads, including unassigned | Deny | Agent SQL predicate is current `responsible_user_id = principal.userId`. Lead native projection joins contact name/phone/email. |
+| Leads: create / update details | Deny | Create and update | Deny | Named actions `lead.create`, `lead.create_from_existing_contact`, `lead.update.details`; strict request validation and repository command checks. |
+| Leads: assign / reassign | Deny | Manager-only | Deny | Versioned assignment; reassign requires reason and explicit task-recipient choices. Per-task recipient eligibility remains open in Issue #48; do not treat test-only policy as approved. |
+| Contacts: read/search | Read only when linked to a currently assigned lead; no broad agent contact search | Agency-scoped search and generic-record detail/list | Deny | Fixed native projection includes name, phone, email, created/updated timestamps. Dedicated manager contact-detail endpoint is a UX/API decision (FIELD-04), not a permission grant. |
+| Interactions / timeline | Agent may record interaction + mandatory follow-up for currently assigned lead; scoped read follows lead scope | Agency read through supported related-record paths; no general interaction-write grant | Deny | Interaction notes are free text. Actor identity is trusted server principal; repository repeats current assignment under lead row lock. |
+| Tasks: read | Read if current task assignee OR current owner of linked lead | No general manager task list/detail; only bounded open-task handoff access for the lead being reassigned | Deny | Visibility does not grant mutation. Task description is free text. |
+| Tasks: status mutation | Current assignee only, subject to injected transition policy | Deny general status mutation | Deny | Action keys exist for agent complete/cancel, but approved transition graph and correction/reopen semantics remain open (Issue #47). |
+| Calendar events: create/update/complete/cancel | Allowed by named action policy, subject to event/repository scope | Allowed by named action policy, subject to event/repository scope | Deny | Calendar assignment and attendance correction are manager-only; attendance record is agent/manager. |
+| Calendar event assignment / attendance | Assignment: deny; attendance record: allow | Assignment and attendance correction: allow | Deny | Event-specific responsible-agent scope and exact UI/browser acceptance remain to be proven. |
+| Per-property showing feedback | Responsible agent only, for completed/held showing and linked property | Deny | Deny | Agent-only repository checks responsible agent and property membership; notes are free text. |
+| Deals: read | Current owner of linked lead only | Agency-wide for supported manager read | Deny | Booking agent identity is displayed but does not independently grant former booking-agent access after lead reassignment (FIELD-03 open). |
+| Deal lifecycle / signed contract | Read and supported agent transitions within scope; signed-contract confirmation denied | Manager may confirm signed-contract milestone | Deny | Signed contract is a commercial milestone; lifecycle action scope is not legal approval. |
+| Deal document items | Read/create/transition/link when authorized on the deal | Read/create/transition/link when authorized on the deal | Deny | Deal-parent scope and clean same-deal attachment linkage required. HTTP/action + repository enforcement must both be tested. |
+| Attachments on lead/contact/deal | Read only when parent is in agent's current scope; writes/review denied | Read/write/review/delete on manager-authorized parent, subject to state and audit rules | Deny | Agent projection includes review status/note, omits reviewer/uploader/internal verification identifiers. Cross-uploader deletion remains a policy/test question for any future agent delete capability. |
+| Attachments on property | Read currently succeeds if property exists; agent writes denied | Manager read/write if property exists | Deny | **Scope gap:** agent property-parent authorization does not check assignment/project relationship. FIELD-02 owner decision required before changing behavior. |
+| Real-estate catalogue | Read developers/projects/properties | Read and manager-only create/update | Deny | Developer phone/email are returned and rendered to agents; FIELD-05 owner decision open. Property status is informational, not reservation authority. |
+| Custom fields / metadata | Role-filtered fields only where repository applies `agentVisible` | Role-filtered fields only where repository applies `managerVisible` | Deny by default | Visibility applies to custom fields; it does not automatically classify/mask native fields. Metadata write support is object/action-specific. |
+| Finance | Deny | Read and manager-only finance mutations | Deny | Includes commission basis/evidence, compensation, expense, movement and reconciliation named actions. No agent finance access. |
+| Notifications / KPI / analytics / operations / workflow | No blanket grant; route-specific policy/scope only | Route-specific manager policy/scope only | Deny unless separately approved | Must not infer access from role name or dashboard visibility; each endpoint remains in the exact caller/route audit. |
+
+### 7.1 Source evidence snapshot
+
+Re-fetched from active branch `feature/key-os-phase2-won-milestone-ui`:
+
+| Source | Blob SHA | What it establishes |
+|---|---|---|
+| `authz.mjs` | `80abced9ad2280e415f18d048cd76a3cec11e706` | Four recognized role identifiers; absent policy denies; 26 named first-slice action grants; no implicit admin/operations grants. |
+| `lead-scope-repository.mjs` | `e1de765b6a44070d898b95c1adbdfb8ca85353b5` | Agent current-assignment lead scope; manager agency scope; joined contact projection. |
+| `contact-scope-repository.mjs` | `afc622fb0a35cbbc02749211cd8da26c1f103d37` | Manager contact search; agent contact read only through current assigned lead. |
+| `task-scope-repository.mjs` | `e5378364fd7cff677066da76ece7d2cdbaee6bd1` | Agent read scope = executor OR current lead owner; mutation scope = current assignee. |
+| `deal-scope-repository.mjs` | `d984ec804c1503c0dd27197b88c30cea1c27698c` | Agent deal scope follows current lead owner; manager read is agency-scoped. |
+| `crm-attachment-repository.mjs` | `52aad98904c5f2a4881caf89c4a9e12e90a23fcd` | Lead/contact/deal parent scope; property parent currently checks existence only; manager-only writes; role-specific list projection. |
+| `real-estate-catalog-repository.mjs` | `c376490ead77a2efac9e43942d55dbd8eaca36f4` | Agent/manager catalogue read; manager-only writes; developer projection includes phone/email. |
+| `crm-showing-feedback-repository.mjs` | `dc7856c7abac688eb121cdf28b1bc2a00994de80` | Per-property feedback is agent-only and responsible-agent-only. |
+
+### 7.2 Owner decisions and hard stops
+
+- **FIELD-02 — property attachments:** current agent read is broader than assigned-work scope. Decide whether property attachments are shared catalogue collateral or restricted to related project/property work. Do not silently add either behavior.
+- **FIELD-03 — historical booking agent:** current access follows current lead owner. Decide whether the former booking agent retains deal/attachment access after reassignment.
+- **FIELD-04 — manager contact detail:** manager can use agency-scoped generic contact records; decide whether a dedicated manager detail route is needed. This is a UX/API decision, not a reason to widen agent scope.
+- **FIELD-05 — developer phone/email:** catalogue API and UI currently expose these fields to agents. Confirm whether they are shared business contact details or manager-only/internal.
+- **Issue #47 — task status graph:** current assignee mutation is narrow, but completion/cancellation/reopen transitions and manager override are not owner-approved.
+- **Issue #48 — handoff recipients:** owner-approved handoff invariants exist; eligible recipient set is still undecided. Option A (active agents only) is a recommendation, not an approval.
+- **Issue #49 — lead lifecycle:** proposed status/stage graph, close/reopen permissions and exchange visibility/claim details remain unapproved.
+- `admin` and `operations` remain recognized identity roles with no first-slice data/action grants. Do not infer manager powers.
+
+### 7.3 WP/RC acceptance status
+
+**Static matrix consolidation: COMPLETE FOR THE CURRENTLY TRACED CORE OBJECTS.** This is an inventory milestone only.
+
+**Authorization gate: PARTIAL / NOT CLOSED.** Remaining:
+1. Map every current route/caller to the exact action and repository scope (continues under RC-0.3 route/caller closure).
+2. Complete negative coverage for every lead-derived route, relation, attachment parent, deal and response projection.
+3. Resolve the owner decisions above before encoding expected outcomes in tests.
+4. Keep all test execution and browser/runtime acceptance NOT_RUN under the existing restrictions.
+
+No source code changed. No tests, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run.
