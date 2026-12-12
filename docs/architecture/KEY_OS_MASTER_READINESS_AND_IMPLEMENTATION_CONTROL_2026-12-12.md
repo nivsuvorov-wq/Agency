@@ -910,3 +910,9 @@ Focused tests added/updated in this continuation: disabled issuance route return
 ## 47.52 Credential email origin consistency — 2026-12-12
 
 The fail-closed auth config now requires `AUTH_PUBLIC_APP_ORIGIN` to be an exact member of `AUTH_ALLOWED_ORIGINS` whenever the mail relay is configured. This prevents a relay from sending activation/reset links to an origin that the public completion handler would reject. A configuration test covers an out-of-allowlist origin. The setting remains optional as a complete three-value relay unit; partial configuration or a mismatched public origin prevents auth startup rather than silently enabling unusable credential delivery. Test added, not executed.
+
+## 47.53 Runtime configuration and relay resource handling — 2026-12-12
+
+The Event Core server `.env.example` now documents the opt-in employee-auth configuration as commented values, including the mandatory Argon2, PostgreSQL limiter, session, origin, body-size and token-TTL settings. It also documents the optional mail-relay trio and its exact JSON contract; the public origin must be included verbatim in `AUTH_ALLOWED_ORIGINS`. No example secret is a live credential and the feature remains disabled by default.
+
+The provider-neutral mail relay now explicitly cancels/discards unused response bodies on both success and failure. The app does not parse provider response content or expose it to clients. Relay tests now assert body disposal. The manager issuance test expiry fixture was changed from a fixed calendar date to a relative future timestamp, avoiding a test that would silently begin failing after the fixture date. These focused tests are authored but not executed.
