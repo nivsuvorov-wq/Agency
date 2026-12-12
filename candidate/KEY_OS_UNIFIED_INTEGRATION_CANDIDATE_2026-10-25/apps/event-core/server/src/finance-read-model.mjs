@@ -116,6 +116,11 @@ export function createFinanceReadModel(pool, {
                       FROM key_finance_commission_basis_evidence e
                       JOIN key_crm_attachments a ON a.id=e.attachment_id
                       WHERE e.commission_basis_id=b.id
+                        AND NOT EXISTS (
+                          SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                          WHERE revoked.commission_basis_id=e.commission_basis_id
+                            AND revoked.attachment_id=e.attachment_id
+                        )
                         AND a.parent_type='deal' AND a.parent_id=b.deal_id
                         AND a.state='available' AND a.scan_result='clean'
                         AND a.sha256_hex IS NOT NULL AND a.scanned_at IS NOT NULL
@@ -162,6 +167,11 @@ export function createFinanceReadModel(pool, {
                     SELECT 1 FROM key_finance_commission_basis_evidence e
                     JOIN key_crm_attachments a ON a.id=e.attachment_id
                     WHERE e.commission_basis_id=b.id
+                        AND NOT EXISTS (
+                          SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                          WHERE revoked.commission_basis_id=e.commission_basis_id
+                            AND revoked.attachment_id=e.attachment_id
+                        )
                       AND a.parent_type='deal' AND a.parent_id=d.id
                       AND a.state='available' AND a.scan_result='clean'
                       AND a.sha256_hex IS NOT NULL AND a.scanned_at IS NOT NULL
@@ -170,6 +180,11 @@ export function createFinanceReadModel(pool, {
                     SELECT 1 FROM key_finance_commission_basis_evidence e
                     JOIN key_crm_attachments a ON a.id=e.attachment_id
                     WHERE e.commission_basis_id=b.id
+                        AND NOT EXISTS (
+                          SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                          WHERE revoked.commission_basis_id=e.commission_basis_id
+                            AND revoked.attachment_id=e.attachment_id
+                        )
                       AND a.parent_type='deal' AND a.parent_id=d.id
                       AND a.state='available' AND a.scan_result='clean'
                       AND a.sha256_hex IS NOT NULL AND a.scanned_at IS NOT NULL
@@ -210,6 +225,11 @@ export function createFinanceReadModel(pool, {
                     FROM key_finance_commission_basis_evidence e
                     JOIN key_crm_attachments a ON a.id=e.attachment_id
                     WHERE e.commission_basis_id=b.id
+                        AND NOT EXISTS (
+                          SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                          WHERE revoked.commission_basis_id=e.commission_basis_id
+                            AND revoked.attachment_id=e.attachment_id
+                        )
                       AND a.parent_type='deal' AND a.parent_id=b.deal_id
                       AND a.state='available' AND a.scan_result='clean'
                       AND a.sha256_hex IS NOT NULL AND a.scanned_at IS NOT NULL
@@ -219,6 +239,11 @@ export function createFinanceReadModel(pool, {
                     FROM key_finance_commission_basis_evidence e
                     JOIN key_crm_attachments a ON a.id=e.attachment_id
                     WHERE e.commission_basis_id=b.id
+                        AND NOT EXISTS (
+                          SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                          WHERE revoked.commission_basis_id=e.commission_basis_id
+                            AND revoked.attachment_id=e.attachment_id
+                        )
                       AND a.parent_type='deal' AND a.parent_id=b.deal_id
                       AND a.state='available' AND a.scan_result='clean'
                       AND a.sha256_hex IS NOT NULL AND a.scanned_at IS NOT NULL
@@ -230,10 +255,13 @@ export function createFinanceReadModel(pool, {
         );
         const commissionEvidence = await client.query(
           `SELECT a.id AS attachment_id,a.original_filename,a.state,a.scan_result,
-                  a.sha256_hex IS NOT NULL AS has_checksum,a.scanned_at,e.linked_by,e.created_at AS linked_at
+                  a.sha256_hex IS NOT NULL AS has_checksum,a.scanned_at,e.linked_by,e.created_at AS linked_at,
+                  r.revoked_at,r.revoked_by,r.reason AS revocation_reason
            FROM key_finance_commission_basis_evidence e
            JOIN key_crm_attachments a ON a.id=e.attachment_id
            JOIN key_finance_commission_bases b ON b.id=e.commission_basis_id
+           LEFT JOIN key_finance_commission_basis_evidence_revocations r
+             ON r.commission_basis_id=e.commission_basis_id AND r.attachment_id=e.attachment_id
            WHERE b.deal_id=$1
            ORDER BY e.created_at,a.id`,
           [dealId]
@@ -284,7 +312,7 @@ export function createFinanceReadModel(pool, {
                   COALESCE(ev.evidence_valid,false) AS commission_evidence_valid,
                   a.id AS allocation_id, a.rate_percent::text AS rate_percent,
                   COALESCE(m.net_received, 0)::text AS net_received,
-                  CASE WHEN a.id IS NULL OR NOT COALESCE(ev.evidence_valid,false) THEN '0'
+                  CASE WHEN a.id IS NULL THEN '0'
                     ELSE (COALESCE(m.net_received, 0) * a.rate_percent / 100)::text END AS earned,
                   COALESCE(m.paid_total, 0)::text AS paid_total,
                   CASE WHEN a.id IS NULL OR NOT COALESCE(ev.evidence_valid,false) THEN '0'
@@ -374,16 +402,7 @@ export function createFinanceReadModel(pool, {
              JOIN key_deals d ON d.id=m.deal_id
              JOIN key_users u ON u.id=d.booking_agent_id
              JOIN key_finance_commission_bases b ON b.deal_id=d.id AND b.expected_commission_confirmed=true
-             WHERE EXISTS(
-               SELECT 1
-               FROM key_finance_commission_basis_evidence e
-               JOIN key_crm_attachments attachment ON attachment.id=e.attachment_id
-               WHERE e.commission_basis_id=b.id
-                 AND attachment.parent_type='deal' AND attachment.parent_id=d.id
-                 AND attachment.state='available' AND attachment.scan_result='clean'
-                 AND attachment.sha256_hex IS NOT NULL AND attachment.scanned_at IS NOT NULL
-             )
-               AND m.movement_type IN ('commission_receipt','commission_refund')
+             WHERE m.movement_type IN ('commission_receipt','commission_refund')
                AND m.reconciliation_status='reconciled'
                AND m.currency=a.currency
                AND m.movement_date >= $1::date
