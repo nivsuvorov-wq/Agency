@@ -885,3 +885,16 @@ The activation/reset completion path is now composed in Event Core when `KEY_OS_
 
 **Not complete:** email provider selection/configuration, recipient lookup adapter in the live server composition, issuance handler composition, and distributed rate limiting for manager issuance. Therefore no manager can yet issue a working email link from the running app. Completion endpoints are wired but cannot be used end-to-end until a valid one-time token is delivered. Browser acceptance and full Node tests remain unrun.
 
+
+## 47.50 RC-0.3 — manager credential issuance and mail-relay contract — 2026-12-12
+
+The manager-issued activation/reset path is now implemented through the server boundary, with delivery explicitly gated by deployment configuration:
+
+- Event Core conditionally composes `createEmployeeCredentialIssueHttpHandler` only when all three mail-relay settings are present: `AUTH_CREDENTIAL_MAIL_RELAY_URL`, `AUTH_CREDENTIAL_MAIL_RELAY_TOKEN`, and `AUTH_PUBLIC_APP_ORIGIN`. Partial configuration fails closed; with no relay configuration, the issue routes remain unmounted (404), while password login and public completion composition can still be enabled.
+- The mail adapter is provider-neutral and sends one JSON request to an explicitly configured HTTPS relay using a bearer token, redirect rejection, no-store, and an 8-second timeout. The relay contract is `{to, subject, text}`; it does not select or claim a vendor integration.
+- The credential repository resolves the target employee email inside the token-issuance transaction and returns it only to the server-side issue handler. Missing email blocks issuance. The raw token remains transient and is delivered only to the relay; the DB stores the SHA-256 token digest. The email link places the token in the URL fragment, not a query string, so it is not sent in the initial HTTP request.
+- Manager employee access panel added to the authenticated CRM header. It lists existing active agents and selects activation versus reset using the employee credential's `activated_at` state. Actions are CSRF-protected BFF POSTs; no token is returned to the browser.
+- Both public completion and manager issuance rate-limit subjects now use the login limiter's accepted username format with a bounded token/target-derived synthetic subject and trusted socket peer. This corrects the earlier completion composition, where a full 64-character hex digest did not satisfy the limiter's username contract and would have been rejected.
+
+**Remaining external dependency / acceptance:** no relay provider or endpoint has been selected/configured in this repository. A deployment owner must provision a trusted HTTPS mail relay implementing the documented JSON contract and supply its endpoint, bearer secret and public app origin. The application cannot send a real email until that is done. No real mail send, browser acceptance, live PostgreSQL run, full Node test suite, migration, GitHub Actions or deployment was performed. Focused tests were added/updated but not executed.
+
