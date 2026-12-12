@@ -183,20 +183,33 @@ campaign_deal_completeness AS (
  FROM canonical_campaign_deals cd
  GROUP BY cd.campaign_id,cd.campaign_name
 ),
+campaign_spend_period AS (
+ SELECT campaign_id,count(*)::int AS spend_entries,
+   sum(amount)::numeric(24,6) AS recorded_spend
+ FROM key_marketing_spend_entries
+ WHERE spend_date >= $1::date AND spend_date <= $2::date
+ GROUP BY campaign_id
+),
+campaign_expense_allocation_period AS (
+ SELECT s.campaign_id,count(a.id)::int AS expense_allocations,
+   COALESCE(sum(a.allocated_amount),0)::numeric(24,6) AS allocated_amount
+ FROM key_marketing_spend_entries s
+ JOIN key_marketing_spend_expense_allocations a ON a.marketing_spend_id=s.id
+ WHERE s.spend_date >= $1::date AND s.spend_date <= $2::date
+ GROUP BY s.campaign_id
+),
 campaign_spend_coverage AS (
  SELECT cc.campaign_id,cc.campaign_name,cc.leads,
-   count(DISTINCT s.id)::int AS spend_entries,
-   COALESCE(sum(DISTINCT s.amount),0)::numeric(24,6)::text AS recorded_spend,
-   count(DISTINCT a.id)::int AS expense_allocations,
-   CASE WHEN count(DISTINCT s.id)=0 THEN 'no_spend_entries'
-        WHEN count(DISTINCT a.id)=0 THEN 'spend_without_expense_allocation'
-        WHEN COALESCE(sum(DISTINCT a.allocated_amount),0)<COALESCE(sum(DISTINCT s.amount),0) THEN 'partially_allocated'
+   COALESCE(sp.spend_entries,0)::int AS spend_entries,
+   COALESCE(sp.recorded_spend,0)::numeric(24,6)::text AS recorded_spend,
+   COALESCE(ap.expense_allocations,0)::int AS expense_allocations,
+   CASE WHEN COALESCE(sp.spend_entries,0)=0 THEN 'no_spend_entries'
+        WHEN COALESCE(ap.expense_allocations,0)=0 THEN 'spend_without_expense_allocation'
+        WHEN COALESCE(ap.allocated_amount,0)<COALESCE(sp.recorded_spend,0) THEN 'partially_allocated'
         ELSE 'spend_entries_present' END AS spend_coverage_status
  FROM canonical_campaign_rows cc
- LEFT JOIN key_marketing_spend_entries s
-   ON s.campaign_id=cc.campaign_id AND s.spend_date >= $1::date AND s.spend_date <= $2::date
- LEFT JOIN key_marketing_spend_expense_allocations a ON a.marketing_spend_id=s.id
- GROUP BY cc.campaign_id,cc.campaign_name,cc.leads
+ LEFT JOIN campaign_spend_period sp ON sp.campaign_id=cc.campaign_id
+ LEFT JOIN campaign_expense_allocation_period ap ON ap.campaign_id=cc.campaign_id
 ),
 unassigned_marketing_spend AS (
  SELECT currency,count(*)::int AS entries,sum(amount)::numeric(24,6)::text AS recorded_spend
