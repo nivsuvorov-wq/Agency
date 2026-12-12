@@ -257,3 +257,8 @@ A manager may associate a complete exact UTM tuple with a canonical campaign UUI
 
 For compatibility, the old `utm_attributed_leads` response field may remain temporarily, but it is only a count of leads with observed UTM values. The semantically correct field is `utm_observed_leads`; neither is a verified attributed-lead count. Verified campaign association is reported separately through the canonical campaign cohort.
 
+
+### 7.8 Campaign-linked financial components
+
+The marketing analytics read model may expose campaign-linked finance components only after a reviewed campaign-to-UTM mapping and canonical lead-to-deal linkage. It reports reconciled commission receipt movements, accrued direct-deal expense obligations, and derived agent commission share as separate values by campaign/currency and period. It does not net legacy refund rows, include unreconciled receipts as cash, or label these components as profit. Agent-allocation incompleteness is explicit. Marketing spend reconciliation remains independent; ROMI is `not_calculated` until a contribution-margin policy and complete reconciled cost basis exist.
+
