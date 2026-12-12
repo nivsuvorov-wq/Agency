@@ -56,13 +56,17 @@ async function readHidden(prompt) {
   });
 }
 
+function assertPasswordCompromiseCheckerConfigured() {
+  // Deliberately fail closed until an owner-approved checker is wired here.
+  throw new Error('password_compromise_checker_not_configured_bootstrap_disabled');
+}
+
 async function main() {
   if (process.env.NODE_ENV === 'production' || required('KEY_OS_BOOTSTRAP_ENV') !== 'local') {
     throw new Error('bootstrap_is_local_environment_only');
   }
-  // No compromise-password provider has been selected for this deployment.
-  // Do not collect a password or open a database connection until one is wired.
-  throw new Error('password_compromise_checker_not_configured_bootstrap_disabled');
+  // Do not collect a password or open a database connection until the checker is wired.
+  assertPasswordCompromiseCheckerConfigured();
   if (!stdin.isTTY || !stdout.isTTY) throw new Error('interactive_tty_required');
   const databaseUrl = required('DATABASE_URL');
   const argon2 = createArgon2idAdapter({
