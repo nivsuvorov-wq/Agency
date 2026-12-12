@@ -1852,3 +1852,14 @@ Static reconciliation completed for the authenticated Local Admin boundary.
 - Real Event Core HTTP + Local Admin BFF end-to-end acceptance with the validated auth configuration and disposable PostgreSQL fixture remains NOT_RUN. Do not remove UI write gates or enable default CRM mounting before that acceptance and security configuration are complete.
 
 No tests, syntax checks, GitHub Actions, browser, server, database, migrations or deployment were run. WP-0.4 and RC-0.3 remain open; INTERNAL_ONLY / NOT_RELEASE_READY.
+
+ 
+## 47.46 Local Admin ↔ Event Core HTTP bridge contract test authored — 2026-12-12
+
+Added apps/local-admin/tests/event-core-bff-http-contract.test.mjs. Unlike the existing BFF HTTP integration test, which uses a stub upstream, this test imports and starts the actual Event Core createKeyHttpServer and starts Local Admin in EVENT_CORE_AUTH mode against it. It exercises login cookie propagation, a CRM POST through both HTTP servers, configured Origin replacement, JSON body preservation, CSRF rejection at the BFF, and the invariant that a BFF-rejected mutation never reaches Event Core.
+
+The CRM handler and login handler are deterministic test doubles. This is a transport/composition contract test only: it does not exercise the real auth runtime, CRM repositories, PostgreSQL, storage or production configuration.
+
+**Source commit:** 07f724c287d0615c15bb047a4fe84d70f040a19f (blob 00a9a2c49c7228375c28940c6be3d6c6441ca24c). Re-fetched source is 5,101 bytes / 155 lines. Local Admin package script node --test tests/*.test.mjs discovers the new test by its filename pattern.
+
+**Verification boundary:** test authored and statically inspected; NOT_RUN. No test command, syntax check, GitHub Actions, browser, server, database, migration or deployment was run. Real PostgreSQL-backed end-to-end acceptance remains a separate release gate. WP-0.4 and RC-0.3 remain open; INTERNAL_ONLY / NOT_RELEASE_READY.
