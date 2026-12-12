@@ -1176,3 +1176,17 @@ Traced sales analytics, marketing attribution/spend, dashboard widgets and KPI p
 Detailed evidence is in Route matrix §25. Active candidate server remains ingress + voice; CRM/auth remain deliberately unmounted. No tests, CI, database, migrations, browser, deployment or real data operations were run. RC-0.3 remains partial; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
 Next: continue remaining operational notifications, workflow automation and finance route families in roadmap order; do not activate the CRM runtime during this source audit.
+
+## 43. RC-0.3 notifications and workflow automation trace — 2026-12-12
+
+**Status:** `STATICALLY_TRACED / ROUTE MATRIX §26 ADDED / MANAGER-ONLY WORKFLOW ACTIONS CONFIRMED / NO RUNTIME ACCEPTANCE`.
+
+Traced notification reads/read receipts, manager operations overview, SLA policy preview and manager-configured workflow definitions/execution. UI/BFF/Event Core method and query contracts match. Notifications are recipient-scoped; read receipts are per principal. Operations overview is manager-only and reports recorded CRM facts, not an inferred agent-quality score.
+
+Workflow definitions support a fixed registry of audit-event triggers and only two actions: in-app notifications to active managers or the current assignee. No external messaging or direct lead/task mutation is enabled. Definitions and policy changes are audited; create is idempotent and workflow runs/recipient notifications are unique. Policy preview only returns candidates; it does not mutate records.
+
+**Operational caveat:** the inspected workflow execution is a manager-triggered bounded batch, not proof of an autonomous background scheduler. Worker scheduling, lock contention, crash recovery and multi-instance operation remain acceptance items.
+
+Detailed evidence is in Route matrix §26. Active candidate server remains ingress + voice; CRM/auth remain deliberately unmounted. No tests, CI, database, migrations, browser, deployment, scheduled worker or notification delivery was run. RC-0.3 remains partial; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+Next: finance route family and its action policies, idempotency, evidence, reconciliation and reversal controls; then return to the remaining negative role × record × field cases.
