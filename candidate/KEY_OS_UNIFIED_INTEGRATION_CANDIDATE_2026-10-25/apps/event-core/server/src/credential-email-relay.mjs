@@ -3,7 +3,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function httpsUrl(value, field) {
   let parsed;
   try { parsed = new URL(value); } catch { throw new TypeError('invalid_' + field); }
-  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.hash) {
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.search || parsed.hash) {
     throw new TypeError('invalid_' + field);
   }
   return parsed;
