@@ -1747,3 +1747,24 @@ The CFO status panel previously showed commission receipts, agent payouts, expen
 - Tests are `AUTHORED / NOT_RUN`. No local test command, syntax check, GitHub Actions, PostgreSQL, browser, migration apply, server start or deployment was run.
 - Source changes are limited to the CFO calculation/view-model/presentation and focused tests. No financial records or database schema were changed.
 - Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
+
+
+### WP-0.4ba — prevent false zero-payable status for cross-month commission receipts — 2026-12-12
+
+A focused review of the monthly agent-compensation kernel found an ambiguous case: a deal's full confirmed commission could be received in multiple months, while each monthly calculation considered only that month's receipts. The deal was neither eligible for a monthly allocation nor necessarily marked for review; a month could therefore look `calculated` with zero payable despite the missing allocation policy.
+
+**Implementation**
+- When lifetime reconciled receipts equal the confirmed commission basis but those receipts span more than one calendar month, monthly agent compensation now returns `review_required`.
+- The review reason explicitly states that a monthly allocation policy is required.
+- The calculation does not invent a split, move receipt dates, rewrite prior months, or create/alter a financial movement.
+- Fully received commissions whose receipts all fall within one month retain the existing tier/rate calculation.
+- Added regression coverage for both sides of the boundary: cross-month receipts require review; same-month partial receipts that sum to the confirmed amount remain eligible.
+
+**Source commits**
+- Kernel: `3c0fc58dcc6eb3e83e93848fa064f57dcad7601b`
+- Kernel regression tests: `a22b23d3f6dc98cbec67b2cb418d9d8d5e1b477f`
+
+**Verification**
+- Tests are `AUTHORED / NOT_RUN`. No local test command, syntax check, GitHub Actions, PostgreSQL, browser, migration apply, server start or deployment was run.
+- No historical financial movements or database schema were changed.
+- Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
