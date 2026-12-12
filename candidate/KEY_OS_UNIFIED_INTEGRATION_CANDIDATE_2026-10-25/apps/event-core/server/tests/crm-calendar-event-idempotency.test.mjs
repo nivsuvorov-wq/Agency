@@ -38,7 +38,7 @@ test('calendar update replays before optimistic-version rejection and rejects ch
 
 test('calendar attendance and attendee response replay original results before state/version checks', () => {
   const attendance = repository.slice(repository.indexOf('async recordAttendance(principal,eventId,input)'), repository.indexOf('async respond(principal,eventId,input)'));
-  const response = repository.slice(repository.indexOf('async respond(principal,eventId,input)'), repository.indexOf('\\n\\n });', repository.indexOf('async respond(principal,eventId,input)')));
+  const response = repository.slice(repository.indexOf('async respond(principal,eventId,input)'), repository.indexOf('\n\n });', repository.indexOf('async respond(principal,eventId,input)')));
   assert.ok(attendance.indexOf("findPriorCommand(client,principal,requestId,'attendance',payloadHash,eventId)") < attendance.indexOf("old.version!==input.expectedVersion"));
   assert.match(attendance, /storeCommandResult\(client,principal,requestId,'attendance',eventId,payloadHash/);
   assert.ok(response.indexOf("findPriorCommand(client,principal,requestId,'response',payloadHash,eventId)") < response.indexOf("event.rows[0].status!=='scheduled'"));
