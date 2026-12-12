@@ -151,7 +151,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
         { userId: actor.id, role: actor.role, active: true },
         'finance.expense.record'
       ) === true,
-    authorizeRecordMovement: async ({ actor, movementType, reversalOfId }) =>
+    authorizeRecordMovement: async ({ actor, movementType, reversalOfId, purpose }) =>
       actor.role === 'manager' && await authRuntime.authorizeAction(
         { userId: actor.id, role: actor.role, active: true },
         reversalOfId ? 'finance.agent_compensation.refund' : movementType === 'agent_payout' ? 'finance.agent_compensation.pay' : 'finance.movement.record'
