@@ -3101,12 +3101,29 @@ document.addEventListener('click', async event => {
     }else if(action==='reset'){state.pageLayoutDraft=cloneKeyOsPageLayout({sections:KEY_OS_RECORD_PAGE_LAYOUTS[state.objectKey]||[]});}
     else if(action==='cancel'){state.pageLayoutDraft=null;state.pageLayoutEditing=false;state.pageLayoutConflict=false;}
     else if(action==='reload-latest'){
-      try{const latest=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(state.objectKey)+'/page-layout');state.pageLayout=latest.item?.layout||null;state.pageLayoutVersion=Number(latest.item?.version||0);state.pageLayoutDraft=null;state.pageLayoutConflict=false;toast('Актуальная конфигурация загружена.');}
-      catch(error){toast(error.message,'error');}
+      const objectKey=state.objectKey;
+      if(!state.pageLayoutReloadSequence)state.pageLayoutReloadSequence=0;
+      const sequence=++state.pageLayoutReloadSequence;
+      const isCurrent=()=>crmState.workspaceTab==='objects'&&state.objectKey===objectKey&&state.pageLayoutReloadSequence===sequence;
+      try{
+        const latest=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/page-layout');
+        if(!isCurrent())return;
+        state.pageLayout=latest.item?.layout||null;state.pageLayoutVersion=Number(latest.item?.version||0);state.pageLayoutDraft=null;state.pageLayoutConflict=false;toast('Актуальная конфигурация загружена.');
+      }catch(error){if(isCurrent())toast(error.message,'error');}
     }
     else if(action==='save'){
-      try{const response=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(state.objectKey)+'/page-layout',{method:'PUT',body:{layout:state.pageLayoutDraft,expectedVersion:state.pageLayoutVersion}});state.pageLayout=response.item?.layout||state.pageLayoutDraft;state.pageLayoutVersion=Number(response.item?.version||state.pageLayoutVersion+1);state.pageLayoutDraft=null;state.pageLayoutEditing=false;state.pageLayoutConflict=false;toast('Конфигурация карточки сохранена.');}
-      catch(error){if(error.message.includes('page_layout_version_conflict'))state.pageLayoutConflict=true;toast(error.message,'error');}
+      const objectKey=state.objectKey;
+      if(!state.pageLayoutSaveSequence)state.pageLayoutSaveSequence=0;
+      const sequence=++state.pageLayoutSaveSequence;
+      const draftSnapshot=JSON.stringify(state.pageLayoutDraft);
+      const isCurrent=()=>crmState.workspaceTab==='objects'&&state.objectKey===objectKey&&state.pageLayoutSaveSequence===sequence;
+      try{
+        const response=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/page-layout',{method:'PUT',body:{layout:JSON.parse(draftSnapshot),expectedVersion:state.pageLayoutVersion}});
+        if(!isCurrent())return;
+        state.pageLayout=response.item?.layout||JSON.parse(draftSnapshot);state.pageLayoutVersion=Number(response.item?.version||state.pageLayoutVersion+1);
+        if(JSON.stringify(state.pageLayoutDraft)===draftSnapshot){state.pageLayoutDraft=null;state.pageLayoutEditing=false;state.pageLayoutConflict=false;}
+        toast('Конфигурация карточки сохранена.');
+      }catch(error){if(!isCurrent())return;if(error.message.includes('page_layout_version_conflict'))state.pageLayoutConflict=true;toast(error.message,'error');}
     }
     renderCrmWorkspace();return;
   }
