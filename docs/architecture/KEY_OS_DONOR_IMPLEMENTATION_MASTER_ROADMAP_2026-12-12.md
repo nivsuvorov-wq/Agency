@@ -1693,7 +1693,10 @@ Additional commits:
 - CFO data contract: d1a92c5
 - CFO rebuild spec: 3ed4196
 - CFO source decision draft: 438905e
-- schema assertion: see immediately preceding commit in this work sequence.
+- schema assertion: `0404b94`
+- migration sequence assertion: `9a6e858`
+- Event Core README migration/API guidance: `ed16ba8`, `dc18609`, `4bd9a71`
+- retired HTTP endpoint removal and route regression: `94d9941`, `9a96680`
 
 All tests remain AUTHORED / NOT_RUN. The original migration 012_finance_core.sql is intentionally preserved as historical migration history; migration 076 replaces its insert-trigger function and the delete-guard function for the current schema. Existing legacy rows are not rewritten. Runtime migration order, trigger behavior, and historic-data compatibility remain unverified in PostgreSQL.
 
