@@ -14,7 +14,8 @@ const policies = {
   authorizeRecordExpense: allow,
   authorizeRecordMovement: allow,
   authorizeReconcileMovement: allow,
-  authorizeRevokeCommissionEvidence: allow
+  authorizeRevokeCommissionEvidence: allow,
+  authorizeAddCommissionEvidence: allow
 };
 function repository(pool = { async connect() { throw new Error('db_should_not_be_touched'); } }, options = policies) {
   return createFinanceRepository(pool, options);
@@ -28,6 +29,9 @@ test('finance repository requires a transaction-capable pool and all explicit po
   }), /explicit_finance_policy_required/);
   assert.throws(() => createFinanceRepository({ connect() {} }, {
     ...policies, authorizeRevokeCommissionEvidence: undefined
+  }), /explicit_finance_policy_required/);
+  assert.throws(() => createFinanceRepository({ connect() {} }, {
+    ...policies, authorizeAddCommissionEvidence: undefined
   }), /explicit_finance_policy_required/);
 });
 
