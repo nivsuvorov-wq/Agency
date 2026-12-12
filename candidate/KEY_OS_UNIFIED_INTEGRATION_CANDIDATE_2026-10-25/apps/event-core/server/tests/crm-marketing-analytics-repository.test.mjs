@@ -68,3 +68,17 @@ test('marketing analytics remains manager-only',async()=>{
  const repository=createCrmMarketingAnalyticsRepository({async query(){throw new Error('must_not_query');}});
  await assert.rejects(()=>repository.getMarketingAnalytics({...manager,role:'agent'},period),{status:403});
 });
+
+test('campaign lead attribution and spend reconciliation use reviewed campaign IDs, never raw label joins',async()=>{
+ const captured={};
+ const pool={async query(sql,values){captured.sql=sql;captured.values=values;return{rows:[{}]};}};
+ const repository=createCrmMarketingAnalyticsRepository(pool);
+ const result=await repository.getMarketingAnalytics(principal,{from:'2026-01-01',to:'2026-01-31'});
+ assert.match(captured.sql,/key_marketing_campaign_utm_mappings/);
+ assert.match(captured.sql,/c\.received_at>=m\.effective_from/);
+ assert.match(captured.sql,/campaign_match\.campaign_id=spend\.campaign_id/);
+ assert.doesNotMatch(captured.sql,/campaign_match\.utm_campaign=spend\.campaign/i);
+ assert.doesNotMatch(captured.sql,/source_match\.source=spend\.source/i);
+ assert.ok(Array.isArray(result.canonicalCampaigns));
+ assert.equal(result.romi.status,'not_calculated');
+});
