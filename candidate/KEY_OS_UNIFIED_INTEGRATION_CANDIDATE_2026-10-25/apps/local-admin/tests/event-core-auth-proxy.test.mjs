@@ -156,6 +156,9 @@ test('core agency workspace routes are explicitly allowlisted with query and CSR
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/catalog/properties', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { name: 'Blocked candidate write' } })).status, 404);
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/catalog/developers/' + leadId, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { name: 'Blocked candidate update' } })).status, 404);
   assert.equal((await get('/api/crm/leads/' + leadId + '/buyer-matching')).status, 200);
+  assert.equal((await get('/api/crm/leads/' + leadId + '/assignment')).status, 200);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/leads/' + leadId + '/assignment', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { assigneeId: leadId } })).status, 405);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/leads/' + leadId + '/interactions', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { type: 'call' } })).status, 404);
   assert.equal((await get('/api/crm/leads/' + leadId + '/buyer-matching/suggestions?limit=10')).status, 200);
   const bookingUrl = '/api/crm/leads/' + leadId + '/deals';
   const bookingBody = { idempotencyKey: 'booking-test', bookingAgentId: leadId, bookedAt: '2026-12-11T12:00:00.000Z' };
