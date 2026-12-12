@@ -956,7 +956,7 @@ Owner approved assigned-work-only access for agents. General catalogue visibilit
 - `crm-attachment-repository.mjs`: agent property reads now require either a canonical booked deal linked to a currently assigned lead, or a non-cancelled showing linked to the property where the agent is the current lead owner, responsible agent, or attendee. Only scheduled/completed showings qualify. Managers retain agency-wide property attachment reads. Agent property writes remain denied.
 - `crm-attachment-repository.test.mjs`: added regression cases for assigned-deal access, assigned-showing access, a property outside assigned work, manager-wide access, and agent write denial. The fixture models the repository SQL contract; these tests have not been executed.
 - Source commit: `ba0e46f70a6932c5f1dc8094824cd274961ca8ea`.
-- Test commits: `d09c20235cabe2b8302c33803403068bde409b54`, `1b6aae36170f095d8984cd9376d770aec45ce267`.
+- Test commits: `d09c20235cabe2b8302c33803403068bde409b54`, `1b6aae36170f095d8984cd9376d770aec45ce267`, `3672d7dfd8d1cd98a302af7b4b5a1721ad281d1d`.
 - Security inventory records the approved policy and negative cases.
 
 **Verification boundary:** static source inspection only. No tests, CI, syntax check, PostgreSQL, migrations, browser, deployment or real-data operation was run. FIELD-02 is closed as a source/policy item only; runtime acceptance remains open and product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
