@@ -118,3 +118,21 @@ test('reassignment cannot rewrite signed lifecycle, document event or financial 
   assert.match(financeRetention, /commission_basis_evidence_attachment_retention_required/);
   assert.match(financeRetention, /commission_basis_evidence_attachment_is_locked/);
 });
+
+test('document and lifecycle read routes are wired through the scoped repositories and BFF', () => {
+  const http = read('../src/crm-http.mjs');
+  const authz = read('../src/authz.mjs');
+  const runtime = read('../src/first-slice-crm-runtime.mjs');
+  const proxy = read('../../../../apps/local-admin/src/event-core-auth-proxy.mjs');
+
+  assert.match(http, /dealDocumentCollectionMatch = path\.match\(\/\^\\\/api\\\/crm\\\/deals/);
+  assert.match(http, /dealDocumentRegisterRepository\.list\(principal,dealId\)/);
+  assert.match(http, /dealDocumentRegisterRepository\.detail\(principal,dealId,itemId\)/);
+  assert.match(http, /dealLifecycleRepository\.list\(principal, dealLifecycleMatch\[1\]/);
+  assert.match(http, /deal\.document_item\.read/);
+  assert.match(authz, /'deal\.document_item\.read': Object\.freeze\(\['agent', 'manager'\]\)/);
+  assert.match(runtime, /dealDocumentRegisterRepository: createDealDocumentRegisterRepository\(pool\)/);
+  assert.match(runtime, /dealLifecycleRepository: createDealLifecycleRepository\(pool/);
+  assert.match(proxy, /document-items/);
+  assert.match(proxy, /lifecycle/);
+});
