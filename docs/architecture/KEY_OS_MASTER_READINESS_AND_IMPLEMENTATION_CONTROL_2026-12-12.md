@@ -1364,3 +1364,9 @@ Source-level analytics now exposes campaign-linked reconciled commission receipt
 Source-level campaign analytics allocates only reconciled expense-payment movements through explicit marketing-spend-to-expense links. It computes the incremental settlement amount within the report period from capped cumulative payment totals; unreconciled movements are separate, and overpayments trigger review instead of inflating marketing cost. No second payable register, no payment rails, no financial record mutation. ROMI remains NOT_CALCULATED. Tests AUTHORED / NOT_RUN; migration/runtime unchanged.
 
 Spend reconciliation reports allocated and unallocated recorded spend separately. Expense allocation is not bank-payment evidence; only reconciled expense-payment movements contribute to campaign cash cost.
+
+
+### WP-0.4bl — attribution completeness status
+
+Source-level read model now exposes campaign/deal financial completeness diagnostics and unassigned spend/direct-cost evidence. These are period-scoped gaps only: no inferred receivable, agent debt, payment failure, or automatic campaign assignment. Tests AUTHORED / NOT_RUN; no migration/runtime/deployment.
+
