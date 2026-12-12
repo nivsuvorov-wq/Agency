@@ -1148,3 +1148,19 @@ Confirmed source behavior:
 This is static evidence only. Active candidate server remains ingress + voice; CRM/auth remain deliberately unmounted. No tests, CI, PostgreSQL, migrations, browser, server, worker, notification delivery or deployment were run. RC-0.3 remains partial; current release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
 Next: continue exact UI-callsite and negative role × record × field closure; do not jump to RC-0.4/0.5 or runtime acceptance ahead of the ordered release control.
+
+## 41. RC-0.3 catalogue and metadata trace — 2026-12-12
+
+**Status:** `STATICALLY_TRACED / ROUTE MATRIX §24 ADDED / CUSTOM-FIELD AUDIT GAP RECORDED / NO RUNTIME ACCEPTANCE`.
+
+Traced the real-estate catalogue, record browser, custom fields, field presentation, page layouts and widget configuration from UI through BFF/Event Core to repositories.
+
+Confirmed: catalogue reads are available to active agents/managers; catalogue mutations are manager-only and audited, with property history. Record browser repositories apply current lead ownership or task assignment scopes. Agent custom-field access is restricted to owned leads and role-visible fields; value writes hold a shared row lock against reassignment. Manager configuration writes use expected-version checks. Manager task/contact detail mutations have audit writes.
+
+**P1/P2 policy gap to resolve before acceptance:** custom-field definition changes, field presentation changes and custom-field value updates have no explicit audit/history write in the inspected repository. Page-layout/widget-config updates likewise have version checks but no visible audit. Define and implement the required administrative/data-change audit policy before exposing these capabilities to a live agency. No code change was made.
+
+No agency/tenant discriminator was confirmed in the inspected catalogue/metadata SQL. If shared-database multi-agency operation is in scope, tenant isolation remains an explicit schema/policy acceptance item.
+
+Detailed evidence is in Route matrix §24. Active candidate server remains ingress + voice; CRM/auth remain deliberately unmounted. No tests, CI, database, migrations, browser, deployment or real data operations were run. RC-0.3 remains partial; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+Next: continue remaining exact UI routes and negative role × record × field cases, then reconcile the identified source gaps in their planned roadmap order.
