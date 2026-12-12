@@ -1326,3 +1326,15 @@ Fixed stale-response overwrite risk in the primary CRM lead list by sequence-gua
 ### WP-0.4r — finance overview request sequencing — 2026-12-12
 
 Fixed stale range/refresh response overwrite risk in the finance overview using a request sequence and finance-workspace ownership guard. Only the current request can commit response groups or clear loading/error state. Static test authored in `finance-overview-request-sequence.test.mjs`, NOT_RUN. No CI/test runner/browser/runtime/DB/migration/deployment executed. WP-0.4 remains open.
+
+
+### WP-0.4s — deal/document access after reassignment — 2026-12-12
+
+Completed a static cross-layer trace for document register, deal lifecycle history, secure attachments and financial evidence after lead reassignment:
+- Document register collection/detail and lifecycle history resolve agent access through the current key_leads.responsible_user_id; document item mutations use the same scope and lock deal+lead before item rows.
+- Deal attachment listing/download authorization also follows the current lead assignee. The download path holds an attachment shared lock through authorization and URL issuance; deletion takes the conflicting update lock.
+- Event Core HTTP routes delegate to the scoped repositories; deal.document_item.read is available to agent/manager, runtime injects both repositories, and Local Admin BFF explicitly allows document-item and lifecycle routes.
+- Signed lifecycle events and document-item events are append-only (including truncate guards). Signed-contract evidence attachments and commission-basis evidence attachments are retained and protected against identity/integrity mutation. Commission evidence links are append-only. Reassignment changes current access, not historical booking/commission facts.
+- No source defect requiring a production-code change was found in this slice. Added cross-contract coverage to tests/deal-assignment-finance-contract.test.mjs for current-assignee scope, HTTP/BFF/runtime wiring and historical-evidence immutability. Commit 2d20d39f2b6c230555e4d377162eaff20591ebdc; test AUTHORED / NOT_RUN.
+- Migration runner work supersedes the earlier migration-integration blocker note above at the implementation level: a guarded Event Core runner, independent migration history, checksums, ordering, preflight gates and unknown-history fail-closed checks now exist. It has NOT been executed against PostgreSQL; schema adoption and migration acceptance remain NOT VERIFIED.
+- No test runner, CI/GitHub Actions, PostgreSQL, browser, migration apply or deployment was run. This closes only the static reassignment-access/evidence-retention slice; WP-0.4 and runtime acceptance remain open.
