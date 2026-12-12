@@ -229,14 +229,24 @@ export function createFinanceRepository(pool, {
         await lockCommand(client, actorId, idempotencyKey, 'finance-agent-commission-allocation');
         const actor = await lockActor(client, actorId);
         const dealResult = await client.query(
-          `SELECT d.id, d.booking_agent_id, b.currency
+          `SELECT d.id, d.booking_agent_id, b.currency,
+                  EXISTS(
+                    SELECT 1
+                    FROM key_finance_commission_basis_evidence e
+                    JOIN key_crm_attachments a ON a.id=e.attachment_id
+                    WHERE e.commission_basis_id=b.id
+                      AND a.parent_type='deal' AND a.parent_id=d.id
+                      AND a.state='available' AND a.scan_result='clean'
+                      AND a.review_status='approved'
+                      AND a.sha256_hex IS NOT NULL AND a.scanned_at IS NOT NULL
+                  ) AS has_valid_evidence
            FROM key_deals d
            JOIN key_finance_commission_bases b ON b.deal_id=d.id
            WHERE d.id=$1 AND b.expected_commission_confirmed=true FOR UPDATE OF d`,
           [dealId]
         );
         const deal = dealResult.rows[0];
-        if (!deal) throw invalid('deal_or_commission_basis');
+        if (!deal || deal.has_valid_evidence !== true) throw invalid('deal_or_commission_basis_evidence');
         const agentResult = await client.query(
           'SELECT id, role, active FROM key_users WHERE id=$1 FOR SHARE',
           [deal.booking_agent_id]
