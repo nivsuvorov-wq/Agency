@@ -1555,3 +1555,14 @@ Added focused `crm-http.test.mjs` coverage for:
 Commits: `da240e378d39e48f39cbc74e94d71c7d42fa646f`, `9ca13fb55717d03aa0e63dfb2e35f460d9ce71df`. Final test source SHA `9abed60f90e4c3335ce5b4c4be22b9319fc62c3d`.
 
 Tests are AUTHORED_NOT_RUN. This does not resolve the separate calendar create/update idempotency gap or authorize runtime activation. No Event Core handler/UI/database/migration/server/CI/browser/deployment changes.
+
+## 47.30 RC-0.3 task/calendar/interaction UI wiring audit — 2026-12-12
+
+Completed static route reconciliation across the candidate UI, BFF allowlist, Event Core HTTP handler and current test sources.
+
+- Task GET list/detail and PATCH status are present end-to-end. Read requires task.read.visible; completion/cancellation require the exact task-scoped task.status.complete / task.status.cancel action after request-integrity verification. Reopen is denied. UI only presents these actions in the agent task workspace.
+- Lead interaction POST is present end-to-end after the BFF restoration; Event Core requires interaction.record_and_followup scoped to the lead and delegates to the transaction-owning repository. The UI retains the idempotency key for retry.
+- Calendar create/update/attendance/response/recontact/property-feedback UI calls match the BFF patterns and Event Core handlers/action checks. Calendar read remains repository-scoped; no unapproved named read key was invented.
+- No route mismatch or missing BFF entry was identified in these three route families. This is source-level wiring evidence only.
+
+Existing task/interaction/proxy/calendar test sources are authored but NOT RUN. Calendar create/update retry-safe idempotency remains P1 and open (§47.28); CRM protected routes remain globally disabled until actual-server security acceptance and the remaining release gates. No UI/source behavior, database, migration or runtime configuration changed. No tests, CI, server, database, migration, browser, deployment or real-data operations were run.
