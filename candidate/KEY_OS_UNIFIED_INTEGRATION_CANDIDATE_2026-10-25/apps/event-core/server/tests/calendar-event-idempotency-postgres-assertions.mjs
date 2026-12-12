@@ -84,6 +84,53 @@ export async function assertCalendarEventCommandIdempotency(client,pool){
   [agentId,updateRequestId,eventId]);
  assert.equal(updateAudit.rows[0].n,1);
 
+ const developerId=randomUUID(),projectId=randomUUID(),propertyId=randomUUID();
+ await client.query('INSERT INTO key_developers(id,name,created_by) VALUES($1,$2,$3)',[developerId,`Calendar Idempotency Developer ${randomUUID()}`,agentId]);
+ await client.query('INSERT INTO key_projects(id,developer_id,name,city,created_by) VALUES($1,$2,$3,\'Воронеж\',$4)',[projectId,developerId,`Calendar Idempotency Project ${randomUUID()}`,agentId]);
+ await client.query('INSERT INTO key_properties(id,project_id,unit_number,created_by) VALUES($1,$2,$3,$4)',[propertyId,projectId,'CI-101',agentId]);
+ const showingStart=new Date(Date.now()-3*3600000).toISOString();
+ const showingEnd=new Date(Date.now()-2*3600000).toISOString();
+ const showingRequestId=`calendar-showing-create-${randomUUID()}`;
+ const showing=await repository.create(agent,{
+  leadId,startsAt:showingStart,endsAt:showingEnd,title:'Idempotent completed showing',description:'',location:'',
+  attendeeIds:[],eventPurpose:'showing',propertyIds:[propertyId],requestId:showingRequestId
+ });
+ const completeRequestId=`calendar-showing-complete-${randomUUID()}`;
+ await repository.update(agent,showing.id,{status:'completed',expectedVersion:1,requestId:completeRequestId});
+ const attendanceRequestId=`calendar-attendance-${randomUUID()}`;
+ const attendanceInput={expectedVersion:2,attendanceResult:'held',requestId:attendanceRequestId};
+ const attendanceResults=await Promise.all([
+  repository.recordAttendance(agent,showing.id,attendanceInput),
+  repository.recordAttendance(agent,showing.id,attendanceInput)
+ ]);
+ assert.equal(attendanceResults[0].version,3);
+ assert.equal(attendanceResults[1].version,3,'attendance retry must replay the original version');
+ assert.equal(attendanceResults.filter(item=>item.duplicate===true).length,1);
+ await assert.rejects(
+  repository.recordAttendance(agent,showing.id,{...attendanceInput,attendanceResult:'buyer_no_show',correctionReason:'changed command'}),
+  error=>error?.status===409&&error?.message==='calendar_event_idempotency_conflict');
+ const attendanceAudit=await client.query(
+  `SELECT count(*)::int AS n FROM key_audit_events WHERE actor_id=$1::uuid AND request_id=$2 AND entity_id=$3::uuid`,
+  [agentId,attendanceRequestId,showing.id]);
+ assert.equal(attendanceAudit.rows[0].n,1,'attendance replay must not duplicate audit');
+
+ const responseRequestId=`calendar-response-${randomUUID()}`;
+ const responseInput={response:'accepted',requestId:responseRequestId};
+ const responseResults=await Promise.all([
+  repository.respond(agent,eventId,responseInput),
+  repository.respond(agent,eventId,responseInput)
+ ]);
+ assert.equal(responseResults[0].changed,true);
+ assert.equal(responseResults[1].changed,true,'response replay must return the original changed result');
+ assert.equal(responseResults.filter(item=>item.duplicate===true).length,1);
+ await assert.rejects(
+  repository.respond(agent,eventId,{...responseInput,response:'declined'}),
+  error=>error?.status===409&&error?.message==='calendar_event_idempotency_conflict');
+ const responseAudit=await client.query(
+  `SELECT count(*)::int AS n FROM key_audit_events WHERE actor_id=$1::uuid AND request_id=$2 AND entity_id=$3::uuid`,
+  [agentId,responseRequestId,eventId]);
+ assert.equal(responseAudit.rows[0].n,1,'response replay must not duplicate audit');
+
  const beforeRollback=await client.query(`SELECT
   (SELECT count(*)::int FROM key_calendar_events) AS events,
   (SELECT count(*)::int FROM key_audit_events) AS audits,
