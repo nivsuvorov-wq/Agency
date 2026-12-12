@@ -623,7 +623,7 @@ export function createFinanceReadModel(pool, {
                   COALESCE(sum(CASE WHEN m.reconciliation_status='unreconciled' AND m.direction='outflow' THEN m.amount ELSE 0 END),0)::text AS pending_outflow,
                   count(m.id)::int AS movement_count
            FROM key_finance_accounts a
-           LEFT JOIN key_finance_movements m ON m.account_ref=a.account_ref
+           LEFT JOIN key_finance_movements m ON m.account_ref=a.account_ref AND m.currency=a.currency
              AND m.movement_date >= a.opening_balance_date
              AND ($1::date IS NULL OR m.movement_date <= $1)
            WHERE ($1::date IS NULL OR a.opening_balance_date <= $1)
@@ -634,6 +634,7 @@ export function createFinanceReadModel(pool, {
           `SELECT m.currency, m.account_ref,
                   CASE WHEN m.account_ref IS NULL THEN 'missing_account'
                        WHEN NOT EXISTS (SELECT 1 FROM key_finance_accounts a WHERE a.account_ref=m.account_ref) THEN 'unknown_account'
+                       WHEN EXISTS (SELECT 1 FROM key_finance_accounts a WHERE a.account_ref=m.account_ref AND a.currency<>m.currency) THEN 'currency_mismatch'
                        ELSE 'before_opening_balance' END AS reason,
                   COALESCE(sum(CASE WHEN m.reconciliation_status='reconciled'
                     THEN CASE WHEN m.direction='inflow' THEN m.amount ELSE -m.amount END ELSE 0 END),0)::text AS reconciled_net_movement,
@@ -643,7 +644,7 @@ export function createFinanceReadModel(pool, {
            FROM key_finance_movements m
            WHERE (m.account_ref IS NULL
              OR NOT EXISTS (SELECT 1 FROM key_finance_accounts a WHERE a.account_ref=m.account_ref)
-             OR EXISTS (SELECT 1 FROM key_finance_accounts a WHERE a.account_ref=m.account_ref AND m.movement_date < a.opening_balance_date))
+             OR EXISTS (SELECT 1 FROM key_finance_accounts a WHERE a.account_ref=m.account_ref AND (m.movement_date < a.opening_balance_date OR a.currency<>m.currency)))
              AND ($1::date IS NULL OR m.movement_date <= $1)
            GROUP BY m.currency, m.account_ref, reason ORDER BY m.currency, m.account_ref`,
           [asOfDate]
