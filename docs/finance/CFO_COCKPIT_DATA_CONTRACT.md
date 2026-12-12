@@ -302,3 +302,20 @@ DDU/act dates do not independently prove commission entitlement; the trigger mus
 
 Campaign-level agent cost cannot be inferred by multiplying each receipt by a static rate: the final agent-month tier is retroactive, and the guarantee floor may not be attributable to a single deal/campaign. Until a governed allocation method exists, such campaign contribution remains not_calculated.
 
+## 7.13. Agent month close — draft gate (2026-12-13)
+
+Проект закрытия месячного агентского начисления: `docs/finance/KEY_OS_MONTH_END_AGENT_COMPENSATION_CLOSE_DRAFT_2026-12-13.md`.
+
+До утверждения владельцем:
+- month-close snapshot и accrual workflow не активируются;
+- нельзя создавать начисления или закрывать реальные периоды;
+- допускаются только диагностические read-only данные;
+- reconciled bank receipts остаются единственным основанием для cash-based paid-deal counter;
+- несколько receipts одной сделки в одном месяце дают одну paid deal;
+- cross-month partial receipts блокируют финальное начисление до утверждения правила;
+- approved snapshot должен быть версионированным и неизменяемым, содержать cutoff, policy/algorithm version, input movement IDs, доказательства и approver;
+- поздние данные не должны молча переписывать approved snapshot;
+- выплаты подтверждаются отдельными reconciled bank movements и allocation к исходному compensation month;
+- KEY OS не инициирует платежи и не превращает переплату в автоматический долг агента.
+
+Campaign-level agent compensation remains unavailable for exact margin where guarantee allocation or final month-tier calculation is unresolved. Existing cash receipts, accruals and payouts must remain separate measures.
