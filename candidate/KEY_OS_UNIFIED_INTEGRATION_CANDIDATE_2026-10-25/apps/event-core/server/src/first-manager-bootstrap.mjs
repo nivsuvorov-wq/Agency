@@ -16,12 +16,7 @@ function validateInput(input) {
       (typeof input.email !== 'string' || input.email.length > 254 || !EMAIL.test(input.email))) {
     throw new TypeError('valid_bootstrap_email_required');
   }
-  if (!Number.isSafeInteger(input.passwordMinLength) ||
-      input.passwordMinLength < 12 || input.passwordMinLength > 128) {
-    throw new TypeError('explicit_bootstrap_password_min_length_required');
-  }
-  if (typeof input.password !== 'string' ||
-      Array.from(input.password).length < input.passwordMinLength ||
+  if (typeof input.password !== 'string' || input.password.length === 0 ||
       Buffer.byteLength(input.password, 'utf8') > 1024) {
     throw new TypeError('bootstrap_password_policy_rejected');
   }
@@ -33,12 +28,23 @@ function validateInput(input) {
  * exists yet. The transaction locks the identity tables and refuses to run if
  * ANY manager/admin account already exists, including inactive accounts.
  */
-export async function bootstrapFirstManager({ pool, hashPassword, input } = {}) {
+export async function bootstrapFirstManager({ pool, hashPassword, passwordPolicy, input } = {}) {
   if (!pool || typeof pool.connect !== 'function') {
     throw new TypeError('transaction_capable_postgres_pool_required');
   }
   if (typeof hashPassword !== 'function') throw new TypeError('argon2id_password_hasher_required');
+  if (typeof passwordPolicy !== 'function') throw new TypeError('employee_password_policy_required');
   validateInput(input);
+  let passwordAccepted = false;
+  try {
+    passwordAccepted = await passwordPolicy(input.password, {
+      role: 'manager',
+      purpose: 'activation'
+    });
+  } catch {
+    passwordAccepted = false;
+  }
+  if (passwordAccepted !== true) throw new Error('bootstrap_password_policy_rejected');
 
   const client = await pool.connect();
   try {
