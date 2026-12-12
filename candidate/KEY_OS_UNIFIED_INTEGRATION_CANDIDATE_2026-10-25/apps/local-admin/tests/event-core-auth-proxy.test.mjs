@@ -284,8 +284,8 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   assert.equal(calls.length, 14);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/finance/overview?from=2026-12-01&to=2026-12-31');
   assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/finance/deals?limit=100&offset=200');
-  assert.equal(calls[7].url, 'http://127.0.0.1:8787/api/crm/finance/expenses/' + leadId + '/payments');
-  assert.equal(calls[12].options.headers['x-csrf-token'], csrfToken);
+  assert.equal(calls[8].url, 'http://127.0.0.1:8787/api/crm/finance/expenses/' + leadId + '/payments');
+  assert.equal(calls[13].options.headers['x-csrf-token'], csrfToken);
 });
 
 test('saved-view defaults and deletes forward their narrowly allowed query parameters', async () => {
