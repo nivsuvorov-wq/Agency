@@ -1338,3 +1338,13 @@ Completed a static cross-layer trace for document register, deal lifecycle histo
 - No source defect requiring a production-code change was found in this slice. Added cross-contract coverage to tests/deal-assignment-finance-contract.test.mjs for current-assignee scope, HTTP/BFF/runtime wiring and historical-evidence immutability. Commit 2d20d39f2b6c230555e4d377162eaff20591ebdc; test AUTHORED / NOT_RUN.
 - Migration runner work supersedes the earlier migration-integration blocker note above at the implementation level: a guarded Event Core runner, independent migration history, checksums, ordering, preflight gates and unknown-history fail-closed checks now exist. It has NOT been executed against PostgreSQL; schema adoption and migration acceptance remain NOT VERIFIED.
 - No test runner, CI/GitHub Actions, PostgreSQL, browser, migration apply or deployment was run. This closes only the static reassignment-access/evidence-retention slice; WP-0.4 and runtime acceptance remain open.
+
+
+### WP-0.4t — remaining CRM read-loader sequencing — 2026-12-12
+
+Static audit identified three remaining stale-response windows in Local Admin:
+- Sales analytics range/refresh requests could resolve out of order. Added a monotonically increasing request sequence, snapshot date parameters, and active analytics/sales-tab ownership checks before committing report/error/loading state.
+- KPI month requests could resolve out of order and mix agent, plan and performance projections from different periods. Added a request sequence, period snapshot, and active analytics/sales-tab ownership checks around the combined Promise.all result.
+- Custom lead-value reads could commit an older set of record values after a newer lead-set request, including after the input set became empty. Added a request sequence; the empty-input branch now invalidates pending requests and resets loading/error state; only the current request may commit results/errors/loading state, and values are projected against the current selected lead.
+
+Added Local Admin source-contract fixture `tests/crm-ui-request-sequence.test.mjs` covering all three guards. UI source and test fixture were re-read from GitHub after writes. Commits: app changes `bc8b4b65bde126d19f7c4d2e13baf992f3c39450` and `13692167be835528e361127638c3969e28746bea`; tests `9ce4a118d491edc4a51fe2273fed956eef4e7c26` and `43ad17a9a592e8d1b5e5f6d9b1a5e70c6f46ed71`. Test fixture AUTHORED / NOT_RUN. No CI, test runner, browser, API runtime, PostgreSQL, migration apply or deployment executed. Further loader audits and browser acceptance remain open; WP-0.4 is not closed.
