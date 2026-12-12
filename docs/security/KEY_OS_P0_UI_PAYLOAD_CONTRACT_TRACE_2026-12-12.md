@@ -67,3 +67,16 @@ The UI sends idempotencyKey, bookingAgentId, bookedAt, projectRef, propertyRef, 
 - No CI/GitHub Actions launched or rerun.
 - No PostgreSQL, migrations, browser acceptance, deployment or real data.
 - No claim of production readiness or end-to-end operational integration.
+
+
+## 5. Current BFF disposition and booking-boundary correction — 2026-12-12
+
+This selected payload trace is an earlier static snapshot. Its `MATCHED` labels for buyer requirement/shortlist writes and lead-to-deal booking mean only that the then-inspected UI payload shape matched an Event Core handler/repository shape; they do **not** mean those commands are currently approved or callable.
+
+Current release disposition (Release Control §§47.25–47.28 and D-05 §10.2):
+- Buyer requirement PUT and shortlist POST/PATCH are absent from the active BFF allowlist and gated in place in the preserved UI. Their action policy/transition contract remains owner-decision-gated; do not activate or add action grants by inference.
+- Lead-to-deal booking POST is absent from the active BFF allowlist and gated in place. The domain command is a record of developer-confirmed external booking, not a KEY OS inventory reservation. KEY OS must not lock, block, reserve or guarantee apartment availability. Any booking evidence-field additions remain subject to the owner decision in the Release Control.
+- The current BFF contains 76 route patterns; the earlier 85-pattern count and source hashes in §§1–2 are historical.
+- Calendar attendance and attendee-response now use migration 074's shared actor-scoped idempotency ledger with create/update; source tests and PostgreSQL assertions are authored and wired, NOT_RUN.
+
+The payload-shape trace remains useful historical evidence, but it does not authorize these blocked operations or override current route/policy containment. No test, CI/Actions, PostgreSQL, migration, server, browser, deployment or real-data operation was run.
