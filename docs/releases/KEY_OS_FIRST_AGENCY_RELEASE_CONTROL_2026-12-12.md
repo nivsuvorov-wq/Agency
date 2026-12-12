@@ -782,3 +782,49 @@ No expected test result was invented for any open decision. Existing tests remai
 5. Keep runtime/browser/negative-access acceptance NOT_RUN until the approved environment is available.
 
 **No application code changed.** This update is documentation-only. No tests, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 23. RC-0.3 P0 mismatch: mounted operations bypass unresolved owner decisions — 2026-12-12
+
+**Status:** `P0 SOURCE/GOVERNANCE MISMATCH CONFIRMED / NOT FIXED`.
+
+The expanded authorization trace found two operations that Issues #47 and #48 explicitly hold behind owner decisions but that are currently wired into the active Event Core runtime.
+
+### 23.1 Lead reassignment with per-task handoff — Issue #34 / #48
+
+The owner-approved Issue #34 invariant is explicit: on reassignment, the manager chooses the recipient of every open task individually; task assignee is independent of lead owner and may differ from the new lead owner.
+
+Current source does not satisfy this:
+- UI `app.js` blob `36512927986af9112a7d62f71a73630362921d2d` maps every preview task to `newAssigneeId: targetAgentId`; there is no per-task recipient selection.
+- BFF `event-core-auth-proxy.mjs` blob `b703583de24cfcb597e0994c64f333fb75816c71` allows GET/POST assignment route.
+- Event Core HTTP `crm-http.mjs` blob `d2983036be63e98eae65f2454ea2733db8db58d9` mounts GET preview and POST assignment.
+- Runtime `first-slice-crm-runtime.mjs` blob `6fe89bfd083bc60a65a36158eef16c5981ad1f31` injects active-agent-only task recipient eligibility. Issue #48 labels this Option A a recommendation, not an approved policy.
+- Active server `server.mjs` blob `b6b4eb3979ea02dfc36f91c4b6ecf7445e054ce8` creates the CRM runtime and mounts its handler.
+
+Issue #48 explicitly says not to implement or mount handoff until recipient eligibility is decided. The current composition therefore violates both the unresolved-policy gate and the owner-approved individual-recipient invariant.
+
+### 23.2 Task status mutation — Issue #47
+
+Current source:
+- BFF allows PATCH `/api/crm/tasks/:id/status`.
+- Event Core HTTP `crm-http.mjs` blob `d2983036be63e98eae65f2454ea2733db8db58d9` mounts the route, requires mutation verification and the named complete/cancel action, then calls the repository.
+- Runtime `first-slice-crm-runtime.mjs` injects `statusTransitionPolicy: async () => true`.
+- Task repository `task-scope-repository.mjs` blob `e5378364fd7cff677066da76ece7d2cdbaee6bd1` hard-codes `open → completed|cancelled` and current-assignee-only mutation.
+- Issue #47 remains open and says the transition graph and per-transition permissions must be decided before the mutation route is mounted.
+
+The conservative transition graph is implemented as if approved. The current source does not establish an owner decision about terminality, reopen/correction, manager exception or required completion evidence.
+
+### 23.3 Release impact and disposition
+
+Both are **P0 blockers** for RC-0.3 authorization closure and first-agency acceptance. They are not cosmetic defects and must not be hidden under “runtime verification pending”.
+
+Required sequence:
+1. Obtain owner decisions in Issues #47 and #48.
+2. Keep the affected mutation capabilities unavailable until the respective decisions are recorded.
+3. For reassignment, implement an independent recipient choice for each open task; do not force task recipient to equal new lead owner.
+4. Inject only the owner-approved task recipient and status-transition policies.
+5. Add route, repository and PostgreSQL acceptance for the approved behavior, including stale task set, concurrent role/state change, atomic rollback and cross-manager race where applicable.
+
+The specialist evidence is recorded in `docs/security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md`, section 8 (updated commit `f6e7a7d3b85f058229b68084fc5c523e060d95c7`, blob `384f86142c8849921fe3bcfd4ddbd43cb2999be8`).
+
+**No application code was changed.** No tests, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run. Current release decision remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
