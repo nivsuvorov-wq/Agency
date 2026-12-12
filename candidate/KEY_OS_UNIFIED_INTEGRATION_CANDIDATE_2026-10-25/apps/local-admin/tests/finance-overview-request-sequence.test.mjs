@@ -19,4 +19,5 @@ test('finance overview ignores stale range responses and only current request cl
   assert.match(loader, /if\(isCurrentLoad\(\)\)state\.error=error\.message/);
   assert.match(loader, /if\(isCurrentLoad\(\)\)\{state\.loading=false;state\.saving=false;renderCrmWorkspace\(\);\}/);
   assert.match(appSource, /finance: \\{[\\s\\S]*?requestSequence: 0/);
+  assert.match(appSource, /function invalidateCrmWorkspaceReadRequests\\(nextSection\\)[\\s\\S]*?finance\\.requestSequence\\+=1/);
 });
