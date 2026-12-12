@@ -985,3 +985,12 @@ The route/repository pass distinguishes named D-05 reads from repository-only sc
 - Existing HTTP tests do not yet provide a complete missing/wrong/throwing-policy negative matrix for these route families. Add only after the owner policy decisions are recorded.
 
 No capability/grant or source/UI behavior changed. No tests run. CRM remains unmounted in active server.
+
+### 30.11 RC-0.3 buyer matching and booking command trace
+
+UI/BFF/Event Core route-family trace confirms:
+- Buyer requirement: GET `/api/crm/leads/:id/buyer-matching`, PUT same path; suggestions GET; shortlist POST and item PATCH. BFF patterns exist. HTTP writes require mutation-integrity verification, while no named `authorizeAction` check is present. Repository adds active principal, current-lead-owner/manager scope, lead row locking, transactional writes and audit. Current D-05 policy has no buyer-matching read/write keys. Owner approval and explicit named action wiring are required before mounting.
+- Lead-to-deal booking: BFF pattern exists for POST `/api/crm/leads/:id/deals`. Handler checks manager role + request integrity; repository callback checks manager and booking agent equals current lead owner. Repository locks lead, validates active agent/property/project, and serializes idempotency. No named `deal.create` action is in the approved D-05 map. The command records externally confirmed booking only and must not reserve inventory.
+- Deal read/lifecycle are separate from booking creation; read scope permits current lead owner or immutable booking agent for the specific deal, with former booking agent read-only. Lifecycle transition is separately protected by manager action for contract signing.
+
+BFF route inclusion does not imply authorization. Candidate CRM remains unmounted in active server. No source/UI change or tests.
