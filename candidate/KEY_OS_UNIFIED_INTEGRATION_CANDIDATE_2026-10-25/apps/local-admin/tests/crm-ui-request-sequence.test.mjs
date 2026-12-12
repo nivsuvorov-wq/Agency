@@ -430,6 +430,10 @@ test('calendar create and update commands retain keys across identical retries',
   assert.match(appSource, /await crmCommandRequestId\(calendarForm,command,'calendar-create'\)/);
   assert.match(appSource, /await crmCommandRequestId\(form,command,'calendar-update:'\+item\.id\)/);
   assert.match(appSource, /await crmCommandRequestId\(completeShowingButton,command,'calendar-update:'\+eventId\)/);
+  assert.match(appSource, /await crmCommandRequestId\(responseButton,command,'calendar-response:'\+eventId\)/);
+  assert.match(appSource, /await crmCommandRequestId\(attendanceButton,command,'calendar-attendance:'\+eventId\)/);
+  assert.match(appSource, /crmClearCommandRequestId\(responseButton\)/);
+  assert.match(appSource, /crmClearCommandRequestId\(attendanceButton\)/);
   assert.match(appSource, /await crmCommandRequestId\(editCalendarEvent,command,'calendar-update:'\+item\.id\)/);
   assert.match(appSource, /crmClearCommandRequestId\(calendarForm\)/);
   assert.match(appSource, /crmClearCommandRequestId\(form\)/);
