@@ -59,15 +59,16 @@ export function calculateCfoCockpitViewModel({
           agent, deals: mapped.deals, movements: mapped.movements,
           fromMonth: compensationFromMonth, throughMonth
         }));
-        const reviewCount = agents.filter((row) => row.status !== "calculated").length;
-        const safe = agents.every((row) => row.status === "calculated");
+        const currencyMismatchCount = agents.filter((row) => row.currency !== currency).length;
+        const reviewCount = agents.filter((row) => row.status !== "calculated").length + currencyMismatchCount;
+        const safe = reviewCount === 0;
         return {
           status: safe ? "calculated" : "review_required",
           fromMonth: compensationFromMonth, throughMonth, agents,
           totalAccrued: safe ? agents.reduce((sum, row) => sum + row.totalAccrued, 0) : null,
           totalPaid: safe ? agents.reduce((sum, row) => sum + row.totalPaid, 0) : null,
           outstanding: safe ? agents.reduce((sum, row) => sum + row.outstanding, 0) : null,
-          reviewCount
+          currencyMismatchCount, reviewCount
         };
       })();
 
