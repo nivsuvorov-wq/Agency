@@ -194,11 +194,11 @@ campaign_agent_shares AS (
 ),
 campaign_marketing_costs AS (
  SELECT s.campaign_id,a.currency,
-   sum(a.allocated_amount)::numeric(24,6)::text AS allocated_marketing_spend,
-   sum(CASE WHEN e.status='accrued' THEN a.allocated_amount ELSE 0 END)::numeric(24,6)::text AS accrued_allocated_marketing_cost,
+   COALESCE(sum(a.allocated_amount) FILTER(WHERE s.spend_date >= $1::date AND s.spend_date <= $2::date),0)::numeric(24,6)::text AS allocated_marketing_spend,
+   COALESCE(sum(CASE WHEN e.status='accrued' AND e.incurred_date >= $1::date AND e.incurred_date <= $2::date THEN a.allocated_amount ELSE 0 END),0)::numeric(24,6)::text AS accrued_allocated_marketing_cost,
    sum(GREATEST(LEAST(COALESCE(pay.reconciled_paid_through_period,0),e.amount)-LEAST(COALESCE(pay.reconciled_paid_before_period,0),e.amount),0)*a.allocated_amount/e.amount)::numeric(24,6)::text AS reconciled_allocated_marketing_cash_cost,
    sum(COALESCE(pay.unreconciled_payment_amount,0)*a.allocated_amount/e.amount)::numeric(24,6)::text AS unreconciled_allocated_payment_amount,
-   count(DISTINCT e.id)::int AS allocated_expense_count,
+   count(DISTINCT e.id) FILTER(WHERE s.spend_date >= $1::date AND s.spend_date <= $2::date)::int AS allocated_expense_count,
    count(DISTINCT e.id) FILTER(WHERE COALESCE(pay.reconciled_paid_through_period,0)>e.amount)::int AS overpaid_expense_count
  FROM key_marketing_spend_expense_allocations a
  JOIN key_marketing_spend_entries s ON s.id=a.marketing_spend_id
@@ -210,9 +210,13 @@ campaign_marketing_costs AS (
    FROM key_finance_movements m
    WHERE m.expense_id=e.id AND m.movement_type='expense_payment' AND m.direction='outflow'
  ) pay ON TRUE
- WHERE s.spend_date >= $1::date AND s.spend_date <= $2::date
-   AND s.campaign_id IS NOT NULL
+ WHERE s.campaign_id IS NOT NULL
  GROUP BY s.campaign_id,a.currency
+ HAVING COALESCE(sum(a.allocated_amount) FILTER(WHERE s.spend_date >= $1::date AND s.spend_date <= $2::date),0)>0
+     OR COALESCE(sum(CASE WHEN e.status='accrued' AND e.incurred_date >= $1::date AND e.incurred_date <= $2::date THEN a.allocated_amount ELSE 0 END),0)>0
+     OR COALESCE(sum(GREATEST(LEAST(COALESCE(pay.reconciled_paid_through_period,0),e.amount)-LEAST(COALESCE(pay.reconciled_paid_before_period,0),e.amount),0)*a.allocated_amount/e.amount),0)>0
+     OR COALESCE(sum(COALESCE(pay.unreconciled_payment_amount,0)*a.allocated_amount/e.amount),0)>0
+     OR count(DISTINCT e.id) FILTER(WHERE COALESCE(pay.reconciled_paid_through_period,0)>e.amount)>0
 ),
 campaign_finance_keys AS (
  SELECT campaign_id,currency FROM campaign_receipts
