@@ -265,6 +265,7 @@ fetch('/api/runtime', { cache: 'no-store' }).then(response => { if (!response.ok
 const crmState = { user: null, leads: [], tasks: [], globalSearch: { query: '', items: [], loading: false, error: '', open: false, activeIndex: 0 }, calendar: { month: new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-01', view: 'month', selectedDate: crmCalendarDateKey(new Date()), from: '', to: '', items: [], loading: false, error: '', assigneeId: '', eventTypes: ['task','interaction','deal','calendar_event'], propertyOptions: [], propertyOptionsLoaded: false, truncated: false, nextCursor: null, hasMore: false, requestSequence: 0, feedbackEventId: null, feedbackRequestId: null, feedbackOccurredAt: null, feedbackRecordedEventIds: [], feedbackProperties: [], feedbackPropertiesLoading: false, feedbackPropertiesError: '', feedbackPropertyRequestIds: {} }, agents: [], selectedLeadId: null, loading: false, error: '', leadView: 'table', leadQuery: '', leadStatus: 'all', leadSort: 'received_desc', leadSorts: [{ field: 'received', direction: 'desc' }], leadFilters: [], leadFilterLogic: 'and', serverViewActive: false, leadViewDefaults: {personalViewId:null,teamViewId:null}, defaultLeadViewActive: false, leadOffset: 0, leadTotal: 0, leadColumns: ['contact','phone','source','owner','status','received'], leadPinnedColumns: [], leadGroupBy: 'none', selectedSavedViewId: '', savedLeadViews: [], savedViewsLoading: false, savedViewsError: '', recordTab: 'details', timeline: { leadId: null, items: [], loading: false, error: '', nextCursor: null, hasMore: false }, relations: { leadId: null, item: null, loading: false, error: '' }, buyerMatching: { leadId: null, item: null, properties: [], suggestions: [], loading: false, error: '' }, editingLeadDetails: false, workspaceTab: 'records', leadWorkspaceCache: null, recordBrowserCache: {}, analyticsTab: 'sales', salesAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, kpi: { periodMonth: new Date().toISOString().slice(0,7)+'-01', agents: [], plans: [], performance: [], loading: false, error: '', saving: false, idempotencyKey: null }, operations: { overview: null, loading: false, error: '' }, workflowAutomation: { policies: [], preview: null, workflows: [], partialErrors: {}, loading: false, saving: false, running: false, error: '', lastRun: null }, notifications: { items: [], loading: false, error: '', open: false }, marketingAnalytics: { from: '', to: '', rangeDays: 30, report: null, loading: false, error: '' }, finance: { from: '', to: '', rangeDays: 30, report: null, deals: [], unreconciled: [], expenses: [], compensation: [], compensationPayouts: [], compensationSummary: [], compensationTotals: [], pagination: { deals: { offset: 0, limit: 200, hasMore: false, loading: false }, unreconciled: { offset: 0, limit: 100, hasMore: false, loading: false }, expenses: { offset: 0, limit: 200, hasMore: false, loading: false }, compensation: { offset: 0, limit: 200, hasMore: false, loading: false }, payouts: { offset: 0, limit: 200, hasMore: false, loading: false } }, truncation: {}, partialErrors: {}, loading: false, error: '', saving: false }, catalog: { kind: 'projects', developers: [], projects: [], properties: [], query: '', status: '', projectId: '', offset: 0, limit: 50, total: 0, loading: false, error: '', selectedId: null, requestSequence: 0 }, propertyPickers: { buyer: { query: '', items: [], offset: 0, total: 0, loading: false, error: '', selected: [], sequence: 0 }, booking: { query: '', items: [], offset: 0, total: 0, loading: false, error: '', selected: [], sequence: 0 }, calendar: { query: '', items: [], offset: 0, total: 0, loading: false, error: '', selected: [], sequence: 0 }, 'calendar-edit': { query: '', items: [], offset: 0, total: 0, loading: false, error: '', selected: [], sequence: 0 } }, attachmentReview: { items: [], loading: false, error: '', busyId: null }, recordAttachments: { parentId: '', items: [], loading: false, uploading: false, error: '' }, recordBrowser: { objectKey: 'contacts', items: [], total: 0, groups: [], groupBy: 'none', viewMode: 'table', calendarMonth: new Date().getFullYear()+'-'+String(new Date().getMonth()+1).padStart(2,'0'), collapsedGroups: {}, selectedId: null, detail: null, relationSections: [], pageLayout: null, pageLayoutVersion: 0, pageLayoutConflict: false, widgetCatalog: [], widgetStates: {}, widgetConfigs: {}, widgetConfigVersions: {}, pageLayoutDraft: null, pageLayoutEditing: false, values: [], contactLeads: [], bookingProperties: [], lifecycleEvents: [], lifecycleLoading: false, documentItems: [], documentItemsLoading: false, documentItemsError: '', documentDetails: {}, loading: false, error: '', views: [], selectedViewId: '', viewDefaults: {personalViewId:null,teamViewId:null}, defaultViewActive:false, customFields: [], columns: ['name','phone','email','created_at'], pinnedColumns: [], filters: [], filterLogic: 'and', nestedFilterGroups: [], sorts: [{field:'created_at',direction:'desc'}], columnCatalog: [] }, metadata: { objects: [], loading: false, loaded: false, error: '', values: [], recordValues: [], valuesLoading: false, valuesError: '', selectedObjectKey: 'contacts', selectedObjectRecordId: '', selectedObjectValues: [], selectedObjectLoading: false, selectedObjectError: '' } };
 
 let crmObjectRecordsLoadSequence = 0;
+let crmLeadListLoadSequence = 0;
 let crmObjectRecordLoadSequence = 0;
 let crmWorkspaceViewportCache = Object.create(null);
 let crmRenderedWorkspaceKey = '';
@@ -2523,18 +2524,21 @@ function resetSavedLeadViewContext() {
   if (wasServerViewActive) loadCrmLeads().catch(error => { crmState.error = error.message; renderCrmWorkspace(); toast(error.message, 'error'); });
 }
 async function loadCrmLeads(viewId = '', { append = false } = {}) {
-  const offset = append ? crmState.leadOffset + 50 : 0;
-  const params = new URLSearchParams({ limit: '50' });
-  if (viewId) params.set('viewId', viewId);
-  if (crmState.leadGroupBy) params.set('groupBy', crmState.leadGroupBy);
-  if (offset) params.set('offset', String(offset));
-  const response = await crmRequest('/api/crm/leads?' + params.toString());
-  const items = Array.isArray(response.items) ? response.items : [];
-  crmState.leads = append ? [...crmState.leads, ...items] : items;
-  crmState.leadOffset = offset;
-  crmState.leadTotal = Number.isInteger(response.total) ? response.total : crmState.leads.length;
-  if (!crmState.leads.some(item => item.lead_id === crmState.selectedLeadId)) {
-    crmState.selectedLeadId = crmState.leads[0]?.lead_id || null;
+  const loadSequence=++crmLeadListLoadSequence;
+  const offset=append?crmState.leadOffset+50:0;
+  const groupBy=crmState.leadGroupBy;
+  const params=new URLSearchParams({limit:'50'});
+  if(viewId)params.set('viewId',viewId);
+  if(groupBy)params.set('groupBy',groupBy);
+  if(offset)params.set('offset',String(offset));
+  const response=await crmRequest('/api/crm/leads?'+params.toString());
+  if(loadSequence!==crmLeadListLoadSequence)return;
+  const items=Array.isArray(response.items)?response.items:[];
+  crmState.leads=append?[...crmState.leads,...items]:items;
+  crmState.leadOffset=offset;
+  crmState.leadTotal=Number.isInteger(response.total)?response.total:crmState.leads.length;
+  if(!crmState.leads.some(item=>item.lead_id===crmState.selectedLeadId)){
+    crmState.selectedLeadId=crmState.leads[0]?.lead_id||null;
   }
   renderCrmWorkspace();
 }
