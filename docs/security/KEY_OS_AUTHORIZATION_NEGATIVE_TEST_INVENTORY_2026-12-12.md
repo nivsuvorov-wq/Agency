@@ -682,3 +682,35 @@ The assignment mutation route also performs request-integrity and manager gating
 ### 18.8 Closure rule
 
 Do not mechanically add a capability to every route without considering product semantics. For each row, record: exact method/path, actor role, named capability or approved exception, resource type/id, repository scope invariant, field/transition constraints, audit event, idempotency/version requirement, and negative-test cases. A route is closed only when both the capability policy and repository-level invariants are evidenced. No route activation is authorized by this inventory.
+
+### 18.9 Proposed capability taxonomy for owner review — NOT APPROVED / NO GRANTS
+
+The following names are proposed to make the outstanding routes explicit and testable. This is a naming and decision proposal only. No roles are granted here, and the current `KEY_OS_FIRST_SLICE_ACTION_POLICY` remains unchanged. Missing entries continue to deny if a route is later wired to named-action authorization.
+
+| Proposed action | Candidate route(s) | Role decision still required |
+|---|---|---|
+| `attachment.upload` | upload-intents create | Manager only vs assigned agent on an accessible lead/deal/showing parent. |
+| `attachment.upload.complete` | upload complete | Same actor as upload; confirm whether completion is system-owned rather than user-owned. |
+| `attachment.review` | attachment review | Manager only; confirm review queue is a manager workflow. |
+| `attachment.delete` | attachment delete | Manager only; define referenced-file and uploader constraints independently. |
+| `catalog.item.create`, `catalog.item.update` | developers/projects/properties | Manager only, consistent with current route/repository gate. |
+| `task.details.update` | task detail PATCH | Assigned agent, manager, or both; do not infer from task status rights. |
+| `contact.details.update` | contact detail PATCH | Manager only vs agent on a currently assigned lead-linked contact; define field allowlist. |
+| `saved_view.create`, `saved_view.update`, `saved_view.delete` | saved views | Self-service agent/manager policy; distinguish personal and team views. |
+| `saved_view.default.set` | saved-view defaults | Personal default vs team default; team default likely manager-only but requires owner approval. |
+| `relation.record.add`, `relation.record.remove` | relation records | Manager-only vs record-scoped agent; verify relation definition and both endpoint records. |
+| `metadata.relation.create`, `metadata.relation.delete` | relation schema | Manager only. |
+| `metadata.widget.configure`, `metadata.page_layout.configure` | widget config/page layout | Manager only. |
+| `metadata.field.configure`, `metadata.field.create` | field presentation/schema | Manager only; schema mutation must remain separate from value mutation. |
+| `record.custom_value.update` | custom record values PATCH | Agent only on assigned record and visible/editable field vs manager agency scope. |
+| `workflow.create`, `workflow.update`, `workflow.policy.update` | workflow/policy routes | Manager only; confirm workflow authoring is in first release scope. |
+| `workflow.run` | automation run | Manager-only manual execution vs a future system actor; no autonomous worker is established. |
+| `notification.mark_read` | mark-read | Self-service exception for authenticated recipient, or named action granted to agent/manager. |
+| `kpi.plan.create` | KPI plan create | Manager only. |
+| `marketing.spend.record` | marketing spend create | Manager only. |
+| `deal.create` | lead-to-deal create | Manager only, consistent with current handler gate. |
+| `finance.expense.payment.record` | expense payment | Manager only; preferred distinct action over reusing `finance.movement.record`. |
+
+Additional decisions remain open for buyer requirement/shortlist editing: proposed names are `buyer_requirement.update`, `buyer_shortlist.add`, and `buyer_shortlist.update`; candidate roles are current assigned lead agent and manager, subject to owner approval and repository resource checks.
+
+**Approval rule:** only promote an action/role pair into `KEY_OS_FIRST_SLICE_ACTION_POLICY` after the owner confirms the exact actor set and resource semantics. In particular, do not treat an existing manager-only handler check as blanket approval for new action grants.
