@@ -87,24 +87,6 @@ test('monthly compensation separates historical earnings from evidence-gated pay
   assert.match(lifetimeSql, /CASE WHEN p\.evidence_valid THEN p\.net_received\*p\.rate_percent\/100-p\.paid_total ELSE 0 END/);
 });
 
-test('agent payout reversals reduce the original compensation period once and remain cash-attributed to their movement month', async () => {
-  const repository = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
-  const start = repository.indexOf('async listAgentCompensationSummary');
-  const end = repository.indexOf('async listExpenses', start);
-  const summary = repository.slice(start, end);
-  const paid = summary.slice(summary.indexOf('), paid AS ('), summary.indexOf('), cash_by_movement_month AS ('));
-  const cash = summary.slice(summary.indexOf('), cash_by_movement_month AS ('), summary.indexOf('), combined AS ('));
-
-  assert.match(paid, /date_trunc\('month',m\.compensation_month\)::date AS month/);
-  assert.match(paid, /WHERE r\.reversal_of_id=m\.id AND r\.reconciliation_status='reconciled'/);
-  assert.match(paid, /WHERE m\.movement_type='agent_payout'/);
-  assert.match(cash, /date_trunc\('month',m\.movement_date\)::date AS month/);
-  assert.match(cash, /original\.movement_type='agent_payout' AND m\.direction='inflow'\s+AND m\.reconciliation_status='reconciled'/);
-  assert.match(cash, /WHERE \(m\.movement_type='agent_payout' OR original\.id IS NOT NULL\)/);
-  assert.match(summary, /cash_returned/);
-  assert.match(summary, /pending_cash_return/);
-});
-
 test('agent compensation register and monthly earned summary use the immutable allocation owner', () => {
   const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
   const detailStart = source.indexOf('async listAgentCompensation');
@@ -284,18 +266,23 @@ test('commission history remains visible while payable earnings require active e
 });
 
 
-test('payout balances subtract only reconciled partial reversals in monthly and lifetime projections', () => {
+test('compensation and expense projections never net later movements against recorded payments', () => {
   const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
-  const monthly = source.slice(source.indexOf('), paid AS ('), source.indexOf('), cash_by_movement_month AS ('));
-  const lifetime = source.slice(source.indexOf('async listAgentCompensationSummary'), source.indexOf('async listExpenses'));
-  assert.equal((monthly.match(/r\.reconciliation_status='reconciled'/g) || []).length, 2);
-  assert.match(monthly, /WHERE r\.reversal_of_id=m\.id AND r\.reconciliation_status='reconciled'/);
-  assert.match(lifetime, /WHERE r\.reversal_of_id=m\.id AND r\.reconciliation_status='reconciled'/);
-  assert.match(lifetime, /m\.reconciliation_status='unreconciled'/);
-  assert.match(source, /WHERE original\.movement_type='agent_payout' AND m\.direction='inflow'/);
+  const registerStart = source.indexOf('async listAgentCompensation(');
+  const summaryStart = source.indexOf('async listAgentCompensationSummary(');
+  const expenseStart = source.indexOf('async listExpenses(');
+  const register = source.slice(registerStart, summaryStart);
+  const summary = source.slice(summaryStart, expenseStart);
+  const expenses = source.slice(expenseStart, source.indexOf('async getAccountBalances', expenseStart));
+  assert.doesNotMatch(register, /commission_refund|pending_refund_total|reversal_of_id|reversible_amount/);
+  assert.match(register, /sum\(amount\) FILTER \(WHERE movement_type='commission_receipt' AND reconciliation_status='reconciled'\)/);
+  assert.match(register, /sum\(amount\) FILTER \(WHERE movement_type='agent_payout'\)/);
+  assert.doesNotMatch(summary, /commission_refund|pending_refund|reversal_of_id|cash_returned|pending_cash_return/);
+  assert.match(summary, /sum\(m\.amount\) AS paid_total/);
+  assert.match(summary, /GREATEST\(payable_earned-paid_total,0\)::text AS payable_due/);
+  assert.doesNotMatch(expenses, /reversal_of_id|net_amount/);
+  assert.match(expenses, /sum\(m\.amount\) AS registered_paid_total/);
 });
-
-
 
 test('movement register validates filters before access and returns stable bounded pagination', async () => {
   const calls = [];
@@ -425,7 +412,7 @@ test('expense register separates registered payments from reconciled cash outflo
   assert.match(sql, /FILTER \(WHERE payment\.reconciliation_status='reconciled'\)/);
 });
 
-test('agent compensation exposes post-refund advance separately from payable availability', () => {
+test('agent compensation exposes overpayment separately from payable availability', () => {
   const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
   const start = source.indexOf('async listAgentCompensation');
   const end = source.indexOf('async listAgentCompensationSummary', start);
@@ -444,29 +431,6 @@ test('monthly agent earnings group by immutable commission allocation owner', ()
   assert.doesNotMatch(monthly, /GROUP BY d\.booking_agent_id,u\.display_name,a\.currency/);
 });
 
-
-test('agent compensation availability reserves pending developer commission refunds without reducing confirmed earnings', () => {
- const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
- const start = source.indexOf('async listAgentCompensation');
- const end = source.indexOf('async listAgentCompensationSummary', start);
- const register = source.slice(start, end);
- assert.match(register, /pending_refund_total/);
- assert.match(register, /pending_refund_reserve/);
- assert.match(register, /movement_type='commission_refund' AND reconciliation_status='unreconciled'/);
- assert.match(register, /COALESCE\(m\.net_received, 0\) \* a\.rate_percent \/ 100 - COALESCE\(m\.pending_refund_total, 0\) \* a\.rate_percent \/ 100 - COALESCE\(m\.paid_total, 0\)/);
-});
-
-
-test('monthly agent statement separates pending developer refund reserve from confirmed earned amount', () => {
-  const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
-  const start = source.indexOf('async listAgentCompensationSummary');
-  const end = source.indexOf('\n    async ', start + 10);
-  const summary = source.slice(start, end);
-  assert.match(summary, /refund_reserves AS \([\s\S]*movement_type='commission_refund'[\s\S]*reconciliation_status='unreconciled'/);
-  assert.match(summary, /sum\(m\.amount\*a\.rate_percent\/100\) AS pending_refund_reserve/);
-  assert.match(summary, /GREATEST\(payable_earned-paid_total-pending_refund_reserve,0\)::text AS payable_due/);
-  assert.match(summary, /\(earned-paid_total\)::text AS net_due/);
-});
 
 test('lifetime agent compensation totals distinguish historical outstanding from payout availability', () => {
   const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
