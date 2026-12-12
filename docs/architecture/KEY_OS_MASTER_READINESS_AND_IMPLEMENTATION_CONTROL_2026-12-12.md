@@ -996,3 +996,23 @@ Static review found that `refreshKeyOsRecordWidget` awaited the widget data-sour
 - Application and test files are re-fetched from the active branch after the commits; the catch path and regression assertion are present.
 - Regression test is `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
 - Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; this closes one widget-refresh failure-handling gap only and does not complete WP-0.4 or RC-0.3.
+
+
+## 47.59 WP-0.4 — prevent stale saved-view completion from overriding a newer CRM route — 2026-12-12
+
+Static UI request-sequence review found that `saveCrmObjectView` applied its response unconditionally after awaiting the saved-view API. If the user navigated to another object while the save was pending, the old continuation could write the saved view into the shared record-browser state and rewrite the URL for the newer object. A view selection changed during the same-object request could also be overwritten by the older save completion.
+
+**Implementation**
+- Added a monotonic saved-view save sequence and a post-await guard requiring the same current save, the objects workspace, and the original object key.
+- Stale completions and stale errors no longer mutate or report against the newer route.
+- The response still refreshes the saved-view collection when its object route remains current, but it changes the selected view and URL only if the user has not changed the selection since the save began.
+- Added a focused static regression assertion covering route guards and selection preservation.
+
+**Source commits**
+- UI fix: `636bb22375ced88228be0251ef25512953196fc2`
+- Regression assertion: `1ab01de85bf97c3e32ef4a4c1c0f0a3e0f01ad8f`
+
+**Verification**
+- Re-fetch verification is recorded after the documentation commit below; source presence is not runtime acceptance.
+- Regression test is `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
+- Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; this closes one source-level stale saved-view continuation only and does not complete WP-0.4 or RC-0.3.
