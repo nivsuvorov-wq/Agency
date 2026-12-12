@@ -1109,3 +1109,18 @@ The UI containment source test now covers the one event type not handled by the 
 Commits: UI guard `8ff78d8e0668ee16b826b22454cb3319e72e90a0`; test source `3d049304c6037baa0496fc75cf904d3395d6d6bd`.
 
 Status: `TEST_AUTHORED_NOT_RUN`. This is UI containment only. It does not grant or replace any server-side permission, named action, BFF method restriction, Event Core route check or repository scope rule. No tests, syntax check, CI, server, database, migration, browser or deployment was run.
+
+## 18.37 RC-0.3 UI idempotency-key lifecycle regression coverage
+
+Source tests now cover the Local Admin retry-key lifecycle for:
+- Manual lead creation: same requestId across ambiguous retry; clear only after successful response.
+- Lead details update: same requestId across retry; clear only after successful response.
+- Ordinary lead interaction/follow-up: same idempotencyKey and occurredAt across retry; clear only after success.
+- Deal document attachment linking: same key across retry; clear after success.
+- Deal document status transition: same key across retry; clear after success.
+
+The underlying Event Core contracts already implement replay/fingerprint behavior for these operations. UI corrections align the client with those contracts; they do not replace mutation-integrity, named-action, resource-scope, optimistic-version or repository transaction checks.
+
+Commits: UI `914dfc9e`, `ab7d2b4a`, `0257cb33`, `2d443584`; test source `fb57b0fa`, `3b26ef5e`, `1a6b4c8f`, `9ddc7406`.
+
+Status: `TEST_AUTHORED_NOT_RUN`. Calendar event create/update retry-safety remains a separate P1 acceptance blocker (§47.19); its requestId is currently audit correlation, not an idempotency ledger. No tests, syntax check, CI, server, database, migrations, browser or deployment were run.
