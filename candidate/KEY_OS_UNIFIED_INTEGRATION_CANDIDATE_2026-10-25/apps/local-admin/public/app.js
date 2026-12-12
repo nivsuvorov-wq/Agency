@@ -1252,6 +1252,7 @@ function snapshotCrmHistoryUiState(){
 function discardCrmHistoryUiStateForOtherUser(){
   const current=window.history.state&&typeof window.history.state==='object'?window.history.state:{};
   window.history.replaceState({...current,crmUiState:null},'',window.location.href);
+  invalidateCrmWorkspaceReadRequests('records');
   crmState.workspaceTab='records';crmState.leadWorkspaceCache=null;crmState.selectedLeadId=null;
   crmState.serverViewActive=false;crmState.defaultLeadViewActive=false;crmState.selectedSavedViewId='';
   crmState.leadQuery='';crmState.leadStatus='all';crmState.leadFilters=[];crmState.leadFilterLogic='and';
@@ -1350,12 +1351,14 @@ function syncCrmSectionUrlState(){
   const current=window.history.state&&typeof window.history.state==='object'?window.history.state:{};
   window.history.replaceState({...current,crmUiState:snapshotCrmHistoryUiState()},'',url.pathname+url.search+url.hash);
 }
+function invalidateCrmWorkspaceReadRequests(nextSection){
+  if(crmState.workspaceTab==='catalog'&&nextSection!=='catalog')crmState.catalog.requestSequence+=1;
+  if(crmState.workspaceTab==='finance'&&nextSection!=='finance')crmState.finance.requestSequence+=1;
+}
 function restoreCrmSectionUrlState(){
   const saved=readCrmSectionUrlState();
   if(!saved.section)return false;
-  const previousSection=crmState.workspaceTab;
-  if(previousSection==='catalog'&&saved.section!=='catalog')crmState.catalog.requestSequence+=1;
-  if(previousSection==='finance'&&saved.section!=='finance')crmState.finance.requestSequence+=1;
+  invalidateCrmWorkspaceReadRequests(saved.section);
   crmState.workspaceTab=saved.section;
   if(saved.analyticsTab)crmState.analyticsTab=saved.analyticsTab;
   if(saved.catalogKind)crmState.catalog.kind=saved.catalogKind;
@@ -1369,8 +1372,7 @@ function restoreCrmSectionUrlState(){
 }
 function pushCrmSectionHistoryState(section){
   if(!['analytics','finance','catalog','metadata','records','objects','documents'].includes(section))return;
-  if(crmState.workspaceTab==='catalog'&&section!=='catalog')crmState.catalog.requestSequence+=1;
-  if(crmState.workspaceTab==='finance'&&section!=='finance')crmState.finance.requestSequence+=1;
+  invalidateCrmWorkspaceReadRequests(section);
   persistCrmHistoryUiState();
   const url=new URL(window.location.href);
   ['crmWorkspace','crmEntity','crmSavedView','crmSelectedRecord','crmObject','crmObjectView','crmObjectRecord','crmView','crmRecord','crmRecordTab'].forEach(key=>url.searchParams.delete(key));
@@ -1622,6 +1624,7 @@ async function openCrmGlobalSearchResult(kind, id, leadId, title) {
     const objectKey = kind === 'contact' ? 'contacts' : kind === 'task' ? 'tasks' : kind === 'interaction' ? 'interactions' : 'deals';
     if(crmState.workspaceTab==='records')crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
     if(crmState.workspaceTab==='objects'&&CRM_OBJECT_LABELS[crmState.recordBrowser.objectKey])crmState.recordBrowserCache[crmState.recordBrowser.objectKey]=snapshotCrmObjectWorkspaceState(crmState.recordBrowser);
+    invalidateCrmWorkspaceReadRequests('objects');
     crmState.workspaceTab = 'objects';
     writeCrmUrlState({workspace:'objects',objectKey,recordId:id});
     renderCrmWorkspace();
@@ -1631,6 +1634,7 @@ async function openCrmGlobalSearchResult(kind, id, leadId, title) {
   if (['developer','project','property'].includes(kind)) {
     const catalogKind = kind === 'developer' ? 'developers' : kind === 'project' ? 'projects' : 'properties';
     persistCrmHistoryUiState();
+    invalidateCrmWorkspaceReadRequests('catalog');
     crmState.workspaceTab = 'catalog';
     crmState.catalog.kind = catalogKind;
     crmState.catalog.query = title || searchQuery;
@@ -2587,7 +2591,8 @@ async function loadCrmWorkspace() {
       else await loadObjectMetadata();
       const requestedObjectState=readCrmObjectUrlState();
       if(requestedObjectState.objectKey) {
-        crmState.workspaceTab='objects';
+        invalidateCrmWorkspaceReadRequests('objects');
+    crmState.workspaceTab='objects';
         const historyObjectState=historyUiState?.ownerUserId&&String(historyUiState.ownerUserId)===String(identity.user?.id)&&historyUiState.object?.objectKey===requestedObjectState.objectKey?historyUiState.object:null;
         if(historyObjectState)restoreCrmObjectWorkspaceState(crmState.recordBrowser,historyObjectState);
         await loadCrmObjectRecords(requestedObjectState.objectKey,{preserveView:!!historyObjectState});
@@ -2802,12 +2807,14 @@ document.addEventListener('click', async event => {
   if(event.target.closest('[data-catalog-refresh]')){loadRealEstateCatalog();return;}
   if (event.target.closest('[data-crm-objects-toggle]')) {
     if(crmState.workspaceTab==='objects'){
+      invalidateCrmWorkspaceReadRequests('records');
       crmState.workspaceTab='records';
       if(crmState.leadWorkspaceCache)restoreCrmLeadWorkspaceState(crmState.leadWorkspaceCache);
       writeCrmWorkspaceUrlState();
       renderCrmWorkspace();
     }else{
       if(crmState.workspaceTab==='records')crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
+      invalidateCrmWorkspaceReadRequests('objects');
       crmState.workspaceTab='objects';
       renderCrmWorkspace();
       if(!crmState.recordBrowser.items.length){
