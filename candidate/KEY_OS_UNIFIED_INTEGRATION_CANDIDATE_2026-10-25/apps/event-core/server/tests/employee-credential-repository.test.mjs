@@ -93,3 +93,42 @@ test('invalid token is rejected before password hashing', async () => {
   );
   assert.equal(hashes, 0);
 });
+
+test('activation passes the locked employee role into the password policy', async () => {
+  const tokenId = '00000000-0000-4000-8000-000000000003';
+  let policyContext;
+  const pool = poolFor(async (sql, values) => {
+    if (sql.includes('FROM key_user_activation_tokens AS t')) {
+      return { rows: [{ id: tokenId, user_id: userId, role: 'agent' }], rowCount: 1 };
+    }
+    if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return empty();
+    if (sql.includes('SELECT id, role, active FROM key_users')) {
+      return { rows: [{ id: userId, role: 'agent', active: true }], rowCount: 1 };
+    }
+    if (sql.includes('SELECT activated_at FROM key_user_credentials')) {
+      return { rows: [{ activated_at: null }], rowCount: 1 };
+    }
+    if (sql.includes('SELECT id, user_id, purpose')) {
+      return { rows: [{ id: tokenId, user_id: userId, purpose: 'activation' }], rowCount: 1 };
+    }
+    if (sql.includes('UPDATE key_user_credentials')) return { rows: [{ user_id: userId }], rowCount: 1 };
+    if (sql.includes('UPDATE key_user_activation_tokens')) return { rows: [{ id: tokenId }], rowCount: 1 };
+    if (sql.includes('WITH changed AS')) return empty();
+    throw new Error('unexpected_query:' + sql);
+  });
+  const repo = createEmployeeCredentialRepository({
+    ...config,
+    pool,
+    passwordPolicy: async (_password, context) => {
+      policyContext = context;
+      return true;
+    }
+  });
+  const result = await repo.activateAccount({
+    token: 'A'.repeat(43),
+    password: 'a'.repeat(15),
+    requestId: 'activation-role-context'
+  });
+  assert.equal(result.changed, true);
+  assert.deepEqual(policyContext, { purpose: 'activation', role: 'agent' });
+});
