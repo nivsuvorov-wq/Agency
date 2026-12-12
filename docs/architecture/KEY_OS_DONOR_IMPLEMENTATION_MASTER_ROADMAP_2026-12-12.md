@@ -1908,3 +1908,6 @@ Marketing analytics now follows approved campaign mapping → lead → canonical
 
 Campaign finance analytics now links campaign spend allocations to canonical expense obligations and reconciled expense-payment movements. It reports recorded allocated spend, accrued allocated cost, period-specific reconciled cash cost allocated pro-rata, unreconciled payment amount separately, and overpayment review status. Period settlement uses the delta of capped cumulative reconciled payments to avoid double counting across reporting periods. No payment execution or mutation. ROMI remains NOT_CALCULATED pending contribution-margin, full cost coverage and attribution policy. Tests AUTHORED / NOT_RUN.
 
+
+Spend reconciliation now surfaces allocated-to-expense and unallocated recorded spend with explicit coverage status, so a campaign spend record is not mistaken for a fully linked or paid cost.
+
