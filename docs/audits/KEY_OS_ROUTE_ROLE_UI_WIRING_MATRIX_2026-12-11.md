@@ -902,3 +902,11 @@ The current BFF contains one canonical route array/export and includes finance u
 ### Acceptance boundary
 
 This reconciliation does not authorize mounting employee-auth or CRM routes. No tests, syntax check, CI, server, database, migrations, browser, deployment or network probe was run. RC-0.3 remains partial; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+### 29. RC-0.3 native-field projection review — 2026-12-12
+
+Reviewed current candidate repository SELECT projections and corresponding CRM HTTP route responses. Agent lead list/detail includes contact name, phone and email but only for assigned leads; manager lead list/detail is agency-wide. Agent contact detail remains linked-lead scoped; manager contact search is gated by role and the named lead-creation action. Task descriptions and interaction notes are returned as free text under task/lead scope. Deal reads expose booking/project/property and booking-agent metadata, not commission/payment details in the dedicated deal scope. Catalogue developer phone/email are returned to both roles and remain FIELD-05 OWNER_DECISION_REQUIRED. Attachment list exposes filename and review note, with agent parent scope and a wider manager projection.
+
+**Important correction:** tenant isolation is not an unresolved product gate. Owner decision D-02 explicitly fixes the product to one agency / one legal entity and rejects multi-tenancy. Keep cross-agent record isolation as acceptance; do not introduce organization_id/membership infrastructure.
+
+Open decisions: developer contact classification; free-text content/retention policy; route-family raw-response negative assertions. Exact evidence and field-by-field matrix are in Security Inventory §17. This remains source review only; no test or runtime acceptance was executed.
