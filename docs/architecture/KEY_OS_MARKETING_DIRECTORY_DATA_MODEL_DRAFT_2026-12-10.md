@@ -243,3 +243,17 @@ The candidate Event Core implementation now includes a manager-only campaign reg
 
 The spend creation API accepts optional `campaignId`; the server stores it as an explicit FK and includes it in spend list/analytics aggregates. It never infers this ID from the free-text campaign field. Historical rows remain unassigned. The campaign registry is intentionally not an alias/review system and currently does not resolve lead UTM values.
 
+
+### 12.2 Reviewed exact-UTM mapping workflow
+
+Candidate migration 079 adds `key_marketing_campaign_utm_mappings`: an append-only manager-reviewed association between one canonical campaign and one exact, complete `utm_source + utm_medium + utm_campaign` tuple. Each mapping has an explicit `effective_from` date, creator and idempotency key. A tuple can be mapped only once; a repeated/conflicting tuple is rejected rather than silently reassigned.
+
+Event Core exposes:
+- bounded observed-UTM discovery for a requested date range (maximum 365 days; at most 500 tuples), with lead counts and first/last observation dates;
+- listing of reviewed mappings;
+- guarded manager POST to create a mapping, requiring campaign ID, all three raw UTM values, effective date and idempotency key.
+
+The mapping is exact and case-sensitive. No lowercasing, fuzzy matching, aliasing, source/channel inference or campaign-name matching is used. Mapping decisions do not rewrite lead raw metadata or financial records. The effective date is interpreted in UTC; only leads received on/after that date enter the canonical campaign cohort. A mapping created today does not silently attribute earlier leads unless the manager explicitly chooses an earlier effective date.
+
+This is an observed-UTM campaign association, NOT first-touch, last-touch, last-non-direct or multi-touch attribution. Those models require a separate touchpoint/event history and explicit policy. A lead with UTM values is merely observed until a manager approves an exact mapping.
+
