@@ -46,8 +46,10 @@ import { createS3CompatibleAttachmentStorage } from './s3-compatible-attachment-
  * canonical Event Core pool and employee-auth runtime.
  *
  * Composes the first CRM vertical slice over the canonical Event Core pool.
- * The active server entrypoint mounts this handler only after the explicit employee
- * auth runtime has been configured. All record scopes and writes remain in repositories.
+ * This factory is source-present for isolated integration and acceptance work; the
+ * active server entrypoint intentionally does not import or mount it pending the
+ * documented security and release acceptance gates. All record scopes and writes remain
+ * in repositories.
  */
 export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorage = null, attachmentScanner = null } = {}) {
   if (!pool || typeof pool.query !== 'function' || typeof pool.connect !== 'function') {
