@@ -861,9 +861,11 @@ No application code changed. No tests, CI, PostgreSQL, migrations, browser, depl
 
 ## 25. RC-0.3 route/caller continuation: BFF blocker and API projection gaps — 2026-12-12
 
-**Status:** `P0 BFF SOURCE INTEGRITY BLOCKER / P1 ROUTE AND PROJECTION GAPS / NOT FIXED`.
+**Historical status:** `SUPERSEDED BY §§28–30 AND §24 / SOURCE REPAIRS COMMITTED / ACCEPTANCE NOT_RUN`.
 
 The next bounded slice of the 115-callsite trace is recorded in `docs/security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md`, section 9 (current blob `72a3a47e339af888bc96588cf8221752de7027d3`).
+
+**Supersession note (2026-12-12):** Do not treat the malformed-BFF/module-load finding or the metadata, calendar-response and property-attachment findings below as current open source defects. The BFF structure and missing finance allowlist entries were repaired in §28; role-filtered metadata definitions were repaired in §29; `calendar.event.respond` named-action enforcement was added in §30; FIELD-02 property attachment scope was implemented under owner approval in §24. These repairs are source-level only: no parser, unit test, HTTP, PostgreSQL, browser or runtime acceptance has been run. Retain the original findings below as audit history, not as the current blocker list.
 
 ### Release-blocking finding
 
@@ -1329,3 +1331,16 @@ Completed targeted route-to-repository trace for buyer matching and lead-to-deal
 4. Keep lifecycle/exchange behavior in Issues #49/#50 unimplemented and unmounted until their separate owner decisions are closed.
 
 BFF patterns are present but do not confer permission. Active Event Core still does not mount employee-auth/CRM. No source/UI changes; tests not run. RC-0.3 remains partial, release remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+## 47.12 RC-0.3 current-source and historical-blocker reconciliation — 2026-12-12
+
+A re-fetch of the current branch resolved several apparent contradictions in the release log:
+
+- The malformed Local Admin BFF finding in §25 is historical. Current `event-core-auth-proxy.mjs` blob `7f34356ef23bf123764fa50c8633279c6b2acea3` is a single-export module and its active canonical CRM route array includes the unreconciled-movements and commission-basis evidence routes. Source repair is recorded in §28; syntax/startup validation remains NOT_RUN.
+- The metadata list projection issue is source-repaired in §29; calendar attendee response named-action enforcement is source-repaired in §30; FIELD-02 property attachment scope is source-repaired in §24. Those old §25 findings must not be repeated as open source defects.
+- Current Event Core entrypoint `server.mjs` blob `fa1c628c6ddf0252d1530e1fcecb08eaad9f623f` composes ingress and voice only. It does not instantiate employee-auth or CRM runtimes and logs that protected routes are intentionally unmounted. This is consistent with containment §35 and supersedes the pre-containment mounted-source finding in §34. It is still static source evidence, not proof of actual listener/network isolation.
+- Issues #49 and #50 remain distinct owner-policy gates. Issue #49 has no subsequent owner decision comment beyond the 2026-10-31 boundary note: lifecycle status/stage graph, transition actors, completion evidence, close reasons, working calendar and no-answer automation remain unresolved. Issue #50 confirms only that generic manager lead-read includes inactive leads without contact PII/tasks/history; it does not approve an exchange-specific preview, agent claimant eligibility, former-owner reclaim, manager override or task behavior on claim.
+
+**Current RC-0.3 implication:** do not spend another pass repairing the already-fixed BFF syntax or re-auditing the four repaired findings. Continue exact route/caller/payload/projection closure and the remaining owner-policy gaps. Candidate handler/BFF routes remain dormant while the active server keeps auth/CRM unmounted.
+
+No source or UI behavior changed. No parser, tests, CI, server, database, migrations, browser, deployment or network probe was run. Release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
