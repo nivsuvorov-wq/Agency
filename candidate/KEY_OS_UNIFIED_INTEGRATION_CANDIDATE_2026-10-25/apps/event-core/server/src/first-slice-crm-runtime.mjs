@@ -34,6 +34,7 @@ import { createCrmWorkflowEngineRepository } from './crm-workflow-engine-reposit
 import { createCrmMarketingAnalyticsRepository } from './crm-marketing-analytics-repository.mjs';
 import { createCrmWidgetAggregationRepository } from './crm-widget-aggregation-repository.mjs';
 import { createCrmMarketingSpendRepository } from './crm-marketing-spend-repository.mjs';
+import { createCrmMarketingCampaignRepository } from './crm-marketing-campaign-repository.mjs';
 import { createFinanceReadModel } from './finance-read-model.mjs';
 import { createFinanceRepository } from './finance-repository.mjs';
 import { createRealEstateCatalogRepository } from './real-estate-catalog-repository.mjs';
@@ -119,6 +120,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
   const marketingAnalyticsRepository = createCrmMarketingAnalyticsRepository(pool);
   const widgetAggregationRepository = createCrmWidgetAggregationRepository({ salesAnalyticsRepository, marketingAnalyticsRepository });
   const marketingSpendRepository = createCrmMarketingSpendRepository(pool);
+  const marketingCampaignRepository = createCrmMarketingCampaignRepository(pool);
   const financeReadModel = createFinanceReadModel(pool, {
     authorizeReadFinance: async ({ actor }) => {
       if (actor.role !== 'manager') return false;
@@ -218,6 +220,7 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
     marketingAnalyticsRepository,
     widgetAggregationRepository,
     marketingSpendRepository,
+    marketingCampaignRepository,
     financeReadModel,
     financeRepository,
     realEstateCatalogRepository,
