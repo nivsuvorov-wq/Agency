@@ -20,6 +20,11 @@ BEGIN
     IF NEW.parent_type IS DISTINCT FROM OLD.parent_type
        OR NEW.parent_id IS DISTINCT FROM OLD.parent_id
        OR NEW.storage_key IS DISTINCT FROM OLD.storage_key
+       OR NEW.original_filename IS DISTINCT FROM OLD.original_filename
+       OR NEW.detected_media_type IS DISTINCT FROM OLD.detected_media_type
+       OR NEW.uploaded_by IS DISTINCT FROM OLD.uploaded_by
+       OR NEW.idempotency_key IS DISTINCT FROM OLD.idempotency_key
+       OR NEW.created_at IS DISTINCT FROM OLD.created_at
        OR NEW.state IS DISTINCT FROM 'available'
        OR NEW.scan_result IS DISTINCT FROM 'clean'
        OR NEW.sha256_hex IS DISTINCT FROM OLD.sha256_hex
