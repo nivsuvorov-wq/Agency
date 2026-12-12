@@ -47,11 +47,35 @@ function clearPreAuth() {
   auth$('#loginCode').value = '';
 }
 
+const CSRF_COOKIE = '__Host-key_os_csrf';
+const CSRF_COOKIE_MAX_AGE = 604800;
+
+function readCsrfCookie() {
+  const prefix = CSRF_COOKIE + '=';
+  const matches = document.cookie.split(';').map(value => value.trim()).filter(value => value.startsWith(prefix));
+  if (matches.length !== 1) return null;
+  const token = matches[0].slice(prefix.length);
+  return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
+}
+
+function writeCsrfCookie(token) {
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    throw new Error('Сервис авторизации не выдал корректный CSRF-токен.');
+  }
+  document.cookie = CSRF_COOKIE + '=' + token +
+    '; Path=/; Max-Age=' + CSRF_COOKIE_MAX_AGE + '; Secure; SameSite=Strict';
+}
+
+function clearCsrfCookie() {
+  document.cookie = CSRF_COOKIE + '=; Path=/; Max-Age=0; Secure; SameSite=Strict';
+}
+
 function showAuthenticated(data) {
   if (typeof data?.csrfToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(data.csrfToken)) {
     throw new Error('Сервис авторизации не выдал корректный CSRF-токен.');
   }
   csrfToken = data.csrfToken;
+  writeCsrfCookie(csrfToken);
   clearPreAuth();
   auth$('#loginForm').reset();
   auth$('#authScreen').hidden = true;
@@ -172,6 +196,7 @@ async function logout() {
       throw new Error(data.error || 'Не удалось завершить сеанс.');
     }
     csrfToken = null;
+    clearCsrfCookie();
     window.location.reload();
   } catch (error) {
     status.textContent = error.message || 'Не удалось завершить сеанс.';
@@ -200,6 +225,19 @@ fetch('/api/runtime', { cache: 'no-store' })
       auth$('#authScreen').hidden = false;
       document.querySelector('.app-shell')?.setAttribute('hidden', '');
       showAuthStep('login', 'Вход в систему', 'Войдите под своей учётной записью.');
+      const restoredToken = readCsrfCookie();
+      if (restoredToken) {
+        fetch('/api/crm/me', { cache: 'no-store', credentials: 'same-origin' })
+          .then(response => response.ok ? response.json() : Promise.reject(new Error('session_expired')))
+          .then(() => showAuthenticated({ csrfToken: restoredToken }))
+          .catch(() => {
+            csrfToken = null;
+            clearCsrfCookie();
+            showAuthStep('login', 'Вход в систему', 'Сессия истекла. Войдите снова.');
+          });
+      } else {
+        clearCsrfCookie();
+      }
     } else {
       auth$('#authScreen').hidden = true;
       document.querySelector('.app-shell')?.removeAttribute('hidden');
