@@ -257,3 +257,44 @@ test('actual HTTP server enforces trusted principal, exact Origin, session-bound
   assert.equal(invalidSession.status, 401);
   assert.equal(writes, 1);
 });
+
+
+test('actual HTTP server mounts bounded employee logout and forwards cookie clearing', async (t) => {
+  let received = null;
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 202, body: { accepted: true } }),
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 20 * 1024 * 1024,
+    internalApiToken: 'test-token',
+    employeeLogoutHandler: async request => {
+      received = request;
+      return {
+        status: 200,
+        body: { ok: true },
+        headers: { 'set-cookie': '__Host-key_os_session=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax' }
+      };
+    }
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+
+  const response = await fetch(base + '/api/auth/logout', {
+    method: 'POST',
+    headers: {
+      cookie: '__Host-key_os_session=' + 'A'.repeat(43),
+      origin: 'https://crm.example.test',
+      'content-type': 'application/json',
+      'x-csrf-token': 'B'.repeat(43)
+    },
+    body: '{}'
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
+  assert.match(response.headers.get('set-cookie'), /Max-Age=0/);
+  assert.deepEqual(received.body, {});
+  assert.equal(received.method, 'POST');
+  assert.equal(received.url, '/api/auth/logout');
+  assert.equal(received.headers['x-csrf-token'], 'B'.repeat(43));
+  assert.equal(typeof received.requestId, 'string');
+});
