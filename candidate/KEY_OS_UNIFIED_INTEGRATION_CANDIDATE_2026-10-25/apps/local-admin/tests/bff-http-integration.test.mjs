@@ -62,6 +62,23 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
       res.writeHead(200, { 'content-type': 'application/json' });
       return res.end(JSON.stringify({ user: { id: 'agent-id', role: 'agent' } }));
     }
+    if (req.url === '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment' && req.method === 'GET') {
+      if (req.headers.cookie !== '__Host-key_os_session=' + 'S'.repeat(43)) {
+        res.writeHead(401, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ error: 'unauthorized' }));
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ item: { leadId: '123e4567-e89b-42d3-a456-426614174000', leadVersion: 4 } }));
+    }
+    if (req.url === '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment' && req.method === 'POST') {
+      if (req.headers.cookie !== '__Host-key_os_session=' + 'S'.repeat(43) ||
+          req.headers['x-csrf-token'] !== 'C'.repeat(43)) {
+        res.writeHead(403, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ error: 'mutation_request_rejected' }));
+      }
+      res.writeHead(201, { 'content-type': 'application/json' });
+      return res.end(JSON.stringify({ item: { leadId: '123e4567-e89b-42d3-a456-426614174000', assigned: true } }));
+    }
     if (req.url === '/api/auth/logout' && req.method === 'POST') {
       res.writeHead(200, {
         'content-type': 'application/json',
@@ -152,6 +169,30 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
   assert.equal(me.status, 200);
   assert.deepEqual(await me.json(), { user: { id: 'agent-id', role: 'agent' } });
 
+  const assignmentUrl = base + '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment';
+  const assignmentPreview = await fetch(assignmentUrl, { headers: { cookie } });
+  assert.equal(assignmentPreview.status, 200);
+  assert.deepEqual(await assignmentPreview.json(), {
+    item: { leadId: '123e4567-e89b-42d3-a456-426614174000', leadVersion: 4 }
+  });
+  const assignmentPayload = {
+    targetAgentId: '223e4567-e89b-42d3-a456-426614174000',
+    expectedCurrentAssigneeId: '323e4567-e89b-42d3-a456-426614174000',
+    expectedLeadVersion: 4,
+    requestId: '423e4567-e89b-42d3-a456-426614174000',
+    reason: 'Manager reassignment',
+    taskHandoffs: []
+  };
+  const assignment = await fetch(assignmentUrl, {
+    method: 'POST',
+    headers: { origin, cookie, 'x-csrf-token': 'C'.repeat(43), 'content-type': 'application/json' },
+    body: JSON.stringify(assignmentPayload)
+  });
+  assert.equal(assignment.status, 201);
+  assert.deepEqual(await assignment.json(), {
+    item: { leadId: '123e4567-e89b-42d3-a456-426614174000', assigned: true }
+  });
+
   const logout = await fetch(base + '/api/auth/logout', {
     method: 'POST',
     headers: {
@@ -164,7 +205,10 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
   assert.match(logout.headers.get('set-cookie'), /Max-Age=0/);
 
   assert.deepEqual(upstreamRequests.map(item => item.url), [
-    '/api/auth/activate', '/api/auth/login', '/api/auth/employees', '/api/crm/me', '/api/auth/logout'
+    '/api/auth/activate', '/api/auth/login', '/api/auth/employees', '/api/crm/me',
+    '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment',
+    '/api/crm/leads/123e4567-e89b-42d3-a456-426614174000/assignment',
+    '/api/auth/logout'
   ]);
   for (const request of upstreamRequests) {
     assert.equal(request.origin, 'https://crm.local');
@@ -175,4 +219,10 @@ test('Local Admin BFF carries activation, login cookie, CRM session and logout a
   assert.deepEqual(upstreamRequests[2].body, employeePayload);
   assert.equal(upstreamRequests[3].cookie, cookie);
   assert.equal(upstreamRequests[4].csrf, 'C'.repeat(43));
+  assert.equal(upstreamRequests[4].method, 'GET');
+  assert.equal(upstreamRequests[4].cookie, cookie);
+  assert.equal(upstreamRequests[5].method, 'POST');
+  assert.equal(upstreamRequests[5].cookie, cookie);
+  assert.equal(upstreamRequests[5].csrf, 'C'.repeat(43));
+  assert.deepEqual(upstreamRequests[5].body, assignmentPayload);
 });
