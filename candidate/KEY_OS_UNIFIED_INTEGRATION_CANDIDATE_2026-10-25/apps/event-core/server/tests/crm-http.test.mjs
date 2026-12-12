@@ -1717,3 +1717,25 @@ test('finance internal transfer route forwards one paired command and rejects ma
   const denied = createCrmHttpHandler({ ...common, authorizeAction: async () => false });
   assert.equal((await denied({ method: 'POST', url: '/api/crm/finance/transfers', body })).status, 403);
 });
+
+
+test('finance account balances endpoint requires finance.read and accepts only an optional as-of date', async () => {
+  const calls = [];
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => manager,
+    financeReadModel: { async getAccountBalances(query) {
+      calls.push(query);
+      return { asOfDate: query.asOfDate, accounts: [], unallocated: [] };
+    } },
+    authorizeAction: async (_principal, action) => action === 'finance.read'
+  });
+  const response = await handler({ method: 'GET', url: '/api/crm/finance/accounts/balances?asOf=2026-12-12' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, [{ actorId: otherId, asOfDate: '2026-12-12' }]);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/finance/accounts/balances?currency=RUB' })).status, 400);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/finance/accounts/balances?asOf=bad' })).status, 400);
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/finance/accounts/balances' })).status, 405);
+  const denied = createCrmHttpHandler({ resolvePrincipal: async () => manager, financeReadModel: { async getAccountBalances() { throw new Error('must_not_read'); } } });
+  assert.equal((await denied({ method: 'GET', url: '/api/crm/finance/accounts/balances' })).status, 403);
+});
