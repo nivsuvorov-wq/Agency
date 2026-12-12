@@ -133,7 +133,7 @@ const server = http.createServer(async (req, res) => {
       if (!['http:', 'https:'].includes(origin.protocol) || !allowedHosts.has(origin.hostname.toLowerCase()) || origin.port !== String(port)) return send(res, 403, { error: 'origin_not_allowed' });
     }
     if (url.pathname.startsWith('/api/')) {
-      const authRoute = ['/api/auth/login', '/api/auth/logout'].includes(url.pathname);
+      const authRoute = ['/api/auth/login', '/api/auth/logout', '/api/auth/activate', '/api/auth/password-reset'].includes(url.pathname) || /^\\/api\\/auth\\/employees\\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\/(?:activation-link|password-reset-link)$/.test(url.pathname);
       // The BFF proxy enforces the explicit route/method/query allowlist. Route all CRM paths here
       // so approved routes do not fall through to the disabled demo API.
       const crmRoute = url.pathname.startsWith('/api/crm/');
@@ -157,7 +157,7 @@ const server = http.createServer(async (req, res) => {
       return await api(req, res, url);
     }
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, { error: 'method_not_allowed' }, { allow: 'GET, HEAD' });
-    const requested = url.pathname === '/' ? '/index.html' : decodeURIComponent(url.pathname);
+    const requested = url.pathname === '/' || url.pathname === '/activate' || url.pathname === '/password-reset' ? '/index.html' : decodeURIComponent(url.pathname);
     const file = path.resolve(publicDir, `.${requested}`);
     if (!file.startsWith(`${publicDir}${path.sep}`) && file !== path.join(publicDir, 'index.html')) return send(res, 403, 'forbidden');
     let content; try { content = await fs.readFile(file); } catch { return send(res, 404, 'not_found'); }
