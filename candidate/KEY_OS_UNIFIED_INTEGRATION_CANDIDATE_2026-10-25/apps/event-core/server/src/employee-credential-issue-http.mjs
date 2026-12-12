@@ -45,7 +45,8 @@ export function createEmployeeCredentialIssueHttpHandler({
     }
     const userId = match[1];
     if (!UUID.test(userId)) return response(404, { error: 'not_found' });
-    if (request.bodyBytes !== 0 || request.body != null) {
+    if (!Number.isSafeInteger(request.bodyBytes) || request.bodyBytes < 0 || request.bodyBytes > 2 ||
+        (request.body != null && (!request.body || typeof request.body !== 'object' || Array.isArray(request.body) || Object.keys(request.body).length !== 0))) {
       return response(400, { error: 'invalid_request' });
     }
     if (typeof request.requestId !== 'string' || !request.requestId.trim() || request.requestId.length > 200) {
