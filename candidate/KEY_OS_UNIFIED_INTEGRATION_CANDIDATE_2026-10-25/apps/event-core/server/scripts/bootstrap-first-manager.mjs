@@ -113,7 +113,7 @@ async function main() {
       input: { username, displayName, email, password }
     });
     stdout.write('\nCreated first manager: ' + result.username + ' (' + result.userId + ').\n');
-    stdout.write('Manager password authentication grants only an MFA enrollment/login challenge; a full session is issued only after the required MFA flow succeeds.\n');
+    stdout.write('Manager password authentication follows the first-slice password-only policy; MFA is deferred.\n');
   } finally {
     rl.close();
     if (pool) await pool.end();
