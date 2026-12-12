@@ -55,7 +55,7 @@ export function parseCfoRegisterSnapshot(jsonText, { maxBytes = DEFAULT_MAX_BYTE
     throw new TypeError("opening_balance must be a finite number or null");
   }
   if (!isPlainObject(input.registers)) throw new TypeError("registers must be an object");
-  const allowedRegisterKeys = new Set(["deals", "movements", "expenses"]);
+  const allowedRegisterKeys = new Set(["agents", "deals", "movements", "expenses"]);
   const unknownRegisterKeys = Object.keys(input.registers).filter((key) => !allowedRegisterKeys.has(key));
   if (unknownRegisterKeys.length) throw new TypeError(`unsupported register collections: ${unknownRegisterKeys.join(", ")}`);
   const registers = mapFinanceRegisters(input.registers);
