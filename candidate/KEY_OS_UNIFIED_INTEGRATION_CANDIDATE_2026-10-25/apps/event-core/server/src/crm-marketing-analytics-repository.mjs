@@ -156,6 +156,66 @@ canonical_campaign_deals AS (
  CROSS JOIN bounds b
  WHERE d.booked_at < b.until_at
 ),
+campaign_deal_completeness AS (
+ SELECT cd.campaign_id,cd.campaign_name,
+   count(DISTINCT cd.deal_id)::int AS canonical_deals,
+   count(DISTINCT cd.deal_id) FILTER(WHERE EXISTS (
+     SELECT 1 FROM key_finance_movements r
+     WHERE r.deal_id=cd.deal_id AND r.movement_type='commission_receipt'
+       AND r.direction='inflow' AND r.reconciliation_status='reconciled'
+       AND r.movement_date >= $1::date AND r.movement_date <= $2::date
+   ))::int AS deals_with_reconciled_receipt_in_period,
+   count(DISTINCT cd.deal_id) FILTER(WHERE NOT EXISTS (
+     SELECT 1 FROM key_finance_movements r
+     WHERE r.deal_id=cd.deal_id AND r.movement_type='commission_receipt'
+       AND r.direction='inflow' AND r.reconciliation_status='reconciled'
+       AND r.movement_date >= $1::date AND r.movement_date <= $2::date
+   ))::int AS deals_without_reconciled_receipt_in_period,
+   count(DISTINCT cd.deal_id) FILTER(WHERE EXISTS (
+     SELECT 1 FROM key_finance_movements r
+     WHERE r.deal_id=cd.deal_id AND r.movement_type='commission_receipt'
+       AND r.direction='inflow' AND r.reconciliation_status='reconciled'
+       AND r.movement_date >= $1::date AND r.movement_date <= $2::date
+   ) AND NOT EXISTS (
+     SELECT 1 FROM key_finance_agent_commission_allocations a
+     WHERE a.deal_id=cd.deal_id
+   ))::int AS receipt_deals_missing_agent_allocation
+ FROM canonical_campaign_deals cd
+ GROUP BY cd.campaign_id,cd.campaign_name
+),
+campaign_spend_coverage AS (
+ SELECT cc.campaign_id,cc.campaign_name,cc.leads,
+   count(DISTINCT s.id)::int AS spend_entries,
+   COALESCE(sum(DISTINCT s.amount),0)::numeric(24,6)::text AS recorded_spend,
+   count(DISTINCT a.id)::int AS expense_allocations,
+   CASE WHEN count(DISTINCT s.id)=0 THEN 'no_spend_entries'
+        WHEN count(DISTINCT a.id)=0 THEN 'spend_without_expense_allocation'
+        WHEN COALESCE(sum(DISTINCT a.allocated_amount),0)<COALESCE(sum(DISTINCT s.amount),0) THEN 'partially_allocated'
+        ELSE 'spend_entries_present' END AS spend_coverage_status
+ FROM canonical_campaign_rows cc
+ LEFT JOIN key_marketing_spend_entries s
+   ON s.campaign_id=cc.campaign_id AND s.spend_date >= $1::date AND s.spend_date <= $2::date
+ LEFT JOIN key_marketing_spend_expense_allocations a ON a.marketing_spend_id=s.id
+ GROUP BY cc.campaign_id,cc.campaign_name,cc.leads
+),
+unassigned_marketing_spend AS (
+ SELECT currency,count(*)::int AS entries,sum(amount)::numeric(24,6)::text AS recorded_spend
+ FROM key_marketing_spend_entries
+ WHERE campaign_id IS NULL AND spend_date >= $1::date AND spend_date <= $2::date
+ GROUP BY currency
+),
+unattributed_direct_expenses AS (
+ SELECT e.currency,count(*)::int AS expenses,
+   count(DISTINCT e.deal_id)::int AS deals,
+   sum(e.amount)::numeric(24,6)::text AS accrued_amount
+ FROM key_finance_expenses e
+ JOIN key_deals d ON d.id=e.deal_id
+ JOIN cohort c ON c.lead_id=d.lead_id
+ WHERE e.cost_class='direct_deal_cost' AND e.status='accrued'
+   AND e.incurred_date >= $1::date AND e.incurred_date <= $2::date
+   AND NOT EXISTS (SELECT 1 FROM canonical_campaign_deals cd WHERE cd.deal_id=d.id)
+ GROUP BY e.currency
+),
 campaign_receipts AS (
  SELECT cd.campaign_id,m.currency,
    sum(m.amount)::numeric(24,6)::text AS reconciled_commission_receipts,
@@ -273,6 +333,10 @@ SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
  COALESCE((SELECT json_agg(campaign_rows ORDER BY leads DESC,utm_campaign NULLS LAST) FROM campaign_rows),'[]'::json) AS campaigns,
  COALESCE((SELECT json_agg(canonical_campaign_rows ORDER BY leads DESC,campaign_name) FROM canonical_campaign_rows),'[]'::json) AS canonical_campaigns,
  COALESCE((SELECT json_agg(canonical_campaign_financial_rows ORDER BY campaign_name,currency) FROM canonical_campaign_financial_rows),'[]'::json) AS canonical_campaign_financials,
+ COALESCE((SELECT json_agg(campaign_deal_completeness ORDER BY campaign_name) FROM campaign_deal_completeness),'[]'::json) AS campaign_deal_completeness,
+ COALESCE((SELECT json_agg(campaign_spend_coverage ORDER BY campaign_name) FROM campaign_spend_coverage),'[]'::json) AS campaign_spend_coverage,
+ COALESCE((SELECT json_agg(unassigned_marketing_spend ORDER BY currency) FROM unassigned_marketing_spend),'[]'::json) AS unassigned_marketing_spend,
+ COALESCE((SELECT json_agg(unattributed_direct_expenses ORDER BY currency) FROM unattributed_direct_expenses),'[]'::json) AS unattributed_direct_expenses,
  COALESCE((SELECT json_agg(spend_rows ORDER BY total_spend DESC,source,channel,currency) FROM (
    SELECT campaign_id,source,channel,campaign,currency,sum(amount)::numeric(18,2)::text AS total_spend,count(*)::int AS entries
    FROM key_marketing_spend_entries CROSS JOIN bounds
@@ -332,6 +396,10 @@ export function createCrmMarketingAnalyticsRepository(pool){
     campaigns:Array.isArray(row.campaigns)?row.campaigns:[],
     canonicalCampaigns:Array.isArray(row.canonical_campaigns)?row.canonical_campaigns:[],
     canonicalCampaignFinancials:Array.isArray(row.canonical_campaign_financials)?row.canonical_campaign_financials:[],
+    campaignDealCompleteness:Array.isArray(row.campaign_deal_completeness)?row.campaign_deal_completeness:[],
+    campaignSpendCoverage:Array.isArray(row.campaign_spend_coverage)?row.campaign_spend_coverage:[],
+    unassignedMarketingSpend:Array.isArray(row.unassigned_marketing_spend)?row.unassigned_marketing_spend:[],
+    unattributedDirectExpenses:Array.isArray(row.unattributed_direct_expenses)?row.unattributed_direct_expenses:[],
     spendRows:Array.isArray(row.spend_rows)?row.spend_rows:[],
     spendReconciliation:Array.isArray(row.spend_reconciliation)?row.spend_reconciliation:[],
     spendBasis:'recorded_marketing_spend_not_reconciled_cash',
