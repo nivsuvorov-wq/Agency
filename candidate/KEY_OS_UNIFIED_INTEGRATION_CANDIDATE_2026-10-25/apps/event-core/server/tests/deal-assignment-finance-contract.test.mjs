@@ -57,3 +57,24 @@ test('commission allocation and payout remain bound to the booking agent after r
   assert.match(dealScope, /l\.responsible_user_id = \$2::uuid/);
   assert.match(readModel, /d\.booking_agent_id/);
 });
+
+test('HTTP, BFF and manager UI expose reassignment without exposing booking-agent mutation', () => {
+  const http = read('../../../../apps/event-core/server/src/crm-http.mjs');
+  const proxy = read('../../../../apps/local-admin/src/event-core-auth-proxy.mjs');
+  const ui = read('../../../../apps/local-admin/public/app.js');
+
+  const routeStart = http.indexOf('const assignmentMatch');
+  const routeEnd = http.indexOf('const timelineMatch', routeStart);
+  const route = http.slice(routeStart, routeEnd);
+  assert.match(route, /verifyMutationRequest/);
+  assert.match(route, /allowedKeys = \['targetAgentId', 'expectedCurrentAssigneeId', 'expectedLeadVersion', 'requestId', 'reason', 'taskHandoffs'\]/);
+  assert.doesNotMatch(route, /bookingAgentId|booking_agent_id/);
+  assert.match(proxy, /\/assignment\$'\), methods: new Set\(\['GET','POST'\]\)/);
+
+  const uiStart = ui.indexOf("const reassignSelect = event.target.closest('[data-crm-reassign]')");
+  const uiEnd = ui.indexOf("const select = event.target.closest('[data-crm-assign]')", uiStart);
+  const reassignmentUi = ui.slice(uiStart, uiEnd);
+  assert.match(reassignmentUi, /expectedCurrentAssigneeId: currentAgentId/);
+  assert.match(reassignmentUi, /taskHandoffs:/);
+  assert.doesNotMatch(reassignmentUi, /bookingAgentId|booking_agent_id/);
+});
