@@ -196,19 +196,19 @@ campaign_marketing_costs AS (
  SELECT s.campaign_id,a.currency,
    sum(a.allocated_amount)::numeric(24,6)::text AS allocated_marketing_spend,
    sum(CASE WHEN e.status='accrued' THEN a.allocated_amount ELSE 0 END)::numeric(24,6)::text AS accrued_allocated_marketing_cost,
-   sum(LEAST(COALESCE(pay.reconciled_paid_amount,0),e.amount)*a.allocated_amount/e.amount)::numeric(24,6)::text AS reconciled_allocated_marketing_cash_cost,
+   sum(GREATEST(LEAST(COALESCE(pay.reconciled_paid_through_period,0),e.amount)-LEAST(COALESCE(pay.reconciled_paid_before_period,0),e.amount),0)*a.allocated_amount/e.amount)::numeric(24,6)::text AS reconciled_allocated_marketing_cash_cost,
    sum(COALESCE(pay.unreconciled_payment_amount,0)*a.allocated_amount/e.amount)::numeric(24,6)::text AS unreconciled_allocated_payment_amount,
    count(DISTINCT e.id)::int AS allocated_expense_count,
-   count(DISTINCT e.id) FILTER(WHERE COALESCE(pay.reconciled_paid_amount,0)>e.amount)::int AS overpaid_expense_count
+   count(DISTINCT e.id) FILTER(WHERE COALESCE(pay.reconciled_paid_through_period,0)>e.amount)::int AS overpaid_expense_count
  FROM key_marketing_spend_expense_allocations a
  JOIN key_marketing_spend_entries s ON s.id=a.marketing_spend_id
  JOIN key_finance_expenses e ON e.id=a.expense_id
  LEFT JOIN LATERAL (
-   SELECT COALESCE(sum(m.amount) FILTER(WHERE m.reconciliation_status='reconciled'),0) AS reconciled_paid_amount,
-          COALESCE(sum(m.amount) FILTER(WHERE m.reconciliation_status='unreconciled'),0) AS unreconciled_payment_amount
+   SELECT COALESCE(sum(m.amount) FILTER(WHERE m.reconciliation_status='reconciled' AND m.movement_date < $1::date),0) AS reconciled_paid_before_period,
+          COALESCE(sum(m.amount) FILTER(WHERE m.reconciliation_status='reconciled' AND m.movement_date <= $2::date),0) AS reconciled_paid_through_period,
+          COALESCE(sum(m.amount) FILTER(WHERE m.reconciliation_status='unreconciled' AND m.movement_date >= $1::date AND m.movement_date <= $2::date),0) AS unreconciled_payment_amount
    FROM key_finance_movements m
-   WHERE m.expense_id=e.id AND m.movement_type='expense_payment'
-     AND m.direction='outflow' AND m.movement_date >= $1::date AND m.movement_date <= $2::date
+   WHERE m.expense_id=e.id AND m.movement_type='expense_payment' AND m.direction='outflow'
  ) pay ON TRUE
  WHERE s.spend_date >= $1::date AND s.spend_date <= $2::date
    AND s.campaign_id IS NOT NULL
