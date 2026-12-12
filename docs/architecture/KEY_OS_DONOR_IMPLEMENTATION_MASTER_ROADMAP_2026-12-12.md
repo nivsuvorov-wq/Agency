@@ -1674,3 +1674,25 @@ CFO Cockpit alignment follow-through:
 - Additional commits: `160c45c`, `da0031b`, `47388c4`, `43e63bc`, `dc36b50`, `71e0a80`, `56fed15`, `fcb2cd9`, `4b36306`, `8a1b156`, `9d264cc`.
 
 All checks remain AUTHORED / NOT_RUN. The new migration and historical-data behavior remain unverified in PostgreSQL.
+
+
+#### WP-0.4ax follow-through — policy and CFO contract alignment
+
+Additional implementation completed after the initial WP-0.4ax entry:
+- Database delete-guard error text now states that financial records cannot be deleted or reversed; the original row remains immutable. Existing one-way reconciliation remains the only permitted update.
+- Removed the last stale repository comment that referenced refund-specific locking.
+- Updated the owner-approved Finance domain decision, immutable-movement policy status, CFO data contract, CFO rebuild specification, and CFO source decision draft. New snapshot records no longer describe commission refunds as a supported type; historical commission_refund rows are explicitly legacy-only.
+- Replaced remaining CFO planning scenarios that assumed a return/refund after agent payout with independent later cash movements and immutable original records.
+- Added a schema source-contract assertion for the database delete guard.
+
+Additional commits:
+- migration delete guard wording: e726ad1
+- repository comment: 721f975
+- domain decision alignment: d246446, e6ff4cc
+- immutable policy status: f27b092
+- CFO data contract: d1a92c5
+- CFO rebuild spec: 3ed4196
+- CFO source decision draft: 438905e
+- schema assertion: see immediately preceding commit in this work sequence.
+
+All tests remain AUTHORED / NOT_RUN. The original migration 012_finance_core.sql is intentionally preserved as historical migration history; migration 076 replaces its insert-trigger function and the delete-guard function for the current schema. Existing legacy rows are not rewritten. Runtime migration order, trigger behavior, and historic-data compatibility remain unverified in PostgreSQL.
