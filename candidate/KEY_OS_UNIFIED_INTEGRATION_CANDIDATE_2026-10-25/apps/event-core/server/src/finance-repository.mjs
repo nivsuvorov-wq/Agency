@@ -866,8 +866,6 @@ export function createFinanceRepository(pool, {
         if (!movement) throw invalid('movement_id');
         if (movement.movement_type === 'commission_receipt' && movement.deal_id) {
           // Serialize commission reconciliation with evidence revoke/replacement.
-          // Refunds also need the deal lock because their limits depend on the
-          // reconciled receipt and payout totals for this deal.
           const dealLock = await client.query(
             'SELECT id FROM key_deals WHERE id=$1 FOR UPDATE',
             [movement.deal_id]
