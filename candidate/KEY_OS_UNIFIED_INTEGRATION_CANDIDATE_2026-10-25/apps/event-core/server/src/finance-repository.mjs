@@ -149,6 +149,18 @@ export function createFinanceRepository(pool, {
               row.reason !== reason || row.request_id !== requestId) throw conflict();
           return { duplicate: true, commissionBasisId, attachmentId };
         }
+        const basisRef = await client.query(
+          'SELECT id, deal_id FROM key_finance_commission_bases WHERE id=$1',
+          [commissionBasisId]
+        );
+        if (!basisRef.rowCount) throw invalid('commission_basis_id');
+        // Serialize evidence revocation against commission receipts and allocations.
+        // Those commands lock the deal before reading the active evidence set.
+        const dealLock = await client.query(
+          'SELECT id FROM key_deals WHERE id=$1 FOR UPDATE',
+          [basisRef.rows[0].deal_id]
+        );
+        if (!dealLock.rowCount) throw invalid('deal_id');
         const basis = await client.query(
           'SELECT id, deal_id FROM key_finance_commission_bases WHERE id=$1 FOR UPDATE',
           [commissionBasisId]
