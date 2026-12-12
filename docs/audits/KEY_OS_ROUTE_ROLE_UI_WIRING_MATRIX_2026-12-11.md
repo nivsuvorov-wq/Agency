@@ -485,3 +485,50 @@ The active candidate `server.mjs` still mounts only ingress and voice handlers a
 **Disposition:** no method/query or inspected UI-to-handler payload mismatch found. This is not a working real-estate vertical slice yet. Keep repository authorization, catalogue freshness/availability policy, concurrency/idempotency and active-server composition as explicit blockers. Preserve the existing UI and its caveats; do not hide unsupported criteria or convert an unknown match into a positive match.
 
 **Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or network probe was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 20. RC-0.3 contract slice: lead → developer-confirmed booking → deal lifecycle
+
+**Status:** `STATICALLY_TRACED / CREATE-DEAL UI-TO-HANDLER CONTRACT MATCH / REPOSITORY EXISTS BUT NOT COMPOSED INTO ACTIVE SERVER`.
+
+Source snapshot:
+- UI `app.js`: `eb619290d54f682f529780f1fb6b2d9c93b79424`.
+- BFF `event-core-auth-proxy.mjs`: `7f34356ef23bf123764fa50c8633279c6b2acea3`.
+- CRM handler `crm-http.mjs`: `00dc89fd4bc8b84c7d0645666e8a6cba4f39495b`.
+- Deal command repository `deal-repository.mjs`: `d5564a027db833086b23c24aaef202e6e0348b0c`.
+- Active candidate `server.mjs`: `fa1c628c6ddf0252d1530e1fcecb08eaad9f623f`.
+
+### UI and route contract
+
+The manager-only deal form is explicitly for recording a booking already confirmed by the developer. It asks for lead, confirmation date and optionally a catalogue property; legacy project/property text fields remain for older records. UI copy states that KEY OS does not reserve a unit or change catalogue availability.
+
+The submit handler sends POST `/api/crm/leads/:leadId/deals` with `idempotencyKey, bookingAgentId, bookedAt, projectRef, propertyRef, propertyId, projectId`. The BFF permits POST on this exact route with no query parameters. Event Core independently:
+- validates lead UUID and requires manager role;
+- requires mutation-request verification;
+- rejects unknown payload keys and validates required/optional types;
+- derives actor identity from the trusted principal, not the body;
+- delegates to `dealCommandRepository.createDeal`;
+- returns `{item}` with 201 for new records or 200 for an idempotent duplicate.
+
+The UI and handler payload shapes match. The UI derives booking agent from the selected lead's responsible user and rechecks that a selected property belongs to the current picker selection before submission.
+
+### Deal repository properties found in source
+
+`createDealRepository` requires a transaction-capable pool and a mandatory `authorizeCreateDeal` callback. It validates UUIDs, booking date and text lengths; takes an advisory transaction lock for actor + idempotency key; checks the active actor and active agent; locks and reloads the canonical lead; and invokes the explicit authorization callback with DB-loaded actor, lead and agent identities. When a catalogue property is supplied, it resolves the canonical project/property references and rejects a project/property mismatch. It inserts the deal within the transaction and returns a canonical result. Reusing an idempotency key with a different payload conflicts.
+
+The repository comments explicitly state that the external developer remains the inventory/reservation authority: this command records an external confirmation and does not reserve, lock or mutate catalogue availability. That boundary agrees with the UI wording.
+
+Open repository-level questions: the exact `authorizeCreateDeal` policy implementation and the mechanism that writes the `deal.booked` audit event need confirmation. The idempotent replay path requires exactly one matching audit event, but the inspected repository function itself does not explicitly insert that event; a database trigger or composed audit writer may provide it, and must be traced before acceptance.
+
+### Lifecycle and remaining route observations
+
+The UI exposes staged transitions from booking confirmation through document preparation, mortgage approval, contract preparation/signing, registration, completion or cancellation. Contract-signed transition requires a signed timestamp; attachment evidence is optional and UI copy distinguishes operational confirmation from legal review. Event Core independently validates the lifecycle payload, signed timestamp and conditional evidence fields, requires mutation-request verification, and delegates to `dealLifecycleRepository.transition`.
+
+The BFF allows the lifecycle GET/POST route and the document-register routes. The UI also uses deal document item create/read/detail, transition and attachment-link operations. Their repository-level authorization, concurrency, file-safety and audit contracts were not fully traced in this slice. The handler's GET `/api/crm/leads/:leadId/deals` route has no corresponding BFF allowlist entry in the inspected snapshot; no UI caller for that GET was found, so treat it as an unused handler route rather than a live UI mismatch.
+
+### Active runtime blocker
+
+The active candidate `server.mjs` still mounts only ingress and voice handlers. It does not instantiate `createCrmHttpHandler`, `createDealRepository`, lifecycle/document repositories, or inject them into a trusted authenticated CRM composition. The deal repository exists as source but is not part of the active server runtime. Therefore the booking-to-deal workflow is not currently executable through the candidate server.
+
+**Disposition:** the UI-to-handler create-deal contract is statically consistent and the repository has a clear transactional/idempotency design. Do not treat this as a completed vertical slice until the authorization callback, audit writer, lifecycle/document repositories and trusted runtime composition are verified. Preserve the existing booking form and its explicit developer-confirmation boundary.
+
+**Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or network probe was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
