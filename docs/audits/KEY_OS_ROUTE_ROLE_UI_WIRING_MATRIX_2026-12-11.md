@@ -1110,3 +1110,7 @@ Candidate BFF route reconciliation against D-05 §10.2: unapproved metadata rela
 ## 30.23 RC-0.3 lead mutation route availability reconciliation — 2026-12-12
 
 The candidate BFF had admitted lead assignment POST and interaction POST despite D-05's explicit route-availability notes: assignment/reassignment HTTP route remains blocked, and interaction HTTP route is absent. Removed assignment POST while retaining its read route; removed interaction POST. This does not revoke the underlying owner-approved capabilities; it prevents BFF forwarding before the corresponding HTTP route implementation and acceptance exist. Lead collection POST and lead detail PATCH remain unchanged under approved manager capabilities.
+
+### 30.23 correction — assignment route fully blocked
+
+Final BFF re-fetch confirms no nested assignment route remains in CRM_ROUTES. Both assignment GET and POST do not reach Event Core; POST may receive 405 from the enclosing route-method guard. Interaction POST returns route miss. No assignment HTTP read or write is represented as available.
