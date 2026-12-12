@@ -433,7 +433,7 @@ export function createFinanceReadModel(pool, {
         });
         const result = await client.query(
           `SELECT id, movement_date, movement_type, direction, amount, currency,
-                  deal_id, expense_id, agent_id, counterparty_ref, purpose, account_ref,
+                  deal_id, expense_id, agent_id, reversal_of_id, counterparty_ref, purpose, account_ref,
                   created_by, created_at
            FROM key_finance_movements
            WHERE reconciliation_status='unreconciled'
