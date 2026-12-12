@@ -639,3 +639,20 @@ Do not broaden this slice into full buyer requirements, matching or property cat
 **Status:** source composition and main manager→agent ownership path traced; exact UI/HTTP/repository contract and negative-scope closure remain **PARTIAL / NOT_RUNTIME_VERIFIED**.
 
 **Next bounded audit item:** finish the exact caller/body/response/authorization trace for lead creation, assignment, agent interaction and follow-up task; then update the evidence matrix. No code change is authorized by this audit note alone.
+
+
+### Interaction + follow-up task contract — traced
+
+The agent follow-up operation is a single atomic domain command, not two independent writes:
+
+- UI caller: `public/app.js` submits `POST /api/crm/leads/{leadId}/interactions` with `idempotencyKey, channel, direction, occurredAt, outcome, notes, nextTask{title,description,dueAt,priority}`.
+- BFF: explicit route allows POST and requires session cookie + CSRF for mutation.
+- HTTP: `crm-http.mjs` validates the body allowlist, verifies mutation integrity, checks `interaction.record_and_followup` for the target lead, and derives actor/contact identity from trusted server context.
+- Repository: `crm-repository.mjs` `recordInteractionAndCreateTask` locks the lead, rechecks current assignment, serializes retries by actor + idempotency key, and commits interaction, follow-up task, audit events and workflow outbox effects in one transaction. Task assignee is forced to the acting agent; client cannot assign another user's task.
+- Task read/status: `task-scope-repository.mjs` scopes agent task reads to executor OR current linked-lead owner and applies the task status transition policy under row lock.
+
+**Important product constraint:** this supported first-slice follow-up is interaction → next task. It is not proof of a general standalone task-creation workflow. Do not silently add one to the MVP until the daily process requires it.
+
+Current UI blob SHA: `36512927986af9112a7d62f71a73630362921d2d`; CRM HTTP blob SHA: `d2983036be63e98eae65f2454ea2733db8db58d9`; CRM repository blob SHA: `216c04990e919ecdb63a2b1439036cad66023152`; task scope repository blob SHA: `[re-fetch before source edit]`.
+
+This completes the static caller → BFF → HTTP → policy → repository trace for the interaction/follow-up branch only. It does not establish SQL runtime, migrations, audit rollback under PostgreSQL, or browser acceptance.
