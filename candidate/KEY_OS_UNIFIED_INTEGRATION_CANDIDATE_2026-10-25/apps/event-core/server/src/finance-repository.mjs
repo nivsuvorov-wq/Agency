@@ -796,10 +796,10 @@ export function createFinanceRepository(pool, {
         );
         const movement = result.rows[0];
         if (!movement) throw invalid('movement_id');
-        if (movement.movement_type === 'commission_refund' && movement.deal_id) {
-          // Serialize refund reconciliation per deal. Locking only the individual
-          // movement row would let two partial refunds validate against the same
-          // pre-update receipt total and both pass concurrently.
+        if (['commission_receipt', 'commission_refund'].includes(movement.movement_type) && movement.deal_id) {
+          // Serialize commission reconciliation with evidence revoke/replacement.
+          // Refunds also need the deal lock because their limits depend on the
+          // reconciled receipt and payout totals for this deal.
           const dealLock = await client.query(
             'SELECT id FROM key_deals WHERE id=$1 FOR UPDATE',
             [movement.deal_id]
@@ -849,6 +849,33 @@ export function createFinanceRepository(pool, {
         if (movement.reconciliation_status === 'reconciled') {
           if (movement.evidence_ref !== evidenceRef) throw conflict();
           return { duplicate: true, movementId: movement.id };
+        }
+        if (movement.movement_type === 'commission_receipt' && movement.deal_id) {
+          const basisResult = await client.query(
+            `SELECT b.id, b.expected_commission_confirmed,
+                    EXISTS(
+                      SELECT 1
+                      FROM key_finance_commission_basis_evidence e
+                      JOIN key_crm_attachments attachment ON attachment.id=e.attachment_id
+                      WHERE e.commission_basis_id=b.id
+                        AND NOT EXISTS (
+                          SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                          WHERE revoked.commission_basis_id=e.commission_basis_id
+                            AND revoked.attachment_id=e.attachment_id
+                        )
+                        AND attachment.parent_type='deal' AND attachment.parent_id=b.deal_id
+                        AND attachment.state='available' AND attachment.scan_result='clean'
+                        AND attachment.sha256_hex IS NOT NULL AND attachment.scanned_at IS NOT NULL
+                    ) AS has_valid_evidence
+             FROM key_finance_commission_bases b
+             WHERE b.deal_id=$1
+             FOR SHARE OF b`,
+            [movement.deal_id]
+          );
+          const basis = basisResult.rows[0];
+          if (!basis || basis.expected_commission_confirmed !== true || basis.has_valid_evidence !== true) {
+            throw invalid('commission_basis_evidence_not_valid');
+          }
         }
         const updated = await client.query(
           `UPDATE key_finance_movements
