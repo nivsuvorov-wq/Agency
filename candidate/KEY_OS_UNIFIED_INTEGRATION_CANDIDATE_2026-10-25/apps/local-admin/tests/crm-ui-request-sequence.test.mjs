@@ -534,3 +534,17 @@ test('widget config save ignores stale responses and errors after record navigat
   assert.match(handler, /if\(!isCurrentSave\(\)\)return;[\s\S]*?widget_config_version_conflict/);
   assert.match(handler, /if\(!isCurrentSave\(\)\)return;[\s\S]*?state\.error='Не удалось сохранить настройки виджета:/);
 });
+
+
+test('widget config reload ignores stale responses after record navigation or a newer reload', () => {
+  const start = appSource.indexOf(`const reloadWidgetConfig=event.target.closest('[data-widget-action="reload-config"]');`);
+  const end = appSource.indexOf(`const widgetRefresh=event.target.closest`, start);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /const objectKey=state\.objectKey,recordId=state\.selectedId/);
+  assert.match(handler, /state\.widgetConfigLoadSequences\[instanceId\]=loadSequence/);
+  assert.match(handler, /crmState\.workspaceTab==='objects'&&state\.objectKey===objectKey&&state\.selectedId===recordId&&state\.widgetConfigLoadSequences\?\.\[instanceId\]===loadSequence/);
+  assert.ok(handler.indexOf('if(!isCurrentLoad())return;') > handler.indexOf('await crmRequest('));
+  assert.match(handler, /catch\(error\)\{if\(isCurrentLoad\(\)\)toast\(error\.message,'error'\);\}/);
+  assert.match(handler, /finally\{if\(isCurrentLoad\(\)\)reloadWidgetConfig\.disabled=false;\}/);
+});
