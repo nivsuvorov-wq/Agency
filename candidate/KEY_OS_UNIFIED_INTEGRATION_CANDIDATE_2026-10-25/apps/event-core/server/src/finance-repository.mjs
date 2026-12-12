@@ -185,7 +185,7 @@ export function createFinanceRepository(pool, {
         const verifiedEvidence = await client.query(
           `SELECT id FROM key_crm_attachments
            WHERE id = ANY($1::uuid[]) AND parent_type='deal' AND parent_id=$2::uuid
-             AND state='available' AND scan_result='clean'
+             AND state='available' AND scan_result='clean' AND review_status='approved'
              AND sha256_hex IS NOT NULL AND scanned_at IS NOT NULL
            FOR SHARE`,
           [evidence, dealId]
@@ -377,7 +377,7 @@ export function createFinanceRepository(pool, {
                       JOIN key_crm_attachments a ON a.id=e.attachment_id
                       WHERE e.commission_basis_id=b.id
                         AND a.parent_type='deal' AND a.parent_id=b.deal_id
-                        AND a.state='available' AND a.scan_result='clean'
+                        AND a.state='available' AND a.scan_result='clean' AND a.review_status='approved'
                         AND a.sha256_hex IS NOT NULL AND a.scanned_at IS NOT NULL
                     ) AS has_valid_evidence
              FROM key_finance_commission_bases b
