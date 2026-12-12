@@ -191,7 +191,9 @@ export function createCrmMarketingAnalyticsRepository(pool){
     sources:Array.isArray(row.sources)?row.sources:[],
     campaigns:Array.isArray(row.campaigns)?row.campaigns:[],
     spendRows:Array.isArray(row.spend_rows)?row.spend_rows:[],
-    spendReconciliation:Array.isArray(row.spend_reconciliation)?row.spend_reconciliation:[]
+    spendReconciliation:Array.isArray(row.spend_reconciliation)?row.spend_reconciliation:[],
+    spendBasis:'recorded_marketing_spend_not_reconciled_cash',
+    romi:{status:'not_calculated',value:null,reason:'Marketing spend is not yet linked to canonical expense obligations, reconciled bank movements and attributed contribution margin.'}
    });
   }
  });
