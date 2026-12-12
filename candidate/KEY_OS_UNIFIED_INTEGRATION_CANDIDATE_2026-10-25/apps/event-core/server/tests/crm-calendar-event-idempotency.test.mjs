@@ -10,7 +10,7 @@ const ui = await readFile(new URL('../../local-admin/public/app.js', root), 'utf
 
 test('calendar command ledger is actor-scoped and stores the original result', () => {
   assert.match(migration, /PRIMARY KEY\s*\(actor_id, request_id\)/);
-  assert.match(migration, /command_type IN \\('create', 'update', 'attendance', 'response'\\)/);
+  assert.match(migration, /command_type IN \('create', 'update', 'attendance', 'response'\)/);
   assert.match(migration, /REFERENCES key_users\(id\)/);
   assert.match(migration, /REFERENCES key_calendar_events\(id\)/);
   assert.match(migration, /payload_hash text NOT NULL CHECK \(payload_hash ~ '\^\[0-9a-f\]\{64\}\$'\)/);
