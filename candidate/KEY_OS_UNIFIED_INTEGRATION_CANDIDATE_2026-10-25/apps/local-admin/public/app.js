@@ -3024,7 +3024,38 @@ window.addEventListener('popstate', () => {
 document.addEventListener('click', async event => {
   if(event.target.closest('[data-crm-workspace-retry]')){loadCrmWorkspace();return;}
   const saveWidgetConfig=event.target.closest('[data-widget-action="save-config"]');
-  if(saveWidgetConfig){const state=crmState.recordBrowser,key=saveWidgetConfig.dataset.widgetKey,instanceId=saveWidgetConfig.dataset.widgetInstance||key,article=saveWidgetConfig.closest('[data-keyos-widget]'),definition=state.widgetCatalog.find(item=>item.key===key);if(!article||!definition)return;const config={};for(const field of definition.config?.fields||[]){const controls=[...article.querySelectorAll('[data-widget-config-field="'+field.key+'"]')];if(field.type==='boolean')config[field.key]=Boolean(controls[0]?.checked);else if(field.type==='multi_enum')config[field.key]=controls.filter(control=>control.checked).map(control=>control.dataset.widgetConfigValue);else {const raw=controls[0]?.value;config[field.key]=field.options?.some(option=>typeof option==='number')?Number(raw):raw;}}saveWidgetConfig.disabled=true;try{const result=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(state.objectKey)+'/widgets/'+encodeURIComponent(key)+'/instances/'+encodeURIComponent(instanceId)+'/config',{method:'PUT',body:{config,expectedVersion:Number(state.widgetConfigVersions?.[instanceId]||0)}});state.widgetConfigs[instanceId]=result.item.config;state.widgetConfigVersions[instanceId]=Number(result.item.version||0);delete state.widgetStates['config:'+instanceId];renderCrmWorkspace();}catch(error){if(error.message.includes('widget_config_version_conflict'))state.widgetStates['config:'+instanceId]={status:'conflict',draft:config};else state.error='Не удалось сохранить настройки виджета: '+error.message;renderCrmWorkspace();}return;}
+  if(saveWidgetConfig){
+    const state=crmState.recordBrowser,key=saveWidgetConfig.dataset.widgetKey,instanceId=saveWidgetConfig.dataset.widgetInstance||key;
+    const objectKey=state.objectKey,recordId=state.selectedId,article=saveWidgetConfig.closest('[data-keyos-widget]');
+    const definition=state.widgetCatalog.find(item=>item.key===key);
+    if(!article||!definition)return;
+    const config={};
+    for(const field of definition.config?.fields||[]){
+      const controls=[...article.querySelectorAll('[data-widget-config-field="'+field.key+'"]')];
+      if(field.type==='boolean')config[field.key]=Boolean(controls[0]?.checked);
+      else if(field.type==='multi_enum')config[field.key]=controls.filter(control=>control.checked).map(control=>control.dataset.widgetConfigValue);
+      else {const raw=controls[0]?.value;config[field.key]=field.options?.some(option=>typeof option==='number')?Number(raw):raw;}
+    }
+    if(!state.widgetConfigSaveSequences)state.widgetConfigSaveSequences={};
+    const saveSequence=(state.widgetConfigSaveSequences[instanceId]||0)+1;
+    state.widgetConfigSaveSequences[instanceId]=saveSequence;
+    const isCurrentSave=()=>crmState.workspaceTab==='objects'&&state.objectKey===objectKey&&state.selectedId===recordId&&state.widgetConfigSaveSequences?.[instanceId]===saveSequence;
+    saveWidgetConfig.disabled=true;
+    try{
+      const result=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/widgets/'+encodeURIComponent(key)+'/instances/'+encodeURIComponent(instanceId)+'/config',{method:'PUT',body:{config,expectedVersion:Number(state.widgetConfigVersions?.[instanceId]||0)}});
+      if(!isCurrentSave())return;
+      state.widgetConfigs[instanceId]=result.item.config;
+      state.widgetConfigVersions[instanceId]=Number(result.item.version||0);
+      delete state.widgetStates['config:'+instanceId];
+      renderCrmWorkspace();
+    }catch(error){
+      if(!isCurrentSave())return;
+      if(error.message.includes('widget_config_version_conflict'))state.widgetStates['config:'+instanceId]={status:'conflict',draft:config};
+      else state.error='Не удалось сохранить настройки виджета: '+error.message;
+      renderCrmWorkspace();
+    }
+    return;
+  }
   const reloadWidgetConfig=event.target.closest('[data-widget-action="reload-config"]');
   if(reloadWidgetConfig){const state=crmState.recordBrowser,key=reloadWidgetConfig.dataset.widgetKey,instanceId=reloadWidgetConfig.dataset.widgetInstance||key;try{const result=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(state.objectKey)+'/widgets/'+encodeURIComponent(key)+'/instances/'+encodeURIComponent(instanceId)+'/config');state.widgetConfigs[instanceId]=result.item?.config||{};state.widgetConfigVersions[instanceId]=Number(result.item?.version||0);delete state.widgetStates['config:'+instanceId];renderCrmWorkspace();}catch(error){toast(error.message,'error');}return;}
   const widgetRefresh=event.target.closest('[data-widget-action="refresh"]');
