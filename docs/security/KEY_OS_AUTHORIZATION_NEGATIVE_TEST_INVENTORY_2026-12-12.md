@@ -19,10 +19,10 @@ Define which authorization boundaries already have test source and which negativ
 | `crm-record-scope-filter-groups.test.mjs` | Mandatory ownership scope remains ANDed with nested OR filters; related-field scope; visible custom columns; unsupported columns rejected | Native PII/free-text projection by role; per-object wrong-agent list/detail cases |
 | `crm-http.test.mjs` | Selected auth, CSRF, lead, task, contact, assignment, interaction, metadata, workflow, catalogue, booking, lifecycle and document-register route cases | Route-wide negative matrix; attachment list/upload/complete/download/delete scope; property attachment; generic native-field response exposure |
 | `first-slice-crm-runtime.test.mjs` | Actual HTTP boundary for assignment, task completion, interaction and booking-policy cases | Runtime route coverage for attachments, generic records, calendar, deal reads and finance |
-| `deal-document-register-repository.test.mjs` | Transaction pool requirement; due-date validation; invalid input/status; unsupported roles denied | Agent wrong-deal and wrong-item scope; manager agency scope; attachment same-deal enforcement; idempotency/replay and version conflicts |
-| `deal-lifecycle-repository.test.mjs` | Signed-date requirement, optional evidence, lifecycle graph and legacy handoff rules | Wrong-agent deal scope, manager/agent transition matrix, evidence attachment ownership and cross-deal denial |
-| `deal-repository.test.mjs` | Transaction pool and explicit creation policy; command input validation | No dedicated `deal-scope-repository.test.mjs` exists in the inspected test directory; booking wrong-role/lead/property/project conflict matrix needs explicit evidence |
-| `crm-attachment-repository.test.mjs` | Agent vs manager list projection; preserves actionable review note/status for agents while omitting reviewer/uploader/verification metadata; role denial; deal-parent scope SQL | Property reads, cross-uploader delete, signed-download parent isolation and full attachment HTTP negative cases |
+| `deal-document-register-repository.test.mjs` | Transaction pool requirement; due-date validation; invalid input/status; unsupported roles denied | Agent wrong-deal and wrong-item scope; former booking-agent read-only list/detail and denied create/transition/link; manager agency scope; attachment same-deal enforcement; idempotency/replay and version conflicts |
+| `deal-lifecycle-repository.test.mjs` | Signed-date requirement, optional evidence, lifecycle graph and legacy handoff rules | Former booking-agent read-only lifecycle history and denied transition; wrong-agent deal scope, manager/agent transition matrix, evidence attachment ownership and cross-deal denial |
+| `deal-scope-repository.test.mjs` | Former booking agent can read only the deal they booked; current owner and manager retain access; lead-linked deal list remains current-owner-only | Database-backed reassignment fixture and direct route/BFF acceptance |
+| `crm-attachment-repository.test.mjs` | Agent vs manager list projection; actionable review note/status; former booking-agent deal attachment list/download and denied upload/delete; property scope | Property reads, cross-uploader delete, signed-download parent isolation and full attachment HTTP negative cases |
 | `crm-attachment-repository-scan.test.mjs` | Clean/infected scan, scanner outage, integrity mismatch, quarantine, manager review after clean scan | Parent record scope, property reads, cross-uploader delete, field projection and signed-download parent isolation |
 | `crm-attachment-scan-gate.test.mjs` | Scan/promote state gate, S3 prefix isolation, delete tombstone and active-scan behavior | Does not establish route/repository role scope or property/lead/deal parent authorization |
 | `real-estate-catalog-repository.test.mjs` | SQL parameterization, repeatable-read page/count, filtering and property search | Agent/manager role matrix and developer phone/email projection |
@@ -45,11 +45,11 @@ Define which authorization boundaries already have test source and which negativ
 - AUTH-N12: manager reads agency/unassigned lead and its related records; agent cannot read unassigned lead.
 - AUTH-N13: relation source is in scope but target is not (and inverse) → deny without exposing target existence.
 - AUTH-N14: task executor differs from current lead owner → read is permitted only under the explicit executor-OR-owner rule; status mutation remains assignee/transition constrained.
-- AUTH-N15: deal's booking agent differs from current lead owner → current behavior denies the former agent; test this behavior only after FIELD-03 is approved.
+- AUTH-N15: deal's booking agent differs from current lead owner → permit read-only access to that deal, lifecycle history, deal-document register and deal attachments; deny access to the originating lead/contact/interaction/task history and deny every deal/document/attachment mutation.
 
 ### Attachments and documents
 
-- AUTH-N20: agent lists/downloads attachment for another agent's lead/contact/deal → deny.
+- AUTH-N20: agent lists/downloads attachment for another agent's lead/contact → deny; for a deal, permit only its current lead owner or immutable booking_agent_id, with former booking agent read-only.
 - AUTH-N21: agent reads property attachment not connected to assigned work → expected result is blocked on FIELD-02 policy approval.
 - AUTH-N22: agent tries to review an attachment or access review queue → deny; manager can review only a clean available attachment.
 - AUTH-N23: agent tries to delete an attachment uploaded by another employee on an otherwise accessible parent → expected result is blocked on attachment deletion policy approval.
@@ -116,10 +116,10 @@ This matrix consolidates the currently observed source behavior. It is not a gra
 | Calendar events: create/update/complete/cancel | Allowed by named action policy, subject to event/repository scope | Allowed by named action policy, subject to event/repository scope | Deny | Calendar assignment and attendance correction are manager-only; attendance record is agent/manager. |
 | Calendar event assignment / attendance | Assignment: deny; attendance record: allow | Assignment and attendance correction: allow | Deny | Event-specific responsible-agent scope and exact UI/browser acceptance remain to be proven. |
 | Per-property showing feedback | Responsible agent only, for completed/held showing and linked property | Deny | Deny | Agent-only repository checks responsible agent and property membership; notes are free text. |
-| Deals: read | Current owner of linked lead only | Agency-wide for supported manager read | Deny | Booking agent identity is displayed but does not independently grant former booking-agent access after lead reassignment (FIELD-03 open). |
-| Deal lifecycle / signed contract | Read and supported agent transitions within scope; signed-contract confirmation denied | Manager may confirm signed-contract milestone | Deny | Signed contract is a commercial milestone; lifecycle action scope is not legal approval. |
-| Deal document items | Read/create/transition/link when authorized on the deal | Read/create/transition/link when authorized on the deal | Deny | Deal-parent scope and clean same-deal attachment linkage required. HTTP/action + repository enforcement must both be tested. |
-| Attachments on lead/contact/deal | Read only when parent is in agent's current scope; writes/review denied | Read/write/review/delete on manager-authorized parent, subject to state and audit rules | Deny | Agent projection includes review status/note, omits reviewer/uploader/internal verification identifiers. Cross-uploader deletion remains a policy/test question for any future agent delete capability. |
+| Deals: read | Current lead owner OR immutable booking_agent_id for this deal only | Agency-wide for supported manager read | Deny | Former booking agent receives only the direct deal projection, lifecycle history, document register and deal attachments; lead/contact/interaction/task scope remains current-assignee-only. |
+| Deal lifecycle / signed contract | Current lead owner: read and supported transitions; former booking agent: read only; signed-contract confirmation denied | Manager may confirm signed-contract milestone | Deny | Signed contract is a commercial milestone; lifecycle action scope is not legal approval. |
+| Deal document items | Current lead owner: read/create/transition/link; former booking agent: read only | Read/create/transition/link when authorized on the deal | Deny | Deal-parent scope and clean same-deal attachment linkage required. Former booking agent cannot create, transition or link. |
+| Attachments on lead/contact/deal | Lead/contact: current scope only; deal: current lead owner or immutable booking agent read-only; writes/review denied | Read/write/review/delete on manager-authorized parent, subject to state and audit rules | Deny | Former booking agent may list/download attachments on the booked deal only; upload/complete/review/delete remain denied. |
 | Attachments on property | Read currently succeeds if property exists; agent writes denied | Manager read/write if property exists | Deny | **Scope gap:** agent property-parent authorization does not check assignment/project relationship. FIELD-02 owner decision required before changing behavior. |
 | Real-estate catalogue | Read developers/projects/properties | Read and manager-only create/update | Deny | Developer phone/email are returned and rendered to agents; FIELD-05 owner decision open. Property status is informational, not reservation authority. |
 | Custom fields / metadata | Role-filtered fields only where repository applies `agentVisible` | Role-filtered fields only where repository applies `managerVisible` | Deny by default | Visibility applies to custom fields; it does not automatically classify/mask native fields. Metadata write support is object/action-specific. |
@@ -403,3 +403,19 @@ Application commits:
 - `816013e08c95f43ca3a415119d5b3bae42a1ba30` — policy tests.
 
 **Validation boundary:** static source inspection only. No tests, syntax checks, CI, database, migrations, browser, deployment or runtime commands were executed. API-level acceptance remains pending.
+
+
+## 15. FIELD-03 approved former booking-agent read-only deal scope — 2026-12-12
+
+**Owner policy approved in project conversation:** after a lead is reassigned, the former agent who completed the booking retains read-only access to that specific deal and its deal-owned history. This does not restore access to the originating lead, contact, interactions, general timeline, or tasks not independently visible under the executor-OR-current-owner rule. The current lead owner and managers retain their existing access. The former booking agent cannot transition lifecycle, create/change/link document items, upload/complete/review/delete attachments, or mutate the deal.
+
+Source implementation:
+- deal-scope-repository.mjs: new getDealById returns a deal only to its current lead owner, its immutable booking_agent_id, or a manager. listDealsForLead remains current-owner-only.
+- crm-http.mjs and BFF route allowlist: added GET /api/crm/deals/:dealId; no mutation method is exposed.
+- deal-lifecycle-repository.mjs: former booking agent is admitted only on read; both normal and idempotent transition paths explicitly require write scope.
+- deal-document-register-repository.mjs: list/detail permit booking-agent read; create/transition/link explicitly require current-owner write scope.
+- crm-attachment-repository.mjs: deal-parent list/download permit current owner or booking agent; all write paths continue to require current owner/manager policy.
+
+Regression coverage added in deal-scope-repository.test.mjs, crm-http.test.mjs, deal-lifecycle-repository.test.mjs, deal-document-register-repository.test.mjs, and crm-attachment-repository.test.mjs. Tests are authored but NOT_RUN.
+
+**Evidence boundary:** static source inspection only. No tests, syntax check, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run.
