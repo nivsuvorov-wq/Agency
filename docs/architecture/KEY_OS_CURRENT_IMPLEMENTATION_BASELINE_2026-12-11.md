@@ -1020,3 +1020,10 @@ Repaired truncated `listPage()` and restored standalone `count()` in `real-estat
 ## 37. Finance overview request sequencing (2026-12-12)
 
 `loadCrmFinanceOverview()` now sequence-guards report range/refresh requests. Older responses cannot overwrite the current finance view or clear its loading state; the current request alone commits its independently settled data groups. Static regression test authored, NOT_RUN; runtime/browser acceptance NOT_VERIFIED.
+
+
+## 38. Finance account-balance PostgreSQL acceptance — authored (2026-12-12)
+
+The account-balance read model and manager GET `/api/crm/finance/accounts/balances` route were already present in this candidate; no duplicate endpoint or balance implementation was added. The read model calculates a per-account, per-currency confirmed balance from the immutable opening baseline plus reconciled movements. An internal transfer contributes only when both legs are reconciled. Pending inflows/outflows and movements without a usable account remain separate; currencies are never combined.
+
+Extended `tests/finance-postgres-assertions.mjs` to exercise the actual read model against the disposable PostgreSQL acceptance client: reconciled paired transfer legs, pending account inflow/outflow, a separate EUR account, and an unallocated USD movement. Expected balances and pending/unallocated amounts are asserted independently. Source test authored but NOT_RUN; PostgreSQL, CI, browser and deployment acceptance remain NOT_VERIFIED. No production migration or data was touched.
