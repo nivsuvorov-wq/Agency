@@ -431,6 +431,7 @@ Targeted Node regression fixtures cover unavailable property statuses, unknown p
 This section supersedes earlier historical notes in this README that describe Finance commands as unmounted or limited to the initial commission-basis/receipt slice.
 
 The active Event Core runtime composes the finance repository and read model into the authenticated CRM handler. Finance reads are manager-only and use the explicit `finance.read` capability. Finance writes are manager-only, require the browser mutation-integrity verifier, and use explicit named capabilities for basis creation, evidence add/revoke, allocation, movement recording, reconciliation, payout and payout reversal. The trusted actor ID is always derived from the resolved server principal.
+The manager-only `GET /api/crm/finance/movements/history` endpoint exposes the complete immutable cash-movement register through `finance.read`. It supports bounded offset pagination and optional inclusive date, movement type, direction, currency, reconciliation status and deal filters. The Local Admin Finance workspace displays this register alongside (not instead of) the unreconciled queue and deal/payout histories; filters and subsequent pages retain the selected period and filter context. Amounts remain grouped by their original currency; no FX conversion or cross-currency totals are implied.
 
 Commission basis evidence is append-only:
 - A basis is confirmed once against a canonical deal and at least one same-deal attachment that is available, malware-scan clean, checksummed and scanned.
