@@ -2568,7 +2568,6 @@ const CRM_UNAPPROVED_WRITE_GATES = Object.freeze([
   { selector: '[data-record-create-deal]', reason: 'Создание бронирования из лида временно отключено до утверждения named-action и приёмки маршрута.' },
   { selector: '[data-catalog-create], [data-catalog-update]', reason: 'Изменение каталога временно отключено до утверждения прав на создание и редактирование объектов.' },
   { selector: '[data-deal-attachment-upload]', reason: 'Загрузка документов временно отключена до интеграционной приёмки BFF, объектного хранилища и проверки файла.' },
-  { selector: '[data-deal-document-create], [data-deal-document-link], [data-deal-document-transition]', reason: 'Изменение чек-листа документов временно отключено до сквозной приёмки прав deal.document_item.* и операций с проверенными вложениями.' },
   { selector: '[data-attachment-review]', reason: 'Решение по проверке вложений временно отключено до утверждения отдельного права review.' },
   { selector: '[data-workflow-engine-create], [data-workflow-policy], [data-workflow-run], [data-workflow-toggle]', reason: 'Изменение и запуск автоматизаций временно отключены до утверждения соответствующих разрешений.' },
   { selector: '[data-notification-read]', reason: 'Изменение статуса прочтения уведомлений временно отключено до утверждения отдельного разрешения.' },
