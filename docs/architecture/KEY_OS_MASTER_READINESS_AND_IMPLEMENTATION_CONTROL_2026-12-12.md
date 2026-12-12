@@ -674,3 +674,13 @@ Resolved the page-reload gap: the UI now stores the issued synchronizer token in
 This does not make the CSRF cookie an authentication credential: it is only accepted alongside the HttpOnly session cookie, and Event Core still checks the supplied header against the session's stored hash. Static/integration assertions are authored in `auth-proxy-mode.integration.test.mjs`, blob `4519b342e3271a878b2346e09ba1b9b1917ad497`, **NOT_RUN**. Browser acceptance still must test live-session reload, expired/revoked-session reload, logout, and old-cookie replay. Mark `RUNTIME_NOT_VERIFIED` until that acceptance is completed.
 
 No CI, test runner, browser, PostgreSQL, migration apply or deployment was run. WP-0.4 remains open for remaining response projections, finance pagination/older-deal selection and full end-to-end browser acceptance.
+
+### WP-0.4n finance register offset pagination — 2026-12-12
+
+Closed the source implementation gap identified in WP-0.4i for capped finance lists. The read model now uses one-row lookahead and bounded offsets for the finance deal picker, unreconciled movement queue, expenses, agent-compensation rows and payout history. Returned items exclude the lookahead row and include collection-specific `hasMore` flags. Compensation rows and payout history advance independently through the existing combined endpoint.
+
+Event Core `GET /api/crm/finance/deals` now validates unique `limit`/`offset` query keys and forwards bounded values. Local Admin BFF explicitly permits those keys. Finance UI tracks independent offsets/loading/hasMore state, appends pages, and exposes “load more” controls for each register and deal picker. No new endpoint, table, migration, per-deal finance detail route or unapproved finance capability was added.
+
+Regression tests authored (NOT_RUN): read-model lookahead and pagination, Event Core route bounds/forwarding, BFF query allowlist/forwarding. A stale reconciliation assertion was updated to account for the lookahead row. No CI, test runner, PostgreSQL, migration apply, browser acceptance or deployment was run.
+
+**Status:** `SOURCE_WIRED / CONTRACT_TESTS_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED / BROWSER_ACCEPTANCE_NOT_RUN`. This supersedes WP-0.4i's “pagination not implemented” statement for source status only. Remaining: execute tests when the CI restriction is lifted; browser acceptance for all five lists and older-deal selection; confirm no regressions under concurrent inserts and large real datasets. WP-0.4 overall remains open for remaining response projections and end-to-end acceptance.
