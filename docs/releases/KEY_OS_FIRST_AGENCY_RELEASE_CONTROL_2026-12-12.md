@@ -1617,3 +1617,29 @@ The assignment handler remains source-present but unreachable through the disabl
 **Status:** `STATICALLY_TRACED / SOURCE_CORRECTED / TEST_AUTHORED_NOT_RUN`. No test, syntax check, CI, server, PostgreSQL, migration, browser, deployment or real-data operation was run. Event Core still intentionally leaves employee-auth and CRM routes unmounted. The product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
 RC-0.3 remains open for exact payload/response mapping, complete route × role × record × field × action/read-policy closure and remaining negative-scope evidence. Do not start RC-0.4 implementation work or enable CRM until the RC-0.3 exit criteria are met.
+
+## 47.35 RC-0.3 lead, interaction and deal-document retry-contract correction — 2026-12-12
+
+A payload-to-repository trace found that several UI callers generated a fresh idempotency key on every submit even though Event Core already supported replay. This was corrected without changing API payload schemas or repository behavior.
+
+**Corrected UI retry lifecycle:**
+- Lead create retains requestId on the form across failed/ambiguous attempts; clears only after confirmed success. Repository fingerprints payload and returns the original lead on same-key/same-payload replay.
+- Lead detail update retains requestId across retries; repository checks actor/request ID and payload fingerprint, then returns the current item for a duplicate command.
+- Ordinary lead interaction form retains idempotencyKey and occurredAt together across retries. Stable timestamp is required because the repository verifies the entire interaction/task payload before replay.
+- Deal document attachment linking and status transition retain the repository idempotency key on the form/action control until confirmed success.
+
+The showing-feedback and record-workspace interaction forms already retained their keys; this correction closes the ordinary `crmInteractionForm` path too.
+
+Commits:
+- Lead create/details UI `914dfc9eac95ff57d938de028699f86de7823d95`; test source `fb57b0fa59d05e0a364004a05bded5bb16e3254a`.
+- Interaction key UI `ab7d2b4a4fe7db7795fcdb048b339c4c6558725a`; test source `3b26ef5efa307786806a196979820b6fcebec7a8`.
+- Stable interaction timestamp UI `0257cb3352114408b237cd4919ae18e3c39c8e0e`; test source `1a6b4c8f4ecf1d7499cf95dad4079f0154a8f517`.
+- Deal document retry keys UI `2d4435842e078a77ace819e9031f90567636aa6c`; test source `9ddc740631c5e8a9d5a6e941151cf557fed8ac59`.
+
+Current Local Admin source SHAs:
+- `app.js`: `fd167c022060b47b02866779bcb640f6e6750e34`.
+- `crm-ui-request-sequence.test.mjs`: `794700bf2d9c8251adcfa2b927c26a500d66347b`.
+
+**Remaining P1:** calendar create/update requestId is still audit correlation only; no actor-scoped idempotency ledger or replay result exists, and the UI creates a fresh requestId on each submit. This remains open. Attendance/response request IDs also need explicit replay semantics and acceptance; expectedVersion/state checks prevent some duplicate writes but are not equivalent to replaying the original result.
+
+No tests, syntax check, CI, server, PostgreSQL, migration, browser, deployment or real-data operation was run. UI source changes are statically re-fetched only. CRM remains unmounted and product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
