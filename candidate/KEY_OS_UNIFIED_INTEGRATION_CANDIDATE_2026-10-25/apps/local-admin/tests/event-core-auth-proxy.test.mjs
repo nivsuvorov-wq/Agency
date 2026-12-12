@@ -137,33 +137,41 @@ test('CRM mutations require session cookie and in-memory CSRF token', async () =
   assert.deepEqual(JSON.parse(calls[0].options.body), body);
 });
 
-test('assignment subroute stays unavailable while scoped contact reads remain allowlisted', async () => {
-  let calls = 0;
-  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async () => {
-    calls += 1;
-    return new Response(JSON.stringify({ items: [] }), { status: 200 });
+test('assignment preview and mutation are forwarded only through authenticated scoped BFF routes', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    if (options.method === 'GET') {
+      return new Response(JSON.stringify({ item: { leadId, currentAssigneeId: null, leadVersion: 1, tasks: [] } }), { status: 200 });
+    }
+    return new Response(JSON.stringify({ item: { leadId, assigned: true } }), { status: 201 });
   }});
   const assignment = '/api/crm/leads/' + leadId + '/assignment';
+  const preview = await proxy({ method: 'GET', url: assignment, headers: { cookie: sessionCookie } });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.body.item.leadVersion, 1);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.headers.cookie, sessionCookie);
 
-  // Assignment preview and mutation are intentionally absent from the BFF until
-  // the per-task recipient contract and its acceptance gates are complete.
-  assert.equal((await proxy({ method: 'GET', url: assignment, headers: { cookie: sessionCookie } })).status, 404);
-  assert.equal(calls, 0);
-  assert.equal((await proxy({
-    method: 'POST',
-    url: assignment,
-    headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
-    body: { targetAgentId: leadId, expectedLeadVersion: 1, requestId: 'assign-1' }
-  })).status, 404);
-  assert.equal(calls, 0);
+  const body = { targetAgentId: leadId, expectedCurrentAssigneeId: null, expectedLeadVersion: 1, requestId: 'assign-1', taskHandoffs: [] };
+  assert.equal((await proxy({ method: 'POST', url: assignment, headers: { 'x-csrf-token': csrfToken }, body })).status, 401);
+  assert.equal((await proxy({ method: 'POST', url: assignment, headers: { cookie: sessionCookie }, body })).status, 403);
+  assert.equal(calls.length, 1);
 
-  assert.equal((await proxy({
-    method: 'GET',
-    url: '/api/crm/contacts?q=synthetic&limit=20',
-    headers: { cookie: sessionCookie }
-  })).status, 200);
+  const mutation = await proxy({
+    method: 'POST', url: assignment,
+    headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken, origin: 'http://127.0.0.1:4173' },
+    body
+  });
+  assert.equal(mutation.status, 201);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].options.headers.cookie, sessionCookie);
+  assert.equal(calls[1].options.headers['x-csrf-token'], csrfToken);
+  assert.equal(calls[1].options.headers.origin, 'https://crm.local');
+  assert.deepEqual(JSON.parse(calls[1].options.body), body);
+
   assert.equal((await proxy({ method: 'DELETE', url: assignment, headers: { cookie: sessionCookie } })).status, 404);
-  assert.equal(calls, 1);
+  assert.equal(calls.length, 2);
 });
 
 test('rejects non-canonical CRM paths before route matching or upstream forwarding', async () => {
