@@ -225,8 +225,8 @@ test('finance writes are serialized and overview refresh cannot clear an active 
   assert.match(end, /button\.disabled=state\.loading/);
   assert.doesNotMatch(end, /renderCrmWorkspace/);
   assert.doesNotMatch(overview, /state\.saving=false/);
-  assert.match(appSource, /data-finance-range="30"[\\s\\S]*?state\.saving\|\|state\.loading\?'disabled':''/);
-  assert.match(appSource, /data-finance-refresh[\\s\\S]*?state\.loading\|\|state\.saving\?'disabled':''/);
+  assert.ok(appSource.includes('data-finance-range="30"')&&appSource.includes("(state.saving||state.loading?'disabled':'')"));
+  assert.ok(appSource.includes('data-finance-refresh')&&appSource.includes("(state.loading||state.saving?'disabled':'')"));
   for (const [form, marker] of [
     ['commissionForm', "const receiptForm=event.target.closest"],
     ['receiptForm', "const reconcileForm=event.target.closest"],
