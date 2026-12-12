@@ -3309,10 +3309,37 @@ document.addEventListener('change', async event => {
       if (reason === null) { resetSelection(); return; }
       if (!reason.trim()) throw new Error('Для переназначения необходимо указать причину.');
       const tasks = Array.isArray(preview.item.tasks) ? preview.item.tasks : [];
-      const taskSummary = tasks.length
-        ? '\nОткрытые задачи (' + tasks.length + ') также будут переданы новому ответственному.'
-        : '\nОткрытых задач для передачи нет.';
-      if (!window.confirm('Переназначить лид другому агенту?' + taskSummary)) { resetSelection(); return; }
+      const eligibleAgents = Array.isArray(crmState.agents) ? crmState.agents : [];
+      if (tasks.length && !eligibleAgents.length) throw new Error('Не удалось загрузить список активных агентов для передачи задач.');
+      const taskHandoffs = [];
+      for (const [index, task] of tasks.entries()) {
+        const choices = eligibleAgents.map((agent, agentIndex) =>
+          (agentIndex + 1) + '. ' + (agent.display_name || agent.email) +
+          (agent.id === task.assignedTo ? ' (текущий исполнитель)' : '') +
+          (agent.id === targetAgentId ? ' (новый ответственный по лиду)' : '')
+        );
+        const currentIndex = Math.max(0, eligibleAgents.findIndex(agent => agent.id === task.assignedTo));
+        const answer = window.prompt(
+          'Выбери исполнителя задачи ' + (index + 1) + ' из ' + tasks.length +
+          ': ' + (task.title || task.description || task.taskId) +
+          '\nТекущий исполнитель: ' + (eligibleAgents.find(agent => agent.id === task.assignedTo)?.display_name || 'неизвестен') +
+          '\n' + choices.join('\n') +
+          '\nВведи номер нового исполнителя. Можно оставить текущего.',
+          String(currentIndex + 1)
+        );
+        if (answer === null) { resetSelection(); return; }
+        const choiceIndex = Number(answer) - 1;
+        if (!Number.isInteger(choiceIndex) || choiceIndex < 0 || choiceIndex >= eligibleAgents.length) {
+          throw new Error('Для каждой задачи необходимо выбрать одного активного агента из списка.');
+        }
+        taskHandoffs.push({
+          taskId: task.taskId,
+          expectedAssigneeId: task.assignedTo,
+          expectedVersion: task.taskVersion,
+          newAssigneeId: eligibleAgents[choiceIndex].id
+        });
+      }
+      if (!window.confirm('Переназначить лид? Исполнитель каждой открытой задачи выбран отдельно.')) { resetSelection(); return; }
       await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/assignment', {
         method: 'POST',
         body: {
@@ -3321,15 +3348,10 @@ document.addEventListener('change', async event => {
           expectedLeadVersion: preview.item.leadVersion,
           requestId: crypto.randomUUID(),
           reason: reason.trim(),
-          taskHandoffs: tasks.map(task => ({
-            taskId: task.taskId,
-            expectedAssigneeId: task.assignedTo,
-            expectedVersion: task.taskVersion,
-            newAssigneeId: targetAgentId
-          }))
+          taskHandoffs
         }
       });
-      toast('Лид и открытые задачи переданы новому ответственному.');
+      toast('Лид переназначен. Исполнители открытых задач сохранены или изменены согласно выбору.');
       await loadCrmWorkspace();
     } catch (error) {
       toast(error.message, 'error');
