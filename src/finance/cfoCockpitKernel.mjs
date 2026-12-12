@@ -279,7 +279,7 @@ export function calculateAgentCompensationBalance({
     if (m.agentId === agent.agentId && !MONTH.test(m.compensationMonth || "")) {
       reviewReasons.push(m.movementId + ": payout missing valid compensation month");
     }
-    if (m.compensationMonth === throughMonth && m.agentId !== agent.agentId && !m.agentId) {
+    if (!m.agentId && monthSet.has(m.compensationMonth)) {
       reviewReasons.push(m.movementId + ": payout missing agent attribution");
     }
   }
