@@ -22,5 +22,5 @@ test('custom field writes hold the lead assignment lock through commit', () => {
   assert.ok(managerRecordLock > begin);
   assert.ok(write > assignmentLock);
   assert.ok(commit > write);
-  assert.match(method, /finally \\{ client\\.release\\(discardClientError\\); \\}/);
+  assert.match(method, /finally \{ client\.release\(discardClientError\); \}/);
 });
