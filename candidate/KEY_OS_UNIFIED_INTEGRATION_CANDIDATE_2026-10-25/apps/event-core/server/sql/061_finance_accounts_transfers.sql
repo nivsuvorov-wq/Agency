@@ -92,15 +92,17 @@ RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   account_currency text;
 BEGIN
-  IF NEW.movement_type='internal_transfer' THEN
-    IF NEW.account_ref IS NULL OR length(trim(NEW.account_ref))=0 THEN
-      RAISE EXCEPTION 'internal_transfer_account_required' USING ERRCODE='23514';
-    END IF;
+  IF NEW.account_ref IS NOT NULL THEN
     SELECT currency INTO account_currency
     FROM key_finance_accounts
     WHERE account_ref=NEW.account_ref;
-    IF account_currency IS NULL OR account_currency <> NEW.currency THEN
-      RAISE EXCEPTION 'internal_transfer_account_currency_mismatch' USING ERRCODE='23514';
+    IF account_currency IS NOT NULL AND account_currency <> NEW.currency THEN
+      RAISE EXCEPTION 'finance_account_currency_mismatch' USING ERRCODE='23514';
+    END IF;
+  END IF;
+  IF NEW.movement_type='internal_transfer' THEN
+    IF NEW.account_ref IS NULL OR length(trim(NEW.account_ref))=0 OR account_currency IS NULL THEN
+      RAISE EXCEPTION 'internal_transfer_account_required' USING ERRCODE='23514';
     END IF;
   END IF;
   RETURN NEW;
