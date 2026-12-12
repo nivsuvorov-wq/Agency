@@ -1249,3 +1249,7 @@ Detailed matrix and required negative-response assertions are in Security Invent
 Source review confirms explicit action checks on the principal lead, interaction, calendar, task, deal-document and finance mutation families. Missing operation-specific `authorizeAction` checks were identified in buyer matching/shortlist, saved views, metadata/schema/relation/widget configuration, workflow automation and KPI-plan mutation branches. Request-integrity checks and repository ownership checks do not replace a named capability decision.
 
 No permission names or grants were invented and no source behavior changed. The complete gap inventory and acceptance requirements are in Security Inventory §18 and Route matrix §30. Issues #49 (buyer lifecycle) and #50 (exchange preview/claim/task behavior) remain open design gates. Keep lifecycle/exchange operations unmounted until their decisions and negative tests are complete. No tests, parser, CI, server, database, migrations, browser, deployment or network probe was run; release remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+### 47.1 Extended mutation-path findings
+
+The extended pass additionally identifies missing named-action checks in candidate handler branches for deal creation, marketing-spend creation, workflow run, notification mark-read and KPI-plan creation. Recontact-task creation and property-feedback do have named action checks. These remain static source findings only; they do not imply route activation or runtime reachability.
