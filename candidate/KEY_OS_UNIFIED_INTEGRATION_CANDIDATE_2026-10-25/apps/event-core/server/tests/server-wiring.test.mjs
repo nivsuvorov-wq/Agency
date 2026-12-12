@@ -21,6 +21,9 @@ test('first-slice auth and CRM are mounted only after explicit validated opt-in 
   assert.match(serverSource, /createFirstSliceCrmRuntime\(\{\s*pool,\s*authRuntime\s*\}\)/);
   assert.match(serverSource, /employeeLoginHandler:\s*authRuntime\?\.handleLoginRequest/);
   assert.match(serverSource, /employeeLogoutHandler:\s*authRuntime\?\.handleLogoutRequest/);
+  assert.match(serverSource, /createEmployeeCredentialRuntime\(\{/);
+  assert.match(serverSource, /createEmployeeCredentialPublicHttpHandler\(\{/);
+  assert.match(serverSource, /employeeCredentialCompletionHandler:\s*credentialCompletionHandler/);
   assert.match(serverSource, /crmHandler:\s*crmRuntime\?\.handleCrmRequest/);
   assert.match(authConfigSource, /KEY_OS_AUTH_ENABLED/);
   assert.match(authConfigSource, /AUTH_ALLOWED_ORIGINS/);
@@ -32,13 +35,15 @@ test('first-slice auth and CRM are mounted only after explicit validated opt-in 
   assert.match(httpServerSource, /if \(!crmHandler\) return send\(404, \{ error: 'not_found' \}\)/);
   assert.match(httpServerSource, /if \(!employeeLoginHandler\) return send\(404, \{ error: 'not_found' \}\)/);
   assert.match(httpServerSource, /if \(!employeeLogoutHandler\) return send\(404, \{ error: 'not_found' \}\)/);
+  assert.match(httpServerSource, /if \(!employeeCredentialCompletionHandler\) return send\(404, \{ error: 'not_found' \}\)/);
 });
 
 test('trusted client key uses the socket peer and never trusts forwarding headers', () => {
   assert.match(serverSource, /request\?\.remoteAddress/);
   assert.doesNotMatch(serverSource, /headers\s*\[\s*['\"]x-forwarded-for/i);
   assert.match(httpServerSource, /remoteAddress:\s*req\.socket\.remoteAddress/);
-  assert.match(httpServerSource, /requestBodyLimit\s*=\s*url\.pathname === '\/api\/auth\/login'/);
+  assert.match(httpServerSource, /url\.pathname === '\/api\/auth\/login' && employeeLoginHandler/);
+  assert.match(httpServerSource, /isCredentialCompletionRoute && employeeCredentialCompletionHandler/);
 });
 
 test('MFA is not part of the first-slice server composition', () => {
