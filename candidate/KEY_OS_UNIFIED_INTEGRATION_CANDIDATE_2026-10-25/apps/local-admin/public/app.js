@@ -2183,7 +2183,7 @@ async function loadMoreCrmFinance(collection) {
     page.hasMore=collection==='payouts'?value.payoutsHasMore===true:value.hasMore===true;
     state.truncation[collection]=page.hasMore;
   }catch(error){
-    if(state.requestSequence===overviewSequence&&state.pagination?.[collection]===page)toast('Не удалось загрузить следующую страницу: '+error.message,'error');
+    if(state.requestSequence===overviewSequence&&state.pagination?.[collection]===page&&crmState.workspaceTab==='finance')toast('Не удалось загрузить следующую страницу: '+error.message,'error');
   }finally{
     if(state.pagination?.[collection]===page){
       page.loading=false;
