@@ -20,4 +20,5 @@ test('catalog loader snapshots filters and ignores stale responses after every a
     'each catalogue/dependency response must be ignored when a newer request owns the state');
   assert.match(loader, /if\(isCurrentLoad\(\)\)\{state\.loading=false;state\.saving=false;renderCrmWorkspace\(\);\}/);
   assert.match(loader, /if\(!isCurrentLoad\(\)\)return;\s*state\.error=error\.message/);
+  assert.match(appSource, /function invalidateCrmWorkspaceReadRequests\\(nextSection\\)[\\s\\S]*?catalog\\.requestSequence\\+=1/);
 });
