@@ -13,7 +13,7 @@ assert.notEqual(end, -1, 'catalog renderer must follow loader');
 const loader = appSource.slice(start, end);
 
 test('catalog loader snapshots filters and ignores stale responses after every awaited request', () => {
-  assert.match(loader, /loadSequence=\+state\.requestSequence/);
+  assert.match(loader, /loadSequence=\+\+state\.requestSequence/);
   assert.match(loader, /const request=\{kind,offset,limit:state\.limit,query:state\.query\.trim\(\),status:state\.status,projectId:state\.projectId\}/);
   assert.match(loader, /loadSequence===state\.requestSequence&&state\.kind===request\.kind&&crmState\.workspaceTab==='catalog'/);
   assert.ok((loader.match(/if\(!isCurrentLoad\(\)\)return;/g) || []).length >= 3,
