@@ -638,3 +638,15 @@ test('finance movement history preserves date and active filters across initial 
   assert.match(appSource, /state\.movementFilters\[key\]=value;loadCrmFinanceOverview\(state\.rangeDays\)/);
   assert.match(appSource, /if\(collection==='movements'\)state\.movements=\[\.\.\.state\.movements,\.\.\.\(value\.items\|\|\[\]\)\]/);
 });
+
+
+test('finance workspace displays evidence-backed account balances separately from pending and unallocated movements', () => {
+  assert.match(appSource, /accountBalances:\s*null/);
+  assert.match(appSource, /crmRequest\('\/api\/crm\/finance\/accounts\/balances'\)/);
+  assert.match(appSource, /key==='balances'\?Array\.isArray\(value\?\.accounts\)&&Array\.isArray\(value\?\.unallocated\)/);
+  assert.match(appSource, /confirmedBalance/);
+  assert.match(appSource, /Остатки по счетам/);
+  assert.match(appSource, /unallocatedBalanceRows/);
+  assert.match(appSource, /Несверенные поступления и расходы показаны отдельно и не меняют остаток/);
+  assert.match(appSource, /esc\(x\.confirmedBalance\)/);
+});
