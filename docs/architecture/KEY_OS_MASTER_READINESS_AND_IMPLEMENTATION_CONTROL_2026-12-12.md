@@ -650,3 +650,16 @@ Added `crm-notification-repository.test.mjs` covering agent/manager scope parame
 The mark-read command accepts a syntactically valid key without checking that it belongs to the actor's current derived inbox. The receipt is still keyed by authenticated actor, so this does not let one employee alter another employee's read state. Existence validation is recorded as optional abuse-hardening, not treated as a demonstrated authorization breach.
 
 No CI, tests, PostgreSQL, migration apply, browser acceptance or deployment was run. WP-0.4 remains open for remaining response projections, session bootstrap/CSRF rehydration, logout implementation and browser acceptance; finance pagination/older-deal selection also remains open.
+
+
+### WP-0.4l authenticated logout source implementation — 2026-12-12
+
+**Status:** `SOURCE_WIRED_ACROSS_BROWSER_BFF_EVENT_CORE / REGRESSION_TESTS_AUTHORED_NOT_RUN / BROWSER_ACCEPTANCE_NOT_RUN`.
+
+The earlier WP-0.4j source gap is superseded for implementation status: added `POST /api/auth/logout` across the Local Admin auth UI, Local Admin server/BFF allowlist, Event Core HTTP server and employee-login runtime. The handler resolves the trusted principal, requires the existing session-bound mutation verifier for a live session, revokes only the current session through `revokeCurrentSession`, and returns the host-only HttpOnly cookie-clearing header. Missing/expired sessions are handled idempotently by clearing the stale cookie; a live session with invalid CSRF is rejected without revocation. No caller-supplied actor or session ID is accepted.
+
+Added regression coverage in `employee-logout-http.test.mjs`, `http-server.test.mjs` and Local Admin `event-core-auth-proxy.test.mjs`. All tests are authored but **NOT_RUN**. Source wiring is statically traced, not runtime-certified.
+
+**Acceptance still required:** browser login → logout → verify the cookie is expired → replay the old cookie against an authenticated CRM endpoint and confirm 401. Also verify CSRF denial leaves the live session usable and a second logout is harmless. Until this is performed, logout is `SOURCE_WIRED / RUNTIME_NOT_VERIFIED / BROWSER_ACCEPTANCE_NOT_RUN`, not production-ready.
+
+No CI, tests, PostgreSQL, migration apply, browser session replay or deployment was run. No migrations are required for logout; it reuses the existing session store and audit event path.
