@@ -951,3 +951,12 @@ Implemented the missing named-action checks in the CRM HTTP handler for lead lis
 - SQL-level assigned-agent and manager agency scope remains independently enforced.
 
 The source and negative-test changes are commits `90d8c8fadd3821620c851b6edd7f9dead0be4103` and `44646898c4727c1fe4cc528a3a58a176a356375e`. Test source has not been executed. This does not mount CRM routes or close actual-server acceptance.
+
+### 30.7 D-05 read checks for contact and task
+
+The previously approved D-05 read actions are now explicit in the policy map and enforced before repository access:
+- Contact detail: agent-only `contact.read.via_assigned_lead`, resource-bound to the linked lead ID.
+- Task list/detail: agent-only `task.read.visible`; detail is resource-bound to the task ID.
+- Missing/throwing policy and non-agent role deny; repository-level contact linkage and task assignee/current-lead-owner SQL scopes remain independent requirements.
+
+Commits: policy `1afc37b`, HTTP `1b1bd35`, test source `46e1494`. Tests not run. CRM remains unmounted.
