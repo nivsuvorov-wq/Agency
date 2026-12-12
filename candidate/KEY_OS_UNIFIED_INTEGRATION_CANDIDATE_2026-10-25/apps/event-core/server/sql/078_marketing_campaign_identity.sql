@@ -6,7 +6,9 @@ CREATE TABLE IF NOT EXISTS key_marketing_campaigns (
   display_name text NOT NULL CHECK (length(trim(display_name)) BETWEEN 1 AND 160),
   description text NOT NULL DEFAULT '' CHECK (length(description) <= 1000),
   created_by uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
-  created_at timestamptz NOT NULL DEFAULT now()
+  idempotency_key text NOT NULL CHECK (length(trim(idempotency_key)) BETWEEN 1 AND 200),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(created_by,idempotency_key)
 );
 ALTER TABLE key_marketing_spend_entries
   ADD COLUMN IF NOT EXISTS campaign_id uuid REFERENCES key_marketing_campaigns(id) ON DELETE RESTRICT;
