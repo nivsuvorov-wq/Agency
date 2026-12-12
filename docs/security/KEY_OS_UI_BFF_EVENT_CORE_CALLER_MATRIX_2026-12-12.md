@@ -216,3 +216,21 @@ Commits:
 - UI regression test source: `3d049304c6037baa0496fc75cf904d3395d6d6bd`
 
 Tests and syntax checking are NOT_RUN. No CI, server, database, migrations, browser, deployment or real-data operation was performed. This section is static source evidence only and does not close the full route × role × record × field × action/read-policy matrix or runtime acceptance.
+
+## 6. Exact lead, interaction and deal-document payload/replay refresh — 2026-12-12
+
+Current Local Admin UI source is `fd167c022060b47b02866779bcb640f6e6750e34`; its UI source test is `794700bf2d9c8251adcfa2b927c26a500d66347b`. Event Core HTTP is `c5741b31dabedcffa7544f43c8fe8885432b32e1`; BFF is `85db45d0991d0ec46b70d62d3af606958597826e`.
+
+Exact contract matches:
+- Lead create POST payload is within Event Core's strict body allowlist; manager role, mutation-integrity check and `lead.create` / `lead.create_from_existing_contact` are required before repository access. Repository enforces request replay with payload fingerprint and explicit contact selection; no automatic contact merge.
+- Lead details PATCH payload uses requestId + expectedVersion + only approved detail fields; manager role, mutation integrity and `lead.update.details` are checked before repository access. Repository replays matching requests and rejects stale versions or changed-payload key reuse.
+- Lead interaction POST payload uses the strict `idempotencyKey`, channel/direction/time/outcome/notes/nextTask allowlist. Event Core requires `interaction.record_and_followup` scoped to the lead; the repository atomically writes interaction, next task and audit and verifies payload equality on replay.
+- Deal document item attachment-link and transition POSTs match BFF and Event Core allowlists; the repository stores actor-scoped idempotency events and validates same-key payload equality.
+
+UI retry fixes are committed: lead create/details (`914dfc9e`), ordinary interaction key (`ab7d2b4a`) and stable timestamp (`0257cb33`), document attachment/transition keys (`2d443584`). Regression test-source commits: `fb57b0fa`, `3b26ef5e`, `1a6b4c8f`, `9ddc7406`.
+
+The prior §30.26 statement that interaction retry keys were retained was true for the showing-feedback and object-record forms, but not the ordinary `crmInteractionForm`. The latter is now corrected and its timestamp is stable across retry as well.
+
+Calendar create/update remains a separately documented retry-safety gap: requestId is audit-only and the UI rotates it on each submit. Do not infer idempotency from request correlation or optimistic version.
+
+Tests are AUTHORED_NOT_RUN. No parser/syntax check, tests, CI, server, database, migration, browser, deployment or real-data operation was performed.
