@@ -1057,3 +1057,7 @@ Current candidate route trace:
 - DELETE /api/crm/attachments/:id → mutation-integrity verification → repository delete; parent write scope and signed-contract/commission-evidence reference guards apply, but no named action check.
 
 D-05 has no approved generic attachment upload/complete/review/delete capabilities. The repository's role and record-scope constraints are defense-in-depth, not substitutes for named permission. Keep these candidate mutations unmounted until exact owner-approved actions/actors/scopes are defined; then add HTTP denial-before-repository tests. No source/UI change and no tests/runtime operations.
+
+### 30.18 Correction: attachment methods are currently BFF-allowlisted
+
+The BFF route table explicitly allows upload-intents POST, attachment completion POST, review POST and attachment DELETE. They are not individually excluded at the proxy boundary. They remain unreachable only because the whole protected CRM/auth-proxy surface is disabled in the active server configuration. Before enabling that surface, remove these method patterns or implement approved named-action checks and denial tests. Do not label these four operations individually unmounted.
