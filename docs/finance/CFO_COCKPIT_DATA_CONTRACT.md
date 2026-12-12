@@ -275,3 +275,10 @@ Marketing spend reconciliation must disclose both the amount allocated to canoni
 
 Marketing analytics exposes period-scoped evidence gaps: canonical deals without a reconciled commission receipt in the selected period; receipt-bearing deals missing a matching-currency agent allocation; canonical campaigns without spend entries or with incomplete spend-to-expense allocation; spend entries without canonical campaign IDs; and accrued direct-deal expenses whose cohort deal has no reviewed campaign mapping. These statuses are diagnostic only. Absence of a receipt in the selected period does not create a receivable or establish non-payment. No agent debt is inferred; no missing attribution is guessed; no posted financial movement is modified.
 
+
+### 7.11 Unified campaign performance and readiness
+
+The campaign performance read model joins funnel, recorded marketing spend, explicit expense allocations, reconciled expense-payment cash, reconciled commission receipts, accrued direct costs, derived agent share and completeness diagnostics by canonical campaign/currency. Monetary values must remain partitioned by currency. Recorded spend per lead and reconciled cash cost per lead are distinct measures with distinct numerators. Funnel counts are campaign-level denominators and may repeat across currency rows; they must not be added across currencies.
+
+No canonical campaign-budget register was found in the inspected schema; budget is therefore null with an explicit unavailable status, never zero. Contribution margin and ROMI remain not calculated pending approved recognition policy, complete cost coverage and attribution model. No profitability claim may be derived by simply netting the displayed cash receipts and accrued cost components.
+
