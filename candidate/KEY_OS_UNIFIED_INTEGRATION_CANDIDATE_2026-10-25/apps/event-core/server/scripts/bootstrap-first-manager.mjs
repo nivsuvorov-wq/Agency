@@ -62,7 +62,6 @@ async function main() {
   }
   if (!stdin.isTTY || !stdout.isTTY) throw new Error('interactive_tty_required');
   const databaseUrl = required('DATABASE_URL');
-  const passwordMinLength = positiveInteger('KEY_OS_PASSWORD_MIN_LENGTH', 12, 128);
   const argon2 = createArgon2idAdapter({
     memoryCostKiB: positiveInteger('KEY_OS_ARGON2_MEMORY_COST_KIB'),
     timeCost: positiveInteger('KEY_OS_ARGON2_TIME_COST'),
@@ -104,7 +103,7 @@ async function main() {
     const result = await bootstrapFirstManager({
       pool,
       hashPassword: argon2.hashPassword,
-      input: { username, displayName, email, password, passwordMinLength }
+      input: { username, displayName, email, password }
     });
     stdout.write('\nCreated first manager: ' + result.username + ' (' + result.userId + ').\n');
     stdout.write('Manager password authentication grants only an MFA enrollment/login challenge; a full session is issued only after the required MFA flow succeeds.\n');
