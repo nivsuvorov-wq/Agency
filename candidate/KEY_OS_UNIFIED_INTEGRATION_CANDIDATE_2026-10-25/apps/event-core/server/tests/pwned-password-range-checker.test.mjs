@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createPwnedPasswordRangeChecker } from '../src/pwned-password-range-checker.mjs';
 
 const password = 'password';
-const suffix = 'E4D909C290D0FB1CA068FFADDF22CBD0';
+const suffix = '1E4C9B93F3F0682250B6CF8331B7EE68FD8';
 const fetchOk = async (_url, options) => {
   assert.equal(options.method, 'GET');
   assert.equal(options.redirect, 'error');
