@@ -1334,3 +1334,8 @@ The Event Core candidate now contains an append-only allocation bridge from mark
 
 Migration 077 is authored but NOT_APPLIED. API/BFF source and regression tests are authored; tests are NOT_RUN. The candidate runtime is not activated or deployed. Marketing campaign identity/attribution and contribution-margin ROMI remain separate open work; this allocation bridge alone does not establish campaign ROI.
 
+
+### Stable marketing campaign identity — source-level only
+
+Candidate migration 078 adds stable internal campaign identity and provider/account-scoped external IDs, plus nullable `campaign_id` on new marketing spend records. Spend repository/API and analytics include the explicit ID while preserving raw labels. Historical spend rows are not remapped. UTM-to-campaign attribution, campaign registry UI/CRUD and campaign-level financial ROI remain open. Migration NOT_APPLIED; tests AUTHORED / NOT_RUN; runtime not activated.
+
