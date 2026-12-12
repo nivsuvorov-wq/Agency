@@ -2280,15 +2280,19 @@ async function loadCrmOperations(){
   if(crmOperationsRequestSequence===requestSequence){s.loading=false;renderCrmWorkspace();}
  }
 }
+let crmWorkflowAutomationRequestSequence = 0;
 async function loadCrmWorkflowAutomation(){
  if(crmState.user?.role!=='manager')return;
- const s=crmState.workflowAutomation;s.loading=true;s.error='';renderCrmWorkspace();
+ const s=crmState.workflowAutomation,requestSequence=++crmWorkflowAutomationRequestSequence;s.loading=true;s.error='';renderCrmWorkspace();
  try{
   const requests=[['policies','Правила',()=>crmRequest('/api/crm/automation/policies')],['preview','Предпросмотр',()=>crmRequest('/api/crm/automation/preview?limit=100')],['workflows','Сценарии',()=>crmRequest('/api/crm/automation/workflows')]];
-  const results=await Promise.allSettled(requests.map(([,label,run])=>run()));s.partialErrors={};
+  const results=await Promise.allSettled(requests.map(([,label,run])=>run()));
+  if(crmWorkflowAutomationRequestSequence!==requestSequence)return;
+  s.partialErrors={};
   results.forEach((result,index)=>{const [key,label]=requests[index];if(result.status==='rejected'){s.partialErrors[key]=label+': '+(result.reason?.message||'ошибка загрузки');return;}const value=result.value;if(key==='policies')s.policies=Array.isArray(value.items)?value.items:[];else if(key==='preview')s.preview=value.preview||null;else s.workflows=Array.isArray(value.items)?value.items:[];});
   s.error=Object.values(s.partialErrors).join(' · ');
- }catch(e){s.error=e.message;}finally{s.loading=false;s.saving=false;s.running=false;renderCrmWorkspace();}
+ }catch(e){if(crmWorkflowAutomationRequestSequence===requestSequence)s.error=e.message;}
+ finally{if(crmWorkflowAutomationRequestSequence===requestSequence){s.loading=false;renderCrmWorkspace();}}
 }
 function renderCrmWorkflowAutomationPanel(){
  const s=crmState.workflowAutomation;
