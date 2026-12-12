@@ -772,7 +772,7 @@ async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[],p
     if(state.widgetStates.linked_lead)state.widgetStates.linked_lead={status:state.detail?.lead_id?'ready':'empty'};
     const failed=results.filter(([,result])=>result.status==='error');
     if(failed.length)state.error=failed.map(([source,result])=>source+': '+result.message).join(' · ');
-  }catch(error){if(!isCurrentLoad())return;state.error=error.message;state.detail=null;}
+  }catch(error){if(!isCurrentLoad())return;state.error=error.message;state.detail=null;state.lifecycleLoading=false;}
   if(isCurrentLoad())renderCrmWorkspace();
 }
 async function refreshKeyOsRecordWidget(widgetKey){
