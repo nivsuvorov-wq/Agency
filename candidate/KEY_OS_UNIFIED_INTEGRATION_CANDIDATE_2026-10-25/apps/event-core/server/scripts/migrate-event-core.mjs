@@ -43,7 +43,7 @@ export function normalizeMigrationSql(sql) {
   // wrappers. Remove only top-level-looking standalone lines; PL/pgSQL BEGIN blocks
   // have no semicolon and are intentionally preserved.
   const normalized = sql.replace(
-    /^\s*(?:(?:BEGIN|START)\s+(?:TRANSACTION|WORK)|(?:BEGIN|COMMIT|END)\s*;|COMMIT\s+(?:TRANSACTION|WORK))\s*;?\s*(?:--[^\r\n]*)?$/gim,
+    /^\s*(?:(?:BEGIN|START)\s+(?:TRANSACTION|WORK)|(?:BEGIN|COMMIT)\s*;|COMMIT\s+(?:TRANSACTION|WORK))\s*;?\s*(?:--[^\r\n]*)?$/gim,
     ''
   );
   if (/^\s*(?:ROLLBACK|SAVEPOINT|RELEASE\s+SAVEPOINT|PREPARE\s+TRANSACTION)\b/im.test(normalized)) {
