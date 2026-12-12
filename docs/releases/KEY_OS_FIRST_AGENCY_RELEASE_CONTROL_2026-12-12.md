@@ -1501,3 +1501,13 @@ Commits:
 - Proxy tests: 71ea578deaca6611388070eee67f9ef0d0b0c7b0, additional automation test and KPI assertion correction 3f4ff15e9fe771a04651d9a5f29593a5dc0e9668
 
 Tests are authored but NOT RUN. No CI/server/DB/migration/browser/deployment/real-data operations. UI unchanged; CRM remains globally disabled; release remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+## 47.26 RC-0.3 metadata mutation allowlist containment — 2026-12-12
+
+D-05 §10.2 does not approve metadata relation/schema mutations, widget/page-layout/custom-field configuration, custom record-value updates or generic custom-record detail updates. Removed those mutation methods from candidate BFF CRM_ROUTES while retaining metadata/relation reads. Added proxy negative tests for blocked operations and a positive retained relation-read case.
+
+Commits:
+- BFF allowlist: `5139ded55ee316c7e3d09b6e9a082c8768784195`
+- Proxy tests: `ec4c16df5f5ac0f306654a59e367a6f999481529`
+
+Tests authored but NOT RUN. No UI/Event Core behavior changed; no server, DB, migration, CI, browser, deployment or real-data operation. CRM remains globally disabled; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
