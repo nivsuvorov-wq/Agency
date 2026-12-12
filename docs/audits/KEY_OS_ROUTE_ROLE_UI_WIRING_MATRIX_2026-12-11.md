@@ -330,3 +330,27 @@ The BFF source re-fetch confirms the canonical route array is present as a singl
 5. Keep runtime/browser/negative-access acceptance `NOT_RUN` until the approved acceptance environment is used.
 
 **Verification boundary:** GitHub source fetch and static text counting only. No parser, test, CI, server, PostgreSQL, migration, browser, deployment or network command was executed. No runtime acceptance is claimed. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 15. RC-0.3 contract slice: saved views method/query parity
+
+**Status:** `STATICALLY_TRACED / METHOD_AND_QUERY_ALLOWLIST_PARITY_CONFIRMED / BODY_AND_RESPONSE_CONTRACT_REMAINS_OPEN`.
+
+Current source re-fetch:
+- BFF: `apps/local-admin/src/event-core-auth-proxy.mjs`, blob SHA `7f34356ef23bf123764fa50c8633279c6b2acea3`.
+- Event Core HTTP: `apps/event-core/server/src/crm-http.mjs`, blob SHA `00dc89fd4bc8b84c7d0645666e8a6cba4f39495b`.
+
+For `/api/crm/saved-views`, the BFF and Event Core agree on the method/query surface:
+
+| Method | BFF accepted query keys | Event Core validation |
+|---|---|---|
+| GET | `id`, `objectKey`, `defaults` | Same allowlist; rejects duplicate keys; `defaults=1` requires one supported `objectKey` and exactly two keys; `id` lookup requires exactly one key; supported object keys are leads/contacts/tasks/deals. |
+| POST | none | Any query string is rejected before create. |
+| PATCH | `id` only | Requires non-empty `id` and exactly one query parameter. |
+| PUT | `defaults`, `objectKey` only | Requires `defaults=1`, supported object key and exactly two query parameters. |
+| DELETE | `id` only | Requires non-empty `id` and exactly one query parameter. |
+
+The BFF also rejects mutation query strings unless the method is explicitly listed in `allowMutationQueryMethods`; saved views permits only PUT/PATCH/DELETE for this exception. Event Core independently verifies mutation integrity for POST/PATCH/PUT/DELETE. The route returns distinct list, item and defaults projections; this trace does not yet certify every response field against each UI consumer, nor does it complete repository-level role/record-scope review.
+
+**Disposition:** no method/query mismatch found for this route. Keep the route in the RC-0.3 matrix as statically matched, not runtime accepted. Continue the same bounded comparison for the remaining route families.
+
+**Verification boundary:** current BFF and HTTP source inspection only. No tests, parser, CI, browser, server, database, migrations or network operation was executed.
