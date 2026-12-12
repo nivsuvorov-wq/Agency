@@ -1093,6 +1093,34 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         });
         return json(item.duplicate ? 200 : 201, { item });
       }
+      if (path === '/api/crm/finance/commission-basis-evidence/revoke') {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.revokeCommissionBasisEvidence !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.commission_basis.evidence.revoke') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !['commissionBasisId','attachmentId','reason','idempotencyKey','requestId'].includes(key)) ||
+            typeof body.commissionBasisId !== 'string' || !UUID.test(body.commissionBasisId) ||
+            typeof body.attachmentId !== 'string' || !UUID.test(body.attachmentId) ||
+            typeof body.reason !== 'string' || body.reason.trim().length < 10 || body.reason.length > 2000 ||
+            typeof body.idempotencyKey !== 'string' || !body.idempotencyKey.trim() || body.idempotencyKey.length > 200 ||
+            typeof body.requestId !== 'string' || !body.requestId.trim() || body.requestId.length > 200) {
+          return fail(400, 'invalid_commission_evidence_revocation_payload');
+        }
+        const item = await financeRepository.revokeCommissionBasisEvidence({
+          actorId: principal.userId, ...body
+        });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
       if (path === '/api/crm/finance/movements') {
         if (method !== 'POST') return fail(405, 'method_not_allowed');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
