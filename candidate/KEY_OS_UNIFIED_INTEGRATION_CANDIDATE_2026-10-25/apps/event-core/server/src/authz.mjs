@@ -162,6 +162,7 @@ export const KEY_OS_FIRST_SLICE_ACTION_POLICY = Object.freeze({
   'finance.read': Object.freeze(['manager']),
   'finance.commission_basis.record': Object.freeze(['manager']),
   'finance.commission_basis.evidence.revoke': Object.freeze(['manager']),
+  'finance.commission_basis.evidence.add': Object.freeze(['manager']),
   'finance.agent_compensation.configure': Object.freeze(['manager']),
   'finance.agent_compensation.pay': Object.freeze(['manager']),
   'finance.agent_compensation.refund': Object.freeze(['manager']),
