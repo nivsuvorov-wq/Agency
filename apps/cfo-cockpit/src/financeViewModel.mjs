@@ -2,7 +2,8 @@ import { mapFinanceRegisters } from "../../../src/finance/cfoCockpitAdapters.mjs
 import {
   calculateCashSummary,
   calculateDealLedger,
-  calculateExpenseLedger
+  calculateExpenseLedger,
+  calculateAgentCompensationBalance
 } from "../../../src/finance/cfoCockpitKernel.mjs";
 
 /**
@@ -43,6 +44,33 @@ export function calculateCfoCockpitViewModel({
     currency
   });
 
+  const throughMonth = asOf ? asOf.slice(0, 7) : null;
+  const compensationMonths = [
+    ...mapped.movements.filter((m) => m.type === "commission_receipt").map((m) => m.date.slice(0, 7)),
+    ...mapped.movements.filter((m) => m.type === "agent_payout" && m.compensationMonth).map((m) => m.compensationMonth)
+  ].filter((month) => !throughMonth || month <= throughMonth).sort();
+  const compensationFromMonth = throughMonth
+    ? (compensationMonths[0] || throughMonth)
+    : null;
+  const agentCompensation = !mapped.agents.length || !throughMonth
+    ? { status: "not_available", fromMonth: compensationFromMonth, throughMonth, agents: [], totalAccrued: null, totalPaid: null, outstanding: null, reviewCount: 0 }
+    : (() => {
+        const agents = mapped.agents.map((agent) => calculateAgentCompensationBalance({
+          agent, deals: mapped.deals, movements: mapped.movements,
+          fromMonth: compensationFromMonth, throughMonth
+        }));
+        const reviewCount = agents.filter((row) => row.status !== "calculated").length;
+        const safe = agents.every((row) => row.status === "calculated");
+        return {
+          status: safe ? "calculated" : "review_required",
+          fromMonth: compensationFromMonth, throughMonth, agents,
+          totalAccrued: safe ? agents.reduce((sum, row) => sum + row.totalAccrued, 0) : null,
+          totalPaid: safe ? agents.reduce((sum, row) => sum + row.totalPaid, 0) : null,
+          outstanding: safe ? agents.reduce((sum, row) => sum + row.outstanding, 0) : null,
+          reviewCount
+        };
+      })();
+
   const unreconciledIds = new Set(
     mapped.movements
       .filter((m) => m.reconciliationStatus !== "reconciled" && (!asOf || m.date <= asOf))
@@ -55,6 +83,7 @@ export function calculateCfoCockpitViewModel({
 
   return {
     period: { from, to, asOf, currency },
+    agentCompensation,
     cash: {
       grossCommissionReceipts: cash.grossCommissionReceipts,
       otherInflows: cash.otherInflows,
