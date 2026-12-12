@@ -1544,6 +1544,34 @@ test('calendar event update requires update and additional assignment/transition
   assert.equal(calls.length, 1);
 });
 
+test('manager calendar attendance correction requires both record and correction actions', async () => {
+  const eventId = '918b0d1e-1234-4234-9234-123456789abc';
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const calls = [];
+  const base = {
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    calendarEventRepository: { async recordAttendance(actor, id, body) { calls.push([actor.userId, id, body]); return { id }; } },
+    verifyMutationRequest: async () => true
+  };
+  const request = { method: 'POST', url: '/api/crm/calendar/events/' + eventId + '/attendance', body: { attendanceResult: 'attended', requestId: 'attendance-correction-test', correctionReason: 'Verified with participant' } };
+  const missingCorrection = createCrmHttpHandler({ ...base, authorizeAction: async (_actor, action) => action === 'calendar.event.attendance.record' });
+  assert.equal((await missingCorrection(request)).status, 403);
+  assert.equal(calls.length, 0, 'manager correction must not reach repository without the correction action');
+
+  const deniedRecord = createCrmHttpHandler({ ...base, authorizeAction: async (_actor, action) => action === 'calendar.event.attendance.correct' });
+  assert.equal((await deniedRecord(request)).status, 403);
+  assert.equal(calls.length, 0, 'correction action must not substitute for the base attendance action');
+
+  const allowed = createCrmHttpHandler({ ...base, authorizeAction: async (_actor, action, resource) => {
+    assert.deepEqual(resource, { resourceType: 'calendar_event', resourceId: eventId });
+    return ['calendar.event.attendance.record','calendar.event.attendance.correct'].includes(action);
+  } });
+  assert.equal((await allowed(request)).status, 200);
+  assert.equal(calls.length, 1);
+});
+
 test('calendar event response requires named action before attendee repository mutation', async () => {
   const eventId = '918b0d1e-1234-4234-9234-123456789abc';
   const calls = [];
