@@ -61,3 +61,11 @@ test('period movement summary is explicitly distinguished from account cash bala
   assert.match(panel, /не является остатком на счетах/);
   assert.match(panel, /Валюты не складываются/);
 });
+
+test('agent compensation panel explains and displays advances separately', () => {
+  const panelStart = appSource.indexOf('function renderCrmFinancePanel');
+  const panel = appSource.slice(panelStart);
+  assert.match(panel, /Аванс агенту/);
+  assert.match(panel, /advance_amount/);
+  assert.match(panel, /не автоматически созданный долг агента/);
+});
