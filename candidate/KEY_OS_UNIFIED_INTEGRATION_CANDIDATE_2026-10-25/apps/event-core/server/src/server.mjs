@@ -79,38 +79,31 @@ if (authConfig) {
   });
   if (authConfig.credentialEmailRelay) {
     const deliverCredentialLink = createCredentialEmailRelay(authConfig.credentialEmailRelay);
+    const consumeCredentialIssueRateLimit = async (request, principal, purpose) => {
+      const subject = createHash('sha256')
+        .update(principal.userId + ':' + purpose + ':' + new URL(request.url, 'https://key-os.local').pathname)
+        .digest('hex');
+      return authRuntime.rateLimiter.consume({
+        username: 'cred.' + subject.slice(0, 52),
+        clientKey: resolveTrustedClientKey(request)
+      });
+    };
     credentialIssueHandler = createEmployeeCredentialIssueHttpHandler({
       credentialRepository: credentialRuntime.credentialRepository,
       resolvePrincipal: authRuntime.resolvePrincipal,
       authorizeAction: authRuntime.authorizeAction,
       verifyMutationRequest: authRuntime.verifyMutationRequest,
       tokenTtlSeconds: authConfig.credentialTokenTtlSeconds,
-      consumeRateLimit: async (request, principal, purpose) => {
-        const subject = createHash('sha256')
-          .update(principal.userId + ':' + purpose + ':' + new URL(request.url, 'https://key-os.local').pathname)
-          .digest('hex');
-        return authRuntime.rateLimiter.consume({
-          username: 'cred.' + subject.slice(0, 52),
-          clientKey: resolveTrustedClientKey(request)
-        });
+      consumeRateLimit: consumeCredentialIssueRateLimit,
+      deliverCredentialLink
+    });
     employeeProvisionHandler = createEmployeeProvisionHttpHandler({
       credentialRepository: credentialRuntime.credentialRepository,
       resolvePrincipal: authRuntime.resolvePrincipal,
       authorizeAction: authRuntime.authorizeAction,
       verifyMutationRequest: authRuntime.verifyMutationRequest,
       tokenTtlSeconds: authConfig.credentialTokenTtlSeconds,
-      consumeRateLimit: async (request, principal, purpose) => {
-        const subject = createHash('sha256')
-          .update(principal.userId + ':' + purpose + ':' + new URL(request.url, 'https://key-os.local').pathname)
-          .digest('hex');
-        return authRuntime.rateLimiter.consume({
-          username: 'cred.' + subject.slice(0, 52),
-          clientKey: resolveTrustedClientKey(request)
-        });
-      },
-      deliverCredentialLink
-    });
-      },
+      consumeRateLimit: consumeCredentialIssueRateLimit,
       deliverCredentialLink
     });
   }
