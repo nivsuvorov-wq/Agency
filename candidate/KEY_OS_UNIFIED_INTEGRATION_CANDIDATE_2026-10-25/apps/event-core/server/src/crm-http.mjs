@@ -1065,6 +1065,18 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const result = await financeReadModel.listDeals({ actorId: principal.userId, limit, offset });
         return json(200, result);
       }
+      const financeDealDetailMatch = path.match(/^\/api\/crm\/finance\/deals\/([0-9a-f-]{36})$/i);
+      if (financeDealDetailMatch) {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!UUID.test(financeDealDetailMatch[1])) return fail(400, 'invalid_resource_id');
+        if (!financeReadModel || typeof financeReadModel.getDealFinance !== 'function') return fail(404, 'not_found');
+        const item = await financeReadModel.getDealFinance({
+          actorId: principal.userId, dealId: financeDealDetailMatch[1]
+        });
+        return json(200, { item });
+      }
       if (path === '/api/crm/finance/commission-bases') {
         if (method !== 'POST') return fail(405, 'method_not_allowed');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
