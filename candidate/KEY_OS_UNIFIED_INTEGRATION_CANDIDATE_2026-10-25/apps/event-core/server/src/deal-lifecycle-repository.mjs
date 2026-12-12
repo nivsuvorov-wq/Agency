@@ -75,6 +75,7 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
    if(toStatus==='contract_signed'&&!signedAt)throw invalid('contract_signed_signed_at_required');
    if(toStatus!=='contract_signed'&&(evidenceAttachmentId||signedAt))throw invalid('unexpected_contract_evidence');
    const client=await pool.connect();
+   let discardClientError=null;
    try{
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['deal-lifecycle:'+principal.userId+':'+idempotencyKey]);
@@ -126,7 +127,6 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
      [principal.userId,dealId,JSON.stringify({status:fromStatus}),JSON.stringify({status:toStatus,noteChanged:!!note,...(toStatus==='contract_signed'?{evidenceAttachmentId,signedAt}:{})}),idempotencyKey]);
     await client.query('COMMIT');return {duplicate:false,event};
    }catch(error){
-    let discardClientError=null;
     try{await client.query('ROLLBACK');}
     catch(rollbackError){
      // Do not return a connection with an unknown transaction state to the pool.
