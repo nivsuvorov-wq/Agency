@@ -67,14 +67,14 @@ test('attachment reads remain allowlisted while manager review mutations stay bl
   }});
   const listUrl = '/api/crm/attachments?parentType=deal&parentId=' + leadId + '&limit=25';
   assert.equal((await proxy({ method: 'GET', url: listUrl, headers: { cookie: sessionCookie } })).status, 200);
-  assert.equal((await proxy({ method: 'GET, url: '/api/crm/attachments/review-queue?role=agent', headers: { cookie: sessionCookie } })).status, 400);
+  assert.equal((await proxy({ method: 'GET', url: '/api/crm/attachments/review-queue?role=agent', headers: { cookie: sessionCookie } })).status, 400);
   assert.equal((await proxy({ method: 'GET', url: '/api/crm/attachments/review-queue?limit=25', headers: { cookie: sessionCookie } })).status, 200);
 
   const reviewUrl = '/api/crm/attachments/' + leadId + '/review';
   const payload = { decision: 'approved', note: 'Проверено руководителем' };
   assert.equal((await proxy({ method: 'POST', url: reviewUrl, headers: { cookie: sessionCookie }, body: payload })).status, 404);
   assert.equal((await proxy({ method: 'POST', url: reviewUrl, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: payload })).status, 404);
-  assert.equal((await proxy({ method: 'POST, url: reviewUrl + '?x=1', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: payload })).status, 404);
+  assert.equal((await proxy({ method: 'POST', url: reviewUrl + '?x=1', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: payload })).status, 404);
   assert.equal(calls.length, 2);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787' + listUrl);
   assert.equal(calls[1].url, 'http://127.0.0.1:8787/api/crm/attachments/review-queue?limit=25');
