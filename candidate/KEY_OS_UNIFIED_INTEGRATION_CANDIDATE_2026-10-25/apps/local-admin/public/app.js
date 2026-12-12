@@ -662,44 +662,57 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false,pushUrl=false}
   }catch(error){state.error=error.message;}
   finally{if(isCurrentLoad()){state.loading=false;renderCrmWorkspace();}}
 }
+let crmRecordAttachmentsRequestSequence=0;
 async function loadCrmRecordAttachments(parentId,{render=true}={}) {
-  const attachments=crmState.recordAttachments;
+  const attachments=crmState.recordAttachments,requestSequence=++crmRecordAttachmentsRequestSequence,recordLoadSequence=crmObjectRecordLoadSequence;
+  const isCurrentLoad=()=>requestSequence===crmRecordAttachmentsRequestSequence&&crmState.recordAttachments===attachments&&attachments.parentId===parentId&&crmState.recordBrowser.objectKey==='deals'&&crmState.recordBrowser.selectedId===parentId&&crmState.workspaceTab==='objects'&&recordLoadSequence===crmObjectRecordLoadSequence;
   attachments.parentId=parentId;attachments.loading=true;attachments.error='';
   if(render)renderCrmWorkspace();
   try{
     const query=new URLSearchParams({parentType:'deal',parentId,limit:'50'});
     const response=await crmRequest('/api/crm/attachments?'+query.toString());
-    if(crmState.recordAttachments.parentId!==parentId)return;
+    if(!isCurrentLoad())return;
     attachments.items=Array.isArray(response.items)?response.items:[];
-  }catch(error){attachments.error=error.message;}
-  finally{attachments.loading=false;if(render&&crmState.workspaceTab==='objects'&&crmState.recordBrowser.selectedId===parentId)renderCrmWorkspace();}
+  }catch(error){
+    if(isCurrentLoad())attachments.error=error.message;
+  }finally{
+    if(requestSequence===crmRecordAttachmentsRequestSequence&&crmState.recordAttachments===attachments){
+      attachments.loading=false;
+      if(render&&crmState.workspaceTab==='objects'&&crmState.recordBrowser.objectKey==='deals'&&crmState.recordBrowser.selectedId===parentId&&recordLoadSequence===crmObjectRecordLoadSequence)renderCrmWorkspace();
+    }
+  }
 }
 let crmDealDocumentItemsRequestSequence=0;
 async function loadCrmDealDocumentItems(dealId,{render=false}={}) {
-  const state=crmState.recordBrowser,requestSequence=++crmDealDocumentItemsRequestSequence;
+  const state=crmState.recordBrowser,requestSequence=++crmDealDocumentItemsRequestSequence,recordLoadSequence=crmObjectRecordLoadSequence;
+  const isCurrentLoad=()=>requestSequence===crmDealDocumentItemsRequestSequence&&state.objectKey==='deals'&&state.selectedId===dealId&&crmState.workspaceTab==='objects'&&recordLoadSequence===crmObjectRecordLoadSequence;
   state.documentItemsLoading=true;state.documentItemsError='';
   if(render)renderCrmWorkspace();
   try{
     const response=await crmRequest('/api/crm/deals/'+encodeURIComponent(dealId)+'/document-items');
-    if(requestSequence!==crmDealDocumentItemsRequestSequence||state.selectedId!==dealId)return;
+    if(!isCurrentLoad())return;
     state.documentItems=Array.isArray(response.items)?response.items:[];
   }catch(error){
-    if(requestSequence===crmDealDocumentItemsRequestSequence&&state.selectedId===dealId)state.documentItemsError=error.message;
+    if(isCurrentLoad())state.documentItemsError=error.message;
   }finally{
-    if(requestSequence===crmDealDocumentItemsRequestSequence){
+    if(requestSequence===crmDealDocumentItemsRequestSequence&&recordLoadSequence===crmObjectRecordLoadSequence){
       state.documentItemsLoading=false;
-      if(render&&crmState.workspaceTab==='objects'&&state.selectedId===dealId)renderCrmWorkspace();
+      if(render&&crmState.workspaceTab==='objects'&&state.objectKey==='deals'&&state.selectedId===dealId)renderCrmWorkspace();
     }
   }
 }
+const crmDealDocumentDetailRequestSequences=new Map();
 async function loadCrmDealDocumentItemDetail(dealId,itemId) {
-  const state=crmState.recordBrowser;
+  const state=crmState.recordBrowser,requestSequence=(crmDealDocumentDetailRequestSequences.get(itemId)||0)+1;
+  crmDealDocumentDetailRequestSequences.set(itemId,requestSequence);
+  const recordLoadSequence=crmObjectRecordLoadSequence;
+  const isCurrentLoad=()=>crmDealDocumentDetailRequestSequences.get(itemId)===requestSequence&&state.objectKey==='deals'&&state.selectedId===dealId&&crmState.workspaceTab==='objects'&&recordLoadSequence===crmObjectRecordLoadSequence;
   try{
     const detail=await crmRequest('/api/crm/deals/'+encodeURIComponent(dealId)+'/document-items/'+encodeURIComponent(itemId));
-    if(state.selectedId!==dealId)return;
+    if(!isCurrentLoad())return;
     state.documentDetails={...(state.documentDetails||{}),[itemId]:detail};
     renderCrmWorkspace();
-  }catch(error){toast(error.message,'error');}
+  }catch(error){if(isCurrentLoad())toast(error.message,'error');}
 }
 async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[],pushUrl=false}={}) {
   const state=crmState.recordBrowser;
