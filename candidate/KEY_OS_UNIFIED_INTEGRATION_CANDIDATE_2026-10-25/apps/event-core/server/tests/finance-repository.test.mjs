@@ -150,6 +150,57 @@ test('movement command rejects invalid direction, transfer, payout, date and lin
   }
 });
 
+test('agent payout requires active evidence but preserves idempotent retries after revocation', async () => {
+  const agentId = '00000000-0000-4000-8000-000000000009';
+  const payout = {
+    actorId, idempotencyKey: 'payout-evidence-guard', movementDate: '2026-12-01',
+    movementType: 'agent_payout', direction: 'outflow', amount: '100.00',
+    currency: 'RUB', dealId, agentId, compensationMonth: '2026-12-01',
+    purpose: 'December commission'
+  };
+  const makePool = ({ prior }) => ({
+    async connect() {
+      return {
+        async query(sql, params) {
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) {
+            return { rows: [params?.[0] === actorId
+              ? { id: actorId, role: 'manager', active: true }
+              : { id: agentId, role: 'agent', active: true }], rowCount: 1 };
+          }
+          if (sql.includes('FROM key_deals')) {
+            return { rows: [{ id: dealId, lead_id: 'lead', booking_agent_id: agentId }], rowCount: 1 };
+          }
+          if (sql.includes('FROM key_finance_agent_commission_allocations')) {
+            return { rows: [{ agent_id: agentId, currency: 'RUB', rate_percent: '40.0000', evidence_valid: false }], rowCount: 1 };
+          }
+          if (sql.includes('FROM key_finance_movements WHERE created_by=$1 AND idempotency_key=$2')) {
+            return { rows: prior ? [{
+              id: movementId, movement_date: '2026-12-01', movement_type: 'agent_payout',
+              direction: 'outflow', amount: '100.00', currency: 'RUB', deal_id: dealId,
+              expense_id: null, agent_id: agentId, compensation_month: '2026-12-01',
+              transfer_group_id: null, reversal_of_id: null, counterparty_ref: null,
+              purpose: 'December commission', account_ref: null
+            }] : [], rowCount: prior ? 1 : 0 };
+          }
+          throw new Error('unexpected_query: ' + sql);
+        },
+        release() {}
+      };
+    }
+  });
+  const retryRepo = repository(makePool({ prior: true }));
+  const retry = await retryRepo.recordMovement(payout);
+  assert.deepEqual(retry, { duplicate: true, movementId });
+  const newRepo = repository(makePool({ prior: false }));
+  await assert.rejects(
+    newRepo.recordMovement({ ...payout, idempotencyKey: 'new-payout-after-revocation' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR' &&
+      error.message === 'invalid_agent_commission_evidence_not_valid'
+  );
+});
+
 test('commission receipt requires an existing confirmed commission basis with evidence', async () => {
   const calls = [];
   const pool = {
