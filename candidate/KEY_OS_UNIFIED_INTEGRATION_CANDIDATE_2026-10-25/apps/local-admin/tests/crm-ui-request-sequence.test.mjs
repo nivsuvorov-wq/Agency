@@ -163,6 +163,19 @@ test('related-object navigation stops after a newer object load or record select
   assert.ok(opener.indexOf('loadCrmObjectRecord(objectKey,recordId)') > opener.indexOf('crmState.recordBrowser.selectedId!==collection.selectedId'));
 });
 
+test('popstate object restoration stops when a newer route supersedes its collection request', () => {
+  const handler = sourceFunction('window.addEventListener(\'popstate\'', 'document.addEventListener(\'click\'');
+  assert.match(handler, /const currentRoute=readCrmUrlState\(\)/);
+  assert.match(handler, /collection\.loadSequence!==crmObjectRecordsLoadSequence/);
+  assert.match(handler, /currentRoute\.workspace!=='objects'/);
+  assert.match(handler, /currentRoute\.objectKey!==route\.objectKey/);
+  assert.match(handler, /currentRoute\.recordId!==route\.recordId/);
+  assert.match(handler, /crmState\.recordBrowser\.selectedId!==collection\.selectedId/);
+  assert.match(handler, /const restoredRoute=readCrmUrlState\(\)/);
+  assert.match(handler, /if\(collection\.loadSequence!==crmObjectRecordsLoadSequence/);
+  assert.match(handler, /if\(crmState\.workspaceTab==='objects'&&crmState\.recordBrowser\.objectKey===route\.objectKey/);
+});
+
 test('object collection loader does not publish an error after its object or workspace becomes stale', () => {
   const loader = sourceFunction('loadCrmObjectRecords', 'let crmRecordAttachmentsRequestSequence=0;');
   assert.match(loader, /const isCurrentLoad=\(\)=>loadSequence===crmObjectRecordsLoadSequence&&state\.objectKey===objectKey&&crmState\.workspaceTab==='objects'/);
