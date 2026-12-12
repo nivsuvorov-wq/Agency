@@ -338,3 +338,24 @@ test('finance write lock preserves period and evidence-deal context during in-fl
     assert.doesNotMatch(branch, /const dealId=crmState\.finance\.selectedDealFinanceId;[\s\S]*?const dealId=crmState\.finance\.selectedDealFinanceId/);
   }
 });
+
+test('unapproved write gates stop change events before delegated assignment handlers', () => {
+  const gateStart = appSource.indexOf('const CRM_UNAPPROVED_WRITE_GATES = Object.freeze([');
+  const gateEnd = appSource.indexOf('function crmUnavailableWriteTarget', gateStart);
+  const changeGuardStart = appSource.indexOf("document.addEventListener('change', event => {", gateEnd);
+  const changeGuardEnd = appSource.indexOf("document.addEventListener('click', event => {", changeGuardStart);
+  const assignmentRenderer = appSource.indexOf('function renderCrmLeadAssignmentControl');
+  const delegatedChange = appSource.indexOf("document.addEventListener('change', async event => {", changeGuardEnd);
+  assert.ok(gateStart >= 0 && gateEnd > gateStart);
+  assert.ok(changeGuardStart > gateEnd && changeGuardEnd > changeGuardStart);
+  assert.ok(assignmentRenderer >= 0 && delegatedChange > changeGuardEnd);
+  const gates = appSource.slice(gateStart, gateEnd);
+  const guard = appSource.slice(changeGuardStart, changeGuardEnd);
+  const renderer = appSource.slice(assignmentRenderer, appSource.indexOf('function ', assignmentRenderer + 10));
+  assert.match(gates, /\[data-crm-assign\], \[data-crm-reassign\]/);
+  assert.match(renderer, /<select '\s*\+ attribute/);
+  assert.match(guard, /crmUnavailableWriteTarget\(event\.target\)/);
+  assert.match(guard, /event\.preventDefault\(\)/);
+  assert.match(guard, /event\.stopImmediatePropagation\(\)/);
+  assert.match(guard, /\}, true\)/);
+});
