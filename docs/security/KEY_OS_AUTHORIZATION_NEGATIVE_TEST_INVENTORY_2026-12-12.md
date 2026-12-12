@@ -736,3 +736,19 @@ A focused call-graph pass corrected two false positives that can arise when look
 3. **Lead assignment action checks live in the isolated assignment repository proof.** `spikes/lead-assignment/src/repository.mjs` requires an injected fail-closed `authorize` callback and selects `lead.assign` versus `lead.reassign` from the transactionally re-read assignment state; preview requires `lead.reassign`. The CRM HTTP handler itself delegates through injected `assignmentRuntime`, and the current `first-slice-crm-runtime.mjs` does not compose this spike repository/runtime. The active Event Core entrypoint remains ingress + voice only. Therefore the action policy exists in the isolated proof, but canonical CRM route integration/acceptance is still open; do not describe the assignment path as active or release-ready.
 
 This call-graph correction does not change source behavior, grants, or route mounting. The route-wide HTTP and PostgreSQL acceptance requirements remain open.
+
+### 18.12 Named authorization added to lead list/detail reads
+
+The approved D-05 read capabilities were present in `authz.mjs`, but the CRM HTTP list/detail branches previously delegated directly to role-selected repositories without invoking the named authorizer. This left the capability layer incomplete even though repository SQL scopes were independently enforced.
+
+Source change:
+- `crm-http.mjs` now requires `lead.read.assigned` for an agent and `lead.read.agency` for a manager on both `GET /api/crm/leads` and `GET /api/crm/leads/:id`.
+- Missing authorizer, unknown role, thrown policy and wrong capability fail closed before the lead repository is called.
+- The existing SQL repository scope remains mandatory; named action permission does not replace assigned-lead or agency-wide record predicates.
+- Added handler test source for missing policy, wrong grant, exact agent grant and no repository call on denial.
+
+Commits:
+- `90d8c8fadd3821620c851b6edd7f9dead0be4103` — source enforcement.
+- `44646898c4727c1fe4cc528a3a58a176a356375e` — test source.
+
+Tests were authored but NOT RUN. This is a source-level authorization fix only; CRM remains unmounted and release remains INTERNAL_ONLY / NOT_RELEASE_READY.
