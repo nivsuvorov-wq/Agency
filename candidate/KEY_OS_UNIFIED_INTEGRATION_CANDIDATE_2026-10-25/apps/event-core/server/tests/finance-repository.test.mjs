@@ -450,6 +450,9 @@ test('partial payout reversals are serialized on the original movement and reser
   const schema = readFileSync(new URL('../sql/012_finance_core.sql', import.meta.url), 'utf8');
   const movement = repository.slice(repository.indexOf('async recordMovement'), repository.indexOf('async recordAgentPayoutReversal'));
   assert.match(movement, /SELECT id, movement_type, direction, amount, currency, deal_id, expense_id, agent_id, reconciliation_status FROM key_finance_movements WHERE id=\$1 FOR UPDATE/);
+  const reversal = repository.slice(repository.indexOf('async recordAgentPayoutReversal'), repository.indexOf('async reconcileMovement'));
+  assert.match(reversal, /SELECT id, deal_id, movement_type, direction, currency, account_ref, reconciliation_status FROM key_finance_movements WHERE id=\\$1/);
+  assert.match(reversal, /accountRef: command\\.accountRef \\?\\? original\\.account_ref/);
   assert.match(movement, /FROM key_finance_movements\s+WHERE reversal_of_id=\$1/);
   assert.match(movement, /agent_payout_reversal_exceeds_remaining/);
   assert.match(schema, /FROM key_finance_movements\s+WHERE id = NEW\.reversal_of_id\s+FOR UPDATE/);
