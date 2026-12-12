@@ -1617,3 +1617,17 @@ Static review after WP-0.4at/0.4au found a double-reservation gap: a registered 
 The per-deal compensation read model now exposes `pending_refund_total` and `pending_refund_reserve` separately. Confirmed `net_received` and `earned` remain based only on reconciled receipts/refunds; pending refunds reduce `available` without rewriting confirmed earned history. The payout command subtracts the same unreconciled-refund reserve before accepting a new agent payout. Agent payout creation and developer commission-refund registration serialize on the deal row using an UPDATE lock. Focused source-contract regressions were added.
 
 Tests AUTHORED / NOT_RUN. No GitHub Actions, unit tests, PostgreSQL, browser, API runtime, migration apply or deployment executed. Pending-refund reservation and concurrent transaction behavior remain unverified at runtime.
+
+
+### WP-0.4aw — monthly and lifetime agent compensation reserve alignment — 2026-12-12
+
+Static review found that WP-0.4av's per-deal register and payout command reserved unreconciled developer commission refunds, while the monthly agent statement and lifetime totals did not expose the same reserve. This made period payable amounts and lifetime payout availability appear higher than the per-deal register/command would permit.
+
+Changes:
+- Added a dedicated monthly `refund_reserves` aggregate for unreconciled developer commission refunds, attributed to the month of the refund movement and multiplied by the immutable allocation rate.
+- Kept monthly confirmed `earned` and historical `net_due` unchanged. The pending reserve is a separate field and reduces only `payable_due`.
+- Lifetime totals now expose `pending_refund_reserve` and `payable_outstanding`, while retaining `outstanding` as historical earned less registered payouts.
+- Local Admin now shows historical balance, active refund reserve and payable availability as separate values in both lifetime and monthly views. The monthly note explains that older pending reserves remain in lifetime availability and are not copied into every month.
+- Added source-contract regressions for monthly reserve attribution, lifetime totals and UI disclosure.
+
+Tests AUTHORED / NOT_RUN. No GitHub Actions, unit tests, PostgreSQL, browser, API runtime, migration apply or deployment executed. SQL behavior, month-boundary semantics and alignment with live data remain unverified at runtime.
