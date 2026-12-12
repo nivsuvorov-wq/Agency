@@ -1261,3 +1261,7 @@ RC-0.3 source review now covers attachment, catalogue, task/contact detail, save
 ### 47.3 RC-0.3 capability decision register
 
 The extended mutation inventory is now translated into a proposed named-action taxonomy in Security Inventory §18.9. This closes the naming/discovery portion of RC-0.3, not the authorization gate. Every proposed action/role pair remains NOT_APPROVED; `authz.mjs` was not changed and no new grants are active. Next closure step is owner approval of actor roles/resource semantics, followed by wiring the approved checks and authoring route-wide negative tests. The finance expense-payment route's reuse of `finance.movement.record` is explicitly flagged for a separate least-privilege decision.
+
+### 47.4 D-05 owner-policy reconciliation
+
+RC-0.3 now reconciles the proposed mutation taxonomy against the existing owner-approved D-05 decisions. Only already-approved capability keys may proceed toward wiring, and only after D-03/D-04, actual HTTP, repository-scope and negative-test gates. Extended mutation families without explicit owner approval remain blocked/unmounted; no permissions were added. Issues #49/#50 and FIELD-05 remain open dependencies. See D-05 §10 and Security Inventory §18.10.
