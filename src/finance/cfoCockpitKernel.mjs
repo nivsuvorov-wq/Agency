@@ -219,6 +219,109 @@ function payoutDate(month) {
   return new Date(Date.UTC(year, mm, 15)).toISOString().slice(0, 10);
 }
 
+
+function enumerateMonths(fromMonth, throughMonth) {
+  if (typeof fromMonth !== "string" || !MONTH.test(fromMonth)
+    || typeof throughMonth !== "string" || !MONTH.test(throughMonth)
+    || fromMonth > throughMonth) throw new TypeError("valid fromMonth and throughMonth range is required");
+  const months = [];
+  let [year, month] = fromMonth.split("-").map(Number);
+  const [endYear, endMonth] = throughMonth.split("-").map(Number);
+  while (year < endYear || (year === endYear && month <= endMonth)) {
+    months.push(`${year}-${String(month).padStart(2, "0")}`);
+    month += 1;
+    if (month === 13) { year += 1; month = 1; }
+  }
+  return months;
+}
+
+/**
+ * Builds an as-of cumulative agent obligation ledger for an explicit month range.
+ * Payouts reduce the obligation only when their actual movement date is on/before
+ * the through-month end and their compensationMonth identifies a month in range.
+ * The underlying monthly accruals and financial movements are never rewritten.
+ */
+export function calculateAgentCompensationBalance({
+  agent, deals = [], movements = [], fromMonth, throughMonth
+} = {}) {
+  if (!agent || !agent.agentId) throw new TypeError("agentId is required");
+  const months = enumerateMonths(fromMonth, throughMonth);
+  checkedMovements(movements);
+  const all = confirmed(movements);
+  const monthSet = new Set(months);
+  const cutoffDate = throughMonth + "-31";
+  const monthRows = [];
+  const reviewReasons = [];
+
+  for (const month of months) {
+    const result = calculateAgentMonthlyCompensation({ agent, deals, movements, month });
+    if (result.status === "review_required") {
+      reviewReasons.push(...result.reviewReasons.map((reason) => month + ": " + reason));
+      monthRows.push({
+        month, status: result.status, accrued: null, paid: null, outstanding: null,
+        payoutDueDate: result.payoutDueDate
+      });
+    } else {
+      const accrued = result.status === "calculated" ? result.payable : 0;
+      monthRows.push({
+        month, status: result.status, accrued,
+        paid: 0, outstanding: accrued,
+        payoutDueDate: result.payoutDueDate
+      });
+    }
+  }
+
+  const payoutRows = all.filter((m) =>
+    m.type === "agent_payout" && m.agentId === agent.agentId && m.date <= cutoffDate
+  );
+  for (const m of all) {
+    if (m.type !== "agent_payout" || m.date > cutoffDate) continue;
+    if (m.agentId === agent.agentId && !MONTH.test(m.compensationMonth || "")) {
+      reviewReasons.push(m.movementId + ": payout missing valid compensation month");
+    }
+    if (m.compensationMonth === throughMonth && m.agentId !== agent.agentId && !m.agentId) {
+      reviewReasons.push(m.movementId + ": payout missing agent attribution");
+    }
+  }
+
+  const agentCurrency = agent.currency || "RUB";
+  for (const payout of payoutRows) {
+    if (!monthSet.has(payout.compensationMonth)) {
+      reviewReasons.push(payout.movementId + ": payout compensation month outside requested balance range");
+      continue;
+    }
+    if (payout.currency !== agentCurrency) {
+      reviewReasons.push(payout.movementId + ": agent payout currency mismatch");
+      continue;
+    }
+    const row = monthRows.find((item) => item.month === payout.compensationMonth);
+    if (!row || row.accrued === null) continue;
+    row.paid = round(row.paid + payout.amount);
+  }
+
+  for (const row of monthRows) {
+    if (row.accrued === null) continue;
+    row.outstanding = Math.max(0, round(row.accrued - row.paid));
+    if (row.paid - row.accrued > 0.01) {
+      reviewReasons.push(row.month + ": agent payout exceeds monthly accrued compensation");
+    }
+  }
+
+  const unresolved = reviewReasons.length > 0;
+  const totalAccrued = monthRows.some((r) => r.accrued === null)
+    ? null : sum(monthRows.map((r) => r.accrued));
+  const totalPaid = sum(monthRows.map((r) => r.paid));
+  const outstanding = unresolved || totalAccrued === null
+    ? null : Math.max(0, round(totalAccrued - totalPaid));
+  return {
+    agentId: agent.agentId, currency: agentCurrency, fromMonth, throughMonth,
+    status: unresolved ? "review_required" : "calculated",
+    months: monthRows,
+    totalAccrued, totalPaid, outstanding,
+    reviewReasons: [...new Set(reviewReasons)]
+  };
+}
+
 export function calculateAgentMonthlyCompensation({ agent, deals = [], movements = [], month } = {}) {
   if (!agent || !agent.agentId) throw new TypeError("agentId is required");
   const dueDate = payoutDate(month);
