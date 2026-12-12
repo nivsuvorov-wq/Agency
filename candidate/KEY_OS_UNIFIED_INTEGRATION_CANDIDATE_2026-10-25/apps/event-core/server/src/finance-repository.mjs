@@ -282,6 +282,11 @@ export function createFinanceRepository(pool, {
                     FROM key_finance_commission_basis_evidence e
                     JOIN key_crm_attachments a ON a.id=e.attachment_id
                     WHERE e.commission_basis_id=b.id
+                        AND NOT EXISTS (
+                          SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                          WHERE revoked.commission_basis_id=e.commission_basis_id
+                            AND revoked.attachment_id=e.attachment_id
+                        )
                       AND a.parent_type='deal' AND a.parent_id=d.id
                       AND a.state='available' AND a.scan_result='clean'
                      
@@ -433,6 +438,11 @@ export function createFinanceRepository(pool, {
                       FROM key_finance_commission_basis_evidence e
                       JOIN key_crm_attachments a ON a.id=e.attachment_id
                       WHERE e.commission_basis_id=b.id
+                        AND NOT EXISTS (
+                          SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                          WHERE revoked.commission_basis_id=e.commission_basis_id
+                            AND revoked.attachment_id=e.attachment_id
+                        )
                         AND a.parent_type='deal' AND a.parent_id=b.deal_id
                         AND a.state='available' AND a.scan_result='clean'
                         AND a.sha256_hex IS NOT NULL AND a.scanned_at IS NOT NULL
