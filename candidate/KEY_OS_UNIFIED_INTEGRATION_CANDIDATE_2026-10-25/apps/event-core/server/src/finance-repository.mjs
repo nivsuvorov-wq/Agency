@@ -920,7 +920,7 @@ export function createFinanceRepository(pool, {
     async recordAgentPayoutReversal(command = {}) {
       const originalMovementId = uuid(command.originalMovementId, 'original_movement_id');
       const result = await withTransaction(pool, client => client.query(
-        "SELECT id, deal_id, movement_type, direction, currency, reconciliation_status FROM key_finance_movements WHERE id=$1",
+        "SELECT id, deal_id, movement_type, direction, currency, account_ref, reconciliation_status FROM key_finance_movements WHERE id=$1",
         [originalMovementId]
       ));
       const original = result.rows[0];
@@ -935,6 +935,7 @@ export function createFinanceRepository(pool, {
         amount: command.amount,
         currency: original.currency,
         dealId: original.deal_id,
+        accountRef: command.accountRef ?? original.account_ref,
         reversalOfId: original.id,
         movementType: 'other_inflow',
         direction: 'inflow',
