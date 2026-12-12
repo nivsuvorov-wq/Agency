@@ -233,3 +233,15 @@ This is not a first/last-touch attribution model and does not prove that the cam
 
 Compatibility note: the legacy summary field `utm_attributed_leads` is retained temporarily for existing consumers, but it counts leads with observed UTM values only. New consumers should use `utm_observed_leads`; neither field represents reviewed campaign association. The canonical campaign cohort is exposed separately.
 
+
+### 15.4 Campaign-linked finance components — source-level implementation
+
+The canonical campaign cohort now also builds distinct campaign → lead → deal links and reports finance components in a separate `canonicalCampaignFinancials` collection, by campaign and currency:
+- reconciled `commission_receipt` movements linked to those deals, within the requested movement-date period;
+- accrued `direct_deal_cost` obligations linked to those deals, within the requested incurred-date period;
+- derived agent commission share calculated from reconciled receipt movements and the immutable per-deal agent allocation rate, with an explicit completeness status.
+
+These are deliberately separate measures. Reconciled commission receipts are cash inflows, accrued direct deal costs are recognized operational obligations, and the derived agent share is a calculated compensation basis; none alone or together is asserted to be contribution margin or profit. Missing agent allocations are surfaced rather than silently treated as a complete zero. Legacy commission-refund history is not netted against receipts. Internal or unreconciled movements are not treated as reconciled commission cash.
+
+Marketing spend remains a separate recorded-spend / expense-allocation / bank-reconciliation chain. ROMI stays `not_calculated` until the contribution-margin recognition policy, complete cost allocation and reconciled marketing cash basis are established.
+
