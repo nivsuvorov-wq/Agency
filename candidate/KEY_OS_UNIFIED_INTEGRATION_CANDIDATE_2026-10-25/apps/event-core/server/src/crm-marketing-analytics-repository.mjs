@@ -167,9 +167,9 @@ SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
    WHERE spend_date >= $1::date AND spend_date <= $2::date
    GROUP BY campaign_id,source,channel,campaign,currency
  ) spend_rows),'[]'::json) AS spend_rows,
- COALESCE((SELECT json_agg(reconciliation ORDER BY total_spend DESC,source,channel,campaign,currency) FROM (
-   SELECT spend.campaign_id,spend.source,spend.channel,spend.campaign,spend.currency,
-          spend.total_spend,spend.entries,
+ COALESCE((SELECT json_agg(reconciliation ORDER BY total_spend DESC,campaign_name,currency) FROM (
+   SELECT spend.campaign_id,COALESCE(campaign_match.campaign_name,'Unassigned campaign') AS campaign_name,
+          spend.currency,spend.total_spend,spend.entries,
           COALESCE(campaign_match.leads,0)::int AS campaign_attributed_leads,
           CASE
             WHEN spend.campaign_id IS NULL THEN 'campaign_id_missing'
@@ -177,11 +177,11 @@ SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
             ELSE 'no_matching_leads_for_campaign'
           END AS match_status
    FROM (
-     SELECT campaign_id,source,channel,campaign,currency,
+     SELECT campaign_id,currency,
             sum(amount)::numeric(18,2)::text AS total_spend,count(*)::int AS entries
      FROM key_marketing_spend_entries CROSS JOIN bounds
      WHERE spend_date >= $1::date AND spend_date <= $2::date
-     GROUP BY campaign_id,source,channel,campaign,currency
+     GROUP BY campaign_id,currency
    ) spend
    LEFT JOIN canonical_campaign_rows campaign_match
      ON campaign_match.campaign_id=spend.campaign_id
