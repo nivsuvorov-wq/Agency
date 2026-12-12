@@ -116,6 +116,44 @@ export default function CFORegisterStatusPanel({ registers = null, from, to, asO
           )}
         </div>
       </div>
+      <div className="rounded-2xl border border-white/10 p-3 space-y-3">
+        <div>
+          <h3 className="text-xs font-bold text-slate-300">Накопительные обязательства перед агентами</h3>
+          <p className="mt-1 text-xs text-slate-400">
+            {v.agentCompensation.fromMonth && v.agentCompensation.throughMonth
+              ? `Период начислений: ${v.agentCompensation.fromMonth} — ${v.agentCompensation.throughMonth}. Выплаты учитываются по фактической дате и указанному месяцу начисления.`
+              : "Для расчёта нужен реестр агентов и дата среза."}
+          </p>
+        </div>
+        {v.agentCompensation.status === "not_available" ? (
+          <p className="text-xs text-amber-200">Реестр агентов не подключён либо дата среза не задана. Накопительные обязательства не рассчитываются.</p>
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div><div className="text-xs text-slate-400">Начислено</div><strong className="text-sm text-slate-100">{money(v.agentCompensation.totalAccrued, currency)}</strong></div>
+              <div><div className="text-xs text-slate-400">Выплачено</div><strong className="text-sm text-slate-100">{money(v.agentCompensation.totalPaid, currency)}</strong></div>
+              <div><div className="text-xs text-slate-400">Остаток обязательства</div><strong className="text-sm text-slate-100">{money(v.agentCompensation.outstanding, currency)}</strong></div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead><tr className="text-left text-slate-400"><th className="py-2">Агент</th><th className="py-2 text-right">Начислено</th><th className="py-2 text-right">Выплачено</th><th className="py-2 text-right">Остаток</th><th className="py-2 text-right">Статус</th></tr></thead>
+                <tbody>
+                  {v.agentCompensation.agents.map((agent) => (
+                    <tr key={agent.agentId} className="border-t border-white/5">
+                      <td className="py-2 text-slate-200">{agent.displayName || agent.agentId}</td>
+                      <td className="py-2 text-right tabular-nums text-slate-300">{money(agent.totalAccrued, agent.currency)}</td>
+                      <td className="py-2 text-right tabular-nums text-slate-300">{money(agent.totalPaid, agent.currency)}</td>
+                      <td className="py-2 text-right tabular-nums text-slate-100">{money(agent.outstanding, agent.currency)}</td>
+                      <td className={`py-2 text-right ${agent.status === "calculated" ? "text-emerald-300" : "text-amber-200"}`}>{agent.status === "calculated" ? "Рассчитан" : "Проверка"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {v.agentCompensation.reviewCount > 0 && <p className="text-xs text-amber-200">Есть агенты с неразрешёнными начислениями, выплатами или валютными расхождениями. Итоговый остаток не показывается до проверки.</p>}
+          </>
+        )}
+      </div>
       <div className="rounded-2xl border border-white/10 p-3">
         <h3 className="text-xs font-bold text-slate-300">Качество данных</h3>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 text-xs text-slate-300">
