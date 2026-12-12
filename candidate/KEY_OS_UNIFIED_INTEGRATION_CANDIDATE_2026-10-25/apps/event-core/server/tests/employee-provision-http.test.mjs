@@ -76,6 +76,33 @@ test('allows an active manager to provision an agent and issue its activation in
   assert.equal(calls[2][0], 'deliver');
 });
 
+test('retries invitation delivery for an idempotently provisioned employee without creating a second account', async () => {
+  const calls = [];
+  const { handler } = dependencies({
+    credentialRepository: {
+      provisionEmployee: async command => {
+        calls.push(['provision', command]);
+        return { duplicate: true, userId: employeeId };
+      },
+      issueActivationToken: async command => {
+        calls.push(['issue', command]);
+        return { token, purpose: 'activation', userId: employeeId, recipientEmail: body.email, expiresAt };
+      },
+      revokeIssuedOneTimeToken: async command => {
+        calls.push(['revoke', command]);
+        return { revoked: true };
+      }
+    },
+    deliverCredentialLink: async message => { calls.push(['deliver', message]); }
+  });
+  const result = await handler(request());
+  assert.equal(result.status, 202);
+  assert.equal(result.body.employeeId, employeeId);
+  assert.equal(calls.filter(call => call[0] === 'provision').length, 1);
+  assert.equal(calls.filter(call => call[0] === 'issue').length, 1);
+  assert.equal(calls.filter(call => call[0] === 'deliver').length, 1);
+});
+
 test('revokes an issued activation token when email delivery fails', async () => {
   const { handler, calls } = dependencies({ deliverCredentialLink: async () => { throw new Error('relay unavailable'); } });
   const result = await handler(request());
