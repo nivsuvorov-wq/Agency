@@ -960,3 +960,9 @@ The previously approved D-05 read actions are now explicit in the policy map and
 - Missing/throwing policy and non-agent role deny; repository-level contact linkage and task assignee/current-lead-owner SQL scopes remain independent requirements.
 
 Commits: policy `1afc37b`, HTTP `1b1bd35`, test source `46e1494`. Tests not run. CRM remains unmounted.
+
+### 30.8 Finance read capability wiring
+
+All manager finance GET surfaces in `crm-http.mjs` now require the already-approved `finance.read` action before read-model access: unreconciled movements, expenses, agent compensation/list and summary, finance deals/list and detail, and overview. Role check remains manager-only; repository/read-model scope remains independently required. Missing/throwing policy denies.
+
+Commits: `1ab9da2`, `c5c6f71`; test source `b901177`. Tests not run.
