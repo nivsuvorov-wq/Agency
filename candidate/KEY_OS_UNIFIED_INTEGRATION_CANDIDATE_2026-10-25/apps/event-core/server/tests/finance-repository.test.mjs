@@ -10,9 +10,11 @@ const movementId = '00000000-0000-4000-8000-000000000004';
 const allow = () => true;
 const policies = {
   authorizeRecordCommissionBasis: allow,
+  authorizeRecordAgentAllocation: allow,
   authorizeRecordExpense: allow,
   authorizeRecordMovement: allow,
-  authorizeReconcileMovement: allow
+  authorizeReconcileMovement: allow,
+  authorizeRevokeCommissionEvidence: allow
 };
 function repository(pool = { async connect() { throw new Error('db_should_not_be_touched'); } }, options = policies) {
   return createFinanceRepository(pool, options);
