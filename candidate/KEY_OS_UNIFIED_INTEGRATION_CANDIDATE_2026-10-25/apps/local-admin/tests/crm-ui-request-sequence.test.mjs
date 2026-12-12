@@ -107,3 +107,12 @@ test('leaving CRM record and object workspaces invalidates their in-flight list 
   assert.match(invalidation, /workspaceTab==='records'&&nextSection!=='records'[\s\S]*?crmLeadListLoadSequence\+=1;[\s\S]*?crmTimelineRequestSequence\+=1/);
   assert.match(invalidation, /workspaceTab==='objects'&&nextSection!=='objects'[\s\S]*?crmObjectRecordsLoadSequence\+=1;[\s\S]*?crmObjectRecordLoadSequence\+=1/);
 });
+
+test('switching record clears previous deal documents and attachments before the next record request resolves', () => {
+  const loader = sourceFunction('loadCrmObjectRecord', 'async function refreshKeyOsRecordWidget');
+  assert.match(loader, /state\.objectKey=objectKey;state\.selectedId=recordId;state\.detail=null/);
+  assert.match(loader, /state\.documentItems=\[\];state\.documentItemsLoading=false;state\.documentItemsError='';state\.documentDetails=\{\}/);
+  assert.match(loader, /crmState\.recordAttachments=\{parentId:'',items:\[\],loading:false,uploading:false,error:''\}/);
+  assert.ok(loader.indexOf('state.documentItems=[]') < loader.indexOf("crmRequest('/api/crm/records/'"));
+  assert.ok(loader.indexOf("crmState.recordAttachments={") < loader.indexOf("crmRequest('/api/crm/records/'"));
+});
