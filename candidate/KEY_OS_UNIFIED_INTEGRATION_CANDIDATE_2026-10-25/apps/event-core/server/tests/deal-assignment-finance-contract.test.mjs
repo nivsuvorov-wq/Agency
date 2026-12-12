@@ -23,7 +23,7 @@ test('lead reassignment changes current responsibility and audit history, not bo
   const assignmentSchema = read('../sql/017_lead_assignment.sql');
   const assignmentCommand = assignment.slice(
     assignment.indexOf('async assignLead'),
-    assignment.indexOf('async ', assignment.indexOf('async assignLead') + 10)
+    assignment.indexOf('export function createLeadAssignmentRuntime')
   );
 
   assert.match(assignmentCommand, /UPDATE key_leads[\s\S]*?SET responsible_user_id = \$2::uuid/);
