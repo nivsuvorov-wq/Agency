@@ -254,3 +254,6 @@ Campaign registry records are created and listed through the authenticated Event
 
 A manager may associate a complete exact UTM tuple with a canonical campaign UUID using an append-only, effective-dated mapping. Analytics applies that mapping only to leads received on/after its UTC effective date. Marketing spend reconciliation uses the campaign UUID, never free-text source/channel/campaign similarity. Raw UTM values remain unchanged. This association is an observed-UTM grouping, not a first/last-touch attribution model or proof of causal revenue. It does not alter bank movements, expenses, obligations or P&L. ROMI remains unavailable until reconciled cash marketing cost and attributed contribution margin can be established.
 
+
+For compatibility, the old `utm_attributed_leads` response field may remain temporarily, but it is only a count of leads with observed UTM values. The semantically correct field is `utm_observed_leads`; neither is a verified attributed-lead count. Verified campaign association is reported separately through the canonical campaign cohort.
+
