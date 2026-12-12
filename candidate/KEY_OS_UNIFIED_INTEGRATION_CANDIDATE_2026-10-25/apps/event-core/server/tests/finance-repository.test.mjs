@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createFinanceRepository } from '../src/finance-repository.mjs';
 
 const actorId = '00000000-0000-4000-8000-000000000001';
@@ -409,4 +410,24 @@ test('payout reversal locks original movement before deal to match reconciliatio
   const originalLock = calls.findIndex(x => x.sql.includes('FROM key_finance_movements WHERE id=$1 FOR UPDATE'));
   const dealLock = calls.findIndex(x => x.sql.includes('FROM key_deals WHERE id=$1 FOR SHARE'));
   assert.ok(originalLock >= 0 && dealLock > originalLock);
+});
+
+
+test('commission evidence replacement and revocation serialize on the deal and preserve idempotent receipt gates', () => {
+  const source = readFileSync(new URL('../src/finance-repository.mjs', import.meta.url), 'utf8');
+  const revokeStart = source.indexOf('async revokeCommissionBasisEvidence');
+  const addStart = source.indexOf('async addCommissionBasisEvidence');
+  const movementStart = source.indexOf('async recordMovement');
+  const reconcileStart = source.indexOf('async reconcileMovement');
+  assert.ok(revokeStart >= 0 && addStart > revokeStart && movementStart > addStart && reconcileStart > movementStart);
+
+  const revoke = source.slice(revokeStart, addStart);
+  const add = source.slice(addStart, source.indexOf('async recordCommissionBasis', addStart));
+  const movement = source.slice(movementStart, reconcileStart);
+  assert.ok(revoke.indexOf('FROM key_deals WHERE id=$1 FOR UPDATE') < revoke.indexOf('FROM key_finance_commission_bases WHERE id=$1 FOR UPDATE'));
+  assert.ok(add.indexOf('FROM key_deals WHERE id=$1 FOR UPDATE') < add.indexOf('FROM key_finance_commission_bases WHERE id=$1 FOR UPDATE'));
+  assert.match(add, /INSERT INTO key_finance_commission_basis_evidence/);
+  assert.ok(movement.indexOf('FROM key_deals WHERE id=$1 FOR ') < movement.indexOf('FROM key_finance_commission_bases b'));
+  assert.ok(movement.indexOf('if \(prior\.rowCount\)') < movement.indexOf("movementType === 'commission_receipt' && commissionBasis\?\.has_valid_evidence !== true"));
+  assert.match(movement, /movementType === 'commission_receipt' && commissionBasis\?\.has_valid_evidence !== true/);
 });
