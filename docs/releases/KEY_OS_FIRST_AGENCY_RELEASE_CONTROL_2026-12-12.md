@@ -1282,3 +1282,12 @@ Closed a concrete D-05 source gap: lead list and single-lead detail now invoke t
 Source commit: `90d8c8fadd3821620c851b6edd7f9dead0be4103`.
 Test-source commit: `44646898c4727c1fe4cc528a3a58a176a356375e`.
 Tests were authored but NOT RUN. No UI, active server composition, database, migration or deployment changes. RC-0.3 remains partial pending remaining route/action/field negative coverage and later actual acceptance.
+
+### 47.7 RC-0.3 contact/task read-action enforcement
+
+Closed two further D-05 source gaps using existing owner-approved capabilities only:
+- `contact.read.via_assigned_lead` now gates agent contact detail and is scoped to the linked lead.
+- `task.read.visible` now gates agent task list/detail; detail includes the task resource ID.
+Both actions are agent-only. Missing policy or denied role fails before repository access; repository SQL scope remains independently required.
+
+Commits: `1afc37b` (policy), `1b1bd35` (HTTP), `46e1494` (test source). Tests not run; no route mounting or runtime acceptance.
