@@ -102,3 +102,9 @@
 - The checker uses the Pwned Passwords k-anonymity range protocol: only the first five SHA-1 hex characters are sent; raw password/full digest stay local. Redirects, malformed/oversized responses and network/HTTP/timeout failures reject the password.
 - Isolated checker tests passed 4/4; this is not full bootstrap, Argon2 or PostgreSQL acceptance. The external provider dependency needs owner review before production.
 - This does not yet configure employee activation/reset delivery or admin-issued token routes; those remain release blockers.
+
+**Public activation/reset handler update — 2026-12-12**
+- Added framework-neutral `POST /api/auth/activate` and `POST /api/auth/password-reset` completion handlers over the existing one-time-token repository operations.
+- Strict HTTPS Origin allowlist, JSON-only exact `{ token, password }` body, bounded body size, generic invalid/expired-link response, no-store/no-referrer/nosniff headers.
+- A rate-limit dependency is mandatory and runs before token consumption. Six focused tests passed in an isolated Node test directory; this is not full repository or live-server acceptance.
+- The handler is not mounted. A distributed rate limiter and owner-approved secure email delivery/recipient policy are still missing. Token-issuance endpoints and end-to-end account activation/reset are therefore not yet available.
