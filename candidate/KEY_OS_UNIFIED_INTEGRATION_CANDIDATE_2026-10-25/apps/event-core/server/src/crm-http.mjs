@@ -82,6 +82,11 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       try { return await authorizeAction(principal, 'finance.read') === true; }
       catch { return false; }
     };
+    const authorizeNamedAction = async (action, resource) => {
+      if (typeof authorizeAction !== 'function') return false;
+      try { return await authorizeAction(principal, action, resource) === true; }
+      catch { return false; }
+    };
 
     try {
       if (path === '/api/crm/attachments/review-queue' && method === 'GET') {
@@ -111,6 +116,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const body=request?.body;
         const keys=['parentType','parentId','filename','mediaType','byteSize','idempotencyKey'];
         if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!keys.includes(k))||keys.some(k=>!(k in body)))return fail(400,'invalid_attachment_payload');
+        if(!await authorizeNamedAction('attachment.upload',{resourceType:body.parentType,resourceId:body.parentId}))return fail(403,'forbidden');
         const result=await attachmentRepository.createUploadIntent(principal,body);
         return json(201,result);
       }
@@ -130,6 +136,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           if(!allowed)return fail(403,'mutation_request_rejected');
           const body=request?.body;
           if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['decision','note'].includes(k))||typeof body.decision!=='string')return fail(400,'invalid_attachment_review_payload');
+          if(!await authorizeNamedAction('attachment.review',{resourceType:'attachment',resourceId:attachmentId}))return fail(403,'forbidden');
           const item=await attachmentRepository.review(principal,attachmentId,body);
           return json(200,{item});
         }
@@ -138,6 +145,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
           let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
           if(!allowed)return fail(403,'mutation_request_rejected');
+          if(!await authorizeNamedAction('attachment.upload.complete',{resourceType:'attachment',resourceId:attachmentId}))return fail(403,'forbidden');
           const item=await attachmentRepository.completeUpload(principal,attachmentId);
           return json(200,{item});
         }
@@ -146,6 +154,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
           if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
           let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
           if(!allowed)return fail(403,'mutation_request_rejected');
+          if(!await authorizeNamedAction('attachment.delete',{resourceType:'attachment',resourceId:attachmentId}))return fail(403,'forbidden');
           const item=await attachmentRepository.delete(principal,attachmentId);
           return json(200,{item});
         }
