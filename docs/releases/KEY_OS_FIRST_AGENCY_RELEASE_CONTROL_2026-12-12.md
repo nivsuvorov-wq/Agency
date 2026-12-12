@@ -1707,3 +1707,20 @@ Supersedes the attendance/response open item recorded in §47.36. The calendar r
 - BFF unchanged `85db45d0991d0ec46b70d62d3af606958597826e`; HTTP handler unchanged from §47.36 `dcff3d4d1c77a57a4b163a167d93ad294c9f5db7`.
 
 **Verification boundary:** tests remain `AUTHORED_NOT_RUN`; no syntax/parser, CI, PostgreSQL, migration runner, server, browser, deployment or real-data acceptance was run. Migration 074 remains unapplied. CRM remains unmounted and product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 47.38 RC-0.3 attachment mutation proxy tests reconciled with current containment — 2026-12-12
+
+A second stale positive test was found in the Local Admin proxy suite. The active BFF intentionally allowlists attachment list/download and the manager review-queue GET only; upload-intent, completion, review POST and DELETE are absent pending owner-approved mutation actions and acceptance. A legacy test still expected attachment review POST to reach Event Core after CSRF validation, contradicting the later containment test and current `CRM_ROUTES` table.
+
+Corrected the legacy test to assert:
+- attachment list and review-queue GET remain forwarded with their existing query restrictions;
+- review POST returns 404 both with and without a CSRF token and never reaches upstream;
+- a review POST with an extra query remains unavailable;
+- exactly the two approved GET requests are forwarded.
+
+The same proxy test file now also has the §47.37 correction: assignment preview GET and assignment POST both return 404 without upstream calls. No UI, Event Core, repository, screen, form or approved calendar/task/interaction/deal-document/finance route was changed.
+
+Final test-source commit: `5642c03a8c543626e4227fd37b58cbfce7e195db`; final re-fetched blob SHA: `cf15ae1bb593b3cefc3b0e3de35a989a383766bb`. Assignment correction commit: `085a35c8c627fe2eb484fa6ece3e8bc438cec0da`.
+
+**Verification:** the final file was re-fetched; both stale positive test names/expectations are absent, and the edited source contains no malformed method literal. Tests remain `AUTHORED_NOT_RUN`. No test command, parser, CI/Actions, server, database, migration, browser, deployment or real-data operation was run. RC-0.3 remains open; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
