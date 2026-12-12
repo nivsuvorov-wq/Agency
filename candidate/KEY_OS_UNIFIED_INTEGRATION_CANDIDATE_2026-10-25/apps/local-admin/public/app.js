@@ -1559,6 +1559,7 @@ async function crmRequest(path, options = {}) {
   let body; try { body = await response.json(); } catch { body = {}; }
   if (!response.ok) {
     const messages = { unauthorized: 'Сессия истекла. Обновите страницу и войдите снова.',
+      employee_invitation_unavailable: 'Не удалось подтвердить отправку приглашения. Учётная запись могла быть создана: повторите запрос без изменения полей.',
       forbidden: 'У вашей учётной записи нет доступа к этому действию.',
       mutation_request_rejected: 'Проверка безопасности не пройдена. Войдите повторно.', page_layout_version_conflict: 'Конфигурация уже изменена другим пользователем. Черновик сохранён — загрузите актуальную версию, если хотите отказаться от своих изменений.',
       crm_temporarily_unavailable: 'CRM временно недоступна.', credential_delivery_unavailable: 'Отправка ссылок недоступна: администратор ещё не настроил почтовый relay или сервис временно не отвечает.' };
@@ -4433,13 +4434,19 @@ document.addEventListener('submit', async event => {
   button.disabled = true;
   try {
     const result = await crmRequest('/api/auth/employees', { method: 'POST', body: payload });
-    const directory = await crmRequest('/api/crm/agents?limit=100');
-    crmState.agents = Array.isArray(directory.items) ? directory.items : [];
     delete form.dataset.idempotencyKey;
-    renderCrmWorkspace();
+    form.reset();
     toast(result.invitationSent ? 'Сотрудник создан, приглашение отправлено.' : 'Сотрудник создан.');
+    try {
+      const directory = await crmRequest('/api/crm/agents?limit=100');
+      crmState.agents = Array.isArray(directory.items) ? directory.items : [];
+      renderCrmWorkspace();
+    } catch {
+      button.disabled = false;
+      toast('Приглашение отправлено. Список сотрудников не обновился — обновите раздел вручную.', 'error');
+    }
   } catch (error) {
-    toast('Не удалось создать сотрудника: ' + error.message, 'error');
+    toast('Не удалось подтвердить создание и отправку: ' + error.message, 'error');
     button.disabled = false;
   }
 }, true);
