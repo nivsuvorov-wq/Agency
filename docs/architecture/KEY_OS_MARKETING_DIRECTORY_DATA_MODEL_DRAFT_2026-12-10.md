@@ -257,3 +257,6 @@ The mapping is exact and case-sensitive. No lowercasing, fuzzy matching, aliasin
 
 This is an observed-UTM campaign association, NOT first-touch, last-touch, last-non-direct or multi-touch attribution. Those models require a separate touchpoint/event history and explicit policy. A lead with UTM values is merely observed until a manager approves an exact mapping.
 
+
+The analytics summary exposes `utm_observed_leads`. Legacy `utm_attributed_leads` remains as a compatibility alias only and must not be interpreted as verified campaign attribution. The separate canonical campaign cohort contains only leads matched through an approved exact tuple and its effective date.
+
