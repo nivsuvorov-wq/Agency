@@ -255,6 +255,6 @@ Current `app.js` source `e234cff88d92f3ba2851c1f0530c6c34df1ac4d2` contains 125 
 
 Only four `fetch(` source lines exist: the legacy local-demo request helper (behind the explicit disabled `data-legacy-demo` opt-in), the non-CRM `/api/runtime` mode probe, the `crmRequest` implementation itself, and the signed object-storage upload `PUT`. Upload intent and completion remain same-origin CRM requests through the BFF. No additional direct CRM API fetch, XHR or sendBeacon path was found in this static scan.
 
-Three `crmRequest` callers use non-literal route expressions and must be resolved from their fixed route map/conditional branches; they are not evidence of an unbounded path. This scan does not establish actual server reachability or browser behavior.
+Two actual `crmRequest` callers use non-literal route expressions and must be resolved from their fixed route map/conditional branches; the third non-literal textual occurrence is the helper declaration. They are not evidence of an unbounded path. This scan does not establish actual server reachability or browser behavior.
 
 No test, syntax check, CI, server, database, migration, browser or deployment was run. CRM remains unmounted.
