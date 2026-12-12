@@ -124,6 +124,32 @@ test('assignment subroute stays unavailable while scoped contact reads remain al
   assert.equal(calls, 1);
 });
 
+test('rejects non-canonical CRM paths before route matching or upstream forwarding', async () => {
+  let calls = 0;
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ items: [] }), { status: 200 });
+  }});
+  // WHATWG URL parsing can normalize encoded dot-segments into a different
+  // allowlisted endpoint. The BFF must reject that alias rather than forward it.
+  assert.equal((await proxy({
+    method: 'GET',
+    url: '/api/crm/leads/%2e%2e/notifications',
+    headers: { cookie: sessionCookie }
+  })).status, 404);
+  assert.equal((await proxy({
+    method: 'GET',
+    url: '/api/crm/leads/%2Fassignment',
+    headers: { cookie: sessionCookie }
+  })).status, 404);
+  assert.equal((await proxy({
+    method: 'GET',
+    url: '/api/crm/leads/',
+    headers: { cookie: sessionCookie }
+  })).status, 404);
+  assert.equal(calls, 0);
+});
+
 test('rejects unknown routes, oversized payloads, redirects and malformed JSON', async () => {
   let calls = 0;
   const proxy = createEventCoreAuthProxy({ ...config, maxRequestBytes: 256, fetchImpl: async () => { calls += 1; return new Response('{}'); }});
