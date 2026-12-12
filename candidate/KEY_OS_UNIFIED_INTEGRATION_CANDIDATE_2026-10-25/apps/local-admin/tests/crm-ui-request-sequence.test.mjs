@@ -574,3 +574,14 @@ test('page-layout save cannot apply stale results or discard edits made while sa
   assert.match(handler, /catch\(error\)\{if\(!isCurrent\(\)\)return;/);
   assert.match(handler, /page_layout_version_conflict/);
 });
+
+
+test('failed deal record loading clears the lifecycle loading indicator', () => {
+  const start = appSource.indexOf('async function loadCrmObjectRecord(');
+  const end = appSource.indexOf('\\nasync function ', start + 20);
+  const loader = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(loader, /state\.lifecycleLoading=objectKey==='deals'/);
+  assert.match(loader, /catch\(error\)\{if\(!isCurrentLoad\(\)\)return;state\.error=error\.message;state\.detail=null;state\.lifecycleLoading=false;\}/);
+  assert.ok(loader.indexOf('state.lifecycleLoading=false;') > loader.indexOf('catch(error)'));
+});
