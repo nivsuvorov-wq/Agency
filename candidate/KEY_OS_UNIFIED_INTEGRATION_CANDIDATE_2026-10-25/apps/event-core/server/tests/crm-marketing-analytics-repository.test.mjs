@@ -94,7 +94,9 @@ test('campaign lead attribution and spend reconciliation use reviewed campaign I
  assert.match(captured.sql,/m\.movement_type='expense_payment'/);
  assert.match(captured.sql,/m\.direction='outflow'/);
  assert.match(captured.sql,/m\.reconciliation_status='reconciled'/);
- assert.match(captured.sql,/LEAST\(COALESCE\(pay\.reconciled_paid_amount,0\),e\.amount\)\*a\.allocated_amount\/e\.amount/);
+ assert.match(captured.sql,/reconciled_paid_through_period/);
+ assert.match(captured.sql,/reconciled_paid_before_period/);
+ assert.match(captured.sql,/GREATEST\(LEAST\(COALESCE\(pay\.reconciled_paid_through_period,0\),e\.amount\)-LEAST\(COALESCE\(pay\.reconciled_paid_before_period,0\),e\.amount\),0\)\*a\.allocated_amount\/e\.amount/);
  assert.match(captured.sql,/overpaid_expense_review_required/);
  assert.doesNotMatch(captured.sql,/commission_refund/);
  assert.match(captured.sql,/campaign_match\.campaign_id=spend\.campaign_id/);
@@ -114,7 +116,8 @@ test('campaign financial components remain separated and do not claim profit or 
  assert.match(captured.sql,/e\.cost_class='direct_deal_cost'/);
  assert.match(captured.sql,/rate_percent/);
  assert.match(captured.sql,/key_marketing_spend_expense_allocations/);
- assert.match(captured.sql,/LEAST\(COALESCE\(pay\.reconciled_paid_amount,0\),e\.amount\)/);
+ assert.match(captured.sql,/reconciled_paid_through_period/);
+ assert.match(captured.sql,/reconciled_paid_before_period/);
  assert.match(captured.sql,/unreconciled_payment_present/);
  assert.equal(result.romi.status,'not_calculated');
  assert.ok(Array.isArray(result.canonicalCampaignFinancials));
