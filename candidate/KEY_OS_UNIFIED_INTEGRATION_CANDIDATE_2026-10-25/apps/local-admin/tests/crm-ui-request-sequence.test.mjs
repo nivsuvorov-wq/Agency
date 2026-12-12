@@ -359,3 +359,23 @@ test('unapproved write gates stop change events before delegated assignment hand
   assert.match(guard, /event\.stopImmediatePropagation\(\)/);
   assert.match(guard, /\}, true\)/);
 });
+
+test('manual lead creation retains the same idempotency key across retries and rotates after success', () => {
+  const start = appSource.indexOf("if (createForm.id !== 'crmCreateLeadForm') return;");
+  const end = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /createForm\.dataset\.requestId \|\| \(createForm\.dataset\.requestId = crypto\.randomUUID\(\)\)/);
+  assert.match(handler, /body: \{[\s\S]*?requestId,/);
+  assert.ok(handler.indexOf('delete createForm.dataset.requestId') > handler.indexOf("await crmRequest('/api/crm/leads'"));
+});
+
+test('lead detail update retains its idempotency key across ambiguous retries', () => {
+  const start = appSource.indexOf("if (detailsForm.id !== 'crmLeadDetailsForm') return;");
+  const end = appSource.indexOf("document.addEventListener('submit', async event => {", start + 10);
+  const handler = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(handler, /detailsForm\.dataset\.requestId \|\| \(detailsForm\.dataset\.requestId = crypto\.randomUUID\(\)\)/);
+  assert.match(handler, /body: \{[\s\S]*?requestId,/);
+  assert.ok(handler.indexOf('delete detailsForm.dataset.requestId') > handler.indexOf("await crmRequest('/api/crm/leads/'"));
+});
