@@ -52,6 +52,26 @@ test('commission evidence revocation validates identifiers, idempotency and reas
   );
 });
 
+test('replacement commission evidence validates identifiers and idempotency before DB access', async () => {
+  const repo = repository();
+  const valid = {
+    actorId, commissionBasisId: dealId, attachmentId: expenseId,
+    idempotencyKey: 'evidence-add-1', requestId: 'evidence-request-1'
+  };
+  await assert.rejects(
+    repo.addCommissionBasisEvidence({ ...valid, attachmentId: 'bad' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+  );
+  await assert.rejects(
+    repo.addCommissionBasisEvidence({ ...valid, idempotencyKey: ' ' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+  );
+  await assert.rejects(
+    repo.addCommissionBasisEvidence({ ...valid, requestId: '' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+  );
+});
+
 test('commission basis validates money, currency, classification and evidence before DB access', async () => {
   const repo = repository();
   const valid = {
