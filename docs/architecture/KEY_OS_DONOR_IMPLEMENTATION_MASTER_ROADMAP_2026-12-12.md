@@ -1789,3 +1789,29 @@ The monthly compensation kernel correctly attributes an agent payout to its decl
 - This is a calculation-kernel capability; the CFO UI/read-model wiring is not yet implemented.
 - Tests are `AUTHORED / NOT_RUN`. No local test command, syntax check, GitHub Actions, PostgreSQL, browser, migration apply, server start or deployment was run.
 - Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
+
+
+### WP-0.4bc — wire cumulative agent compensation into CFO Cockpit — 2026-12-12
+
+**Implementation**
+- Added an optional canonical agent register adapter: `agent_id`, optional display name, currency (defaults to RUB), and explicit `guarantee_eligible` boolean.
+- CFO finance view model now derives the cumulative month range from historical commission receipt dates and payout compensation months through the as-of month, then invokes the cumulative kernel per agent.
+- CFO register status panel now displays per-agent accrued, actually paid and outstanding amounts, with the month range and review status.
+- Later payouts reduce only the original compensation month's outstanding amount; the historical accrual remains unchanged.
+- Missing agent register or missing as-of date yields `not_available`, not fabricated zeros.
+- Aggregate totals are withheld when any agent is under review or when agent currencies differ from the selected CFO summary currency. Per-agent rows retain their own currency.
+- Added adapter, view-model, and kernel regression cases, including cross-currency aggregate protection and missing payout attribution.
+
+**Source commits**
+- Agent adapter: `f37df02204c3554788f98101e5813f3360de78ea`
+- CFO view model: `3979a07630f074a340ad952e6f9629a3aef6f92f`
+- CFO panel: `febc4aa520931801535031d2488cd2bdfba27e57`
+- Adapter tests: `7a5f1dc5988da9315331d708c1be79dc741f99a4`
+- View-model tests: `d56666e9656d29a53a26e763212145fffa8679a6`
+- Kernel attribution guard: `1304e9e7e23db1a88b0e5a2d555c783846ccb0ab`
+- Kernel tests: `298a0c0faa2dce5cf1e7c845bc06d74993ebf455`
+
+**Scope and verification**
+- UI wiring is source-level only. A real agent register still must be supplied through `financeRegisters.agents`; absent register is shown as unavailable.
+- Tests are `AUTHORED / NOT_RUN`. No local test command, syntax check, GitHub Actions, PostgreSQL, browser, migration apply, server start or deployment was run.
+- Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
