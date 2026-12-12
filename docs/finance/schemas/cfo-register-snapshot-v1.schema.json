@@ -55,7 +55,36 @@
         "deals": {
           "type": "array",
           "items": {
-            "type": "object"
+            "type": "object",
+            "properties": {
+              "deal_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "deal_type": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "standard",
+                  "own_client",
+                  null
+                ]
+              },
+              "currency": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[A-Z]{3}$"
+              }
+            },
+            "required": [
+              "deal_id",
+              "deal_type",
+              "currency"
+            ]
           }
         },
         "movements": {
