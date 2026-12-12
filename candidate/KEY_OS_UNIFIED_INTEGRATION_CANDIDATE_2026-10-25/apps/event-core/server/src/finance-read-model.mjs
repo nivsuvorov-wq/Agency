@@ -618,6 +618,7 @@ export function createFinanceReadModel(pool, {
                   a.opening_balance_evidence_ref,
                   COALESCE(sum(CASE WHEN m.reconciliation_status='reconciled'
                     THEN CASE WHEN m.direction='inflow' THEN m.amount ELSE -m.amount END ELSE 0 END),0)::text AS reconciled_net_movement,
+                  (a.opening_balance + COALESCE(sum(CASE WHEN m.reconciliation_status='reconciled' THEN CASE WHEN m.direction='inflow' THEN m.amount ELSE -m.amount END ELSE 0 END),0))::text AS confirmed_balance,
                   COALESCE(sum(CASE WHEN m.reconciliation_status='unreconciled' AND m.direction='inflow' THEN m.amount ELSE 0 END),0)::text AS pending_inflow,
                   COALESCE(sum(CASE WHEN m.reconciliation_status='unreconciled' AND m.direction='outflow' THEN m.amount ELSE 0 END),0)::text AS pending_outflow,
                   count(m.id)::int AS movement_count
@@ -647,7 +648,7 @@ export function createFinanceReadModel(pool, {
           openingBalance: row.opening_balance, openingBalanceDate: row.opening_balance_date,
           openingBalanceEvidenceRef: row.opening_balance_evidence_ref,
           reconciledNetMovement: row.reconciled_net_movement,
-          confirmedBalance: (Number(row.opening_balance) + Number(row.reconciled_net_movement)).toFixed(6),
+          confirmedBalance: row.confirmed_balance,
           pendingInflow: row.pending_inflow, pendingOutflow: row.pending_outflow, movementCount: row.movement_count
         })), unallocated: unallocated.rows.map(row => ({ currency: row.currency,
           reconciledNetMovement: row.reconciled_net_movement, pendingInflow: row.pending_inflow,
