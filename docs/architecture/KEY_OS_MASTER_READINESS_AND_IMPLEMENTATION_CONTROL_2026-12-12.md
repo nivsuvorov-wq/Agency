@@ -1155,3 +1155,10 @@ Static source mapping confirms: UI crmRequest attaches CSRF to every non-GET and
 Unapproved writes (automation, saved views, attachment review/delete, catalog and other gated operations) remain blocked. Existing proxy unit tests and Local Admin HTTP integration tests are authored, but the latter uses a stub upstream and does not prove a real Event Core/PostgreSQL E2E path.
 
 Remaining gate: real Local Admin BFF → Event Core HTTP → disposable PostgreSQL acceptance under validated auth configuration. NOT_RUN. No tests, syntax checks, Actions, browser, server, DB, migration or deployment executed. WP-0.4 and RC-0.3 remain open; INTERNAL_ONLY / NOT_RELEASE_READY.
+
+ 
+### WP-0.4w — Local Admin ↔ Event Core HTTP bridge contract test
+
+Added apps/local-admin/tests/event-core-bff-http-contract.test.mjs (commit 07f724c287d0615c15bb047a4fe84d70f040a19f). It starts the actual Event Core createKeyHttpServer plus Local Admin in proxy mode, with deterministic login/CRM handler doubles. It covers session-cookie forwarding, Origin replacement, JSON preservation, CSRF rejection before upstream forwarding and the cross-server HTTP response contract. It is intentionally not a PostgreSQL/domain-runtime acceptance test.
+
+Source re-fetched and statically inspected; test NOT_RUN. The existing Local Admin package test glob includes it. No syntax/test/Actions/browser/server/database/migration/deployment command was executed. Real PostgreSQL-backed E2E remains open; WP-0.4 and RC-0.3 remain open; INTERNAL_ONLY / NOT_RELEASE_READY.
