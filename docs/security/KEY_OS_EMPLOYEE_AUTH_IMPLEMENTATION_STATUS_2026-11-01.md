@@ -123,3 +123,10 @@
 - Local Admin BFF now allowlists activation/reset completion and manager/admin issuance. Issuance requires session cookie + CSRF; public completion does not require an existing session.
 - Removed dormant MFA route dispatch from Event Core HTTP server. MFA remains deferred.
 - These are source changes only. Browser acceptance and focused BFF tests have not run. Runtime still does not mount lifecycle handlers; provider, distributed issuance/completion rate limits and credential runtime composition remain outstanding.
+
+
+**Credential completion runtime composition — 2026-12-12**
+- Event Core now composes the credential repository over the canonical PostgreSQL pool when auth is explicitly enabled, using the same Argon2id parameters and the Pwned Passwords range checker.
+- Repository authorization maps to the canonical action policy. Public activation/reset handlers are mounted only with auth opt-in and use the existing PostgreSQL limiter with token-hash subject + trusted socket peer.
+- Added required `AUTH_CREDENTIAL_COMPLETION_MAX_BODY_BYTES` and `AUTH_CREDENTIAL_TOKEN_TTL_SECONDS` settings.
+- Manager issuance is still not mounted because no email provider or delivery configuration has been selected; no end-to-end account activation/reset is yet available. Full tests and browser acceptance remain outstanding.
