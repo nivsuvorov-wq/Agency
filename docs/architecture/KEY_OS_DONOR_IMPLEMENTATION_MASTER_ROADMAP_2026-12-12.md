@@ -1887,3 +1887,8 @@ Candidate migration 078 defines a stable internal campaign UUID, provider/accoun
 
 Campaign registry source-level package also includes manager-only Event Core list/create API, idempotent audited creation, optional provider/account-scoped external ID, Local Admin BFF allowlisting, and explicit optional campaignId on spend creation/list/aggregates. The ID is never inferred from raw text. Lead UTM resolution and attributed campaign revenue remain separate open packages. Tests authored, NOT_RUN.
 
+
+### WP-0.4bi — reviewed UTM-to-campaign association (source-level)
+
+Added candidate migration 079, append-only exact UTM tuple mappings, effective date, manager repository methods, observed-UTM review queue, GET/POST Event Core routes and Local Admin BFF allowlist. Analytics now reports canonical campaign cohorts only through an approved exact tuple and UTC effective date. Marketing spend reconciliation joins by canonical campaign UUID rather than raw text labels. No lead or financial history is rewritten. This is observed-UTM grouping, not first/last-touch or multi-touch attribution. Migration NOT_APPLIED; tests AUTHORED / NOT_RUN.
+
