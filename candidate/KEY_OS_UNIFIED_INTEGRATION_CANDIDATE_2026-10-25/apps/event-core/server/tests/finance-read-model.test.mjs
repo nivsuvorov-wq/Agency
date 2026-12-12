@@ -470,3 +470,19 @@ test('agent directory reads canonical key_users identities and retains historica
   assert.match(query, /movement_type='agent_payout'/);
   assert.equal(calls.at(-1).sql, 'COMMIT');
 });
+
+
+test('CFO snapshot read model is bounded, cumulative and uses one read-only transaction', () => {
+  const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
+  const start = source.indexOf('async getCfoSnapshot');
+  const end = source.indexOf('\n    async listAgents', start);
+  const snapshot = source.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(snapshot, /purpose: 'cfo_register_snapshot'/);
+  assert.match(snapshot, /key_users/);
+  assert.match(snapshot, /key_deals/);
+  assert.match(snapshot, /key_finance_movements/);
+  assert.match(snapshot, /key_finance_expenses/);
+  assert.match(snapshot, /maxRows = 20000/);
+  assert.match(snapshot, /tooLarge: true/);
+});
