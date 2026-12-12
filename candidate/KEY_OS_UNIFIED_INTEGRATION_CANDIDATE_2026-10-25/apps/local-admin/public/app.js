@@ -3057,7 +3057,25 @@ document.addEventListener('click', async event => {
     return;
   }
   const reloadWidgetConfig=event.target.closest('[data-widget-action="reload-config"]');
-  if(reloadWidgetConfig){const state=crmState.recordBrowser,key=reloadWidgetConfig.dataset.widgetKey,instanceId=reloadWidgetConfig.dataset.widgetInstance||key;try{const result=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(state.objectKey)+'/widgets/'+encodeURIComponent(key)+'/instances/'+encodeURIComponent(instanceId)+'/config');state.widgetConfigs[instanceId]=result.item?.config||{};state.widgetConfigVersions[instanceId]=Number(result.item?.version||0);delete state.widgetStates['config:'+instanceId];renderCrmWorkspace();}catch(error){toast(error.message,'error');}return;}
+  if(reloadWidgetConfig){
+    const state=crmState.recordBrowser,key=reloadWidgetConfig.dataset.widgetKey,instanceId=reloadWidgetConfig.dataset.widgetInstance||key;
+    const objectKey=state.objectKey,recordId=state.selectedId;
+    if(!state.widgetConfigLoadSequences)state.widgetConfigLoadSequences={};
+    const loadSequence=(state.widgetConfigLoadSequences[instanceId]||0)+1;
+    state.widgetConfigLoadSequences[instanceId]=loadSequence;
+    const isCurrentLoad=()=>crmState.workspaceTab==='objects'&&state.objectKey===objectKey&&state.selectedId===recordId&&state.widgetConfigLoadSequences?.[instanceId]===loadSequence;
+    reloadWidgetConfig.disabled=true;
+    try{
+      const result=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/widgets/'+encodeURIComponent(key)+'/instances/'+encodeURIComponent(instanceId)+'/config');
+      if(!isCurrentLoad())return;
+      state.widgetConfigs[instanceId]=result.item?.config||{};
+      state.widgetConfigVersions[instanceId]=Number(result.item?.version||0);
+      delete state.widgetStates['config:'+instanceId];
+      renderCrmWorkspace();
+    }catch(error){if(isCurrentLoad())toast(error.message,'error');}
+    finally{if(isCurrentLoad())reloadWidgetConfig.disabled=false;}
+    return;
+  }
   const widgetRefresh=event.target.closest('[data-widget-action="refresh"]');
   if(widgetRefresh){await refreshKeyOsRecordWidget(widgetRefresh.dataset.widgetKey);return;}
   const pageLayoutControl=event.target.closest('[data-page-layout-action]');
