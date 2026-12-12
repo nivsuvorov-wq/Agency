@@ -26,6 +26,26 @@ test('finance repository requires a transaction-capable pool and all explicit po
   assert.throws(() => createFinanceRepository({ connect() {} }, {
     ...policies, authorizeRecordMovement: undefined
   }), /explicit_finance_policy_required/);
+  assert.throws(() => createFinanceRepository({ connect() {} }, {
+    ...policies, authorizeRevokeCommissionEvidence: undefined
+  }), /explicit_finance_policy_required/);
+});
+
+test('commission evidence revocation validates identifiers, idempotency and reason before DB access', async () => {
+  const repo = repository();
+  const valid = {
+    actorId, commissionBasisId: dealId, attachmentId: expenseId,
+    idempotencyKey: 'revoke-1', requestId: 'request-1',
+    reason: 'Документ загружен ошибочно'
+  };
+  await assert.rejects(
+    repo.revokeCommissionBasisEvidence({ ...valid, commissionBasisId: 'bad' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+  );
+  await assert.rejects(
+    repo.revokeCommissionBasisEvidence({ ...valid, reason: 'ошибка' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR'
+  );
 });
 
 test('commission basis validates money, currency, classification and evidence before DB access', async () => {
