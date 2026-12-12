@@ -1465,3 +1465,19 @@ Cross-checked D-05 §9, authz.mjs and crm-http.mjs. Deal document-register metho
 These methods are not part of the unresolved BFF mutation exposure inventory. This supersedes the provisional “confirm exact keys” note in §47.22. Other unresolved method families remain gated by the global CRM-off boundary pending owner decisions or removal from the proxy allowlist.
 
 No tests/runtime operations; source behavior unchanged.
+
+## 47.24 RC-0.3 catalogue write containment — 2026-12-12
+
+A concrete mismatch was found: D-05 §10.2 prohibits unapproved catalogue create/update, but BFF CRM_ROUTES admitted collection POST and item PATCH. Event Core only checked manager role and mutation request integrity, not a named action.
+
+Fixed in candidate BFF:
+- Removed catalogue POST from the collection route pattern.
+- Removed catalogue item PATCH pattern entirely.
+- Added proxy negative tests for both methods; route misses return 404 instead of forwarding.
+- Catalogue GET remains allowed.
+
+Commits:
+- BFF source: fb8061b1374ddca644f768456ebce6aa8eb7d9c4
+- Proxy tests: 577752a0f79a7597ac811e43fefef881d11bebef
+
+This is a narrow least-privilege containment; no UI or Event Core repository behavior changed. The protected CRM surface remains globally disabled. Tests are authored but NOT RUN; no CI/server/DB/migration/browser/deployment/real-data operations.
