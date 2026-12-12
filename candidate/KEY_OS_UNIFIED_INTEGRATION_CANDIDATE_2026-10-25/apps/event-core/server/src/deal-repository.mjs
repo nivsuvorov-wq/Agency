@@ -214,10 +214,16 @@ export function createDealRepository(pool, { authorizeCreateDeal } = {}) {
           propertyId
         });
       } catch (error) {
-        await client.query('ROLLBACK').catch(() => {});
+        let discardClientError = null;
+        try {
+          await client.query('ROLLBACK');
+        } catch (rollbackError) {
+          // A connection with an unknown transaction state must never return to the pool.
+          discardClientError = rollbackError;
+        }
         throw error;
       } finally {
-        client.release();
+        client.release(discardClientError);
       }
     }
   });
