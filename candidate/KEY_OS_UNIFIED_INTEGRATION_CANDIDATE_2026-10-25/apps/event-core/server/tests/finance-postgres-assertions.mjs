@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { createFinanceReadModel } from '../src/finance-read-model.mjs';
 
 export async function assertFinanceCore(client, dealFixture) {
   const { dealId, actorId, bookingAgentId } = dealFixture;
@@ -268,6 +269,53 @@ export async function assertFinanceCore(client, dealFixture) {
   assert.deepEqual(new Set(transferAudit.rows.map(row => row.after_state.accountRef)),
     new Set(['it-bank-main', 'it-cash-desk']));
 
+
+  // Exercise the real read model against PostgreSQL: paired transfers affect
+  // confirmed balances only after both legs are reconciled. Pending and
+  // unallocated movements remain visible but never contaminate confirmed cash.
+  await client.query(
+    "UPDATE key_finance_movements SET reconciliation_status='reconciled', evidence_ref='transfer-bank-evidence', reconciled_by=$2, reconciled_at=now(), reconciliation_request_id='finance-transfer-bank-reconcile', version=2 WHERE transfer_group_id=$1 AND direction='outflow'",
+    [transferGroupId, actorId]
+  );
+  await client.query(
+    "UPDATE key_finance_movements SET reconciliation_status='reconciled', evidence_ref='transfer-cash-evidence', reconciled_by=$2, reconciled_at=now(), reconciliation_request_id='finance-transfer-cash-reconcile', version=2 WHERE transfer_group_id=$1 AND direction='inflow'",
+    [transferGroupId, actorId]
+  );
+  await client.query(
+    "INSERT INTO key_finance_accounts (account_ref, display_name, currency, opening_balance, opening_balance_date, opening_balance_evidence_ref, created_by, idempotency_key) VALUES ('it-eur-wallet', 'Synthetic EUR wallet', 'EUR', 20, CURRENT_DATE, 'synthetic-eur-opening', $1, 'finance-account-open-eur')",
+    [actorId]
+  );
+  await client.query(
+    "INSERT INTO key_finance_movements (movement_date, movement_type, direction, amount, currency, account_ref, created_by, idempotency_key) VALUES (CURRENT_DATE, 'other_inflow', 'inflow', 700, 'RUB', 'it-bank-main', $1, 'finance-balance-pending-inflow')",
+    [actorId]
+  );
+  await client.query(
+    "INSERT INTO key_finance_movements (movement_date, movement_type, direction, amount, currency, account_ref, created_by, idempotency_key) VALUES (CURRENT_DATE, 'other_outflow', 'outflow', 100, 'RUB', 'it-cash-desk', $1, 'finance-balance-pending-outflow')",
+    [actorId]
+  );
+  await client.query(
+    "INSERT INTO key_finance_movements (movement_date, movement_type, direction, amount, currency, created_by, idempotency_key) VALUES (CURRENT_DATE, 'other_inflow', 'inflow', 55, 'USD', $1, 'finance-balance-unallocated-usd')",
+    [actorId]
+  );
+  const financeReadModel = createFinanceReadModel({
+    async connect() {
+      return { query: client.query.bind(client), release() {} };
+    }
+  }, { authorizeReadFinance: async () => true, authorizeReadDealFinance: async () => true });
+  const balances = await financeReadModel.getAccountBalances({ actorId, asOfDate: new Date().toISOString().slice(0, 10) });
+  const bankBalance = balances.accounts.find(account => account.accountRef === 'it-bank-main');
+  const cashBalance = balances.accounts.find(account => account.accountRef === 'it-cash-desk');
+  const eurBalance = balances.accounts.find(account => account.accountRef === 'it-eur-wallet');
+  assert.equal(bankBalance.confirmedBalance, '97500.000000');
+  assert.equal(bankBalance.pendingInflow, '700.000000');
+  assert.equal(bankBalance.pendingOutflow, '0.000000');
+  assert.equal(cashBalance.confirmedBalance, '2500.000000');
+  assert.equal(cashBalance.pendingInflow, '0.000000');
+  assert.equal(cashBalance.pendingOutflow, '100.000000');
+  assert.equal(eurBalance.confirmedBalance, '20.000000');
+  const unallocatedUsd = balances.unallocated.find(item => item.currency === 'USD');
+  assert.equal(unallocatedUsd.reason, 'missing_account');
+  assert.equal(unallocatedUsd.pendingInflow, '55.000000');
 
   const invalidTransferGroupId = randomUUID();
   await client.query('SAVEPOINT incomplete_finance_transfer');
