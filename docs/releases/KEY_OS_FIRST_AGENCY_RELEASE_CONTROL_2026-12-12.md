@@ -1521,3 +1521,7 @@ Commits:
 - Proxy tests: `1a5830df34a169ec96d805c4c3bce03a03cccd9e`, call-count correction `58efb0cca3ab4e43ca5f558b4d123eaca1e8b1fa`
 
 Tests authored but NOT RUN. No UI, Event Core handler, server, DB, migration, CI, browser, deployment or real-data operation. CRM remains globally disabled; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+### 47.27 correction — assignment route fully blocked
+
+Final BFF re-fetch confirms the nested assignment route is entirely absent from CRM_ROUTES (not read-only). GET is denied before upstream forwarding; POST is rejected by the enclosing route-method guard (405). Interaction POST is also absent. The tests assert no extra upstream calls from these attempts. The owner-approved assignment capability remains a future implementation/acceptance item, not an available route.
