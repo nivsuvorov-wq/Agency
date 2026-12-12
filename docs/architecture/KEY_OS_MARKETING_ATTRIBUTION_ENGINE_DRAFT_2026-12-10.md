@@ -208,3 +208,11 @@ Until these decisions are approved, retain current raw cohort and period-proxy r
 9. Any real-data migration, financial reporting enablement or production deployment requires a new owner decision.
 
 **Current implementation status:** conceptual engine contract only. No engine code, schema, migrations, attribution writes, new financial metrics, permissions or production behavior have been added.
+
+
+## 15.1 Stable campaign identity implementation boundary
+
+A narrow identity foundation has been approved and authored in candidate migration 078. Internal campaign UUID is the stable KEY OS identity; external platform IDs are scoped by provider and provider account. New marketing spend records can carry an explicit canonical `campaign_id`, and spend aggregates expose it separately from raw source/channel/campaign labels.
+
+This does not resolve raw UTM values to campaigns. There is no implicit text join, alias matching, fuzzy matching, backfill or historical rewrite. Leads remain grouped by observed UTM values until an explicit reviewed attribution rule is approved. The identity layer alone cannot support attributed CAC, ROAS or ROMI.
+
