@@ -532,3 +532,57 @@ The active candidate `server.mjs` still mounts only ingress and voice handlers. 
 **Disposition:** the UI-to-handler create-deal contract is statically consistent and the repository has a clear transactional/idempotency design. Do not treat this as a completed vertical slice until the authorization callback, audit writer, lifecycle/document repositories and trusted runtime composition are verified. Preserve the existing booking form and its explicit developer-confirmation boundary.
 
 **Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or network probe was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 21. RC-0.3 contract slice: deal document register, attachments and signing evidence
+
+**Status:** `STATICALLY_TRACED / UI-BFF-HANDLER-REPOSITORY CONTRACTS MATCH IN INSPECTED PATHS / AUTHENTICATED RUNTIME AND INFRASTRUCTURE ACCEPTANCE OPEN`.
+
+Source snapshot:
+- UI `app.js`: `eb619290d54f682f529780f1fb6b2d9c93b79424`.
+- BFF `event-core-auth-proxy.mjs`: `7f34356ef23bf123764fa50c8633279c6b2acea3`.
+- CRM handler `crm-http.mjs`: `00dc89fd4bc8b84c7d0645666e8a6cba4f39495b`.
+- Document register repository `deal-document-register-repository.mjs`: `d55e3fbd33357f8fbbacf3f8b44fc20e649f6efe`.
+- Deal lifecycle repository `deal-lifecycle-repository.mjs`: `797af558e4955d9c409fe42bea3d4ab4a1829c76`.
+- Attachment repository `crm-attachment-repository.mjs`: `a6416cce63aa179b3a1bd31d10fd8fc029f14fa7`.
+- Content validator `attachment-content-validator.mjs`: `782b2487f99b6032cfc997fd63a3a127985ea402`.
+- Storage runtime `attachment-storage-runtime.mjs`: `6add43e9c3e949ccfc0dc1ad1132223c26d388f7`.
+- Active candidate `server.mjs`: `fa1c628c6ddf0252d1530e1fcecb08eaad9f623f`.
+
+### Document register caller and route contracts
+
+UI calls:
+- GET `/api/crm/deals/:dealId/document-items` for the checklist;
+- GET `/api/crm/deals/:dealId/document-items/:itemId` for history and linked files;
+- POST collection to create a requirement (`title,isRequired,dueAt,idempotencyKey`);
+- POST `/:itemId/transitions` with `toStatus,expectedVersion,note,idempotencyKey`;
+- POST `/:itemId/attachments` with `attachmentId,idempotencyKey`.
+
+BFF route allowlists match these methods and reject query parameters. Event Core independently validates UUID path IDs, rejects query strings and unknown body fields, requires request-integrity verification on writes, calls the matching repository method, and returns the item/event envelopes consumed by UI. No caller/handler payload mismatch was found in the inspected paths.
+
+### Repository scope, concurrency and audit
+
+- Document register repository validates active agent/manager principals. Managers may access the deal; agents may read when they own the lead or are the booking agent, but writes require current lead ownership.
+- Deal and lead rows are locked before a document item row on writes, giving a documented consistent lock order.
+- Creation uses an advisory lock keyed by actor + idempotency key, verifies replay payload equality, validates an optional responsible employee as an active agent, creates the initial `needed` event and writes `deal.document_item.created` audit in the same transaction.
+- Transitions use idempotency and expected-version checks, enforce the ordered state graph `needed → requested → received → handed_off → acknowledged`, increment the version, append history and write an audit event transactionally.
+- File linking requires the attachment to belong to the same deal and be `available`, `clean`, SHA-256 identified and scanned. Link event and audit are committed with the relation. Existing links are treated idempotently and still bind the request key to that file.
+- The lifecycle repository separately scopes deal access; agent writes require current lead ownership. It enforces the lifecycle graph, requires manager role plus `authorizeConfirmSigned` for `contract_signed`, rejects future signing dates beyond the documented clock-skew allowance, and only accepts optional evidence that is a clean, scanned attachment belonging to the same deal. Lifecycle event and `deal.lifecycle_changed` audit are committed together.
+- Neither document status nor deal lifecycle mutates developer inventory availability. This matches the explicit UI boundary: KEY OS records agency workflow and staff-confirmed facts; it does not provide legal review or act as developer reservation authority.
+
+### Attachment upload, scan and review path
+
+UI flow is: POST upload intent → PUT bytes to the returned private-storage URL with browser credentials omitted → POST complete → reload attachment list. The BFF allows upload-intent, complete, list, download and manager review routes. Direct PUT to object storage is the intended signed-URL leg, not a missing BFF route.
+
+The repository requires an injected storage adapter and validates the parent record before upload. For deal files, managers can access any deal; agents can upload only for deals attached to their currently assigned leads. Read/download scope also permits the booking agent. The upload intent validates size (1–50 MiB), media type and idempotency. Completion verifies object metadata/size and ETag, reads the bytes, validates file content and detected MIME against the extension/type, computes SHA-256, scans the content (provider defaults to ClamAV in audit labels), quarantines failures, and promotes only clean content to private available storage. Internal manager review is a separate optional business-control state, not the antivirus verdict and not legal approval. Download URLs are issued only for available attachments and are audited. Deletion checks retention references for signed-contract and commission evidence.
+
+### Open gates and non-claims
+
+- The HTTP handler still depends on injected `dealDocumentRegisterRepository`, `dealLifecycleRepository`, `attachmentRepository`, `authorizeAction` and `verifyMutationRequest`. The active candidate server does not compose or mount the authenticated CRM handler, so none of these UI paths is live through the active server.
+- Storage runtime creates no storage client unless `KEY_ATTACHMENT_S3_ENABLED=true`; production bucket, endpoint, credentials, private ACL/policy, CORS, signed URL constraints, lifecycle/retention and scanner service availability have not been accepted.
+- The code has a single-process attachment-processing concurrency guard; operational recovery, multi-instance coordination, scanner outage handling and retention reconciliation require deployment-level review.
+- The earlier deal creation audit question remains open: `deal-repository.mjs` requires exactly one `deal.booked` audit event on idempotent replay, but the inspected create method does not explicitly insert it. Trace any trigger/composition writer before acceptance.
+- Manager action-policy decisions and the authoritative authenticated session/user composition remain release gates.
+
+**Disposition:** document checklist, file attachment and signing-evidence paths have coherent source-level contracts, scoped repository checks, version/idempotency handling and audit writes. They are not runtime-accepted and are not currently reachable from the active candidate server. Preserve the existing UI and its caveats; do not treat antivirus-clean, manager-reviewed or staff-entered statuses as legal/developer confirmation.
+
+**Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment, object-storage upload or scanner operation was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
