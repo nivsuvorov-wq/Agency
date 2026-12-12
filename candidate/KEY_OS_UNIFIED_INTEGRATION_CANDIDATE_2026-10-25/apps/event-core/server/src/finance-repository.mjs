@@ -522,6 +522,17 @@ export function createFinanceRepository(pool, {
         await lockCommand(client, actorId, idempotencyKey, 'finance-movement');
         const actor = await lockActor(client, actorId);
         let deal = null, expense = null, agent = null, commissionBasis = null;
+        // Reversal reconciliation locks the movement before its deal. Keep the
+        // same order here to avoid a movement <-> deal lock cycle.
+        let reversalOriginal = null;
+        if (reversalOfId) {
+          const result = await client.query(
+            'SELECT id, movement_type, direction, amount, currency, deal_id, expense_id, agent_id, reconciliation_status FROM key_finance_movements WHERE id=$1 FOR UPDATE',
+            [reversalOfId]
+          );
+          reversalOriginal = result.rows[0];
+          if (!reversalOriginal) throw invalid('reversal_of_id');
+        }
         if (dealId) {
           const result = await client.query('SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR ' + (movementType === 'agent_payout' ? 'UPDATE' : 'SHARE'), [dealId]);
           deal = result.rows[0];
@@ -600,33 +611,25 @@ export function createFinanceRepository(pool, {
           if (agentAllocation.currency !== moneyCurrency) throw invalid('agent_payout_currency');
 
         }
-        if (reversalOfId) {
-          const result = await client.query(
-            'SELECT id, movement_type, direction, amount, currency, deal_id, expense_id, agent_id, reconciliation_status FROM key_finance_movements WHERE id=$1 FOR UPDATE',
-            [reversalOfId]
+        if (reversalOriginal?.movement_type === 'agent_payout') {
+          if (reversalOriginal.direction !== 'outflow' ||
+              reversalOriginal.reconciliation_status !== 'reconciled' ||
+              movementType !== 'other_inflow' || direction !== 'inflow' ||
+              dealId !== reversalOriginal.deal_id ||
+              moneyCurrency !== reversalOriginal.currency) {
+            throw invalid('agent_payout_reversal_requires_reconciled_original');
+          }
+          // Every created partial reversal reserves capacity, including those
+          // not yet reconciled. The original row is already locked before the
+          // deal row, matching reconcileMovement's lock order.
+          const reversalCapacity = await client.query(
+            `SELECT COALESCE(sum(amount), 0)::numeric + $2::numeric <= $3::numeric AS within_limit
+             FROM key_finance_movements
+             WHERE reversal_of_id=$1`,
+            [reversalOriginal.id, amount, reversalOriginal.amount]
           );
-          const originalMovement = result.rows[0];
-          if (!originalMovement) throw invalid('reversal_of_id');
-          if (originalMovement.movement_type === 'agent_payout') {
-            if (originalMovement.direction !== 'outflow' ||
-                originalMovement.reconciliation_status !== 'reconciled' ||
-                movementType !== 'other_inflow' || direction !== 'inflow' ||
-                dealId !== originalMovement.deal_id ||
-                moneyCurrency !== originalMovement.currency) {
-              throw invalid('agent_payout_reversal_requires_reconciled_original');
-            }
-            // Every created partial reversal reserves capacity, including those
-            // not yet reconciled. Locking the original row serializes concurrent
-            // attempts to return the same payout.
-            const reversalCapacity = await client.query(
-              `SELECT COALESCE(sum(amount), 0)::numeric + $2::numeric <= $3::numeric AS within_limit
-               FROM key_finance_movements
-               WHERE reversal_of_id=$1`,
-              [originalMovement.id, amount, originalMovement.amount]
-            );
-            if (reversalCapacity.rows[0]?.within_limit !== true) {
-              throw invalid('agent_payout_reversal_exceeds_remaining');
-            }
+          if (reversalCapacity.rows[0]?.within_limit !== true) {
+            throw invalid('agent_payout_reversal_exceeds_remaining');
           }
         }
         await authorize(authorizeRecordMovement, {
