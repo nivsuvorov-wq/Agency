@@ -1016,3 +1016,25 @@ Static UI request-sequence review found that `saveCrmObjectView` applied its res
 - Re-fetch verification is recorded after the documentation commit below; source presence is not runtime acceptance.
 - Regression test is `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
 - Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; this closes one source-level stale saved-view continuation only and does not complete WP-0.4 or RC-0.3.
+
+
+## 47.60 WP-0.4 — ignore stale widget-configuration save completions — 2026-12-12
+
+Static CRM UI review found that the delegated widget-config `PUT` handler applied successful responses and conflict/error state without checking whether the user was still viewing the same object and record. A delayed response could therefore overwrite the currently visible record-browser widget configuration after navigation.
+
+**Implementation**
+- Capture the original object key and selected record ID before sending the write.
+- Add a monotonically increasing save sequence per widget instance.
+- Apply successful config/version updates only while the same object workspace, object key, record ID, and latest instance save remain active.
+- Ignore stale conflict and error responses under the same guard.
+- Preserve the existing unapproved-write gate for widget configuration; this change does not enable writes or alter authorization policy.
+- Add a focused static regression assertion for stale success, conflict, and error handling.
+
+**Source commits**
+- UI fix: `0a30b4e139840f2c3fbc507027032aef748d8fe3`
+- Regression assertion: `4a11374a6ee2f80583af3e43edbeaf6cec947cfb`
+
+**Verification**
+- Re-fetch verification is recorded after the documentation commit below; source presence is not runtime acceptance.
+- Regression test is `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
+- Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
