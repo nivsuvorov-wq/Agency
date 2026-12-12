@@ -1,4 +1,4 @@
--- Calendar create/update command replay ledger.
+-- Calendar create/update/attendance/response command replay ledger.
 -- The result is stored in the same transaction as the event, links, audit and reminders.
 CREATE TABLE IF NOT EXISTS key_calendar_event_command_idempotency (
   actor_id uuid NOT NULL REFERENCES key_users(id) ON DELETE RESTRICT,
@@ -15,7 +15,7 @@ CREATE INDEX IF NOT EXISTS key_calendar_event_command_idempotency_resource_idx
   ON key_calendar_event_command_idempotency(resource_id, created_at);
 
 COMMENT ON TABLE key_calendar_event_command_idempotency IS
-  'Actor-scoped, immutable replay records for calendar event create/update commands. Inserted atomically with the original command result.';
+  'Actor-scoped, immutable replay records for calendar event create/update/attendance/response commands. Inserted atomically with the original command result.';
 
 CREATE OR REPLACE FUNCTION key_calendar_event_command_idempotency_immutable()
 RETURNS trigger LANGUAGE plpgsql AS $$
