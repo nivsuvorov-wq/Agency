@@ -291,3 +291,8 @@ Spend and finance amounts remain separated by currency; they are never summed ac
 
 Campaign budget is explicitly unavailable because no canonical campaign-budget register/field is currently present in the inspected schema and repository. The model returns `campaign_budget: null` and `budget_status: not_available_no_campaign_budget_register`; it does not treat missing budget as zero. Contribution margin and ROMI remain `not_calculated`: the recognition policy, complete cost coverage and approved attribution model are not yet in place. The read model is management reporting only and does not create financial postings or execute payments.
 
+
+### 15.8. Contribution margin and ROMI policy gate
+
+The proposed recognition/margin method is in docs/finance/KEY_OS_MANAGEMENT_MARGIN_AND_ROMI_POLICY_DRAFT_2026-12-13.md (DRAFT / NOT APPROVED). Campaign cash receipts are not automatically earned revenue. Deal contribution before marketing requires earned commission backed by an approved recognition event, eligible accrued direct deal costs, and agent compensation accrued under the approved agent policy. Campaign contribution after marketing additionally requires recognized marketing expenses explicitly allocated to the canonical campaign. ROMI remains not_calculated until attribution model, recognition policy, cost completeness and cohort/period maturity rules are approved. Company overhead is not allocated to campaigns without a governed driver.
+
