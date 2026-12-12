@@ -141,7 +141,7 @@ async function hashPassword(password, hasher, passwordPolicy, purpose, context =
 /**
  * Internal employee account provisioning and one-time credential activation/reset.
  * The concrete Argon2id implementation and password policy are injected and mandatory;
- * this module chooses neither deployment parameters nor the unresolved minimum length.
+ * this module receives an explicit role-aware password policy from its runtime.
  * No login or HTTP route is mounted by this repository.
  */
 export function createEmployeeCredentialRepository({
@@ -237,7 +237,7 @@ export function createEmployeeCredentialRepository({
 
     return withTransaction(pool, async client => {
       const userResult = await client.query(
-        'SELECT id, active FROM key_users WHERE id=$1 FOR UPDATE',
+        'SELECT id, role, active FROM key_users WHERE id=$1 FOR UPDATE',
         [candidate.rows[0].user_id]
       );
       const targetUser = userResult.rows[0];
