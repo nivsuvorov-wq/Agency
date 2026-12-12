@@ -7,7 +7,7 @@ function required(value, name) {
 
 function boundedInteger(value, name, fallback, max) {
   if (value == null || value === '') return fallback;
-  if (!/^\\d+$/.test(String(value))) throw new TypeError('invalid_' + name);
+  if (!/^[0-9]+$/.test(String(value))) throw new TypeError('invalid_' + name);
   const parsed = Number(value);
   if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > max) throw new TypeError('invalid_' + name);
   return parsed;
