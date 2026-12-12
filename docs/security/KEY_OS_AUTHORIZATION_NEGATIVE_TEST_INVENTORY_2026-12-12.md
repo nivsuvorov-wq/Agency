@@ -1124,3 +1124,19 @@ The underlying Event Core contracts already implement replay/fingerprint behavio
 Commits: UI `914dfc9e`, `ab7d2b4a`, `0257cb33`, `2d443584`; test source `fb57b0fa`, `3b26ef5e`, `1a6b4c8f`, `9ddc7406`.
 
 Status: `TEST_AUTHORED_NOT_RUN`. Calendar event create/update retry-safety remains a separate P1 acceptance blocker (§47.19); its requestId is currently audit correlation, not an idempotency ledger. No tests, syntax check, CI, server, database, migrations, browser or deployment were run.
+
+## 18.38 RC-0.3 calendar create/update idempotency controls — 2026-12-12
+
+Calendar create/update now have a durable replay contract in addition to the existing mutation-integrity, named-action, role, record-scope and expectedVersion controls.
+
+- Ledger primary key is actor + request ID; a different actor cannot replay another actor's event.
+- Command type, resource ID and canonical SHA-256 payload hash are compared before replay. Changed-payload or changed-command reuse fails with 409.
+- PostgreSQL advisory transaction lock serializes concurrent retries.
+- Original result is persisted in JSONB and replayed; update replay is checked before optimistic-version rejection.
+- Event, attendee/property links, audit, reminder jobs and idempotency row share one transaction.
+- Database trigger rejects ledger UPDATE/DELETE.
+- Local Admin retains identical-payload request IDs across retry and page refresh where Web Crypto/sessionStorage are available; only request ID is stored in sessionStorage.
+
+Acceptance source covers concurrent create/update, actor isolation, changed payload, duplicate audit/reminder prevention, immutable ledger and forced idempotency-insert rollback. UI and HTTP tests are also authored. Files/SHAs: Release Control §47.36.
+
+Status: `TEST_AUTHORED_NOT_RUN`. No parser, test, CI, migration, PostgreSQL, server, browser or deployment was run. This does not resolve attendee response or attendance replay semantics, which remain separate. CRM remains globally unmounted.
