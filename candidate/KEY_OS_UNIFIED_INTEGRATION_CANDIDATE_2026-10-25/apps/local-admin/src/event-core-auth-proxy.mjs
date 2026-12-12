@@ -96,7 +96,7 @@ const CRM_ROUTES = [
   { pattern: /^\/api\/crm\/kpi\/agents$/, methods: new Set(['GET']), query: new Set() },
   { pattern: /^\/api\/crm\/kpi\/plans$/, methods: new Set(['GET','POST']), query: new Set(['periodMonth']) },
   { pattern: /^\/api\/crm\/kpi\/performance$/, methods: new Set(['GET']), query: new Set(['periodMonth']) },
-  { pattern: /^\/api\/crm\/marketing\/spend$/, methods: new Set(['GET','POST']), query: new Set(['from','to']) }
+  { pattern: /^\/api\/crm\/marketing\/spend$/, methods: new Set(['GET','POST']), query: new Set(['from','to']) },
   { pattern: /^\/api\/crm\/finance\/commission-basis-evidence\/(add|revoke)$/, methods: new Set(['POST']), query: new Set() },
   { pattern: /^\/api\/crm\/finance\/unreconciled-movements$/, methods: new Set(['GET']), query: new Set(['limit','offset']) }
 ];
