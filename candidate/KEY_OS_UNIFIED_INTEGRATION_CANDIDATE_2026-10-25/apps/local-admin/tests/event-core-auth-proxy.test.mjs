@@ -705,3 +705,18 @@ test('marketing spend expense allocation is allowlisted as authenticated POST on
  assert.equal(calls.length,1);
  assert.equal(calls[0].url,'http://127.0.0.1:8787'+path);
 });
+
+test('marketing campaign registry is allowlisted through authenticated BFF',async()=>{
+ const calls=[];
+ const proxy=createEventCoreAuthProxy({...config,fetchImpl:async(url,options)=>{
+  calls.push({url:String(url),options});
+  return new Response(JSON.stringify({duplicate:false,item:{id:'campaign-1'}}),{status:201});
+ }});
+ const path='/api/crm/marketing/campaigns';
+ const body={displayName:'Winter campaign',idempotencyKey:'campaign-1'};
+ assert.equal((await proxy({method:'GET',url:path,headers:{cookie:sessionCookie}})).status,200);
+ const result=await proxy({method:'POST',url:path,headers:{cookie:sessionCookie,'x-csrf-token':csrfToken},body});
+ assert.equal(result.status,201);
+ assert.equal(calls.length,2);
+ assert.equal(calls[1].url,'http://127.0.0.1:8787'+path);
+});
