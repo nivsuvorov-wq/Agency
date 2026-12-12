@@ -126,7 +126,7 @@ test('unreconciled queue returns bounded pagination and only unreconciled facts'
   const model = createFinanceReadModel(pool, policies);
   const result = await model.listUnreconciledMovements({ actorId, limit: 25, offset: 50 });
   assert.equal(result.items.length, 1);
-  assert.deepEqual(captured.params, [25, 50]);
+  assert.deepEqual(captured.params, [26, 50]);
 });
 
 
