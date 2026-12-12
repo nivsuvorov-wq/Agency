@@ -1172,3 +1172,42 @@ The gate helper runs after every CRM workspace render, disables matching forms/c
 No screens, layout, styling system, form markup or write handlers were removed. The UI remains intact and the gated actions can be restored later when the corresponding owner decision, named action, BFF route and negative/positive tests are complete.
 
 UI commits: `884cfd706d610fdb9becb3eb97759ae0716f24cd`, `39cf0c345092a3761a7ff45238d6e6668982bf8b`; current `app.js` SHA `23b67f00adc83fe41f519673c3e40d92a983ef34`. Tests/syntax check NOT RUN; no runtime/CI/server/DB/browser/deployment acceptance.
+
+## 30.30 RC-0.3 UI write-gate event coverage correction — 2026-12-12
+
+A fresh static re-fetch was performed after the in-place UI gates were added. Current source blobs:
+
+- Local Admin `public/app.js`: `b6fa2f1e0505280409aeb64d395db8197740b0e9`
+- Local Admin UI source test: `d0fa61598e4e8d3fe916b37a627cfb8bfe6f4e59`
+- BFF `event-core-auth-proxy.mjs`: `85db45d0991d0ec46b70d62d3af606958597826e`
+- Event Core `crm-http.mjs`: `c5741b31dabedcffa7544f43c8fe8885432b32e1`
+- Event Core active `server.mjs`: `fa1c628c6ddf0252d1530e1fcecb08eaad9f623f`
+
+The current UI source contains 125 actual `crmRequest(` invocations (excluding the helper declaration). The BFF contains one canonical CRM route table with 76 route-pattern entries. This is a refreshed count; earlier caller-matrix source SHAs and line numbers must not be reused as current evidence.
+
+### Confirmed event-boundary defect and correction
+
+The assignment/reassignment controls are `select` elements. Their existing delegated handler runs on `change` and first requests `GET /api/crm/leads/:id/assignment`, followed by the blocked POST if the flow continues. The BFF intentionally has no assignment subroute (both GET and POST are denied before upstream forwarding; see release-control §47.27).
+
+The original UI gate disabled the select and intercepted click/submit, but did not intercept `change`. A programmatically dispatched change event could therefore reach the old delegated handler and attempt the unsupported GET. This was a real defense-in-depth gap even though ordinary user interaction with the disabled select was unavailable.
+
+Correction:
+- Added a capturing `change` listener using the same `crmUnavailableWriteTarget` lookup.
+- The listener calls `preventDefault()` and `stopImmediatePropagation()` before the existing delegated change handler.
+- Added a source regression test in `tests/crm-ui-request-sequence.test.mjs` asserting that the assignment select is covered and the capture guard precedes the delegated handler.
+
+Commits:
+- UI guard: `8ff78d8e0668ee16b826b22454cb3319e72e90a0`
+- Regression test source: `3d049304c6037baa0496fc75cf904d3395d6d6bd`
+
+### Current unsupported-write disposition
+
+The current UI gate inventory covers every unresolved mutation family identified in the current UI caller scan: assignment/reassignment; saved-view create/update/delete/default; buyer requirement and shortlist writes; lead-to-deal booking; catalogue create/update; attachment upload-intent/completion/review; automation create/update/toggle/run; notification mark-read; KPI plan; marketing spend; page-layout/widget configuration; metadata field changes; custom-record values; and generic record-detail writes.
+
+The corresponding mutation methods remain absent from the BFF allowlist or are not admitted by its method sets. Their Event Core handler/repository source may remain present, but that does not make the methods callable through the BFF. The UI controls/forms are gated in place. The approved calendar, interaction, task-status, deal lifecycle/document-register and finance write paths remain outside the gate list and retain their BFF entries.
+
+The direct presigned-storage `PUT` in the UI is downstream of the attachment upload-intent flow and remains unreachable through the gated upload form; it is not an independent CRM write entry point. The legacy demo request helper is separate from the Event Core auth-proxy path; Local Admin disables demo API routes when the proxy is configured.
+
+**Disposition:** the change-event bypass is source-corrected. No other active UI control was found in this pass that can invoke one of the intentionally unapproved write handlers through ordinary UI interaction. The old assignment handler remains in source but is unreachable through the disabled control and capture-phase change guard; its BFF route remains absent.
+
+This is static source evidence only. Tests and syntax checking are NOT_RUN. No CI, server, database, migrations, browser, deployment or real-data operation was performed. UI gates remain defense-in-depth, not authorization. The Event Core active server still intentionally leaves CRM and employee-auth routes unmounted. RC-0.3 remains partial pending the remaining exact payload/response, route-action/read-policy, field-projection and negative-scope closure.
