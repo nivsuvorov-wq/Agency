@@ -387,7 +387,7 @@ export function createFinanceRepository(pool, {
                       JOIN key_crm_attachments a ON a.id=e.attachment_id
                       WHERE e.commission_basis_id=b.id
                         AND a.parent_type='deal' AND a.parent_id=b.deal_id
-                        AND a.state='available' AND a.scan_result='clean' AND a.review_status='approved'
+                        AND a.state='available' AND a.scan_result='clean'
                         AND a.sha256_hex IS NOT NULL AND a.scanned_at IS NOT NULL
                     ) AS has_valid_evidence
              FROM key_finance_commission_bases b
