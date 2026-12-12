@@ -2920,6 +2920,8 @@ async function loadCrmWorkspace() {
         const historyObjectState=historyUiState?.ownerUserId&&String(historyUiState.ownerUserId)===String(identity.user?.id)&&historyUiState.object?.objectKey===requestedObjectState.objectKey?historyUiState.object:null;
         if(historyObjectState)restoreCrmObjectWorkspaceState(crmState.recordBrowser,historyObjectState);
         await loadCrmObjectRecords(requestedObjectState.objectKey,{preserveView:!!historyObjectState});
+        const currentObjectRoute=readCrmObjectUrlState();
+        if(crmState.workspaceTab!=='objects'||crmState.recordBrowser.objectKey!==requestedObjectState.objectKey||currentObjectRoute.objectKey!==requestedObjectState.objectKey||currentObjectRoute.recordId!==requestedObjectState.recordId)return;
         if(historyObjectState)restoreCrmObjectWorkspaceState(crmState.recordBrowser,historyObjectState);
         if(requestedObjectState.recordId) await loadCrmObjectRecord(requestedObjectState.objectKey, requestedObjectState.recordId, {pushUrl:false});
       }
