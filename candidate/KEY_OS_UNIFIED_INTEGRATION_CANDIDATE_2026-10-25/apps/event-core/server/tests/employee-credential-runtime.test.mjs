@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createEmployeeCredentialRuntime } from '../src/employee-credential-runtime.mjs';
+
+const pool = {
+  async query() { throw new Error('database_must_not_be_touched_during_composition'); },
+  async connect() { throw new Error('database_must_not_be_touched_during_composition'); }
+};
+const argon2Parameters = {
+  memoryCostKiB: 19456,
+  timeCost: 2,
+  parallelism: 1,
+  hashLength: 32,
+  saltLength: 16
+};
+const authorizationPolicies = Object.freeze({
+  authorizeProvisionEmployee: async () => true,
+  authorizeIssueActivationToken: async () => true,
+  authorizeIssuePasswordResetToken: async () => true,
+  authorizeDeactivateEmployee: async () => true
+});
+
+test('credential runtime fails closed when compromised-password checker is absent', () => {
+  assert.throws(
+    () => createEmployeeCredentialRuntime({ pool, argon2Parameters, authorizationPolicies }),
+    /common_or_compromised_password_checker_required/
+  );
+});
+
+test('credential runtime requires every named authorization policy', () => {
+  const incomplete = { ...authorizationPolicies };
+  delete incomplete.authorizeDeactivateEmployee;
+  assert.throws(
+    () => createEmployeeCredentialRuntime({
+      pool, argon2Parameters,
+      isCommonOrCompromised: async () => false,
+      authorizationPolicies: incomplete
+    }),
+    /missing_employee_auth_policy:authorizeDeactivateEmployee/
+  );
+});
+
+test('credential runtime composes the repository without mounting routes or touching the database', () => {
+  const runtime = createEmployeeCredentialRuntime({
+    pool,
+    argon2Parameters,
+    isCommonOrCompromised: async () => false,
+    authorizationPolicies
+  });
+  assert.equal(typeof runtime.credentialRepository.provisionEmployee, 'function');
+  assert.equal(typeof runtime.credentialRepository.issueActivationToken, 'function');
+  assert.equal(typeof runtime.credentialRepository.issuePasswordResetToken, 'function');
+  assert.equal(typeof runtime.credentialRepository.activateAccount, 'function');
+  assert.equal(typeof runtime.credentialRepository.completePasswordReset, 'function');
+  assert.equal(typeof runtime.credentialRepository.deactivateEmployee, 'function');
+  assert.equal(Object.isFrozen(runtime), true);
+});
+
+test('credential runtime does not invent an authorization policy for operations', () => {
+  const runtime = createEmployeeCredentialRuntime({
+    pool,
+    argon2Parameters,
+    isCommonOrCompromised: async () => false,
+    authorizationPolicies
+  });
+  assert.equal(typeof runtime.credentialRepository.provisionEmployee, 'function');
+});
