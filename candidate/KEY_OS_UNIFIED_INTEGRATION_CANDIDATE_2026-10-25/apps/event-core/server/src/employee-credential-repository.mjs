@@ -186,6 +186,16 @@ export function createEmployeeCredentialRepository({
       );
       if (credential.rowCount !== 1) throw conflict();
       const target = { ...targetUser, activated_at: credential.rows[0].activated_at };
+      const recipientResult = await client.query(
+        'SELECT email FROM key_users WHERE id=$1',
+        [userId]
+      );
+      const recipientEmail = recipientResult.rows[0]?.email;
+      if (typeof recipientEmail !== 'string' || !recipientEmail.trim()) {
+        throw Object.assign(new Error('employee_credential_recipient_unavailable'), {
+          code: 'KEY_AUTH_DELIVERY_UNAVAILABLE', status: 503
+        });
+      }
       if (purpose === 'activation' && target.activated_at != null) throw conflict();
       if (purpose === 'password_reset' && target.activated_at == null) throw conflict();
       await authorize(policy, {
@@ -214,7 +224,8 @@ export function createEmployeeCredentialRepository({
         token: rawToken,
         purpose,
         expiresAt: inserted.rows[0].expires_at,
-        userId
+        userId,
+        recipientEmail
       });
     });
   }
