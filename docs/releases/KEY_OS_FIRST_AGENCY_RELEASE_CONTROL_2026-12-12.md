@@ -898,3 +898,14 @@ The authorization inventory section 10 records the buyer-requirement and shortli
 The same trace confirms custom-field value writes have repository-side role, assignment and field-visibility enforcement; the earlier metadata finding is limited to definitions/settings returned by the object-list endpoint.
 
 No application code changed and no tests/runtime operations were run. RC-0.3 remains open; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 27. RC-0.3 manager-control route trace — 2026-12-12
+
+Authorization Inventory section 11 closes the static trace for the remaining manager-facing control/reporting surfaces: workflow automation and execution, KPI, operations overview, sales/marketing analytics, dashboard aggregation and marketing spend. Their UI routes are admitted by the active BFF allowlist, and server-side repositories/read models require an active manager principal. Mutations also use mutation-request verification; relevant writes are transactional/audited.
+
+Page-layout and widget-config reads are intentionally available to active agents/managers as presentation configuration; writes remain manager-only. No underlying record-scope bypass was established from these presentation endpoints.
+
+The remaining confirmed BFF route mismatch is bounded to the finance unreconciled-movements GET and commission-basis evidence add/revoke POSTs already listed in section 25: the Event Core handlers exist, but the routes are missing from the active allowlist and only appear in the orphaned malformed tail. The P0 BFF module-structure blocker still prevents treating any of these static routes as runtime-ready.
+
+**RC-0.3 disposition:** the route trace for these control surfaces is complete at source level. Remaining work is remediation and negative-test evidence, not further expansion of WP-0.4. No application code changed and no tests/runtime operations were run.
