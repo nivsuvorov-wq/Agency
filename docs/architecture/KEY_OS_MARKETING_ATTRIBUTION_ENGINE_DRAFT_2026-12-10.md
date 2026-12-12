@@ -230,3 +230,6 @@ Marketing analytics now emits a separate canonical campaign cohort only for exac
 
 This is not a first/last-touch attribution model and does not prove that the campaign was the sole cause of a deal. No lead or spend history is rewritten. ROMI remains `not_calculated` until reconciled marketing cash cost and attributed contribution margin are available.
 
+
+Compatibility note: the legacy summary field `utm_attributed_leads` is retained temporarily for existing consumers, but it counts leads with observed UTM values only. New consumers should use `utm_observed_leads`; neither field represents reviewed campaign association. The canonical campaign cohort is exposed separately.
+
