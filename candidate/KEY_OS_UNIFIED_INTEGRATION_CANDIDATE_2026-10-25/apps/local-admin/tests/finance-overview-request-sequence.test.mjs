@@ -71,13 +71,12 @@ test('agent compensation panel explains and displays advances separately', () =>
 });
 
 
-test('agent compensation summary exposes historical balance, pending refund reserve and payable availability separately', () => {
+test('agent compensation UI does not offer reversal flows or reserve prior payments for returns', () => {
   const panelStart = appSource.indexOf('function renderCrmFinancePanel');
   const panel = appSource.slice(panelStart);
   assert.match(panel, /Исторический остаток/);
-  assert.match(panel, /Резерв возврата застройщику/);
   assert.match(panel, /Доступно к выплате/);
-  assert.match(panel, /pending_refund_reserve/);
   assert.match(panel, /payable_outstanding/);
-  assert.match(panel, /pending_refund_reserve/);
+  assert.doesNotMatch(panel, /Резерв возврата застройщику|pending_refund_reserve|Фактически возвращено|Оформить возврат/);
+  assert.doesNotMatch(appSource, /data-finance-agent-payout-reversal-form|payout-reversals/);
 });
