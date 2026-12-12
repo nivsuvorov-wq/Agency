@@ -269,3 +269,16 @@ Spend reconciliation also exposes the portion of recorded campaign spend allocat
 ### 15.4 Local Admin review workspace
 
 The candidate Local Admin marketing workspace now renders the canonical campaign registry, observed UTM combinations with review status, explicit campaign creation, exact UTM mapping form/history and spend association by Campaign ID. A row action pre-fills the exact observed tuple and first-seen date; the manager still explicitly selects the campaign and confirms the effective date. The raw UTM observation table and canonical reviewed campaign cohort are displayed separately. UI contract test authored / NOT_RUN. Mapping correction/reassignment remains a separate open workflow.
+
+
+### 15.6 Financial attribution completeness diagnostics
+
+The campaign analytics response now exposes separate completeness datasets rather than converting missing evidence into zero-value assumptions:
+
+- `campaignDealCompleteness`: canonical deals in the reviewed campaign cohort, deals with a reconciled commission receipt inside the selected period, deals without such a receipt in that period, and receipt-bearing deals with a missing agent allocation for at least one receipt currency.
+- `campaignSpendCoverage`: canonical campaigns with cohort leads, spend-entry count and amount in the selected spend-date period, linked expense-allocation count, and a status distinguishing no spend entries, spend without expense allocation, partial allocation and spend entries present.
+- `unassignedMarketingSpend`: spend entries with no canonical campaign ID, grouped by currency.
+- `unattributedDirectExpenses`: accrued direct-deal expenses in the period for deals belonging to the selected lead cohort but absent from the reviewed canonical campaign-deal mapping, grouped by currency.
+
+These are evidence-completeness signals, not automatic receivables, payment failures, agent debts or proof that a campaign did not generate business. In particular, "no reconciled receipt in period" is a period-scoped observation only; the receipt may exist outside the selected period or be pending reconciliation. Missing campaign/spend links remain visible and are not auto-assigned. No historical records are rewritten and no financial movement is created.
+
