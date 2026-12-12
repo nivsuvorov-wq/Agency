@@ -719,6 +719,8 @@ async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[],p
   const loadSequence=++crmObjectRecordLoadSequence;
   const isCurrentLoad=()=>loadSequence===crmObjectRecordLoadSequence&&state.objectKey===objectKey&&state.selectedId===recordId&&crmState.workspaceTab==='objects';
   state.objectKey=objectKey;state.selectedId=recordId;state.detail=null;state.values=[];state.relationSections=[];
+  state.documentItems=[];state.documentItemsLoading=false;state.documentItemsError='';state.documentDetails={};
+  crmState.recordAttachments={parentId:'',items:[],loading:false,uploading:false,error:''};
   writeCrmObjectUrlState({replace:!pushUrl});
   state.pageLayout=null;state.pageLayoutDraft=null;state.pageLayoutEditing=false;state.contactLeads=[];state.lifecycleEvents=[];
   state.lifecycleLoading=objectKey==='deals';state.error='';
