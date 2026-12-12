@@ -4,35 +4,43 @@ import { readFile } from 'node:fs/promises';
 
 const serverSource = await readFile(new URL('../src/server.mjs', import.meta.url), 'utf8');
 const httpServerSource = await readFile(new URL('../src/http-server.mjs', import.meta.url), 'utf8');
-const runtimeConfigSource = await readFile(new URL('../src/first-slice-runtime-config.mjs', import.meta.url), 'utf8');
+const authConfigSource = await readFile(new URL('../src/employee-auth-config.mjs', import.meta.url), 'utf8');
 
-test('live ingress server retains the hardened canonical repository', () => {
+test('Event Core server retains the canonical lead repository and existing ingress composition', () => {
   assert.match(serverSource, /import\s*\{\s*createLeadRepository\s*\}\s*from\s*['"]\.\/repository\.mjs['"]/);
   assert.match(serverSource, /const\s+repository\s*=\s*createLeadRepository\(pool\)\s*;/);
+  assert.match(serverSource, /createIngressHandler\(\{\s*repository/);
+  assert.match(serverSource, /createVoiceTranscriptionHandler/);
   assert.doesNotMatch(serverSource, /const\s+repository\s*=\s*\{\s*async\s+acceptLead\s*\(/);
 });
 
-test('active Event Core server mounts CRM, ClamAV and private S3 on the canonical pool', () => {
-  assert.match(serverSource, /createEmployeeLoginRuntime/);
-  assert.match(serverSource, /createFirstSliceCrmRuntime\(\{\s*pool,\s*authRuntime,\s*attachmentScanner,\s*attachmentStorage\s*\}\)/);
-  assert.match(serverSource, /createClamAvScanner/);
-  assert.match(serverSource, /createAttachmentStorageFromEnv/);
-  assert.match(serverSource, /clamav_required_when_private_attachment_storage_enabled/);
-  assert.match(serverSource, /process\.env\.CLAMAV_HOST/);
-  assert.match(serverSource, /employeeLoginHandler:\s*authRuntime\.handleLoginRequest/);
-  assert.match(serverSource, /crmHandler:\s*crmRuntime\.handleCrmRequest/);
-  assert.match(serverSource, /readFirstSliceRuntimeConfig/);
+test('first-slice auth and CRM are mounted only after explicit validated opt-in configuration', () => {
+  assert.match(serverSource, /readEmployeeAuthConfig\(process\.env\)/);
+  assert.match(serverSource, /if\s*\(authConfig\)/);
+  assert.match(serverSource, /createEmployeeLoginRuntime\(\{/);
+  assert.match(serverSource, /createFirstSliceCrmRuntime\(\{\s*pool,\s*authRuntime\s*\}\)/);
+  assert.match(serverSource, /employeeLoginHandler:\s*authRuntime\?\.handleLoginRequest/);
+  assert.match(serverSource, /employeeLogoutHandler:\s*authRuntime\?\.handleLogoutRequest/);
+  assert.match(serverSource, /crmHandler:\s*crmRuntime\?\.handleCrmRequest/);
+  assert.match(authConfigSource, /KEY_OS_AUTH_ENABLED/);
+  assert.match(authConfigSource, /AUTH_ALLOWED_ORIGINS/);
+  assert.match(authConfigSource, /LOGIN_RATE_LIMIT_HMAC_SECRET/);
+  assert.match(authConfigSource, /AUTH_SESSION_IDLE_TIMEOUT_SECONDS/);
+  assert.match(authConfigSource, /ARGON2_MEMORY_COST_KIB/);
   assert.match(httpServerSource, /if \(!crmHandler\) return send\(404, \{ error: 'not_found' \}\)/);
   assert.match(httpServerSource, /if \(!employeeLoginHandler\) return send\(404, \{ error: 'not_found' \}\)/);
+  assert.match(httpServerSource, /if \(!employeeLogoutHandler\) return send\(404, \{ error: 'not_found' \}\)/);
 });
 
-test('server runtime security policy has no silent defaults and ignores forwarding headers', () => {
-  assert.match(runtimeConfigSource, /REQUIRED\s*=\s*\[/);
-  assert.match(runtimeConfigSource, /KEY_OS_LOGIN_RATE_LIMIT_HMAC_SECRET/);
-  assert.match(runtimeConfigSource, /KEY_OS_SESSION_IDLE_TIMEOUT_SECONDS/);
-  assert.match(runtimeConfigSource, /KEY_OS_ALLOWED_ORIGINS/);
-  assert.match(runtimeConfigSource, /request\?\.remoteAddress/);
-  assert.doesNotMatch(runtimeConfigSource, /x-forwarded-for|forwarded-for/i);
+test('trusted client key uses the socket peer and never trusts forwarding headers', () => {
+  assert.match(serverSource, /request\?\.remoteAddress/);
+  assert.doesNotMatch(serverSource, /x-forwarded-for|forwarded-for/i);
   assert.match(httpServerSource, /remoteAddress:\s*req\.socket\.remoteAddress/);
   assert.match(httpServerSource, /requestBodyLimit\s*=\s*url\.pathname === '\/api\/auth\/login'/);
+});
+
+test('MFA is not part of the first-slice server composition', () => {
+  assert.doesNotMatch(serverSource, /employeeMfaHandler|handleMfaRequest|createEmployeeMfa/);
+  assert.match(serverSource, /employeeLoginHandler:\s*authRuntime\?\.handleLoginRequest/);
+  assert.match(serverSource, /employeeLogoutHandler:\s*authRuntime\?\.handleLogoutRequest/);
 });
