@@ -1854,38 +1854,62 @@ function renderBuyerMatching(){
   '<section class="crm-relation-section"><header><strong>Подборка объектов</strong><span>'+items.filter(x=>x.status!=='removed').length+'</span></header><p class="crm-hint">Статус «Показан» фиксируется только после завершённого показа по этому объекту с результатом «Состоялся». Впечатление покупателя и следующее действие фиксируются отдельно в календаре.</p>'+addForm+shortlist+'</section>'+
   (state.error?'<p class="crm-form-error">'+esc(state.error)+'</p>':'')+'</div>';
 }
+let buyerMatchingRequestSequence = 0;
 async function loadBuyerMatching(){
  const leadId=crmState.selectedLeadId;if(!leadId)return;
- const state=crmState.buyerMatching;if(state.leadId!==leadId){state.item=null;state.properties=[];state.suggestions=[];crmState.propertyPickers.buyer.selected=[];crmState.propertyPickers.buyer.query='';crmState.propertyPickers.buyer.items=[];crmState.propertyPickers.buyer.total=0;crmState.propertyPickers.buyer.offset=0;}state.leadId=leadId;state.loading=true;state.error='';renderCrmWorkspace();
+ const requestSequence=++buyerMatchingRequestSequence;
+ const state=crmState.buyerMatching;
+ if(state.leadId!==leadId){state.item=null;state.properties=[];state.suggestions=[];crmState.propertyPickers.buyer.selected=[];crmState.propertyPickers.buyer.query='';crmState.propertyPickers.buyer.items=[];crmState.propertyPickers.buyer.total=0;crmState.propertyPickers.buyer.offset=0;}
+ state.leadId=leadId;state.loading=true;state.error='';renderCrmWorkspace();
  try{
   const matching=await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/buyer-matching');
-  if(crmState.selectedLeadId!==leadId)return;
+  if(crmState.selectedLeadId!==leadId||buyerMatchingRequestSequence!==requestSequence)return;
   state.item=matching.item||{requirement:null,items:[]};
   try{
    const suggestions=await crmRequest('/api/crm/leads/'+encodeURIComponent(leadId)+'/buyer-matching/suggestions?limit=20');
-   if(crmState.selectedLeadId!==leadId)return;
+   if(crmState.selectedLeadId!==leadId||buyerMatchingRequestSequence!==requestSequence)return;
    state.properties=[];
    state.matching=suggestions.matching||null;
    state.suggestions=Array.isArray(suggestions.items)?suggestions.items:[];
-  }catch(error){state.error='Потребность доступна, но каталог объектов не загрузился: '+error.message;}
- }catch(error){if(crmState.selectedLeadId===leadId)state.error=error.message;}
- finally{if(crmState.selectedLeadId===leadId){state.loading=false;renderCrmWorkspace();}}
+  }catch(error){
+   if(crmState.selectedLeadId!==leadId||buyerMatchingRequestSequence!==requestSequence)return;
+   state.error='Потребность доступна, но каталог объектов не загрузился: '+error.message;
+  }
+ }catch(error){
+  if(crmState.selectedLeadId===leadId&&buyerMatchingRequestSequence===requestSequence)state.error=error.message;
+ }finally{
+  if(buyerMatchingRequestSequence===requestSequence){
+   state.loading=false;
+   if(crmState.selectedLeadId===leadId)renderCrmWorkspace();
+  }
+ }
 }
+let customObjectRecordRequestSequence = 0;
 async function loadCustomObjectRecord(objectKey, recordId) {
+  const requestSequence = ++customObjectRecordRequestSequence;
   crmState.metadata.selectedObjectKey = objectKey;
   crmState.metadata.selectedObjectRecordId = recordId;
   crmState.metadata.selectedObjectLoading = true;
   crmState.metadata.selectedObjectError = '';
+  crmState.metadata.selectedObjectValues = [];
   renderCrmWorkspace();
   try {
     const response = await crmRequest('/api/crm/metadata/objects/' + encodeURIComponent(objectKey) + '/records/' + encodeURIComponent(recordId) + '/values');
+    if (customObjectRecordRequestSequence !== requestSequence ||
+        crmState.metadata.selectedObjectKey !== objectKey ||
+        crmState.metadata.selectedObjectRecordId !== recordId) return;
     crmState.metadata.selectedObjectValues = Array.isArray(response.items) ? response.items : [];
   } catch(error) {
+    if (customObjectRecordRequestSequence !== requestSequence ||
+        crmState.metadata.selectedObjectKey !== objectKey ||
+        crmState.metadata.selectedObjectRecordId !== recordId) return;
     crmState.metadata.selectedObjectValues = [];
     crmState.metadata.selectedObjectError = error.message;
   } finally {
-    crmState.metadata.selectedObjectLoading = false;
-    renderCrmWorkspace();
+    if (customObjectRecordRequestSequence === requestSequence) {
+      crmState.metadata.selectedObjectLoading = false;
+      renderCrmWorkspace();
+    }
   }
 }
 function renderObjectMetadataPanel() {
