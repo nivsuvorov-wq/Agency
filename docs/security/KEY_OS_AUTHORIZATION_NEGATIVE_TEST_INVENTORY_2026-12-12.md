@@ -490,3 +490,12 @@ Commits:
 - `f1baeeee9167a91f80df6b2eb88336171f0f0242` — page identity/access copy.
 
 Legacy shell markup and old event wiring remain as inert compatibility scaffolding because `app.js` still binds those DOM IDs at module evaluation. Removing the nodes before separating the legacy initialization would risk a page-load exception. Browser behavior, including the auth-enabled path, is not verified. No tests, syntax check, browser, server, CI, database, migrations or deployment were run. This UI containment does not authorize restoring auth/CRM route mounting; actual-server HTTP acceptance remains open.
+
+
+## 8.10 Legacy local-admin demo bootstrap disabled by default — 2026-12-12
+
+The legacy event wiring in `apps/local-admin/public/app.js`—including test CRUD form handlers, demo navigation, legacy status mutations, initial view selection and the legacy `/api/runtime` → `loadAll()` bootstrap—is now behind the explicit opt-in `document.documentElement.dataset.legacyDemo === 'enabled'`. The current HTML does not set this attribute. This prevents the hidden demo shell from registering its demo handlers or initiating demo API bootstrap by default. The shared utility layer and authenticated CRM workspace code remain outside the guard; the CRM authentication event listener remains active for a future owner-authorized restoration of protected routes.
+
+Source commit: `85a1b5d6cddf6cec1779ab6f9ab208015cb8ab3b`.
+
+Static source re-fetch confirmed the guarded blocks and CRM listener separation. No tests, syntax check, browser, server, CI, database, migration or deployment were run. This does not delete legacy source, establish browser/runtime behavior or authorize route mounting. Do not enable the legacy demo flag in the candidate.
