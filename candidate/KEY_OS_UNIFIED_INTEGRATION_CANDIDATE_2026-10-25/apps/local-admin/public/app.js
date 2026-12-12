@@ -529,8 +529,9 @@ function applySavedCrmObjectView(viewId, reload = true, {isDefault=false} = {}) 
   if(reload) loadCrmObjectRecords(state.objectKey,{preserveView:true});
   else renderCrmWorkspace();
 }
+let crmObjectViewSaveSequence=0;
 async function saveCrmObjectView(update = false) {
-  const state=crmState.recordBrowser, key=state.objectKey;
+  const state=crmState.recordBrowser, key=state.objectKey, selectedViewIdAtStart=state.selectedViewId;
   if(!CRM_OBJECT_VIEW_FIELDS[key]) return;
   const current=state.views.find(item=>item.id===state.selectedViewId);
   if(update&&!current){toast('Сначала выберите представление.','error');return;}
@@ -544,17 +545,22 @@ async function saveCrmObjectView(update = false) {
   const hasNestedGroup=state.nestedFilterGroups.some(group=>group&&(group.filters?.length||group.groups?.length));
   const hasRelatedFilters=state.filters.some(filter=>String(filter.field||'').startsWith('relation:'))||hasNestedGroup;
   const definition={view:state.viewMode||'table',columns:state.columns,pinnedColumns:state.pinnedColumns,filters:hasRelatedFilters?[]:state.filters,filterGroups:hasRelatedFilters?{operator:state.filterLogic,filters:state.filters,groups:JSON.parse(JSON.stringify(state.nestedFilterGroups))}:null,filterLogic:state.filterLogic,sorts:state.sorts,groupBy:state.groupBy};
+  const saveSequence=++crmObjectViewSaveSequence;
+  const isCurrentSave=()=>saveSequence===crmObjectViewSaveSequence&&crmState.workspaceTab==='objects'&&state.objectKey===key;
   try{
     const response=await crmRequest(update?'/api/crm/saved-views?id='+encodeURIComponent(current.id):'/api/crm/saved-views',{
       method:update?'PATCH':'POST',
       body:update?{name:name.trim().slice(0,60),visibility,definition}:{id:crypto.randomUUID(),name:name.trim().slice(0,60),visibility,objectKey:key,definition}
     });
+    if(!isCurrentSave())return;
     state.views=update?state.views.map(item=>item.id===response.item.id?response.item:item):[...state.views,response.item];
-    state.selectedViewId=response.item.id;state.defaultViewActive=false;
-    writeCrmObjectUrlState({replace:update});
+    if(state.selectedViewId===selectedViewIdAtStart){
+      state.selectedViewId=response.item.id;state.defaultViewActive=false;
+      writeCrmObjectUrlState({replace:update});
+    }
     toast(update?'Представление обновлено.':'Представление сохранено.');
     renderCrmWorkspace();
-  }catch(error){toast(error.message,'error');}
+  }catch(error){if(isCurrentSave())toast(error.message,'error');}
 }
 function snapshotCrmObjectWorkspaceState(state){
   return {
