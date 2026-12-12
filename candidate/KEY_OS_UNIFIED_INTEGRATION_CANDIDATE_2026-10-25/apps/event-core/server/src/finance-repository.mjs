@@ -159,6 +159,18 @@ export function createFinanceRepository(pool, {
           [commissionBasisId, attachmentId]
         );
         if (!link.rowCount) throw invalid('commission_basis_evidence_link');
+        const alreadyRevoked = await client.query(
+          'SELECT revoked_by, reason, idempotency_key, request_id FROM key_finance_commission_basis_evidence_revocations WHERE commission_basis_id=$1 AND attachment_id=$2',
+          [commissionBasisId, attachmentId]
+        );
+        if (alreadyRevoked.rowCount) {
+          const priorRevocation = alreadyRevoked.rows[0];
+          if (priorRevocation.revoked_by === actorId && priorRevocation.reason === reason &&
+              priorRevocation.idempotency_key === idempotencyKey && priorRevocation.request_id === requestId) {
+            return { duplicate: true, commissionBasisId, attachmentId };
+          }
+          throw conflict();
+        }
         await authorize(authorizeRevokeCommissionEvidence, {
           actor: { id: actor.id, role: actor.role },
           commissionBasis: { id: commissionBasisId, dealId: basis.rows[0].deal_id },
