@@ -2637,42 +2637,11 @@ function renderCrmEmployeeAccessPanel() {
     const email = agent.email || '';
     return '<article class="crm-employee-access-row"><div><strong>' + esc(agent.display_name || 'Сотрудник') + '</strong><small>' + esc(email || 'Email не указан') + '</small><small>' + (activated ? 'Учётная запись активирована' : 'Ожидает активации') + '</small></div><button type="button" class="outline-button" data-credential-issue="' + esc(agent.id) + '" data-credential-purpose="' + purpose + '" ' + (!email ? 'disabled' : '') + '>' + action + '</button></article>';
   }).join('');
-  const createForm = '<form class="crm-employee-create" data-employee-create><div class="crm-panel-heading"><div><h3>Добавить сотрудника</h3><p class="crm-hint">Новая учётная запись агента будет создана и приглашение отправится на указанный email.</p></div></div><div class="crm-form-grid"><label>Имя сотрудника<input name="displayName" maxlength="200" required autocomplete="name"></label><label>Рабочий email<input name="email" type="email" maxlength="254" required autocomplete="email"></label><label>Логин<input name="username" minlength="3" maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9._-]*" required autocomplete="off"></label></div><button class="primary-button" type="submit">Создать и отправить приглашение</button></form>';
-  return '<section class="crm-panel crm-employee-access"><div class="crm-panel-heading"><div><p class="eyebrow">ДОСТУП</p><h2>Учётные записи сотрудников</h2></div><span class="crm-muted">' + crmState.agents.length + ' агентов</span></div><p class="crm-hint">Менеджер может отправить ссылку активации неактивированной учётной записи или ссылку сброса пароля действующему сотруднику. Ссылка одноразовая и отправляется только на email из карточки сотрудника.</p>' + createForm + (rows || '<p class="crm-hint">Агенты пока не добавлены.</p>') + '</section>';
+  return '<section class="crm-panel crm-employee-access"><div class="crm-panel-heading"><div><p class="eyebrow">ДОСТУП</p><h2>Учётные записи сотрудников</h2></div><span class="crm-muted">' + crmState.agents.length + ' агентов</span></div><p class="crm-hint">Менеджер может отправить ссылку активации неактивированной учётной записи или ссылку сброса пароля действующему сотруднику. Ссылка одноразовая и отправляется только на email из карточки сотрудника.</p>' + (rows || '<p class="crm-hint">Агенты пока не добавлены.</p>') + '</section>';
 }
 
 
-document.addEventListener('submit', async event => {
-  const form = event.target.closest('[data-employee-create]');
-  if (!form) return;
-  event.preventDefault();
-  if (crmState.user?.role !== 'manager') return;
-  const submit = form.querySelector('button[type="submit"]');
-  if (submit?.disabled) return;
-  const values = new FormData(form);
-  const payload = {
-    displayName: String(values.get('displayName') || '').trim(),
-    email: String(values.get('email') || '').trim(),
-    username: String(values.get('username') || '').trim(),
-    role: 'agent',
-    idempotencyKey: form.dataset.idempotencyKey || (form.dataset.idempotencyKey = crypto.randomUUID())
-  };
-  if (!payload.displayName || !payload.email || !payload.username) return;
-  if (submit) submit.disabled = true;
-  try {
-    await crmRequest('/api/auth/employees', { method: 'POST', body: payload });
-    form.reset();
-    delete form.dataset.idempotencyKey;
-    const directory = await crmRequest('/api/crm/agents?limit=100');
-    crmState.agents = Array.isArray(directory.items) ? directory.items : [];
-    toast('Сотрудник создан. Приглашение отправлено на email.');
-    renderCrmWorkspace();
-  } catch (error) {
-    toast('Не удалось создать сотрудника или отправить приглашение: ' + error.message, 'error');
-  } finally {
-    if (submit && submit.isConnected) submit.disabled = false;
-  }
-});
+
 
 function renderCrmWorkspace() {
   const nextWorkspaceKey=crmWorkspaceViewportKey();
