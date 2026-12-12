@@ -3102,9 +3102,9 @@ document.addEventListener('click', async event => {
     else if(action==='cancel'){state.pageLayoutDraft=null;state.pageLayoutEditing=false;state.pageLayoutConflict=false;}
     else if(action==='reload-latest'){
       const objectKey=state.objectKey;
-      if(!state.pageLayoutReloadSequence)state.pageLayoutReloadSequence=0;
-      const sequence=++state.pageLayoutReloadSequence;
-      const isCurrent=()=>crmState.workspaceTab==='objects'&&state.objectKey===objectKey&&state.pageLayoutReloadSequence===sequence;
+      if(!state.pageLayoutRequestSequence)state.pageLayoutRequestSequence=0;
+      const sequence=++state.pageLayoutRequestSequence,draftAtStart=JSON.stringify(state.pageLayoutDraft);
+      const isCurrent=()=>crmState.workspaceTab==='objects'&&state.objectKey===objectKey&&state.pageLayoutRequestSequence===sequence&&JSON.stringify(state.pageLayoutDraft)===draftAtStart;
       try{
         const latest=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/page-layout');
         if(!isCurrent())return;
@@ -3113,10 +3113,10 @@ document.addEventListener('click', async event => {
     }
     else if(action==='save'){
       const objectKey=state.objectKey;
-      if(!state.pageLayoutSaveSequence)state.pageLayoutSaveSequence=0;
-      const sequence=++state.pageLayoutSaveSequence;
+      if(!state.pageLayoutRequestSequence)state.pageLayoutRequestSequence=0;
+      const sequence=++state.pageLayoutRequestSequence;
       const draftSnapshot=JSON.stringify(state.pageLayoutDraft);
-      const isCurrent=()=>crmState.workspaceTab==='objects'&&state.objectKey===objectKey&&state.pageLayoutSaveSequence===sequence;
+      const isCurrent=()=>crmState.workspaceTab==='objects'&&state.objectKey===objectKey&&state.pageLayoutRequestSequence===sequence;
       try{
         const response=await crmRequest('/api/crm/metadata/objects/'+encodeURIComponent(objectKey)+'/page-layout',{method:'PUT',body:{layout:JSON.parse(draftSnapshot),expectedVersion:state.pageLayoutVersion}});
         if(!isCurrent())return;
