@@ -508,3 +508,15 @@ test('calendar create and update commands retain keys across identical retries',
   assert.ok(createStart >= 0 && createEnd > createStart);
   assert.ok(createHandler.indexOf('crmClearCommandRequestId(calendarForm)') > createHandler.indexOf("await crmRequest('/api/crm/calendar/events'"));
 });
+
+
+test('saved object-view completion cannot overwrite a newer object route or view selection', () => {
+  const saver = sourceFunction('saveCrmObjectView', 'function snapshotCrmObjectWorkspaceState');
+  assert.match(appSource, /let crmObjectViewSaveSequence=0/);
+  assert.match(saver, /selectedViewIdAtStart=state\.selectedViewId/);
+  assert.match(saver, /const saveSequence=\+\+crmObjectViewSaveSequence/);
+  assert.match(saver, /const isCurrentSave=\(\)=>saveSequence===crmObjectViewSaveSequence&&crmState\.workspaceTab==='objects'&&state\.objectKey===key/);
+  assert.ok(saver.indexOf('if(!isCurrentSave())return;') > saver.indexOf('await crmRequest('));
+  assert.match(saver, /if\(state\.selectedViewId===selectedViewIdAtStart\)\{/);
+  assert.match(saver, /if\(isCurrentSave\(\)\)toast\(error\.message,'error'\)/);
+});
