@@ -1457,6 +1457,24 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         });
         return json(200, { report });
       }
+      const marketingSpendAllocationMatch=path.match(/^\\/api\\/crm\\/marketing\\/spend\\/([0-9a-f-]{36})\\/expense-allocations$/i);
+      if(marketingSpendAllocationMatch){
+        if(!marketingSpendRepository||typeof marketingSpendRepository.allocateToExpense!=='function')return fail(404,'not_found');
+        if(method!=='POST')return fail(405,'method_not_allowed');
+        if(url.search)return fail(400,'invalid_query');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let mutationAllowed=false;
+        try{mutationAllowed=(await verifyMutationRequest(request,principal))===true;}
+        catch(error){if(error?.status===503)throw error;}
+        if(!mutationAllowed)return fail(403,'mutation_request_rejected');
+        const body=request?.body;
+        const allowed=['expenseId','allocatedAmount','currency','idempotencyKey'];
+        if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k))||
+          typeof body.expenseId!=='string'||(typeof body.allocatedAmount!=='string'&&typeof body.allocatedAmount!=='number')||
+          typeof body.currency!=='string'||typeof body.idempotencyKey!=='string')return fail(400,'invalid_marketing_expense_allocation_payload');
+        const result=await marketingSpendRepository.allocateToExpense(principal,marketingSpendAllocationMatch[1],body);
+        return json(result.duplicate?200:201,result);
+      }
       if (path === '/api/crm/marketing/spend') {
         if (!marketingSpendRepository) return fail(404, 'not_found');
         if (method === 'GET') {
