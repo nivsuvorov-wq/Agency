@@ -610,3 +610,56 @@ Source:
 Repository-level lead ownership, active principal validation, transactional locking, shortlist availability checks and audit writes are now source-confirmed. This improves the §19 result materially. It does **not** make matching runtime-ready: active candidate `server.mjs` still does not compose or inject the authenticated CRM handler or `buyerMatchingRepository`; route acceptance and runtime tests remain open.
 
 **Verification boundary:** repository directory listing and static source fetch only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or network probe was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 23. RC-0.3 contract slice: calendar, showings, attendance, feedback and task status
+
+**Status:** `STATICALLY_TRACED / BFF-METHOD-QUERY PARITY CONFIRMED / REPOSITORY SCOPE AND AUDIT TRACED / CREATE-EVENT IDEMPOTENCY GAP OPEN / ACTIVE RUNTIME UNMOUNTED`.
+
+Source snapshot:
+- UI `app.js`: `eb619290d54f682f529780f1fb6b2d9c93b79424`.
+- BFF `event-core-auth-proxy.mjs`: `7f34356ef23bf123764fa50c8633279c6b2acea3`.
+- CRM handler `crm-http.mjs`: `00dc89fd4bc8b84c7d0645666e8a6cba4f39495b`.
+- Calendar event repository `crm-calendar-event-repository.mjs`: `134596e275dcf79c604af3c2402943fa56467205`.
+- Calendar aggregate read repository `crm-calendar-repository.mjs`: `0d7d9787c75a04ffcadbc0c18463c0647e7d1790`.
+- Showing feedback repository `crm-showing-feedback-repository.mjs`: `dc7856c7abac688eb121cdf28b1bc2a00994de80`.
+- General CRM command repository `crm-repository.mjs`: `216c04990e919ecdb63a2b1439036cad66023152`.
+- Task scope repository `task-scope-repository.mjs`: `e5378364fd7cff677066da76ece7d2cdbaee6bd1`.
+- First-slice runtime composition (dormant under active-server containment): `first-slice-crm-runtime.mjs`; source re-fetch not used for a new SHA claim in this section.
+
+### UI → BFF → Event Core routes
+
+The inspected UI callers and BFF route allowlist agree on method and query shape for:
+- GET `/api/crm/calendar?from&to[&assigneeId][&limit][&cursor]`;
+- POST `/api/crm/calendar/events`;
+- PATCH `/api/crm/calendar/events/:eventId`;
+- POST `/api/crm/calendar/events/:eventId/response`;
+- POST `/api/crm/calendar/events/:eventId/attendance`;
+- GET `/api/crm/calendar/events/:eventId/property-feedback`;
+- POST `/api/crm/leads/:leadId/calendar-events/:eventId/properties/:propertyId/feedback`;
+- POST `/api/crm/calendar/events/:eventId/recontact-task`;
+- GET `/api/crm/tasks[?limit&before]`, GET `/api/crm/tasks/:taskId`, PATCH `/api/crm/tasks/:taskId/status`.
+
+BFF rejects unknown routes, methods and query keys. Event Core independently validates calendar ranges/cursors, UUIDs, request integrity on mutations, exact action grants for event create/update/assignment/complete/cancel/respond/attendance/feedback/recontact, and payload allowlists. No UI-to-BFF method/query mismatch was found in these inspected routes.
+
+### Record scope and business invariants
+
+- Calendar aggregate read validates active agent/manager. Agent cannot request an arbitrary assignee filter; manager may filter to an active agent. Agent task rows include tasks assigned to them or linked to their currently owned lead; interaction/deal rows are scoped to current lead ownership. Manager sees all or selected agent's assigned/actor/booking-agent records. Calendar event rows separately scope agents by current lead owner, responsible agent or attendee.
+- Calendar event creation locks the lead and requires current lead ownership for agents. Showing events require at least one currently valid catalogue property; responsible agent must be active. Attendees must be active users. The event, attendee links, property links, audit row and reminder outbox entries are committed in one transaction.
+- Event update locks the event, checks expected version, enforces terminal states and freezes showing schedule/details at or after start. Agents cannot change the responsible agent; changing it is a separate manager-granted action. Showing completion is rejected before the scheduled end. Property validation is repeated for still-scheduled showings.
+- Attendee response is limited to an active principal who is an attendee and an event still scheduled. Response changes and audit are transactional.
+- Attendance is accepted only for a completed showing after its scheduled end. The responsible agent may record the initial result; a manager may correct an existing result only with a reason and only while no linked interaction, active event task or per-property feedback has consumed the previous outcome. Version checks and audit are transactional. Handler separately requires `calendar.event.attendance.record`; manager requests also require `calendar.event.attendance.correct`.
+- Per-property feedback is agent-only and requires the responsible agent, a completed/held showing, an ended time window, exact lead/event/property linkage and property membership in that showing. Each correction is versioned and requires a reason. Idempotency key + payload equality is enforced under an advisory lock; audit and workflow outbox event commit atomically.
+- Buyer-no-show follow-up task creation is agent-only, checks the completed showing's `buyer_no_show` outcome and responsible agent under lead/event locks, and serializes per event. It creates at most one active follow-up task for the event; same-payload retries return duplicate, changed payload conflicts. Task creation is audited and emits the workflow outbox occurrence.
+- Task status mutation is narrower than task read visibility: agent can read tasks assigned to them or linked to their current leads, but status writes require the task to be assigned to that agent and the owner-approved `open → completed/cancelled` transition. Reopen is denied. UI status controls are rendered only for agent role on open tasks. Manager is not given a status-mutation path in this first-slice policy.
+
+### Open issue: calendar event creation is not idempotent
+
+The UI generates and sends `requestId` for `POST /api/crm/calendar/events`, and the repository validates it and writes it to the audit event. However, the create repository does not acquire an idempotency lock, persist a command receipt, or look up a prior event by actor/request ID. A retry after a network timeout can therefore create a second meeting/showing and a second reminder set. The disabled submit button reduces accidental double-clicks but does not protect a retry after an ambiguous response.
+
+This is a concrete reliability gap, not a route mismatch. Before release, add an actor-scoped idempotency contract (same key + same normalized payload returns the original event; same key + changed payload conflicts), including attendee/property links and reminder outbox creation in the same transaction. Preserve `requestId` as audit correlation if the command key is separate. No implementation was made in this audit slice.
+
+### Runtime boundary and verification
+
+The first-slice runtime source constructs the calendar event, aggregate calendar, showing-feedback and task-scope repositories and injects them into the CRM handler. But active candidate `server.mjs` remains under the RC-0.3 containment recorded in Release Control §35: only ingress and voice are mounted. Thus these are coherent dormant source contracts, not live routes.
+
+**Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment, notification worker or reminder delivery was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
