@@ -10,6 +10,8 @@ import { createEmployeeLoginRuntime } from './employee-login-runtime.mjs';
 import { createEmployeeCredentialRuntime } from './employee-credential-runtime.mjs';
 import { createEmployeeCredentialAuthorizationPolicies } from './employee-credential-authorization.mjs';
 import { createEmployeeCredentialPublicHttpHandler } from './employee-credential-public-http.mjs';
+import { createEmployeeCredentialIssueHttpHandler } from './employee-credential-issue-http.mjs';
+import { createCredentialEmailRelay } from './credential-email-relay.mjs';
 import { createPwnedPasswordRangeChecker } from './pwned-password-range-checker.mjs';
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
 
@@ -34,6 +36,7 @@ let authRuntime = null;
 let crmRuntime = null;
 let credentialRuntime = null;
 let credentialCompletionHandler = null;
+let credentialIssueHandler = null;
 if (authConfig) {
   const resolveTrustedClientKey = request => {
     const address = request?.remoteAddress;
@@ -65,13 +68,33 @@ if (authConfig) {
     consumeRateLimit: async request => {
       const token = request?.body?.token;
       if (typeof token !== 'string' || !token) return false;
-      const subject = createHash('sha256').update(token, 'utf8').digest('hex');
+      const digest = createHash('sha256').update(token, 'utf8').digest('hex');
       return authRuntime.rateLimiter.consume({
-        username: subject,
+        username: 'cred.' + digest.slice(0, 52),
         clientKey: resolveTrustedClientKey(request)
       });
     }
   });
+  if (authConfig.credentialEmailRelay) {
+    const deliverCredentialLink = createCredentialEmailRelay(authConfig.credentialEmailRelay);
+    credentialIssueHandler = createEmployeeCredentialIssueHttpHandler({
+      credentialRepository: credentialRuntime.credentialRepository,
+      resolvePrincipal: authRuntime.resolvePrincipal,
+      authorizeAction: authRuntime.authorizeAction,
+      verifyMutationRequest: authRuntime.verifyMutationRequest,
+      tokenTtlSeconds: authConfig.credentialTokenTtlSeconds,
+      consumeRateLimit: async (request, principal, purpose) => {
+        const subject = createHash('sha256')
+          .update(principal.userId + ':' + purpose + ':' + new URL(request.url, 'https://key-os.local').pathname)
+          .digest('hex');
+        return authRuntime.rateLimiter.consume({
+          username: 'cred.' + subject.slice(0, 52),
+          clientKey: resolveTrustedClientKey(request)
+        });
+      },
+      deliverCredentialLink
+    });
+  }
   crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime });
 }
 
@@ -85,6 +108,7 @@ const server = createKeyHttpServer({
   employeeLoginHandler: authRuntime?.handleLoginRequest ?? null,
   employeeLogoutHandler: authRuntime?.handleLogoutRequest ?? null,
   employeeCredentialCompletionHandler: credentialCompletionHandler,
+  employeeCredentialIssueHandler: credentialIssueHandler,
   loginMaxBodyBytes: authConfig?.maxLoginBodyBytes,
   credentialCompletionMaxBodyBytes: authConfig?.maxCredentialCompletionBodyBytes
 });
