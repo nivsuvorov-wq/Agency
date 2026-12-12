@@ -262,3 +262,8 @@ For compatibility, the old `utm_attributed_leads` response field may remain temp
 
 The marketing analytics read model may expose campaign-linked finance components only after a reviewed campaign-to-UTM mapping and canonical lead-to-deal linkage. It reports reconciled commission receipt movements, accrued direct-deal expense obligations, and derived agent commission share as separate values by campaign/currency and period. It does not net legacy refund rows, include unreconciled receipts as cash, or label these components as profit. Agent-allocation incompleteness is explicit. Marketing spend reconciliation remains independent; ROMI is `not_calculated` until a contribution-margin policy and complete reconciled cost basis exist.
 
+
+### 7.9 Campaign marketing cash-cost evidence
+
+Campaign-level marketing cash cost is derived only through explicit spend-entry → canonical expense allocation → reconciled `expense_payment` movement links. The allocated share is proportional to the marketing allocation / canonical expense amount. For a reporting period, only the incremental reconciled settlement in that period is attributed, based on capped cumulative paid amounts before and through period end. Unreconciled payments are shown separately and excluded. Payments exceeding the expense obligation trigger review; excess is not treated as marketing cost. This read model does not initiate or modify payments and does not rewrite expense or movement records. Missing campaign IDs or missing allocations remain unassigned.
+
