@@ -249,3 +249,8 @@ Marketing spend records may optionally reference a stable internal campaign UUID
 
 Campaign registry records are created and listed through the authenticated Event Core API. New spend entries may reference a campaign UUID explicitly. Free-text labels and raw UTM values are not automatically resolved to the registry; old records are not backfilled. A campaign reference on a spend entry is still not evidence of leads, deals, received commission or ROMI.
 
+
+### 7.7 Reviewed campaign association boundary
+
+A manager may associate a complete exact UTM tuple with a canonical campaign UUID using an append-only, effective-dated mapping. Analytics applies that mapping only to leads received on/after its UTC effective date. Marketing spend reconciliation uses the campaign UUID, never free-text source/channel/campaign similarity. Raw UTM values remain unchanged. This association is an observed-UTM grouping, not a first/last-touch attribution model or proof of causal revenue. It does not alter bank movements, expenses, obligations or P&L. ROMI remains unavailable until reconciled cash marketing cost and attributed contribution margin can be established.
+
