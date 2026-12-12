@@ -567,12 +567,33 @@ export function createFinanceRepository(pool, {
         let agentAllocation = null;
         if (movementType === 'agent_payout') {
           const allocationResult = await client.query(
-            'SELECT agent_id, currency, rate_percent FROM key_finance_agent_commission_allocations WHERE deal_id=$1 FOR UPDATE',
+            `SELECT a.agent_id, a.currency, a.rate_percent,
+                    EXISTS(
+                      SELECT 1
+                      FROM key_finance_commission_bases b
+                      JOIN key_finance_commission_basis_evidence e ON e.commission_basis_id=b.id
+                      JOIN key_crm_attachments attachment ON attachment.id=e.attachment_id
+                      WHERE b.deal_id=a.deal_id
+                        AND b.expected_commission_confirmed=true
+                        AND NOT EXISTS (
+                          SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                          WHERE revoked.commission_basis_id=e.commission_basis_id
+                            AND revoked.attachment_id=e.attachment_id
+                        )
+                        AND attachment.parent_type='deal' AND attachment.parent_id=a.deal_id
+                        AND attachment.state='available' AND attachment.scan_result='clean'
+                        AND attachment.sha256_hex IS NOT NULL AND attachment.scanned_at IS NOT NULL
+                    ) AS evidence_valid
+             FROM key_finance_agent_commission_allocations a
+             JOIN key_finance_commission_bases basis ON basis.deal_id=a.deal_id
+             WHERE a.deal_id=$1 AND basis.expected_commission_confirmed=true
+             FOR UPDATE OF a,basis`,
             [dealId]
           );
           agentAllocation = allocationResult.rows[0];
           if (!agentAllocation || agentAllocation.agent_id !== agentId) throw invalid('agent_commission_allocation');
           if (agentAllocation.currency !== moneyCurrency) throw invalid('agent_payout_currency');
+          if (agentAllocation.evidence_valid !== true) throw invalid('agent_commission_evidence_not_valid');
         }
         if (reversalOfId) {
           const result = await client.query(
