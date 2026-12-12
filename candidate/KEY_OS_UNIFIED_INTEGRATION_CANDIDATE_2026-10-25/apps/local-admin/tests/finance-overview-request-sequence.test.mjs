@@ -69,3 +69,15 @@ test('agent compensation panel explains and displays advances separately', () =>
   assert.match(panel, /advance_amount/);
   assert.match(panel, /не автоматически созданный долг агента/);
 });
+
+
+test('agent compensation summary exposes historical balance, pending refund reserve and payable availability separately', () => {
+  const panelStart = appSource.indexOf('function renderCrmFinancePanel');
+  const panel = appSource.slice(panelStart);
+  assert.match(panel, /Исторический остаток/);
+  assert.match(panel, /Резерв возврата застройщику/);
+  assert.match(panel, /Доступно к выплате/);
+  assert.match(panel, /pending_refund_reserve/);
+  assert.match(panel, /payable_outstanding/);
+  assert.match(panel, /pending_refund_reserve/);
+});
