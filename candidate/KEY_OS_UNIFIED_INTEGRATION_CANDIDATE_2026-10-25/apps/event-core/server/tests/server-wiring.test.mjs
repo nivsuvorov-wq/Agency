@@ -23,6 +23,9 @@ test('first-slice auth and CRM are mounted only after explicit validated opt-in 
   assert.match(serverSource, /employeeLogoutHandler:\s*authRuntime\?\.handleLogoutRequest/);
   assert.match(serverSource, /createEmployeeCredentialRuntime\(\{/);
   assert.match(serverSource, /createEmployeeCredentialPublicHttpHandler\(\{/);
+  assert.match(serverSource, /createEmployeeCredentialIssueHttpHandler\(\{/);
+  assert.match(serverSource, /createCredentialEmailRelay\(authConfig\.credentialEmailRelay\)/);
+  assert.match(serverSource, /employeeCredentialIssueHandler:\s*credentialIssueHandler/);
   assert.match(serverSource, /employeeCredentialCompletionHandler:\s*credentialCompletionHandler/);
   assert.match(serverSource, /crmHandler:\s*crmRuntime\?\.handleCrmRequest/);
   assert.match(authConfigSource, /KEY_OS_AUTH_ENABLED/);
@@ -36,6 +39,7 @@ test('first-slice auth and CRM are mounted only after explicit validated opt-in 
   assert.match(httpServerSource, /if \(!employeeLoginHandler\) return send\(404, \{ error: 'not_found' \}\)/);
   assert.match(httpServerSource, /if \(!employeeLogoutHandler\) return send\(404, \{ error: 'not_found' \}\)/);
   assert.match(httpServerSource, /if \(!employeeCredentialCompletionHandler\) return send\(404, \{ error: 'not_found' \}\)/);
+  assert.match(httpServerSource, /if \(!employeeCredentialIssueHandler\) return send\(404, \{ error: 'not_found' \}\)/);
 });
 
 test('trusted client key uses the socket peer and never trusts forwarding headers', () => {
