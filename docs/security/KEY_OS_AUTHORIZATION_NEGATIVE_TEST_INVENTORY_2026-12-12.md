@@ -769,3 +769,23 @@ Commits:
 - `46e1494056be0ebb6a3b5feef3b954bad0cb2f91` — test source.
 
 Tests were authored but NOT RUN. No active-server mounting or runtime acceptance implied.
+
+### 18.14 Finance read routes now enforce the approved `finance.read` capability
+
+D-05 §9 explicitly retains `finance.read` as a manager capability. Finance GET handlers previously checked only `principal.role === 'manager'`, despite the named action being present in the policy map.
+
+Implemented a fail-closed `finance.read` check before finance read-model access for:
+- unreconciled movements;
+- expenses;
+- agent compensation and period summary;
+- finance deal list and detail;
+- finance overview.
+
+The helper also independently requires manager role; missing, throwing or false action authorization denies before repository access. Finance write routes retain their own distinct action keys and were not changed by this read fix.
+
+Commits:
+- `1ab9da27b39d9228288475d5f9556c940b1139aa` — initial finance read enforcement.
+- `c5c6f719de38b2dfead6ea8474eadb9d272393f1` — completed remaining finance read routes.
+- `b90117719cc44b6db838c4cf872f7d3709fa6a33` — test source for allowed, missing-action and wrong-role cases.
+
+Tests NOT RUN. No server, database, migrations or deployment touched.
