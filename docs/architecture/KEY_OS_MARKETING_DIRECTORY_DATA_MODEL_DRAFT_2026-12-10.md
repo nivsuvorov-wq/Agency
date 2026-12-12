@@ -265,3 +265,8 @@ The analytics summary exposes `utm_observed_leads`. Legacy `utm_attributed_leads
 
 A separate `canonicalCampaignFinancials` response collection joins approved campaign cohort leads to canonical deals, then reports by campaign and currency: reconciled commission receipt cash in the requested movement-date window, accrued direct-deal expense obligations in the incurred-date window, and derived agent commission share based on the immutable allocation rate and reconciled receipts. Completeness of agent allocations is explicit. These are components, not a profit calculation. Unreconciled receipts are excluded; historical `commission_refund` rows are not netted against receipts. ROMI remains `not_calculated`.
 
+
+### 12.4 Campaign marketing cash-cost allocation
+
+The finance read model now reports campaign/currency marketing cost components from the existing append-only spend → expense allocation → canonical expense → bank movement chain. It distinguishes recorded/allocated spend, accrued allocated expense, reconciled cash settlement allocated pro-rata to the campaign, unreconciled payments and overpaid expense review. The cash amount is only the period's incremental settled portion, computed from cumulative reconciled payments before and through period end and capped at the expense obligation. No unreconciled amount is counted as paid marketing cash. This is management allocation, not payment execution or modification of bank movements. Unassigned campaigns and spend without expense allocation are not silently attributed.
+
