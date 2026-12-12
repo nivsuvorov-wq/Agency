@@ -1837,3 +1837,20 @@ test('marketing spend expense allocation is a guarded POST control action, not a
  assert.equal((await handler({method:'GET',url:'/api/crm/marketing/spend/'+spendId+'/expense-allocations'})).status,405);
  assert.equal((await handler({method:'POST',url:'/api/crm/marketing/spend/'+spendId+'/expense-allocations?unexpected=1',body})).status,400);
 });
+
+test('marketing spend POST accepts only an explicit canonical campaign id in addition to raw labels',async()=>{
+ const manager={userId:otherId,role:'manager',active:true},calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>manager,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  verifyMutationRequest:async()=>true,
+  marketingSpendRepository:{async create(p,body){calls.push(body);return {id:'spend-1',campaign_id:body.campaignId??null};}}
+ });
+ const body={spendDate:'2026-12-12',source:'Avito',campaign:'Winter promo',campaignId:'b8b0d1e2-1234-4234-9234-123456789abc',amount:'100.00',currency:'RUB'};
+ const response=await handler({method:'POST',url:'/api/crm/marketing/spend',body});
+ assert.equal(response.status,201);
+ assert.equal(calls[0].campaignId,body.campaignId);
+ assert.equal(calls[0].campaign,'Winter promo');
+ assert.equal((await handler({method:'POST',url:'/api/crm/marketing/spend',body:{...body,unapprovedAlias:'avito'}})).status,400);
+});
