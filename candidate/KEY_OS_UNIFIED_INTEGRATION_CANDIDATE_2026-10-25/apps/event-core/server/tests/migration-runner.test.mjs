@@ -135,6 +135,29 @@ test('migration runner refuses implicit adoption of an existing schema without h
 });
 
 
+test('core schema migrations preserve repository dependency order', async () => {
+  const migrations = await listEventCoreMigrations(path.join(serverRoot, 'sql'));
+  const before = (earlier, later) => {
+    const earlierIndex = migrations.indexOf(earlier);
+    const laterIndex = migrations.indexOf(later);
+    assert.ok(earlierIndex >= 0, 'missing prerequisite migration: ' + earlier);
+    assert.ok(laterIndex >= 0, 'missing dependent migration: ' + later);
+    assert.ok(earlierIndex < laterIndex, earlier + ' must run before ' + later);
+  };
+
+  before('003_crm_interactions_tasks.sql', '004_responsible_user_fk.sql');
+  before('005_crm_audit_events.sql', '011_crm_deals.sql');
+  before('011_crm_deals.sql', '025_canonical_booking_inventory.sql');
+  before('022_object_relation_metadata.sql', '023_record_relations.sql');
+  before('023_real_estate_catalog.sql', '025_canonical_booking_inventory.sql');
+  before('026_deal_lifecycle.sql', '056_deal_signed_contract_evidence.sql');
+  before('034_crm_attachments.sql', '056_deal_signed_contract_evidence.sql');
+  before('058_crm_attachment_scanning_state.sql', '071_deal_lifecycle_schema_alignment.sql');
+  before('012_finance_core.sql', '067_commission_basis_attachment_evidence.sql');
+  before('034_crm_attachments.sql', '067_commission_basis_attachment_evidence.sql');
+  before('069_commission_evidence_revocation.sql', '070_commission_evidence_replacement.sql');
+});
+
 test('deal lifecycle alignment runs after attachments and replaces existing checks safely', async () => {
   const migrations = await listEventCoreMigrations(path.join(serverRoot, 'sql'));
   assert.ok(migrations.indexOf('034_crm_attachments.sql') >= 0);
