@@ -1278,3 +1278,9 @@ The monthly compensation kernel correctly attributes an agent payout to its decl
 - UI wiring is source-level only. A real agent register still must be supplied through `financeRegisters.agents`; absent register is shown as unavailable.
 - Tests are `AUTHORED / NOT_RUN`. No local test command, syntax check, GitHub Actions, PostgreSQL, browser, migration apply, server start or deployment was run.
 - Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
+
+
+**Follow-through correction — as-of cutoff and currency safety**
+- The cumulative kernel now filters commission receipts and payout movements by the actual movement date through the requested month-end before calculating each month's accrual. Future-dated receipts cannot inflate an earlier as-of balance.
+- The CFO aggregate is withheld if any agent currency differs from the selected summary currency; no cross-currency addition is performed.
+- Additional source commits: kernel cutoff `3ab90e231db9c2e6fc4c2198d772f9e79c8ff59a`; cutoff regression test `e3dfd638af7ab2cb9579f31269f422abfb39db6d`; currency-safe view model `b0688450adaeda7c10615a6b2f30a477923d8e16`; currency guard test `feb75402f699beb0ff02eeaa7354251ed99c85b6`.
