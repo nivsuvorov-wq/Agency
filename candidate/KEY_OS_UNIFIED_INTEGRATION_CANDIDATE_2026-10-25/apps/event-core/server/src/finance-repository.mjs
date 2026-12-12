@@ -544,6 +544,18 @@ export function createFinanceRepository(pool, {
       return withTransaction(pool, async client => {
         await lockCommand(client, actorId, requestId, 'finance-movement-reconcile');
         const actor = await lockActor(client, actorId);
+        const priorRequest = await client.query(
+          `SELECT id, evidence_ref
+           FROM key_finance_movements
+           WHERE reconciled_by=$1 AND reconciliation_request_id=$2
+           LIMIT 1`,
+          [actorId, requestId]
+        );
+        if (priorRequest.rowCount) {
+          const prior = priorRequest.rows[0];
+          if (prior.id !== movementId || prior.evidence_ref !== evidenceRef) throw conflict();
+          return { duplicate: true, movementId: prior.id };
+        }
         const result = await client.query(
           'SELECT * FROM key_finance_movements WHERE id=$1 FOR UPDATE',
           [movementId]
