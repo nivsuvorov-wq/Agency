@@ -961,3 +961,12 @@ Re-fetched the full current CRM_ROUTES allowlist in event-core-auth-proxy.mjs an
 The BFF also admits document-register writes and finance mutations. These are not classified as gaps here where the Event Core branch already applies a named action; each must remain separately verified against its exact approved action and resource scope. Deal document-item handlers currently select action keys deal.document_item.read/create/attachment.link/transition; confirm those keys and actor/resource semantics against the authoritative D-05 map before enabling. Do not infer approval from the existence of an action literal.
 
 **Release control:** while the whole CRM/auth-proxy surface is disabled, these are candidate exposure risks, not currently reachable production endpoints. Before enabling the proxy, remove unapproved methods from the allowlist or add exact owner-approved D-05 actions and denial-before-repository tests. No source changes and no tests/runtime operations.
+
+### 18.26 Correction: document-register and finance write actions are approved and enforced
+
+Cross-checked the current D-05 source (387f67984788cbb128aee1906e1e763f0fd3faa2), authz.mjs (5a2d4169a6c97d1a164fbfcc1ca1ebcca83c7555) and crm-http.mjs (c5741b31dabedcffa7544f43c8fe8885432b32e1).
+
+- Deal document register routes select deal.document_item.read/create/attachment.link/transition and call authorizeAction with {resourceType:'deal',resourceId:dealId} before repository access. D-05 §9 explicitly approves these keys for agent/manager, with agent current-deal scope and former booking agent read-only; manager scope remains repository-defined. These routes are not an unresolved named-action gap.
+- Finance write routes enforce exact D-05 keys before repository access: finance.movement.reconcile, finance.expense.record, finance.movement.record, finance.agent_compensation.configure/pay/refund, finance.commission_basis.record, finance.commission_basis.evidence.add/revoke. D-05 §9 explicitly approves these keys for manager. The expense payment path continues to use finance.movement.record as previously documented; no separate unapproved payment key is implied.
+
+This supersedes the provisional “confirm exact keys” wording in §18.25. The unresolved BFF mutation families listed there remain unresolved; document-register and these finance writes are excluded from that unresolved set. Static source reconciliation only; no tests run and no runtime operations.
