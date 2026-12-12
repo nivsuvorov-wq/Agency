@@ -730,3 +730,29 @@ Continued the WP-0.4 asynchronous UI request audit from the existing request-seq
 
 Commits: UI `be99a9fbf59008087b1d5907b2a84c0a8d3dc866`; regression assertion `09c68610ab3bd7f6399a6a577f4827e585ad3207`. Both files were re-read from the active branch after the commits. The test is authored but **NOT_RUN**. No GitHub Actions, test runner, browser, PostgreSQL, migration apply or deployment was run.
 
+
+## 47.43 RC-0.3 — conditional Event Core auth/CRM server composition — 2026-12-12
+
+The previous active-server gap is now addressed at source level. The existing HTTP server already had injection seams for login, logout and CRM; the active entrypoint now composes and injects those handlers conditionally rather than leaving the runtime factories disconnected.
+
+**Implementation**
+- Added `apps/event-core/server/src/employee-auth-config.mjs`. `KEY_OS_AUTH_ENABLED` is an explicit opt-in: unset or `false` preserves the old startup and leaves auth/CRM unmounted; invalid values fail startup.
+- When enabled, the config requires explicit Argon2id resource parameters, PostgreSQL login rate-limit thresholds and a 32-byte-minimum HMAC secret, idle/absolute session expiry, exact HTTPS Origin allowlist and bounded login-body size. It selects no production security defaults.
+- `server.mjs` now creates `createEmployeeLoginRuntime()` and `createFirstSliceCrmRuntime()` over the same canonical PostgreSQL pool, then injects login, logout and CRM handlers into `createKeyHttpServer()`.
+- Trusted client identity uses only Node's socket `remoteAddress`; no forwarding header is read. Behind a reverse proxy the limiter therefore sees the proxy peer until a separately reviewed trusted-proxy resolver is implemented.
+- MFA remains excluded from the first-slice runtime. The owner-approved policy is 12 Unicode code points minimum for every role and no MFA requirement.
+- Updated `server-wiring.test.mjs`, added `employee-auth-config.test.mjs`, and reconciled the employee-auth status document and source comments.
+
+**Current source SHAs**
+- `server.mjs`: `04bd258849342d9d217c51efe3b3f39297c588bb`
+- `employee-auth-config.mjs`: `de828298c0d9ddc9e11903a755b2190f5222cd5b`
+- config test: `843a90b2abb82f60b3490b3c35a9cbda622d00ad`
+- server-wiring test: `96794da5a6942547fadb6770f80ab49ba06a09f4`
+- CRM runtime source comment: `1d906f6daec858048f0d3b739a3592ebab7d3708`
+- login handler source comment: `ad97d597ce04a6e2d74f12be20b0190440155442`
+
+**Verification boundary**
+- Tests are `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, database migration, server start, browser acceptance, deployment or real-data operation was performed.
+- `KEY_OS_AUTH_ENABLED` must remain unset/false until Argon2 parameters are benchmarked and approved, rate/session values and secrets are provisioned, migration history is reconciled, activation/reset delivery is available, route × role × record authorization is accepted, and disposable-PostgreSQL plus actual HTTP/browser acceptance is complete.
+- This closes the source-level gap “auth/CRM factories exist but the active server has no conditional composition path.” It does not certify operational readiness or close RC-0.3/WP-0.4. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
