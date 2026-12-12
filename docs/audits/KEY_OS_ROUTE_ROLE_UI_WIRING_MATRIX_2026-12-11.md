@@ -663,3 +663,53 @@ This is a concrete reliability gap, not a route mismatch. Before release, add an
 The first-slice runtime source constructs the calendar event, aggregate calendar, showing-feedback and task-scope repositories and injects them into the CRM handler. But active candidate `server.mjs` remains under the RC-0.3 containment recorded in Release Control §35: only ingress and voice are mounted. Thus these are coherent dormant source contracts, not live routes.
 
 **Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment, notification worker or reminder delivery was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 24. RC-0.3 contract slice: real-estate catalogue, record browser and custom metadata
+
+**Status:** `STATICALLY_TRACED / BFF-METHOD-QUERY PARITY CONFIRMED / ROLE AND RECORD SCOPE PARTLY CONFIRMED / CUSTOM-FIELD AUDIT GAP OPEN / ACTIVE RUNTIME UNMOUNTED`.
+
+Source snapshot:
+- UI `app.js`: `eb619290d54f682f529780f1fb6b2d9c93b79424`.
+- BFF `event-core-auth-proxy.mjs`: `7f34356ef23bf123764fa50c8633279c6b2acea3`.
+- CRM handler `crm-http.mjs`: `00dc89fd4bc8b84c7d0645666e8a6cba4f39495b`.
+- Catalogue repository `real-estate-catalog-repository.mjs`: `c376490ead77a2efac9e43942d55dbd8eaca36f4`.
+- Object/field metadata repository `object-field-metadata-repository.mjs`: `54b908a87b6b4d91ae2cdf9bd0a6f69e7ca21d92`.
+- Record browser scope repository `crm-record-scope-repository.mjs`: inspected; route/list scope evidence below.
+- Record command repository `crm-record-command-repository.mjs`: `5bf5f9875f0cd3a22d93a7260743c9e3a9fa39b5`.
+- Page layout repository `record-page-layout-repository.mjs`: `3c75ef91840e1b6bb1bfbd2889f3d6380c24ac54`.
+- Widget config repository `record-page-widget-config-repository.mjs`: `44f3b79ed037180c92dab07bc55a7296945f577d`.
+
+### Catalogue routes and policy
+
+UI list/create/update callers for `developers`, `projects` and `properties` match BFF GET/POST collection and PATCH UUID item routes. Query allowlist is `q,limit,offset,projectId,status`; Event Core validates pagination, search length, UUID project filter and status. Repository validates active agent/manager principals; list is available to both roles, while create/update are manager-only. Manager mutations validate developer/project references against active/eligible parent rows, lock the updated catalogue row, and write audit records. Property creation/update also writes property history for creation, price/status/detail changes. Catalogue data is staff-maintained; it is not evidence that KEY OS reserves a developer unit or independently confirms inventory.
+
+### Record browser and metadata routes
+
+UI uses record collection/detail/column routes, custom field values, bulk lead values, page layout, widget catalog/config and field presentation. BFF method/query allowlists match the inspected UI calls:
+- `GET /api/crm/records/:objectKey` with bounded filter/sort/group/column parameters;
+- `GET /api/crm/records/:objectKey/:recordId`;
+- `GET /api/crm/records/:objectKey/columns`;
+- `GET/PATCH /api/crm/metadata/objects/:objectKey/records/:recordId/values`;
+- lead-only bulk `GET /api/crm/metadata/objects/leads/records/values?ids=...`;
+- `GET /api/crm/metadata/objects`, object definition and page-widget catalogue;
+- `GET/PUT` page layout and widget instance config;
+- manager-only `POST` custom field and `PATCH` field presentation.
+
+Repository-level scope:
+- Record browser scopes agent contacts through at least one currently assigned lead, tasks by current assignment or current lead ownership, and interactions/deals by current lead ownership. Managers are validated as active managers.
+- Agent custom-field access is restricted to the `leads` object and current lead ownership. Bulk values apply the same lead-owner predicate. Fields marked hidden for the current role are omitted.
+- Custom-field writes lock the lead/record row `FOR SHARE`, keeping assignment stable until commit; field metadata is checked for active/non-system status and role visibility before values are written.
+- Managers alone may create custom fields, change field presentation, save page layouts and widget configuration. Layout/widget writes use expected-version compare-and-swap; widget definitions/configuration are normalized against supported widget schemas.
+- Task/contact detail mutations in the record command repository are manager-only, lock the target row, and write audit events.
+
+### Open issue: custom-field changes have no explicit audit write
+
+The inspected `object-field-metadata-repository.mjs` creates custom field definitions, changes presentation and updates custom field values, but these methods do not write `key_audit_events` or a dedicated metadata history record. The value update is transactional and role-scoped, but there is no durable actor/change audit in this repository path. The page-layout and widget-config upserts likewise use version checks but do not visibly write audit/history rows. Treat these as release-policy gaps to resolve: at minimum audit custom-field value changes with actor, object/record, field keys and safe before/after values (avoid logging sensitive raw values where inappropriate); decide whether metadata/layout configuration changes require a separate admin audit. No code change was made.
+
+### Other boundaries
+
+- Agent custom-field writes are restricted to leads, while the record browser exposes additional object families to managers. This is intentional in current repository checks; do not broaden agent access by UI configuration.
+- No explicit agency/tenant discriminator was confirmed in the inspected catalogue/metadata queries. If multiple agencies share one database/catalogue, tenant isolation requires an explicit schema/policy acceptance.
+- Active candidate `server.mjs` remains ingress + voice only under RC-0.3 containment. These routes and repositories are dormant source capability, not live API paths.
+
+**Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or real catalogue/record operation was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
