@@ -257,6 +257,11 @@ export function calculateAgentMonthlyCompensation({ agent, deals = [], movements
     if (!basis) review.push(id + ": commission basis/evidence not confirmed");
     if (lifetimeReceipts.some((m) => m.currency !== (d.currency || "RUB"))) review.push(id + ": currency mismatch");
     if (basis && Math.abs(dealReceipts - d.expectedCommission) > 0.01) review.push(id + ": partial or mismatched receipt");
+    if (basis
+      && Math.abs(dealReceipts - d.expectedCommission) <= 0.01
+      && Math.abs(dealReceipts - monthReceipts) > 0.01) {
+      review.push(id + ": commission receipts span multiple months; monthly allocation policy required");
+    }
     if (basis && Math.abs(dealReceipts - monthReceipts) <= 0.01) {
       let deductions = 0;
       for (const x of (d.directDeductions || [])) {
