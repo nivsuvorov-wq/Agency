@@ -1511,3 +1511,13 @@ Commits:
 - Proxy tests: `ec4c16df5f5ac0f306654a59e367a6f999481529`
 
 Tests authored but NOT RUN. No UI/Event Core behavior changed; no server, DB, migration, CI, browser, deployment or real-data operation. CRM remains globally disabled; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 47.27 RC-0.3 lead assignment and interaction route containment — 2026-12-12
+
+Reconciled BFF route availability with D-05 §3/§4/§10.1. Removed lead assignment POST (route remains blocked pending HTTP implementation/acceptance) and removed interaction POST (HTTP route is absent). Preserved assignment GET and approved manager lead create/detail operations. This is route containment, not removal of the owner-approved capability decisions.
+
+Commits:
+- BFF: `8ab911d77df79994641965a5102be30cee19bc7a`
+- Proxy tests: `1a5830df34a169ec96d805c4c3bce03a03cccd9e`, call-count correction `58efb0cca3ab4e43ca5f558b4d123eaca1e8b1fa`
+
+Tests authored but NOT RUN. No UI, Event Core handler, server, DB, migration, CI, browser, deployment or real-data operation. CRM remains globally disabled; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
