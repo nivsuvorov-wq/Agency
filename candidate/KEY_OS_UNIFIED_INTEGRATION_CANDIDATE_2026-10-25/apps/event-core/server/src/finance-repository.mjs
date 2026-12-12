@@ -394,7 +394,7 @@ export function createFinanceRepository(pool, {
           deal: deal ? { id: deal.id, leadId: deal.lead_id } : null,
           expense: expense ? { id: expense.id, dealId: expense.deal_id, currency: expense.currency } : null,
           agent: agent ? { id: agent.id } : null,
-          movementType, direction
+          movementType, direction, reversalOfId
         });
         const prior = await client.query(
           'SELECT * FROM key_finance_movements WHERE created_by=$1 AND idempotency_key=$2',
@@ -499,10 +499,10 @@ export function createFinanceRepository(pool, {
 
     async recordAgentPayoutReversal(command = {}) {
       const originalMovementId = uuid(command.originalMovementId, 'original_movement_id');
-      const result = await pool.query(
+      const result = await withTransaction(pool, client => client.query(
         "SELECT id, deal_id, movement_type, direction, currency, reconciliation_status FROM key_finance_movements WHERE id=$1",
         [originalMovementId]
-      );
+      ));
       const original = result.rows[0];
       if (!original || original.movement_type !== 'agent_payout' || original.direction !== 'outflow' ||
           original.reconciliation_status !== 'reconciled' || !original.deal_id) {
