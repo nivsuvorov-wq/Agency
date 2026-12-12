@@ -726,3 +726,13 @@ The proposed capability taxonomy in §18.9 has been checked against the owner-ap
 **Separate unresolved blockers:** FIELD-05 developer phone/email projection; Issues #49/#50 buyer lifecycle and exchange claim/preview. Preserve these as unresolved; do not infer an outcome from adjacent permissions.
 
 This reconciliation changes documentation only. No action grants, source behavior, route mounting, tests, CI or runtime state changed.
+
+### 18.11 Call-graph verification: approved action checks versus HTTP-handler checks
+
+A focused call-graph pass corrected two false positives that can arise when looking only for `authorizeAction` inside `crm-http.mjs`:
+
+1. **Deal contract confirmation is protected in the repository callback.** `first-slice-crm-runtime.mjs` injects `authorizeConfirmSigned` into `createDealLifecycleRepository`; it requires manager role and `authRuntime.authorizeAction(principal, 'deal.contract.confirm_signed', { resourceType: 'deal', resourceId: dealId }) === true`. The lifecycle repository invokes this callback for the `contract_signed` transition. This approved action is present in the call graph; do not report it as missing merely because the HTTP branch delegates to the repository.
+2. **Finance expense payment uses the existing movement action through two checks.** The HTTP branch checks `finance.movement.record`; the runtime's `authorizeRecordMovement` callback applies the same named action to movement types other than agent payout/refund. The expense-payment command is persisted as `movementType: 'expense_payment'` and forced to outflow. Current policy therefore treats it as a manager-recorded cash movement. A separate `finance.expense.payment.record` key is an optional future least-privilege refinement, not an already-approved requirement; do not add it without an owner decision.
+3. **Lead assignment action checks live in the isolated assignment repository proof.** `spikes/lead-assignment/src/repository.mjs` requires an injected fail-closed `authorize` callback and selects `lead.assign` versus `lead.reassign` from the transactionally re-read assignment state; preview requires `lead.reassign`. The CRM HTTP handler itself delegates through injected `assignmentRuntime`, and the current `first-slice-crm-runtime.mjs` does not compose this spike repository/runtime. The active Event Core entrypoint remains ingress + voice only. Therefore the action policy exists in the isolated proof, but canonical CRM route integration/acceptance is still open; do not describe the assignment path as active or release-ready.
+
+This call-graph correction does not change source behavior, grants, or route mounting. The route-wide HTTP and PostgreSQL acceptance requirements remain open.
