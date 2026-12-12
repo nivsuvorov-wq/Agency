@@ -249,6 +249,8 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
 
   assert.equal((await get('/api/crm/finance/overview?from=2026-12-01&to=2026-12-31')).status, 200);
   assert.equal((await get('/api/crm/finance/deals')).status, 200);
+  assert.equal((await get('/api/crm/finance/deals?limit=100&offset=200')).status, 200);
+  assert.equal((await get('/api/crm/finance/deals?cursor=unexpected')).status, 400);
   assert.equal((await get('/api/crm/finance/unreconciled-movements?limit=100')).status, 200);
   assert.equal((await get('/api/crm/finance/expenses?limit=200')).status, 200);
   assert.equal((await get('/api/crm/finance/agent-compensation?limit=200')).status, 200);
@@ -279,8 +281,9 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   })).status, 405);
   assert.equal((await get('/api/crm/finance/private-admin-export')).status, 404);
 
-  assert.equal(calls.length, 13);
+  assert.equal(calls.length, 14);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/finance/overview?from=2026-12-01&to=2026-12-31');
+  assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/finance/deals?limit=100&offset=200');
   assert.equal(calls[7].url, 'http://127.0.0.1:8787/api/crm/finance/expenses/' + leadId + '/payments');
   assert.equal(calls[12].options.headers['x-csrf-token'], csrfToken);
 });
