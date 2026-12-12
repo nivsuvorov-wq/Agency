@@ -479,3 +479,14 @@ The entrypoint retains ingress and voice composition only. Its startup message n
 Source commit: `4a0edeeaf12ab39a28c8a0e553fc5033549e6287`.
 
 **Evidence boundary:** static source inspection only. No test, syntax check, CI, server, database, migration, browser, deployment or network probe was run. The source change does not establish actual runtime absence until approved actual-server HTTP negative acceptance is performed. Release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 8.9 Local-admin runtime-disabled state fails closed — 2026-12-12
+
+The local-admin auth bootstrap previously revealed the legacy demo shell when `/api/runtime` reported `authProxyEnabled: false`. Because the active Event Core entrypoint intentionally unmounts employee-auth and CRM handlers pending security acceptance, this fallback could expose an apparently usable demo workspace with unrelated legacy API calls. The disabled branch now keeps the application shell hidden, presents an explicit authorization-disabled state, hides the login form and does not start the demo workspace. The index title/footnote also identify the security-acceptance-pending state.
+
+Commits:
+- `61a7d3e39ffc21095e94ef3783b7793e3b05a769` — fail-closed auth bootstrap;
+- `f1baeeee9167a91f80df6b2eb88336171f0f0242` — page identity/access copy.
+
+Legacy shell markup and old event wiring remain as inert compatibility scaffolding because `app.js` still binds those DOM IDs at module evaluation. Removing the nodes before separating the legacy initialization would risk a page-load exception. Browser behavior, including the auth-enabled path, is not verified. No tests, syntax check, browser, server, CI, database, migrations or deployment were run. This UI containment does not authorize restoring auth/CRM route mounting; actual-server HTTP acceptance remains open.
