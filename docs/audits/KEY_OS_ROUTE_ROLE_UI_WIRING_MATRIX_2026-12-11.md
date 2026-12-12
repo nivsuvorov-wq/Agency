@@ -760,3 +760,60 @@ These report repositories aggregate across all records in the database and rely 
 The first-slice runtime source composes these repositories, but active candidate `server.mjs` remains ingress + voice only under RC-0.3 containment. No report, KPI or marketing route is live through the active server at this snapshot.
 
 **Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or real finance/marketing data operation was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 26. RC-0.3 contract slice: notifications, operations overview and workflow automation
+
+**Status:** `STATICALLY_TRACED / BFF-METHOD-QUERY PARITY CONFIRMED / MANAGER-ONLY AUTOMATION / RECIPIENT SCOPES TRACED / ACTIVE RUNTIME UNMOUNTED`.
+
+Source snapshot:
+- UI `app.js`: `eb619290d54f682f529780f1fb6b2d9c93b79424`.
+- BFF `event-core-auth-proxy.mjs`: `7f34356ef23bf123764fa50c8633279c6b2acea3`.
+- CRM handler `crm-http.mjs`: `00dc89fd4bc8b84c7d0645666e8a6cba4f39495b`.
+- Notification repository `crm-notification-repository.mjs`: `6f76191f4c27820c69f451bcbfe5a7267dca915b`.
+- Workflow engine `crm-workflow-engine-repository.mjs`: `810ab11c9a5a42d1754a055accef84023b6cebf3`.
+- Workflow policy/preview repository `crm-workflow-automation-repository.mjs`: `298a4c8dfdeee68637d5192e20336e11818fb2f7`.
+- Workflow definition contract `crm-workflow-definition-contract.mjs`: `29e9a96d2c3a085491dfbcb905236aed433671a9`.
+- Operations overview `crm-operations-repository.mjs`: `b95db020ce2120c0f5058f2c2b8cf58deade4684`.
+
+### Route contract parity
+
+UI callers match BFF and handler routes:
+- `GET /api/crm/notifications?limit`, `POST /api/crm/notifications` (mark current user's notification read);
+- `GET /api/crm/operations/overview`;
+- `GET/PUT /api/crm/automation/policies`;
+- `GET /api/crm/automation/preview?limit`;
+- `GET/POST /api/crm/automation/workflows`;
+- `PUT /api/crm/automation/workflows/:workflowId`;
+- `POST /api/crm/automation/run`;
+- `GET /api/crm/automation/notifications`.
+
+BFF method/query allowlists match these routes. Event Core independently validates query/body shape, limits and mutation request integrity. No UI/BFF method or query mismatch was found in the inspected callers.
+
+### Notifications and operations scope
+
+- Notification repository validates active agent/manager principals. Agent-facing notifications are scoped to their lead assignment, task assignment/reassignment, attendee/responsible-agent relationships and recipient-specific workflow notifications. Manager-only task status changes and manager operational/KPI signals are included only for managers.
+- Read receipts are keyed by current principal ID plus notification key; marking a notification read does not mutate the underlying lead/task/event.
+- Operations overview is manager-only and reports workload, overdue/due-soon tasks, unassigned leads and leads without recorded outbound contact. UI explicitly labels these as operational signals, not an automatic agent quality score or inferred overload rating.
+- Operations and notification calculations use recorded CRM facts; absence of a logged interaction is not proof that no real-world contact occurred.
+
+### Workflow policy and engine contract
+
+- Policy/preview repository is manager-only. The supported policies are first response, lead inactivity and overdue task. Threshold is bounded from 1 to 10,080 minutes. Policy writes lock the policy row and write an audit event. Preview returns candidates and suggested actions; it does not itself mutate leads or tasks.
+- Workflow definitions are manager-only, versioned and audited. Create is actor-scoped idempotent: identical payload returns the existing definition; changed payload with the same key conflicts. Update locks the definition and records before/after state.
+- Definition registry currently allows seven audit-event triggers: manual lead creation, lead assignment/reassignment, interaction recorded, property feedback recorded/corrected and task created.
+- Only two action types are enabled: `notify_manager` and `notify_assignee`, both in-app notifications. No external email/SMS, outbound messaging, lead mutation or task mutation action is enabled in this registry.
+- Conditions are allowlisted: source, channel, status and minimum event age. Unsupported trigger/action/condition values are rejected.
+- Manual processing is manager-only and requires mutation integrity. Runs are unique by workflow + source audit event; notification rows are unique by run + recipient. Recipients are resolved from active managers or the current active agent assignment, not from arbitrary workflow-supplied user IDs. The engine records completed/skipped runs and notification counts transactionally.
+- Notifications from the workflow engine are separately listed for managers; recipient-specific in-app notifications are also surfaced by the main notification repository.
+
+### Open operational gates
+
+- Workflow execution is exposed as a manager-triggered batch endpoint in the inspected UI/handler; no autonomous scheduler/worker was proven in this slice. Do not describe policy previews or workflow processing as automatically running in the background without a separately accepted worker.
+- Workflow engine processes a bounded batch inside a database transaction. Operational throughput, lock contention, crash recovery, outbox delivery and multi-instance scheduling require runtime/operations acceptance.
+- Manager policy, notification and workflow repositories show no explicit agency/tenant discriminator. The same single-agency database boundary caveat in §25 applies if shared-database multi-agency deployment is intended.
+
+### Runtime boundary and verification
+
+These repositories are present in first-slice runtime source, but active candidate `server.mjs` remains ingress + voice only under RC-0.3 containment. No notification or workflow route is currently live through the active entrypoint.
+
+**Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment, scheduled worker or notification delivery was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
