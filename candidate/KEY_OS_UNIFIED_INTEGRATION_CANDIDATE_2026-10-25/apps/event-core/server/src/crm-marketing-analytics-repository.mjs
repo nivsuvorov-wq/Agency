@@ -282,6 +282,11 @@ SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
  COALESCE((SELECT json_agg(reconciliation ORDER BY total_spend DESC,campaign_name,currency) FROM (
    SELECT spend.campaign_id,COALESCE(campaign_match.campaign_name,'Unassigned campaign') AS campaign_name,
           spend.source,spend.channel,spend.campaign,spend.currency,spend.total_spend,spend.entries,
+          COALESCE(allocation.allocated_amount,'0') AS allocated_to_expense,
+          GREATEST(spend.total_spend::numeric-COALESCE(allocation.allocated_amount,'0')::numeric,0)::numeric(24,6)::text AS unallocated_recorded_spend,
+          CASE WHEN COALESCE(allocation.allocated_amount,'0')::numeric=0 THEN 'no_expense_allocation'
+               WHEN COALESCE(allocation.allocated_amount,'0')::numeric<spend.total_spend::numeric THEN 'partially_allocated'
+               ELSE 'fully_allocated' END AS expense_allocation_status,
           COALESCE(campaign_match.leads,0)::int AS campaign_attributed_leads,
           CASE
             WHEN spend.campaign_id IS NULL THEN 'campaign_id_missing'
@@ -298,6 +303,13 @@ SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
      WHERE spend_date >= $1::date AND spend_date <= $2::date
      GROUP BY campaign_id,currency
    ) spend
+   LEFT JOIN (
+     SELECT s.campaign_id,a.currency,sum(a.allocated_amount)::numeric(24,6)::text AS allocated_amount
+     FROM key_marketing_spend_expense_allocations a
+     JOIN key_marketing_spend_entries s ON s.id=a.marketing_spend_id
+     WHERE s.spend_date >= $1::date AND s.spend_date <= $2::date
+     GROUP BY s.campaign_id,a.currency
+   ) allocation ON allocation.campaign_id=spend.campaign_id AND allocation.currency=spend.currency
    LEFT JOIN canonical_campaign_rows campaign_match
      ON campaign_match.campaign_id=spend.campaign_id
  ) reconciliation),'[]'::json) AS spend_reconciliation
