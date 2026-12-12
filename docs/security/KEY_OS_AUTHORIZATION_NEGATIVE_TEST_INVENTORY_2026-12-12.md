@@ -630,3 +630,19 @@ Issues #49 and #50 remain open design gates. Issue #49 has not approved the buye
 4. Keep lifecycle/exchange paths unmounted until Issues #49/#50 and dependent identity/assignment decisions are closed.
 
 No application source, permissions, route activation or UI changed. No tests, parser, CI, server, database, migrations, browser, deployment or network probe was run.
+
+### 18.5 Supplemental route-level gaps from extended pass
+
+Extended review of the same candidate handler adds these concrete mutation paths to §18.2:
+
+- `POST /api/crm/leads/:id/deals`: manager role and request integrity are checked, but no named `deal.create` capability is invoked in the HTTP branch.
+- `POST /api/crm/analytics/marketing-spend` (marketing spend create branch): request integrity is checked; no named marketing-spend capability is invoked in the inspected branch.
+- `POST /api/crm/automation/run`: request integrity is checked before invoking workflow processing; no separate `automation.run` capability is invoked in the branch.
+- `POST /api/crm/notifications` (mark-read command): request integrity is checked; no named notification capability is invoked. Decide whether this is an ordinary self-service action with an explicit documented exception or requires its own capability.
+- `POST /api/crm/kpi/plans`: request integrity is checked; no named KPI-plan capability is invoked.
+- Saved-view create/update/default/delete and the metadata/schema/relation/widget branches listed in §18.2 remain without named action checks.
+- Buyer matching/shortlist and deal creation are separate from lead lifecycle Issue #49; do not treat them as lifecycle transitions.
+
+The recontact-task creation and property-feedback branches do invoke named action checks in the inspected source; keep them in the explicit-action family, subject to their repository resource-scope assertions. Deal-document operations also have named action checks, but the inspected code should be included in the eventual full method/action matrix rather than assumed complete from the summary table.
+
+These are source-level findings in a dormant candidate handler. No route is thereby considered live or approved for activation.
