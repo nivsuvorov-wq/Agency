@@ -77,7 +77,7 @@ export function calculateCfoCockpitViewModel({
       .filter((m) => m.reconciliationStatus !== "reconciled" && (!asOf || m.date <= asOf))
       .map((m) => m.movementId)
   );
-  const dealCurrencyMismatchRows = deals.rows.filter((row) => row.currency !== currency);
+  const dealCurrencyMismatchRows = deals.rows.filter((row) => (row.expectedCommission !== null || row.grossReceipts > 0) && row.currency !== currency);
   const expenseCurrencyMismatchRows = mapped.expenses.filter((row) => row.currency !== currency);
   const dealTotalsSafe = dealCurrencyMismatchRows.length === 0;
   const expenseTotalsSafe = expenseCurrencyMismatchRows.length === 0;
