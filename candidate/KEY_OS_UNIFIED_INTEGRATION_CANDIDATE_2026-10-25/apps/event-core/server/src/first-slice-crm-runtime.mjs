@@ -158,6 +158,11 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
       actor.role === 'manager' && await authRuntime.authorizeAction(
         { userId: actor.id, role: actor.role, active: true },
         'finance.movement.reconcile'
+      ) === true,
+    authorizeRevokeCommissionEvidence: async ({ actor }) =>
+      actor.role === 'manager' && await authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.commission_basis.evidence.revoke'
       ) === true
   });
   const dealCommandRepository = createDealRepository(pool, {
