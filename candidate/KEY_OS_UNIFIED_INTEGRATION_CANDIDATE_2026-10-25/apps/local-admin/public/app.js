@@ -1563,7 +1563,10 @@ async function crmRequest(path, options = {}) {
       forbidden: 'У вашей учётной записи нет доступа к этому действию.',
       mutation_request_rejected: 'Проверка безопасности не пройдена. Войдите повторно.', page_layout_version_conflict: 'Конфигурация уже изменена другим пользователем. Черновик сохранён — загрузите актуальную версию, если хотите отказаться от своих изменений.',
       crm_temporarily_unavailable: 'CRM временно недоступна.', credential_delivery_unavailable: 'Отправка ссылок недоступна: администратор ещё не настроил почтовый relay или сервис временно не отвечает.' };
-    throw new Error(messages[body.error] || ('Ошибка CRM: ' + (body.error || response.status)));
+    const message = path === '/api/auth/employees' && response.status === 404
+      ? 'Создание сотрудников отключено: администратор должен настроить почтовый relay.'
+      : (messages[body.error] || ('Ошибка CRM: ' + (body.error || response.status)));
+    throw new Error(message);
   }
   return body;
 }
