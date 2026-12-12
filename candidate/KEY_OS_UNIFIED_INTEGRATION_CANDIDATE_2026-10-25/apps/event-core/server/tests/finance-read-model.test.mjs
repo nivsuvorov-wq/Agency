@@ -105,6 +105,21 @@ test('agent payout reversals reduce the original compensation period once and re
   assert.match(summary, /pending_cash_return/);
 });
 
+test('agent compensation register and monthly earned summary use the immutable allocation owner', () => {
+  const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
+  const detailStart = source.indexOf('async listAgentCompensation');
+  const detailEnd = source.indexOf('async listAgentCompensationSummary', detailStart);
+  const detail = source.slice(detailStart, detailEnd);
+  const summaryStart = detailEnd;
+  const summaryEnd = source.indexOf('async listExpenses', summaryStart);
+  const summary = source.slice(summaryStart, summaryEnd);
+
+  assert.match(detail, /COALESCE\(a\.agent_id,d\.booking_agent_id\) AS agent_id/);
+  assert.match(detail, /JOIN key_users u ON u\.id=COALESCE\(a\.agent_id,d\.booking_agent_id\)/);
+  assert.match(summary, /SELECT a\.agent_id AS agent_id/);
+  assert.match(summary, /JOIN key_users u ON u\.id=a\.agent_id/);
+});
+
 test('finance read policy failures deny access and roll back the read transaction', async () => {
   const calls = [];
   const pool = {
