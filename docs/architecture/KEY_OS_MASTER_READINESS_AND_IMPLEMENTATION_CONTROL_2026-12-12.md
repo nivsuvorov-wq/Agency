@@ -1146,3 +1146,12 @@ The active feature branch contained a corrupted Local Admin BFF proxy file: repe
 Evidence: source commit ede5351f6ed2c532cd5ca3f812c18d3e634612c5; blob d1a4bb71cc8c13d71c1550f00c5ebbb5640e1989. Re-fetched source is 18,960 bytes / 268 lines with one proxy export, one CRM route table and 79 explicit route entries. Existing proxy regression tests were preserved.
 
 Status: SOURCE_RESTORED / STRUCTURALLY_REFETCHED / TESTS_NOT_RUN. No runtime, syntax, Actions, browser, database, migration or deployment verification performed. WP-0.4 and RC-0.3 remain open; INTERNAL_ONLY / NOT_RELEASE_READY.
+
+ 
+### WP-0.4v — authenticated UI/BFF/Event Core contract reconciliation
+
+Static source mapping confirms: UI crmRequest attaches CSRF to every non-GET and same-origin credentials; Local Admin routes auth/CRM through the BFF in proxy mode; BFF applies exact path/method/query allowlists, cookie/CSRF checks, canonical raw-path checks and body limits; Event Core mounts CRM only with validated employee-auth configuration and composes the first-slice repositories through createCrmHttpHandler. Lead assignment is explicitly mapped by crm-http through the trusted runtime; stale comments claiming it was not wired to HTTP have been corrected (commit 7cc1d35d862891d0c54b5e19c5dc8ed01f3c9ab6).
+
+Unapproved writes (automation, saved views, attachment review/delete, catalog and other gated operations) remain blocked. Existing proxy unit tests and Local Admin HTTP integration tests are authored, but the latter uses a stub upstream and does not prove a real Event Core/PostgreSQL E2E path.
+
+Remaining gate: real Local Admin BFF → Event Core HTTP → disposable PostgreSQL acceptance under validated auth configuration. NOT_RUN. No tests, syntax checks, Actions, browser, server, DB, migration or deployment executed. WP-0.4 and RC-0.3 remain open; INTERNAL_ONLY / NOT_RELEASE_READY.
