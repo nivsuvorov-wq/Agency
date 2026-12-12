@@ -32,7 +32,7 @@ test('first CRM lifecycle crosses Event Core HTTP, trusted CRM handler and scope
     if (action === 'task.read.visible') return principal.role === 'agent';
     return false;
   };
-  const verifyMutationRequest = async request, principal => (
+  const verifyMutationRequest = async (request, principal) => (
     request.headers?.origin === 'https://crm.local' &&
     request.headers?.['x-csrf-token'] === csrf &&
     principal.active === true
