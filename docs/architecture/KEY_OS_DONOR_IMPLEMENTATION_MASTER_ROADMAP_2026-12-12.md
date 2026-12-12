@@ -1293,3 +1293,10 @@ Static review found that the manual checklist form retained its idempotency key 
 - Authenticated logout is now source-wired across browser UI, Local Admin BFF, Event Core HTTP and employee auth runtime. It requires the session-bound CSRF verifier for a live session, revokes only the current authenticated session, and clears the HttpOnly cookie. Logout module, HTTP server and BFF regression tests are authored, NOT_RUN.
 - The next acceptance gate is a real browser session replay: login → logout → replay old cookie → expect 401. Also verify CSRF denial does not revoke a live session and repeated logout is harmless.
 - WP-0.4 remains open: session bootstrap/CSRF rehydration, remaining UI response projections, finance pagination/older-deal selection and full browser acceptance are not closed. No CI, test runner, GitHub Actions, PostgreSQL, migration apply, browser or deployment was run.
+
+
+### WP-0.4m — restore browser session after reload — 2026-12-12
+
+The auth UI now writes the synchronizer token returned by login/MFA to a host-only `__Host-key_os_csrf` cookie (`Secure`, `SameSite=Strict`, `Path=/`, no Domain). On page load it validates the cookie format and confirms the existing HttpOnly session by calling authenticated `GET /api/crm/me`; only then is the workspace restored and the CSRF token returned to memory. If the session is missing, expired or revoked, the CSRF cookie is cleared and login is shown. No localStorage/sessionStorage is used. Logout clears the CSRF cookie after successful session revocation.
+
+Static/integration assertions added to `auth-proxy-mode.integration.test.mjs`; blob `4519b342e3271a878b2346e09ba1b9b1917ad497`, NOT_RUN. Browser acceptance remains open: live session reload, expired/revoked session reload, logout, and old-cookie replay. WP-0.4 is still open; do not mark auth runtime verified.
