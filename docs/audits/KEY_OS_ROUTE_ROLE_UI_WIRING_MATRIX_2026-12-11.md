@@ -1102,3 +1102,7 @@ Removed the unapproved method patterns from CRM_ROUTES:
 - KPI plan POST and marketing spend POST.
 
 Corresponding GET/list/detail/report routes remain. Approved deal document-register and finance write routes were not changed. Catalogue writes remain blocked by §30.21. Proxy tests now assert blocked mutations do not reach upstream while approved reads continue. Tests are authored, NOT RUN; active CRM remains globally disabled.
+
+## 30.22 RC-0.3 metadata mutation route containment — 2026-12-12
+
+Candidate BFF route reconciliation against D-05 §10.2: unapproved metadata relation schema changes, relation record link/unlink, custom-field schema writes, custom record-value PATCH, page-layout/widget configuration PUT and generic custom-record details PATCH are no longer allowlisted. The specific relation-record GET is preserved. The approved lead detail route remains separate and unchanged. Negative proxy assertions were added; not executed. This is BFF containment, not Event Core authorization acceptance.
