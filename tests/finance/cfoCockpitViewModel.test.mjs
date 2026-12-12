@@ -187,3 +187,38 @@ test("view model exposes the complete reconciled cash-flow breakdown", () => {
   assert.equal(vm.cash.netCashMovement, 330);
   assert.equal(vm.cash.closingBalance, 1330);
 });
+
+
+test("view model exposes cumulative agent accruals and later actual payouts", () => {
+  const vm = calculateCfoCockpitViewModel({
+    registers: {
+      agents: [{ agent_id: "a1", display_name: "Agent One", currency: "RUB" }],
+      deals: [deal("d1")],
+      movements: [
+        movement("receipt-nov", "2026-11-10", "commission_receipt", 100000, { deal_id: "d1" }),
+        movement("payout-dec", "2026-12-15", "agent_payout", 10000, {
+          agent_id: "a1", compensation_month: "2026-11"
+        })
+      ],
+      expenses: []
+    },
+    from: "2026-12-01", to: "2026-12-20", asOf: "2026-12-20"
+  });
+  assert.equal(vm.agentCompensation.status, "calculated");
+  assert.equal(vm.agentCompensation.fromMonth, "2026-11");
+  assert.equal(vm.agentCompensation.throughMonth, "2026-12");
+  assert.equal(vm.agentCompensation.totalAccrued, 30000);
+  assert.equal(vm.agentCompensation.totalPaid, 10000);
+  assert.equal(vm.agentCompensation.outstanding, 20000);
+  assert.equal(vm.agentCompensation.agents[0].months[0].accrued, 30000);
+  assert.equal(vm.agentCompensation.agents[0].months[0].paid, 10000);
+});
+
+test("view model does not show a fabricated cumulative total without an agent register", () => {
+  const vm = calculateCfoCockpitViewModel({
+    registers: { deals: [deal("d1")], movements: [], expenses: [] },
+    from: "2026-11-01", to: "2026-11-30", asOf: "2026-11-30"
+  });
+  assert.equal(vm.agentCompensation.status, "not_available");
+  assert.equal(vm.agentCompensation.outstanding, null);
+});
