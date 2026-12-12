@@ -822,3 +822,30 @@ The handler accepts exactly `{ token, password }`, validates exact HTTPS Origin 
 - Server composition must wire the credential repository and role/action policies only after the above dependencies and runtime configuration are approved.
 - Consequently employee activation/reset is not end-to-end usable, and release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
+
+## 47.47 RC-0.3 — manager-issued activation/reset links and optional HTTP dispatch — 2026-12-12
+
+Added the manager/admin token-issuance path and a vendor-neutral email delivery boundary.
+
+**Implementation**
+- `apps/event-core/server/src/employee-credential-issue-http.mjs`: authenticated manager/admin issuance handler for activation and password-reset links. It resolves the server-side principal, verifies session-bound mutation integrity, checks named action permission, applies a mandatory injected rate limiter, issues a short-lived one-time token and delivers it only through the server-side delivery adapter. The browser receives only `{ ok: true }`; the token is never returned.
+- Delivery failure triggers a repository operation that revokes the exact newly issued token, scoped to the issuing actor, target user and purpose.
+- `apps/event-core/server/src/credential-link-email-delivery.mjs`: vendor-neutral email adapter. It resolves the recipient from a server-side user lookup and passes a text-only message to a host-owned provider. The one-time token is placed in the URL fragment (not query/path), keeping it out of HTTP request paths and Referer headers.
+- Added first-slice action permissions for manager/admin activation and password-reset issuance.
+- `http-server.mjs` now supports optional dispatch for issuance and completion handlers, with zero-byte issuance requests and a bounded JSON completion body. These handlers remain optional and are not mounted by the active server composition.
+
+**Focused tests authored**
+- `tests/employee-credential-issue-http.test.mjs`
+- `tests/credential-link-email-delivery.test.mjs`
+
+These tests have not been executed. No claim of passing integration or live provider acceptance is made.
+
+**Still not end-to-end / release blockers**
+- No email provider is selected or configured. The adapter requires an owner-supplied provider `sendEmail` implementation and canonical user-email lookup. No provider credentials or recipient data are stored in this repository.
+- The issuance handler requires a distributed rate limiter; no implementation has been provisioned for credential issuance.
+- The active `server.mjs` does not yet compose the credential runtime, delivery adapter or lifecycle handlers. No activation/reset endpoint is currently live.
+- The activation/reset frontend screens must read the token from the URL fragment and submit it in the JSON body; the existing frontend has not been changed in this slice.
+- The new code has not had a full Node test run, real email send, real PostgreSQL transaction, or HTTP/browser acceptance.
+
+MFA remains deferred. Password minimum remains 12 characters for every role. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
