@@ -359,3 +359,49 @@ test('record workspace column discovery rejects unsupported objects before query
  const repository=createCrmRecordScopeRepository({async query(){throw new Error('must_not_query');}});
  await assert.rejects(repository.listAvailableColumns(principal,'properties'),{status:400});
 });
+
+test('agent contact list and detail retain assigned-lead scope and the same fixed contact projection', async () => {
+  const calls = [];
+  const repository = createCrmRecordScopeRepository({
+    async query(sql, values) {
+      calls.push({ sql, values });
+      if (/COUNT\\(DISTINCT/.test(sql)) return { rows: [{ total_count: 1 }] };
+      return { rows: [{ id: 'contact-1', name: 'Client', phone: '+70000000000', email: 'client@example.test' }] };
+    }
+  });
+
+  const page = await repository.list(principal, 'contacts');
+  const detail = await repository.get(principal, 'contacts', '11111111-1111-4111-8111-111111111111');
+
+  assert.equal(page.total, 1);
+  assert.deepEqual(page.items[0], {
+    id: 'contact-1', name: 'Client', phone: '+70000000000', email: 'client@example.test'
+  });
+  assert.match(calls[0].sql, /l\\.contact_id=r\\.id AND l\\.responsible_user_id=\\$1::uuid/);
+  assert.match(calls[1].sql, /SELECT DISTINCT r\\.id,r\\.name,r\\.phone,r\\.email,r\\.created_at,r\\.updated_at/);
+  assert.match(calls[1].sql, /l\\.contact_id=r\\.id AND l\\.responsible_user_id=\\$1::uuid/);
+  assert.deepEqual(calls[0].values, [userId]);
+  assert.deepEqual(calls[1].values, [userId, 50, 0]);
+  assert.match(calls[2].sql, /SELECT DISTINCT r\\.id,r\\.name,r\\.phone,r\\.email,r\\.created_at,r\\.updated_at/);
+  assert.match(calls[2].sql, /l\\.contact_id=r\\.id AND l\\.responsible_user_id=\\$1::uuid/);
+  assert.deepEqual(calls[2].values, [userId, '11111111-1111-4111-8111-111111111111']);
+});
+
+test('manager contact detail uses active-manager agency scope rather than agent assignment scope', async () => {
+  const calls = [];
+  const manager = { ...principal, role: 'manager' };
+  const repository = createCrmRecordScopeRepository({
+    async query(sql, values) {
+      calls.push({ sql, values });
+      return { rows: [{ id: 'contact-1', name: 'Client', phone: null, email: null }] };
+    }
+  });
+
+  const item = await repository.get(manager, 'contacts', '11111111-1111-4111-8111-111111111111');
+
+  assert.equal(item.id, 'contact-1');
+  assert.match(calls[0].sql, /u\\.id=\\$1::uuid AND u\\.role='manager' AND u\\.active=true/);
+  assert.doesNotMatch(calls[0].sql, /key_leads l WHERE l\\.contact_id=r\\.id/);
+  assert.deepEqual(calls[0].values, [userId, '11111111-1111-4111-8111-111111111111']);
+});
+
