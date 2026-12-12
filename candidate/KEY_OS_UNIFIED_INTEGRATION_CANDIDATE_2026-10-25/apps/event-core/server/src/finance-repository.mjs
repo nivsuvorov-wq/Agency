@@ -115,14 +115,16 @@ export function createFinanceRepository(pool, {
   authorizeRecordExpense,
   authorizeRecordMovement,
   authorizeReconcileMovement,
-  authorizeRevokeCommissionEvidence
+  authorizeRevokeCommissionEvidence,
+  authorizeAddCommissionEvidence
 } = {}) {
   if (!pool || typeof pool.connect !== 'function') {
     throw new TypeError('transaction_capable_pool_required');
   }
   for (const policy of [
     authorizeRecordCommissionBasis, authorizeRecordAgentAllocation, authorizeRecordExpense,
-    authorizeRecordMovement, authorizeReconcileMovement, authorizeRevokeCommissionEvidence
+    authorizeRecordMovement, authorizeReconcileMovement, authorizeRevokeCommissionEvidence,
+    authorizeAddCommissionEvidence
   ]) {
     if (typeof policy !== 'function') throw new TypeError('explicit_finance_policy_required');
   }
@@ -193,6 +195,71 @@ export function createFinanceRepository(pool, {
              (commission_basis_id,attachment_id,revoked_by,reason,idempotency_key,request_id)
            VALUES ($1,$2,$3,$4,$5,$6)`,
           [commissionBasisId, attachmentId, actorId, reason, idempotencyKey, requestId]
+        );
+        return { duplicate: false, commissionBasisId, attachmentId };
+      });
+    },
+
+    async addCommissionBasisEvidence(command = {}) {
+      const actorId = uuid(command.actorId, 'actor_id');
+      const commissionBasisId = uuid(command.commissionBasisId, 'commission_basis_id');
+      const attachmentId = uuid(command.attachmentId, 'attachment_id');
+      const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 200);
+      const requestId = text(command.requestId, 'request_id', 200);
+      return withTransaction(pool, async client => {
+        await lockCommand(client, actorId, idempotencyKey, 'finance-commission-evidence-add');
+        const actor = await lockActor(client, actorId);
+        const prior = await client.query(
+          'SELECT commission_basis_id, attachment_id, link_request_id FROM key_finance_commission_basis_evidence WHERE linked_by=$1 AND idempotency_key=$2',
+          [actorId, idempotencyKey]
+        );
+        if (prior.rowCount) {
+          const row = prior.rows[0];
+          if (row.commission_basis_id !== commissionBasisId || row.attachment_id !== attachmentId ||
+              row.link_request_id !== requestId) throw conflict();
+          return { duplicate: true, commissionBasisId, attachmentId };
+        }
+        const basisRef = await client.query(
+          'SELECT id, deal_id FROM key_finance_commission_bases WHERE id=$1',
+          [commissionBasisId]
+        );
+        if (!basisRef.rowCount) throw invalid('commission_basis_id');
+        const dealLock = await client.query(
+          'SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR UPDATE',
+          [basisRef.rows[0].deal_id]
+        );
+        if (!dealLock.rowCount) throw invalid('deal_id');
+        const basis = await client.query(
+          'SELECT id, deal_id, expected_commission_confirmed FROM key_finance_commission_bases WHERE id=$1 FOR UPDATE',
+          [commissionBasisId]
+        );
+        if (!basis.rowCount || basis.rows[0].expected_commission_confirmed !== true) {
+          throw invalid('commission_basis_not_confirmed');
+        }
+        await authorize(authorizeAddCommissionEvidence, {
+          actor: { id: actor.id, role: actor.role },
+          commissionBasis: { id: commissionBasisId, dealId: basis.rows[0].deal_id },
+          attachmentId
+        });
+        const attachment = await client.query(
+          `SELECT id FROM key_crm_attachments
+           WHERE id=$1 AND parent_type='deal' AND parent_id=$2
+             AND state='available' AND scan_result='clean'
+             AND sha256_hex IS NOT NULL AND scanned_at IS NOT NULL
+           FOR SHARE`,
+          [attachmentId, basis.rows[0].deal_id]
+        );
+        if (!attachment.rowCount) throw invalid('commission_basis_evidence_not_clean_deal_attachment');
+        const existing = await client.query(
+          'SELECT 1 FROM key_finance_commission_basis_evidence WHERE commission_basis_id=$1 AND attachment_id=$2',
+          [commissionBasisId, attachmentId]
+        );
+        if (existing.rowCount) throw conflict();
+        await client.query(
+          `INSERT INTO key_finance_commission_basis_evidence
+             (commission_basis_id, attachment_id, linked_by, link_request_id, idempotency_key)
+           VALUES ($1,$2,$3,$4,$5)`,
+          [commissionBasisId, attachmentId, actorId, requestId, idempotencyKey]
         );
         return { duplicate: false, commissionBasisId, attachmentId };
       });
