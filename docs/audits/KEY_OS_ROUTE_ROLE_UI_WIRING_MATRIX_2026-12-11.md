@@ -1162,3 +1162,13 @@ Restored read-only paths required by existing UI: lead timeline, custom-record v
 Proxy test source now checks these retained GET routes and distinguishes 405 for a known path with a blocked method from 404 for an unlisted route. Test source commit ece5993b3493d227f24c0f7288a52072fd81882e; SHA f477847521fddb5d893fab3a9a138e8e6ce5fd8e. Tests not run.
 
 The UI still renders controls for several blocked writes. Keep the screens and visual design, but before enabling CRM either disable/gate those controls in place with a clear reason or obtain exact owner approval and implement the corresponding named action. This is a release blocker, not a reason to delete the UI. CRM remains globally disabled; no runtime/CI/server/DB/browser/deployment acceptance is claimed.
+
+## 30.29 RC-0.3 UI-to-route write gating — 2026-12-12
+
+Added in-place UI gates for operations that remain intentionally unavailable in the BFF: lead assignment/reassignment; saved-view mutations/defaults (including generic object workspaces); buyer requirement and shortlist writes; lead-to-deal booking; catalogue create/update; attachment upload/completion/review; automation create/update/toggle/run; notification mark-read; KPI plan writes; marketing spend; page-layout/widget configuration saves; metadata field creation/presentation; custom-field values; and generic record-detail writes.
+
+The gate helper runs after every CRM workspace render, disables matching forms/controls and inserts a short status explanation. Capturing click/submit listeners block the existing delegated write handlers as defense in depth. Read paths and approved task status, lead interaction, calendar, deal lifecycle/document-register and finance controls are deliberately not gated.
+
+No screens, layout, styling system, form markup or write handlers were removed. The UI remains intact and the gated actions can be restored later when the corresponding owner decision, named action, BFF route and negative/positive tests are complete.
+
+UI commits: `884cfd706d610fdb9becb3eb97759ae0716f24cd`, `39cf0c345092a3761a7ff45238d6e6668982bf8b`; current `app.js` SHA `23b67f00adc83fe41f519673c3e40d92a983ef34`. Tests/syntax check NOT RUN; no runtime/CI/server/DB/browser/deployment acceptance.
