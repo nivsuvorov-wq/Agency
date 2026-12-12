@@ -227,3 +227,17 @@ The existing key_marketing_spend_entries ledger is append-only and useful as a r
 ### 7.4 Explicitly prohibited finance behavior
 
 No payment initiation, payout execution, payment scheduling, bank credential storage, mutation of a posted movement, refund/reversal of a posted movement, inferred cash payment, automatic debt creation from a calculation, or silent correction of a historical record. A real subsequent cash outflow is a separate independently evidenced movement. Any future correction workflow requires a separate owner-approved append-only design.
+
+
+### 7.5 Marketing spend ↔ canonical expense allocation
+
+The candidate Event Core model now defines `key_marketing_spend_expense_allocations` as an append-only allocation bridge between a recorded marketing spend entry and the existing `key_finance_expenses` obligation register.
+
+- A marketing spend record remains the source's recorded campaign cost; the expense register remains the sole obligation source of truth.
+- One marketing spend record may be allocated across multiple expense obligations, and one expense may be funded/identified by multiple spend records. Allocations are amount- and currency-specific.
+- Database validation serializes allocation balance checks and rejects cross-currency links, cancelled expenses, and allocations exceeding either the source spend amount or expense obligation amount.
+- Allocation records are append-only and audited. They are not bank movements, do not mark an expense as paid, and do not initiate or schedule payment.
+- Settlement is derived separately from linked `key_finance_movements` with `movement_type='expense_payment'`, `direction='outflow'`, and reconciliation status. Unreconciled payments remain visible separately.
+- An allocation's expense settlement status describes the whole canonical expense obligation, not just the allocated campaign portion. Do not treat it as a payment of the allocated marketing spend amount.
+- Runtime deployment requires migration 077 and host wiring. Until then this is source-level candidate functionality only.
+
