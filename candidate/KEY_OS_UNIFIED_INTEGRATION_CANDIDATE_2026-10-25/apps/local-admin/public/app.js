@@ -2354,7 +2354,28 @@ function renderCrmMarketingAnalyticsPanel() {
 }
 function renderCrmFinancePanel(){
  const state=crmState.finance,report=state.report,truncation=state.truncation||{},hasFinanceData=Object.values(state.loadedSections||{}).some(Boolean),reportUnavailable=!!state.partialErrors?.report,dealsUnavailable=!!state.partialErrors?.deals,compensationUnavailable=!!state.partialErrors?.compensation;
- const number=value=>Number(value||0).toLocaleString('ru-RU',{maximumFractionDigits:2});
+ const number=value=>{
+  const raw=String(value??0).trim();
+  const match=raw.match(/^(-?)(\\d+)(?:\\.(\\d+))?$/);
+  if(!match)return '—';
+  const fraction=(match[3]||'').padEnd(3,'0');
+  let scaled=(match[2]+fraction.slice(0,2)).replace(/^0+(?=\\d)/,'');
+  if(fraction[2]>='5'){
+   let carry=1;
+   const digits=scaled.split('');
+   for(let index=digits.length-1;index>=0&&carry;index--){
+    const digit=digits[index].charCodeAt(0)-48+carry;
+    digits[index]=String(digit%10);
+    carry=digit>9?1:0;
+   }
+   if(carry)digits.unshift('1');
+   scaled=digits.join('');
+  }
+  scaled=scaled.padStart(3,'0');
+  const integer=scaled.slice(0,-2).replace(/\\B(?=(\\d{3})+(?!\\d))/g,'\\u00a0');
+  const negative=match[1]==='-'&&/[1-9]/.test(scaled);
+  return (negative?'−':'')+integer+','+scaled.slice(-2);
+ };
  const balanceData=state.accountBalances||{accounts:[],unallocated:[]};
  const accountBalanceRows=(balanceData.accounts||[]).map(x=>'<tr><td>'+esc(x.displayName)+'</td><td>'+esc(x.accountRef)+'</td><td>'+esc(x.currency)+'</td><td>'+esc(x.openingBalance)+' '+esc(x.currency)+'</td><td>'+esc(x.reconciledNetMovement)+' '+esc(x.currency)+'</td><td><strong>'+esc(x.confirmedBalance)+' '+esc(x.currency)+'</strong></td><td>'+esc(x.pendingInflow)+' / '+esc(x.pendingOutflow)+' '+esc(x.currency)+'</td></tr>').join('');
  const unallocatedBalanceRows=(balanceData.unallocated||[]).map(x=>'<tr><td>'+esc(x.currency)+'</td><td>'+esc(x.accountRef||'—')+'</td><td>'+esc(x.reason==='before_opening_balance'?'До даты начального остатка':x.reason==='unknown_account'?'Счёт не зарегистрирован':x.reason==='currency_mismatch'?'Валюта движения не совпадает со счётом':'Счёт не указан')+'</td><td>'+esc(x.reconciledNetMovement)+' '+esc(x.currency)+'</td><td>'+esc(x.pendingInflow)+' / '+esc(x.pendingOutflow)+' '+esc(x.currency)+'</td><td>'+number(x.movementCount)+'</td></tr>').join('');
