@@ -296,3 +296,8 @@ Campaign budget is explicitly unavailable because no canonical campaign-budget r
 
 The proposed recognition/margin method is in docs/finance/KEY_OS_MANAGEMENT_MARGIN_AND_ROMI_POLICY_DRAFT_2026-12-13.md (DRAFT / NOT APPROVED). Campaign cash receipts are not automatically earned revenue. Deal contribution before marketing requires earned commission backed by an approved recognition event, eligible accrued direct deal costs, and agent compensation accrued under the approved agent policy. Campaign contribution after marketing additionally requires recognized marketing expenses explicitly allocated to the canonical campaign. ROMI remains not_calculated until attribution model, recognition policy, cost completeness and cohort/period maturity rules are approved. Company overhead is not allocated to campaigns without a governed driver.
 
+
+### 15.9. Agent compensation allocation gate
+
+Campaign contribution must use the final closed agent-month accrual, not a per-receipt static percentage. The approved commercial policy retroactively changes the standard rate across all standard deals in the calendar receipt-month (30/35/40%); own-client deals use 45% only when CRM criteria are evidenced; eligible agents may have a monthly 30,000 RUB guarantee floor for their first three guarantee months. Guarantee allocation to individual deals/campaigns is not defined, so campaign contribution remains not_calculated for affected agent-months until a governed allocation method exists. See docs/finance/KEY_OS_COMMISSION_RECOGNITION_AND_AGENT_ACCRUAL_POLICY_DRAFT_2026-12-13.md.
+
