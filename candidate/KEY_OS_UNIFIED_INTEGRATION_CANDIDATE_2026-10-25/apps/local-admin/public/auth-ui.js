@@ -79,6 +79,7 @@ function showAuthenticated(data) {
   clearPreAuth();
   auth$('#loginForm').reset();
   auth$('#authScreen').hidden = true;
+  auth$('#logoutBtn').hidden = false;
   document.querySelector('.app-shell')?.removeAttribute('hidden');
   window.dispatchEvent(new CustomEvent('keyos:authenticated'));
 }
@@ -220,7 +221,7 @@ auth$('#copySecret').addEventListener('click', async () => {
 fetch('/api/runtime', { cache: 'no-store' })
   .then(response => response.ok ? response.json() : Promise.reject(new Error('runtime_unavailable')))
   .then(runtime => {
-    auth$('#logoutBtn').hidden = !runtime.authProxyEnabled;
+    auth$('#logoutBtn').hidden = true;
     if (runtime.authProxyEnabled) {
       auth$('#authScreen').hidden = false;
       document.querySelector('.app-shell')?.setAttribute('hidden', '');
