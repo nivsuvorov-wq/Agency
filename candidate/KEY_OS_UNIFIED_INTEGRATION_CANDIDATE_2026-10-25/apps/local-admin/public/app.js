@@ -2637,7 +2637,8 @@ function renderCrmEmployeeAccessPanel() {
     const email = agent.email || '';
     return '<article class="crm-employee-access-row"><div><strong>' + esc(agent.display_name || 'Сотрудник') + '</strong><small>' + esc(email || 'Email не указан') + '</small><small>' + (activated ? 'Учётная запись активирована' : 'Ожидает активации') + '</small></div><button type="button" class="outline-button" data-credential-issue="' + esc(agent.id) + '" data-credential-purpose="' + purpose + '" ' + (!email ? 'disabled' : '') + '>' + action + '</button></article>';
   }).join('');
-  return '<section class="crm-panel crm-employee-access"><div class="crm-panel-heading"><div><p class="eyebrow">ДОСТУП</p><h2>Учётные записи сотрудников</h2></div><span class="crm-muted">' + crmState.agents.length + ' агентов</span></div><p class="crm-hint">Учётные записи создаёт администратор. Менеджер может отправить ссылку активации ожидающему сотруднику или ссылку сброса пароля действующему сотруднику. Ссылка одноразовая и отправляется только на email из карточки сотрудника.</p>' + (rows || '<p class="crm-hint">Агенты пока не добавлены.</p>') + '</section>';
+  const createForm = '<form class="crm-employee-provision-form" data-employee-provision><h3>Добавить агента</h3><label>Имя сотрудника<input name="displayName" required maxlength="200" autocomplete="name"></label><label>Email для приглашения<input name="email" type="email" required maxlength="254" autocomplete="email"></label><label>Логин<input name="username" required minlength="3" maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9._-]*" autocomplete="username"></label><button class="primary-button" type="submit">Создать и отправить приглашение</button><p class="crm-hint">Сотрудник получит одноразовую ссылку на указанный email и задаст пароль самостоятельно.</p></form>';
+  return '<section class="crm-panel crm-employee-access"><div class="crm-panel-heading"><div><p class="eyebrow">ДОСТУП</p><h2>Учётные записи сотрудников</h2></div><span class="crm-muted">' + crmState.agents.length + ' агентов</span></div>' + createForm + '<p class="crm-hint">Менеджер может создать учётную запись агента, отправить ссылку активации ожидающему сотруднику или ссылку сброса пароля действующему сотруднику. Ссылка одноразовая и отправляется только на email из карточки сотрудника.</p>' + (rows || '<p class="crm-hint">Агенты пока не добавлены.</p>') + '</section>';
 }
 
 
@@ -4406,6 +4407,37 @@ async function loadCrmDealFinanceEvidence(dealId,{select=false}={}) {
  catch(error){if(isCurrentLoad())state.dealFinanceError=error.message||'Не удалось загрузить доказательства';return false;}
  finally{if(isCurrentLoad()){state.dealFinanceLoading=false;renderCrmWorkspace();}}
 }
+document.addEventListener('submit', async event => {
+  const form = event.target.closest('form[data-employee-provision]');
+  if (!form) return;
+  event.preventDefault();
+  const button = form.querySelector('button[type="submit"]');
+  if (!button || button.disabled) return;
+  const values = Object.fromEntries(new FormData(form).entries());
+  const payload = {
+    displayName: String(values.displayName || '').trim(),
+    email: String(values.email || '').trim(),
+    username: String(values.username || '').trim(),
+    role: 'agent',
+    idempotencyKey: crypto.randomUUID()
+  };
+  if (!payload.displayName || !payload.email || !payload.username) {
+    toast('Заполните имя, email и логин сотрудника.', 'error');
+    return;
+  }
+  button.disabled = true;
+  try {
+    const result = await crmRequest('/api/auth/employees', { method: 'POST', body: payload });
+    const directory = await crmRequest('/api/crm/agents?limit=100');
+    crmState.agents = Array.isArray(directory.items) ? directory.items : [];
+    renderCrmWorkspace();
+    toast(result.invitationSent ? 'Сотрудник создан, приглашение отправлено.' : 'Сотрудник создан.');
+  } catch (error) {
+    toast('Не удалось создать сотрудника: ' + error.message, 'error');
+    button.disabled = false;
+  }
+}, true);
+
 document.addEventListener('click',async event=>{
  const loadEvidence=event.target.closest('[data-finance-evidence-load]');
  if(!loadEvidence)return;
