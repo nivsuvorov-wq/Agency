@@ -165,3 +165,12 @@
 - The new read-only endpoint `GET /api/crm/finance/agents` is manager-only under the existing `finance.read` permission and supports bounded pagination. It returns stable `agent_id`, display name, active flag and current role; it does not create or mutate users.
 - The endpoint does not assert guarantee eligibility and does not infer a compensation currency. The CFO adapter's existing currency fallback remains a display/calculation default, not a persisted employee attribute; multi-currency or missing-allocation cases must remain subject to CFO review.
 - This route is part of the isolated Event Core candidate and remains unavailable until the approved authenticated runtime is enabled and accepted. It is not a production connection or permission to expose the endpoint through an unauthenticated server.
+
+
+## CFO unified read snapshot (WP-0.4bf)
+- Endpoint: `GET /api/crm/finance/cfo-snapshot?from=YYYY-MM-DD&to=YYYY-MM-DD&asOf=YYYY-MM-DD&currency=RUB`.
+- Manager-only under `finance.read`, routed through the authenticated Local Admin BFF allowlist.
+- All source collections are read in one `REPEATABLE READ READ ONLY` transaction; full cumulative history is returned to avoid truncating lifetime agent balances. Requested dates scope the CFO view, not the underlying cumulative source collections.
+- Opening balance is null; no opening cash balance is fabricated. Collections exceeding 20,000 rows fail closed with HTTP 413.
+- Deals without a commission basis have null type/currency and no expected commission. References to such deals are retained without creating fictitious commission basis.
+- This is a read-only path and does not mutate financial movements.
