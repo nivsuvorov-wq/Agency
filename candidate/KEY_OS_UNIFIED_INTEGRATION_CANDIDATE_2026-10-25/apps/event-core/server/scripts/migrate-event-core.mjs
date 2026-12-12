@@ -1,0 +1,130 @@
+import { createHash } from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const migrationDirectory = path.join(root, 'sql');
+const advisoryLockKey = 724638220;
+const historyTable = 'key_event_core_schema_migrations';
+
+export function sha256Text(value) {
+  return createHash('sha256').update(value, 'utf8').digest('hex');
+}
+
+export function assertMigrationChecksum(filename, recorded, current) {
+  if (typeof recorded !== 'string' || !/^[a-f0-9]{64}$/.test(recorded)) {
+    throw new Error('migration_history_checksum_missing_or_invalid:' + filename);
+  }
+  if (recorded !== current) {
+    throw new Error('migration_checksum_mismatch:' + filename);
+  }
+}
+
+export function normalizeMigrationSql(sql) {
+  if (typeof sql !== 'string' || !sql.trim()) throw new TypeError('migration_sql_required');
+  // Migration files may be run manually, so several include standalone transaction
+  // wrappers. Remove only top-level-looking standalone lines; PL/pgSQL BEGIN blocks
+  // have no semicolon and are intentionally preserved.
+  const normalized = sql.replace(/^\s*(?:BEGIN|COMMIT)\s*;\s*(?:--[^\r\n]*)?$/gim, '');
+  if (/^\s*(?:ROLLBACK|SAVEPOINT|RELEASE\s+SAVEPOINT)\b/im.test(normalized)) {
+    throw new Error('unsupported_transaction_control_in_migration');
+  }
+  if (/\b(?:CREATE|DROP)\s+INDEX\s+CONCURRENTLY\b/i.test(normalized) ||
+      /^\s*(?:VACUUM|CREATE\s+DATABASE|ALTER\s+SYSTEM)\b/im.test(normalized)) {
+    throw new Error('non_transactional_migration_statement_not_supported');
+  }
+  return normalized;
+}
+
+export async function listEventCoreMigrations(directory = migrationDirectory) {
+  const names = await fs.readdir(directory);
+  return names
+    .filter(name => /^\d+_[a-z0-9_-]+\.sql$/i.test(name) && !/preflight/i.test(name))
+    .sort((a, b) => {
+      const an = Number(a.match(/^\d+/)[0]);
+      const bn = Number(b.match(/^\d+/)[0]);
+      return an - bn || a.localeCompare(b);
+    });
+}
+
+export function assertMigrationExecutionAllowed(env = process.env) {
+  if (env.KEY_EVENT_CORE_ALLOW_MIGRATIONS !== '1') {
+    throw new Error('refusing_migrations_without_KEY_EVENT_CORE_ALLOW_MIGRATIONS=1');
+  }
+  if (!['disposable', 'staging'].includes(env.KEY_EVENT_CORE_MIGRATION_TARGET)) {
+    throw new Error('migration_target_must_be_disposable_or_staging; production_is_not_supported');
+  }
+  if (!env.DATABASE_URL) throw new Error('DATABASE_URL_required');
+  return true;
+}
+
+async function applyMigrations({ pool, directory = migrationDirectory, logger = console }) {
+  const client = await pool.connect();
+  let locked = false;
+  try {
+    await client.query('SELECT pg_advisory_lock($1)', [advisoryLockKey]);
+    locked = true;
+    await client.query(`CREATE TABLE IF NOT EXISTS ${historyTable} (
+      filename text PRIMARY KEY,
+      checksum_sha256 text NOT NULL CHECK (checksum_sha256 ~ '^[a-f0-9]{64}$'),
+      applied_at timestamptz NOT NULL DEFAULT now()
+    )`);
+    const files = await listEventCoreMigrations(directory);
+    const preflight = (await fs.readdir(directory)).filter(name => /preflight/i.test(name)).sort();
+    for (const filename of files) {
+      const sql = await fs.readFile(path.join(directory, filename), 'utf8');
+      const checksum = sha256Text(sql);
+      const found = await client.query(
+        `SELECT checksum_sha256 FROM ${historyTable} WHERE filename=$1`, [filename]
+      );
+      if (found.rowCount) {
+        assertMigrationChecksum(filename, found.rows[0].checksum_sha256, checksum);
+        logger.log(`SKIP ${filename} (checksum verified)`);
+        continue;
+      }
+      const executableSql = normalizeMigrationSql(sql);
+      await client.query('BEGIN');
+      try {
+        await client.query(executableSql);
+        await client.query(
+          `INSERT INTO ${historyTable}(filename,checksum_sha256) VALUES ($1,$2)`,
+          [filename, checksum]
+        );
+        await client.query('COMMIT');
+        logger.log(`APPLIED ${filename} sha256=${checksum}`);
+      } catch (error) {
+        try { await client.query('ROLLBACK'); } catch {}
+        throw error;
+      }
+    }
+    logger.log('Preflight SQL is intentionally excluded from automatic execution: ' +
+      (preflight.length ? preflight.join(', ') : 'none found'));
+  } finally {
+    if (locked) await client.query('SELECT pg_advisory_unlock($1)', [advisoryLockKey]).catch(() => {});
+    client.release();
+  }
+}
+
+async function main() {
+  assertMigrationExecutionAllowed(process.env);
+  const { Pool } = await import('pg');
+  const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    max: 1,
+    connectionTimeoutMillis: 5000,
+    application_name: 'key-event-core-migrator'
+  });
+  try {
+    await applyMigrations({ pool });
+  } finally {
+    await pool.end();
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main().catch(error => {
+    console.error(error?.message || 'event_core_migration_failed');
+    process.exitCode = 1;
+  });
+}
