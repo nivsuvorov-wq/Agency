@@ -1146,3 +1146,9 @@ Static reconciliation of the active candidate UI, BFF route allowlist and Event 
 No route mismatch was found for these operation families. Task UI controls are agent-only and expose only completed/cancelled transitions; Event Core rejects reopening. Interaction form keeps its idempotency key across retry. Calendar create/update still have the separately recorded P1 retry/idempotency gap in §30.16/§30.24; do not treat audit requestId or optimistic version as replay idempotency.
 
 This matrix is static source proof only. The protected CRM surface remains globally disabled. Tests are authored but not run; no live runtime, browser, database, migration, CI or deployment acceptance is claimed. No UI structure or source route was changed in this audit.
+
+## 30.27 RC-0.3 BFF route table syntax repair — 2026-12-12
+
+The route table contained one incomplete RegExp/string declaration for a metadata-relation records endpoint that has no matching UI or Event Core route. Removed this orphaned malformed fragment only. Preserved the valid GET /api/crm/metadata/relations catalogue route and GET /api/crm/records/:objectKey/:recordId/relations route.
+
+Added a proxy regression assertion for the preserved metadata relation catalogue GET. BFF source commit daccb50acb7499b227b28f2d0c480aa1567c47ab; test-source commit c0f2d3cb9590d0e9e031c92f67f67c391dea5fda. Tests not run and no syntax checker/runtime started; this is source inspection only.
