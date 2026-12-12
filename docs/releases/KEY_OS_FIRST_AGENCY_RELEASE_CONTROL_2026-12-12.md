@@ -828,3 +828,34 @@ Required sequence:
 The specialist evidence is recorded in `docs/security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md`, section 8 (updated commit `f6e7a7d3b85f058229b68084fc5c523e060d95c7`, blob `384f86142c8849921fe3bcfd4ddbd43cb2999be8`).
 
 **No application code was changed.** No tests, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run. Current release decision remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 24. RC-0.3 correction: owner comments exist; canonical policy reconciliation remains open — 2026-12-12
+
+This section supersedes the statements in sections 22–23 that described the Issue #47 transition graph and Issue #48 active-agent recipient policy as simply unapproved.
+
+Issue comment history was re-fetched:
+
+- **Issue #47:** owner comment at 2026-11-01 12:59 approves ordinary transitions `open → completed` and `open → cancelled`; both are terminal; only current task assignee may perform them; same-state is a no-op; no generic reopen/restore; future correction requires a separate named action and owner decision. Later owner comment at 19:42 says the D-05 policy document records these as OWNER-APPROVED but the issue remains open pending decision-record reconciliation and acceptance.
+- **Issue #48:** owner comment at 2026-11-01 12:59 accepts Option A (active agents only). Later owner comment at 19:42 says the issue body and D-05 decision record conflict, the issue remains open and assignment/handoff routes remain disabled pending reconciliation.
+- **Issue #34:** owner-approved per-task handoff invariant remains clear: manager explicitly selects each open task's recipient individually; recipient may differ from the new lead owner.
+
+### Corrected assessment
+
+1. The repository's task transition guard matches the explicit Issue #47 owner decision comment. The runtime callback `async () => true` is permissive/redundant, but it does not bypass the repository's hard-coded transition guard. The blocker is not that the transition graph has no owner decision; it is canonical decision/issue reconciliation and the fact that the current active server mounts the route despite the later owner comment stating routes remain disabled pending acceptance.
+2. The active-agent-only recipient rule has an explicit owner-acceptance comment, but canonical decision/issue status remains unreconciled. The current runtime injects that rule and mounts the assignment route despite the later owner comment's stop condition.
+3. Independently of recipient eligibility, the current UI maps every open task's recipient to the new lead owner. This directly violates Issue #34's owner-approved individual-choice rule. There is no per-task recipient selector, and task executor is not treated as an independent decision in the UI.
+
+**Status for both policy items:** `OWNER_DECISION_COMMENT_PRESENT / CANONICAL_RECONCILIATION_REQUIRED / ROUTE_ACCEPTANCE_OPEN`.
+
+### Corrective order
+
+1. Reconcile the 2026-11-01 owner comments into the canonical architecture decision register, D-05 policy artifact, Issues #47/#48 and Release Control. Do not ask the owner to decide the same question again unless the reconciliation reveals a genuine unresolved difference.
+2. Keep the affected routes unavailable until D-03/D-04/D-05, HTTP security and acceptance gates are closed.
+3. Correct the reassignment UI to collect an independent recipient for every open task, including retaining the current executor, while preserving the exact task-set/version contract and atomic transaction.
+4. Remove redundant/permissive policy seams only as part of the bounded source correction after the decision record and route acceptance contract are reconciled.
+5. Add route/repository/PostgreSQL acceptance. Execution remains prohibited until the approved disposable environment and explicit authorization are available.
+
+Updated specialist artifact: `docs/security/KEY_OS_AUTHORIZATION_NEGATIVE_TEST_INVENTORY_2026-12-12.md`, correction section 8.4, commit `4445278008e1a646c9ae326413d9af08226f032d`, blob `b74012030d05689aa94f31fa890ccf1391868e48`.
+
+No application code changed. No tests, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run. Release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
