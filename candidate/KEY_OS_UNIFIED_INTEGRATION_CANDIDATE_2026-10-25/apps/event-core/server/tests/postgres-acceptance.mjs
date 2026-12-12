@@ -2042,7 +2042,7 @@ try {
   const showingFeedbackResult = await assertCrmShowingFeedback(client, scopedPool(showingFeedbackSchema));
   console.log('PASS: integrated per-property showing feedback, corrections, idempotency, append-only history and workflow outbox', showingFeedbackResult);
   const calendarIdempotencyResult = await assertCalendarEventCommandIdempotency(client, scopedPool(showingFeedbackSchema));
-  console.log('PASS: calendar event create/update replay, actor isolation, concurrent retry and transactional rollback', calendarIdempotencyResult);
+  console.log('PASS: calendar create/update/attendance/response replay, actor isolation, concurrency, immutable ledger and transactional rollback', calendarIdempotencyResult);
 
   console.log('PostgreSQL acceptance: PASS (including workflow trigger outbox, immutable workflow versions, activation, execution handoff and buyer matching v2 metadata)');
 } catch (error) {
