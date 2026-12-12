@@ -994,3 +994,9 @@ This update supersedes earlier baseline references that described logout as havi
 ### Browser session restore follow-up — 2026-12-12
 
 The auth UI now preserves CSRF continuity across page reloads without localStorage/sessionStorage. On successful login/MFA it writes the synchronizer token to a host-only `__Host-key_os_csrf` cookie (`Secure; SameSite=Strict; Path=/`, no Domain). On reload, it restores the workspace only after the existing authenticated `GET /api/crm/me` succeeds; otherwise it clears the CSRF cookie and returns to login. The session cookie remains HttpOnly. Logout clears the CSRF cookie after Event Core confirms revocation. Static/integration assertions are authored but NOT_RUN; browser acceptance is NOT_RUN. This is source-level behavior only, not runtime proof.
+
+## 33. Finance register pagination — source implementation (2026-12-12)
+
+The previous section 32 finance note and the finance read-model audit's section 4 described capped lists without next-page loading. That source gap is now implemented: manager finance deal picker, unreconciled queue, expenses, compensation rows and payout history use bounded offset pagination with one-row lookahead and collection-specific `hasMore`. Event Core validates/forwards deal-picker pagination; BFF permits only `limit` and `offset`; UI appends pages and offers load-more controls. Compensation and payout lists have independent offsets while sharing their existing endpoint.
+
+Tests were authored for read-model pagination/lookahead, HTTP query validation and BFF query forwarding/rejection; NOT_RUN. Status is `SOURCE_WIRED / CONTRACT_TESTS_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED / BROWSER_ACCEPTANCE_NOT_RUN`. This does not establish stable pagination during concurrent writes, full data-volume performance, or browser acceptance. No CI, test runner, PostgreSQL, migration apply or deployment was run.
