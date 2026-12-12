@@ -1506,8 +1506,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const keys=[...url.searchParams.keys()];
         if(keys.some(k=>!['from','to'].includes(k))||new Set(keys).size!==keys.length||
           !url.searchParams.has('from')||!url.searchParams.has('to'))return fail(400,'invalid_query');
-        const items=await marketingCampaignRepository.listObservedUtm(principal,{from:url.searchParams.get('from'),to:url.searchParams.get('to')});
-        return json(200,{items});
+        const result=await marketingCampaignRepository.listObservedUtm(principal,{from:url.searchParams.get('from'),to:url.searchParams.get('to')});
+        return json(200,result);
       }
       if(path==='/api/crm/marketing/campaigns/utm-mappings'){
         if(!marketingCampaignRepository)return fail(404,'not_found');
