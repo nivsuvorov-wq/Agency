@@ -370,13 +370,24 @@ export function createFinanceRepository(pool, {
         }
         if (['commission_receipt', 'commission_refund'].includes(movementType) && dealId) {
           const basisResult = await client.query(
-            'SELECT currency, expected_commission, expected_commission_confirmed, evidence_refs FROM key_finance_commission_bases WHERE deal_id=$1 FOR SHARE',
+            `SELECT b.currency, b.expected_commission, b.expected_commission_confirmed,
+                    EXISTS(
+                      SELECT 1
+                      FROM key_finance_commission_basis_evidence e
+                      JOIN key_crm_attachments a ON a.id=e.attachment_id
+                      WHERE e.commission_basis_id=b.id
+                        AND a.parent_type='deal' AND a.parent_id=b.deal_id
+                        AND a.state='available' AND a.scan_result='clean'
+                        AND a.sha256_hex IS NOT NULL AND a.scanned_at IS NOT NULL
+                    ) AS has_valid_evidence
+             FROM key_finance_commission_bases b
+             WHERE b.deal_id=$1
+             FOR SHARE OF b`,
             [dealId]
           );
           const commissionBasis = basisResult.rows[0];
           if (!commissionBasis || commissionBasis.expected_commission_confirmed !== true ||
-              !commissionBasis.expected_commission || !Array.isArray(commissionBasis.evidence_refs) ||
-              commissionBasis.evidence_refs.length === 0) {
+              !commissionBasis.expected_commission || commissionBasis.has_valid_evidence !== true) {
             throw invalid('commission_basis_not_confirmed');
           }
           if (commissionBasis.currency !== moneyCurrency) throw invalid('commission_currency');
