@@ -17,13 +17,17 @@ const baseRow={
  verified_at:'2026-12-12T10:00:30.000Z'
 };
 
-function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=propertyId,propertyWork='deal'){
+function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=propertyId,propertyWork='deal',attachmentParentType='deal',attachmentParentId=dealId){
  const calls=[];
+ let downloadUrlCalls=0;
  const client={
   async query(sql,values=[]){
    calls.push({sql,values});
    if(['BEGIN','COMMIT','ROLLBACK'].includes(sql))return {rowCount:0,rows:[]};
    if(sql.includes('pg_advisory_xact_lock'))return {rowCount:0,rows:[]};
+   if(sql.includes('FROM key_crm_attachments WHERE id=$1::uuid FOR SHARE')){
+    return {rowCount:1,rows:[{id:attachmentId,parent_type:attachmentParentType,parent_id:attachmentParentId,state:'available'}]};
+   }
    if(sql.includes('FROM key_deals d')&&sql.includes('WHERE d.id=$1::uuid')){
     const allowed=role==='manager'||(sql.includes('responsible_user_id=$2::uuid')&&values[1]===currentAssigneeId);
     return allowed?{rowCount:1,rows:[{id:dealId}]}:{rowCount:0,rows:[]};
@@ -46,10 +50,10 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
  };
  const pool={connect:async()=>client,query:async()=>({rowCount:0,rows:[]})};
  const storage={
-  createUploadUrl:async()=>({}),createDownloadUrl:async()=>({}),headObject:async()=>({}),
+  createUploadUrl:async()=>({}),createDownloadUrl:async()=>{downloadUrlCalls++;return {url:'signed',expiresIn:60};},headObject:async()=>({}),
   readObject:async()=>({}),promoteObject:async()=>({}),deleteObject:async()=>({})
  };
- return {repository:createCrmAttachmentRepository(pool,{storage}),calls};
+ return {repository:createCrmAttachmentRepository(pool,{storage}),calls,get downloadUrlCalls(){return downloadUrlCalls;}};
 }
 
 test('agent attachment list keeps actionable review feedback but omits internal reviewer/uploader metadata',async()=>{
@@ -88,6 +92,12 @@ test('agent property attachments require a property linked to the agent current 
   outside.repository.list({userId,role:'agent',active:true},{parentType:'property',parentId:propertyId}),
   error=>error?.status===404
  );
+ const downloadOutside=fixture('agent',userId,otherPropertyId,'deal','property',propertyId);
+ await assert.rejects(
+  downloadOutside.repository.createDownload({userId,role:'agent',active:true},attachmentId),
+  error=>error?.status===404
+ );
+ assert.equal(downloadOutside.downloadUrlCalls,0,'out-of-scope property download must not issue a signed URL');
 });
 
 test('agent property attachments are visible for an explicitly assigned showing',async()=>{
