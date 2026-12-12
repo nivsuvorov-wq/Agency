@@ -216,3 +216,8 @@ A narrow identity foundation has been approved and authored in candidate migrati
 
 This does not resolve raw UTM values to campaigns. There is no implicit text join, alias matching, fuzzy matching, backfill or historical rewrite. Leads remain grouped by observed UTM values until an explicit reviewed attribution rule is approved. The identity layer alone cannot support attributed CAC, ROAS or ROMI.
 
+
+### 15.2 Registry API boundary
+
+A manager-only Event Core campaign registry API is authored for bounded listing and idempotent, audited creation. Optional provider identity is accepted only as a complete provider + provider account key + external campaign ID tuple. Spend registration accepts an explicit canonical campaign UUID and reporting preserves that UUID as a separate field. The Local Admin BFF allowlist is updated. This does not resolve UTM values or enable lead/deal attribution.
+
