@@ -165,6 +165,7 @@ export function createFinanceReadModel(pool, {
            WHERE u.role='agent'
               OR EXISTS (SELECT 1 FROM key_finance_agent_commission_allocations a WHERE a.agent_id=u.id)
               OR EXISTS (SELECT 1 FROM key_finance_movements m WHERE m.agent_id=u.id AND m.movement_type='agent_payout')
+              OR EXISTS (SELECT 1 FROM key_deals d JOIN key_finance_commission_bases b ON b.deal_id=d.id WHERE d.booking_agent_id=u.id)
            ORDER BY u.display_name NULLS LAST, u.id LIMIT $1`, [maxRows + 1]);
         const deals = await client.query(
           `SELECT d.id AS deal_id, COALESCE(a.agent_id,d.booking_agent_id) AS agent_id,
@@ -234,6 +235,7 @@ export function createFinanceReadModel(pool, {
                 SELECT 1 FROM key_finance_movements m
                 WHERE m.agent_id=u.id AND m.movement_type='agent_payout'
               )
+              OR EXISTS (SELECT 1 FROM key_deals d JOIN key_finance_commission_bases b ON b.deal_id=d.id WHERE d.booking_agent_id=u.id)
            ORDER BY u.display_name NULLS LAST, u.id
            LIMIT $1 OFFSET $2`,
           [limit + 1, offset]
