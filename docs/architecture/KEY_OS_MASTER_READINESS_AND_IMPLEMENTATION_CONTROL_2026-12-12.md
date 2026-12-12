@@ -637,3 +637,16 @@ A cross-layer source trace confirmed that browser auth UI has no sign-out contro
 Next implementation: add CSRF-protected logout through runtime → Event Core HTTP → BFF → auth UI; revoke only the current authenticated session, clear the HttpOnly cookie, clear in-memory CSRF state, and return to sign-in. Add focused tests for trusted principal/session binding, CSRF denial, revocation and cookie clearing. Keep open until browser acceptance confirms the old cookie cannot authenticate.
 
 No code changed for this gap. No CI, tests, PostgreSQL, browser acceptance, migration or deployment was performed.
+
+
+### WP-0.4k notification repository SQL scope and runtime composition — 2026-12-12
+
+**Status:** `SOURCE_SCOPE_REVIEWED / RUNTIME_INJECTION_CONFIRMED / REGRESSION_TEST_AUTHORED_NOT_RUN / POSTGRESQL_NOT_VERIFIED`.
+
+Inspected the full notification repository, its receipt schema and active runtime composition. Agent-specific query sources bind the trusted actor ID; manager-wide task-due, first-response and showing signals are enabled only by the manager-derived boolean parameter; manager task-status notifications are limited to agent-originated status changes. Receipt reads and writes are scoped by the trusted actor, and migration 030 defines the per-actor primary key. Runtime creates the repository from the canonical pool, injects it into the CRM HTTP handler and supplies KPI/operations collaborators.
+
+Added `crm-notification-repository.test.mjs` covering agent/manager scope parameters, personal receipt ownership and invalid principal/limit rejection. Test blob: `a21b9f64bfa1fc7d689907203c9251d506cbd96d`. The test is authored but **NOT_RUN**. This is static source evidence only; SQL behavior, migration application and actual cross-user isolation remain **RUNTIME_NOT_VERIFIED**.
+
+The mark-read command accepts a syntactically valid key without checking that it belongs to the actor's current derived inbox. The receipt is still keyed by authenticated actor, so this does not let one employee alter another employee's read state. Existence validation is recorded as optional abuse-hardening, not treated as a demonstrated authorization breach.
+
+No CI, tests, PostgreSQL, migration apply, browser acceptance or deployment was run. WP-0.4 remains open for remaining response projections, session bootstrap/CSRF rehydration, logout implementation and browser acceptance; finance pagination/older-deal selection also remains open.
