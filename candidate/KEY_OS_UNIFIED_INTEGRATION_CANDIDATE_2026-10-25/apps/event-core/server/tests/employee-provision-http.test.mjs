@@ -67,11 +67,13 @@ test('rejects manager requests with a non-agent role before provisioning', async
   assert.equal(calls.length, 0);
 });
 
-test('rejects manager principal because owner policy reserves provisioning for administrators', async () => {
+test('allows an active manager to provision an agent and issue its activation invitation', async () => {
   const { handler, calls } = dependencies({ resolvePrincipal: async () => ({ userId: actorId, role: 'manager', active: true }) });
   const result = await handler(request());
-  assert.equal(result.status, 403);
-  assert.equal(calls.length, 0);
+  assert.equal(result.status, 202);
+  assert.equal(result.body.invitationSent, true);
+  assert.equal(calls[0][0], 'provision');
+  assert.equal(calls[2][0], 'deliver');
 });
 
 test('revokes an issued activation token when email delivery fails', async () => {
