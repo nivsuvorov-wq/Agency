@@ -1164,3 +1164,15 @@ No agency/tenant discriminator was confirmed in the inspected catalogue/metadata
 Detailed evidence is in Route matrix §24. Active candidate server remains ingress + voice; CRM/auth remain deliberately unmounted. No tests, CI, database, migrations, browser, deployment or real data operations were run. RC-0.3 remains partial; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
 Next: continue remaining exact UI routes and negative role × record × field cases, then reconcile the identified source gaps in their planned roadmap order.
+
+## 42. RC-0.3 analytics, KPI and marketing trace — 2026-12-12
+
+**Status:** `STATICALLY_TRACED / ROUTE MATRIX §25 ADDED / MANAGER-ONLY SOURCE POLICY CONFIRMED / NO RUNTIME ACCEPTANCE`.
+
+Traced sales analytics, marketing attribution/spend, dashboard widgets and KPI plans. UI/BFF/Event Core method and query contracts match in the inspected callers. Repositories require active manager principals. KPI plans preserve historical versions, serialize by agent/month, enforce actor-scoped idempotency and audit plan creation. Marketing spend validates positive decimal/currency/date and audits creation. Sales and marketing reports have bounded UTC date windows; dashboard comparison uses an equal-length preceding period.
+
+**Scope gate:** report repositories aggregate database-wide records and no explicit agency/tenant discriminator was confirmed in the inspected SQL. This is safe only with a single-agency database boundary. Shared-database multi-agency deployment requires explicit tenant partitioning and report filters before release.
+
+Detailed evidence is in Route matrix §25. Active candidate server remains ingress + voice; CRM/auth remain deliberately unmounted. No tests, CI, database, migrations, browser, deployment or real data operations were run. RC-0.3 remains partial; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+Next: continue remaining operational notifications, workflow automation and finance route families in roadmap order; do not activate the CRM runtime during this source audit.
