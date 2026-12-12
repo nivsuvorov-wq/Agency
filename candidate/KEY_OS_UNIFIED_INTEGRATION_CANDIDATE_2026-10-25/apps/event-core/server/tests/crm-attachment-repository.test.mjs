@@ -14,13 +14,16 @@ const baseRow={
  verified_at:'2026-12-12T10:00:30.000Z'
 };
 
-function fixture(role='agent'){
+function fixture(role='agent',currentAssigneeId=userId){
  const calls=[];
  const client={
   async query(sql,values=[]){
    calls.push({sql,values});
    if(['BEGIN','COMMIT','ROLLBACK'].includes(sql))return {rowCount:0,rows:[]};
-   if(sql.includes('FROM key_deals d')&&sql.includes('WHERE d.id=$1::uuid'))return {rowCount:1,rows:[{id:dealId}]};
+   if(sql.includes('FROM key_deals d')&&sql.includes('WHERE d.id=$1::uuid')){
+    const allowed=role==='manager'||(sql.includes('responsible_user_id=$2::uuid')&&values[1]===currentAssigneeId);
+    return allowed?{rowCount:1,rows:[{id:dealId}]}:{rowCount:0,rows:[]};
+   }
    if(sql.includes('FROM key_crm_attachments WHERE parent_type=')){
     const selected=sql.match(/^SELECT ([\s\S]*?)\s+FROM key_crm_attachments/m)?.[1]||'';
     const fields=selected.split(',').map(value=>value.trim());
@@ -68,4 +71,15 @@ test('attachment list rejects roles outside the first-slice scope before databas
   error=>error?.status===403
  );
  assert.equal(f.calls.length,0);
+});
+
+test('reassigned deal attachments are no longer visible to the previous agent',async()=>{
+ const previous=fixture('agent','f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c');
+ await assert.rejects(
+  previous.repository.list({userId,role:'agent',active:true},{parentType:'deal',parentId:dealId}),
+  error=>error?.status===404
+ );
+ const current=fixture('agent',userId);
+ const visible=await current.repository.list({userId,role:'agent',active:true},{parentType:'deal',parentId:dealId});
+ assert.equal(visible.length,1);
 });
