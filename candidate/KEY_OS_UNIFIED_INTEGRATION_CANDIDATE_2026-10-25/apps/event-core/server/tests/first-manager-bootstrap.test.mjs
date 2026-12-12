@@ -8,8 +8,7 @@ const input = {
   username: 'owner.manager',
   displayName: 'Agency Owner',
   email: 'owner@example.test',
-  password: 'a-long-test-password-123',
-  passwordMinLength: 12
+  password: 'a-long-test-password-123'
 };
 
 function fakePool({ existing = false } = {}) {
@@ -70,7 +69,7 @@ test('bootstrap refuses to create another manager/admin and rolls back', async (
   const pool = fakePool({ existing: true });
   let hashes = 0;
   await assert.rejects(bootstrapFirstManager({
-    pool, hashPassword: async () => { hashes++; return phc; }, input
+    pool, hashPassword: async () => { hashes++; return phc; }, passwordPolicy: async () => true, input
   }), /first_manager_already_exists/);
   assert.equal(hashes, 0);
   assert.equal(pool.committed, false);
