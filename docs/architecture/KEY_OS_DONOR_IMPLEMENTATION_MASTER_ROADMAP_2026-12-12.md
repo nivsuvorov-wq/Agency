@@ -1664,4 +1664,13 @@ Commits:
 - Local Admin: `fb69fd0`, `5fc540e`
 - regression tests: `c2d62a8`, `6a7aa7e`, `eb95035`, `003012f`, `4ca33c1`, `f7a910b`
 
-Tests AUTHORED / NOT_RUN. No GitHub Actions, unit tests, PostgreSQL, browser, API runtime, migration apply, data migration, or deployment executed. Existing historical rows using `commission_refund` or `reversal_of_id` remain untouched and require a separate inventory before production migration. The separate CFO Cockpit prototype and older finance specifications still require alignment; this work package does not claim whole-repository completion.
+Tests AUTHORED / NOT_RUN. No GitHub Actions, unit tests, PostgreSQL, browser, API runtime, migration apply, data migration, or deployment executed. Existing historical rows using `commission_refund` or `reversal_of_id` remain untouched and require a separate inventory before production migration. The separate CFO Cockpit prototype and its data contract/rebuild specification were also aligned: the legacy refund type is rejected by adapters, independent outflows no longer net commission receipts or agent compensation, and CFO metrics no longer expose refund/net-receipt projections. The older base migration remains unchanged as historical migration history; migration 076 prevents new use.
+
+
+CFO Cockpit alignment follow-through:
+- `src/finance/cfoCockpitKernel.mjs`, adapters, `apps/cfo-cockpit/src/financeViewModel.mjs`, and `CFORegisterStatusPanel.jsx` now use independent inflow/outflow semantics and no longer calculate refund-netted commission.
+- `docs/finance/CFO_COCKPIT_DATA_CONTRACT.md` and `CFO_COCKPIT_REBUILD_SPEC.md` now mark `commission_refund` as retired and direct later real outflows to independent movement types.
+- CFO kernel and view-model regression fixtures were rewritten for independent outflows.
+- Additional commits: `160c45c`, `da0031b`, `47388c4`, `43e63bc`, `dc36b50`, `71e0a80`, `56fed15`, `fcb2cd9`, `4b36306`, `8a1b156`, `9d264cc`.
+
+All checks remain AUTHORED / NOT_RUN. The new migration and historical-data behavior remain unverified in PostgreSQL.
