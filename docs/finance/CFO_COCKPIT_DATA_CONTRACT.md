@@ -293,3 +293,12 @@ Proposed contribution-before-marketing = earned commission − eligible accrued 
 
 The draft does not change the approved agent commercial compensation policy, immutable movement rules, or the bank-only payment execution boundary. Legacy documents that describe returns/reversals are superseded by the owner's explicit rule: posted financial movements are immutable; later real outflows are separate movements and no refund/reversal workflow is introduced.
 
+
+### 7.13. Commission recognition and agent accrual policy gate
+
+The detailed draft is docs/finance/KEY_OS_COMMISSION_RECOGNITION_AND_AGENT_ACCRUAL_POLICY_DRAFT_2026-12-13.md (DRAFT / OWNER REVIEW REQUIRED). Expected commission basis, earned commission supported by partner-specific contractual evidence, reconciled cash receipts, agent-month accrual and actual agent payout are separate facts.
+
+DDU/act dates do not independently prove commission entitlement; the trigger must be established by the applicable partner terms and evidence. Agent compensation follows the approved AGENT_COMPENSATION_POLICY.md: receipt-month 30/35/40% retroactive standard tiers, 45% own-client rate when criteria are evidenced, and a 30,000 RUB monthly floor for explicitly eligible agents during their first three guarantee months. The month must be closed before a tier is final. Cross-month partial receipts, unknown guarantee eligibility, incomplete own-client proof or incomplete split allocations require review.
+
+Campaign-level agent cost cannot be inferred by multiplying each receipt by a static rate: the final agent-month tier is retroactive, and the guarantee floor may not be attributable to a single deal/campaign. Until a governed allocation method exists, such campaign contribution remains not_calculated.
+
