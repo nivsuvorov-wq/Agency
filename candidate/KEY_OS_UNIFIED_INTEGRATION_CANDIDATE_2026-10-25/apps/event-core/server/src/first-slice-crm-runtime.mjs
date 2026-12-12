@@ -164,6 +164,11 @@ export function createFirstSliceCrmRuntime({ pool, authRuntime, attachmentStorag
         { userId: actor.id, role: actor.role, active: true },
         'finance.commission_basis.evidence.revoke'
       ) === true
+,    authorizeAddCommissionEvidence: async ({ actor }) =>
+      actor.role === 'manager' && await authRuntime.authorizeAction(
+        { userId: actor.id, role: actor.role, active: true },
+        'finance.commission_basis.evidence.add'
+      ) === true
   });
   const dealCommandRepository = createDealRepository(pool, {
     // A manager records a booking already confirmed by the developer on behalf
