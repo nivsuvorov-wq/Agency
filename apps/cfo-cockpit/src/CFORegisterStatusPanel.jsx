@@ -52,6 +52,12 @@ export default function CFORegisterStatusPanel({ registers = null, from, to, asO
           {v.cash.hasConfirmedData ? (
             <>
               {metric("Сверенные поступления комиссии", v.cash.grossCommissionReceipts)}
+              {v.cash.legacyCommissionRefundCount > 0 && (
+                <>
+                  {metric("Архивные операции старого типа — количество", v.cash.legacyCommissionRefundCount)}
+                  {metric("Архивные операции старого типа — сумма", v.cash.legacyCommissionRefunds)}
+                </>
+              )}
               {metric("Сверенные выплаты агентам", v.cash.agentPayouts)}
               {metric("Сверенные оплаты расходов", v.cash.paidExpenses)}
               {metric("Чистое сверенное движение", v.cash.netCashMovement)}
@@ -109,6 +115,7 @@ export default function CFORegisterStatusPanel({ registers = null, from, to, asO
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4 text-xs text-slate-300">
           <span>Не сверено: {v.dataQuality.unreconciledMovementCount}</span>
           <span>Комиссии не разнесены: {v.dataQuality.unallocatedCommissionMovementCount}</span>
+          <span>Архивные операции старого типа: {v.dataQuality.legacyCommissionRefundCount}</span>
           <span>Оплаты не разнесены: {v.dataQuality.unallocatedExpensePaymentCount}</span>
           <span>Валютные расхождения: {v.dataQuality.currencyMismatchMovementCount + v.dataQuality.currencyMismatchDealCount + v.dataQuality.currencyMismatchExpenseCount}</span>
         </div>
