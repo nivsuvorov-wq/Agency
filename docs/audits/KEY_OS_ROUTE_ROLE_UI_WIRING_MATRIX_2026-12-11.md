@@ -713,3 +713,50 @@ The inspected `object-field-metadata-repository.mjs` creates custom field defini
 - Active candidate `server.mjs` remains ingress + voice only under RC-0.3 containment. These routes and repositories are dormant source capability, not live API paths.
 
 **Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or real catalogue/record operation was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 25. RC-0.3 contract slice: sales analytics, KPI plans, marketing analytics and spend
+
+**Status:** `STATICALLY_TRACED / BFF-METHOD-QUERY PARITY CONFIRMED / MANAGER-ONLY REPOSITORY POLICY CONFIRMED / ACTIVE RUNTIME UNMOUNTED`.
+
+Source snapshot:
+- UI `app.js`: `eb619290d54f682f529780f1fb6b2d9c93b79424`.
+- BFF `event-core-auth-proxy.mjs`: `7f34356ef23bf123764fa50c8633279c6b2acea3`.
+- CRM handler `crm-http.mjs`: `00dc89fd4bc8b84c7d0645666e8a6cba4f39495b`.
+- Sales analytics `crm-sales-analytics-repository.mjs`: `659397ecb40fb9f8252bbe8e5b014e32fa3744ca`.
+- Marketing analytics `crm-marketing-analytics-repository.mjs`: `933a074d7ae2757733df24e5b2798b1b2fc03288`.
+- KPI `agent-kpi-repository.mjs`: `321be6fd64d16c90bffac2ba37c2aceb5457ef00`.
+- Marketing spend `crm-marketing-spend-repository.mjs`: `b2fc85fc05a0659eba134f5a8d7b79a2f018e318`.
+- Dashboard aggregation `crm-widget-aggregation-repository.mjs`: `a04f7c992fe686c23f1b5b8272cf1e434dd59340`.
+
+### Route contract parity
+
+UI callers match BFF and handler method/query definitions for:
+- `GET /api/crm/analytics/sales?from&to`;
+- `GET /api/crm/analytics/marketing?from&to`;
+- `GET /api/crm/analytics/widgets?from&to[&compare]`;
+- `GET /api/crm/kpi/agents`;
+- `GET /api/crm/kpi/plans?periodMonth=YYYY-MM-01`;
+- `POST /api/crm/kpi/plans`;
+- `GET /api/crm/kpi/performance?periodMonth=YYYY-MM-01`;
+- `GET/POST /api/crm/marketing/spend` (GET requires `from,to`; POST has no query).
+
+BFF allowlists the exact methods and query keys. Event Core independently rejects duplicate/unknown query keys, validates date ranges, restricts dashboard comparison to `none|previous`, and verifies mutation integrity for KPI plan and marketing spend writes.
+
+### Roles, business semantics and audit
+
+- Sales analytics, marketing analytics, dashboard aggregation, KPI plans/performance and marketing spend are manager-only at repository level; active manager principal and UUID are required.
+- Sales analytics cohort is leads received in the requested UTC date window; it derives deal stages from lifecycle events and includes funnel, stage aging/transitions, response time, agent activity and showing follow-up coverage. Date span is capped at 366 days.
+- Marketing analytics uses lead source/channel and UTM attribution plus staff-entered marketing spend; reconciliation is explicitly classified by exact source/channel/campaign, partial source/channel or campaign match, or unmatched. It does not claim that attribution is causal or that spend is reconciled financially.
+- Dashboard aggregation validates the date window (maximum 366 days) and optionally compares the immediately preceding equal-length period. Null/zero denominators remain explicitly non-comparable rather than fabricated percentages.
+- KPI plan creation accepts only the seven named metrics, 1–7 unique targets, a month boundary and active target agent. Actor/agent/month advisory lock serializes version creation. Actor-scoped idempotency returns the existing plan for identical target payload and conflicts on changed payload. New plan and audit event are committed together; prior plan versions remain in history, while current performance reads the latest version per agent/month.
+- Marketing spend creation is manager-only, validates date, positive decimal amount and ISO currency, rechecks active manager under row lock and writes an audit event transactionally. Spend list is capped at 1,000 entries per request.
+
+### Scope caveat
+
+These report repositories aggregate across all records in the database and rely on manager-only access; no explicit agency/tenant discriminator appears in the inspected SQL. This is acceptable only if the database is a single-agency boundary. If multiple agencies share the same database, tenant partitioning and report filters are required before release.
+
+### Runtime boundary
+
+The first-slice runtime source composes these repositories, but active candidate `server.mjs` remains ingress + voice only under RC-0.3 containment. No report, KPI or marketing route is live through the active server at this snapshot.
+
+**Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or real finance/marketing data operation was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
