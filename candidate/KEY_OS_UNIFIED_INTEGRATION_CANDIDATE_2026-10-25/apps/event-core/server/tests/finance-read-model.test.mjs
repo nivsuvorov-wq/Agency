@@ -433,3 +433,13 @@ test('agent compensation exposes post-refund advance separately from payable ava
   assert.match(register, /GREATEST\(COALESCE\(m\.paid_total, 0\) -\s*\(COALESCE\(m\.net_received, 0\) \* a\.rate_percent \/ 100\), 0\)::text\s*END AS advance_amount/);
   assert.match(register, /GREATEST\(COALESCE\(m\.net_received, 0\) \* a\.rate_percent \/ 100 - COALESCE\(m\.paid_total, 0\), 0\)::text AS available/);
 });
+
+test('monthly agent earnings group by immutable commission allocation owner', () => {
+  const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
+  const start = source.indexOf('async listAgentCompensationSummary');
+  const end = source.indexOf('async listExpenses', start);
+  const monthly = source.slice(start, end);
+  assert.match(monthly, /SELECT a\.agent_id AS agent_id/);
+  assert.match(monthly, /GROUP BY a\.agent_id,u\.display_name,a\.currency,date_trunc\('month',m\.movement_date\),a\.deal_id,a\.rate_percent/);
+  assert.doesNotMatch(monthly, /GROUP BY d\.booking_agent_id,u\.display_name,a\.currency/);
+});
