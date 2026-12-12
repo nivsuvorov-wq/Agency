@@ -1311,3 +1311,18 @@ The monthly compensation kernel correctly attributes an agent payout to its decl
 - Agents, deals, all movements and all expenses are read from one REPEATABLE READ READ ONLY transaction; full cumulative collections are returned, with a 20,000-row cap per collection and HTTP 413 on overflow.
 - Snapshot opening balance remains null. Deals without a commission basis remain explicitly unclassified with null type/currency; references are preserved without invented financial basis.
 - Tests are AUTHORED / NOT_RUN. No Actions, PostgreSQL, browser, migration apply, server start or deployment.
+
+## Finance scope clarification — management control, no payment rails
+
+The owner clarified that every real financial operation is performed through the banking system. KEY OS Finance is exclusively the management-accounting, reconciliation and analytical control layer; it is not responsible for transferring or executing money.
+
+- Allowed: read/import bank statements, preserve bank source-row references, reconcile factual movements, track obligations and settlements, calculate management reports and marketing attribution.
+- Out of scope/prohibited: initiate/approve/schedule/execute payments, bank-write API credentials, payment gateway behavior, or any UI that implies KEY OS has sent money.
+- A calculated agent payable, supplier payable or tax amount is a control/reporting figure only. It must never be treated as an executed payout.
+- ДДС, management P&L, receivables/payables, budgets and forecasts must remain separate report concepts.
+- Marketing spend entries are not proof of bank payment. Actual marketing cash outflow must link to reconciled movements; recognized marketing cost must follow the approved accrual policy.
+- Campaign ROI/ROMI must not be calculated from leads, bookings or gross commission alone. It requires explicit attribution rules and attributed contribution margin. Missing attribution and unmatched costs stay visible.
+
+Current source gap identified during static review: key_marketing_spend_entries records append-only spend using source/channel/campaign text fields, while marketing analytics reconciles those strings to source/UTM cohorts. This does not yet link canonical expense obligations, reconciled bank movements, stable campaign IDs or realized contribution margin. Treat current spend reconciliation as provisional, not verified ROMI. The finance contract section 7 is the detailed semantic boundary.
+
+Acceptance must verify that no finance UI or API can initiate payments, that bank import is read-only/idempotent, that planned/owed/paid states remain distinct, and that ДДС/P&L/marketing performance use their respective recognition bases. Runtime acceptance remains NOT_RUN.
