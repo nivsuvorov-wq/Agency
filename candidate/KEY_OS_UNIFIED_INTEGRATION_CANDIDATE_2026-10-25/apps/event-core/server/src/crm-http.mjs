@@ -1047,7 +1047,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
             Object.keys(body).some(key => !['originalMovementId','movementDate','amount','counterpartyRef','purpose','idempotencyKey'].includes(key)) ||
             ['originalMovementId','movementDate','idempotencyKey'].some(key => typeof body[key] !== 'string') ||
             (typeof body.amount !== 'string' && typeof body.amount !== 'number') ||
-            ['counterpartyRef','purpose'].some(key => body[key] != null && typeof body[key] !== 'string')) return fail(400, 'invalid_agent_payout_reversal_payload');
+            ['counterpartyRef'].some(key => body[key] != null && typeof body[key] !== 'string') ||
+            typeof body.purpose !== 'string' || !body.purpose.trim() || body.purpose.length > 2000) return fail(400, 'invalid_agent_payout_reversal_payload');
         const item = await financeRepository.recordAgentPayoutReversal({ actorId: principal.userId, ...body });
         return json(item.duplicate ? 200 : 201, { item });
       }
