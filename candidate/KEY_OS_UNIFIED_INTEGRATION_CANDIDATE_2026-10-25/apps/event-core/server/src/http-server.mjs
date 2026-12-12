@@ -62,7 +62,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
       const isCredentialCompletionRoute = url.pathname === '/api/auth/activate' || url.pathname === '/api/auth/password-reset';
       let requestBodyLimit = 256 * 1024;
       if (isCredentialCompletionRoute && employeeCredentialCompletionHandler) requestBodyLimit = credentialCompletionMaxBodyBytes;
-      else if (isCredentialIssueRoute && employeeCredentialIssueHandler) requestBodyLimit = 0;
+      else if (isCredentialIssueRoute && employeeCredentialIssueHandler) requestBodyLimit = 2;
       else if (url.pathname === '/api/auth/login' && employeeLoginHandler) requestBodyLimit = loginMaxBodyBytes;
       else if (isMfaRoute && employeeMfaHandler) requestBodyLimit = mfaMaxBodyBytes;
       else if (isLogoutRoute && employeeLogoutHandler) requestBodyLimit = logoutMaxBodyBytes;
@@ -100,10 +100,19 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
       if (isCredentialIssueRoute) {
         if (!employeeCredentialIssueHandler) return send(404, { error: 'not_found' });
         if (req.method !== 'POST') return send(405, { error: 'method_not_allowed' }, { allow: 'POST' });
-        if (size !== 0) return send(400, { error: 'invalid_request' });
+        if (size > 2) return send(400, { error: 'invalid_request' });
+        const contentType = req.headers['content-type'] || '';
+        if (typeof contentType !== 'string' || contentType.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
+          return send(415, { error: 'json_required' });
+        }
+        let body = null;
+        if (rawBody.length) {
+          try { body = JSON.parse(rawBody); }
+          catch { return send(400, { error: 'invalid_json' }); }
+        }
         const result = await employeeCredentialIssueHandler({
           method: req.method, url: url.pathname + url.search, headers: req.headers,
-          body: null, bodyBytes: 0, requestId: randomUUID(), remoteAddress: req.socket.remoteAddress || null
+          body, bodyBytes: size, requestId: randomUUID(), remoteAddress: req.socket.remoteAddress || null
         });
         return send(result.status, result.body, result.headers);
       }
