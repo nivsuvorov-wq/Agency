@@ -79,6 +79,7 @@ test('campaign lead attribution and spend reconciliation use reviewed campaign I
  assert.match(captured.sql,/c\.received_at >= \(m\.effective_from::timestamp AT TIME ZONE 'UTC'\)/);
  assert.match(captured.sql,/exact_reviewed_utm_tuple/);
  assert.match(captured.sql,/canonical_campaign_deals AS/);
+ assert.match(captured.sql,/d\.booked_at < b\.until_at/);
  assert.match(captured.sql,/m\.movement_type='commission_receipt'/);
  assert.match(captured.sql,/m\.reconciliation_status='reconciled'/);
  assert.match(captured.sql,/e\.cost_class='direct_deal_cost' AND e\.status='accrued'/);
