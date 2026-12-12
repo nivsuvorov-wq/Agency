@@ -945,3 +945,19 @@ The BFF route table in event-core-auth-proxy.mjs explicitly admits:
 - DELETE /api/crm/attachments/:id
 
 Therefore these operations are not individually excluded at the BFF boundary. The current safety property is only that the entire CRM/auth-proxy protected surface remains disabled in the active Event Core/server configuration pending acceptance. Do not describe the attachment routes as individually unmounted. Before enabling the protected CRM surface, either remove these exact method patterns from the BFF allowlist or add owner-approved named-action enforcement in Event Core and negative tests. The same restriction applies to any route whose policy remains unresolved.
+
+### 18.25 BFF allowlist exposure reconciliation — unresolved mutation families
+
+Re-fetched the full current CRM_ROUTES allowlist in event-core-auth-proxy.mjs and cross-checked matching Event Core branches. The following candidate mutations are explicitly admitted by the BFF, but their D-05 named-action contract is absent or still unresolved in the current inventory:
+
+- POST /api/crm/notifications (recipient mark-read): request-integrity + recipient-key repository scope only; D-05 §10.2 does not approve the mutation.
+- POST/PATCH/PUT/DELETE /api/crm/saved-views (method-specific): request-integrity + repository ownership/manager rules; D-05 §10.2 does not approve saved-view mutations.
+- PUT /api/crm/leads/:id/buyer-matching, POST /api/crm/leads/:id/shortlist, PATCH /api/crm/leads/:id/shortlist/:itemId: request-integrity + repository scope/transaction; no approved buyer-matching action keys.
+- POST /api/crm/leads/:id/deals: manager + request-integrity checks and repository booking consistency/idempotency; no approved deal.create action.
+- Attachment upload-intent POST, complete POST, review POST and DELETE: request-integrity + repository parent/role/state guards; no approved generic attachment mutation actions (see §18.23–18.24).
+- Automation workflow POST/PUT, automation run POST and automation policy PUT: request-integrity + repository role/record behavior; no matching D-05 action approval was identified in the current action map.
+- KPI plan POST and marketing spend POST: request-integrity + repository behavior; no corresponding owner-approved named-action contract was identified in the current D-05 map.
+
+The BFF also admits document-register writes and finance mutations. These are not classified as gaps here where the Event Core branch already applies a named action; each must remain separately verified against its exact approved action and resource scope. Deal document-item handlers currently select action keys deal.document_item.read/create/attachment.link/transition; confirm those keys and actor/resource semantics against the authoritative D-05 map before enabling. Do not infer approval from the existence of an action literal.
+
+**Release control:** while the whole CRM/auth-proxy surface is disabled, these are candidate exposure risks, not currently reachable production endpoints. Before enabling the proxy, remove unapproved methods from the allowlist or add exact owner-approved D-05 actions and denial-before-repository tests. No source changes and no tests/runtime operations.
