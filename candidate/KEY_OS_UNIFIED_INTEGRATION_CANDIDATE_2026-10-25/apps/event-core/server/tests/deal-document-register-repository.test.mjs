@@ -181,3 +181,30 @@ test('document mutations acquire deal and lead locks before item locks', () => {
   assert.ok(scope.indexOf('await assertDealScope(client,principal,dealId,{lock})') <
     scope.indexOf('SELECT i.* FROM key_deal_document_items'));
 });
+
+test('document register access follows the current lead assignee after reassignment', async () => {
+  const previousAgent = 'f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c';
+  const currentAgent = 'e4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c';
+  const client = {
+    async query(sql) {
+      if (sql.includes('SELECT d.id,l.responsible_user_id FROM key_deals')) {
+        return { rows: [{ id: dealId, responsible_user_id: currentAgent }], rowCount: 1 };
+      }
+      if (sql.includes('FROM key_deal_document_items i')) return { rows: [], rowCount: 0 };
+      throw new Error('unexpected_sql:' + sql);
+    },
+    release() {}
+  };
+  const repository = createDealDocumentRegisterRepository({
+    async query() { throw new Error('pool_query_not_expected'); },
+    async connect() { return client; }
+  });
+  await assert.rejects(
+    repository.list({ userId: previousAgent, role: 'agent', active: true }, dealId),
+    error => error?.status === 403
+  );
+  assert.deepEqual(
+    await repository.list({ userId: currentAgent, role: 'agent', active: true }, dealId),
+    []
+  );
+});
