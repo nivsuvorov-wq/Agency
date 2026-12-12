@@ -931,3 +931,18 @@ Application commits:
 - `0585f989579659c139a04d4a044405443a8d2371`
 
 **Status:** source repair and test addition committed; tests and runtime acceptance pending. No test, CI, syntax, database, migration, browser, deployment or runtime command was executed. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 30. P1 calendar attendee response named-action enforcement — 2026-12-12
+
+The calendar response route now enforces `calendar.event.respond` after request-integrity verification and before repository mutation. The capability is granted to agents and managers. The repository's scheduled-event and registered-attendee checks remain in place and unchanged.
+
+Added route tests for absent, denied and allowed action authorization, plus policy coverage for agent, manager and admin.
+
+Commits:
+- `6bb7637f4bf526476e17beeaed960bef88c45375`
+- `77cc0509cb4fa17eebfe616a50f3b61572da845b`
+- `9cd89c3c116adb19d0d7db93a2272c46b2333293`
+- `816013e08c95f43ca3a415119d5b3bae42a1ba30`
+
+**Status:** source repair and tests committed; tests and runtime acceptance pending. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
