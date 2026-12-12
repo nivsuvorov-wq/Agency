@@ -1819,3 +1819,21 @@ test('CFO snapshot endpoint is GET-only, finance.read protected and fails closed
   });
   assert.equal((await oversized({ method: 'GET', url: '/api/crm/finance/cfo-snapshot?from=2026-01-01&to=2026-12-31&asOf=2026-12-31&currency=RUB' })).status, 413);
 });
+
+test('marketing spend expense allocation is a guarded POST control action, not a payment',async()=>{
+ const manager={userId:otherId,role:'manager',active:true},calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>manager,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  verifyMutationRequest:async()=>true,
+  marketingSpendRepository:{async allocateToExpense(p,id,body){calls.push([p,id,body]);return {duplicate:false,item:{id:'allocation-1'}};}}
+ });
+ const spendId='b8b0d1e2-1234-4234-9234-123456789abc';
+ const body={expenseId:'c8b0d1e2-1234-4234-9234-123456789abc',allocatedAmount:'50.00',currency:'RUB',idempotencyKey:'alloc-1'};
+ const response=await handler({method:'POST',url:'/api/crm/marketing/spend/'+spendId+'/expense-allocations',body});
+ assert.equal(response.status,201);
+ assert.equal(calls.length,1);
+ assert.equal((await handler({method:'GET',url:'/api/crm/marketing/spend/'+spendId+'/expense-allocations'})).status,405);
+ assert.equal((await handler({method:'POST',url:'/api/crm/marketing/spend/'+spendId+'/expense-allocations?unexpected=1',body})).status,400);
+});
