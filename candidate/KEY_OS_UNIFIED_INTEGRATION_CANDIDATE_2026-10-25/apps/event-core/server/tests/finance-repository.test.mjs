@@ -265,6 +265,7 @@ test('commission receipt reconciliation waits for active evidence after a revoca
             }], rowCount: 1 };
           }
           if (sql.includes('FROM key_deals WHERE id=$1 FOR UPDATE')) return { rows: [{ id: dealId }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_agent_commission_allocations')) return { rows: [], rowCount: 0 };
           if (sql.includes('FROM key_finance_commission_bases')) {
             return { rows: [{ id: expenseId, expected_commission_confirmed: true, has_valid_evidence: false }], rowCount: 1 };
           }
