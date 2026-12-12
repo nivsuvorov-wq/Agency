@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(new URL('../sql/012_finance_core.sql', import.meta.url), 'utf8');
+const evidenceMigration = await readFile(new URL('../sql/067_commission_basis_attachment_evidence.sql', import.meta.url), 'utf8');
+const retentionMigration = await readFile(new URL('../sql/068_commission_evidence_attachment_retention.sql', import.meta.url), 'utf8');
+const revocationMigration = await readFile(new URL('../sql/069_commission_evidence_revocation.sql', import.meta.url), 'utf8');
+const replacementMigration = await readFile(new URL('../sql/070_commission_evidence_replacement.sql', import.meta.url), 'utf8');
 
 test('Finance persistence is bounded to canonical CRM deal/user IDs and exact numeric money fields', () => {
   assert.match(migration, /CREATE TABLE IF NOT EXISTS key_finance_commission_bases/i);
@@ -50,4 +54,31 @@ test('finance changes append to shared audit and cannot be deleted or silently r
   assert.match(migration, /BEFORE TRUNCATE ON key_finance_movements/i);
   assert.match(migration, /BEFORE DELETE ON key_finance_expenses/i);
   assert.match(migration, /BEFORE DELETE ON key_finance_commission_bases/i);
+});
+
+
+test('commission evidence links are append-only and require a clean same-deal attachment', () => {
+  assert.match(evidenceMigration, /CREATE TABLE IF NOT EXISTS key_finance_commission_basis_evidence/i);
+  assert.match(evidenceMigration, /parent_type='deal'/i);
+  assert.match(evidenceMigration, /parent_id=basis_deal_id/i);
+  assert.match(evidenceMigration, /state='available'/i);
+  assert.match(evidenceMigration, /scan_result='clean'/i);
+  assert.match(evidenceMigration, /sha256_hex IS NOT NULL/i);
+  assert.match(evidenceMigration, /scanned_at IS NOT NULL/i);
+  assert.match(evidenceMigration, /BEFORE UPDATE OR DELETE ON key_finance_commission_basis_evidence/i);
+  assert.match(retentionMigration, /commission_basis_evidence_attachment_is_locked/i);
+  assert.match(retentionMigration, /commission_basis_evidence_attachment_retention_required/i);
+  assert.doesNotMatch(retentionMigration, /review_status\s*=\s*'approved'/i);
+});
+
+test('commission evidence revocation and replacement preserve append-only history', () => {
+  assert.match(revocationMigration, /CREATE TABLE IF NOT EXISTS key_finance_commission_basis_evidence_revocations/i);
+  assert.match(revocationMigration, /FOREIGN KEY \(commission_basis_id, attachment_id\)/i);
+  assert.match(revocationMigration, /UNIQUE \(revoked_by, idempotency_key\)/i);
+  assert.match(revocationMigration, /BEFORE UPDATE OR DELETE ON key_finance_commission_basis_evidence_revocations/i);
+  assert.match(revocationMigration, /finance\.commission_basis\.evidence_revoked/i);
+  assert.match(replacementMigration, /ADD COLUMN IF NOT EXISTS link_request_id text/i);
+  assert.match(replacementMigration, /ADD COLUMN IF NOT EXISTS idempotency_key text/i);
+  assert.match(replacementMigration, /CREATE UNIQUE INDEX IF NOT EXISTS key_finance_commission_basis_evidence_link_idempotency_uq/i);
+  assert.match(replacementMigration, /COALESCE\(NEW\.link_request_id,basis_request_id\)/i);
 });
