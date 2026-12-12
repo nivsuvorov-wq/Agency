@@ -160,3 +160,9 @@ test('finance pagination suppresses stale errors after leaving the finance works
   assert.match(loader, /if\(state\.pagination\?\.\[collection\]===page\)\{[\s\S]*?page\.loading=false/);
   assert.match(loader, /if\(crmState\.workspaceTab==='finance'\)renderCrmWorkspace\(\)/);
 });
+
+test('leaving calendar view invalidates its pending collection read', () => {
+  const handler = appSource.slice(appSource.indexOf("const viewButton = event.target.closest('[data-crm-view]')"), appSource.indexOf("if (event.target.closest('[data-crm-save-view]')", appSource.indexOf("const viewButton = event.target.closest('[data-crm-view]')")));
+  assert.match(handler, /crmState\.leadView !== 'calendar'[\s\S]*?crmState\.calendar\.requestSequence \+= 1; crmState\.calendar\.loading = false/);
+  assert.match(handler, /crmState\.leadView === 'calendar'\) loadCrmCalendar\(\)/);
+});
