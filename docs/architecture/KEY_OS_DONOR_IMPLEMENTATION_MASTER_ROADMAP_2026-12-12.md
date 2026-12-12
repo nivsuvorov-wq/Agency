@@ -1285,3 +1285,11 @@ The document-register migration is not connected to an executable Event Core mig
 ### UI follow-up — idempotent manual creation
 
 Static review found that the manual checklist form retained its idempotency key even after the user edited fields following an ambiguous failed request. The UI now clears that key on form input: unchanged retries retain the key and remain idempotent; an edited payload receives a fresh key. Added a static Local Admin UI contract fixture covering deal-record mounting, approved labels/actions, required-vs-optional choice, date serialization and this idempotency behavior. Fixture AUTHORED / NOT_RUN; no tests or browser acceptance.
+
+
+## Active implementation delta — WP-0.4k / WP-0.4l — 2026-12-12
+
+- Notification SQL scope and runtime injection have been statically reviewed. A dedicated repository regression suite now covers actor-bound agent sources, manager-only team-wide branches, per-actor receipts and invalid principals/limits. Test authored, NOT_RUN; PostgreSQL/migration acceptance NOT_RUN.
+- Authenticated logout is now source-wired across browser UI, Local Admin BFF, Event Core HTTP and employee auth runtime. It requires the session-bound CSRF verifier for a live session, revokes only the current authenticated session, and clears the HttpOnly cookie. Logout module, HTTP server and BFF regression tests are authored, NOT_RUN.
+- The next acceptance gate is a real browser session replay: login → logout → replay old cookie → expect 401. Also verify CSRF denial does not revoke a live session and repeated logout is harmless.
+- WP-0.4 remains open: session bootstrap/CSRF rehydration, remaining UI response projections, finance pagination/older-deal selection and full browser acceptance are not closed. No CI, test runner, GitHub Actions, PostgreSQL, migration apply, browser or deployment was run.
