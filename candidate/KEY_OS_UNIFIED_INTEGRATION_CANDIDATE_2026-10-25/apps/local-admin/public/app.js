@@ -1376,6 +1376,14 @@ function syncCrmSectionUrlState(){
   window.history.replaceState({...current,crmUiState:snapshotCrmHistoryUiState()},'',url.pathname+url.search+url.hash);
 }
 function invalidateCrmWorkspaceReadRequests(nextSection){
+  if(crmState.workspaceTab==='records'&&nextSection!=='records'){
+    crmLeadListLoadSequence+=1;
+    crmTimelineRequestSequence+=1;
+  }
+  if(crmState.workspaceTab==='objects'&&nextSection!=='objects'){
+    crmObjectRecordsLoadSequence+=1;
+    crmObjectRecordLoadSequence+=1;
+  }
   if(crmState.workspaceTab==='catalog'&&nextSection!=='catalog')crmState.catalog.requestSequence+=1;
   if(crmState.workspaceTab==='finance'&&nextSection!=='finance')crmState.finance.requestSequence+=1;
 }
@@ -2003,20 +2011,25 @@ async function loadCustomLeadValues() {
     if (requestSequence === crmCustomLeadValuesRequestSequence) crmState.metadata.valuesLoading = false;
   }
 }
+let crmObjectMetadataRequestSequence=0;
 async function loadObjectMetadata() {
+  const requestSequence=++crmObjectMetadataRequestSequence;
   crmState.metadata.loading = true;
   crmState.metadata.error = '';
   renderCrmWorkspace();
   try {
     const response = await crmRequest('/api/crm/metadata/objects');
+    if(requestSequence!==crmObjectMetadataRequestSequence)return;
     crmState.metadata.objects = Array.isArray(response.items) ? response.items : [];
     crmState.metadata.loaded = true;
     await loadCustomLeadValues();
   } catch (error) {
-    crmState.metadata.error = error.message;
+    if(requestSequence===crmObjectMetadataRequestSequence)crmState.metadata.error = error.message;
   } finally {
-    crmState.metadata.loading = false;
-    renderCrmWorkspace();
+    if(requestSequence===crmObjectMetadataRequestSequence){
+      crmState.metadata.loading = false;
+      renderCrmWorkspace();
+    }
   }
 }
 
