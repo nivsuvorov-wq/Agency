@@ -276,3 +276,30 @@ test('finance overview never mixes stale projections into a partially successful
   assert.match(render, /Новое распределение временно недоступно/);
   assert.match(render, /dealsUnavailable\?'disabled':''/);
 });
+
+
+test('finance mutation success remains distinct from follow-up projection refresh failure', () => {
+  const helper = sourceFunction('refreshCrmFinanceAfterMutation', 'async function loadMoreCrmFinance');
+  const start = appSource.indexOf("const commissionForm=event.target.closest('[data-finance-commission-form]')");
+  const end = appSource.indexOf("const spendForm=event.target.closest('[data-marketing-spend-form]')", start);
+  const handlers = appSource.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(helper, /if\(crmState\.workspaceTab!=='finance'\)return true/);
+  assert.match(helper, /await loadCrmDealFinanceEvidence\(dealId\)/);
+  assert.match(helper, /await loadCrmFinanceOverview\(state\.rangeDays\)/);
+  assert.match(helper, /if\(state\.error\)failures\.push\('финансовый обзор:'/);
+  assert.match(helper, /Object\.values\(state\.partialErrors\|\|\{\}\)/);
+  assert.match(helper, /Операция сохранена, но обновление данных не завершилось/);
+  assert.match(helper, /не отправляйте операцию повторно/);
+  assert.equal((handlers.match(/refreshCrmFinanceAfterMutation\(/g) || []).length, 10);
+  assert.doesNotMatch(handlers, /await loadCrmFinanceOverview\(/);
+  assert.doesNotMatch(handlers, /await loadCrmDealFinanceEvidence\(/);
+  for (const form of ['commissionForm','receiptForm','reconcileForm','allocationForm','payoutForm','payoutReversalForm','evidenceAddForm','evidenceRevokeForm','expenseForm','expensePaymentForm']) {
+    const branchStart = handlers.indexOf('const '+form+'=');
+    assert.ok(branchStart >= 0, form+' handler exists');
+    const next = handlers.indexOf('\n  const ', branchStart + 10);
+    const branch = handlers.slice(branchStart, next < 0 ? handlers.length : next);
+    assert.ok(branch.includes('refreshCrmFinanceAfterMutation('), form+' refresh is isolated');
+    assert.match(branch, new RegExp('finally\\{endCrmFinanceWrite\\('+form+'\\);\\}return;'));
+  }
+});
