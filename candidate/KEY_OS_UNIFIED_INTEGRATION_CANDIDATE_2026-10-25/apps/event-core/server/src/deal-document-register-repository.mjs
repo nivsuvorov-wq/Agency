@@ -41,9 +41,12 @@ export function createDealDocumentRegisterRepository(pool){
   const deal=q.rows[0];if(!deal||(principal.role==='agent'&&deal.responsible_user_id!==principal.userId))throw denied();return deal;
  }
  async function assertItemScope(client,principal,dealId,itemId,{lock=false}={}){
+  // Canonical write-lock order across deal operations: deal + lead first,
+  // then the document item. This avoids item -> deal inversion as workflows grow.
+  await assertDealScope(client,principal,dealId,{lock});
   const q=await client.query(`SELECT i.* FROM key_deal_document_items i WHERE i.id=$1::uuid AND i.deal_id=$2::uuid ${lock?'FOR UPDATE':''}`,[itemId,dealId]);
   if(!q.rowCount)throw Object.assign(new Error('not_found'),{status:404});
-  await assertDealScope(client,principal,dealId,{lock});return q.rows[0];
+  return q.rows[0];
  }
  async function appendEvent(client,{itemId,actorId,type,fromStatus=null,toStatus=null,note=null,attachmentId=null,idempotencyKey}){
   const q=await client.query('SELECT COALESCE(max(sequence_no),0)+1 AS n FROM key_deal_document_item_events WHERE item_id=$1::uuid',[itemId]);
