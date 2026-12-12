@@ -1381,3 +1381,13 @@ Current-source trace across `crm-http.mjs`, `crm-calendar-event-repository.mjs`,
 4. Saved-view metadata reads and recipient-scoped notification list reads remain separate from these write decisions; neither read visibility nor CSRF is mutation authority.
 
 No source or UI changes; no permissions invented. Tests, parser, CI, server, database, migrations, browser, deployment and real-data operations were not run. Candidate CRM remains deliberately unmounted; RC-0.3 remains partial and release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+## 47.16 RC-0.3 approved action-map delegated-call reconciliation — 2026-12-12
+
+A static comparison of the current 36 approved action keys in `authz.mjs` against direct literals in `crm-http.mjs` left two approved keys without direct HTTP literals. Both were traced to deliberate fail-closed delegated call paths:
+
+- `lead.reassign`: `first-slice-crm-runtime.mjs` composes `createLeadAssignmentRuntime` and injects it into CRM HTTP. `lead-assignment-repository.mjs` re-reads/locks assignment state, derives `lead.assign` versus `lead.reassign`, and invokes the required authorization callback within the transaction.
+- `deal.contract.confirm_signed`: `first-slice-crm-runtime.mjs` injects `authorizeConfirmSigned` into `createDealLifecycleRepository`; repository requires manager role and exact deal-scoped callback approval before signed transition.
+
+The two absent direct literals are therefore not missing authorization checks. This closes the static call-graph discrepancy only; it does not prove that the protected runtime is mounted or accepted. The other approved action keys have direct HTTP-source references and are covered by the route-by-route findings above. String comparison is only a navigation aid and not a substitute for route-level tests.
+
+No source or UI changes. No tests, parser, CI, server, database, migrations, browser, deployment or real-data operation was run. RC-0.3 remains partial; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
