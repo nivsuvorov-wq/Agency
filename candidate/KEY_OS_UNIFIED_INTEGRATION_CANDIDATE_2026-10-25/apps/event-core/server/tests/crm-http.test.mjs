@@ -1719,6 +1719,31 @@ test('finance internal transfer route forwards one paired command and rejects ma
 });
 
 
+test('agent payout reversal endpoint is retired and cannot create a linked cash movement', async () => {
+  const calls = [];
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => ({ userId: otherId, role: 'manager', active: true }),
+    financeRepository: {
+      async recordAgentPayoutReversal(command) { calls.push(command); }
+    },
+    verifyMutationRequest: async () => true,
+    authorizeAction: async () => true
+  });
+  const response = await handler({
+    method: 'POST',
+    url: '/api/crm/finance/agent-compensation/payout-reversals',
+    body: {
+      originalMovementId: 'a8b0d1e2-1234-4234-9234-123456789abc',
+      movementDate: '2026-12-12',
+      amount: '100',
+      purpose: 'legacy reversal',
+      idempotencyKey: 'legacy-reversal'
+    }
+  });
+  assert.equal(response.status, 404);
+  assert.deepEqual(calls, []);
+});
+
 test('finance account balances endpoint requires finance.read and accepts only an optional as-of date', async () => {
   const calls = [];
   const manager = { userId: otherId, role: 'manager', active: true };
