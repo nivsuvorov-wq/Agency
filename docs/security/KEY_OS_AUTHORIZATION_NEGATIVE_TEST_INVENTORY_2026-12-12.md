@@ -809,3 +809,30 @@ Reviewed the actual HTTP branches, repositories and existing repository tests.
 - No new named read capability is specified in D-05 for catalogue reads; do not invent one.
 
 Source references inspected: `crm-attachment-repository.mjs`, `real-estate-catalog-repository.mjs`, `crm-http.mjs`, `crm-attachment-repository.test.mjs`. No source behavior changed in this pass. Tests were not run.
+
+### 18.16 RC-0.3 remaining read-route authorization and scope pass
+
+Reviewed the active candidate `crm-http.mjs`, D-05 §2/§10, `authz.mjs`, and the corresponding repository implementations. This is source inspection only; the candidate CRM routes remain unmounted in active Event Core.
+
+**Already named and enforced**
+- Lead list/detail: `lead.read.assigned` / `lead.read.agency`; repository SQL retains assigned-agent / agency scope.
+- Contact detail: `contact.read.via_assigned_lead`; linked-lead scope remains mandatory.
+- Task list/detail: `task.read.visible`; assignee-or-current-lead-owner SQL remains mandatory.
+- Finance GET: manager-only `finance.read`; all identified finance read surfaces now fail closed before read-model access.
+
+**Read paths with repository scoping but no D-05-approved read capability**
+- Calendar aggregate (`/api/crm/calendar`) combines tasks and events. Agent queries reject arbitrary assignee selection; task rows are assignee/current-lead-owner scoped, and event rows are current lead owner/responsible agent/attendee scoped. Manager can request agency-wide or a selected active agent. Calendar mutation action keys do not approve a general calendar-read capability.
+- Lead timeline, deal list for lead, buyer suggestions/matching GET, lead relations, catalogue, attachments and metadata use their respective repository scopes/projections. Do not invent generic read grants for these surfaces.
+- Saved views are owner/personal or manager-shared; team defaults are manager-only. This is saved-view metadata visibility, not an authorization substitute for the underlying record query.
+- Global search applies assigned-lead/task/contact scoping to CRM records for agents; manager search is agency-wide. Developer/project/property search branches are not agent-filtered. Developer search includes phone/email, so FIELD-05 must explicitly cover search projections as well as catalogue list/detail.
+- Notifications are recipient-scoped; manager list includes additional manager operational/KPI-derived notifications. Mark-read remains a separately unapproved mutation family.
+
+**Read surfaces requiring owner policy decision before release**
+- Sales analytics, marketing analytics, dashboard widgets and KPI performance are manager-only in repository validation but lack a D-05-approved named read capability. They expose agency-wide agent performance and/or client-derived aggregates. D-05 §10 explicitly leaves broad dashboards with client data undecided. Do not add a grant without owner decision.
+- Calendar read has detailed repository scopes but no separately approved named read capability. Do not infer read permission from event mutation grants.
+- Global search breadth, especially developer contact fields, requires an explicit FIELD-05 and search-projection decision. Existing SQL scope does not resolve field visibility.
+
+**Negative-test gap**
+Current HTTP test fixture grants the four approved CRM read actions and finance tests cover `finance.read`, but there is no route-wide negative matrix proving missing/throwing/wrong grants for calendar, analytics, KPI, global search, notification list, saved views, catalogue and metadata. Author such tests only after owner-approved read-action decisions; retain repository scope tests independently.
+
+No new capabilities or grants added. No source/UI changes. Tests not run.
