@@ -55,14 +55,14 @@
 
 - Added `src/totp.mjs` implementing RFC 6238 generation and verification with explicit algorithm, digit count, period and accepted clock window. Tests cover RFC SHA-1/SHA-256/SHA-512 vectors, malformed codes and parameter bounds.
 - Verification returns the matched time counter so a future server-side MFA service can atomically reject replay. The primitive itself does not persist counters and therefore does not provide replay protection.
-- No enrollment/challenge routes, secret encoding, encryption-at-rest/key rotation, recovery codes, MFA state schema, rate limiting or manager/admin enforcement flow are implemented by this primitive. It is not imported by the login runtime; managers/admins remain denied full sessions.
+- No enrollment/challenge routes, secret encoding, encryption-at-rest/key rotation, recovery codes, MFA state schema, rate limiting or manager/admin enforcement flow are implemented by this primitive. It is not imported by the login runtime; MFA is deferred and does not gate password-authenticated sessions.
 
 ## Deferred MFA persistence candidate (not wired or production-applied)
 
 - Added migration `018_employee_mfa_state.sql`: one employee row, explicit `pending -> enabled` lifecycle, encrypted AES-256-GCM envelope only, enrollment expiry, monotonically increasing accepted TOTP counter, versioned writes, self-attribution and append-only audit events. Enabled state cannot be silently disabled, deleted, have its secret replaced, or accept a non-increasing counter.
 - Added `employee-mfa-repository.mjs`: self-enrollment only, injected key provider and authorization policies, encrypted secret persistence, enrollment confirmation, protected secret-envelope read for the same employee, and atomic compare-and-set TOTP counter consumption. The repository does not generate or verify a TOTP code itself; caller must decrypt, verify with `verifyTotp()`, then consume the returned counter. A replay race is resolved by the SQL predicate `last_accepted_counter < matchedCounter`.
 - Added unit tests for self-enrollment, policy denial, envelope-only storage, enablement, secret access scope and replay rejection. Added PostgreSQL acceptance assertions for migration constraints, encrypted storage, counter monotonicity and audit.
-- This is still a storage/cryptographic primitive only. No enrollment/challenge HTTP routes, login MFA challenge/session continuation, manager/admin full-session issuance, recovery codes, MFA reset/disable, enrollment-delivery UX, or challenge-specific abuse controls exist. MFA enrollment/challenge/recovery is not part of the first-slice login contract.
+- This is still a storage/cryptographic primitive only. No enrollment/challenge HTTP routes, recovery codes, MFA reset/disable, enrollment-delivery UX, or challenge-specific abuse controls exist. These are deliberately deferred and are not part of the first-slice login contract.
 - Migration 018 has not been applied to a production or user database. No real secrets or accounts were used.
 
 ## Remaining blockers before route mounting
