@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS key_finance_accounts (
 COMMENT ON TABLE key_finance_accounts IS
   'Operational cash/bank account register. Opening balance is a one-time evidence-backed baseline, not a verified live balance.';
 COMMENT ON COLUMN key_finance_accounts.opening_balance IS
-  'Non-negative opening amount in the account currency. Never aggregate across currencies.';
+  'Non-negative balance at the start of opening_balance_date in the account currency. Same-day movements are counted on top; never aggregate across currencies.';
 
 CREATE OR REPLACE FUNCTION key_finance_account_reject_change()
 RETURNS trigger LANGUAGE plpgsql AS $$
