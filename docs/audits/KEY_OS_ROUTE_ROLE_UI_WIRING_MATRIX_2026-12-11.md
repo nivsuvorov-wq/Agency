@@ -1260,3 +1260,22 @@ Commits:
 Calendar event create/update remains a separate P1 gap from §47.19: Event Core stores requestId as audit correlation, not an actor-scoped idempotency ledger; the UI still creates a fresh requestId per submit. Do not treat this client-side work as a fix for calendar event replay. Attendance uses expectedVersion; attendee response writes request correlation to audit. These paths need their own replay semantics/acceptance.
 
 This is source-level contract reconciliation only. Regression tests are AUTHORED_NOT_RUN; no syntax check, tests, CI, server, database, migration, browser, deployment or real-data operation was performed.
+
+## 30.32 RC-0.3 calendar create/update retry-contract reconciliation — 2026-12-12
+
+Exact caller path is unchanged: Local Admin `POST /api/crm/calendar/events` and `PATCH /api/crm/calendar/events/:id` → same-origin BFF allowlist → Event Core `crm-http.mjs` → `crm-calendar-event-repository.mjs`. BFF already admits both methods; no route/method expansion occurred.
+
+Create requires mutation-integrity verification and `calendar.event.create`. Update requires `calendar.event.update`; existing additional `calendar.event.assign`, `calendar.event.complete` or `calendar.event.cancel` checks remain conditional. The repository continues to enforce lead/event scope, role, showing-state rules and optimistic version checks.
+
+Migration 074 adds an actor-scoped append-only command ledger keyed by `(actor_id, request_id)`. It records command type, calendar event resource ID, SHA-256 hash of the normalized command payload and original JSON result. PostgreSQL transaction advisory locking serializes concurrent uses of a request ID. Same key/same payload returns the original result; same key/different command/resource/payload returns 409. Update replay is checked before expectedVersion so a committed retry is replayed rather than rejected as stale.
+
+Atomic transaction boundary:
+- Create: event row + attendees + property links + audit + meeting reminders + replay ledger row.
+- Update: versioned event row + attendee/property changes + audit + meeting reminders + replay ledger row.
+- Ledger is append-only at the database layer. The create HTTP response is 201 for a new event and 200 for a replay.
+
+Local Admin retains a key for identical payloads on create, showing edit, generic edit and completion. Session persistence stores only the UUID request ID; a SHA-256 payload digest is used in the sessionStorage key. Changed payloads use a new key; successful commands clear their pending key. The BFF file is unchanged.
+
+New test sources cover repository contract, HTTP replay status, UI retry lifecycle and PostgreSQL concurrency/actor-isolation/changed-payload/rollback cases. Migration 074 is wired into the isolated PostgreSQL acceptance schema. Current source SHAs and commits are recorded in Release Control §47.36.
+
+Status: `SOURCE_CORRECTED / TEST_AUTHORED_NOT_RUN`. No syntax check, tests, CI, migration, PostgreSQL, server, browser, deployment or real-data operation was run. Attendance and attendee-response request IDs still need their own replay contract; do not infer their idempotency from this create/update ledger. CRM remains unmounted.
