@@ -99,6 +99,10 @@ test('campaign lead attribution and spend reconciliation use reviewed campaign I
  assert.match(captured.sql,/m\.reconciliation_status='reconciled'/);
  assert.match(captured.sql,/reconciled_paid_through_period/);
  assert.match(captured.sql,/reconciled_paid_before_period/);
+ assert.match(captured.sql,/m\.movement_date <= \$2::date/);
+ assert.match(captured.sql,/s\.spend_date >= \$1::date AND s\.spend_date <= \$2::date/);
+ assert.match(captured.sql,/e\.incurred_date >= \$1::date AND e\.incurred_date <= \$2::date/);
+ assert.match(captured.sql,/HAVING COALESCE\(sum\(a\.allocated_amount\)/);
  assert.match(captured.sql,/GREATEST\(LEAST\(COALESCE\(pay\.reconciled_paid_through_period,0\),e\.amount\)-LEAST\(COALESCE\(pay\.reconciled_paid_before_period,0\),e\.amount\),0\)\*a\.allocated_amount\/e\.amount/);
  assert.match(captured.sql,/overpaid_expense_review_required/);
  assert.doesNotMatch(captured.sql,/commission_refund/);
