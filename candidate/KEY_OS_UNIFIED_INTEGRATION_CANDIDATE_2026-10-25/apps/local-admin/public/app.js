@@ -738,7 +738,8 @@ async function loadCrmObjectRecord(objectKey, recordId, {forceWidgetSources=[],p
   state.lifecycleLoading=objectKey==='deals';state.error='';
   try{
     const response=await crmRequest('/api/crm/records/'+encodeURIComponent(objectKey)+'/'+encodeURIComponent(recordId));if(!isCurrentLoad())return;
-    state.detail=response.item||null;
+    if(!response?.item||typeof response.item!=='object')throw new Error('Запись не найдена или недоступна.');
+    state.detail=response.item;
     if(objectKey==='deals'){await Promise.all([loadCrmRecordAttachments(recordId,{render:false}),loadCrmDealDocumentItems(recordId)]);}else {state.documentItems=[];state.documentItemsError='';state.documentDetails={};crmState.recordAttachments={parentId:'',items:[],loading:false,uploading:false,error:''};}
     if(!isCurrentLoad())return;
     const context={objectKey,recordId,role:crmState.user?.role};
