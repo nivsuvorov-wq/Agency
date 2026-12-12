@@ -1140,3 +1140,16 @@ Calendar create/update now have a durable replay contract in addition to the exi
 Acceptance source covers concurrent create/update, actor isolation, changed payload, duplicate audit/reminder prevention, immutable ledger and forced idempotency-insert rollback. UI and HTTP tests are also authored. Files/SHAs: Release Control §47.36.
 
 Status: `TEST_AUTHORED_NOT_RUN`. No parser, test, CI, migration, PostgreSQL, server, browser or deployment was run. This does not resolve attendee response or attendance replay semantics, which remain separate. CRM remains globally unmounted.
+
+## 18.39 RC-0.3 calendar attendance and response replay controls — 2026-12-12
+
+Migration 074's actor-scoped immutable calendar command ledger now supports `create`, `update`, `attendance` and `response`. This closes the remaining source-level request-correlation gap for attendance and attendee response; it does not replace existing authorization checks.
+
+- Attendance replay is after resource/agent scope verification but before current-state, correction/downstream and expectedVersion checks. The command hash includes event ID, expectedVersion, result and correction reason.
+- Attendee response replay is after event/attendee membership verification but before scheduled-state validation. The command hash includes event ID and response.
+- Same actor/key/same payload returns the original result; changed payload, resource or command type conflicts. Both operations store their original result atomically with state/audit changes; no-op outcomes are stored without duplicate audit.
+- UI attendee response and attendance controls retain payload-bound keys across identical retries and browser-session refresh; only the request ID is stored in sessionStorage.
+
+PostgreSQL acceptance source covers concurrent retries, changed-payload conflicts, audit de-duplication, immutable ledger and forced insert-failure rollback for all four calendar command types. See Release Control §47.37.
+
+Status: `TEST_AUTHORED_NOT_RUN`. No tests, syntax check, CI, database, migration, server, browser or deployment was run. CRM remains globally unmounted.
