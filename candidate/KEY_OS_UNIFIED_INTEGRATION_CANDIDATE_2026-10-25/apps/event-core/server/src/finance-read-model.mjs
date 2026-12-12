@@ -606,6 +606,55 @@ export function createFinanceReadModel(pool, {
       });
     },
 
+    async getAccountBalances(query = {}) {
+      const actorId = uuid(query.actorId, 'actor_id');
+      const asOfDate = isoDate(query.asOfDate, 'as_of_date');
+      return withReadSnapshot(pool, async client => {
+        const actor = await activeActor(client, actorId);
+        await authorize(authorizeReadFinance, { actor: { id: actor.id, role: actor.role }, purpose: 'account_balances', asOfDate });
+        const accounts = await client.query(
+          `SELECT a.id, a.account_ref, a.display_name, a.currency,
+                  a.opening_balance::text AS opening_balance, a.opening_balance_date,
+                  a.opening_balance_evidence_ref,
+                  COALESCE(sum(CASE WHEN m.reconciliation_status='reconciled'
+                    THEN CASE WHEN m.direction='inflow' THEN m.amount ELSE -m.amount END ELSE 0 END),0)::text AS reconciled_net_movement,
+                  COALESCE(sum(CASE WHEN m.reconciliation_status='unreconciled' AND m.direction='inflow' THEN m.amount ELSE 0 END),0)::text AS pending_inflow,
+                  COALESCE(sum(CASE WHEN m.reconciliation_status='unreconciled' AND m.direction='outflow' THEN m.amount ELSE 0 END),0)::text AS pending_outflow,
+                  count(m.id)::int AS movement_count
+           FROM key_finance_accounts a
+           LEFT JOIN key_finance_movements m ON m.account_ref=a.account_ref
+             AND m.movement_date >= a.opening_balance_date
+             AND ($1::date IS NULL OR m.movement_date <= $1)
+           WHERE ($1::date IS NULL OR a.opening_balance_date <= $1)
+           GROUP BY a.id ORDER BY a.currency, a.account_ref`,
+          [asOfDate]
+        );
+        const unallocated = await client.query(
+          `SELECT m.currency,
+                  COALESCE(sum(CASE WHEN m.reconciliation_status='reconciled'
+                    THEN CASE WHEN m.direction='inflow' THEN m.amount ELSE -m.amount END ELSE 0 END),0)::text AS reconciled_net_movement,
+                  COALESCE(sum(CASE WHEN m.reconciliation_status='unreconciled' AND m.direction='inflow' THEN m.amount ELSE 0 END),0)::text AS pending_inflow,
+                  COALESCE(sum(CASE WHEN m.reconciliation_status='unreconciled' AND m.direction='outflow' THEN m.amount ELSE 0 END),0)::text AS pending_outflow,
+                  count(*)::int AS movement_count
+           FROM key_finance_movements m
+           WHERE (m.account_ref IS NULL OR NOT EXISTS (SELECT 1 FROM key_finance_accounts a WHERE a.account_ref=m.account_ref))
+             AND ($1::date IS NULL OR m.movement_date <= $1)
+           GROUP BY m.currency ORDER BY m.currency`,
+          [asOfDate]
+        );
+        return { asOfDate, accounts: accounts.rows.map(row => ({
+          id: row.id, accountRef: row.account_ref, displayName: row.display_name, currency: row.currency,
+          openingBalance: row.opening_balance, openingBalanceDate: row.opening_balance_date,
+          openingBalanceEvidenceRef: row.opening_balance_evidence_ref,
+          reconciledNetMovement: row.reconciled_net_movement,
+          confirmedBalance: (Number(row.opening_balance) + Number(row.reconciled_net_movement)).toFixed(6),
+          pendingInflow: row.pending_inflow, pendingOutflow: row.pending_outflow, movementCount: row.movement_count
+        })), unallocated: unallocated.rows.map(row => ({ currency: row.currency,
+          reconciledNetMovement: row.reconciled_net_movement, pendingInflow: row.pending_inflow,
+          pendingOutflow: row.pending_outflow, movementCount: row.movement_count
+        })) };
+      });
+    },
     async listMovements(query = {}) {
       const actorId = uuid(query.actorId, 'actor_id');
       const fromDate = isoDate(query.fromDate, 'from_date');
