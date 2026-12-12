@@ -387,18 +387,31 @@ export function createFinanceRepository(pool, {
         }
         if (reversalOfId) {
           const result = await client.query(
-            'SELECT id, movement_type, direction, amount, currency, deal_id, expense_id, reconciliation_status FROM key_finance_movements WHERE id=$1',
+            'SELECT id, movement_type, direction, amount, currency, deal_id, expense_id, agent_id, reconciliation_status FROM key_finance_movements WHERE id=$1 FOR UPDATE',
             [reversalOfId]
           );
           const originalMovement = result.rows[0];
           if (!originalMovement) throw invalid('reversal_of_id');
-          if (originalMovement.movement_type === 'agent_payout' &&
-              (originalMovement.direction !== 'outflow' ||
-               originalMovement.reconciliation_status !== 'reconciled' ||
-               movementType !== 'other_inflow' || direction !== 'inflow' ||
-               dealId !== originalMovement.deal_id ||
-               moneyCurrency !== originalMovement.currency)) {
-            throw invalid('agent_payout_reversal_requires_reconciled_original');
+          if (originalMovement.movement_type === 'agent_payout') {
+            if (originalMovement.direction !== 'outflow' ||
+                originalMovement.reconciliation_status !== 'reconciled' ||
+                movementType !== 'other_inflow' || direction !== 'inflow' ||
+                dealId !== originalMovement.deal_id ||
+                moneyCurrency !== originalMovement.currency) {
+              throw invalid('agent_payout_reversal_requires_reconciled_original');
+            }
+            // Every created partial reversal reserves capacity, including those
+            // not yet reconciled. Locking the original row serializes concurrent
+            // attempts to return the same payout.
+            const reversalCapacity = await client.query(
+              `SELECT COALESCE(sum(amount), 0)::numeric + $2::numeric <= $3::numeric AS within_limit
+               FROM key_finance_movements
+               WHERE reversal_of_id=$1`,
+              [originalMovement.id, amount, originalMovement.amount]
+            );
+            if (reversalCapacity.rows[0]?.within_limit !== true) {
+              throw invalid('agent_payout_reversal_exceeds_remaining');
+            }
           }
         }
         await authorize(authorizeRecordMovement, {
