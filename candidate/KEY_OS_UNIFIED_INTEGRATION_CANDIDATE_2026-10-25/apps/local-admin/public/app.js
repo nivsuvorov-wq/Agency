@@ -4139,6 +4139,7 @@ function beginCrmFinanceWrite(form) {
  if(state.activeWrites>0||form.dataset.financeSubmitting==='true')return false;
  form.dataset.financeSubmitting='true';state.activeWrites=1;state.saving=true;
  document.querySelectorAll('[data-finance-commission-form],[data-finance-receipt-form],[data-finance-reconcile-form],[data-finance-agent-allocation-form],[data-finance-agent-payout-form],[data-finance-agent-payout-reversal-form],[data-finance-evidence-add-form],[data-finance-evidence-revoke-form],[data-finance-expense-form],[data-finance-expense-payment-form]').forEach(item=>{const submit=item.querySelector('button[type="submit"]');if(submit)submit.disabled=true;});
+ document.querySelectorAll('[data-finance-range],[data-finance-refresh]').forEach(button=>{button.disabled=true;});
  return true;
 }
 function endCrmFinanceWrite(form) {
