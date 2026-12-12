@@ -756,14 +756,13 @@ The first-agency role × object × record-scope × field matrix has been consoli
 - Agent contact reads require a contact linked to a currently assigned lead; manager contact search and generic-record reads are agency-scoped.
 - Agent task visibility is current executor OR current linked-lead owner; task status mutation is narrower and requires current assignee. The task transition graph remains owner-unapproved (Issue #47).
 - Agent deal reads follow current lead owner; manager reads are agency-scoped. Booking-agent identity does not independently grant former-owner access; FIELD-03 remains open.
-- Agent attachment reads for lead/contact/deal parents follow current record scope; attachment writes/review are manager-only. Agent property-parent reads currently check property existence without assigned-work scope; FIELD-02 remains an explicit policy blocker.
+- Agent attachment reads for lead/contact/deal parents follow current record scope. Property attachment reads follow FIELD-02: current assigned lead via booked deal, or explicit assigned showing; managers retain agency-wide reads. Attachment writes/review are manager-only.
 - Catalogue reads are available to active agent/manager; writes are manager-only. Developer phone/email are returned and rendered to agents; FIELD-05 remains an explicit owner decision.
 - Per-property showing feedback is restricted to the responsible agent. Finance actions are manager-only.
 - Contact PII, task descriptions and interaction notes are native fixed-projection fields; custom-field visibility flags do not automatically classify or mask native fields.
 
 ### Owner decisions still open
 
-- FIELD-02 property attachment sharing scope.
 - FIELD-03 historical booking-agent access after lead reassignment.
 - FIELD-04 whether a dedicated manager contact-detail endpoint is needed (UX/API decision).
 - FIELD-05 developer phone/email visibility for agents.
@@ -946,3 +945,18 @@ Commits:
 - `816013e08c95f43ca3a415119d5b3bae42a1ba30`
 
 **Status:** source repair and tests committed; tests and runtime acceptance pending. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 24. RC-0.3 FIELD-02 property attachment scope closed at source level — 2026-12-12
+
+**Status:** `OWNER POLICY APPROVED / SOURCE FIX COMMITTED / TESTS NOT_RUN / RUNTIME ACCEPTANCE OPEN`.
+
+Owner approved assigned-work-only access for agents. General catalogue visibility does not grant access to property attachments.
+
+- `crm-attachment-repository.mjs`: agent property reads now require either a canonical booked deal linked to a currently assigned lead, or a non-cancelled showing linked to the property where the agent is the current lead owner, responsible agent, or attendee. Only scheduled/completed showings qualify. Managers retain agency-wide property attachment reads. Agent property writes remain denied.
+- `crm-attachment-repository.test.mjs`: added regression cases for assigned-deal access, assigned-showing access, a property outside assigned work, manager-wide access, and agent write denial. The fixture models the repository SQL contract; these tests have not been executed.
+- Source commit: `ba0e46f70a6932c5f1dc8094824cd274961ca8ea`.
+- Test commits: `d09c20235cabe2b8302c33803403068bde409b54`, `1b6aae36170f095d8984cd9376d770aec45ce267`.
+- Security inventory records the approved policy and negative cases.
+
+**Verification boundary:** static source inspection only. No tests, CI, syntax check, PostgreSQL, migrations, browser, deployment or real-data operation was run. FIELD-02 is closed as a source/policy item only; runtime acceptance remains open and product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
