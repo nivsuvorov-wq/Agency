@@ -6,10 +6,10 @@ test('policy requires an explicit common/compromised-password checker', () => {
   assert.throws(() => createEmployeePasswordPolicy(), /common_or_compromised_password_checker_required/);
 });
 
-test('agents require 15 code points while managers and admins require 12', async () => {
+test('all roles require a 12-code-point minimum', async () => {
   const policy = createEmployeePasswordPolicy({ isCommonOrCompromised: async () => false });
-  assert.equal(await policy('a'.repeat(14), { role: 'agent', purpose: 'activation' }), false);
-  assert.equal(await policy('a'.repeat(15), { role: 'agent', purpose: 'activation' }), true);
+  assert.equal(await policy('a'.repeat(11), { role: 'agent', purpose: 'activation' }), false);
+  assert.equal(await policy('a'.repeat(12), { role: 'agent', purpose: 'activation' }), true);
   assert.equal(await policy('a'.repeat(11), { role: 'manager', purpose: 'password_reset' }), false);
   assert.equal(await policy('a'.repeat(12), { role: 'manager', purpose: 'password_reset' }), true);
   assert.equal(await policy('a'.repeat(12), { role: 'admin', purpose: 'activation' }), true);
@@ -17,8 +17,8 @@ test('agents require 15 code points while managers and admins require 12', async
 
 test('password length counts Unicode code points, not UTF-16 code units', async () => {
   const policy = createEmployeePasswordPolicy({ isCommonOrCompromised: async () => false });
-  assert.equal(await policy('😀'.repeat(14), { role: 'agent', purpose: 'activation' }), false);
-  assert.equal(await policy('😀'.repeat(15), { role: 'agent', purpose: 'activation' }), true);
+  assert.equal(await policy('😀'.repeat(11), { role: 'agent', purpose: 'activation' }), false);
+  assert.equal(await policy('😀'.repeat(12), { role: 'agent', purpose: 'activation' }), true);
 });
 
 test('common or compromised passwords are rejected and checker failures fail closed', async () => {
