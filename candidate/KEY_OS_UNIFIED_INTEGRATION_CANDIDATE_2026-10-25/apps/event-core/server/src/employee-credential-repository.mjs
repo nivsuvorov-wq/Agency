@@ -336,6 +336,41 @@ export function createEmployeeCredentialRepository({
       });
     },
 
+    async revokeIssuedOneTimeToken(command = {}) {
+      const actorId = uuid(command.actorId, 'actor_id');
+      const userId = uuid(command.userId, 'user_id');
+      const rawToken = command.token;
+      if (typeof rawToken !== 'string' || !TOKEN.test(rawToken)) throw unauthorized();
+      const purpose = command.purpose;
+      if (purpose !== 'activation' && purpose !== 'password_reset') throw invalid('purpose');
+      const request = requestId(command.requestId);
+      const tokenHash = tokenDigest(rawToken);
+      return withTransaction(pool, async client => {
+        await lockCommand(client, actorId, request, 'employee-one-time-token-revoke');
+        const lockedUsers = await lockUsers(client, [actorId, userId]);
+        const actor = lockedUsers.find(user => user.id === actorId);
+        const target = lockedUsers.find(user => user.id === userId);
+        if (!actor || actor.active !== true || !target || target.active !== true) throw forbidden();
+        const policy = purpose === 'activation'
+          ? authorizeIssueActivationToken
+          : authorizeIssuePasswordResetToken;
+        await authorize(policy, {
+          actor: { id: actor.id, role: actor.role },
+          target: { id: target.id, role: target.role, active: target.active },
+          purpose
+        });
+        const revoked = await client.query(
+          `UPDATE key_user_activation_tokens
+           SET revoked_at=now(), revoked_by=$4, last_request_id=$5
+           WHERE user_id=$1 AND purpose=$2 AND token_hash=$3
+             AND created_by=$4 AND consumed_at IS NULL AND revoked_at IS NULL
+           RETURNING id`,
+          [userId, purpose, tokenHash, actorId, request]
+        );
+        return Object.freeze({ revoked: revoked.rowCount === 1 });
+      });
+    },
+
     issueActivationToken(command = {}) {
       return issueOneTimeToken(command, 'activation', authorizeIssueActivationToken);
     },
