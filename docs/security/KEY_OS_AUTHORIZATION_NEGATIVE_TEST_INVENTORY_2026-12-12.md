@@ -377,3 +377,22 @@ Application commits:
 - `0585f989579659c139a04d4a044405443a8d2371` — negative tests.
 
 **Validation boundary:** source and test files were committed through GitHub and inspected statically. No test, syntax check, CI, PostgreSQL, migration, browser, deployment or runtime command was run. Treat this as a source-level repair pending test execution and API-level acceptance.
+
+
+## 14. P1 calendar attendee response named-action enforcement — 2026-12-12
+
+**Status:** `SOURCE_REPAIR_COMMITTED / TESTS_NOT_EXECUTED`.
+
+The `POST /api/crm/calendar/events/:eventId/response` HTTP handler now requires the named action `calendar.event.respond` after mutation-request integrity verification and before calling the repository. The explicit action policy grants this capability to active `agent` and `manager` roles; unknown roles remain denied by default.
+
+The repository's independent invariants remain unchanged: the event must exist and be scheduled, and the acting user must be a registered attendee. The repository continues to perform the response update and audit write transactionally.
+
+Added HTTP-level tests for missing/denied/allowed action authorization and policy tests for agent, manager and admin roles. Test source is committed but was not executed.
+
+Application commits:
+- `6bb7637f4bf526476e17beeaed960bef88c45375` — HTTP named-action enforcement;
+- `77cc0509cb4fa17eebfe616a50f3b61572da845b` — capability policy;
+- `9cd89c3c116adb19d0d7db93a2272c46b2333293` — HTTP negative/positive tests;
+- `816013e08c95f43ca3a415119d5b3bae42a1ba30` — policy tests.
+
+**Validation boundary:** static source inspection only. No tests, syntax checks, CI, database, migrations, browser, deployment or runtime commands were executed. API-level acceptance remains pending.
