@@ -23,7 +23,17 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$$;
+$;
+
+CREATE OR REPLACE FUNCTION key_finance_reject_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+  RAISE EXCEPTION 'financial records cannot be deleted or reversed; recorded facts remain immutable'
+    USING ERRCODE = '55000';
+END;
+$;
 
 COMMENT ON COLUMN key_finance_movements.reversal_of_id IS
   'Legacy-only field retained for historical rows. New movement reversals are prohibited; later cash flows are independent movements.';
