@@ -311,3 +311,36 @@ The exposed metadata definitions/settings remain a response-projection issue; cu
 ### 10.4 RC-0.3 disposition
 
 Add owner policy reconciliation for buyer-requirement and shortlist actions to the authorization decision queue. Preserve the existing repository lead lock, property-availability check, transaction and audit invariants. No application code changed; no runtime or acceptance tests were run.
+
+
+## 11. RC-0.3 remaining manager-control surfaces — source trace 2026-12-12
+
+**Disposition:** the following manager-facing control/reporting routes have matching BFF allowlist entries and server-side manager guards in their repositories or read models. This is static source evidence only.
+
+### 11.1 Workflow automation and execution
+
+- UI callsites include `GET/PUT /api/crm/automation/policies`, `GET /api/crm/automation/preview`, `GET/POST /api/crm/automation/workflows`, `PUT /api/crm/automation/workflows/:id`, and `POST /api/crm/automation/run`.
+- BFF active route array admits these method/path families.
+- Event Core `crm-http.mjs` dispatches each route; `crm-workflow-automation-repository.mjs` and `crm-workflow-engine-repository.mjs` independently require an active manager principal for policy reads/writes, previews, workflow CRUD, processing and workflow notification reads.
+- Workflow writes and processing also require mutation-request verification. Repository writes use transactions and audit events where applicable.
+
+### 11.2 KPI, operations and analytics
+
+- KPI agents/plans/performance routes are admitted by BFF. `agent-kpi-repository.mjs` requires an active manager for agent directory, plan creation, plan listing and performance reads; plan creation is transactional and audited.
+- Operations overview delegates to `crm-operations-repository.mjs`, which requires an active manager.
+- Sales and marketing analytics read models require an active manager. Widget aggregation independently validates an active manager before composing sales and marketing reports.
+- Marketing spend GET/POST delegates to `crm-marketing-spend-repository.mjs`, which requires an active manager; writes are mutation-verified.
+
+**Negative-test implications:** include agent-denied coverage for each manager-only surface, including GETs (not just mutations), and manager success coverage. These checks are not claimed as executed.
+
+### 11.3 Metadata presentation configuration
+
+- Page-layout and widget-config GETs are intentionally available to active agent/manager principals; writes are manager-only and mutation-verified.
+- Their repositories validate active principal and object/widget allowlists. Layout normalization limits supported widgets and role assignments; widget config is normalized against the registered widget definition.
+- This is presentation configuration, not evidence that agents can read underlying records through these endpoints. The separate object-list field-definition projection issue in section 9 remains open.
+
+### 11.4 Current route-wiring status
+
+The active BFF allowlist covers the traced automation, KPI, operations, analytics, marketing-spend and metadata presentation paths. The previously documented finance unreconciled-movements and commission-basis evidence add/revoke UI paths remain absent from the active BFF route array. They occur only in the malformed orphaned tail and remain blocked at the BFF boundary until the P0 file is repaired and the routes are added to the canonical array.
+
+No application code changed. No syntax check, tests, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run.
