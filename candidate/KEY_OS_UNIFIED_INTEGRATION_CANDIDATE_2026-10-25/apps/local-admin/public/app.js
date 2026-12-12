@@ -2580,6 +2580,14 @@ document.addEventListener('submit', event => {
   event.preventDefault();
   event.stopImmediatePropagation();
 }, true);
+// Assignment controls are selects handled by a delegated change listener; disable alone is not enough
+// to contain a synthetic/programmatic change event, so stop it in the capture phase as well.
+document.addEventListener('change', event => {
+  const blocked = crmUnavailableWriteTarget(event.target);
+  if (!blocked) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
 document.addEventListener('click', event => {
   const blocked = crmUnavailableWriteTarget(event.target);
   if (!blocked) return;
