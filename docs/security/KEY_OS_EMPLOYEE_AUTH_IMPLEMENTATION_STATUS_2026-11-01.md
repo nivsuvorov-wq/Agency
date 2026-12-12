@@ -39,16 +39,16 @@
 - Migration 015 accepts both historical `m,t,p` and node-argon2's emitted `m,p,t` PHC parameter order without rewriting migration 014.
 - Migration 016 and `createPostgresLoginRateLimiter()` add atomic, shared PostgreSQL fixed-window throttling across HMAC-keyed username, trusted-client and username/client buckets. Raw usernames and client addresses are not stored. Thresholds, HMAC secret and cleanup schedule remain required configuration and are not set.
 - `createSessionMutationVerifier()` enforces exact HTTPS Origin allowlist, JSON content type and session-bound CSRF with constant-time hash comparison.
-- `createEmployeeLoginHttpHandler()` provides a framework-neutral POST login handler with Origin, JSON, body-size and trusted-client-key contracts. It is not mounted by active `server.mjs`.
-- `createEmployeeLoginRuntime()` now composes the Argon2id adapter, canonical credential reader, PostgreSQL rate limiter, canonical session store, trusted principal resolver, Origin/CSRF verifier and login handler over one exact PostgreSQL pool. All operational parameters remain mandatory; it does not start a server or mount routes.
-- `http-server.mjs` now has an explicit `employeeLoginHandler` injection seam with a required bounded login-body limit and server-generated request ID. The active `server.mjs` does not inject it, so the live candidate still returns 404 for `/api/auth/login`.
+- `createEmployeeLoginHttpHandler()` provides a framework-neutral POST login handler with Origin, JSON, body-size and trusted-client-key contracts. It is mounted by the active `server.mjs` only when `KEY_OS_AUTH_ENABLED=true` and the complete validated environment configuration is supplied.
+- `createEmployeeLoginRuntime()` now composes the Argon2id adapter, canonical credential reader, PostgreSQL rate limiter, canonical session store, trusted principal resolver, Origin/CSRF verifier and login handler over one exact PostgreSQL pool. All operational parameters remain mandatory; the factory itself does not start a server or mount routes. The active server now composes it conditionally.
+- `http-server.mjs` now has an explicit `employeeLoginHandler` injection seam with a required bounded login-body limit and server-generated request ID. The active `server.mjs` now injects the login handler only after explicit auth opt-in and complete configuration; otherwise `/api/auth/login` remains 404.
 - Runtime composition tests verify that nested policy objects cannot replace the canonical pool, session/principal resolution and CSRF checks use that pool, and hostile-Origin login requests are rejected.
 - `createFirstSliceActionAuthorizer()` snapshots the owner-approved D-05 named capability map and denies unknown roles/actions. It is a role-capability check only; SQL repositories still enforce record ownership and transition invariants.
 - `createFirstSliceCrmRuntime()` composes agent/manager lead reads, agent scoped task/contact reads, and agent-assignee task completion/cancellation over the same canonical pool and auth runtime. The task status path requires Origin/CSRF, named D-05 action authorization, assignee-only SQL under row lock, the approved `open -> completed|cancelled` graph, shared task-version increment and atomic audit write.
 - Actual Node HTTP acceptance exercises the composed CRM handler: agent task completion commits task + audit; manager task status and failed CSRF are denied before domain writes. Manager task/contact access remains denied.
-- The CRM factory is an injection candidate only. Active `server.mjs` still does not inject `crmHandler`; all CRM routes continue to return 404 in the active runtime.
+- The CRM factory is now injected by active `server.mjs` only alongside the opt-in employee-auth runtime. With auth disabled (the default), all CRM routes continue to return 404.
 - `lead-assignment-repository.mjs` + migration `017_lead_assignment.sql` now implement manager initial assignment/reassignment, exact open-task handoff map, monotonic lead/task versions, append-only histories, audit, idempotency receipts and scoped handoff preview. `createLeadAssignmentRuntime()` derives the principal from the trusted auth runtime and delegates `lead.assign` / `lead.reassign` to the named D-05 policy. Repository entrypoints require an active `manager` principal with `authMethod='server-session'` and a 64-character SHA-256 session hash; missing or weaker principals fail before database access.
-- Assignment and preview are not exposed through HTTP. The task-recipient policy is mandatory injected configuration; Issue #48 remains open, and no production recipient rule is selected. The handoff-preview field allowlist also remains a technical proposal awaiting owner review. Managers and admins receive normal password-authenticated sessions under the owner-approved first-slice policy.
+- Assignment and preview remain contained at the HTTP/BFF boundary. The runtime task-recipient policy currently allows active agents only; manager selection per open task is the owner-approved rule from Issue #48. The handoff-preview field allowlist and explicit route exposure remain release-gated. Managers and admins receive normal password-authenticated sessions under the owner-approved first-slice policy.
 - Consolidated CI run #439 passed all 15 jobs across Node 22.23.4 / 24 / 26, including PostgreSQL 16, actual Node HTTP CRM tests and native Argon2id/runtime acceptance. Compatibility audit #90 passed.
 
 ## Deferred MFA cryptographic primitive (not wired)
@@ -65,7 +65,7 @@
 - This is still a storage/cryptographic primitive only. No enrollment/challenge HTTP routes, recovery codes, MFA reset/disable, enrollment-delivery UX, or challenge-specific abuse controls exist. These are deliberately deferred and are not part of the first-slice login contract.
 - Migration 018 has not been applied to a production or user database. No real secrets or accounts were used.
 
-## Remaining blockers before route mounting
+## Remaining blockers before enabling the opt-in runtime for agency use
 
 1. **Password policy operations:** the 12-Unicode-code-point minimum is implemented. Complete the common/compromised-password checker selection and enforce the approved maximum length without truncation.
 2. **Argon2 production parameters:** benchmark memory cost, time cost and parallelism on the actual Railway image/architecture; current native acceptance values are low-cost test-only parameters.
@@ -73,17 +73,17 @@
 5. **Session policy:** approve numeric idle and absolute expiry values, rotation/revocation behavior and recovery.
 6. **Origin/TLS/proxy:** supply exact allowed production HTTPS origins and document the real TLS termination/proxy path. Never trust untrusted forwarding or identity headers.
 7. **Activation/reset delivery:** select a secure one-time token delivery mechanism and UI; no provider or outbox is configured.
-8. **Runtime composition:** employee auth, first-slice CRM read/task-status handler and manager assignment repository are composed over the canonical pool. None is injected into active `server.mjs`. Remaining work includes activation/reset delivery, approved deployment parameters, recipient eligibility decision, handoff-preview field approval, protected manager HTTP routes and actual disposable-PostgreSQL HTTP acceptance.
+8. **Runtime composition and release scope:** active `server.mjs` now conditionally composes employee auth and first-slice CRM over the canonical pool when `KEY_OS_AUTH_ENABLED=true`; configuration is fail-closed and all security parameters are explicit. Default remains disabled. Remaining work includes activation/reset delivery, production parameter approval/benchmarking, handoff-preview field approval, protected manager route exposure and actual disposable-PostgreSQL HTTP acceptance.
 9. **HTTP acceptance:** test the actual Node HTTP server with synthetic employees and disposable PostgreSQL for positive/negative login, session, Origin, CSRF, action and resource authorization. Prove rejected requests cause zero domain/audit writes.
 10. **Operations:** add rate-limit cleanup scheduling, monitoring, secret recovery/rotation, backup/restore and rollback evidence.
 
 ## Verification limits
 
 - PR #131 remains Draft; it consolidates employee login, first-slice CRM composition, and an isolated MFA persistence candidate. The earlier CI run #439 (before the MFA additions) passed 15/15 jobs; subsequent runs have failed at job setup with `steps: null` / `logs_url: null`, including retry. The current head's full test result is not yet verified. PR #130 was closed as superseded after the earlier consolidated CI passed.
-- The active Event Core `server.mjs` has not been changed to mount login or protected CRM/Finance routes.
+- The active Event Core `server.mjs` now contains conditional login/CRM composition. It remains disabled unless `KEY_OS_AUTH_ENABLED=true` and every required parameter is supplied; this source change is not runtime acceptance.
 - No numeric production Argon2 parameters, rate-limit thresholds, HMAC secrets, allowed origins or session lifetimes are configured. MFA is deferred for all roles in the first slice; isolated MFA primitives/schema are not login prerequisites.
 - Railway has not been deployed or load-tested. Ubuntu 22.04 CI proves native addon compatibility on that runner, not Railway image/libc compatibility or production latency.
 - Migrations 013–016 are not production-applied.
 - No real employee passwords, client PII, bank data or production secrets were used.
 
-**Release disposition:** no login, activation, CRM or Finance routes are exposed. KEY OS remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
+**Release disposition:** login and CRM routes are conditionally mountable but must remain disabled until configuration, migration, activation/reset delivery, route authorization and actual-server acceptance gates are closed. Activation routes are not implemented; Finance remains separately gated. KEY OS remains `INTERNAL_ONLY / NOT PRODUCTION APPROVED`.
