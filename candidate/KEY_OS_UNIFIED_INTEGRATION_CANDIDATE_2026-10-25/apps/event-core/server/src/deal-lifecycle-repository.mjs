@@ -95,7 +95,7 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
      }
      await client.query('COMMIT');return {duplicate:true,event};
     }
-    await assertDealScope(client,principal,dealId,{lock:true});
+    await assertDealScope(client,principal,dealId,{lock:true,write:true});
     const latest=await client.query(`SELECT to_status,sequence_no FROM key_deal_lifecycle_events WHERE deal_id=$1::uuid ORDER BY sequence_no DESC LIMIT 1 FOR UPDATE`,[dealId]);
     const fromStatus=latest.rows[0]?.to_status;
     const sequenceNo=Number(latest.rows[0]?.sequence_no||0)+1;
