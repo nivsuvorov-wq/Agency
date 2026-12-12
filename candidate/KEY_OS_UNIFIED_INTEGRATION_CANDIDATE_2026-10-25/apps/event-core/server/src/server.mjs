@@ -4,6 +4,9 @@ import { createVoiceTranscriptionHandler, getVoicePrincipal, VOICE_TRANSCRIPTION
 import { createKeyHttpServer } from './http-server.mjs';
 import { createLeadRepository } from './repository.mjs';
 import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
+import { readEmployeeAuthConfig } from './employee-auth-config.mjs';
+import { createEmployeeLoginRuntime } from './employee-login-runtime.mjs';
+import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
 
 const required = ['DATABASE_URL', 'FORM_WEBHOOK_SECRET', 'INTERNAL_API_TOKEN'];
 const missing = required.filter((k) => !process.env[k]);
@@ -17,15 +20,48 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process
 const repository = createLeadRepository(pool);
 const ingress = createIngressHandler({ repository, providerSecrets: { [process.env.FORM_PROVIDER_ID || 'external-form']: process.env.FORM_WEBHOOK_SECRET } });
 const voiceTranscription = createVoiceTranscriptionHandler();
+
+// CRM/auth are opt-in. With the flag absent or false, the existing candidate
+// starts with its previous routes only. Enabling them requires every operational
+// security parameter; no Argon2, rate-limit, session or origin defaults are guessed.
+const authConfig = readEmployeeAuthConfig(process.env);
+let authRuntime = null;
+let crmRuntime = null;
+if (authConfig) {
+  authRuntime = await createEmployeeLoginRuntime({
+    pool,
+    argon2Parameters: authConfig.argon2Parameters,
+    rateLimitPolicy: authConfig.rateLimitPolicy,
+    sessionPolicy: authConfig.sessionPolicy,
+    allowedOrigins: authConfig.allowedOrigins,
+    maxLoginBodyBytes: authConfig.maxLoginBodyBytes,
+    // Use the socket peer only. Never trust X-Forwarded-For or another client header.
+    resolveTrustedClientKey: request => {
+      const address = request?.remoteAddress;
+      if (typeof address !== 'string' || !address.trim()) {
+        throw new Error('trusted_socket_peer_unavailable');
+      }
+      return address;
+    }
+  });
+  crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime });
+}
+
 const server = createKeyHttpServer({
   ingress,
   voiceTranscription,
   getVoicePrincipal,
   maxAudioBytes: VOICE_TRANSCRIPTION_MAX_BYTES,
   internalApiToken: process.env.INTERNAL_API_TOKEN,
+  crmHandler: crmRuntime?.handleCrmRequest ?? null,
+  employeeLoginHandler: authRuntime?.handleLoginRequest ?? null,
+  employeeLogoutHandler: authRuntime?.handleLogoutRequest ?? null,
+  loginMaxBodyBytes: authConfig?.maxLoginBodyBytes
 });
 const port = Number(process.env.PORT || 8787);
-server.listen(port, host, () => console.log(`KEY Event Core candidate listening on ${host}:${port} (CRM and employee-auth routes intentionally unmounted pending security acceptance)`));
+server.listen(port, host, () => console.log(
+  `KEY Event Core candidate listening on ${host}:${port} (employee auth and CRM ${authRuntime ? 'mounted' : 'disabled'})`
+));
 const shutdown = async () => {
   server.close();
   await pool.end();
