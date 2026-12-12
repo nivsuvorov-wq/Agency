@@ -302,7 +302,7 @@ test('attachment upload intent and completion are forwarded with session and CSR
   const calls = [];
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
     calls.push({ url: String(url), options });
-    return new Response(JSON.stringify({ item: { id: leadId, state: 'pending' }, upload: { url: 'https://storage.example.test/upload' }, attachment: { id: leadId } }), { status: 201 });
+    return new Response(JSON.stringify({ item: { id: leadId, state: 'pending' }, upload: { url: 'https://storage.example.test/upload' }, attachment: { id: leadId } }), { status: String(url).endsWith('/upload-intents') ? 201 : 200 });
   }});
   const headers = { cookie: sessionCookie, 'x-csrf-token': csrfToken };
   const uploadPath = '/api/crm/attachments/upload-intents';
@@ -321,7 +321,7 @@ test('attachment upload intent and completion are forwarded with session and CSR
   const completePath = '/api/crm/attachments/' + leadId + '/complete';
   assert.equal((await proxy({ method: 'POST', url: completePath, headers: { cookie: sessionCookie }, body: {} })).status, 403);
   const complete = await proxy({ method: 'POST', url: completePath, headers, body: {} });
-  assert.equal(complete.status, 201);
+  assert.equal(complete.status, 200);
   assert.equal(calls.length, 2);
   assert.equal(calls[1].url, 'http://127.0.0.1:8787' + completePath);
   assert.equal(calls[1].options.headers.cookie, sessionCookie);
@@ -334,10 +334,10 @@ test('attachment upload intent and completion are forwarded with session and CSR
   assert.equal(calls.length, 2);
 
   const download = await proxy({ method: 'GET', url: '/api/crm/attachments/' + leadId + '/download', headers: { cookie: sessionCookie } });
-  assert.equal(download.status, 201);
+  assert.equal(download.status, 200);
   assert.equal(calls.length, 3);
   const lifecycle = await proxy({ method: 'POST', url: '/api/crm/deals/' + leadId + '/lifecycle', headers, body: { idempotencyKey: 'key-2', toStatus: 'contract_signed', evidenceAttachmentId: leadId, signedAt: '2026-12-11T12:00:00Z' } });
-  assert.equal(lifecycle.status, 201);
+  assert.equal(lifecycle.status, 200);
   assert.equal(calls.length, 4);
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/attachments/' + leadId + '/unknown', headers, body: {} })).status, 404);
 });
