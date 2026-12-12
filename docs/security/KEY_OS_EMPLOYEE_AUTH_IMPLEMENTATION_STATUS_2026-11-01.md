@@ -130,3 +130,12 @@
 - Repository authorization maps to the canonical action policy. Public activation/reset handlers are mounted only with auth opt-in and use the existing PostgreSQL limiter with token-hash subject + trusted socket peer.
 - Added required `AUTH_CREDENTIAL_COMPLETION_MAX_BODY_BYTES` and `AUTH_CREDENTIAL_TOKEN_TTL_SECONDS` settings.
 - Manager issuance is still not mounted because no email provider or delivery configuration has been selected; no end-to-end account activation/reset is yet available. Full tests and browser acceptance remain outstanding.
+
+
+**Manager activation/reset issuance and UI — 2026-12-12**
+- Event Core conditionally composes the manager credential issuance handler only when `AUTH_CREDENTIAL_MAIL_RELAY_URL`, `AUTH_CREDENTIAL_MAIL_RELAY_TOKEN`, and `AUTH_PUBLIC_APP_ORIGIN` are all configured. Partial configuration fails closed.
+- Added a provider-neutral HTTPS mail relay adapter (bearer-authenticated JSON `{to, subject, text}`, redirect rejection, no-store, 8-second timeout). No provider/vendor has been selected or configured.
+- The credential repository resolves the target employee email inside the issuance transaction; raw token is passed only to server-side delivery, while only its digest is stored. The link token is in the URL fragment. Delivery failure triggers token revocation attempt.
+- Manager CRM now has an employee access panel for existing active agents, with activation/reset action chosen by `activated_at`. Both use the CSRF-protected BFF.
+- Corrected the synthetic subject used by the shared PostgreSQL limiter: completion/issuance now pass its username format validation.
+- Tests were added/updated but not executed. No real email, browser, live DB, migration, Actions or deploy acceptance. Real email remains blocked on owner-provided relay endpoint, secret and app origin.
