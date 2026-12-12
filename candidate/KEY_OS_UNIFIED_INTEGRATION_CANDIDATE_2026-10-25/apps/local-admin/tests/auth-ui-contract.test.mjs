@@ -27,3 +27,15 @@ test('activation and reset use a URL fragment token, remove it from history, and
 test('credential password UI enforces the approved 12-character minimum', () => {
   assert.match(authUi, /Array\.from\(password\)\.length < 12/);
 });
+
+
+test('manager employee access UI issues only activation or password-reset actions through the CSRF-aware BFF', async () => {
+  const appJs = await readFile(new URL('../public/app.js', import.meta.url), 'utf8');
+  assert.match(appJs, /renderCrmEmployeeAccessPanel/);
+  assert.match(appJs, /data-crm-access-toggle/);
+  assert.match(appJs, /data-credential-issue/);
+  assert.match(appJs, /activation-link/);
+  assert.match(appJs, /password-reset-link/);
+  assert.match(appJs, /crmRequest\('\/api\/auth\/employees\/'/);
+  assert.match(appJs, /activated_at/);
+});
