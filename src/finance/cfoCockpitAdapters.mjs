@@ -1,6 +1,6 @@
 const DEAL_TYPES = new Set(["standard", "own_client"]);
 const MOVEMENT_TYPES = new Set([
-  "commission_receipt", "agent_payout", "expense_payment",
+  "commission_receipt", "commission_refund", "agent_payout", "expense_payment",
   "tax_payment", "owner_distribution", "internal_transfer", "other_inflow", "other_outflow"
 ]);
 const EXPENSE_STATUSES = new Set(["planned", "accrued", "paid", "cancelled"]);
