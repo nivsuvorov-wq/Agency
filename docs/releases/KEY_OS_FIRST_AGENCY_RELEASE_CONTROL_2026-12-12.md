@@ -1590,3 +1590,30 @@ No screen, UI layout, visual design, component, form or handler was deleted or s
 Commits `884cfd706d610fdb9becb3eb97759ae0716f24cd` and `39cf0c345092a3761a7ff45238d6e6668982bf8b`; current `app.js` SHA `23b67f00adc83fe41f519673c3e40d92a983ef34`.
 
 Static source verification only. Tests and syntax checking NOT RUN. No CI, server, database, migrations, browser, deployment or real-data operations. CRM remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+## 47.34 RC-0.3 UI gate change-event correction — 2026-12-12
+
+A fresh current-source scan rechecked the UI write-gate implementation after §47.33.
+
+**Finding:** assignment/reassignment controls are `select` elements whose legacy delegated handler runs on `change`. The handler attempts an assignment-preview GET before the POST. The BFF intentionally has no assignment subroute (§47.27). The original gate disabled the select and captured click/submit, but a synthetic/programmatic `change` could still reach the delegated handler.
+
+**Correction:** added a capture-phase `change` guard using the central blocked-target resolver. It prevents default behavior and stops propagation before the delegated assignment handler. Added a source regression test proving the assignment selector is covered and the capture guard precedes the delegated handler.
+
+Commits:
+- UI: `8ff78d8e0668ee16b826b22454cb3319e72e90a0`
+- UI test source: `3d049304c6037baa0496fc75cf904d3395d6d6bd`
+
+**Refreshed source evidence:**
+- `app.js`: `b6fa2f1e0505280409aeb64d395db8197740b0e9`
+- `crm-ui-request-sequence.test.mjs`: `d0fa61598e4e8d3fe916b37a627cfb8bfe6f4e59`
+- BFF `event-core-auth-proxy.mjs`: `85db45d0991d0ec46b70d62d3af606958597826e`
+- Event Core `crm-http.mjs`: `c5741b31dabedcffa7544f43c8fe8885432b32e1`
+- Event Core active `server.mjs`: `fa1c628c6ddf0252d1530e1fcecb08eaad9f623f`
+
+The refreshed UI scan found 125 actual `crmRequest(` call sites. The BFF has one canonical CRM route table with 76 patterns. Unapproved write families remain gated in the UI and excluded by BFF method/route policy. The direct presigned-storage PUT is only reached after the gated upload-intent form. No other active UI control was found in this pass that can invoke an unapproved write handler through ordinary interaction.
+
+The assignment handler remains source-present but unreachable through the disabled control and capture-phase change guard. The assignment BFF route remains absent. Approved calendar, interaction, task-status, deal lifecycle/document-register and finance paths remain untouched.
+
+**Status:** `STATICALLY_TRACED / SOURCE_CORRECTED / TEST_AUTHORED_NOT_RUN`. No test, syntax check, CI, server, PostgreSQL, migration, browser, deployment or real-data operation was run. Event Core still intentionally leaves employee-auth and CRM routes unmounted. The product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+RC-0.3 remains open for exact payload/response mapping, complete route × role × record × field × action/read-policy closure and remaining negative-scope evidence. Do not start RC-0.4 implementation work or enable CRM until the RC-0.3 exit criteria are met.
