@@ -4168,13 +4168,16 @@ document.addEventListener('click',async event=>{
  }catch(error){toast(error.message,'error');action.disabled=false;}
 });
 
+let crmDealFinanceEvidenceRequestSequence=0;
 document.addEventListener('click',async event=>{
  const loadEvidence=event.target.closest('[data-finance-evidence-load]');
  if(!loadEvidence)return;
  const panel=loadEvidence.closest('.crm-panel'),select=panel?.querySelector('[data-finance-evidence-deal]'),dealId=select?.value;
  if(!dealId){toast('Выберите сделку.','error');return;}
- const state=crmState.finance;state.selectedDealFinanceId=dealId;state.dealFinanceLoading=true;state.dealFinanceError='';renderCrmWorkspace();
- try{const response=await crmRequest('/api/crm/finance/deals/'+encodeURIComponent(dealId));if(state.selectedDealFinanceId!==dealId)return;state.dealFinance=response.item||null;}
- catch(error){state.dealFinanceError=error.message||'Не удалось загрузить доказательства';}
- finally{state.dealFinanceLoading=false;renderCrmWorkspace();}
+ const state=crmState.finance,requestSequence=++crmDealFinanceEvidenceRequestSequence;
+ state.selectedDealFinanceId=dealId;state.dealFinanceLoading=true;state.dealFinanceError='';renderCrmWorkspace();
+ const isCurrentLoad=()=>requestSequence===crmDealFinanceEvidenceRequestSequence&&state.selectedDealFinanceId===dealId&&crmState.workspaceTab==='finance';
+ try{const response=await crmRequest('/api/crm/finance/deals/'+encodeURIComponent(dealId));if(!isCurrentLoad())return;state.dealFinance=response.item||null;}
+ catch(error){if(isCurrentLoad())state.dealFinanceError=error.message||'Не удалось загрузить доказательства';}
+ finally{if(isCurrentLoad()){state.dealFinanceLoading=false;renderCrmWorkspace();}}
 });
