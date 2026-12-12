@@ -79,8 +79,8 @@ test('monthly compensation separates historical earnings from evidence-gated pay
   });
   const monthlySql = calls.find(x => x.sql.includes('WITH earned_per_deal AS'))?.sql || '';
   const lifetimeSql = calls.find(x => x.sql.includes('WITH per_deal AS'))?.sql || '';
-  assert.match(monthlySql, /sum\(net_received\*rate_percent\/100\) AS earned/);
-  assert.match(monthlySql, /sum\(CASE WHEN evidence_valid THEN net_received\*rate_percent\/100 ELSE 0 END\) AS payable_earned/);
+  assert.match(monthlySql, /sum\(received\*rate_percent\/100\) AS earned/);
+  assert.match(monthlySql, /sum\(CASE WHEN evidence_valid THEN received\*rate_percent\/100 ELSE 0 END\) AS payable_earned/);
   assert.match(monthlySql, /\(earned-paid_total\)::text AS net_due/);
   assert.match(monthlySql, /GREATEST\(payable_earned-paid_total,0\)::text AS payable_due/);
   assert.match(lifetimeSql, /sum\(p\.net_received\*p\.rate_percent\/100\)::text AS earned/);
@@ -418,7 +418,8 @@ test('agent compensation exposes overpayment separately from payable availabilit
   const end = source.indexOf('async listAgentCompensationSummary', start);
   const register = source.slice(start, end);
   assert.match(register, /GREATEST\(COALESCE\(m\.paid_total, 0\) -\s*\(COALESCE\(m\.net_received, 0\) \* a\.rate_percent \/ 100\), 0\)::text\s*END AS advance_amount/);
-  assert.match(register, /GREATEST\(COALESCE\(m\.net_received, 0\) \* a\.rate_percent \/ 100 - COALESCE\(m\.pending_refund_total, 0\) \* a\.rate_percent \/ 100 - COALESCE\(m\.paid_total, 0\), 0\)::text END AS available/);
+  assert.match(register, /GREATEST\(COALESCE\(m\.net_received, 0\) \* a\.rate_percent \/ 100 - COALESCE\(m\.paid_total, 0\), 0\)::text END AS available/);
+  assert.doesNotMatch(register, /pending_refund_total|commission_refund|reversal_of_id/);
 });
 
 test('monthly agent earnings group by immutable commission allocation owner', () => {
@@ -427,7 +428,7 @@ test('monthly agent earnings group by immutable commission allocation owner', ()
   const end = source.indexOf('async listExpenses', start);
   const monthly = source.slice(start, end);
   assert.match(monthly, /SELECT a\.agent_id AS agent_id/);
-  assert.match(monthly, /GROUP BY a\.agent_id,u\.display_name,a\.currency,date_trunc\('month',m\.movement_date\),a\.deal_id,a\.rate_percent/);
+  assert.match(monthly, /GROUP BY a\.agent_id,u\.display_name,a\.currency,date_trunc\('month',m\.movement_date\),a\.deal_id,a\.rate_percent,b\.id,d\.id/);
   assert.doesNotMatch(monthly, /GROUP BY d\.booking_agent_id,u\.display_name,a\.currency/);
 });
 
@@ -437,7 +438,7 @@ test('lifetime agent compensation totals distinguish historical outstanding from
   const start = source.indexOf('async listAgentCompensationSummary');
   const end = source.indexOf('\n    async ', start + 10);
   const summary = source.slice(start, end);
-  assert.match(summary, /pending_refund_total\*p\.rate_percent\/100\)::text AS pending_refund_reserve/);
+  assert.doesNotMatch(summary, /pending_refund|commission_refund|reversal_of_id/);
   assert.match(summary, /AS outstanding/);
   assert.match(summary, /AS payable_outstanding/);
 });
