@@ -663,3 +663,14 @@ Added regression coverage in `employee-logout-http.test.mjs`, `http-server.test.
 **Acceptance still required:** browser login → logout → verify the cookie is expired → replay the old cookie against an authenticated CRM endpoint and confirm 401. Also verify CSRF denial leaves the live session usable and a second logout is harmless. Until this is performed, logout is `SOURCE_WIRED / RUNTIME_NOT_VERIFIED / BROWSER_ACCEPTANCE_NOT_RUN`, not production-ready.
 
 No CI, tests, PostgreSQL, migration apply, browser session replay or deployment was run. No migrations are required for logout; it reuses the existing session store and audit event path.
+
+
+### WP-0.4m browser session restore and CSRF continuity — 2026-12-12
+
+**Status:** `SOURCE_WIRED / STATIC_CONTRACT_ASSERTIONS_AUTHORED_NOT_RUN / BROWSER_ACCEPTANCE_NOT_RUN`.
+
+Resolved the page-reload gap: the UI now stores the issued synchronizer token in a host-only, Secure, SameSite=Strict, JavaScript-readable `__Host-key_os_csrf` cookie (no Domain); the opaque session cookie remains HttpOnly. On reload, the UI validates the CSRF cookie format and calls existing authenticated `GET /api/crm/me`. Only a successful session-authenticated response restores the workspace and in-memory CSRF token. Missing/invalid/expired session clears the CSRF cookie and displays login. Logout clears the CSRF cookie after successful server-side revocation. No localStorage/sessionStorage is used.
+
+This does not make the CSRF cookie an authentication credential: it is only accepted alongside the HttpOnly session cookie, and Event Core still checks the supplied header against the session's stored hash. Static/integration assertions are authored in `auth-proxy-mode.integration.test.mjs`, blob `4519b342e3271a878b2346e09ba1b9b1917ad497`, **NOT_RUN**. Browser acceptance still must test live-session reload, expired/revoked-session reload, logout, and old-cookie replay. Mark `RUNTIME_NOT_VERIFIED` until that acceptance is completed.
+
+No CI, test runner, browser, PostgreSQL, migration apply or deployment was run. WP-0.4 remains open for remaining response projections, finance pagination/older-deal selection and full end-to-end browser acceptance.
