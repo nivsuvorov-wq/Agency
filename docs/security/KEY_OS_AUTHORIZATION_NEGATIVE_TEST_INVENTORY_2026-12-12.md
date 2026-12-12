@@ -1054,3 +1054,11 @@ Current candidate UI (apps/local-admin/public/app.js), BFF (src/event-core-auth-
 Existing HTTP test source covers task status missing/rejected integrity and missing/denied named action, no-write behavior, reopen rejection and allowed scoped completion. Existing proxy test source covers task-status forwarding and malformed-ID rejection, interaction forwarding, and calendar recontact/property-feedback routes. Calendar create/update/attendance action negative coverage is recorded in §18.31. All test sources remain AUTHORED_NOT_RUN.
 
 No UI, Event Core handler, BFF route, permission map, database, migration or runtime configuration was changed by this audit. CRM remains globally disabled; no tests, CI, server, database, migration, browser, deployment or real-data operation was run.
+
+### 18.33 RC-0.3 BFF allowlist syntax repair — 2026-12-12
+
+The source-level route audit found an orphaned, incomplete RegExp declaration in CRM_ROUTES for a metadata-relation records path. It had no matching Event Core/UI operation and left an unterminated string/constructor, making the BFF module syntactically invalid. Removed only that malformed fragment; the approved GET /api/crm/metadata/relations entry and existing record-relations GET entry remain unchanged.
+
+Added a proxy regression assertion that the approved metadata relation catalogue GET still forwards. Source commit: daccb50acb7499b227b28f2d0c480aa1567c47ab. Test-source commit: c0f2d3cb9590d0e9e031c92f67f67c391dea5fda. Current BFF source SHA: 3fe82c47424435692bd5fdc2fdf7163e8a2329a5; test SHA: 24cade07250e8b7b6493245977122747920a804c.
+
+Tests are AUTHORED_NOT_RUN; no syntax-check command or runtime was executed. This is a narrow static source correction, not proof of BFF startup or CRM reachability. No UI, Event Core handler, permission, database, migration, CI, server, browser, deployment or real-data operation changed.
