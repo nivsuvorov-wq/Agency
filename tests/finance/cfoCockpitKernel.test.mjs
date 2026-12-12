@@ -399,3 +399,40 @@ test("expense marked paid with full reconciled payment is paid", () => {
   assert.equal(r.rows[0].calculatedStatus, "paid");
   assert.equal(r.rows[0].outstanding, 0);
 });
+
+
+test("legacy commission refund remains a historical cash outflow without reducing deal commission", () => {
+  const movements = [
+    movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
+    movement("m2", "2026-11-20", "commission_refund", 250, { dealId: "d1" })
+  ];
+  const cash = calculateCashSummary({ movements, openingBalance: 5000 });
+  assert.equal(cash.grossCommissionReceipts, 1000);
+  assert.equal(cash.legacyCommissionRefunds, 250);
+  assert.equal(cash.legacyCommissionRefundCount, 1);
+  assert.equal(cash.netCashMovement, 750);
+  assert.equal(cash.closingBalance, 5750);
+
+  const ledger = calculateDealLedger({ deals: [deal("d1")], movements });
+  assert.equal(ledger.rows[0].grossReceipts, 1000);
+  assert.equal(ledger.rows[0].netReceived, 1000);
+  assert.equal(ledger.rows[0].receivable, 0);
+  assert.equal(ledger.legacyCommissionRefunds.length, 1);
+  assert.equal(ledger.unallocatedMovements.length, 0);
+});
+
+test("legacy refund currency does not rewrite commission basis or block agent compensation", () => {
+  const movements = [
+    movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
+    movement("m2", "2026-11-20", "commission_refund", 250, { dealId: "d1", currency: "USD" })
+  ];
+  const ledger = calculateDealLedger({ deals: [deal("d1")], movements });
+  assert.equal(ledger.rows[0].status, "settled");
+  assert.equal(ledger.rows[0].receivable, 0);
+
+  const compensation = calculateAgentMonthlyCompensation({
+    agent: { agentId: "a1" }, deals: [deal("d1")], movements, month: "2026-11"
+  });
+  assert.equal(compensation.status, "calculated");
+  assert.equal(compensation.payable, 300);
+});
