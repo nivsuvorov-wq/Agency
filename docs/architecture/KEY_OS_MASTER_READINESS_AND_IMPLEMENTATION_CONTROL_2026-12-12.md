@@ -1080,3 +1080,22 @@ Static inspection found that the manager page-layout `reload-latest` and `save` 
 - Regression tests are `AUTHORED_NOT_RUN`; no local tests, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
 - GitHub re-fetch verification is performed after this documentation commit. Code presence is not runtime acceptance.
 - Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
+
+
+## 47.63 WP-0.4 — clear deal lifecycle loading after record-load failure — 2026-12-12
+
+Static inspection of `loadCrmObjectRecord` found that opening a deal sets `lifecycleLoading=true`, but a rejected record/detail or subsequent widget bootstrap request entered the catch branch without clearing that flag. The page could therefore retain a permanent lifecycle loading indicator despite already displaying a record-load error.
+
+**Implementation**
+- In the current-request catch branch, clear `state.lifecycleLoading` together with setting the record error and clearing the failed detail.
+- Preserve the existing stale-request guard: an obsolete request still cannot change the active record's loading state.
+- Add a focused static regression assertion for the deal loading initialization and failure cleanup.
+
+**Source commits**
+- UI fix: `7a520f89d70042fa3d9cff73df4f4ee76c1bdc9e`
+- Regression assertion: `a70ee55723eb7b70ff20ea24ad775c62a383ae5d`
+
+**Verification**
+- GitHub re-fetch verification is performed after this documentation commit. Static source checks are not runtime acceptance.
+- Regression test is `AUTHORED_NOT_RUN`. No local tests, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
+- Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
