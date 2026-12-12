@@ -101,7 +101,7 @@ test('assignment routes and task routes are allowlisted; unknown CRM paths are n
   assert.equal((await proxy({ method: 'GET', url: assignment, headers: { cookie: sessionCookie } })).status, 200);
   assert.equal((await proxy({ method: 'POST', url: assignment, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { targetAgentId: leadId, expectedLeadVersion: 1, requestId: 'assign-1' } })).status, 200);
   assert.equal((await proxy({ method: 'GET', url: '/api/crm/contacts?q=synthetic&limit=20', headers: { cookie: sessionCookie } })).status, 200);
-  assert.equal((await proxy({ method: 'DELETE', url: assignment, headers: { cookie: sessionCookie } })).status, 405);
+  assert.equal((await proxy({ method: 'DELETE', url: assignment, headers: { cookie: sessionCookie } })).status, 404);
   assert.equal(calls, 2);
 });
 
@@ -156,7 +156,7 @@ test('core agency workspace routes are explicitly allowlisted with query and CSR
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/catalog/properties', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { name: 'Blocked candidate write' } })).status, 404);
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/catalog/developers/' + leadId, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { name: 'Blocked candidate update' } })).status, 404);
   assert.equal((await get('/api/crm/leads/' + leadId + '/buyer-matching')).status, 200);
-  assert.equal((await get('/api/crm/leads/' + leadId + '/assignment')).status, 200);
+  assert.equal((await get('/api/crm/leads/' + leadId + '/assignment')).status, 404);
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/leads/' + leadId + '/assignment', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { assigneeId: leadId } })).status, 405);
   assert.equal((await proxy({ method: 'POST', url: '/api/crm/leads/' + leadId + '/interactions', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { type: 'call' } })).status, 404);
   assert.equal((await get('/api/crm/leads/' + leadId + '/buyer-matching/suggestions?limit=10')).status, 200);
@@ -168,7 +168,7 @@ test('core agency workspace routes are explicitly allowlisted with query and CSR
   assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/leads/' + leadId + '/shortlist/' + leadId, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: {} })).status, 404);
   assert.equal((await get('/api/crm/not-an-approved-route')).status, 404);
   assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/catalog/properties?limit=50&offset=100&projectId='+leadId+'&status=available');
-  assert.equal(calls.length, 6);
+  assert.equal(calls.length, 5);
 });
 
 test('assigned task status updates require CSRF and forward only the exact PATCH route', async () => {
