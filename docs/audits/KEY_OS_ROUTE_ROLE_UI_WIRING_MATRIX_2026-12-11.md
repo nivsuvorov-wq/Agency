@@ -932,3 +932,12 @@ Security Inventory §18.9 now proposes stable capability names for every outstan
 ### 30.4 D-05 owner-policy reconciliation
 
 The extended proposed action list is not an approved grant list. Security Inventory §18.10 and D-05 §10 separate (a) already owner-approved action keys present in `authz.mjs` from (b) additional mutation families that remain NOT_APPROVED. Manager role checks and repository scopes do not substitute for owner approval or a named capability. Issues #49/#50 and FIELD-05 remain independent blockers. No source authorization policy was expanded.
+
+### 30.5 Call-graph correction for approved actions and assignment integration
+
+A handler-only grep is insufficient to classify delegated authorization. The current call graph confirms:
+- `deal.contract.confirm_signed` is enforced by the `authorizeConfirmSigned` callback injected into the deal lifecycle repository by `first-slice-crm-runtime.mjs`; the callback is manager-only and resource-scoped to the deal.
+- Expense payment is a forced `expense_payment` outflow and is authorized as `finance.movement.record` in both the HTTP handler and the runtime repository policy callback. A separate payment capability is not currently owner-approved.
+- The separate `spikes/lead-assignment/src/repository.mjs` enforces injected `lead.assign` / `lead.reassign` authorization inside its transaction. The generic CRM handler accepts an injected `assignmentRuntime`, but the canonical `first-slice-crm-runtime.mjs` does not instantiate or inject the spike repository/runtime. The active Event Core server remains ingress + voice only. Treat assignment as a proven isolated command plus an outstanding canonical integration/acceptance item, not as an active route.
+
+These corrections supersede any handler-only interpretation in §30.3–30.4. No grants, UI, source behavior, tests or route mounting changed.
