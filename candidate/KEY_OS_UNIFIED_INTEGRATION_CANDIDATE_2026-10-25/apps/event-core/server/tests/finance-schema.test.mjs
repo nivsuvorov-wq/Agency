@@ -37,7 +37,7 @@ test('expense model separates planned/accrued status, direct costs and overhead'
   assert.match(migration, /cost_class = 'company_overhead' AND deal_id IS NULL/i);
 });
 
-test('cash movements use positive amounts, explicit direction, reconciliation and linked reversals', () => {
+test('legacy cash movement schema remains immutable and retains historical linkage metadata', () => {
   assert.match(migration, /movement_type text NOT NULL CHECK/i);
   assert.match(migration, /direction text NOT NULL CHECK \(direction IN \('inflow', 'outflow'\)\)/i);
   assert.match(migration, /reconciliation_status text NOT NULL DEFAULT 'unreconciled'/i);
