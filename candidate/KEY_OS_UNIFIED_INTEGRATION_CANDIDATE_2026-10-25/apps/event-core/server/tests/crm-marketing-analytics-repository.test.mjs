@@ -40,6 +40,8 @@ test('marketing analytics groups first-response metrics by canonical source and 
  assert.equal(result.campaigns[0].booking_cancellation_rate_percent,50);
  assert.equal(result.campaigns[0].median_booking_to_completion_hours,72);
  assert.match(captured.sql,/spend_reconciliation/);
+ assert.match(captured.sql,/SELECT campaign_id,source,channel,campaign,currency/);
+ assert.match(captured.sql,/spend\.campaign_id/);
  assert.match(captured.sql,/source_channel_only/);
  assert.match(captured.sql,/utm_campaign_only/);
  assert.match(captured.sql,/exact_source_channel_and_utm_campaign/);
