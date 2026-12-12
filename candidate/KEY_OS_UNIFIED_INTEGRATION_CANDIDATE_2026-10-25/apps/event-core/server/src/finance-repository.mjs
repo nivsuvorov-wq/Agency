@@ -982,38 +982,34 @@ export function createFinanceRepository(pool, {
           if (!dealLock.rowCount) throw invalid('deal_id');
         }
         if (['commission_receipt', 'commission_refund'].includes(movement.movement_type) && movement.deal_id) {
-          const allocationResult = await client.query(
-            'SELECT agent_id, currency, rate_percent FROM key_finance_agent_commission_allocations WHERE deal_id=$1 FOR UPDATE',
+          await client.query(
+            'SELECT id FROM key_finance_agent_commission_allocations WHERE deal_id=$1 FOR UPDATE',
             [movement.deal_id]
           );
           if (movement.movement_type === 'commission_refund' && movement.reconciliation_status !== 'reconciled') {
+            // Reserve every registered refund (including other pending refunds)
+            // against reconciled receipts. A real developer refund must not be
+            // blocked merely because the agent was already paid: the resulting
+            // negative compensation balance is an informational advance, not
+            // an automatically-created agent receivable.
             const totals = await client.query(
               `SELECT
-                 COALESCE(sum(amount) FILTER (WHERE movement_type='commission_receipt' AND reconciliation_status='reconciled'), 0)::numeric AS receipts,
-                 COALESCE(sum(amount) FILTER (WHERE movement_type='commission_refund' AND reconciliation_status='reconciled'), 0)::numeric AS refunds,
-                 COALESCE(sum(CASE
-                   WHEN movement_type='agent_payout' THEN amount
-                   WHEN reversal_of_id IS NOT NULL AND reconciliation_status='reconciled'
-                     AND EXISTS (SELECT 1 FROM key_finance_movements original
-                                 WHERE original.id=key_finance_movements.reversal_of_id
-                                   AND original.movement_type='agent_payout')
-                     THEN -amount
-                   ELSE 0 END), 0)::numeric AS paid,
-                 COALESCE(sum(amount) FILTER (WHERE movement_type='commission_receipt' AND reconciliation_status='reconciled'), 0)::numeric
-                   - COALESCE(sum(amount) FILTER (WHERE movement_type='commission_refund' AND reconciliation_status='reconciled'), 0)::numeric
-                   - $3::numeric AS net_after_refund
+                 COALESCE(sum(amount) FILTER (
+                   WHERE movement_type='commission_receipt' AND reconciliation_status='reconciled'
+                 ), 0)::numeric
+                 - COALESCE(sum(amount) FILTER (
+                   WHERE movement_type='commission_refund'
+                 ), 0)::numeric AS net_after_refunds
                FROM key_finance_movements
                WHERE deal_id=$1 AND currency=$2`,
-              [movement.deal_id, movement.currency, movement.amount]
+              [movement.deal_id, movement.currency]
             );
-            const allocationRate = allocationResult.rows[0]?.rate_percent ?? '100';
             const guard = await client.query(
-              `SELECT $1::numeric >= 0 AS nonnegative,
-                      ($1::numeric * $2::numeric / 100) >= $3::numeric AS covers_paid`,
-              [totals.rows[0].net_after_refund, allocationRate, totals.rows[0].paid]
+              'SELECT $1::numeric >= 0 AS within_received_commission',
+              [totals.rows[0].net_after_refunds]
             );
-            if (!guard.rows[0].nonnegative || !guard.rows[0].covers_paid) {
-              throw invalid('commission_refund_exceeds_received_or_agent_earned');
+            if (!guard.rows[0].within_received_commission) {
+              throw invalid('commission_refunds_exceed_received');
             }
           }
         }
