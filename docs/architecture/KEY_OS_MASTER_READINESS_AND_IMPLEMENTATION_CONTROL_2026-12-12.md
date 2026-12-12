@@ -1058,3 +1058,25 @@ Static review of the widget `reload-config` action found that its asynchronous G
 - Re-fetch verification is recorded after the documentation commit below; source presence is not runtime acceptance.
 - Regression test is `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
 - Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
+
+
+## 47.62 WP-0.4 — protect page-layout save and reload from stale completions — 2026-12-12
+
+Static inspection found that the manager page-layout `reload-latest` and `save` actions applied asynchronous responses without checking whether the user had navigated to another object or started a newer layout request. Reload could also discard draft edits made while its request was pending; save could clear a draft that had changed during the request.
+
+**Implementation**
+- Use one monotonically increasing request sequence shared by page-layout save and reload, preventing an older operation from overwriting a newer operation of either type.
+- Guard response and error handling against the active CRM objects workspace, original object key, and latest request sequence.
+- Reload additionally verifies that the draft has not changed since reload began.
+- Save sends a snapshot of the draft and only clears edit state if the current draft still matches that snapshot; edits made while saving remain in place.
+- Added focused static regression coverage for route changes, overlapping requests, draft edits, and stale failures.
+
+**Source commits**
+- UI fix: `319a0a42deafe36346f9f57aa2f076e12a5ebced`
+- Shared request-sequence refinement: `00a84abad2ff5353619a5c53e91c2a0f4d86f891`
+- Regression assertions: `dc370e879b721b20d1ca4bd5dbdae25e426d8a30`
+
+**Verification**
+- Regression tests are `AUTHORED_NOT_RUN`; no local tests, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
+- GitHub re-fetch verification is performed after this documentation commit. Code presence is not runtime acceptance.
+- Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
