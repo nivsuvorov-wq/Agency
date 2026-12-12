@@ -994,3 +994,17 @@ UI/BFF/Event Core route-family trace confirms:
 - Deal read/lifecycle are separate from booking creation; read scope permits current lead owner or immutable booking agent for the specific deal, with former booking agent read-only. Lifecycle transition is separately protected by manager action for contract signing.
 
 BFF route inclusion does not imply authorization. Candidate CRM remains unmounted in active server. No source/UI change or tests.
+
+### 30.12 RC-0.3 calendar response and pending mutation action reconciliation
+
+Current-source verification corrects the historical calendar-response gap:
+- `POST /api/crm/calendar/events/:eventId/response` verifies mutation integrity, requires the existing approved `calendar.event.respond` named action scoped to the event, then calls the repository.
+- Repository row-locks the event and attendee, requires `scheduled` status and actual attendee membership, and writes `calendar_event.responded` audit on a changed response.
+- D-05 §10.1 already approves this action for agent/manager. No new capability is needed. The old Security Inventory §9.4 finding is superseded; tests remain NOT_RUN.
+
+Mutation routes that remain unapproved by D-05 §10.2:
+- Saved-view create/update/default/delete: HTTP verifies mutation integrity; repository enforces personal owner/shared manager/team-default manager. These checks do not replace a named action. Do not mount writes until owner approves action names, actors and scopes.
+- Notification mark-read: HTTP verifies mutation integrity; repository keeps notification keys recipient-scoped. D-05 does not approve the mutation or a named action. Keep it unavailable until owner approval and enforcement.
+- This does not invalidate saved-view metadata reads or recipient-scoped notification list reads; read visibility and mutation authority are separate.
+
+No source/UI changes or new grants. No tests run; candidate CRM remains unmounted.
