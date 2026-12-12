@@ -44,7 +44,7 @@ export function createCrmMarketingSpendRepository(pool){
     GROUP BY currency ORDER BY currency
    `,[start,end]);
    const allocations=await pool.query(`
-    SELECT a.id,a.marketing_spend_id,a.expense_id,a.allocated_amount::text AS allocated_amount,a.currency,
+    SELECT a.id,a.marketing_spend_id,s.campaign_id,a.expense_id,a.allocated_amount::text AS allocated_amount,a.currency,
       a.created_at,e.category,e.status AS expense_status,e.amount::text AS expense_amount,
       e.incurred_date,e.due_date,
       COALESCE(pay.paid_amount,0)::numeric(24,6)::text AS reconciled_paid_amount,
