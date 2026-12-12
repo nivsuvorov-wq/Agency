@@ -3998,10 +3998,11 @@ document.addEventListener('submit', async event => {
   button.disabled = true;
   errorNode.textContent = '';
   try {
+    const requestId = detailsForm.dataset.requestId || (detailsForm.dataset.requestId = crypto.randomUUID());
     await crmRequest('/api/crm/leads/' + encodeURIComponent(detailsForm.dataset.leadId) + '/details', {
       method: 'PATCH',
       body: {
-        requestId: crypto.randomUUID(),
+        requestId,
         expectedVersion: Number(data.get('expectedVersion')),
         changes: {
           source: data.get('source'),
@@ -4013,6 +4014,7 @@ document.addEventListener('submit', async event => {
         }
       }
     });
+    delete detailsForm.dataset.requestId;
     crmState.editingLeadDetails = false;
     toast('Данные лида обновлены.');
     await loadCrmWorkspace();
@@ -4035,8 +4037,9 @@ document.addEventListener('submit', async event => {
   }
   button.disabled = true; errorNode.textContent = '';
   try {
+    const requestId = createForm.dataset.requestId || (createForm.dataset.requestId = crypto.randomUUID());
     const result = await crmRequest('/api/crm/leads', { method: 'POST', body: {
-      requestId: crypto.randomUUID(),
+      requestId,
       ...(String(data.get('contactId') || '').trim()
         ? { contactId: data.get('contactId') }
         : { contact: { name: data.get('name'), phone: data.get('phone'), email: data.get('email') } }),
@@ -4045,6 +4048,7 @@ document.addEventListener('submit', async event => {
       attribution: Object.fromEntries(['utm_source','utm_medium','utm_campaign','utm_content','utm_term','landing_page','referrer'].map(key=>[key,data.get(key)]).filter(([,value])=>String(value||'').trim()))
     }});
     createForm.reset();
+    delete createForm.dataset.requestId;
     createForm.querySelector('[name="contactId"]').value = '';
     for (const field of ['name', 'phone', 'email']) {
       const input = createForm.querySelector('[name="' + field + '"]');
