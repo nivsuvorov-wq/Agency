@@ -127,7 +127,7 @@ test('owner-approved first-slice named action policy is least-privilege and expl
   const manager = { userId, role: 'manager', active: true };
   const admin = { userId, role: 'admin', active: true };
   assert.equal(hasPermission(agent, 'interaction.record_and_followup', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
-  for (const action of ['calendar.event.create','calendar.event.update','calendar.event.complete','calendar.event.cancel','calendar.event.attendance.record']) {
+  for (const action of ['calendar.event.create','calendar.event.update','calendar.event.complete','calendar.event.cancel','calendar.event.attendance.record','calendar.event.respond']) {
     assert.equal(hasPermission(agent, action, KEY_OS_FIRST_SLICE_ACTION_POLICY), true, 'agent capability: ' + action);
   }
   assert.equal(hasPermission(agent, 'calendar.event.assign', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
@@ -139,8 +139,10 @@ test('owner-approved first-slice named action policy is least-privilege and expl
   assert.equal(hasPermission(manager, 'calendar.event.assign', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'calendar.event.attendance.record', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'calendar.event.attendance.correct', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
+  assert.equal(hasPermission(manager, 'calendar.event.respond', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(admin, 'calendar.event.complete', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(admin, 'calendar.event.attendance.record', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
+  assert.equal(hasPermission(admin, 'calendar.event.respond', KEY_OS_FIRST_SLICE_ACTION_POLICY), false);
   assert.equal(hasPermission(agent, 'task.status.complete', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(agent, 'task.status.cancel', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
   assert.equal(hasPermission(manager, 'lead.create', KEY_OS_FIRST_SLICE_ACTION_POLICY), true);
@@ -164,12 +166,15 @@ test('runtime action authorizer binds named D-05 capability to authoritative rol
   assert.equal(await authorize(agent, 'task.status.complete'), true);
   assert.equal(await authorize(agent, 'task.status.cancel'), true);
   assert.equal(await authorize(agent, 'interaction.record_and_followup'), true);
+  assert.equal(await authorize(agent, 'calendar.event.respond'), true);
+  assert.equal(await authorize(manager, 'calendar.event.respond'), true);
   assert.equal(await authorize(agent, 'lead.create'), false);
   assert.equal(await authorize(manager, 'lead.create'), true);
   assert.equal(await authorize(manager, 'lead.assign'), true);
   assert.equal(await authorize(manager, 'lead.reassign'), true);
   assert.equal(await authorize(manager, 'task.status.complete'), false);
   assert.equal(await authorize(admin, 'interaction.record_and_followup'), false);
+  assert.equal(await authorize(admin, 'calendar.event.respond'), false);
   assert.equal(await authorize(agent, 'crm.admin.export'), false);
   assert.equal(await authorize({ ...agent, role: 'unknown' }, 'task.status.complete'), false);
 });
