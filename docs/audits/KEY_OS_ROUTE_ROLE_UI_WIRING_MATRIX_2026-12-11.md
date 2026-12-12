@@ -1090,3 +1090,15 @@ These are not missing-action gaps. This corrects the provisional verification no
 ### 30.21 Catalogue mutation BFF containment
 
 D-05 §10.2 marks catalogue create/update NOT APPROVED. Removed POST on /api/crm/catalog/{developers|projects|properties} and PATCH on /api/crm/catalog/{kind}/{id} from CRM_ROUTES; catalogue GET remains available in the route table. Added proxy negative assertions (404, no upstream forwarding implied by route miss). Event Core source is unchanged and remains inaccessible through active CRM while global protected surface is disabled. Tests authored, NOT RUN.
+
+### 30.22 RC-0.3 unresolved mutation containment at BFF
+
+Removed the unapproved method patterns from CRM_ROUTES:
+- buyer matching PUT, shortlist POST/PATCH, lead-to-deal POST;
+- saved-view POST/PATCH/PUT/DELETE;
+- attachment upload-intent/complete/review/delete;
+- automation policy PUT, workflow POST/PUT, automation run POST;
+- notification mark-read POST;
+- KPI plan POST and marketing spend POST.
+
+Corresponding GET/list/detail/report routes remain. Approved deal document-register and finance write routes were not changed. Catalogue writes remain blocked by §30.21. Proxy tests now assert blocked mutations do not reach upstream while approved reads continue. Tests are authored, NOT RUN; active CRM remains globally disabled.
