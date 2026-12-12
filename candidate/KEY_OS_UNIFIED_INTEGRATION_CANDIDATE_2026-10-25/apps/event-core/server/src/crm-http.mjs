@@ -1748,6 +1748,8 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
         let allowed=false;try{allowed=await verifyMutationRequest(request,principal)===true;}catch(error){if(error?.status===503)throw error;}
         if(!allowed)return fail(403,'mutation_request_rejected');
+        let actionAllowed=false;try{actionAllowed=typeof authorizeAction==='function'&&await authorizeAction(principal,'calendar.event.respond',{resourceType:'calendar_event',resourceId:calendarResponseMatch[1]})===true;}catch{}
+        if(!actionAllowed)return fail(403,'forbidden');
         const item=await calendarEventRepository.respond(principal,calendarResponseMatch[1],request?.body);
         return json(200,{item});
       }
