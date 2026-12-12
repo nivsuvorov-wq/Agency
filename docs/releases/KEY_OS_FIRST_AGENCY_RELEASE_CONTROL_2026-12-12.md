@@ -1048,3 +1048,17 @@ Related issue #46 has been updated with the same evidence and a containment deci
 Additional D-03 configuration gap: runtime config requires explicit operational values for password hashing, login rate limits, idle/absolute session expiry, MFA encryption/TOTP and allowed origins, but numeric session lifetime values remain an owner decision. Credential creation/reset requires an injected password policy; the repository intentionally does not choose minimum length. The earlier owner package recorded 12 characters; a later 15-character agent / 12-character manager-admin refinement remains unapproved. No value is inferred.
 
 **No code change was made.** No server, tests, CI, PostgreSQL, migrations, browser, deployment or network probe was run. Because handler mounting is application-code behavior and current owner direction says routes must remain unmounted pending acceptance, the next application change requires explicit authorization. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+
+## 35. RC-0.3 P0 containment: protected handler unmounting — 2026-12-12
+
+**Status:** OWNER AUTHORIZED / SOURCE CHANGE COMMITTED / STATIC REVIEW ONLY / ROUTE ACCEPTANCE OPEN.
+
+Following explicit owner authorization, the active Event Core entrypoint `apps/event-core/server/src/server.mjs` no longer creates or mounts the employee-login runtime or first-slice CRM runtime. The arguments `employeeLoginHandler`, `employeeMfaHandler`, `employeeLogoutHandler` and `crmHandler` are no longer passed to `createKeyHttpServer`. CRM-only attachment scanner/storage initialization and shutdown were also removed from this entrypoint; the underlying CRM/auth implementation files and repositories remain in the candidate unchanged.
+
+The active entrypoint continues to compose ingress and voice handlers. Its startup log now explicitly states that CRM and employee-auth routes are intentionally unmounted pending security acceptance. This is a source-composition containment change, not proof of runtime route behavior or network isolation.
+
+Source commit: `4a0edeeaf12ab39a28c8a0e553fc5033549e6287`.
+
+**Verification boundary:** updated source was committed through GitHub and inspected statically only. No tests, syntax check, CI, server, database, migrations, browser, deployment or network probe was run. Actual-server negative HTTP acceptance must still confirm protected paths are absent; positive tests for the allowed ingress/voice surface and TLS/proxy/listener boundary evidence remain open. No route is authorized for production. Release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
