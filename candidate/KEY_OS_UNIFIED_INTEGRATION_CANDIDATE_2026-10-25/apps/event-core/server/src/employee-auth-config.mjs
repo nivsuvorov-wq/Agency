@@ -81,6 +81,8 @@ export function readEmployeeAuthConfig(env = process.env) {
     rateLimitPolicy,
     sessionPolicy,
     allowedOrigins: Object.freeze(httpsOrigins(env)),
-    maxLoginBodyBytes: integer(env, 'AUTH_LOGIN_MAX_BODY_BYTES', { min: 256, max: 65536 })
+    maxLoginBodyBytes: integer(env, 'AUTH_LOGIN_MAX_BODY_BYTES', { min: 256, max: 65536 }),
+    maxCredentialCompletionBodyBytes: integer(env, 'AUTH_CREDENTIAL_COMPLETION_MAX_BODY_BYTES', { min: 256, max: 16384 }),
+    credentialTokenTtlSeconds: integer(env, 'AUTH_CREDENTIAL_TOKEN_TTL_SECONDS', { min: 300, max: 86400 })
   });
 }
