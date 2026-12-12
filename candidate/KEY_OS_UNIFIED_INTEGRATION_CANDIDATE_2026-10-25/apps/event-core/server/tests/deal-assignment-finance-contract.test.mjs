@@ -48,7 +48,7 @@ test('commission allocation and payout remain bound to the booking agent after r
   const movement = finance.slice(movementStart, movementEnd);
 
   assert.match(allocation, /SELECT d\.id, d\.booking_agent_id/);
-  assert.match(allocation, /agent\.id !== deal\.booking_agent_id/);
+  assert.match(allocation, /\[deal\.booking_agent_id\]/);
   assert.match(allocation, /row\.agent_id !== deal\.booking_agent_id/);
   assert.match(allocation, /\[dealId, deal\.booking_agent_id, ratePercent/);
   assert.match(allocationSchema, /deal_agent IS DISTINCT FROM NEW\.agent_id/);
