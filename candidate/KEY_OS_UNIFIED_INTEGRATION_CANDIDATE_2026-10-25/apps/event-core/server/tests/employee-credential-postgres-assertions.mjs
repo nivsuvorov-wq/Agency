@@ -2,8 +2,12 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { createEmployeeCredentialRepository } from '../src/employee-credential-repository.mjs';
 import { createPostgresAuthSessionStore } from '../src/auth-session-store.mjs';
+import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
+import { createEmployeeLoginRuntime } from '../src/employee-login-runtime.mjs';
+import { createCrmHttpHandler } from '../src/crm-http.mjs';
 
-const PHC = '$argon2id$v=19$m=19456,p=1,t=2$c2FsdA$SGFzaA';
+const argon2Parameters = { memoryCostKiB: 8192, timeCost: 1, parallelism: 1, hashLength: 32, saltLength: 16 };
+const activationPassword = 'correct-horse-battery';
 const allow = () => true;
 
 export async function assertEmployeeCredentialLifecycle(client, pool) {
@@ -14,9 +18,10 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
     [managerId]
   );
 
+  const password = createArgon2idAdapter(argon2Parameters);
   const repo = createEmployeeCredentialRepository({
     pool,
-    hashPassword: async () => PHC,
+    hashPassword: password.hashPassword,
     passwordPolicy: async value => value.length >= 12,
     authorizeProvisionEmployee: allow,
     authorizeIssueActivationToken: allow,
@@ -66,7 +71,7 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
 
   const activated = await repo.activateAccount({
     token: activation.token,
-    password: 'correct-horse-battery',
+    password: activationPassword,
     requestId: 'pg-activation-complete-1'
   });
   assert.equal(activated.changed, true);
@@ -82,6 +87,53 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
     [employeeId, 'activation']
   )).rows[0].consumed_at);
 
+  // Prove the activated password is consumed by the real login reader/verifier,
+  // that login issues a PostgreSQL session, and that the session opens CRM as agent.
+  const loginRuntime = await createEmployeeLoginRuntime({
+    pool,
+    argon2Parameters,
+    rateLimitPolicy: {
+      hmacSecret: 'postgres-acceptance-login-hmac-secret-32-bytes',
+      windowSeconds: 60, maxAttempts: 5, blockSeconds: 120,
+      retentionSeconds: 3600, pruneBatchSize: 100
+    },
+    sessionPolicy: { idleTimeoutSeconds: 1800, absoluteLifetimeSeconds: 28800 },
+    allowedOrigins: ['https://crm.example.test'],
+    maxLoginBodyBytes: 4096,
+    resolveTrustedClientKey: async () => 'postgres-acceptance-trusted-client'
+  });
+  const login = await loginRuntime.handleLoginRequest({
+    method: 'POST',
+    url: '/api/auth/login',
+    headers: {
+      origin: 'https://crm.example.test',
+      'content-type': 'application/json; charset=utf-8'
+    },
+    body: { username: 'new.agent', password: activationPassword },
+    bodyBytes: Buffer.byteLength(JSON.stringify({ username: 'new.agent', password: activationPassword })),
+    requestId: 'pg-employee-login-after-activation'
+  });
+  assert.equal(login.status, 200, 'activated employee password must authenticate');
+  assert.match(login.headers['set-cookie'], /^__Host-key_os_session=/);
+  const sessionCookie = login.headers['set-cookie'].split(';', 1)[0];
+  const crm = createCrmHttpHandler({
+    resolvePrincipal: loginRuntime.resolvePrincipal,
+    leadRepository: {},
+    taskRepository: {},
+    authorizeAction: loginRuntime.authorizeAction
+  });
+  const crmMe = await crm({
+    method: 'GET',
+    url: '/api/crm/me',
+    headers: { cookie: sessionCookie }
+  });
+  assert.equal(crmMe.status, 200, 'authenticated agent session must reach CRM');
+  assert.deepEqual(crmMe.body, { user: { id: employeeId, role: 'agent' } });
+  const principal = await loginRuntime.resolvePrincipal({ headers: { cookie: sessionCookie } });
+  assert.equal(await loginRuntime.authorizeAction(principal, 'task.status.complete'), true);
+  assert.equal(await loginRuntime.authorizeAction(principal, 'lead.assign'), false,
+    'agent session must not gain manager-only assignment permission');
+
   await assert.rejects(
     repo.activateAccount({
       token: activation.token, password: 'correct-horse-battery',
@@ -94,7 +146,7 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
     pool, idleTimeoutSeconds: 1800, absoluteLifetimeSeconds: 28800,
     authorizeRevokeAllSessions: allow
   });
-  const beforeReset = await sessions.issueSession({ userId: employeeId, requestId: 'pg-auth-session-before-reset' });
+  const beforeReset = { sessionToken: sessionCookie.slice(sessionCookie.indexOf('=') + 1) };
   const reset = await repo.issuePasswordResetToken({
     actorId: managerId, userId: employeeId,
     expiresAt: new Date(Date.now() + 3600000), requestId: 'pg-password-reset-issue-1'
@@ -150,5 +202,5 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
     'auth.employee.password_changed', 'auth.employee.deactivated'
   ]) assert.ok(types.has(required), 'missing audit event: ' + required);
 
-  console.log('PASS: manager employee provisioning, immutable username, one-time activation/reset, hash-only tokens, session revocation and offboarding');
+  console.log('PASS: manager provisioning, real Argon2id activation-to-login, PostgreSQL session-to-CRM agent access, role authorization, one-time tokens, reset/session revocation and offboarding');
 }
