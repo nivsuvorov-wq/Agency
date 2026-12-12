@@ -617,15 +617,29 @@ export function createFinanceReadModel(pool, {
                   a.opening_balance::text AS opening_balance, a.opening_balance_date,
                   a.opening_balance_evidence_ref,
                   COALESCE(sum(CASE WHEN m.reconciliation_status='reconciled'
+                    AND (m.movement_type <> 'internal_transfer' OR COALESCE(t.reconciled_count,0)=2)
                     THEN CASE WHEN m.direction='inflow' THEN m.amount ELSE -m.amount END ELSE 0 END),0)::text AS reconciled_net_movement,
-                  (a.opening_balance + COALESCE(sum(CASE WHEN m.reconciliation_status='reconciled' THEN CASE WHEN m.direction='inflow' THEN m.amount ELSE -m.amount END ELSE 0 END),0))::text AS confirmed_balance,
-                  COALESCE(sum(CASE WHEN m.reconciliation_status='unreconciled' AND m.direction='inflow' THEN m.amount ELSE 0 END),0)::text AS pending_inflow,
-                  COALESCE(sum(CASE WHEN m.reconciliation_status='unreconciled' AND m.direction='outflow' THEN m.amount ELSE 0 END),0)::text AS pending_outflow,
+                  (a.opening_balance + COALESCE(sum(CASE WHEN m.reconciliation_status='reconciled'
+                    AND (m.movement_type <> 'internal_transfer' OR COALESCE(t.reconciled_count,0)=2)
+                    THEN CASE WHEN m.direction='inflow' THEN m.amount ELSE -m.amount END ELSE 0 END),0))::text AS confirmed_balance,
+                  COALESCE(sum(CASE WHEN m.direction='inflow' AND (
+                    (m.movement_type='internal_transfer' AND COALESCE(t.reconciled_count,0)<2) OR
+                    (m.movement_type<>'internal_transfer' AND m.reconciliation_status='unreconciled')
+                  ) THEN m.amount ELSE 0 END),0)::text AS pending_inflow,
+                  COALESCE(sum(CASE WHEN m.direction='outflow' AND (
+                    (m.movement_type='internal_transfer' AND COALESCE(t.reconciled_count,0)<2) OR
+                    (m.movement_type<>'internal_transfer' AND m.reconciliation_status='unreconciled')
+                  ) THEN m.amount ELSE 0 END),0)::text AS pending_outflow,
                   count(m.id)::int AS movement_count
            FROM key_finance_accounts a
            LEFT JOIN key_finance_movements m ON m.account_ref=a.account_ref AND m.currency=a.currency
              AND m.movement_date >= a.opening_balance_date
              AND ($1::date IS NULL OR m.movement_date <= $1)
+           LEFT JOIN (
+             SELECT transfer_group_id, count(*) FILTER (WHERE reconciliation_status='reconciled')::int AS reconciled_count
+             FROM key_finance_movements WHERE movement_type='internal_transfer'
+             GROUP BY transfer_group_id
+           ) t ON t.transfer_group_id=m.transfer_group_id
            WHERE ($1::date IS NULL OR a.opening_balance_date <= $1)
            GROUP BY a.id ORDER BY a.currency, a.account_ref`,
           [asOfDate]
@@ -637,11 +651,23 @@ export function createFinanceReadModel(pool, {
                        WHEN EXISTS (SELECT 1 FROM key_finance_accounts a WHERE a.account_ref=m.account_ref AND a.currency<>m.currency) THEN 'currency_mismatch'
                        ELSE 'before_opening_balance' END AS reason,
                   COALESCE(sum(CASE WHEN m.reconciliation_status='reconciled'
+                    AND (m.movement_type <> 'internal_transfer' OR COALESCE(t.reconciled_count,0)=2)
                     THEN CASE WHEN m.direction='inflow' THEN m.amount ELSE -m.amount END ELSE 0 END),0)::text AS reconciled_net_movement,
-                  COALESCE(sum(CASE WHEN m.reconciliation_status='unreconciled' AND m.direction='inflow' THEN m.amount ELSE 0 END),0)::text AS pending_inflow,
-                  COALESCE(sum(CASE WHEN m.reconciliation_status='unreconciled' AND m.direction='outflow' THEN m.amount ELSE 0 END),0)::text AS pending_outflow,
+                  COALESCE(sum(CASE WHEN m.direction='inflow' AND (
+                    (m.movement_type='internal_transfer' AND COALESCE(t.reconciled_count,0)<2) OR
+                    (m.movement_type<>'internal_transfer' AND m.reconciliation_status='unreconciled')
+                  ) THEN m.amount ELSE 0 END),0)::text AS pending_inflow,
+                  COALESCE(sum(CASE WHEN m.direction='outflow' AND (
+                    (m.movement_type='internal_transfer' AND COALESCE(t.reconciled_count,0)<2) OR
+                    (m.movement_type<>'internal_transfer' AND m.reconciliation_status='unreconciled')
+                  ) THEN m.amount ELSE 0 END),0)::text AS pending_outflow,
                   count(*)::int AS movement_count
            FROM key_finance_movements m
+           LEFT JOIN (
+             SELECT transfer_group_id, count(*) FILTER (WHERE reconciliation_status='reconciled')::int AS reconciled_count
+             FROM key_finance_movements WHERE movement_type='internal_transfer'
+             GROUP BY transfer_group_id
+           ) t ON t.transfer_group_id=m.transfer_group_id
            WHERE (m.account_ref IS NULL
              OR NOT EXISTS (SELECT 1 FROM key_finance_accounts a WHERE a.account_ref=m.account_ref)
              OR EXISTS (SELECT 1 FROM key_finance_accounts a WHERE a.account_ref=m.account_ref AND (m.movement_date < a.opening_balance_date OR a.currency<>m.currency)))
