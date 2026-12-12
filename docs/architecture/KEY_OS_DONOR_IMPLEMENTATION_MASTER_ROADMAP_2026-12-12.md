@@ -1348,3 +1348,12 @@ Static audit identified three remaining stale-response windows in Local Admin:
 - Custom lead-value reads could commit an older set of record values after a newer lead-set request, including after the input set became empty. Added a request sequence; the empty-input branch now invalidates pending requests and resets loading/error state; only the current request may commit results/errors/loading state, and values are projected against the current selected lead.
 
 Added Local Admin source-contract fixture `tests/crm-ui-request-sequence.test.mjs` covering all three guards. UI source and test fixture were re-read from GitHub after writes. Commits: app changes `bc8b4b65bde126d19f7c4d2e13baf992f3c39450` and `13692167be835528e361127638c3969e28746bea`; tests `9ce4a118d491edc4a51fe2273fed956eef4e7c26` and `43ad17a9a592e8d1b5e5f6d9b1a5e70c6f46ed71`. Test fixture AUTHORED / NOT_RUN. No CI, test runner, browser, API runtime, PostgreSQL, migration apply or deployment executed. Further loader audits and browser acceptance remain open; WP-0.4 is not closed.
+
+
+### WP-0.4u — document register and attachment review queue request sequencing — 2026-12-12
+
+Continued the Local Admin stale-response audit and found two additional races:
+- Deal document-register collection reads could let an older request overwrite a newer selected-deal result; stale errors and finally blocks could also affect the current loader state. Added a request sequence and current-deal guard for success, error, loading and render commits.
+- Attachment review-queue refreshes could resolve out of order or commit after leaving the documents workspace. Added a request sequence and documents-workspace ownership guard for result/error/loading/render commits.
+
+Added two source-contract cases to `apps/local-admin/tests/crm-ui-request-sequence.test.mjs`. App source and fixture are to be re-read after write; tests AUTHORED / NOT_RUN. No CI, test runner, browser, API runtime, PostgreSQL, migration apply or deployment executed. The detail-item loader, same-parent attachment refreshes and remaining CRM loaders remain candidates for further static review; WP-0.4 is not closed.
