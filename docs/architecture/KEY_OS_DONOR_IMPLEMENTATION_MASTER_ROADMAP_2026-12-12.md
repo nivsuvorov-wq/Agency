@@ -1895,3 +1895,5 @@ Added candidate migration 079, append-only exact UTM tuple mappings, effective d
 
 The marketing analytics response now distinguishes `utm_observed_leads` from the legacy `utm_attributed_leads` compatibility alias; both count observed UTM presence, not verified attribution. Canonical campaign cohort is separate.
 
+
+Remaining WP-0.4bi follow-through: Local Admin review screen and a governed mapping correction/reassignment workflow are not implemented. Current mapping registry is API/BFF-only and append-only.
