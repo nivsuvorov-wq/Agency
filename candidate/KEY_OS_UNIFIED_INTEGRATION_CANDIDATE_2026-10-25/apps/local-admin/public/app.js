@@ -338,7 +338,7 @@ function localDateTimeValue(value){
 function closeShowingEditModal(){
  document.querySelector('[data-showing-edit-backdrop]')?.remove();
  const picker=crmState.propertyPickers['calendar-edit'];
- if(picker){picker.selected=[];picker.items=[];picker.query='';picker.error='';picker.loading=false;}
+ if(picker){picker.sequence+=1;picker.selected=[];picker.items=[];picker.query='';picker.error='';picker.loading=false;}
 }
 async function openShowingEditModal(item){
  const picker=crmState.propertyPickers['calendar-edit'];
