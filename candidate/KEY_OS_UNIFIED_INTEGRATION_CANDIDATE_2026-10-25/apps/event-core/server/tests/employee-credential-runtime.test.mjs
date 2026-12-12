@@ -27,17 +27,19 @@ test('credential runtime fails closed when compromised-password checker is absen
   );
 });
 
-test('credential runtime requires every named authorization policy', () => {
-  const incomplete = { ...authorizationPolicies };
-  delete incomplete.authorizeDeactivateEmployee;
-  assert.throws(
-    () => createEmployeeCredentialRuntime({
-      pool, argon2Parameters,
-      isCommonOrCompromised: async () => false,
-      authorizationPolicies: incomplete
-    }),
-    /missing_employee_auth_policy:authorizeDeactivateEmployee/
-  );
+test('credential runtime requires each named authorization policy', () => {
+  for (const missingPolicy of Object.keys(authorizationPolicies)) {
+    const incomplete = { ...authorizationPolicies };
+    delete incomplete[missingPolicy];
+    assert.throws(
+      () => createEmployeeCredentialRuntime({
+        pool, argon2Parameters,
+        isCommonOrCompromised: async () => false,
+        authorizationPolicies: incomplete
+      }),
+      new RegExp('missing_employee_auth_policy:' + missingPolicy)
+    );
+  }
 });
 
 test('credential runtime composes the repository without mounting routes or touching the database', () => {
