@@ -779,11 +779,16 @@ async function refreshKeyOsRecordWidget(widgetKey){
   const isCurrent=()=>crmState.workspaceTab==='objects'&&state.objectKey===objectKey&&state.selectedId===recordId&&state.widgetRefreshSequences[widgetKey]===sequence;
   state.widgetStates[widgetKey]={status:'loading'};renderCrmWorkspace();
   const context={objectKey,recordId,role:crmState.user?.role},query=(state.widgetQueryPlan||{})[source]||{};
-  const result=await keyOsWidgetDataSources.load(source,context,{force:true,query});
-  if(!isCurrent())return;
-  const definition=KEY_OS_WIDGET_DATA_SOURCES[source];
-  if(result.status!=='error')state[definition.stateKey]=result.data||[];
-  state.widgetStates[widgetKey]={status:result.status,...(result.message?{message:result.message}:{})};
+  try{
+    const result=await keyOsWidgetDataSources.load(source,context,{force:true,query});
+    if(!isCurrent())return;
+    const definition=KEY_OS_WIDGET_DATA_SOURCES[source];
+    if(result.status!=='error')state[definition.stateKey]=result.data||[];
+    state.widgetStates[widgetKey]={status:result.status,...(result.message?{message:result.message}:{})};
+  }catch(error){
+    if(!isCurrent())return;
+    state.widgetStates[widgetKey]={status:'error',message:error?.message||'Не удалось обновить виджет.'};
+  }
   if(source==='lifecycle')state.lifecycleLoading=false;
   renderCrmWorkspace();
 }
