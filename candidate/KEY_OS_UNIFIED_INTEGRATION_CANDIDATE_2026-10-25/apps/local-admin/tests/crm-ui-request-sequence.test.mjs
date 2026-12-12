@@ -594,3 +594,15 @@ test('record loader rejects a successful response without a record item', () => 
   assert.match(loader, /state\.detail=response\.item;/);
   assert.match(loader, /catch\(error\)\{if\(!isCurrentLoad\(\)\)return;state\.error=error\.message;state\.detail=null;state\.lifecycleLoading=false;\}/);
 });
+
+
+test('workspace bootstrap stops when a newer browser route supersedes an awaited load', () => {
+  const bootstrap = sourceFunction('loadCrmWorkspace', "window.addEventListener('keyos:authenticated'");
+  assert.match(bootstrap, /let bootstrapRoute = window\\.location\\.href/);
+  assert.match(bootstrap, /const isCurrentBootstrap = \\(\\) => window\\.location\\.href === bootstrapRoute/);
+  assert.ok(bootstrap.indexOf('if (!isCurrentBootstrap()) return;') > bootstrap.indexOf("await crmRequest('/api/crm/me')"));
+  assert.ok(bootstrap.indexOf('if (!isCurrentBootstrap()) return;') > bootstrap.indexOf('await loadSavedLeadViews()'));
+  assert.match(bootstrap, /bootstrapRoute = window\\.location\\.href/);
+  assert.ok(bootstrap.indexOf('if (!isCurrentBootstrap()) return;') > bootstrap.indexOf("await loadCrmLeads(crmState.serverViewActive ? crmState.selectedSavedViewId : '')"));
+  assert.match(bootstrap, /catch \\(error\\) \\{\\s*if \\(!isCurrentBootstrap\\(\\)\\) return;/);
+});
