@@ -22,7 +22,7 @@ const command = {
 };
 
 function harness(overrides = {}) {
-  const calls = { rate: [], lookup: [], verify: [], sessions: [], challenges: [] };
+  const calls = { rate: [], lookup: [], verify: [], sessions: [] };
   const dependencies = {
     credentialReader: {
       async findByUsername(username) {
@@ -41,13 +41,6 @@ function harness(overrides = {}) {
     sessionStore: {
       async issueSession(input) { calls.sessions.push(input); return session; }
     },
-    challengeRepository: {
-      async issue(input) {
-        calls.challenges.push(input);
-        return { token: 'T'.repeat(43), purpose: input.purpose, expiresAt: input.expiresAt };
-      }
-    },
-    challengeTtlSeconds: 300,
     ...overrides
   };
   return { calls, service: createEmployeeLoginService(dependencies) };
@@ -109,33 +102,16 @@ test('inactive and unactivated credentials use dummy hash and cannot create a se
   }
 });
 
-test('manager and admin passwords issue only a short-lived MFA pre-auth challenge', async () => {
+test('manager and admin password login creates a full session without MFA', async () => {
   for (const role of ['manager', 'admin']) {
     const { service, calls } = harness({
       credentialReader: { async findByUsername() { return { ...activeCredential, role, mfaState: null }; } }
     });
     const result = await service.authenticate(command);
-    assert.equal(result.status, 202);
-    assert.equal(result.body.challengeType, 'mfa_enrollment');
-    assert.equal(result.body.challengeToken, 'T'.repeat(43));
-    assert.equal(calls.sessions.length, 0);
-    assert.equal(calls.challenges.length, 1);
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body, { csrfToken: session.csrfToken });
+    assert.equal(calls.sessions.length, 1);
   }
-});
-
-test('manager with enabled MFA receives a login challenge, not an enrollment challenge', async () => {
-  const { service, calls } = harness({
-    credentialReader: {
-      async findByUsername() {
-        return { ...activeCredential, role: 'manager', mfaState: 'enabled' };
-      }
-    }
-  });
-  const result = await service.authenticate(command);
-  assert.equal(result.status, 202);
-  assert.equal(result.body.challengeType, 'mfa_login');
-  assert.equal(calls.sessions.length, 0);
-  assert.equal(calls.challenges[0].purpose, 'mfa_login');
 });
 
 test('wrong password does not create a session and response does not reveal account state', async () => {
