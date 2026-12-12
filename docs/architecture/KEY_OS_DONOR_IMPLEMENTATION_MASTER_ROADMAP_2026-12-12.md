@@ -1884,3 +1884,6 @@ This bridge does not create a second payable register and does not execute payme
 
 Candidate migration 078 defines a stable internal campaign UUID, provider/account-scoped external identifiers, and an optional campaign reference on marketing spend entries. Spend creation accepts an explicit campaign ID; spend analytics exposes that ID alongside the untouched raw labels. Existing rows are not backfilled. This is identity groundwork only: no lead/UTM mapping or campaign revenue attribution is implied. Migration NOT_APPLIED; runtime/tests NOT_RUN.
 
+
+Campaign registry source-level package also includes manager-only Event Core list/create API, idempotent audited creation, optional provider/account-scoped external ID, Local Admin BFF allowlisting, and explicit optional campaignId on spend creation/list/aggregates. The ID is never inferred from raw text. Lead UTM resolution and attributed campaign revenue remain separate open packages. Tests authored, NOT_RUN.
+
