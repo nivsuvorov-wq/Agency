@@ -160,17 +160,6 @@ export function createFinanceRepository(pool, {
         const deal = dealResult.rows[0];
         if (!deal) throw invalid('deal_id');
         await authorize(authorizeRecordCommissionBasis, { actor: { id: actor.id, role: actor.role }, deal: { id: deal.id, leadId: deal.lead_id, bookingAgentId: deal.booking_agent_id }, dealType });
-        const verifiedEvidence = await client.query(
-          `SELECT id FROM key_crm_attachments
-           WHERE id = ANY($1::uuid[]) AND parent_type='deal' AND parent_id=$2::uuid
-             AND state='available' AND scan_result='clean'
-             AND sha256_hex IS NOT NULL AND scanned_at IS NOT NULL
-           FOR SHARE`,
-          [evidence, dealId]
-        );
-        if (verifiedEvidence.rowCount !== evidence.length) {
-          throw invalid('commission_basis_evidence_not_clean_deal_attachment');
-        }
         const prior = await client.query(
           'SELECT * FROM key_finance_commission_bases WHERE created_by=$1 AND idempotency_key=$2',
           [actorId, idempotencyKey]
@@ -192,6 +181,17 @@ export function createFinanceRepository(pool, {
             partner_terms_version_ref: termsRef, ddu_date: dduDate, act_date: actDate
           })) throw conflict();
           return { duplicate: true, commissionBasisId: row.id, dealId: row.deal_id };
+        }
+        const verifiedEvidence = await client.query(
+          `SELECT id FROM key_crm_attachments
+           WHERE id = ANY($1::uuid[]) AND parent_type='deal' AND parent_id=$2::uuid
+             AND state='available' AND scan_result='clean'
+             AND sha256_hex IS NOT NULL AND scanned_at IS NOT NULL
+           FOR SHARE`,
+          [evidence, dealId]
+        );
+        if (verifiedEvidence.rowCount !== evidence.length) {
+          throw invalid('commission_basis_evidence_not_clean_deal_attachment');
         }
         const existingBasis = await client.query(
           'SELECT id FROM key_finance_commission_bases WHERE deal_id=$1',
