@@ -2,7 +2,8 @@ const AUTH_ROUTES = new Map([
   ['/api/auth/login', new Set(['POST'])],
   ['/api/auth/logout', new Set(['POST'])],
   ['/api/auth/activate', new Set(['POST'])],
-  ['/api/auth/password-reset', new Set(['POST'])]
+  ['/api/auth/password-reset', new Set(['POST'])],
+  ['/api/auth/employees', new Set(['POST'])]
 ]);
 const CRM_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const CRM_ROUTES = [
@@ -199,7 +200,7 @@ export function createEventCoreAuthProxy({
     }
     const mutating = method !== 'GET';
     const csrf = request.headers?.['x-csrf-token'];
-    const protectedAuthMutation = target.pathname === '/api/auth/logout' || credentialIssueRoute;
+    const protectedAuthMutation = target.pathname === '/api/auth/logout' || target.pathname === '/api/auth/employees' || credentialIssueRoute;
     if (protectedAuthMutation && (typeof cookie !== 'string' || !cookie || cookie.length > 8192)) {
       return { status: 401, body: { error: 'unauthorized' }, headers: {} };
     }
