@@ -152,3 +152,15 @@ Implemented browser continuity without localStorage/sessionStorage: after a succ
 The BFF already forwards the browser cookie header to Event Core and the session store ignores the CSRF cookie when resolving the opaque session cookie. All mutations continue to require the CSRF header and Event Core's session-bound hash verifier. The CSRF cookie is not an authentication credential by itself; it is useful only alongside the HttpOnly session cookie.
 
 The UI shows the sign-out control only after a successful login or session restore. Static/integration contract assertions were added to `auth-proxy-mode.integration.test.mjs`, blob `4519b342e3271a878b2346e09ba1b9b1917ad497`. Test **NOT_RUN**. Browser acceptance must verify reload with a live session, reload after server-side expiry/revocation, missing CSRF cookie behavior, and logout/replay. This is source-level continuity, not runtime proof.
+
+### Contact and catalogue read contracts — 2026-12-12
+
+Local Admin contact browser consumes generic record list/detail routes and the contact-leads widget route. BFF rules allow GET on `/api/crm/records/:objectKey`, `/api/crm/records/:objectKey/:recordId`, and `/api/crm/contacts/:id/leads`; the latter has no query parameters. Event Core returns the fixed contact projection and repository-scoped results. Agent contact scope follows current lead assignment; manager generic-record scope is agency-wide and requires an active manager principal.
+
+The contact-leads widget has no pagination contract: Event Core repository returns up to 100 associated leads; the widget renders at most its configured number (default 10). This is a bounded summary, not a complete history. No change was made because expanding the widget's contract is not necessary to resolve the current projection audit.
+
+The catalogue UI reads developers, projects and properties through `GET /api/crm/catalog/{developers,projects,properties}`. BFF permits `q,limit,offset,projectId,status`; Event Core validates them and returns `items,total,limit,offset`. The repository performs item and count queries in one read-only REPEATABLE READ transaction. Property picker loads exact lots and uses the returned project name; status is labelled as informational and no inventory mutation is performed by KEY OS.
+
+Developer phone/email are returned by the repository and rendered in the generic detail projection for both agents and managers. The FIELD-05 visibility policy remains unresolved and is not changed by this audit. A dedicated manager contact-detail endpoint remains an open UX/API decision.
+
+A truncated catalogue `listPage()` and missing standalone `count()` method were repaired. Repository snapshot/filter-parity tests and added contact-scope regression tests are authored but NOT_RUN. No browser/runtime acceptance is implied.
