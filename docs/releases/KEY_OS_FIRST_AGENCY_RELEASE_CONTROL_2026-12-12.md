@@ -1572,3 +1572,11 @@ Existing task/interaction/proxy/calendar test sources are authored but NOT RUN. 
 Removed one orphaned incomplete RegExp declaration in CRM_ROUTES for a metadata-relation records path with no corresponding UI/Event Core route. The malformed fragment left the BFF module syntactically invalid. The valid metadata relation catalogue GET and record-relations GET entries remain. Added proxy test-source assertion for the preserved metadata relation catalogue GET.
 
 Commits: BFF daccb50acb7499b227b28f2d0c480aa1567c47ab; proxy test c0f2d3cb9590d0e9e031c92f67f67c391dea5fda. Tests and syntax checking were not run. Do not mark BFF startup/runtime acceptance complete; protected CRM remains globally disabled and release remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+## 47.32 RC-0.3 BFF module recovery and UI write-gate blockers — 2026-12-12
+
+Correction to §47.31: the BFF file contained repeated/truncated module fragments, multiple proxy declarations and incomplete route expressions. The earlier one-fragment edit was partial. Recovered the last coherent source baseline and rebuilt a single 249-line proxy module with one route table and one proxy export. Re-applied current policy: approved task/interaction/calendar/deal-document/finance routes retained; unapproved assignment, buyer-matching writes, lead booking, generic metadata/record writes, attachment mutations, saved-view mutations, automation writes/run, notification mark-read, KPI-plan and marketing-spend writes remain blocked. Required read-only routes (lead timeline, custom values, page layout, widget config and relation records) are preserved.
+
+BFF commit fae68232433dc5ec57a26346d6f601ce6e79adf7; current SHA 85db45d0991d0ec46b70d62d3af606958597826e. Proxy test commit ece5993b3493d227f24c0f7288a52072fd81882e; current test SHA f477847521fddb5d893fab3a9a138e8e6ce5fd8e.
+
+The UI retains active-looking controls for blocked writes. Before CRM can be enabled, those controls must be gated in-place without deleting or redesigning screens, or exact owner-approved action contracts must be supplied and enforced. This is now an explicit release blocker. Tests and syntax checking remain NOT RUN; no CI/server/database/migration/browser/deployment/real-data operation occurred. Status remains INTERNAL_ONLY / NOT_RELEASE_READY.
