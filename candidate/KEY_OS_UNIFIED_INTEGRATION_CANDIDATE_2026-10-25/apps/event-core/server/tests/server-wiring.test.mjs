@@ -39,7 +39,7 @@ test('first-slice auth and CRM are mounted only after explicit validated opt-in 
   assert.match(httpServerSource, /if \(!employeeLoginHandler\) return send\(404, \{ error: 'not_found' \}\)/);
   assert.match(httpServerSource, /if \(!employeeLogoutHandler\) return send\(404, \{ error: 'not_found' \}\)/);
   assert.match(httpServerSource, /if \(!employeeCredentialCompletionHandler\) return send\(404, \{ error: 'not_found' \}\)/);
-  assert.match(httpServerSource, /if \(!employeeCredentialIssueHandler\) return send\(404, \{ error: 'not_found' \}\)/);
+  assert.match(httpServerSource, /if \(!employeeCredentialIssueHandler\) return send\(503, \{ error: 'credential_delivery_unavailable' \}\)/);
 });
 
 test('trusted client key uses the socket peer and never trusts forwarding headers', () => {
