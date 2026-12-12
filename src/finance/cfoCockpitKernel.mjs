@@ -43,9 +43,12 @@ export function calculateCashSummary({ movements = [], from = null, to = null, o
   const unverified = period.filter((m) => m.reconciliationStatus !== "reconciled");
   const total = (type) => sum(rows.filter((m) => m.type === type).map((m) => m.amount));
   const receipts = total("commission_receipt");
+  // Legacy commission_refund rows remain historical cash outflows, but are never
+  // netted against commission receipts or agent compensation.
+  const legacyCommissionRefunds = total("commission_refund");
   const inflows = sum([receipts, total("other_inflow")]);
   const outflows = sum([
-    total("commission_refund"), total("agent_payout"), total("expense_payment"), total("tax_payment"),
+    legacyCommissionRefunds, total("agent_payout"), total("expense_payment"), total("tax_payment"),
     total("owner_distribution"), total("other_outflow")
   ]);
   const netMovement = sum([inflows, -outflows]);
@@ -53,6 +56,8 @@ export function calculateCashSummary({ movements = [], from = null, to = null, o
   return {
     hasConfirmedData: hasData, currency, openingBalance,
     grossCommissionReceipts: receipts,
+    legacyCommissionRefunds,
+    legacyCommissionRefundCount: rows.filter((m) => m.type === "commission_refund").length,
     agentPayouts: total("agent_payout"), paidExpenses: total("expense_payment"),
     taxPayments: total("tax_payment"), ownerDistributions: total("owner_distribution"),
     internalTransfersExcluded: total("internal_transfer"), netCashMovement: netMovement,
@@ -177,7 +182,10 @@ export function calculateDealLedger({ deals = [], movements = [], asOf = null } 
     const receipts = sum(linked.filter((m) => m.type === "commission_receipt").map((m) => m.amount));
     const net = receipts;
     const basis = d.expectedCommissionConfirmed === true && Array.isArray(d.evidenceRefs) && d.evidenceRefs.length > 0;
-    const currencyMismatch = linked.some((m) => m.currency !== (d.currency || "RUB"));
+    // Only actual commission receipts participate in the commission ledger.
+    // Legacy refund rows remain separately visible and cannot rewrite the basis.
+    const receiptRows = linked.filter((m) => m.type === "commission_receipt");
+    const currencyMismatch = receiptRows.some((m) => m.currency !== (d.currency || "RUB"));
     const receivable = basis && !currencyMismatch ? Math.max(0, round(d.expectedCommission - net)) : null;
     const overReceived = basis && !currencyMismatch ? Math.max(0, round(net - d.expectedCommission)) : null;
     let status = "basis_unconfirmed";
@@ -192,11 +200,12 @@ export function calculateDealLedger({ deals = [], movements = [], asOf = null } 
     };
   });
   const unallocatedMovements = rowsInScope.filter((m) =>
-    ["commission_receipt", "commission_refund"].includes(m.type) && (!m.dealId || !ids.has(m.dealId))
+    m.type === "commission_receipt" && (!m.dealId || !ids.has(m.dealId))
   );
+  const legacyCommissionRefunds = rowsInScope.filter((m) => m.type === "commission_refund");
   const unreconciledMovements = movements.filter((m) => m.reconciliationStatus !== "reconciled" && (!asOf || m.date <= asOf));
   return {
-    rows, unallocatedMovements, unreconciledMovements,
+    rows, unallocatedMovements, legacyCommissionRefunds, unreconciledMovements,
     receivableTotal: sum(rows.filter((r) => r.receivable !== null).map((r) => r.receivable))
   };
 }
@@ -239,11 +248,12 @@ export function calculateAgentMonthlyCompensation({ agent, deals = [], movements
     if (!d.agentId) { review.push("deal has no assigned agent"); continue; }
     if (d.agentId !== agent.agentId) continue;
     const lifetime = all.filter((m) => m.dealId === id);
-    const dealReceipts = sum(lifetime.filter((m) => m.type === "commission_receipt").map((m) => m.amount));
+    const lifetimeReceipts = lifetime.filter((m) => m.type === "commission_receipt");
+    const dealReceipts = sum(lifetimeReceipts.map((m) => m.amount));
     const monthReceipts = sum(monthRows.filter((m) => m.dealId === id && m.type === "commission_receipt").map((m) => m.amount));
     const basis = d.expectedCommissionConfirmed === true && Array.isArray(d.evidenceRefs) && d.evidenceRefs.length > 0;
     if (!basis) review.push(id + ": commission basis/evidence not confirmed");
-    if (lifetime.some((m) => m.currency !== (d.currency || "RUB"))) review.push(id + ": currency mismatch");
+    if (lifetimeReceipts.some((m) => m.currency !== (d.currency || "RUB"))) review.push(id + ": currency mismatch");
     if (basis && Math.abs(dealReceipts - d.expectedCommission) > 0.01) review.push(id + ": partial or mismatched receipt");
     if (basis && Math.abs(dealReceipts - monthReceipts) <= 0.01) {
       let deductions = 0;
