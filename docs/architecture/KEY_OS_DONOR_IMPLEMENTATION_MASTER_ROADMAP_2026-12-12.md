@@ -1549,3 +1549,16 @@ Finding: the monthly compensation query intentionally has two separate time axes
 Added a focused source-contract regression test to preserve the distinction and prevent future double-counting or month-shifting regressions.
 
 Test commit: `083ad7333e461b74f2d8d07c6bfe68ed53fb5558`. Test AUTHORED / NOT_RUN. No unit tests, GitHub Actions, PostgreSQL, browser, API runtime or deployment executed. This is a static consistency finding; live dataset behavior remains unverified.
+
+
+### WP-0.4as — explicit immutable agent-allocation attribution — 2026-12-12
+
+Reviewed the agent allocation write path, deal mutation rules, compensation register, monthly summary and lifetime totals.
+
+The suspected reassignment scenario is already blocked by existing schema invariants: migration 028 enforces one allocation per deal (`deal_id UNIQUE`) and rejects allocation UPDATE/DELETE; migration 011 makes a confirmed deal immutable, including `booking_agent_id`. Therefore an ordinary post-allocation agent reassignment cannot occur through the current data model. No reassignment workflow or retroactive allocation mutation was introduced.
+
+A small consistency hardening was still worthwhile: the compensation register and monthly earned projection now take the allocated agent from `key_finance_agent_commission_allocations.agent_id` (falling back to the booked agent only for deals without an allocation in the register), matching payout validation and lifetime totals. This makes the financial ownership source explicit instead of relying on the invariant that allocation agent and booking agent match forever.
+
+Added source-contract tests for both read projections and schema tests preserving the single-allocation and immutable-deal invariants.
+
+Commits: read model `05616bb514d197c919d612ae40d4bb9d2edcde65`; read-model test `62a86907b4942cf50503f065b708a47a43f6f11c`; schema test `117f3e392e4e50465da05d4130f1ecccd8d8bc58`. Tests AUTHORED / NOT_RUN. No GitHub Actions, unit tests, PostgreSQL, browser, API runtime or deployment executed.
