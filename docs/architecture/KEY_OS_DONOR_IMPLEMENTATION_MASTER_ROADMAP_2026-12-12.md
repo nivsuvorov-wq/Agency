@@ -1526,3 +1526,12 @@ Static inspection found that the generic movement reversal constraint enforced o
 The repository now accepts an expense-payment reversal only as an `other_inflow` linked to the same expense/deal/currency and a reconciled original outflow. It locks the original movement and reserves capacity across all linked reversals, including unreconciled reversals, before insertion. Added migration `075_expense_payment_reversal_guard.sql` to enforce the reconciled-original/inflow rule at the database trigger boundary as well. Added a focused source-contract regression covering repository and SQL guards.
 
 Repository commit: `45f0664929ab871bcd767a80e92635c13835f55d`; migration commit: `5365d8ff0d0d5d88068699de7434c1e2a2f549fc`; test commits: `f20311387b565188da83a3b5efd9acc0aef217a1`, `0e5576c1d564c007492dcf5ebcf1f90565b09479`, `9340d656476d1937b8fb80b26fb8fb317c310473` (assertion regex correction). Test AUTHORED / NOT_RUN. Migration NOT_APPLIED. No unit tests, GitHub Actions, PostgreSQL, browser, API runtime or deployment executed. Runtime behavior, partial-return arithmetic and account-balance effects remain unverified.
+
+
+### WP-0.4aq — preserve account attribution on agent payout returns — 2026-12-12
+
+Static inspection found that `recordAgentPayoutReversal` created the linked inflow without forwarding an account reference. The account-balance read model attributes balances exclusively through `account_ref`, so a reconciled return created through this helper would remain unallocated instead of restoring the receiving account balance.
+
+The helper now reads the original payout's `account_ref` and uses it by default for the return. A caller may explicitly supply `accountRef` when the returned funds were deposited into a different registered account. This leaves the account-balance aggregation model unchanged and preserves its single-source attribution rule. Added a focused source-contract assertion for both the selected original account and default/override propagation.
+
+Repository commit: `16bd19704bd1f7e25941488b7c5a26cd55037a76`; test commit: `3802e9a41f3ef2d349f33e8522b6c08dd6b85067`. Test AUTHORED / NOT_RUN. No unit tests, GitHub Actions, PostgreSQL, browser, API runtime or deployment executed. Actual balance restoration remains unverified until the migration/runtime test suite is permitted.
