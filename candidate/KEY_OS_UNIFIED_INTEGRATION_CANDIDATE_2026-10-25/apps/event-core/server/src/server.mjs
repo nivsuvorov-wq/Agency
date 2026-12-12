@@ -11,6 +11,7 @@ import { createEmployeeCredentialRuntime } from './employee-credential-runtime.m
 import { createEmployeeCredentialAuthorizationPolicies } from './employee-credential-authorization.mjs';
 import { createEmployeeCredentialPublicHttpHandler } from './employee-credential-public-http.mjs';
 import { createEmployeeCredentialIssueHttpHandler } from './employee-credential-issue-http.mjs';
+import { createEmployeeProvisionHttpHandler } from './employee-provision-http.mjs';
 import { createCredentialEmailRelay } from './credential-email-relay.mjs';
 import { createPwnedPasswordRangeChecker } from './pwned-password-range-checker.mjs';
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
@@ -37,6 +38,7 @@ let crmRuntime = null;
 let credentialRuntime = null;
 let credentialCompletionHandler = null;
 let credentialIssueHandler = null;
+let employeeProvisionHandler = null;
 if (authConfig) {
   const resolveTrustedClientKey = request => {
     const address = request?.remoteAddress;
@@ -91,6 +93,23 @@ if (authConfig) {
           username: 'cred.' + subject.slice(0, 52),
           clientKey: resolveTrustedClientKey(request)
         });
+    employeeProvisionHandler = createEmployeeProvisionHttpHandler({
+      credentialRepository: credentialRuntime.credentialRepository,
+      resolvePrincipal: authRuntime.resolvePrincipal,
+      authorizeAction: authRuntime.authorizeAction,
+      verifyMutationRequest: authRuntime.verifyMutationRequest,
+      tokenTtlSeconds: authConfig.credentialTokenTtlSeconds,
+      consumeRateLimit: async (request, principal, purpose) => {
+        const subject = createHash('sha256')
+          .update(principal.userId + ':' + purpose + ':' + new URL(request.url, 'https://key-os.local').pathname)
+          .digest('hex');
+        return authRuntime.rateLimiter.consume({
+          username: 'cred.' + subject.slice(0, 52),
+          clientKey: resolveTrustedClientKey(request)
+        });
+      },
+      deliverCredentialLink
+    });
       },
       deliverCredentialLink
     });
@@ -109,6 +128,7 @@ const server = createKeyHttpServer({
   employeeLogoutHandler: authRuntime?.handleLogoutRequest ?? null,
   employeeCredentialCompletionHandler: credentialCompletionHandler,
   employeeCredentialIssueHandler: credentialIssueHandler,
+  employeeProvisionHandler,
   loginMaxBodyBytes: authConfig?.maxLoginBodyBytes,
   credentialCompletionMaxBodyBytes: authConfig?.maxCredentialCompletionBodyBytes
 });
