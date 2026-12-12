@@ -1926,3 +1926,8 @@ Added campaign/currency performance rows combining reviewed funnel metrics, reco
 
 Created docs/finance/KEY_OS_MANAGEMENT_MARGIN_AND_ROMI_POLICY_DRAFT_2026-12-13.md. It separates expected commission, earned commission, reconciled cash receipts, accrued costs, agent compensation and paid cash; proposes deal contribution, campaign contribution after marketing and operating result; defines ROMI prerequisites and blocking data-quality reasons. Policy remains NOT_APPROVED; no calculations or runtime behavior enabled. Requires owner decision and accounting/legal review. Tests not applicable (documentation-only); runtime unchanged.
 
+
+### WP-0.4bo — commission recognition and agent accrual policy (draft)
+
+Created docs/finance/KEY_OS_COMMISSION_RECOGNITION_AND_AGENT_ACCRUAL_POLICY_DRAFT_2026-12-13.md. Separates partner contractual recognition event, expected commission, cash receipt, agent-month accrual and payout. Encodes the existing approved agent commercial model without changing it: retroactive monthly 30/35/40% standard tiers, evidence-gated 45% own-client, explicit 30,000 RUB guarantee floor for first three guarantee months, payout on the 15th of next month. Flags cross-month receipts and campaign guarantee allocation as unresolved. No calculation/runtime/schema change. Owner review required.
+
