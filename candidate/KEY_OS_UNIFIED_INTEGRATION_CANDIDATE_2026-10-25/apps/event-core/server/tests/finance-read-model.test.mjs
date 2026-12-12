@@ -87,6 +87,24 @@ test('monthly compensation separates historical earnings from evidence-gated pay
   assert.match(lifetimeSql, /CASE WHEN p\.evidence_valid THEN p\.net_received\*p\.rate_percent\/100-p\.paid_total ELSE 0 END/);
 });
 
+test('agent payout reversals reduce the original compensation period once and remain cash-attributed to their movement month', async () => {
+  const repository = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
+  const start = repository.indexOf('async listAgentCompensationSummary');
+  const end = repository.indexOf('async listExpenses', start);
+  const summary = repository.slice(start, end);
+  const paid = summary.slice(summary.indexOf('), paid AS ('), summary.indexOf('), cash_by_movement_month AS ('));
+  const cash = summary.slice(summary.indexOf('), cash_by_movement_month AS ('), summary.indexOf('), combined AS ('));
+
+  assert.match(paid, /date_trunc\('month',m\.compensation_month\)::date AS month/);
+  assert.match(paid, /WHERE r\.reversal_of_id=m\.id AND r\.reconciliation_status='reconciled'/);
+  assert.match(paid, /WHERE m\.movement_type='agent_payout'/);
+  assert.match(cash, /date_trunc\('month',m\.movement_date\)::date AS month/);
+  assert.match(cash, /original\.movement_type='agent_payout' AND m\.direction='inflow'\s+AND m\.reconciliation_status='reconciled'/);
+  assert.match(cash, /WHERE \(m\.movement_type='agent_payout' OR original\.id IS NOT NULL\)/);
+  assert.match(summary, /cash_returned/);
+  assert.match(summary, /pending_cash_return/);
+});
+
 test('finance read policy failures deny access and roll back the read transaction', async () => {
   const calls = [];
   const pool = {
