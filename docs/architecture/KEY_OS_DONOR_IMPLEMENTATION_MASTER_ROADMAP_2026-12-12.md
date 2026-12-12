@@ -1322,3 +1322,7 @@ Fixed a UI race in the real-estate catalogue: rapid category/filter/page changes
 ### WP-0.4q — primary lead-list request sequencing — 2026-12-12
 
 Fixed stale-response overwrite risk in the primary CRM lead list by sequence-guarding requests and snapshotting pagination/group inputs. Added static test `lead-list-request-sequence.test.mjs`, NOT_RUN. No CI/test runner/browser/runtime/DB/migration/deployment executed. Further list-loader audits remain in WP-0.4.
+
+### WP-0.4r — finance overview request sequencing — 2026-12-12
+
+Fixed stale range/refresh response overwrite risk in the finance overview using a request sequence and finance-workspace ownership guard. Only the current request can commit response groups or clear loading/error state. Static test authored in `finance-overview-request-sequence.test.mjs`, NOT_RUN. No CI/test runner/browser/runtime/DB/migration/deployment executed. WP-0.4 remains open.
