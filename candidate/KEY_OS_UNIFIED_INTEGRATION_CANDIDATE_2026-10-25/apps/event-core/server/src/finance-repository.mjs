@@ -649,6 +649,7 @@ export function createFinanceRepository(pool, {
       const movementType = command.movementType;
       if (!MOVEMENT_TYPES.has(movementType)) throw invalid('movement_type');
       if (movementType === 'internal_transfer') throw invalid('internal_transfer_requires_pair_command');
+      if (command.reversalOfId != null) throw invalid('reversal_not_supported');
       const direction = directionFor(movementType, command.direction);
       const amount = money(command.amount);
       const moneyCurrency = currency(command.currency);
