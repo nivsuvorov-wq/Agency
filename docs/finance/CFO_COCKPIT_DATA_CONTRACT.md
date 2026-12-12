@@ -241,3 +241,8 @@ The candidate Event Core model now defines `key_marketing_spend_expense_allocati
 - An allocation's expense settlement status describes the whole canonical expense obligation, not just the allocated campaign portion. Do not treat it as a payment of the allocated marketing spend amount.
 - Runtime deployment requires migration 077 and host wiring. Until then this is source-level candidate functionality only.
 
+
+### 7.6 Stable campaign reference
+
+Marketing spend records may optionally reference a stable internal campaign UUID. This is a dimension/reference only: it does not prove that the campaign generated a lead, deal or commission. Existing spend rows remain unassigned unless explicitly linked through a separately authorized process; no historical backfill by text similarity is permitted. Raw source/channel/campaign labels remain available for provenance.
+
