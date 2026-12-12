@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+const authUi = await readFile(new URL('../public/auth-ui.js', import.meta.url), 'utf8');
+const indexHtml = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+
+test('first-slice auth UI is password-only and contains no MFA/TOTP flow', () => {
+  assert.doesNotMatch(authUi, /mfa|totp|authenticator|challengeToken/i);
+  assert.doesNotMatch(indexHtml, /mfa|totp|authenticator|enrollmentPanel|verifyPanel/i);
+  assert.match(authUi, /\/api\/auth\/login/);
+  assert.match(authUi, /result\.status !== 200/);
+});
+
+test('activation and reset use a URL fragment token, remove it from history, and post it in JSON', () => {
+  assert.match(authUi, /location\.hash/);
+  assert.match(authUi, /history\.replaceState/);
+  assert.match(authUi, /credentialToken = token/);
+  assert.match(authUi, /\/api\/auth\/activate/);
+  assert.match(authUi, /\/api\/auth\/password-reset/);
+  assert.match(authUi, /JSON\.stringify\(body\)/);
+  assert.doesNotMatch(authUi, /localStorage|sessionStorage/);
+  assert.match(indexHtml, /id="credentialForm"/);
+  assert.match(indexHtml, /id="credentialPasswordConfirm"/);
+});
+
+test('credential password UI enforces the approved 12-character minimum', () => {
+  assert.match(authUi, /Array\.from\(password\)\.length < 12/);
+});
