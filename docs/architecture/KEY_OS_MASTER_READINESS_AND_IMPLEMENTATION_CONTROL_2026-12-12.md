@@ -380,9 +380,11 @@ No tests, CI, PostgreSQL, migrations, browser acceptance or deployment were run.
 
 ## 8. Cross-module source/wiring audit — 2026-12-11
 
-The current active branch has advanced beyond older blanket statements that the CRM HTTP handler is unmounted. Current `server.mjs` composes employee authentication and `createFirstSliceCrmRuntime`, then passes `crmRuntime.handleCrmRequest` into the HTTP server. The first-slice runtime constructs and injects repositories for CRM records, buyer matching, real-estate catalogue, showings/feedback, deals, finance, analytics, notifications, workflow, metadata and attachments.
+**Superseded by the later RC-0.3 containment commits recorded in Release Control §§34–38.** The paragraph below described a pre-containment source snapshot and must not be used as the current active-server state.
 
-This establishes **SOURCE_PRESENT + STATICALLY_TRACED composition**, not runtime acceptance or complete UI coverage. The detailed evidence matrix and remaining gaps are recorded in [KEY_OS_CROSS_MODULE_SOURCE_WIRING_AUDIT_2026-12-11.md](../audits/KEY_OS_CROSS_MODULE_SOURCE_WIRING_AUDIT_2026-12-11.md).
+Current active candidate `server.mjs` now composes only ingress and voice handlers. Employee-auth and CRM handlers, including the first-slice CRM runtime and its buyer-matching, catalogue, showing, deal, finance, analytics, notification, workflow, metadata and attachment repositories, remain in source but are deliberately not mounted pending security acceptance. This is a source-composition containment decision, not runtime proof that protected routes are unreachable or that the network boundary is safe.
+
+The detailed source capability inventory remains useful as evidence of dormant implementation, but it does not establish an active request path. Current release authority is [KEY OS First Agency Release Control §§34–38](../releases/KEY_OS_FIRST_AGENCY_RELEASE_CONTROL_2026-12-12.md).
 
 ### Updated priority diagnosis
 - P0: route × role × record scope × action matrix; Local Admin/BFF → Event Core route trace; full buyer journey trace; migration/release-chain reconciliation.
@@ -396,6 +398,8 @@ The source audit did not run tests, CI, PostgreSQL, browser acceptance or deploy
 ## 9. Route × role × UI wiring audit — 2026-12-11
 
 Detailed route/role/repository/UI evidence is recorded in [KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md](../audits/KEY_OS_ROUTE_ROLE_UI_WIRING_MATRIX_2026-12-11.md).
+
+**Snapshot qualification:** the original route audit predates the RC-0.3 active-server containment in Release Control §35. Its handler/BFF/repository traces describe source capability only; they do not imply that CRM routes are currently mounted. Current active server remains ingress + voice only until the security acceptance gate is closed.
 
 **New confirmed P1:** Local Admin calendar showing creation contains a malformed HTML string interpolation: manager-only responsible-agent selector is rendered as literal source text and does not become a selector. Fix as a narrowly scoped UI change, then perform browser acceptance when available.
 
