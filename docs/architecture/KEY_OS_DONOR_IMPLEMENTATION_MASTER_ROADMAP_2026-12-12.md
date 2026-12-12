@@ -1318,3 +1318,7 @@ A real source defect was repaired: restored the truncated `listPage()` and missi
 ### WP-0.4p — catalogue request sequencing — 2026-12-12
 
 Fixed a UI race in the real-estate catalogue: rapid category/filter/page changes could let stale requests overwrite current data. The loader now snapshots query state and uses a monotonically increasing request sequence; stale primary/dependency responses are ignored, and only the active request may change result/error/loading state. Leaving the catalogue workspace invalidates pending writes by ownership check. Static regression test authored in `catalog-ui-request-sequence.test.mjs`, NOT_RUN. No CI/test runner/browser/runtime/DB/migration/deployment executed. WP-0.4 remains open.
+
+### WP-0.4q — primary lead-list request sequencing — 2026-12-12
+
+Fixed stale-response overwrite risk in the primary CRM lead list by sequence-guarding requests and snapshotting pagination/group inputs. Added static test `lead-list-request-sequence.test.mjs`, NOT_RUN. No CI/test runner/browser/runtime/DB/migration/deployment executed. Further list-loader audits remain in WP-0.4.
