@@ -7,7 +7,7 @@
 - Native employee accounts; immutable assigned username is the login identity; work email is optional metadata.
 - Administrator provisions an account; employee sets their own password through one-time activation. No public self-registration, shared accounts or default passwords.
 - Argon2id is the selected algorithm; concrete production parameters must be benchmarked on the target deployment runtime.
-- Managers/admins require MFA before access to real CRM data; agent MFA is deferred in the first slice.
+- MFA is deferred for all roles in the first slice; successful password authentication issues the normal server-side session.
 - Deactivation revokes all sessions.
 - Principal is `server-session`; cookie is `__Host-key_os_session` with Secure, HttpOnly, Path=/, SameSite=Lax and no Domain. Browser mutations require exact Origin, session-bound CSRF and JSON content-type validation.
 - Event Core owns credentials, session persistence, authentication and authorization. No external SSO/IdP is required for the first slice.
@@ -30,7 +30,7 @@
 - Adds canonical read-only credential lookup and service-layer composition of credential verification, a mandatory shared rate limiter and Event Core session issuance.
 - Unknown/inactive/unactivated accounts receive dummy-hash verification and generic credential failure.
 - Dependency outages and malformed stored PHC hashes fail closed; raw session token is delivered only through the secure cookie, not JSON.
-- Manager/admin credentials cannot receive a full session until an MFA flow exists.
+- Manager/admin credentials now receive a normal password-authenticated session under the owner-approved first-slice policy; MFA is deferred.
 - CI run #410 passed all 12 jobs across Node 22.23.4, 24 and 26, including PostgreSQL 16 acceptance.
 
 **PR #131 — Argon2id, login service and security boundaries**
@@ -48,41 +48,40 @@
 - Actual Node HTTP acceptance exercises the composed CRM handler: agent task completion commits task + audit; manager task status and failed CSRF are denied before domain writes. Manager task/contact access remains denied.
 - The CRM factory is an injection candidate only. Active `server.mjs` still does not inject `crmHandler`; all CRM routes continue to return 404 in the active runtime.
 - `lead-assignment-repository.mjs` + migration `017_lead_assignment.sql` now implement manager initial assignment/reassignment, exact open-task handoff map, monotonic lead/task versions, append-only histories, audit, idempotency receipts and scoped handoff preview. `createLeadAssignmentRuntime()` derives the principal from the trusted auth runtime and delegates `lead.assign` / `lead.reassign` to the named D-05 policy. Repository entrypoints require an active `manager` principal with `authMethod='server-session'` and a 64-character SHA-256 session hash; missing or weaker principals fail before database access.
-- Assignment and preview are not exposed through HTTP. The task-recipient policy is mandatory injected configuration; Issue #48 remains open, and no production recipient rule is selected. The handoff-preview field allowlist also remains a technical proposal awaiting owner review. Managers cannot yet obtain full login sessions because MFA is not implemented.
+- Assignment and preview are not exposed through HTTP. The task-recipient policy is mandatory injected configuration; Issue #48 remains open, and no production recipient rule is selected. The handoff-preview field allowlist also remains a technical proposal awaiting owner review. Managers and admins receive normal password-authenticated sessions under the owner-approved first-slice policy.
 - Consolidated CI run #439 passed all 15 jobs across Node 22.23.4 / 24 / 26, including PostgreSQL 16, actual Node HTTP CRM tests and native Argon2id/runtime acceptance. Compatibility audit #90 passed.
 
-## Isolated MFA cryptographic primitive (not wired)
+## Deferred MFA cryptographic primitive (not wired)
 
 - Added `src/totp.mjs` implementing RFC 6238 generation and verification with explicit algorithm, digit count, period and accepted clock window. Tests cover RFC SHA-1/SHA-256/SHA-512 vectors, malformed codes and parameter bounds.
 - Verification returns the matched time counter so a future server-side MFA service can atomically reject replay. The primitive itself does not persist counters and therefore does not provide replay protection.
 - No enrollment/challenge routes, secret encoding, encryption-at-rest/key rotation, recovery codes, MFA state schema, rate limiting or manager/admin enforcement flow are implemented by this primitive. It is not imported by the login runtime; managers/admins remain denied full sessions.
 
-## MFA persistence candidate (not wired or production-applied)
+## Deferred MFA persistence candidate (not wired or production-applied)
 
 - Added migration `018_employee_mfa_state.sql`: one employee row, explicit `pending -> enabled` lifecycle, encrypted AES-256-GCM envelope only, enrollment expiry, monotonically increasing accepted TOTP counter, versioned writes, self-attribution and append-only audit events. Enabled state cannot be silently disabled, deleted, have its secret replaced, or accept a non-increasing counter.
 - Added `employee-mfa-repository.mjs`: self-enrollment only, injected key provider and authorization policies, encrypted secret persistence, enrollment confirmation, protected secret-envelope read for the same employee, and atomic compare-and-set TOTP counter consumption. The repository does not generate or verify a TOTP code itself; caller must decrypt, verify with `verifyTotp()`, then consume the returned counter. A replay race is resolved by the SQL predicate `last_accepted_counter < matchedCounter`.
 - Added unit tests for self-enrollment, policy denial, envelope-only storage, enablement, secret access scope and replay rejection. Added PostgreSQL acceptance assertions for migration constraints, encrypted storage, counter monotonicity and audit.
-- This is still a storage/cryptographic primitive only. No enrollment/challenge HTTP routes, login MFA challenge/session continuation, manager/admin full-session issuance, recovery codes, MFA reset/disable, enrollment-delivery UX, or challenge-specific abuse controls exist. Managers/admins continue to receive `additional_verification_required` and no full session.
+- This is still a storage/cryptographic primitive only. No enrollment/challenge HTTP routes, login MFA challenge/session continuation, manager/admin full-session issuance, recovery codes, MFA reset/disable, enrollment-delivery UX, or challenge-specific abuse controls exist. MFA enrollment/challenge/recovery is not part of the first-slice login contract.
 - Migration 018 has not been applied to a production or user database. No real secrets or accounts were used.
 
 ## Remaining blockers before route mounting
 
-1. **MFA:** complete recovery-code issuance/storage/one-time consumption and recovery policy; implement enrollment and challenge HTTP/session-continuation flows; connect `employee-mfa-repository` + `mfa-secret-envelope` + `totp` to login. Add challenge rate limiting and positive/negative PostgreSQL HTTP tests. No full manager/admin session is issued by the current login service.
-2. **Password policy:** reconcile the earlier 12-character recommendation with the later 15-character agent recommendation; enforce maximum length and common/compromised-password rejection using an approved source.
-3. **Argon2 production parameters:** benchmark memory cost, time cost and parallelism on the actual Railway image/architecture; current native acceptance values are low-cost test-only parameters.
+1. **Password policy operations:** the 12-Unicode-code-point minimum is implemented. Complete the common/compromised-password checker selection and enforce the approved maximum length without truncation.
+2. **Argon2 production parameters:** benchmark memory cost, time cost and parallelism on the actual Railway image/architecture; current native acceptance values are low-cost test-only parameters.
 4. **Rate-limit policy:** approve window, attempts and block duration; provision/rotate the HMAC secret; define trusted client-key derivation and a scheduled cleanup owner.
 5. **Session policy:** approve numeric idle and absolute expiry values, rotation/revocation behavior and recovery.
 6. **Origin/TLS/proxy:** supply exact allowed production HTTPS origins and document the real TLS termination/proxy path. Never trust untrusted forwarding or identity headers.
 7. **Activation/reset delivery:** select a secure one-time token delivery mechanism and UI; no provider or outbox is configured.
-8. **Runtime composition:** employee auth, first-slice CRM read/task-status handler and manager assignment repository are composed over the canonical pool. None is injected into active `server.mjs`. Remaining work includes MFA, activation/reset delivery, approved deployment parameters, recipient eligibility decision, handoff-preview field approval, protected manager HTTP routes and actual disposable-PostgreSQL HTTP acceptance.
-9. **HTTP acceptance:** test the actual Node HTTP server with synthetic employees and disposable PostgreSQL for positive/negative login, MFA, session, Origin, CSRF, action and resource authorization. Prove rejected requests cause zero domain/audit writes.
+8. **Runtime composition:** employee auth, first-slice CRM read/task-status handler and manager assignment repository are composed over the canonical pool. None is injected into active `server.mjs`. Remaining work includes activation/reset delivery, approved deployment parameters, recipient eligibility decision, handoff-preview field approval, protected manager HTTP routes and actual disposable-PostgreSQL HTTP acceptance.
+9. **HTTP acceptance:** test the actual Node HTTP server with synthetic employees and disposable PostgreSQL for positive/negative login, session, Origin, CSRF, action and resource authorization. Prove rejected requests cause zero domain/audit writes.
 10. **Operations:** add rate-limit cleanup scheduling, monitoring, secret recovery/rotation, backup/restore and rollback evidence.
 
 ## Verification limits
 
 - PR #131 remains Draft; it consolidates employee login, first-slice CRM composition, and an isolated MFA persistence candidate. The earlier CI run #439 (before the MFA additions) passed 15/15 jobs; subsequent runs have failed at job setup with `steps: null` / `logs_url: null`, including retry. The current head's full test result is not yet verified. PR #130 was closed as superseded after the earlier consolidated CI passed.
 - The active Event Core `server.mjs` has not been changed to mount login or protected CRM/Finance routes.
-- No numeric production Argon2 parameters, rate-limit thresholds, HMAC secrets, allowed origins or session lifetimes are configured.
+- No numeric production Argon2 parameters, rate-limit thresholds, HMAC secrets, allowed origins or session lifetimes are configured. MFA is deferred for all roles in the first slice; isolated MFA primitives/schema are not login prerequisites.
 - Railway has not been deployed or load-tested. Ubuntu 22.04 CI proves native addon compatibility on that runner, not Railway image/libc compatibility or production latency.
 - Migrations 013–016 are not production-applied.
 - No real employee passwords, client PII, bank data or production secrets were used.
