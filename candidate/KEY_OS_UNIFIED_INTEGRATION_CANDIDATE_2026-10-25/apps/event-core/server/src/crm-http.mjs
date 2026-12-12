@@ -1432,6 +1432,16 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         }
         return fail(404,'not_found');
       }
+      const dealDetailMatch = path.match(/^\\/api\\/crm\\/deals\\/([^/]+)$/);
+      if (dealDetailMatch) {
+        if (!UUID.test(dealDetailMatch[1])) return fail(400, 'invalid_resource_id');
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!dealScopeRepository || typeof dealScopeRepository.getDealById !== 'function') return fail(404, 'not_found');
+        const item = await dealScopeRepository.getDealById(principal, dealDetailMatch[1]);
+        if (!item) return fail(404, 'not_found');
+        return json(200, { item });
+      }
       const dealLifecycleMatch = path.match(/^\/api\/crm\/deals\/([^/]+)\/lifecycle$/);
       if (dealLifecycleMatch) {
         if (!UUID.test(dealLifecycleMatch[1])) return fail(400, 'invalid_resource_id');
