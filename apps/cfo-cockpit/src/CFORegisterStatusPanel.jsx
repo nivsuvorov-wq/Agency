@@ -150,7 +150,7 @@ export default function CFORegisterStatusPanel({ registers = null, from, to, asO
                 </tbody>
               </table>
             </div>
-            {v.agentCompensation.reviewCount > 0 && <p className="text-xs text-amber-200">Есть агенты с неразрешёнными начислениями, выплатами или валютными расхождениями. Итоговый остаток не показывается до проверки.</p>}
+            {v.agentCompensation.reviewCount > 0 && <p className="text-xs text-amber-200">Есть агенты с неразрешёнными начислениями/выплатами либо валюты агентов не совпадают с валютой сводки. Итоговый остаток не показывается до проверки.</p>}
           </>
         )}
       </div>
