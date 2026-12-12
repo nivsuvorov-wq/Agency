@@ -1276,6 +1276,18 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         });
         return json(item.duplicate ? 200 : 201, { item });
       }
+      if (path === '/api/crm/finance/cfo-snapshot') {
+        if (method !== 'GET') return fail(405, 'method_not_allowed');
+        if (!await requireFinanceRead()) return fail(403, 'forbidden');
+        const keys = [...url.searchParams.keys()];
+        if (keys.some(key => !['from','to','asOf','currency'].includes(key)) || new Set(keys).size !== keys.length ||
+            !['from','to','asOf','currency'].every(key => url.searchParams.has(key))) return fail(400, 'invalid_query');
+        if (!financeReadModel || typeof financeReadModel.getCfoSnapshot !== 'function') return fail(404, 'not_found');
+        const result = await financeReadModel.getCfoSnapshot({ actorId: principal.userId, fromDate: url.searchParams.get('from'),
+          toDate: url.searchParams.get('to'), asOfDate: url.searchParams.get('asOf'), currency: url.searchParams.get('currency') });
+        if (result.tooLarge) return fail(413, 'finance_snapshot_too_large');
+        return json(200, result.snapshot);
+      }
       if (path === '/api/crm/finance/agents') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (!await requireFinanceRead()) return fail(403, 'forbidden');
