@@ -1921,3 +1921,8 @@ Added read-only period-scoped diagnostics for canonical campaign deals without r
 
 Added campaign/currency performance rows combining reviewed funnel metrics, recorded spend and allocation coverage, reconciled marketing cash cost, commission receipts, accrued direct costs, derived agent share, completeness warnings and separately labelled cost-per-lead metrics. Monetary amounts remain currency-separated. Budget is explicitly unavailable (null) because no canonical budget register was found in inspected schema; contribution margin/ROMI remain NOT_CALCULATED. Tests AUTHORED / NOT_RUN.
 
+
+### WP-0.4bn — management margin and ROMI recognition policy (draft only)
+
+Created docs/finance/KEY_OS_MANAGEMENT_MARGIN_AND_ROMI_POLICY_DRAFT_2026-12-13.md. It separates expected commission, earned commission, reconciled cash receipts, accrued costs, agent compensation and paid cash; proposes deal contribution, campaign contribution after marketing and operating result; defines ROMI prerequisites and blocking data-quality reasons. Policy remains NOT_APPROVED; no calculations or runtime behavior enabled. Requires owner decision and accounting/legal review. Tests not applicable (documentation-only); runtime unchanged.
+
