@@ -238,7 +238,14 @@ export function createFinanceReadModel(pool, {
                  WHEN movement_type='commission_receipt' THEN amount
                  WHEN movement_type='commission_refund' THEN -amount
                  ELSE 0 END) FILTER (WHERE reconciliation_status='reconciled'), 0), 0) AS net_received,
-               COALESCE(sum(amount) FILTER (WHERE movement_type='agent_payout'), 0) AS paid_total
+               COALESCE(sum(CASE
+                 WHEN movement_type='agent_payout' THEN amount
+                 WHEN reversal_of_id IS NOT NULL AND reconciliation_status='reconciled'
+                   AND EXISTS (SELECT 1 FROM key_finance_movements original
+                               WHERE original.id=key_finance_movements.reversal_of_id
+                                 AND original.movement_type='agent_payout')
+                   THEN -amount
+                 ELSE 0 END), 0) AS paid_total
              FROM key_finance_movements
              WHERE deal_id=d.id AND currency=COALESCE(a.currency,b.currency)
            ) m ON true
@@ -291,8 +298,12 @@ export function createFinanceReadModel(pool, {
            ), paid AS (
              SELECT m.agent_id, u.display_name AS agent_name, m.currency,
                     date_trunc('month',m.compensation_month)::date AS month,
-                    sum(m.amount) AS paid_total,
-                    sum(m.amount) FILTER (WHERE m.reconciliation_status='reconciled') AS reconciled_paid,
+                    sum(m.amount - COALESCE((SELECT sum(r.amount) FROM key_finance_movements r
+                                      WHERE r.reversal_of_id=m.id AND r.reconciliation_status='reconciled'),0)) AS paid_total,
+                    sum(CASE WHEN m.reconciliation_status='reconciled'
+                             THEN m.amount - COALESCE((SELECT sum(r.amount) FROM key_finance_movements r
+                                                       WHERE r.reversal_of_id=m.id AND r.reconciliation_status='reconciled'),0)
+                             ELSE 0 END) AS reconciled_paid,
                     sum(m.amount) FILTER (WHERE m.reconciliation_status='unreconciled') AS pending_paid
              FROM key_finance_movements m
              JOIN key_users u ON u.id=m.agent_id
@@ -329,9 +340,14 @@ export function createFinanceReadModel(pool, {
                       WHEN m.movement_type='commission_receipt' THEN m.amount
                       WHEN m.movement_type='commission_refund' THEN -m.amount ELSE 0 END)
                       FILTER (WHERE m.reconciliation_status='reconciled'),0),0) AS net_received,
-                    COALESCE(sum(m.amount) FILTER (WHERE m.movement_type='agent_payout'),0) AS paid_total,
-                    COALESCE(sum(m.amount) FILTER (WHERE m.movement_type='agent_payout'
-                      AND m.reconciliation_status='reconciled'),0) AS reconciled_paid,
+                    COALESCE(sum(CASE WHEN m.movement_type='agent_payout'
+                      THEN m.amount - COALESCE((SELECT sum(r.amount) FROM key_finance_movements r
+                                                WHERE r.reversal_of_id=m.id AND r.reconciliation_status='reconciled'),0)
+                      ELSE 0 END),0) AS paid_total,
+                    COALESCE(sum(CASE WHEN m.movement_type='agent_payout' AND m.reconciliation_status='reconciled'
+                      THEN m.amount - COALESCE((SELECT sum(r.amount) FROM key_finance_movements r
+                                                WHERE r.reversal_of_id=m.id AND r.reconciliation_status='reconciled'),0)
+                      ELSE 0 END),0) AS reconciled_paid,
                     COALESCE(sum(m.amount) FILTER (WHERE m.movement_type='agent_payout'
                       AND m.reconciliation_status='unreconciled'),0) AS pending_paid
              FROM key_finance_agent_commission_allocations a
@@ -376,7 +392,8 @@ export function createFinanceReadModel(pool, {
                   GREATEST(e.amount - COALESCE(p.paid_total, 0), 0)::text AS outstanding
            FROM key_finance_expenses e
            LEFT JOIN LATERAL (
-             SELECT sum(m.amount) AS paid_total
+             SELECT COALESCE(sum(m.amount - COALESCE((SELECT sum(r.amount) FROM key_finance_movements r
+                                                       WHERE r.reversal_of_id=m.id AND r.reconciliation_status='reconciled'),0)),0) AS paid_total
              FROM key_finance_movements m
              WHERE m.expense_id=e.id AND m.movement_type='expense_payment' AND m.direction='outflow'
            ) p ON true
