@@ -1039,3 +1039,11 @@ Verified candidate composition and HTTP route behavior:
 - Issues #49 and #50 remain OPEN with unresolved lifecycle, exchange preview, claimant, manager preview, and task behavior decisions. Their current issue bodies still state decision/design only and prohibit source/schema/route activation.
 
 Keep these paths unmounted. Do not invent action keys or alter role grants. After owner approval, add exact action checks before repository calls and negative HTTP tests that prove denied calls do not reach the repository. No source/UI changes; tests not run.
+
+### 30.16 RC-0.3 calendar event create idempotency trace
+
+The calendar create form generates a fresh UUID inside each submit handler. The UI does not retain the key for an ambiguous-response retry. BFF forwards POST /api/crm/calendar/events. Event Core validates requestId; repository stores it only as audit correlation. No actor-scoped idempotency claim, payload fingerprint, replay lookup or unique constraint exists in the create path.
+
+The event/attendee/property/audit/reminder writes are transactional within one attempt, but a retry after an unknown response can create duplicate events and reminders. This is a P1 reliability gap, not a permission gap; calendar.event.create remains the named action gate.
+
+Before runtime acceptance, add persistent actor-scoped idempotency with payload fingerprint, replay of the original event, conflict on changed payload, and atomic commit with event, attendee/property links, audit and reminders. UI must preserve the same key across retries and rotate only after definitive completion/new intentional create. Add concurrency, replay, changed-payload, rollback and actor-isolation tests. No source change until the command ledger/schema and migration-chain contract are designed together; do not mistake audit requestId for idempotency.
