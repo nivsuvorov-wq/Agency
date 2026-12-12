@@ -1795,3 +1795,27 @@ test('finance agent directory is read-only and requires finance.read permission'
   const deniedResult = await denied({ method: 'GET', url: '/api/crm/finance/agents' });
   assert.equal(deniedResult.status, 403);
 });
+
+
+test('CFO snapshot endpoint is GET-only, finance.read protected and fails closed on oversized snapshots', async () => {
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const calls = [];
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    financeReadModel: { async getCfoSnapshot(query) { calls.push(query); return { tooLarge: false, snapshot: { schema_version: 1 } }; } },
+    authorizeAction: async (_principal, action) => action === 'finance.read'
+  });
+  const response = await handler({ method: 'GET', url: '/api/crm/finance/cfo-snapshot?from=2026-01-01&to=2026-12-31&asOf=2026-12-31&currency=RUB' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls, [{ actorId: otherId, fromDate: '2026-01-01', toDate: '2026-12-31', asOfDate: '2026-12-31', currency: 'RUB' }]);
+  const oversized = createCrmHttpHandler({
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    financeReadModel: { async getCfoSnapshot() { return { tooLarge: true }; } },
+    authorizeAction: async (_principal, action) => action === 'finance.read'
+  });
+  assert.equal((await oversized({ method: 'GET', url: '/api/crm/finance/cfo-snapshot?from=2026-01-01&to=2026-12-31&asOf=2026-12-31&currency=RUB' })).status, 413);
+});
