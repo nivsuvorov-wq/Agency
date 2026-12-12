@@ -1625,3 +1625,46 @@ test('calendar event response requires named action before attendee repository m
   assert.equal(response.status, 200);
   assert.deepEqual(calls, [['respond', agentId, eventId, request.body]]);
 });
+
+
+
+test('finance movement history endpoint requires finance.read and forwards validated filters', async () => {
+  const calls = [];
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    financeReadModel: {
+      async listMovements(query) {
+        calls.push(query);
+        return { items: [{ id: 'movement-1' }], limit: query.limit, offset: query.offset, hasMore: false };
+      }
+    },
+    authorizeAction: async (_principal, action) => action === 'finance.read'
+  });
+  const response = await handler({
+    method: 'GET',
+    url: '/api/crm/finance/movements/history?from=2026-11-01&to=2026-11-30&type=commission_refund&direction=outflow&currency=RUB&status=reconciled&limit=25&offset=50'
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.items, [{ id: 'movement-1' }]);
+  assert.deepEqual(calls, [{
+    actorId: otherId, fromDate: '2026-11-01', toDate: '2026-11-30',
+    movementType: 'commission_refund', direction: 'outflow', currency: 'RUB',
+    reconciliationStatus: 'reconciled', dealId: null, limit: 25, offset: 50
+  }]);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/finance/movements/history?unknown=x' })).status, 400);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/finance/movements/history?limit=201' })).status, 400);
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/finance/movements/history' })).status, 405);
+
+  let reads = 0;
+  const denied = createCrmHttpHandler({
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    financeReadModel: { async listMovements(){ reads++; return { items: [] }; } }
+  });
+  assert.equal((await denied({ method: 'GET', url: '/api/crm/finance/movements/history' })).status, 403);
+  assert.equal(reads, 0);
+});
