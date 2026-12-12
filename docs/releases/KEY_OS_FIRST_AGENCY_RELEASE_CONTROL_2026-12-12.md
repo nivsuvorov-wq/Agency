@@ -584,3 +584,58 @@ Do not expand or build these for the first release: multi-tenant SaaS, Avito pub
 6. The release is complete only when an agent and manager can finish the journey without demo APIs, manual database edits or hidden operator intervention, and the manager's pipeline/finance views reconcile to canonical records.
 
 **Current release decision:** `INTERNAL_ONLY / NOT_RELEASE_READY`. The next progress measure is the number of accepted steps in §9.3, not the number of WP-0.4 commits.
+
+
+## 9.6 CRM vertical-slice source trace — 2026-12-12
+
+**Audited source ref before this note:** `88fa34e17c8141777937c5f7d308cc5cc87d1ab3`.  
+**Audit mode:** read-only source trace; no tests, CI, PostgreSQL, migrations, browser or deployment run.
+
+### Confirmed source wiring
+
+| Step | Current source evidence | Bounded conclusion |
+|---|---|---|
+| Event Core CRM composition | `apps/event-core/server/src/server.mjs`, `first-slice-crm-runtime.mjs` | Server entrypoint composes the employee-auth runtime and mounts the CRM handler over the canonical PostgreSQL pool. |
+| Manager lead list | `crm-http.mjs` → `lead-scope-repository.mjs` | Manager reads agency leads; agent reads assigned leads. Agent SQL scope includes `responsible_user_id = principal.userId`. |
+| Create lead | `crm-http.mjs` → `manual-lead-repository.mjs` | POST is manager-only, requires mutation verification, strict body allowlist, named action authorization and requestId-based command handling. |
+| Assign lead | `crm-http.mjs` → `assignmentRuntime` → `lead-assignment-repository.mjs` | GET preview and POST assignment are mounted; runtime resolves trusted principal; repository requires manager session, active agent recipient, expected lead version, idempotency requestId and transactional assignment. |
+| Agent workspace identity | `crm-http.mjs` GET `/api/crm/me` | Returns trusted principal ID and role; browser session restore calls this endpoint. |
+| BFF/client integration | `event-core-auth-proxy.mjs`, `local-admin/src/server.mjs`, `public/app.js` | Event Core auth mode routes approved CRM calls through the same-origin proxy; local demo API is disabled in this mode. |
+
+### Important correction to the first-slice plan
+
+The first CRM vertical slice is not yet a complete end-to-end operation. Source wiring is present for manager create → manager assign → agent scoped read, but this audit has not yet established all of the following:
+
+- the exact UI caller payload and response projection for each create/assignment/read operation;
+- assignment preview and assignment POST authorization and BFF route parity for all query/body variants;
+- the agent's complete update-details, interaction/timeline and follow-up task path, including repository transaction and audit effects;
+- cross-agent negative access for each record and mutation path;
+- live database schema compatibility and migration order;
+- browser session restore, manager-to-agent handoff and persistence after reload.
+
+The first vertical slice should therefore be narrowed to the exact scenario already supported by the current role model:
+
+`Manager login → create lead/contact → assign active agent → agent login/session restore → agent sees only assigned lead/contact → agent records an interaction and follow-up task → manager sees the resulting agency record and audit/history.`
+
+Do not broaden this slice into full buyer requirements, matching or property catalogue until this CRM path is accepted.
+
+### Current P0 source risks / decisions to resolve before implementation
+
+1. **Lead create is manager-only by explicit policy.** Keep this unless the owner explicitly changes the role model; do not make agent lead creation available as an incidental fix.
+2. **Assignment is versioned and manager-only.** Preserve optimistic version and requestId idempotency; do not replace it with a simple owner-field update.
+3. **Agent scope is current-assignment based.** Reassignment semantics must be checked against history and task handoff so access does not leak to the former agent.
+4. **Do not assume timeline equals interaction write.** Trace the exact interaction command and follow-up task command separately before calling the scenario complete.
+5. **Current source comments in the assignment repository describe the command as not wired to HTTP routes, but the inspected current `crm-http.mjs` and runtime do mount `assignmentRuntime`.** Treat the code path as source-wired; the stale comment should be corrected only in a bounded source change after the full contract trace is complete.
+
+### Evidence files and current blob SHAs
+
+- `first-slice-crm-runtime.mjs`: `6fe89bfd083bc60a65a36158eef16c5981ad1f31`
+- `crm-http.mjs`: `d2983036be63e98eae65f2454ea2733db8db58d9`
+- `authz.mjs`: `80abced9ad2280e415f18d048cd76a3cec11e706`
+- `lead-scope-repository.mjs`: `[see current branch blob at audited ref]`
+- `lead-assignment-repository.mjs`: `94e4455a323ec41448ad283c4e312408a7197abf`
+- `local-admin/src/server.mjs`: `9252f1bf5bbb46d85afc78a3501d3aa5f5e08e13`
+
+**Status:** source composition and main manager→agent ownership path traced; exact UI/HTTP/repository contract and negative-scope closure remain **PARTIAL / NOT_RUNTIME_VERIFIED**.
+
+**Next bounded audit item:** finish the exact caller/body/response/authorization trace for lead creation, assignment, agent interaction and follow-up task; then update the evidence matrix. No code change is authorized by this audit note alone.
