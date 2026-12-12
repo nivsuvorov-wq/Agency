@@ -667,6 +667,23 @@ test('record workspace exposes scoped related-record sections',async()=>{
  assert.equal((await handler({method:'GET',url:`/api/crm/records/leads/${leadId}/relations?extra=1`})).status,400);
 });
 
+test('deal detail endpoint delegates to the scoped read-only deal repository',async()=>{
+ const calls=[];
+ const dealId='11111111-1111-4111-8111-111111111111';
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>principal,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  dealScopeRepository:{async getDealById(p,id){calls.push([p.userId,id]);return {id,booking_agent_id:p.userId};}}
+ });
+ const response=await handler({method:'GET',url:`/api/crm/deals/${dealId}`});
+ assert.equal(response.status,200);
+ assert.deepEqual(response.body.item,{id:dealId,booking_agent_id:agentId});
+ assert.deepEqual(calls,[[agentId,dealId]]);
+ assert.equal((await handler({method:'POST',url:`/api/crm/deals/${dealId}`})).status,405);
+ assert.equal((await handler({method:'GET',url:`/api/crm/deals/${dealId}?unexpected=1`})).status,400);
+ assert.equal((await handler({method:'GET',url:'/api/crm/deals/not-a-uuid'})).status,400);
+});
 test('deal lifecycle endpoint validates and forwards bounded query plans',async()=>{
  const calls=[];
  const handler=createCrmHttpHandler({
