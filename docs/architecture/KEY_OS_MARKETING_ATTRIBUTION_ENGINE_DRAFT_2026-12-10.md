@@ -282,3 +282,12 @@ The campaign analytics response now exposes separate completeness datasets rathe
 
 These are evidence-completeness signals, not automatic receivables, payment failures, agent debts or proof that a campaign did not generate business. In particular, "no reconciled receipt in period" is a period-scoped observation only; the receipt may exist outside the selected period or be pending reconciliation. Missing campaign/spend links remain visible and are not auto-assigned. No historical records are rewritten and no financial movement is created.
 
+
+### 15.7 Unified campaign performance read model
+
+A unified `campaignPerformanceRows` read model now combines the reviewed campaign cohort funnel with spend and finance evidence on a campaign/currency key. It reports leads, leads with bookings, leads with completed deals, bookings, completed deals, cancellation/completion funnel rates, recorded marketing spend, allocated and unallocated spend, reconciled marketing cash cost, unreconciled payments, reconciled commission receipts, accrued direct-deal costs, derived agent commission share, deal/receipt completeness warnings, recorded spend per lead and reconciled cash cost per lead.
+
+Spend and finance amounts remain separated by currency; they are never summed across currencies. Funnel counts are repeated on each currency row as campaign-level denominators, not partitioned currency outcomes. Cost-per-lead labels identify the numerator basis: recorded spend per lead is not paid cash cost, while reconciled cash cost per lead uses only the allocated reconciled settlement.
+
+Campaign budget is explicitly unavailable because no canonical campaign-budget register/field is currently present in the inspected schema and repository. The model returns `campaign_budget: null` and `budget_status: not_available_no_campaign_budget_register`; it does not treat missing budget as zero. Contribution margin and ROMI remain `not_calculated`: the recognition policy, complete cost coverage and approved attribution model are not yet in place. The read model is management reporting only and does not create financial postings or execute payments.
+
