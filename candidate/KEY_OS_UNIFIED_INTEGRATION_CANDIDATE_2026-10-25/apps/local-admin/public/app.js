@@ -362,7 +362,7 @@ async function openShowingEditModal(item){
   button.disabled=true;error.textContent='';
   try{
    const command={title:String(data.get('title')||'').trim(),startsAt:startsAt.toISOString(),endsAt:endsAt.toISOString(),status:String(data.get('status')||item.status),location:String(data.get('location')||''),description:String(data.get('description')||''),attendeeIds:[...form.querySelector('[name="attendeeIds"]').selectedOptions].map(option=>option.value),...(data.has('responsibleAgentId')?{responsibleAgentId:String(data.get('responsibleAgentId')||'')}:{}),propertyIds,expectedVersion:item.version};
-   await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(item.id),{method:'PATCH',body:{...command,requestId:crmCommandRequestId(form,command)}});
+   await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(item.id),{method:'PATCH',body:{...command,requestId:await crmCommandRequestId(form,command,'calendar-update:'+item.id)}});
    crmClearCommandRequestId(form);
    closeShowingEditModal();toast('Показ и список квартир обновлены. Изменения записаны в историю.');await loadCrmCalendar();
   }catch(error){error.textContent=error.message;button.disabled=false;}
@@ -1568,15 +1568,34 @@ async function crmRequest(path, options = {}) {
 }
 
 const crmCommandRetryKeys = new WeakMap();
-function crmCommandRequestId(element, payload) {
+async function crmCommandRequestId(element, payload, scope) {
   const fingerprint = JSON.stringify(payload);
   const previous = crmCommandRetryKeys.get(element);
   if (previous?.fingerprint === fingerprint) return previous.requestId;
-  const requestId = crypto.randomUUID();
-  crmCommandRetryKeys.set(element, { fingerprint, requestId });
+  let storageKey = null;
+  if (window.crypto?.subtle && typeof TextEncoder === 'function') {
+    const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprint));
+    const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+    storageKey = 'key-os:calendar-command:' + scope + ':' + hash;
+  }
+  let requestId = null;
+  if (storageKey) {
+    try { requestId = window.sessionStorage.getItem(storageKey); } catch {}
+  }
+  if (!requestId) {
+    requestId = crypto.randomUUID();
+    if (storageKey) {
+      try { window.sessionStorage.setItem(storageKey, requestId); } catch {}
+    }
+  }
+  crmCommandRetryKeys.set(element, { fingerprint, requestId, storageKey });
   return requestId;
 }
 function crmClearCommandRequestId(element) {
+  const previous = crmCommandRetryKeys.get(element);
+  if (previous?.storageKey) {
+    try { window.sessionStorage.removeItem(previous.storageKey); } catch {}
+  }
   crmCommandRetryKeys.delete(element);
 }
 
@@ -3293,7 +3312,7 @@ document.addEventListener('click', async event => {
     completeShowingButton.disabled=true;
     try{
       const command={status:'completed',expectedVersion:item.version};
-      await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(eventId),{method:'PATCH',body:{...command,requestId:crmCommandRequestId(completeShowingButton,command)}});
+      await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(eventId),{method:'PATCH',body:{...command,requestId:await crmCommandRequestId(completeShowingButton,command,'calendar-update:'+eventId)}});
       crmClearCommandRequestId(completeShowingButton);
       toast('Показ завершён. Теперь можно зафиксировать результат и реакции по квартирам.');
       await loadCrmCalendar();
@@ -3340,7 +3359,7 @@ document.addEventListener('click', async event => {
     const status = window.prompt('Статус: scheduled, completed или cancelled', item.status || 'scheduled'); if (status === null) return;
     try {
       const command={title:title.trim(),startsAt:new Date(starts).toISOString(),endsAt:new Date(ends).toISOString(),status,expectedVersion:item.version};
-      await crmRequest('/api/crm/calendar/events/' + encodeURIComponent(item.id), { method:'PATCH', body:{...command,requestId:crmCommandRequestId(editCalendarEvent,command)} });
+      await crmRequest('/api/crm/calendar/events/' + encodeURIComponent(item.id), { method:'PATCH', body:{...command,requestId:await crmCommandRequestId(editCalendarEvent,command,'calendar-update:'+item.id)} });
       crmClearCommandRequestId(editCalendarEvent);
       toast('Встреча обновлена.'); await loadCrmCalendar();
     } catch(error) { toast(error.message,'error'); }
@@ -3571,7 +3590,7 @@ document.addEventListener('submit', async event => {
   const button=calendarForm.querySelector('button[type="submit"]');if(button)button.disabled=true;
   try{
    const command={leadId:String(d.get('leadId')||''),title:String(d.get('title')||'').trim(),description:String(d.get('description')||''),location:String(d.get('location')||''),startsAt,endsAt,attendeeIds,propertyIds:eventPurpose==='showing'?propertyIds:[],eventPurpose,...(String(d.get('responsibleAgentId')||'').trim()?{responsibleAgentId:String(d.get('responsibleAgentId')).trim()}: {})};
-   await crmRequest('/api/crm/calendar/events',{method:'POST',body:{...command,requestId:crmCommandRequestId(calendarForm,command)}});
+   await crmRequest('/api/crm/calendar/events',{method:'POST',body:{...command,requestId:await crmCommandRequestId(calendarForm,command,'calendar-create')}});
    crmClearCommandRequestId(calendarForm);
    toast('Встреча добавлена в календарь.');crmState.propertyPickers.calendar.selected=[];crmState.propertyPickers.calendar.query='';crmState.propertyPickers.calendar.items=[];crmState.propertyPickers.calendar.offset=0;crmState.propertyPickers.calendar.total=0;calendarForm.reset();await loadCrmCalendar();
   }catch(error){toast(error.message,'error');}
