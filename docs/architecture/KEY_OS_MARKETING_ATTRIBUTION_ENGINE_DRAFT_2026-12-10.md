@@ -263,3 +263,6 @@ This is an allocation of bank-confirmed expense settlement to campaign managemen
 
 ROMI remains `not_calculated`: the system still needs an approved contribution-margin recognition policy, complete campaign cost coverage (including relevant overhead/tax treatment where applicable), and an approved attribution model before presenting a return ratio.
 
+
+Spend reconciliation also exposes the portion of recorded campaign spend allocated to canonical expenses and the remaining unallocated recorded spend, with `no_expense_allocation`, `partially_allocated` or `fully_allocated` status. This prevents a spend row from appearing fully evidenced merely because it has a campaign ID. Allocated-to-expense is not proof of payment; only the separate reconciled cash-cost field is.
+
