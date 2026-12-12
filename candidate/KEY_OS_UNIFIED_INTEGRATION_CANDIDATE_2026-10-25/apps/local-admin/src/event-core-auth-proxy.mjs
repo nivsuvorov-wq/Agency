@@ -1,6 +1,8 @@
 const AUTH_ROUTES = new Map([
   ['/api/auth/login', new Set(['POST'])],
-  ['/api/auth/logout', new Set(['POST'])]
+  ['/api/auth/logout', new Set(['POST'])],
+  ['/api/auth/activate', new Set(['POST'])],
+  ['/api/auth/password-reset', new Set(['POST'])]
 ]);
 const CRM_UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 const CRM_ROUTES = [
@@ -162,7 +164,8 @@ export function createEventCoreAuthProxy({
     }
 
     const method = String(request.method || 'GET').toUpperCase();
-    const authMethods = AUTH_ROUTES.get(target.pathname);
+    const credentialIssueRoute = /^\\/api\\/auth\\/employees\\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\/(?:activation-link|password-reset-link)$/.test(target.pathname);
+    const authMethods = AUTH_ROUTES.get(target.pathname) || (credentialIssueRoute ? new Set(['POST']) : null);
     const crmMatch = resolveCrmRoute(target.pathname, method);
     if (authMethods && target.search) {
       return { status: 400, body: { error: 'invalid_query' }, headers: {} };
@@ -196,11 +199,11 @@ export function createEventCoreAuthProxy({
     }
     const mutating = method !== 'GET';
     const csrf = request.headers?.['x-csrf-token'];
-    const protectedLogout = target.pathname === '/api/auth/logout';
-    if (protectedLogout && (typeof cookie !== 'string' || !cookie || cookie.length > 8192)) {
+    const protectedAuthMutation = target.pathname === '/api/auth/logout' || credentialIssueRoute;
+    if (protectedAuthMutation && (typeof cookie !== 'string' || !cookie || cookie.length > 8192)) {
       return { status: 401, body: { error: 'unauthorized' }, headers: {} };
     }
-    if (protectedLogout && (typeof csrf !== 'string' || !SAFE_TOKEN.test(csrf))) {
+    if (protectedAuthMutation && (typeof csrf !== 'string' || !SAFE_TOKEN.test(csrf))) {
       return { status: 403, body: { error: 'mutation_request_rejected' }, headers: {} };
     }
     if (isCrm && mutating && (typeof csrf !== 'string' || !SAFE_TOKEN.test(csrf))) {
