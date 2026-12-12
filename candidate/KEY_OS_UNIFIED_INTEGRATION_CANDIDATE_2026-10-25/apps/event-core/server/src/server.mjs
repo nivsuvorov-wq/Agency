@@ -49,6 +49,7 @@ const server = createKeyHttpServer({
   internalApiToken: process.env.INTERNAL_API_TOKEN,
   employeeLoginHandler: authRuntime.handleLoginRequest,
   employeeMfaHandler: authRuntime.handleMfaRequest,
+  employeeLogoutHandler: authRuntime.handleLogoutRequest,
   loginMaxBodyBytes: runtimeConfig.maxLoginBodyBytes,
   mfaMaxBodyBytes: runtimeConfig.maxLoginBodyBytes,
   crmHandler: crmRuntime.handleCrmRequest
