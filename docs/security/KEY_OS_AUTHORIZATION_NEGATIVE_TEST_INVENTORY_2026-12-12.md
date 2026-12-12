@@ -447,3 +447,23 @@ Canonical reconciliation commits:
 - Issue #34/#47/#48 bodies now include superseding decision addenda; all remain open for implementation/acceptance as applicable. Policy selection is closed, route/HTTP/runtime acceptance is not.
 
 **Security boundary:** this documentation reconciliation does not authorize mounting routes or enabling production writes. Active route wiring, trusted session/D-04, complete D-05 runtime composition, actual HTTP tests, exact preview field approval, assignment history/idempotency/audit retention, migration compatibility and disposable PostgreSQL acceptance remain separate release gates. Existing static/UI test authored in section 8.5 remains NOT_RUN.
+
+
+## 8.7 Active-server composition contradicts route stop condition — 2026-12-12
+
+Static inspection of the current candidate shows:
+- `apps/event-core/server/src/server.mjs` creates the employee-auth runtime and first-slice CRM runtime, then passes `handleLoginRequest`, `handleMfaRequest`, `handleLogoutRequest` and `crmRuntime.handleCrmRequest` into `createKeyHttpServer`.
+- The same entrypoint calls `server.listen` and logs that employee login + CRM API are mounted.
+- `http-server.mjs` forwards `/api/crm/*` to the supplied CRM handler.
+- `server.mjs` uses Node `http`, defaults HOST to loopback but accepts environment override; this source review did not establish TLS termination, proxy topology, inbound listener restrictions or actual network reachability.
+
+This source composition conflicts with the release/owner stop condition that protected CRM routes remain unmounted until actual-server acceptance and deployment boundary approval. It is not evidence that a server is currently running or externally reachable. No runtime was started.
+
+Other bounded D-03/D-04 findings:
+- Runtime configuration requires explicit allowed origins, Argon2 parameters, shared login rate limits, idle/absolute session lifetimes, MFA encryption/TOTP parameters and challenge limits; no security-sensitive defaults are supplied.
+- Employee login service requires username and non-empty password but does not impose a minimum password length at authentication time (expected to be enforced at credential creation/reset through the injected password policy).
+- Credential repository requires an explicit password-policy callback and does not choose a minimum length. Owner package approved 12 characters, but the later role-specific 15/12 OWASP refinement is not owner-approved. Do not silently select either value.
+- Manager/admin password-only login receives only an MFA challenge/enrollment path; full session is issued after TOTP. Agents may receive password-only session under the owner-approved first-slice policy.
+- Session cookie and CSRF verifier source use the approved host-only Secure/HttpOnly/SameSite=Lax cookie and exact HTTPS Origin + session-bound synchronizer token pattern.
+
+**Status:** source composition is a P0 containment/reconciliation blocker. No code change, server start, tests, CI, database, migration, browser, deployment or network probe was performed. Obtain explicit owner authorization before changing active handler mounting.
