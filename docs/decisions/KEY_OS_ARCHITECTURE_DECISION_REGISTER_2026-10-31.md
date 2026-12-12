@@ -57,7 +57,7 @@ Internal security remains mandatory: server authentication, employee roles, agen
 
 **D-03 owner decision — approved 2026-10-31:** Use native KEY OS employee accounts. Every employee receives an individual login and password. Event Core is the sole authority for credential verification and server-side session lifecycle. Do not make initial access dependent on Google/Microsoft/another external SSO or managed identity provider. Do not create separate authentication stores in Event Core and Local Admin.
 
-**Owner decisions recorded 2026-11-01 (Issue #46):** use an immutable assigned username; administrator-created individual account with one-time activation and employee-set password; Event Core is the only credential/session authority; Argon2id password hashing; block common/compromised passwords; MFA mandatory for managers/admins and deferred for agents in the first slice; administrator-triggered one-time activation/reset without administrator access to the final password; deactivation revokes all sessions. The accepted package originally recorded a 12-character minimum for all accounts. The project owner later approved a role-specific refinement on 2026-12-12: 15 Unicode code points for agents and 12 for managers/admins. The common/compromised-password block remains mandatory for every role. Hash parameters require deployment-hardware benchmarking. Numeric idle/absolute session lifetimes and operational abuse thresholds remain open.
+**Owner decisions recorded 2026-11-01 (Issue #46):** use an immutable assigned username; administrator-created individual account with one-time activation and employee-set password; Event Core is the only credential/session authority; Argon2id password hashing; block common/compromised passwords; MFA deferred for all roles in the first slice; administrator-triggered one-time activation/reset without administrator access to the final password; deactivation revokes all sessions. The project owner reconfirmed on 2026-12-12 that the minimum is 12 Unicode code points for every role and explicitly deferred MFA for all roles in the first slice. The common/compromised-password block remains mandatory for every role. Hash parameters require deployment-hardware benchmarking. Numeric idle/absolute session lifetimes and operational abuse thresholds remain open.
 
 **D-04 owner decision recorded 2026-11-01 (Issue #46):** canonical `authMethod: 'server-session'`; omit assurance metadata in the first slice; use `__Host-key_os_session` with Secure, HttpOnly, Path=/, SameSite=Lax and no Domain; browser mutations require exact configured Origin allowlist, session-bound synchronizer CSRF token and JSON content-type validation; no implicit proxy trust or proxy-supplied identity. Actual allowed Origin values, TLS termination, proxy hops/header stripping, listener reachability and actual-server HTTP acceptance remain implementation/deployment gates. D-04 is therefore **OWNER-DECIDED CONTRACT / IMPLEMENTATION OPEN**, not wholly OPEN.
 
@@ -205,7 +205,7 @@ This addendum reconciles the original 2026-10-31 register with the explicit owne
 
 | Area | Decision status | What is actually closed | What remains open |
 |---|---|---|---|
-| D-03 | OWNER-DECIDED MODEL + PASSWORD MINIMUMS | Native employee accounts, immutable assigned username, Event Core credential/session authority, admin-created one-time activation/reset, Argon2id, agent minimum 15 code points, manager/admin minimum 12, manager/admin MFA, agents deferred, deactivation revokes sessions | Compromised-password checker selection, deployment hash parameters, activation/reset delivery, numeric idle/absolute lifetimes, abuse thresholds and operational ownership |
+| D-03 | OWNER-DECIDED MODEL + PASSWORD MINIMUMS | Native employee accounts, immutable assigned username, Event Core credential/session authority, admin-created one-time activation/reset, Argon2id, 12 code points minimum for every role; MFA deferred for all roles in the first slice, deactivation revokes sessions | Compromised-password checker selection, deployment hash parameters, activation/reset delivery, numeric idle/absolute lifetimes, abuse thresholds and operational ownership |
 | D-04 | OWNER-DECIDED CONTRACT | `server-session`; no assurance field; secure host-only cookie; exact Origin + session-bound CSRF + JSON mutation contract; no implicit proxy trust | Actual Origin values, TLS/proxy/listener topology, complete HTTP integration and acceptance |
 | D-05 | PARTIALLY OWNER-DECIDED | Two lead read actions; agent assigned-lead interaction/follow-up; assignee-only open→complete/cancel; manager assignment/reassignment business action boundary | Full route/action and field matrix, actual policy wiring/HTTP tests, admin/operations permissions, unresolved feature actions |
 | D-06 | OWNER-DECIDED BUSINESS POLICY | Manager assignment/reassignment, mandatory reason for reassignment, explicit per-open-task recipient selection, atomic handoff | Canonical implementation/compatibility/HTTP acceptance and external legacy `responsible_id` consumer gate |
@@ -215,15 +215,15 @@ This addendum reconciles the original 2026-10-31 register with the explicit owne
 
 **Release boundary:** all protected CRM and employee-auth routes remain intentionally unmounted in the active Event Core server. This decision reconciliation does not authorize route mounting, production migration, deployment or use of real client data. Release remains `INTERNAL_ONLY / NOT RELEASE_READY` until D-03/D-04/D-05 implementation, actual-server acceptance and the remaining first-agency release gates are complete.
 
-## 7. D-03 password minimum refinement — owner approval 2026-12-12
+## 7. D-03 password and MFA policy — owner decision 2026-12-12
 
-The project owner explicitly approved the role-specific minimum passphrase lengths in this conversation. This supersedes the earlier 12-character minimum for all accounts recorded in Issue #46:
+The project owner explicitly confirmed:
 
-- **Agent:** minimum 15 Unicode code points; MFA remains deferred in the first slice.
-- **Manager and admin:** minimum 12 Unicode code points; MFA remains mandatory before real CRM data.
-- Passwords are stored only as Argon2id hashes. Administrators cannot view or set the employee's final password.
+- **All roles:** minimum 12 Unicode code points.
+- **MFA:** deferred for all roles in the first slice; do not require enrollment or a challenge to obtain a password-authenticated session.
+- Passwords remain Argon2id hashes. Administrators cannot view or set an employee's final password.
 - Activation and password reset use single-use, expiring tokens; credential changes revoke active sessions.
 
-The common/compromised-password block remains mandatory for every role. Its concrete checker/provider, privacy behavior and operational availability are still an implementation gate; a missing or failing checker must reject the password. This approval does not select a breach-check provider or authorize HTTP route mounting, employee provisioning with real identities, migration or deployment.
+The common/compromised-password block remains mandatory for every role. Its concrete checker/provider, privacy behavior and operational availability remain implementation gates; a missing or failing checker must reject the password. This policy decision does not authorize HTTP route mounting, employee provisioning with real identities, migration or deployment.
 
-**Implementation status:** role-aware policy module and credential-repository role context are source-present on the feature branch. Runtime composition, checker selection, credential HTTP endpoints, UI lifecycle and acceptance tests remain open. Do not mark D-03 implementation complete.
+**Implementation status:** the password policy, login service and login runtime on the feature branch have been updated to this decision. Unit/acceptance tests have been updated but were not run in this work session. Argon2 deployment parameters, checker availability, activation/reset delivery, session lifetimes, abuse thresholds, HTTP integration and release acceptance remain open.
