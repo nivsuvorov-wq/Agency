@@ -424,3 +424,12 @@ test('expense register separates registered payments from reconciled cash outflo
   assert.match(sql, /confirmed_paid_total/);
   assert.match(sql, /FILTER \(WHERE payment\.reconciliation_status='reconciled'\)/);
 });
+
+test('agent compensation exposes post-refund advance separately from payable availability', () => {
+  const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
+  const start = source.indexOf('async listAgentCompensation');
+  const end = source.indexOf('async listAgentCompensationSummary', start);
+  const register = source.slice(start, end);
+  assert.match(register, /GREATEST\(COALESCE\(m\.paid_total, 0\) -\s*\(COALESCE\(m\.net_received, 0\) \* a\.rate_percent \/ 100\), 0\)::text\s*END AS advance_amount/);
+  assert.match(register, /GREATEST\(COALESCE\(m\.net_received, 0\) \* a\.rate_percent \/ 100 - COALESCE\(m\.paid_total, 0\), 0\)::text AS available/);
+});
