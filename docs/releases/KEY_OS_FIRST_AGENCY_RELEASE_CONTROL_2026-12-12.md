@@ -656,3 +656,28 @@ The agent follow-up operation is a single atomic domain command, not two indepen
 Current UI blob SHA: `36512927986af9112a7d62f71a73630362921d2d`; CRM HTTP blob SHA: `d2983036be63e98eae65f2454ea2733db8db58d9`; CRM repository blob SHA: `216c04990e919ecdb63a2b1439036cad66023152`; task scope repository blob SHA: `[re-fetch before source edit]`.
 
 This completes the static caller → BFF → HTTP → policy → repository trace for the interaction/follow-up branch only. It does not establish SQL runtime, migrations, audit rollback under PostgreSQL, or browser acceptance.
+
+
+### Migration-runner correction — 2026-12-12
+
+The earlier §9.2 statement that a canonical Event Core migration release mechanism is missing was too broad and is corrected here.
+
+The inspected candidate contains:
+- `apps/event-core/server/scripts/migrate-event-core.mjs`;
+- `npm run migrate:db` in the Event Core server package;
+- ordered numbered SQL migrations `001_init.sql` through `073_signed_contract_evidence_database_validation.sql` in the inspected tree;
+- migration history table `key_event_core_schema_migrations`, SHA-256 checksum verification, advisory locking, transactional application and refusal of unknown migration history;
+- explicit manual preflight confirmation for selected data-sensitive migrations;
+- execution guard requiring `KEY_EVENT_CORE_ALLOW_MIGRATIONS=1`, a `disposable` or `staging` target and `DATABASE_URL`; production is not supported by this runner.
+
+**Corrected conclusion:** a migration runner and ordered migration set exist in source. What remains unproven is whether the entire migration chain applies cleanly to a fresh disposable PostgreSQL instance, whether preflights are satisfied, and whether the resulting schema matches the current runtime repositories. No migration was executed during this audit.
+
+### Lead-create / contact / assignment contract refinement
+
+- UI/BFF route registry includes `GET|POST /api/crm/leads`, `GET /api/crm/leads/{id}/assignment`, `POST /api/crm/leads/{id}/assignment`, and `GET /api/crm/contacts/{id}`.
+- Lead creation is manager-only, requires CSRF/request-integrity verification and named action authorization. The body is allowlisted; it must contain either a new contact object or an existing `contactId`, not both. Success returns `{ item }` with HTTP 201; exact idempotent replay returns HTTP 200.
+- New contact and lead creation, audit event and workflow outbox append are committed in one repository transaction. Existing contact reuse requires explicit selection and a contact already connected to a lead; duplicate phone/email identities are not silently merged.
+- Agent lead detail is scoped by lead ID AND current `responsible_user_id`; manager detail is agency-wide. Agent contact detail is scoped through EXISTS on a currently assigned lead. Contact search for lead creation is manager-only.
+- Assignment preview and commit are exposed through the CRM HTTP handler and assignment runtime. Commit is manager-authorized, requires mutation verification, strict body allowlist, active agent recipient, expected lead version, idempotency requestId, and (on reassignment) explicit reason plus exact open-task handoff set.
+
+**Remaining limitation:** these are source contracts and source-authored tests only. Test harnesses use mocked pools/handlers in the inspected unit files; no passing current-HEAD result or live PostgreSQL/browser behavior is established.
