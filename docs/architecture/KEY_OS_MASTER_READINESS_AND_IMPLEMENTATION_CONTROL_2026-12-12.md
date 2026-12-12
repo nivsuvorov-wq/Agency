@@ -696,3 +696,11 @@ Catalogue read routes are available to active agent/manager principals; create/u
 **Source defect repaired:** the catalogue `listPage()` implementation was truncated after its SQL `LIMIT`, and the standalone `count()` method was lost. Restored parameterized item query, same-snapshot count query, transaction completion/rollback/release, and standalone count method. Existing repository tests cover snapshot consistency and filter parity. Added contact-scope regression coverage for agent assignment scope, fixed projection and active-manager scope. All tests are authored/updated but NOT_RUN.
 
 **Status:** `SOURCE_REPAIRED / STATIC_CONTRACT_AUDIT_COMPLETE_FOR_CONTACT_AND_CATALOG_READS / TESTS_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED / BROWSER_ACCEPTANCE_NOT_RUN`. Remaining: confirm FIELD-05 and dedicated manager contact-detail UX with owner; consider contact-leads widget pagination only if complete history is required; run tests and browser acceptance when CI/runtime restrictions are lifted. No CI, test runner, PostgreSQL, migration apply, browser or deployment was run.
+
+### WP-0.4p — real-estate catalogue stale-response protection — 2026-12-12
+
+Static UI audit found that `loadRealEstateCatalog()` had no request sequencing. Rapid kind/filter/page changes could allow an older, slower request to overwrite newer catalogue results, totals, selected record and loading/error state. The loader now increments a catalogue-local request sequence, snapshots kind/offset/limit/query/status/projectId at request start, checks ownership after the primary and dependent catalogue requests, and only the current request may commit data, report errors, or clear loading state. Requests are also ignored after the workspace leaves the catalogue tab.
+
+Added `catalog-ui-request-sequence.test.mjs` static regression assertions for request snapshotting, stale-response guards and current-request-only cleanup. Test authored, NOT_RUN.
+
+**Status:** `SOURCE_WIRED / STATIC_REGRESSION_TEST_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED / BROWSER_ACCEPTANCE_NOT_RUN`. No CI, test runner, browser, PostgreSQL, migration apply or deployment was run. WP-0.4 remains open for remaining request/response projections and end-to-end browser acceptance.
