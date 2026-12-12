@@ -169,6 +169,38 @@ DROP TRIGGER IF EXISTS key_finance_transfer_account_trigger ON key_finance_movem
 CREATE TRIGGER key_finance_transfer_account_trigger
   BEFORE INSERT ON key_finance_movements
   FOR EACH ROW EXECUTE FUNCTION key_finance_validate_transfer_account();
+CREATE OR REPLACE FUNCTION key_finance_movement_audit()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $
+BEGIN
+  INSERT INTO key_audit_events
+    (actor_id, event_type, entity_type, entity_id, before_state, after_state, request_id, occurred_at)
+  VALUES (
+    CASE WHEN TG_OP = 'INSERT' THEN NEW.created_by ELSE NEW.reconciled_by END,
+    CASE WHEN TG_OP = 'INSERT'
+      THEN 'finance.movement.recorded'
+      ELSE 'finance.movement.reconciled' END,
+    'finance_movement',
+    NEW.id,
+    CASE WHEN TG_OP = 'INSERT' THEN '{}'::jsonb ELSE jsonb_build_object(
+      'reconciliationStatus', OLD.reconciliation_status, 'version', OLD.version
+    ) END,
+    jsonb_build_object(
+      'movementDate', NEW.movement_date, 'movementType', NEW.movement_type,
+      'direction', NEW.direction, 'amount', NEW.amount, 'currency', NEW.currency,
+      'dealId', NEW.deal_id, 'expenseId', NEW.expense_id, 'agentId', NEW.agent_id,
+      'transferGroupId', NEW.transfer_group_id, 'accountRef', NEW.account_ref,
+      'reconciliationStatus', NEW.reconciliation_status, 'evidenceRef', NEW.evidence_ref,
+      'version', NEW.version
+    ),
+    CASE WHEN TG_OP = 'INSERT' THEN NEW.idempotency_key ELSE NEW.reconciliation_request_id END,
+    COALESCE(NEW.reconciled_at, NEW.created_at)
+  );
+  RETURN NEW;
+END;
+$;
+
 DROP TRIGGER IF EXISTS key_finance_transfer_pair_trigger ON key_finance_movements;
 CREATE CONSTRAINT TRIGGER key_finance_transfer_pair_trigger
   AFTER INSERT ON key_finance_movements
