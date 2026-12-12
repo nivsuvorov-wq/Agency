@@ -35,11 +35,13 @@ test('first-slice auth and CRM are mounted only after explicit validated opt-in 
   assert.match(authConfigSource, /ARGON2_MEMORY_COST_KIB/);
   assert.match(authConfigSource, /AUTH_CREDENTIAL_COMPLETION_MAX_BODY_BYTES/);
   assert.match(authConfigSource, /AUTH_CREDENTIAL_TOKEN_TTL_SECONDS/);
+  assert.match(authConfigSource, /AUTH_PUBLIC_APP_ORIGIN/);
+  assert.match(authConfigSource, /allowedOrigins\.includes\(credentialEmailRelay\.publicAppOrigin\)/);
   assert.match(httpServerSource, /if \(!crmHandler\) return send\(404, \{ error: 'not_found' \}\)/);
   assert.match(httpServerSource, /if \(!employeeLoginHandler\) return send\(404, \{ error: 'not_found' \}\)/);
   assert.match(httpServerSource, /if \(!employeeLogoutHandler\) return send\(404, \{ error: 'not_found' \}\)/);
   assert.match(httpServerSource, /if \(!employeeCredentialCompletionHandler\) return send\(404, \{ error: 'not_found' \}\)/);
-  assert.match(httpServerSource, /if \(!employeeCredentialIssueHandler\) return send\(503, \{ error: 'credential_delivery_unavailable' \}\)/);
+  assert.match(httpServerSource, /if \(!employeeCredentialIssueHandler\) return send\(404, \{ error: 'not_found' \}\)/);
 });
 
 test('trusted client key uses the socket peer and never trusts forwarding headers', () => {
