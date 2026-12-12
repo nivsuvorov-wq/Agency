@@ -588,14 +588,21 @@ export function createFinanceReadModel(pool, {
                   e.incurred_date, e.planned_date, e.due_date, e.cost_type, e.cost_class,
                   e.deal_id, e.counterparty_ref, e.description, e.evidence_ref,
                   e.created_at, e.updated_at,
-                  COALESCE(p.paid_total, 0)::text AS paid_total,
-                  GREATEST(e.amount - COALESCE(p.paid_total, 0), 0)::text AS outstanding
+                  COALESCE(p.registered_paid_total, 0)::text AS paid_total,
+                  COALESCE(p.confirmed_paid_total, 0)::text AS reconciled_paid_total,
+                  GREATEST(COALESCE(p.registered_paid_total, 0) - COALESCE(p.confirmed_paid_total, 0), 0)::text AS pending_payment_total,
+                  GREATEST(e.amount - COALESCE(p.registered_paid_total, 0), 0)::text AS outstanding
            FROM key_finance_expenses e
            LEFT JOIN LATERAL (
-             SELECT COALESCE(sum(m.amount - COALESCE((SELECT sum(r.amount) FROM key_finance_movements r
-                                                       WHERE r.reversal_of_id=m.id AND r.reconciliation_status='reconciled'),0)),0) AS paid_total
-             FROM key_finance_movements m
-             WHERE m.expense_id=e.id AND m.movement_type='expense_payment' AND m.direction='outflow'
+             SELECT COALESCE(sum(payment.net_amount),0) AS registered_paid_total,
+                    COALESCE(sum(payment.net_amount) FILTER (WHERE payment.reconciliation_status='reconciled'),0) AS confirmed_paid_total
+             FROM (
+               SELECT m.id, m.reconciliation_status,
+                      m.amount - COALESCE((SELECT sum(r.amount) FROM key_finance_movements r
+                                           WHERE r.reversal_of_id=m.id AND r.reconciliation_status='reconciled'),0) AS net_amount
+               FROM key_finance_movements m
+               WHERE m.expense_id=e.id AND m.movement_type='expense_payment' AND m.direction='outflow'
+             ) payment
            ) p ON true
            WHERE ($1::text IS NULL OR e.status=$1)
            ORDER BY COALESCE(e.due_date, e.incurred_date, e.planned_date) DESC, e.created_at DESC
