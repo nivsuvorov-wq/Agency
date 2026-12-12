@@ -704,3 +704,9 @@ Static UI audit found that `loadRealEstateCatalog()` had no request sequencing. 
 Added `catalog-ui-request-sequence.test.mjs` static regression assertions for request snapshotting, stale-response guards and current-request-only cleanup. Test authored, NOT_RUN.
 
 **Status:** `SOURCE_WIRED / STATIC_REGRESSION_TEST_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED / BROWSER_ACCEPTANCE_NOT_RUN`. No CI, test runner, browser, PostgreSQL, migration apply or deployment was run. WP-0.4 remains open for remaining request/response projections and end-to-end browser acceptance.
+
+### WP-0.4q — lead-list stale-response protection — 2026-12-12
+
+The same asynchronous race pattern was present in the primary lead list: rapid saved-view/group changes or page requests could allow an older response to replace a newer lead list and pagination state. `loadCrmLeads()` now uses a monotonically increasing request sequence, snapshots groupBy and offset at request start, and ignores a response unless it still owns the latest sequence. Added `lead-list-request-sequence.test.mjs` static regression assertions, NOT_RUN.
+
+**Status:** `SOURCE_WIRED / STATIC_REGRESSION_TEST_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED`. No CI, test runner, browser, PostgreSQL, migration apply or deployment was run. Continue auditing other list loaders and their stale-response/error-state contracts.
