@@ -361,7 +361,9 @@ async function openShowingEditModal(item){
   if(Number.isNaN(startsAt.getTime())||Number.isNaN(endsAt.getTime())||endsAt<=startsAt){error.textContent='Проверьте время начала и окончания.';return;}
   button.disabled=true;error.textContent='';
   try{
-   await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(item.id),{method:'PATCH',body:{title:String(data.get('title')||'').trim(),startsAt:startsAt.toISOString(),endsAt:endsAt.toISOString(),status:String(data.get('status')||item.status),location:String(data.get('location')||''),description:String(data.get('description')||''),attendeeIds:[...form.querySelector('[name="attendeeIds"]').selectedOptions].map(option=>option.value),...(data.has('responsibleAgentId')?{responsibleAgentId:String(data.get('responsibleAgentId')||'')}:{}),propertyIds,expectedVersion:item.version,requestId:crypto.randomUUID()}});
+   const command={title:String(data.get('title')||'').trim(),startsAt:startsAt.toISOString(),endsAt:endsAt.toISOString(),status:String(data.get('status')||item.status),location:String(data.get('location')||''),description:String(data.get('description')||''),attendeeIds:[...form.querySelector('[name="attendeeIds"]').selectedOptions].map(option=>option.value),...(data.has('responsibleAgentId')?{responsibleAgentId:String(data.get('responsibleAgentId')||'')}:{}),propertyIds,expectedVersion:item.version};
+   await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(item.id),{method:'PATCH',body:{...command,requestId:crmCommandRequestId(form,command)}});
+   crmClearCommandRequestId(form);
    closeShowingEditModal();toast('Показ и список квартир обновлены. Изменения записаны в историю.');await loadCrmCalendar();
   }catch(error){error.textContent=error.message;button.disabled=false;}
  });
@@ -1563,6 +1565,19 @@ async function crmRequest(path, options = {}) {
     throw new Error(messages[body.error] || ('Ошибка CRM: ' + (body.error || response.status)));
   }
   return body;
+}
+
+const crmCommandRetryKeys = new WeakMap();
+function crmCommandRequestId(element, payload) {
+  const fingerprint = JSON.stringify(payload);
+  const previous = crmCommandRetryKeys.get(element);
+  if (previous?.fingerprint === fingerprint) return previous.requestId;
+  const requestId = crypto.randomUUID();
+  crmCommandRetryKeys.set(element, { fingerprint, requestId });
+  return requestId;
+}
+function crmClearCommandRequestId(element) {
+  crmCommandRetryKeys.delete(element);
 }
 
 const KEY_OS_WIDGET_DATA_SOURCES = Object.freeze({
@@ -3277,7 +3292,9 @@ document.addEventListener('click', async event => {
     if(new Date(item.ends_at).getTime()>Date.now()){toast('Завершить показ можно только после планового окончания.','error');return;}
     completeShowingButton.disabled=true;
     try{
-      await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(eventId),{method:'PATCH',body:{status:'completed',expectedVersion:item.version,requestId:crypto.randomUUID()}});
+      const command={status:'completed',expectedVersion:item.version};
+      await crmRequest('/api/crm/calendar/events/'+encodeURIComponent(eventId),{method:'PATCH',body:{...command,requestId:crmCommandRequestId(completeShowingButton,command)}});
+      crmClearCommandRequestId(completeShowingButton);
       toast('Показ завершён. Теперь можно зафиксировать результат и реакции по квартирам.');
       await loadCrmCalendar();
     }catch(error){toast(error.message,'error');completeShowingButton.disabled=false;}
@@ -3322,7 +3339,9 @@ document.addEventListener('click', async event => {
     const ends = window.prompt('Окончание (YYYY-MM-DDTHH:mm)', localDateTimeValue(item.ends_at)); if (ends === null) return;
     const status = window.prompt('Статус: scheduled, completed или cancelled', item.status || 'scheduled'); if (status === null) return;
     try {
-      await crmRequest('/api/crm/calendar/events/' + encodeURIComponent(item.id), { method:'PATCH', body:{ title:title.trim(), startsAt:new Date(starts).toISOString(), endsAt:new Date(ends).toISOString(), status, expectedVersion:item.version, requestId:crypto.randomUUID() } });
+      const command={title:title.trim(),startsAt:new Date(starts).toISOString(),endsAt:new Date(ends).toISOString(),status,expectedVersion:item.version};
+      await crmRequest('/api/crm/calendar/events/' + encodeURIComponent(item.id), { method:'PATCH', body:{...command,requestId:crmCommandRequestId(editCalendarEvent,command)} });
+      crmClearCommandRequestId(editCalendarEvent);
       toast('Встреча обновлена.'); await loadCrmCalendar();
     } catch(error) { toast(error.message,'error'); }
     return;
@@ -3551,7 +3570,9 @@ document.addEventListener('submit', async event => {
   if(eventPurpose==='showing'&&!propertyIds.length){toast('Для показа выберите хотя бы одну конкретную квартиру или лот. Рекомендуем добавить альтернативы из нескольких ЖК.','error');calendarForm.querySelector('[data-property-picker-search="calendar"]')?.focus();return;}
   const button=calendarForm.querySelector('button[type="submit"]');if(button)button.disabled=true;
   try{
-   await crmRequest('/api/crm/calendar/events',{method:'POST',body:{leadId:String(d.get('leadId')||''),title:String(d.get('title')||'').trim(),description:String(d.get('description')||''),location:String(d.get('location')||''),startsAt,endsAt,attendeeIds,propertyIds:eventPurpose==='showing'?propertyIds:[],eventPurpose,...(String(d.get('responsibleAgentId')||'').trim()?{responsibleAgentId:String(d.get('responsibleAgentId')).trim()}:{}),requestId:crypto.randomUUID()}});
+   const command={leadId:String(d.get('leadId')||''),title:String(d.get('title')||'').trim(),description:String(d.get('description')||''),location:String(d.get('location')||''),startsAt,endsAt,attendeeIds,propertyIds:eventPurpose==='showing'?propertyIds:[],eventPurpose,...(String(d.get('responsibleAgentId')||'').trim()?{responsibleAgentId:String(d.get('responsibleAgentId')).trim()}: {})};
+   await crmRequest('/api/crm/calendar/events',{method:'POST',body:{...command,requestId:crmCommandRequestId(calendarForm,command)}});
+   crmClearCommandRequestId(calendarForm);
    toast('Встреча добавлена в календарь.');crmState.propertyPickers.calendar.selected=[];crmState.propertyPickers.calendar.query='';crmState.propertyPickers.calendar.items=[];crmState.propertyPickers.calendar.offset=0;crmState.propertyPickers.calendar.total=0;calendarForm.reset();await loadCrmCalendar();
   }catch(error){toast(error.message,'error');}
   finally{if(button)button.disabled=false;}
