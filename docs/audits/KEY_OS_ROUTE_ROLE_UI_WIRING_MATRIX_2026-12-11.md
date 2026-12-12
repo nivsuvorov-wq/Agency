@@ -817,3 +817,51 @@ BFF method/query allowlists match these routes. Event Core independently validat
 These repositories are present in first-slice runtime source, but active candidate `server.mjs` remains ingress + voice only under RC-0.3 containment. No notification or workflow route is currently live through the active entrypoint.
 
 **Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment, scheduled worker or notification delivery was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 27. RC-0.3 contract slice: finance read/write routes, evidence and reconciliation
+
+**Status:** `STATICALLY_TRACED / BFF-METHOD-QUERY PARITY CONFIRMED / MANAGER ACTION POLICIES AND DB AUDIT TRIGGERS CONFIRMED / COMMISSION-EVIDENCE AUDIT GAP OPEN / ACTIVE RUNTIME UNMOUNTED`.
+
+Source snapshot:
+- UI `app.js`: `eb619290d54f682f529780f1fb6b2d9c93b79424`.
+- BFF `event-core-auth-proxy.mjs`: `7f34356ef23bf123764fa50c8633279c6b2acea3`.
+- CRM handler `crm-http.mjs`: `00dc89fd4bc8b84c7d0645666e8a6cba4f39495b`.
+- Finance command repository `finance-repository.mjs`: `77f8464cbe164c523b4b5e6b0e00847925ad32c6`.
+- Finance read model `finance-read-model.mjs`: `f631ac52c076f68921f600c6e8ab292ba61cf639`.
+- Finance migration `012_finance_core.sql`: `1c3f1400d9488fed445618213757f66e0c39b6b2`.
+- First-slice runtime policy composition `first-slice-crm-runtime.mjs`: `6fe89bfd083bc60a65a36158eef16c5981ad1f31`.
+
+### Route contract parity
+
+UI finance calls match BFF allowlists and Event Core handler methods for:
+- GET overview, deal list/detail, unreconciled movement queue, expenses and agent compensation/summary;
+- POST commission basis, expense, movement, expense payment, reconciliation, agent allocation, agent payout, payout reversal, and commission-basis evidence add/revoke.
+
+BFF explicitly allows the UI's `POST /api/crm/finance/expenses/:expenseId/payments` route. Query keys are bounded per collection; writes reject query strings and use exact body allowlists plus mutation-request integrity verification. No mismatch was found in the inspected finance callers.
+
+### Read and write authorization
+
+- Finance read model validates an active actor and invokes mandatory injected read policies. First-slice runtime maps both finance-wide and deal-finance reads to manager-only `finance.read`.
+- Every finance command requires an active trusted actor and mandatory injected action policy. Runtime maps commands to explicit grants: commission basis record; agent commission configure; expense record; movement record; movement reconcile; agent compensation pay/refund; evidence add/revoke.
+- Command authorization is evaluated against canonical DB-loaded deal, booking agent, expense, movement, attachment or commission-basis facts, rather than trusting a client-supplied actor/owner label.
+- Finance read models use repeatable-read snapshots. The route and UI labels distinguish operational records and unreconciled items; the finance module does not claim tax accounting, statutory P&L, bank synchronization or FX conversion.
+
+### Financial invariants confirmed in source
+
+- One commission basis is recorded against a canonical KEY OS deal; confirmation requires positive expected commission and valid clean deal-attachment evidence. Confirmed basis cannot be silently unconfirmed.
+- Agent commission allocation requires confirmed commission basis/evidence and the deal's canonical booking agent; rate is bounded to 100%.
+- Expenses distinguish fixed/variable and direct-deal/overhead classes. Direct deal cost requires canonical deal ID; planned/accrued/cancelled obligation state is distinct from payment. Actual payments are separate movements and cannot exceed outstanding accrued expense.
+- Movements are positive decimal amounts with explicit direction and currency. Commission receipt/refund requires a deal; agent payouts require canonical agent/deal/month/allocation and available earned balance. Internal transfers require a transfer group.
+- Movement facts are immutable after creation except a one-way evidence-backed transition from unreconciled to reconciled. Reconciliation requires a reason/evidence reference and expected version. Reversal must be opposite-direction, same-currency/same-link and amount-bounded; payout reversals require a reconciled original and cannot exceed remaining eligible amount.
+- Command idempotency is actor-scoped and namespace-specific; reuse with changed payload conflicts. Transactional locks protect canonical deal, expense, movement, allocation and evidence state.
+- Migration 012 installs database triggers that append commission-basis, expense and movement insert/update events to `key_audit_events`. It also rejects delete/truncate, enforces version/reason/request identity for updates, and restricts movement mutation to reconciliation metadata.
+
+### Open issue: commission evidence association/revocation audit
+
+The command repository inserts and revokes rows in `key_finance_commission_basis_evidence` and `key_finance_commission_basis_evidence_revocations`, but migration 012 defines shared-ledger audit triggers only for the parent commission-basis, expense and movement tables. The evidence association/revocation tables have no visible audit trigger in this migration, and the command repository does not explicitly insert a corresponding `key_audit_events` row. Thus the fact that a file was attached to or revoked from a commission basis is not independently represented in the shared audit ledger by the inspected paths. Add an explicit append-only audit record or DB trigger for both operations before finance acceptance. Do not confuse the attachment's own upload/scan audit with the separate financial evidence-link decision.
+
+### Runtime boundary and verification
+
+The first-slice runtime composes the finance repositories and maps mandatory action policies, but active candidate `server.mjs` remains ingress + voice only under RC-0.3 containment. No finance endpoint is currently live through the active entrypoint.
+
+**Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or real financial operation was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
