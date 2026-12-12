@@ -1916,3 +1916,8 @@ Spend reconciliation now surfaces allocated-to-expense and unallocated recorded 
 
 Added read-only period-scoped diagnostics for canonical campaign deals without reconciled commission receipts in the period, receipt deals missing matching-currency agent allocation, campaigns without spend entries or with incomplete expense allocation, spend entries without canonical campaign IDs, and accrued direct-deal expenses in the cohort without reviewed campaign mapping. Missing evidence is reported, not converted into debt, payment failure or inferred attribution. Tests AUTHORED / NOT_RUN.
 
+
+### WP-0.4bm — unified campaign performance read model (source-level)
+
+Added campaign/currency performance rows combining reviewed funnel metrics, recorded spend and allocation coverage, reconciled marketing cash cost, commission receipts, accrued direct costs, derived agent share, completeness warnings and separately labelled cost-per-lead metrics. Monetary amounts remain currency-separated. Budget is explicitly unavailable (null) because no canonical budget register was found in inspected schema; contribution margin/ROMI remain NOT_CALCULATED. Tests AUTHORED / NOT_RUN.
+
