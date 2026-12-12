@@ -107,3 +107,9 @@ Do not run these tests or GitHub Actions until the user's January 2027 restricti
 - Production readiness: **NOT_APPROVED**; static source coverage does not establish environment, database, browser or operational acceptance.
 
 No tests, PostgreSQL, browser, worker, scheduler or server were run.
+
+## 10. Finance deal-picker pagination contract — 2026-12-12
+
+The previously queryless BFF route `GET /api/crm/finance/deals` now allows only unique `limit` and `offset` parameters. Event Core validates integer bounds (limit 1–200; offset 0–100000) and forwards them to `financeReadModel.listDeals`. The read model fetches one extra row, returns at most the requested limit, and reports `hasMore` plus the applied offset. The Local Admin finance panel now requests and appends subsequent pages for this picker and for reconciliation, expenses, compensation and payout history. Compensation and payout continuation flags are independent.
+
+Regression tests were added/updated at the BFF, Event Core HTTP and finance read-model layers. They are authored but **NOT_RUN**. No runtime, browser, PostgreSQL, CI or deployment acceptance is implied.
