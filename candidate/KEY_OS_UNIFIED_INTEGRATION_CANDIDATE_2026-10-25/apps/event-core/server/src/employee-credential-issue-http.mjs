@@ -106,6 +106,7 @@ export function createEmployeeCredentialIssueHttpHandler({
       }
       await deliverCredentialLink({
         userId,
+        recipientEmail: issued.recipientEmail,
         token: issued.token,
         purpose,
         expiresAt: new Date(issued.expiresAt)
