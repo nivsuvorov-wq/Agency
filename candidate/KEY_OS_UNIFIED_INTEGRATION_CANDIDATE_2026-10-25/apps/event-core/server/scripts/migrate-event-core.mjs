@@ -107,6 +107,7 @@ export function assertMigrationExecutionAllowed(env = process.env) {
 async function applyMigrations({ pool, directory = migrationDirectory, logger = console }) {
   const client = await pool.connect();
   let locked = false;
+  let discardClientError;
   try {
     await client.query('SELECT pg_advisory_lock($1)', [advisoryLockKey]);
     locked = true;
@@ -160,15 +161,26 @@ async function applyMigrations({ pool, directory = migrationDirectory, logger = 
         await client.query('COMMIT');
         logger.log(`APPLIED ${filename} sha256=${checksum}`);
       } catch (error) {
-        try { await client.query('ROLLBACK'); } catch {}
+        try {
+          await client.query('ROLLBACK');
+        } catch (rollbackError) {
+          discardClientError = rollbackError;
+        }
         throw error;
       }
     }
     logger.log('Preflight SQL is intentionally excluded from automatic execution: ' +
       (preflight.length ? preflight.join(', ') : 'none found'));
   } finally {
-    if (locked) await client.query('SELECT pg_advisory_unlock($1)', [advisoryLockKey]).catch(() => {});
-    client.release();
+    if (locked) {
+      try {
+        await client.query('SELECT pg_advisory_unlock($1)', [advisoryLockKey]);
+      } catch (unlockError) {
+        // Never return a session with an uncertain advisory-lock state to the pool.
+        discardClientError ||= unlockError;
+      }
+    }
+    client.release(discardClientError);
   }
 }
 
