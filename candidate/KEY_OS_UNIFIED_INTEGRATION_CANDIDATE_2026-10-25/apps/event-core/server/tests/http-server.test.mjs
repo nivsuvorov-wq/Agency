@@ -298,3 +298,23 @@ test('actual HTTP server mounts bounded employee logout and forwards cookie clea
   assert.equal(received.headers['x-csrf-token'], 'B'.repeat(43));
   assert.equal(typeof received.requestId, 'string');
 });
+
+
+test('manager credential issuance remains not found when relay-backed handler is not mounted', async (t) => {
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 202, body: { accepted: true } }),
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 20 * 1024 * 1024,
+    internalApiToken: 'test-token'
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+  const response = await fetch(base + '/api/auth/employees/00000000-0000-4000-8000-000000000002/activation-link', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}'
+  });
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: 'not_found' });
+});
