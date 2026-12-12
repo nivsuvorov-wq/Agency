@@ -12,6 +12,8 @@ test('marketing UI separates observed UTM values from reviewed campaign associat
   assert.match(app, /data-utm-review-fill/);
   assert.match(app, /utm-observations/);
   assert.match(app, /utm-mappings/);
+  assert.doesNotMatch(app, /Доля UTM-атрибуции/);
+  assert.match(app, /Наличие UTM означает только наблюдение/);
 });
 
 test('marketing UI uses canonical campaign IDs for campaign spend association', () => {
