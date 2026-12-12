@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createCrmAttachmentRepository } from '../src/crm-attachment-repository.mjs';
 
 const userId='b4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c';
@@ -82,4 +83,17 @@ test('reassigned deal attachments are no longer visible to the previous agent',a
  const current=fixture('agent',userId);
  const visible=await current.repository.list({userId,role:'agent',active:true},{parentType:'deal',parentId:dealId});
  assert.equal(visible.length,1);
+});
+
+
+test('download authorization locks attachment availability against concurrent deletion',()=>{
+ const source=readFileSync(new URL('../src/crm-attachment-repository.mjs',import.meta.url),'utf8');
+ const start=source.indexOf('async createDownload(');
+ const end=source.indexOf('async delete(',start);
+ assert.ok(start>=0&&end>start,'download and delete methods must remain identifiable');
+ const download=source.slice(start,end);
+ assert.ok(download.includes('withTransaction(pool,async client=>'),'download authorization must use a transaction');
+ assert.ok(download.includes('FOR SHARE'),'download authorization must hold a shared attachment lock');
+ assert.ok(download.indexOf('FOR SHARE')<download.indexOf('storage.createDownloadUrl'),'attachment lock must precede URL issuance');
+ assert.ok(download.indexOf("row.state!=='available'")<download.indexOf('storage.createDownloadUrl'),'availability must be checked before URL issuance');
 });
