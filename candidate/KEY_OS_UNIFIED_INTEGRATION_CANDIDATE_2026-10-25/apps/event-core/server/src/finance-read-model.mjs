@@ -271,18 +271,31 @@ export function createFinanceReadModel(pool, {
                   u.display_name AS agent_name, c.name AS contact_name,
                   b.deal_type, b.currency AS commission_currency,
                   b.expected_commission, b.expected_commission_confirmed,
+                  COALESCE(ev.evidence_valid,false) AS commission_evidence_valid,
                   a.id AS allocation_id, a.rate_percent::text AS rate_percent,
                   COALESCE(m.net_received, 0)::text AS net_received,
-                  CASE WHEN a.id IS NULL THEN '0'
+                  CASE WHEN a.id IS NULL OR NOT COALESCE(ev.evidence_valid,false) THEN '0'
                     ELSE (COALESCE(m.net_received, 0) * a.rate_percent / 100)::text END AS earned,
                   COALESCE(m.paid_total, 0)::text AS paid_total,
-                  CASE WHEN a.id IS NULL THEN '0'
+                  CASE WHEN a.id IS NULL OR NOT COALESCE(ev.evidence_valid,false) THEN '0'
                     ELSE GREATEST(COALESCE(m.net_received, 0) * a.rate_percent / 100 - COALESCE(m.paid_total, 0), 0)::text END AS available
            FROM key_deals d
            JOIN key_users u ON u.id=d.booking_agent_id
            JOIN key_contacts c ON c.id=d.contact_id
            LEFT JOIN key_finance_commission_bases b ON b.deal_id=d.id
            LEFT JOIN key_finance_agent_commission_allocations a ON a.deal_id=d.id
+           LEFT JOIN LATERAL (
+             SELECT EXISTS(
+               SELECT 1
+               FROM key_finance_commission_basis_evidence e
+               JOIN key_crm_attachments attachment ON attachment.id=e.attachment_id
+               JOIN key_finance_commission_bases basis ON basis.id=e.commission_basis_id
+               WHERE basis.deal_id=d.id
+                 AND attachment.parent_type='deal' AND attachment.parent_id=d.id
+                 AND attachment.state='available' AND attachment.scan_result='clean'
+                 AND attachment.sha256_hex IS NOT NULL AND attachment.scanned_at IS NOT NULL
+             ) AS evidence_valid
+           ) ev ON true
            LEFT JOIN LATERAL (
              SELECT
                GREATEST(COALESCE(sum(CASE
@@ -350,7 +363,17 @@ export function createFinanceReadModel(pool, {
              JOIN key_finance_agent_commission_allocations a ON a.deal_id=m.deal_id
              JOIN key_deals d ON d.id=m.deal_id
              JOIN key_users u ON u.id=d.booking_agent_id
-             WHERE m.movement_type IN ('commission_receipt','commission_refund')
+             JOIN key_finance_commission_bases b ON b.deal_id=d.id AND b.expected_commission_confirmed=true
+             WHERE EXISTS(
+               SELECT 1
+               FROM key_finance_commission_basis_evidence e
+               JOIN key_crm_attachments attachment ON attachment.id=e.attachment_id
+               WHERE e.commission_basis_id=b.id
+                 AND attachment.parent_type='deal' AND attachment.parent_id=d.id
+                 AND attachment.state='available' AND attachment.scan_result='clean'
+                 AND attachment.sha256_hex IS NOT NULL AND attachment.scanned_at IS NOT NULL
+             )
+               AND m.movement_type IN ('commission_receipt','commission_refund')
                AND m.reconciliation_status='reconciled'
                AND m.currency=a.currency
                AND m.movement_date >= $1::date
