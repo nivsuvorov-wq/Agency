@@ -149,6 +149,20 @@ test('workspace bootstrap does not restore stale object history after the user n
   assert.match(guard, /return;/);
 });
 
+test('related-object navigation stops after a newer object load or record selection', () => {
+  const loader = sourceFunction('loadCrmObjectRecords', 'let crmRecordAttachmentsRequestSequence=0;');
+  assert.match(loader, /return \{loadSequence,selectedId:state\.selectedId\}/);
+  const opener = sourceFunction('openCrmRelatedObject', 'function renderCrmDealAttachmentsPanel');
+  assert.match(opener, /const openSequence=\+\+crmRelatedObjectOpenSequence/);
+  assert.match(opener, /const collection=await loadCrmObjectRecords\(objectKey\)/);
+  assert.match(opener, /openSequence!==crmRelatedObjectOpenSequence/);
+  assert.match(opener, /collection\.loadSequence!==crmObjectRecordsLoadSequence/);
+  assert.match(opener, /crmState\.workspaceTab!=='objects'/);
+  assert.match(opener, /crmState\.recordBrowser\.objectKey!==objectKey/);
+  assert.match(opener, /crmState\.recordBrowser\.selectedId!==collection\.selectedId/);
+  assert.ok(opener.indexOf('loadCrmObjectRecord(objectKey,recordId)') > opener.indexOf('crmState.recordBrowser.selectedId!==collection.selectedId'));
+});
+
 test('object collection loader does not publish an error after its object or workspace becomes stale', () => {
   const loader = sourceFunction('loadCrmObjectRecords', 'let crmRecordAttachmentsRequestSequence=0;');
   assert.match(loader, /const isCurrentLoad=\(\)=>loadSequence===crmObjectRecordsLoadSequence&&state\.objectKey===objectKey&&crmState\.workspaceTab==='objects'/);
