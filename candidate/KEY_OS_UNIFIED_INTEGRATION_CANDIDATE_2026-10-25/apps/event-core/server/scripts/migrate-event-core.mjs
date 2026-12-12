@@ -64,6 +64,16 @@ export async function listEventCoreMigrations(directory = migrationDirectory) {
     });
 }
 
+export function assertFreshBootstrapState({ appliedCount, existingDomainTables }) {
+  if (!Number.isInteger(appliedCount) || appliedCount < 0 || !Array.isArray(existingDomainTables)) {
+    throw new TypeError('migration_history_state_invalid');
+  }
+  if (appliedCount === 0 && existingDomainTables.length > 0) {
+    throw new Error('existing_event_core_schema_without_migration_history; refusing implicit adoption');
+  }
+  return true;
+}
+
 export function assertMigrationExecutionAllowed(env = process.env) {
   if (env.KEY_EVENT_CORE_ALLOW_MIGRATIONS !== '1') {
     throw new Error('refusing_migrations_without_KEY_EVENT_CORE_ALLOW_MIGRATIONS=1');
@@ -86,6 +96,20 @@ async function applyMigrations({ pool, directory = migrationDirectory, logger = 
       checksum_sha256 text NOT NULL CHECK (checksum_sha256 ~ '^[a-f0-9]{64}$'),
       applied_at timestamptz NOT NULL DEFAULT now()
     )`);
+    const historyState = await client.query(`
+      SELECT
+        (SELECT count(*)::int FROM ${historyTable}) AS applied_count,
+        ARRAY(
+          SELECT table_name
+          FROM information_schema.tables
+          WHERE table_schema=current_schema()
+            AND table_type='BASE TABLE'
+            AND left(table_name,4)='key_'
+            AND table_name NOT IN ('key_event_core_schema_migrations','key_os_schema_migrations')
+          ORDER BY table_name
+        ) AS existing_domain_tables
+    `);
+    assertFreshBootstrapState(historyState.rows[0]);
     const files = await listEventCoreMigrations(directory);
     const preflight = (await fs.readdir(directory)).filter(name => /preflight/i.test(name)).sort();
     for (const filename of files) {
