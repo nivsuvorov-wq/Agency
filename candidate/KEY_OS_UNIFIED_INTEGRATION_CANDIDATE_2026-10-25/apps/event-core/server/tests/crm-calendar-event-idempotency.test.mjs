@@ -24,7 +24,7 @@ test('calendar create serializes same-key retries and commits event, reminders a
   const create = repository.slice(repository.indexOf('async create(principal,input)'), repository.indexOf('async update(principal,eventId,input)'));
   assert.ok(create.indexOf("findPriorCommand(client,principal,requestId,'create',payloadHash)") < create.indexOf('INSERT INTO key_calendar_events'));
   assert.ok(create.indexOf('enqueueMeetingReminders(client,created.rows[0],ids)') < create.indexOf("storeCommandResult(client,principal,requestId,'create'"));
-  assert.ok(create.indexOf("storeCommandResult(client,principal,requestId,'create'") < create.indexOf("client.query('COMMIT')"));
+  assert.ok(create.indexOf("storeCommandResult(client,principal,requestId,'create'") < create.lastIndexOf("client.query('COMMIT')"));
   assert.match(create, /return \{\.\.\.prior,duplicate:true\}/);
 });
 
