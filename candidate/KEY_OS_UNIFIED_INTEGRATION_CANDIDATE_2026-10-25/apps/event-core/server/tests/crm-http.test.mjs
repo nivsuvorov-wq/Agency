@@ -1764,3 +1764,34 @@ test('finance account balances endpoint requires finance.read and accepts only a
   const denied = createCrmHttpHandler({ resolvePrincipal: async () => manager, financeReadModel: { async getAccountBalances() { throw new Error('must_not_read'); } } });
   assert.equal((await denied({ method: 'GET', url: '/api/crm/finance/accounts/balances' })).status, 403);
 });
+
+
+test('finance agent directory is read-only and requires finance.read permission', async () => {
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const calls = [];
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    financeReadModel: {
+      async listAgents(query) {
+        calls.push(query);
+        return { items: [{ agent_id: agentId, display_name: 'Agent', active: true, current_role: 'agent' }], limit: 100, offset: 0, hasMore: false };
+      }
+    },
+    authorizeAction: async (_principal, action) => action === 'finance.read'
+  });
+  const result = await handler({ method: 'GET', url: '/api/crm/finance/agents?limit=100&offset=0' });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.items[0].agent_id, agentId);
+  assert.deepEqual(calls, [{ actorId: otherId, limit: 100, offset: 0 }]);
+  const denied = createCrmHttpHandler({
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    financeReadModel: { async listAgents() { throw new Error('must_not_read'); } },
+    authorizeAction: async () => false
+  });
+  const deniedResult = await denied({ method: 'GET', url: '/api/crm/finance/agents' });
+  assert.equal(deniedResult.status, 403);
+});
