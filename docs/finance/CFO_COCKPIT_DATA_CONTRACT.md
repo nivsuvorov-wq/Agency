@@ -270,3 +270,8 @@ Campaign-level marketing cash cost is derived only through explicit spend-entry 
 
 Marketing spend reconciliation must disclose both the amount allocated to canonical expense obligations and the unallocated remainder. Allocation is not payment evidence; the reconciled bank movement remains the only evidence of cash settlement.
 
+
+### 7.10 Financial attribution completeness
+
+Marketing analytics exposes period-scoped evidence gaps: canonical deals without a reconciled commission receipt in the selected period; receipt-bearing deals missing a matching-currency agent allocation; canonical campaigns without spend entries or with incomplete spend-to-expense allocation; spend entries without canonical campaign IDs; and accrued direct-deal expenses whose cohort deal has no reviewed campaign mapping. These statuses are diagnostic only. Absence of a receipt in the selected period does not create a receivable or establish non-payment. No agent debt is inferred; no missing attribution is guessed; no posted financial movement is modified.
+
