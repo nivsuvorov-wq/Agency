@@ -18,7 +18,7 @@
 5. **Единые идентификаторы и связи.** Финансовая запись ссылается на канонические CRM user/contact/lead/deal IDs. Не копировать контактные данные и не создавать независимую карточку клиента в CFO.
 6. **Один журнал аудита и контролируемые денежные факты.** Финансовые операции создаются только серверными командами с actor, timestamp, idempotency и документальной ссылкой. После регистрации денежный факт неизменяем: его нельзя отменить, вернуть, сторнировать, удалить или переписать. Последующее реальное движение денег — отдельная операция на фактическую дату, не меняющая исходную запись.
 7. **CFO Cockpit — UI/read-model, не источник истины.** Существующее расчётное ядро v0.1 сохраняется как чистая бизнес-логика. Оно получает проверенные данные из Finance API/repository. Browser localStorage, Git, snapshots и UI state не являются финансовым хранилищем.
-8. **Не смешивать управленческий учёт с бухгалтерским.** Finance bounded context KEY OS обслуживает операционный/управленческий учёт комиссий, поступлений, возвратов, расходов, обязательств и агентских начислений. Налоговый учёт, statutory accounting и бухгалтерский P&L не объявляются заменёнными этой системой. Если у агентства уже используется 1С/иная бухгалтерская система, её роль и интеграция устанавливаются отдельным обследованием; не предполагать, что она существует или отсутствует.
+8. **Не смешивать управленческий учёт с бухгалтерским.** Finance bounded context KEY OS обслуживает операционный/управленческий учёт комиссий, поступлений, расходов, обязательств и агентских начислений; последующие движения денег учитываются как самостоятельные факты. Налоговый учёт, statutory accounting и бухгалтерский P&L не объявляются заменёнными этой системой. Если у агентства уже используется 1С/иная бухгалтерская система, её роль и интеграция устанавливаются отдельным обследованием; не предполагать, что она существует или отсутствует.
 
 Это решение уточняет и расширяет D-01 (Event Core — единственный CRM backend owner). Оно не отменяет D-02 single-agency scope и D-03/D-04 security decisions.
 
@@ -102,7 +102,7 @@ CRM и Finance — bounded contexts, а не дублирующие прилож
 3. Основание остаётся неподтверждённым, пока не добавлены проверенные partner terms и evidence reference.
 4. Отдельная команда фиксирует фактическое поступление; сумма/дата/валюта и документ проходят валидацию и сверку.
 5. Finance service обновляет финансовое read-model; CFO Cockpit показывает ожидаемое, подтверждённое и фактически полученное раздельно.
-6. Вознаграждение агента рассчитывается существующим проверенным kernel на основе подтверждённой базы; спорные/частичные/возвратные случаи идут в ручную проверку.
+6. Вознаграждение агента рассчитывается существующим проверенным kernel на основе подтверждённой базы; спорные и частичные случаи идут в ручную проверку.
 7. Все команды авторизованы, идемпотентны, транзакционны и аудируются.
 
 Первый slice должен доказать сквозную связь CRM ID → Finance record → money movement → CFO read-model. Не требуется включать полноценный бухгалтерский P&L, налоговый прогноз, банковский API или AI.
@@ -122,8 +122,8 @@ CRM и Finance — bounded contexts, а не дублирующие прилож
 ### Phase 1 — Finance persistence внутри Event Core
 - Добавить следующую миграцию в существующую цепочку Event Core после migration 010.
 - Спроектировать bounded finance tables с FK на канонические CRM IDs, точными decimal/numeric денежными типами, валютой, документальными references, author/time и статусом сверки.
-- Разделить expected commission, cash movement, expense/obligation и agent compensation; частичные платежи и возвраты — отдельные события/строки.
-- Установить unique/idempotency constraints и append-only/reversal semantics для подтверждённых денежных фактов.
+- Разделить expected commission, cash movement, expense/obligation и agent compensation; частичные платежи и иные самостоятельные движения — отдельные строки; зарегистрированные операции не сторнируются.
+- Установить unique/idempotency constraints и append-only/immutable semantics для зарегистрированных денежных фактов.
 - Добавить PostgreSQL 16 acceptance на чистую схему, FK, дубликаты, rollback, concurrency и audit failure.
 - Миграцию не применять к production; только disposable CI DB.
 
@@ -151,9 +151,9 @@ CRM и Finance — bounded contexts, а не дублирующие прилож
 
 ### Phase 4 — reconciliation pilot
 - Только synthetic fixtures, затем обезличенная выгрузка.
-- Проверить полный месяц: opening balance, receipts, refunds, agent payouts, expenses, closing balance, unallocated items.
+- Проверить полный месяц: opening balance, receipts, agent payouts, expenses, independent cash movements, closing balance, unallocated items.
 - Ручная сверка с выпиской/первичными документами; подтвердить completeness и контрольные суммы.
-- Проверить duplicate imports, retries, reversal, concurrent edits, restore и audit trace.
+- Проверить duplicate imports, retries, immutability, concurrent reconciliation, restore и audit trace.
 - Лишь после прохождения release gates отдельно рассматривать реальные данные и бухгалтерскую интеграцию.
 
 **Выход:** подписанный результат сверки и список исключений; production допуск остаётся отдельным решением владельца.
@@ -224,7 +224,7 @@ CRM и Finance — bounded contexts, а не дублирующие прилож
 
 The November 1 sections above are a historical baseline, not a statement of the current feature branch. A later source audit on `feature/key-os-workflow-steps-integrated` confirms that the branch now contains:
 - Finance persistence migrations and canonical Finance tables.
-- `finance-repository.mjs` write commands for commission basis, agent allocation, expenses, receipts/refunds, payouts and reconciliation.
+- `finance-repository.mjs` write commands for commission basis, agent allocation, expenses, receipts, payouts and reconciliation.
 - `finance-read-model.mjs` read-only overview/deal-finance queries using repeatable-read snapshots and injected authorization policies.
 - Finance HTTP routes and a Local Admin finance workspace.
 - Explicit manager + `finance.read` authorization for the general finance overview, with narrower deal-finance policy and write-specific finance actions.
