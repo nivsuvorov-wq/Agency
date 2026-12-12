@@ -4408,11 +4408,6 @@ async function loadCrmDealFinanceEvidence(dealId,{select=false}={}) {
  catch(error){if(isCurrentLoad())state.dealFinanceError=error.message||'Не удалось загрузить доказательства';return false;}
  finally{if(isCurrentLoad()){state.dealFinanceLoading=false;renderCrmWorkspace();}}
 }
-document.addEventListener('input', event => {
-  const form = event.target.closest('form[data-employee-provision]');
-  if (form) delete form.dataset.idempotencyKey;
-}, true);
-
 document.addEventListener('submit', async event => {
   const form = event.target.closest('form[data-employee-provision]');
   if (!form) return;
@@ -4424,8 +4419,7 @@ document.addEventListener('submit', async event => {
     displayName: String(values.displayName || '').trim(),
     email: String(values.email || '').trim(),
     username: String(values.username || '').trim(),
-    role: 'agent',
-    idempotencyKey: form.dataset.idempotencyKey || (form.dataset.idempotencyKey = crypto.randomUUID())
+    role: 'agent'
   };
   if (!payload.displayName || !payload.email || !payload.username) {
     toast('Заполните имя, email и логин сотрудника.', 'error');
@@ -4433,8 +4427,9 @@ document.addEventListener('submit', async event => {
   }
   button.disabled = true;
   try {
+    payload.idempotencyKey = await crmCommandRequestId(form, payload, 'employee-provision');
     const result = await crmRequest('/api/auth/employees', { method: 'POST', body: payload });
-    delete form.dataset.idempotencyKey;
+    crmClearCommandRequestId(form);
     form.reset();
     toast(result.invitationSent ? 'Сотрудник создан, приглашение отправлено.' : 'Сотрудник создан.');
     try {
