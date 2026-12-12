@@ -275,7 +275,7 @@ Implementation in `crm-attachment-repository.mjs` now applies the following serv
 - An explicitly linked showing links the property to work assigned through the showing's lead owner, responsible agent, or attendee (`key_calendar_event_properties`, `key_calendar_events`, and `key_calendar_event_attendees`). Only scheduled/completed showing events qualify; cancelled events do not.
 - A property outside both relationships resolves as not found, avoiding disclosure of its existence. Agent property writes continue to fail closed.
 
-Regression coverage was added for assigned-deal access, assigned-showing access, out-of-scope property denial, manager-wide reads, and agent write denial in `crm-attachment-repository.test.mjs`.
+Regression coverage was added for assigned-deal access, assigned-showing access, out-of-scope property list and download denial (including no signed-URL issuance), manager-wide reads, and agent write denial in `crm-attachment-repository.test.mjs`.
 
 **Evidence boundary:** source and test changes are committed; tests are authored but NOT_RUN. No CI, PostgreSQL, migration, browser, deployment or real-data operation was run.
 
