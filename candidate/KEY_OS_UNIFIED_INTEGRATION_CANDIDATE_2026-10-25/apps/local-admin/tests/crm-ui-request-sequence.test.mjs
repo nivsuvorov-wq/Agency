@@ -216,6 +216,10 @@ test('finance writes are serialized and overview refresh cannot clear an active 
   assert.notEqual(beginStart, -1);
   assert.ok(beginEnd > beginStart);
   assert.ok(endEnd > endStart);
+  assert.match(begin, /state\.activeWrites>0\|\|form\.dataset\.financeSubmitting==='true'/);
+  assert.match(begin, /state\.activeWrites=1;state\.saving=true/);
+  assert.match(begin, /document\.querySelectorAll\(/);
+  assert.match(end, /state\.activeWrites=Math\.max\(0,\(state\.activeWrites\|\|0\)-1\);state\.saving=state\.activeWrites>0/);
   assert.match(end, /if\(crmState\.workspaceTab==='finance'\)renderCrmWorkspace\(\)/);
   assert.doesNotMatch(overview, /state\.saving=false/);
   for (const [form, marker] of [
