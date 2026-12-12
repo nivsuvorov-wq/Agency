@@ -3,8 +3,9 @@
  *
  * This module deliberately does not parse browser identity headers or cookies itself.
  * The host application injects the trusted server-side session resolver and
- * authoritative user lookup. The current first-slice Event Core runtime composes
- * these primitives into the mounted employee-auth and CRM HTTP handlers; route-level
+ * authoritative user lookup. The first-slice runtime factory composes these primitives,
+ * but the active server entrypoint intentionally does not mount employee-auth or CRM
+ * handlers pending the documented security and release acceptance gates. Route-level
  * action checks remain separate from repository-enforced record/field scope.
  */
 
