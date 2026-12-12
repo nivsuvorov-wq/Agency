@@ -82,3 +82,30 @@ test('developer handoff is required before contract preparation on new and legac
   assert.equal(Object.isFrozen(DEAL_LIFECYCLE_TRANSITIONS), true);
   assert.ok(Object.values(DEAL_LIFECYCLE_TRANSITIONS).every(Object.isFrozen));
 });
+
+test('deal lifecycle history access follows the current lead assignee after reassignment', async () => {
+  const previousAgent = 'f4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c';
+  const currentAgent = 'e4d8c6e2-7f10-4a2b-8c31-5e9d7f0a2b6c';
+  const client = {
+    async query(sql) {
+      if (sql.includes('FROM key_deals d JOIN key_leads l')) {
+        return { rows: [{ id: dealId, lead_id: '33333333-3333-4333-8333-333333333333', property_id: null, responsible_user_id: currentAgent }], rowCount: 1 };
+      }
+      if (sql.includes('FROM key_deal_lifecycle_events')) return { rows: [], rowCount: 0 };
+      throw new Error('unexpected_sql:' + sql);
+    },
+    release() {}
+  };
+  const repository = createDealLifecycleRepository({
+    async query() { throw new Error('pool_query_not_expected'); },
+    async connect() { return client; }
+  }, { authorizeConfirmSigned: async () => true });
+  await assert.rejects(
+    repository.list({ userId: previousAgent, role: 'agent', active: true }, dealId),
+    error => error?.status === 403
+  );
+  assert.deepEqual(
+    await repository.list({ userId: currentAgent, role: 'agent', active: true }, dealId),
+    []
+  );
+});
