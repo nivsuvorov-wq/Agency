@@ -151,6 +151,7 @@ export const KEY_OS_FIRST_SLICE_ACTION_POLICY = Object.freeze({
   'calendar.event.assign': Object.freeze(['manager']),
   'calendar.event.attendance.record': Object.freeze(['agent', 'manager']),
   'calendar.event.attendance.correct': Object.freeze(['manager']),
+  'calendar.event.respond': Object.freeze(['agent', 'manager']),
   'calendar.event.recontact_task.create': Object.freeze(['agent']),
   'task.status.complete': Object.freeze(['agent']),
   'task.status.cancel': Object.freeze(['agent']),
