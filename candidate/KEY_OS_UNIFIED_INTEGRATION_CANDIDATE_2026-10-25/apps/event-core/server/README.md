@@ -27,7 +27,7 @@ Copy `.env.example` to a secure environment manager (do not commit secrets). Con
 - `PORT`: optional, default 8787.
 - `PGSSL`: set to `disable` only for isolated local development; default expects TLS with certificate validation.
 
-Apply `sql/001_init.sql` only after database/privacy review. Run the service behind TLS, a firewall, request-rate limits, and a monitoring system. Rotate secrets if exposed.
+Apply the Event Core schema only through the guarded `npm run migrate:db` flow after database/privacy review and the required manual preflight reports. Do not manually cherry-pick migrations or point this candidate runner at production. Run the service behind TLS, a firewall, request-rate limits, and a monitoring system. Rotate secrets if exposed.
 
 ## Endpoint contract
 `POST /webhooks/forms/:provider`
