@@ -684,7 +684,8 @@ export function createFinanceRepository(pool, {
           if (!reversalOriginal) throw invalid('reversal_of_id');
         }
         if (dealId) {
-          const result = await client.query('SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR ' + (movementType === 'agent_payout' ? 'UPDATE' : 'SHARE'), [dealId]);
+          const serializesAgentPayout = ['agent_payout', 'commission_refund'].includes(movementType);
+          const result = await client.query('SELECT id, lead_id, booking_agent_id FROM key_deals WHERE id=$1 FOR ' + (serializesAgentPayout ? 'UPDATE' : 'SHARE'), [dealId]);
           deal = result.rows[0];
           if (!deal) throw invalid('deal_id');
         }
@@ -874,6 +875,7 @@ export function createFinanceRepository(pool, {
                  WHEN movement_type='commission_refund' THEN -amount
                  ELSE 0 END) FILTER (WHERE reconciliation_status='reconciled'), 0), 0)
                  * $2::numeric / 100 AS earned,
+               COALESCE(sum(amount) FILTER (WHERE movement_type='commission_refund' AND reconciliation_status='unreconciled), 0) * $2::numeric / 100 AS pending_refund_reserve,
                COALESCE(sum(CASE
                  WHEN movement_type='agent_payout' THEN amount
                  WHEN reversal_of_id IS NOT NULL AND reconciliation_status='reconciled'
@@ -887,6 +889,7 @@ export function createFinanceRepository(pool, {
                  WHEN movement_type='commission_refund' THEN -amount
                  ELSE 0 END) FILTER (WHERE reconciliation_status='reconciled'), 0), 0)
                  * $2::numeric / 100
+                 - COALESCE(sum(amount) FILTER (WHERE movement_type='commission_refund' AND reconciliation_status='unreconciled'), 0) * $2::numeric / 100
                  - COALESCE(sum(CASE
                    WHEN movement_type='agent_payout' THEN amount
                    WHEN reversal_of_id IS NOT NULL AND reconciliation_status='reconciled'
