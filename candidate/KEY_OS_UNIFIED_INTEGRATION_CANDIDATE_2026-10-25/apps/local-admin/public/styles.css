@@ -554,3 +554,11 @@
 .crm-showing-edit-modal .crm-property-picker-results{max-height:260px;overflow:auto}
 .crm-showing-edit-modal form>footer{justify-content:flex-end;padding-top:8px}
 @media(max-width:600px){.crm-showing-edit-backdrop{padding:8px}.crm-showing-edit-modal{padding:14px;max-height:calc(100vh - 16px)}.crm-showing-edit-dates{grid-template-columns:1fr}}
+
+
+/* Manager credential access panel */
+.crm-employee-access-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--border,#e5e7eb)}
+.crm-employee-access-row:last-child{border-bottom:0}
+.crm-employee-access-row>div{display:grid;gap:4px;min-width:0}
+.crm-employee-access-row small{color:var(--muted,#667085);overflow-wrap:anywhere}
+@media(max-width:640px){.crm-employee-access-row{align-items:flex-start;flex-direction:column}.crm-employee-access-row .outline-button{width:100%}}
