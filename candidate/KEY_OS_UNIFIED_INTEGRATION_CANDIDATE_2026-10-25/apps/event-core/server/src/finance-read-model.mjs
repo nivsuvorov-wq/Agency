@@ -146,6 +146,43 @@ export function createFinanceReadModel(pool, {
       });
     },
 
+    async listAgents(query = {}) {
+      const actorId = uuid(query.actorId, 'actor_id');
+      const limit = page(query.limit, 100, 200);
+      const offset = page(query.offset, 0, 100000);
+      return withReadSnapshot(pool, async client => {
+        const actor = await activeActor(client, actorId);
+        await authorize(authorizeReadFinance, {
+          actor: { id: actor.id, role: actor.role },
+          purpose: 'finance_agent_directory'
+        });
+        // Keep historical payees visible even after their current role changes:
+        // the canonical identity remains key_users.id and historical finance
+        // references are retained through allocations and payout movements.
+        const result = await client.query(
+          `SELECT u.id AS agent_id, u.display_name, u.active,
+                  u.role AS current_role
+           FROM key_users u
+           WHERE u.role='agent'
+              OR EXISTS (
+                SELECT 1 FROM key_finance_agent_commission_allocations a
+                WHERE a.agent_id=u.id
+              )
+              OR EXISTS (
+                SELECT 1 FROM key_finance_movements m
+                WHERE m.agent_id=u.id AND m.movement_type='agent_payout'
+              )
+           ORDER BY u.display_name NULLS LAST, u.id
+           LIMIT $1 OFFSET $2`,
+          [limit + 1, offset]
+        );
+        return Object.freeze({
+          items: result.rows.slice(0, limit),
+          limit, offset, hasMore: result.rows.length > limit
+        });
+      });
+    },
+
     async listDeals(query = {}) {
       const actorId = uuid(query.actorId, 'actor_id');
       const limit = page(query.limit, 100, 200);
