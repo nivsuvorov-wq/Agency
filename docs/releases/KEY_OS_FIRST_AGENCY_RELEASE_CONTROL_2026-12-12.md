@@ -1685,3 +1685,25 @@ Commit: `085a35c8c627fe2eb484fa6ece3e8bc438cec0da`.
 Current proxy test blob SHA after re-fetch: `8b213721a3a93b052cc0f56903f7a82cdb7e5cde`.
 
 **Verification:** source re-fetched and exact assertions inspected. Test is still `AUTHORED_NOT_RUN`; no test command, syntax check, CI/Actions, server, database, migration, browser, deployment or real-data operation was run. This closes the identified source/test contradiction only; it does not close RC-0.3 or change `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 47.37 RC-0.3 calendar attendance/response replay reconciliation — 2026-12-12
+
+Supersedes the attendance/response open item recorded in §47.36. The calendar replay ledger now covers all four state-changing command families: create, update, attendance and attendee response. BFF route/method policy and Event Core named-action checks are unchanged.
+
+**Repository behavior:** migration 074's command-type constraint now includes `attendance` and `response`. `recordAttendance` and `respond` validate and normalize request IDs, hash their command payloads, take the same actor-scoped transaction advisory lock, compare command/resource/hash, and persist the original result in the same transaction as the state/audit writes.
+
+- Attendance replay is checked after event/agent scope is established but before showing-state, correction/downstream checks and expectedVersion rejection. A same-result no-op is also recorded so a later retry returns the same no-op result. Changed payload under the same actor/key returns 409.
+- Attendee-response replay is checked after attendee membership is established but before scheduled-state rejection. The original `{changed}` result is replayed; a same-response no-op is stored without an extra audit. Changed response under the same actor/key returns 409.
+- Both command types share the append-only `(actor_id, request_id)` ledger with create/update, so reusing one key across command types conflicts instead of silently crossing command boundaries.
+
+**UI behavior:** attendee accept/decline buttons and attendance controls now use the same session-persistent, payload-bound request-key helper as create/update. Identical retries reuse the key; changed commands receive a different key; successful responses clear their pending key. The key store contains request IDs only, with SHA-256 payload digests in sessionStorage key names.
+
+**Acceptance source:** PostgreSQL assertion module now exercises concurrent same-key create, update, attendance and response; changed-payload conflicts; one audit per state change; actor isolation; no duplicate meeting reminders; immutable ledger; and injected ledger-insert failure with rollback assertions for all four commands (including attendee response and attendance state). The migration is applied in the isolated acceptance schema by the harness. UI source tests assert the four retry-key callsites.
+
+**Current source SHAs:**
+- Local Admin `app.js`: `81fd76ff0442b5fe36fff0744768b9f31796db56`; UI sequence test `cc31ab5bc8eaa357796ac08bf5b80b1457271ec2`.
+- Event Core calendar repository `72e21232824229de9f28309d98b7ccbfa3f81d4a`; migration 074 `41c8e67ef6e3ca78a1424cf4d63726288323c4f9`.
+- Calendar source contract test `bcca87297bd638d643087c5e459502c627494a91`; PostgreSQL assertion module `5f5d24a3bdf5d5a22cdd68ff0742f94a3a51fe3e`; PostgreSQL acceptance wiring `fa0437955c024a1cebea9d66bef45018915e026e`.
+- BFF unchanged `85db45d0991d0ec46b70d62d3af606958597826e`; HTTP handler unchanged from §47.36 `dcff3d4d1c77a57a4b163a167d93ad294c9f5db7`.
+
+**Verification boundary:** tests remain `AUTHORED_NOT_RUN`; no syntax/parser, CI, PostgreSQL, migration runner, server, browser, deployment or real-data acceptance was run. Migration 074 remains unapplied. CRM remains unmounted and product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
