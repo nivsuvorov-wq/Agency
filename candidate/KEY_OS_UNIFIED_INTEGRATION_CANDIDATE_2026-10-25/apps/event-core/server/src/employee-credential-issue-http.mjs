@@ -100,7 +100,7 @@ export function createEmployeeCredentialIssueHttpHandler({
       issued = purpose === 'activation'
         ? await credentialRepository.issueActivationToken(command)
         : await credentialRepository.issuePasswordResetToken(command);
-      if (!issued || typeof issued.token !== 'string' || issued.userId !== userId ||
+      if (!issued || typeof issued.token !== 'string' || typeof issued.recipientEmail !== 'string' || issued.userId !== userId ||
           issued.purpose !== purpose || !(issued.expiresAt instanceof Date) && !Number.isFinite(new Date(issued.expiresAt).getTime())) {
         throw new Error('credential_token_issue_failed');
       }
