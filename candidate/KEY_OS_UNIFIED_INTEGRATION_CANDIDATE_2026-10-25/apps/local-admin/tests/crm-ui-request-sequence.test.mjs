@@ -630,8 +630,10 @@ test('page-layout persistence is enabled only through its versioned and record-s
 
 test('finance movement history preserves date and active filters across initial load and pagination', () => {
   assert.match(appSource, /movements:\[\],movementFilters:\{type:'',direction:'',currency:'',status:''\}/);
-  assert.match(appSource, /api\/crm\/finance\/movements\/history\?'.*from:state\.from,to:state\.to,type:state\.movementFilters\.type,direction:state\.movementFilters\.direction,currency:state\.movementFilters\.currency,status:state\.movementFilters\.status/);
-  assert.match(appSource, /collection==='movements'\?new URLSearchParams\(\{from:state\.from,to:state\.to,type:state\.movementFilters\.type,direction:state\.movementFilters\.direction,currency:state\.movementFilters\.currency,status:state\.movementFilters\.status/);
+  assert.match(appSource, /function crmFinanceMovementHistoryUrl\(state, limit, offset\)/);
+  assert.match(appSource, /if\(typeof value === 'string' && value\.trim\(\)\) params\.set\(key, value\.trim\(\)\)/);
+  assert.match(appSource, /crmRequest\(crmFinanceMovementHistoryUrl\(state,100,0\)\)/);
+  assert.match(appSource, /collection==='movements'\?crmFinanceMovementHistoryUrl\(state,page\.limit,offset\)/);
   assert.match(appSource, /state\.movementFilters\[key\]=key==='currency'\?movementFilter\.value\.trim\(\)\.toUpperCase\(\):movementFilter\.value;loadCrmFinanceOverview\(state\.rangeDays\)/);
   assert.match(appSource, /if\(collection==='movements'\)state\.movements=\[\.\.\.state\.movements,\.\.\.\(value\.items\|\|\[\]\)\]/);
 });
