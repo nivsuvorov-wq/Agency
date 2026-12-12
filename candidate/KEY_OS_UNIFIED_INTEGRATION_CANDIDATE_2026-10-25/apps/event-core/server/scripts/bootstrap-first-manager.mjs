@@ -3,6 +3,8 @@ import { Pool } from 'pg';
 import { createInterface } from 'node:readline/promises';
 import { stdin, stdout, stderr } from 'node:process';
 import { createArgon2idAdapter } from '../src/argon2id-adapter.mjs';
+import { createEmployeePasswordPolicy } from '../src/employee-password-policy.mjs';
+import { createPwnedPasswordRangeChecker } from '../src/pwned-password-range-checker.mjs';
 import { bootstrapFirstManager } from '../src/first-manager-bootstrap.mjs';
 
 function required(name) {
@@ -56,17 +58,15 @@ async function readHidden(prompt) {
   });
 }
 
-function assertPasswordCompromiseCheckerConfigured() {
-  // Deliberately fail closed until an owner-approved checker is wired here.
-  throw new Error('password_compromise_checker_not_configured_bootstrap_disabled');
-}
-
 async function main() {
   if (process.env.NODE_ENV === 'production' || required('KEY_OS_BOOTSTRAP_ENV') !== 'local') {
     throw new Error('bootstrap_is_local_environment_only');
   }
-  // Do not collect a password or open a database connection until the checker is wired.
-  assertPasswordCompromiseCheckerConfigured();
+  // The range checker sends only a five-character SHA-1 prefix to the provider.
+  // Network/provider failure rejects the password and prevents bootstrap.
+  const passwordPolicy = createEmployeePasswordPolicy({
+    isCommonOrCompromised: createPwnedPasswordRangeChecker({ timeoutMs: 4000 })
+  });
   if (!stdin.isTTY || !stdout.isTTY) throw new Error('interactive_tty_required');
   const databaseUrl = required('DATABASE_URL');
   const argon2 = createArgon2idAdapter({
@@ -110,6 +110,7 @@ async function main() {
     const result = await bootstrapFirstManager({
       pool,
       hashPassword: argon2.hashPassword,
+      passwordPolicy,
       input: { username, displayName, email, password }
     });
     stdout.write('\nCreated first manager: ' + result.username + ' (' + result.userId + ').\n');
