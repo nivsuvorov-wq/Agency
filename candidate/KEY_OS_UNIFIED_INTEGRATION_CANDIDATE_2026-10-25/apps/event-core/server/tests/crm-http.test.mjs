@@ -36,7 +36,9 @@ function harness(overrides = {}) {
   };
   const authorizeAction = overrides.authorizeAction || (async (p, action) =>
     (action === 'lead.read.assigned' && p.role === 'agent') ||
-    (action === 'lead.read.agency' && p.role === 'manager'));
+    (action === 'lead.read.agency' && p.role === 'manager') ||
+    (action === 'contact.read.via_assigned_lead' && p.role === 'agent') ||
+    (action === 'task.read.visible' && p.role === 'agent'));
   return { calls, crmCalls, handler: createCrmHttpHandler({ resolvePrincipal: overrides.resolvePrincipal || (async () => principal), leadRepository, taskRepository, contactRepository, crmRepository, assignmentRuntime: overrides.assignmentRuntime, authorizeAction, verifyMutationRequest: overrides.verifyMutationRequest || (async () => true), workflowEngineRepository: overrides.workflowEngineRepository, attachmentRepository: overrides.attachmentRepository }) };
 }
 
@@ -149,6 +151,51 @@ test('lead and task list/detail routes pass trusted principal to scoped reposito
     assert.equal(calls.at(-1)[0], expected);
     assert.equal(calls.at(-1)[1], agentId);
   }
+});
+
+test('contact detail requires its approved named action and lead scope before repository access', async () => {
+  let repositoryCalls = 0;
+  const base = {
+    resolvePrincipal: async () => principal,
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: { async listAssignedTasks() { return []; }, async getAssignedTask() { return null; } },
+    contactRepository: { async getContactForAssignedLead() { repositoryCalls++; return { id: leadId }; } }
+  };
+  const denied = createCrmHttpHandler(base);
+  assert.equal((await denied({ method: 'GET', url: '/api/crm/contacts/' + leadId })).status, 403);
+  assert.equal(repositoryCalls, 0);
+  const seen = [];
+  const allowed = createCrmHttpHandler({ ...base, authorizeAction: async (_p, action, resource) => {
+    seen.push([action, resource]);
+    return action === 'contact.read.via_assigned_lead';
+  } });
+  assert.equal((await allowed({ method: 'GET', url: '/api/crm/contacts/' + leadId })).status, 200);
+  assert.deepEqual(seen, [['contact.read.via_assigned_lead', { resourceType: 'lead', resourceId: leadId }]]);
+  const manager = createCrmHttpHandler({ ...base, resolvePrincipal: async () => ({ ...principal, role: 'manager' }), authorizeAction: async () => true });
+  assert.equal((await manager({ method: 'GET', url: '/api/crm/contacts/' + leadId })).status, 403);
+});
+
+test('task list and detail require task.read.visible before scoped repository access', async () => {
+  let repositoryCalls = 0;
+  const base = {
+    resolvePrincipal: async () => principal,
+    leadRepository: { async listAssignedLeads() { return []; }, async getAssignedLead() { return null; } },
+    taskRepository: {
+      async listAssignedTasks() { repositoryCalls++; return []; },
+      async getAssignedTask() { repositoryCalls++; return { id: taskId }; }
+    }
+  };
+  const denied = createCrmHttpHandler(base);
+  assert.equal((await denied({ method: 'GET', url: '/api/crm/tasks' })).status, 403);
+  assert.equal((await denied({ method: 'GET', url: '/api/crm/tasks/' + taskId })).status, 403);
+  assert.equal(repositoryCalls, 0);
+  const allowed = createCrmHttpHandler({ ...base, authorizeAction: async (_p, action) => action === 'task.read.visible' });
+  assert.equal((await allowed({ method: 'GET', url: '/api/crm/tasks' })).status, 200);
+  assert.equal((await allowed({ method: 'GET', url: '/api/crm/tasks/' + taskId })).status, 200);
+  assert.equal(repositoryCalls, 2);
+  const manager = createCrmHttpHandler({ ...base, resolvePrincipal: async () => ({ ...principal, role: 'manager' }), authorizeAction: async () => true });
+  assert.equal((await manager({ method: 'GET', url: '/api/crm/tasks' })).status, 403);
+  assert.equal(repositoryCalls, 2);
 });
 
 test('contact detail is delegated to the contact-scoped repository; listing/search remains disabled', async () => {
