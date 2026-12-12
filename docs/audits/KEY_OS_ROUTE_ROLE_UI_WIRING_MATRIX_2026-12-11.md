@@ -1061,3 +1061,20 @@ D-05 has no approved generic attachment upload/complete/review/delete capabiliti
 ### 30.18 Correction: attachment methods are currently BFF-allowlisted
 
 The BFF route table explicitly allows upload-intents POST, attachment completion POST, review POST and attachment DELETE. They are not individually excluded at the proxy boundary. They remain unreachable only because the whole protected CRM/auth-proxy surface is disabled in the active server configuration. Before enabling that surface, remove these method patterns or implement approved named-action checks and denial tests. Do not label these four operations individually unmounted.
+
+### 30.19 RC-0.3 BFF allowlist — unresolved mutation exposure inventory
+
+Full CRM_ROUTES in event-core-auth-proxy.mjs was reconciled with current crm-http branches. The BFF explicitly admits the following unresolved writes:
+- notifications POST (mark-read);
+- saved-views POST/PATCH/PUT/DELETE;
+- buyer-matching PUT and shortlist POST/PATCH;
+- lead-to-deal booking POST;
+- attachment upload-intent/complete/review/delete;
+- automation workflow POST/PUT, automation run POST and policy PUT;
+- KPI plan POST and marketing spend POST.
+
+Their current Event Core branches rely on mutation integrity and repository role/scope/transaction guards, but the reviewed D-05 map does not provide approved named-action contracts for these mutations (see per-route findings above). These methods are not individually removed from BFF. They remain unreachable only while the protected CRM/auth-proxy surface is globally disabled.
+
+Document-register and finance write routes also appear in BFF; Event Core contains named-action gates for document register and the finance paths have their own approved write-action checks. Verify exact D-05 names/scopes before activation; BFF presence alone is not proof.
+
+Before enabling CRM, remove each unresolved method from the BFF allowlist or obtain exact owner approval, enforce named actions before repository access, and add denial-before-repository tests. No source/UI change or runtime operation.
