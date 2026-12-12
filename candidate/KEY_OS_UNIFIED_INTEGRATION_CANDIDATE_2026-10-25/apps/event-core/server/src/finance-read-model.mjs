@@ -315,6 +315,10 @@ export function createFinanceReadModel(pool, {
                   CASE WHEN a.id IS NULL THEN '0'
                     ELSE (COALESCE(m.net_received, 0) * a.rate_percent / 100)::text END AS earned,
                   COALESCE(m.paid_total, 0)::text AS paid_total,
+                  CASE WHEN a.id IS NULL THEN '0'
+                    ELSE GREATEST(COALESCE(m.paid_total, 0) -
+                      (COALESCE(m.net_received, 0) * a.rate_percent / 100), 0)::text
+                  END AS advance_amount,
                   CASE WHEN a.id IS NULL OR NOT COALESCE(ev.evidence_valid,false) THEN '0'
                     ELSE GREATEST(COALESCE(m.net_received, 0) * a.rate_percent / 100 - COALESCE(m.paid_total, 0), 0)::text END AS available
            FROM key_deals d
