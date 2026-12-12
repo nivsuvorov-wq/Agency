@@ -34,7 +34,7 @@ test('first-slice auth and CRM are mounted only after explicit validated opt-in 
 
 test('trusted client key uses the socket peer and never trusts forwarding headers', () => {
   assert.match(serverSource, /request\?\.remoteAddress/);
-  assert.doesNotMatch(serverSource, /headers\\s*\\[\\s*['\"]x-forwarded-for/i);
+  assert.doesNotMatch(serverSource, /headers\s*\[\s*['\"]x-forwarded-for/i);
   assert.match(httpServerSource, /remoteAddress:\s*req\.socket\.remoteAddress/);
   assert.match(httpServerSource, /requestBodyLimit\s*=\s*url\.pathname === '\/api\/auth\/login'/);
 });
