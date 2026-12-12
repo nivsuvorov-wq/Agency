@@ -18,6 +18,9 @@ test('marketing UI uses canonical campaign IDs for campaign spend association', 
   assert.match(app, /x\.campaign_id===item\.campaign_id/);
   assert.match(app, /name="campaignId"/);
   assert.match(app, /campaign_attributed_leads/);
+  assert.match(app, /canonicalCampaignFinancials/);
+  assert.match(app, /reconciled_allocated_marketing_cash_cost/);
+  assert.match(app, /Раздельные показатели, не прибыль и не ROMI/);
   assert.doesNotMatch(app, /source_channel_leads/);
   assert.doesNotMatch(app, /utm_campaign_leads/);
   assert.doesNotMatch(app, /exact_source_channel_and_utm_campaign/);
