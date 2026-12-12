@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createFinanceReadModel } from '../src/finance-read-model.mjs';
 
 const actorId = '00000000-0000-4000-8000-000000000001';
@@ -237,4 +238,14 @@ test('agent compensation and payout registers paginate independently with lookah
   assert.deepEqual(result.payouts, [{ id: 'p1' }]);
   assert.equal(result.payoutsHasMore, false);
   assert.deepEqual(calls.filter(x => x.sql.includes('LIMIT $1 OFFSET $2')).map(x => x.params), [[3, 8], [3, 8]]);
+});
+
+
+test('commission history remains visible while payable earnings require active evidence', () => {
+  const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
+  assert.match(source, /sum\(net_received\*rate_percent\/100\) AS earned/);
+  assert.match(source, /sum\(CASE WHEN evidence_valid THEN net_received\*rate_percent\/100 ELSE 0 END\) AS payable_earned/);
+  assert.match(source, /LEFT JOIN key_finance_commission_basis_evidence_revocations/);
+  assert.match(source, /r\.revoked_at,r\.revoked_by,r\.reason AS revocation_reason/);
+  assert.match(source, /ORDER BY e\.created_at,a\.id/);
 });
