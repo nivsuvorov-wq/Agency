@@ -918,3 +918,16 @@ The malformed orphaned duplicate tail in `apps/local-admin/src/event-core-auth-p
 Application commit: `11da5e73be7fab6d426942e372b481303848a085`.
 
 **Status:** source repair committed; syntax, unit, integration and startup validation remain pending. The file was re-fetched and inspected after the commit, but no parser/test/CI/runtime command was executed. Do not mark the P0 release gate closed until those checks pass. This does not change `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 29. P1 metadata field-definition projection repair — 2026-12-12
+
+The object metadata list repository now filters field definitions server-side by the acting role and omits the internal `settings` object from list responses. Agent visibility uses `agentVisible`; manager visibility uses `managerVisible`. The manager-only single-object configuration path retains settings. Custom-field value access/write scope was not changed.
+
+A focused negative test was added for hidden fields and settings omission for both roles.
+
+Application commits:
+- `94ba82591ab1db420fba0bf0fb454553133ba849`
+- `0585f989579659c139a04d4a044405443a8d2371`
+
+**Status:** source repair and test addition committed; tests and runtime acceptance pending. No test, CI, syntax, database, migration, browser, deployment or runtime command was executed. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
