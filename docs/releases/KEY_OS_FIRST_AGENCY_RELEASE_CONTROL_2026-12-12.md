@@ -1794,3 +1794,21 @@ This is a narrow BFF hardening correction. It does not close RC-0.3's full route
 ### 47.42 verification addendum — push-triggered Local Admin workflow also fails before steps
 
 After the BFF and proxy-test commits were applied directly to the active feature branch, the new push trigger ran Local Admin workflow runs `48984504318` (BFF commit `26197e2cfb62b3d59d346ed5a914d175b7ae9a32`) and `48984514913` (test commit `0b53c7cfb4a7955a35414cceb2de08232dcb51bd`). Both completed as `failure`; the workflow-job records expose `steps: null`, and log downloads do not return a log blob. The earlier PR-triggered Local Admin and source-tree workflow attempts behaved the same way. This confirms the failure is occurring before an observable test step across both trigger types. No pass/fail assertion result is available. Do not mark the suite executed successfully or attribute the failure to application code without runner logs.
+
+ 
+## 47.43 WP-0.4 route-bound CRM workspace bootstrap — 2026-12-12
+
+Static review found that the initial authenticated loadCrmWorkspace() bootstrap awaited identity, saved views, lead lists, manager/agent context, metadata and the requested workspace data without consistently checking whether the browser had navigated to a newer route. A late success or rejection could therefore continue applying the original bootstrap's state/error after the user had moved elsewhere. Existing nested loaders had their own request guards, but those did not fence the outer bootstrap continuation.
+
+**Source correction**
+- Capture the current browser URL before the first identity request and stop the bootstrap after each awaited stage when that URL has changed.
+- After the bootstrap intentionally restores history/URL state, reset the route snapshot so the remainder is fenced against subsequent navigation rather than the pre-restore URL.
+- Guard the deep-linked lead lookup on both success and rejection, metadata loading, object collection loading, and analytics/finance/catalog follow-up loads.
+- Ignore errors from an obsolete bootstrap instead of publishing them into the current workspace.
+- Preserve the existing nested request-sequence guards and do not change API routes, permissions, write gates or server composition.
+
+**Source commits**
+- Local Admin app.js: 8af8c977d84095be7253ac6921687c6d338d2743 (blob b3176b2018d327f432b390f6b2dcbfd6a488c17b).
+- Local Admin request-sequence test: 91bfc233a5fe90bec13adcf83d21d2c22e16b960 (blob cb19d2c9caf1c9b027efe5d5a48734f90c3aa0f2).
+
+**Verification boundary:** updated files were re-fetched from the active feature branch and the route guards/static assertions were inspected. The regression test is AUTHORED_NOT_RUN; no local test command, syntax check, GitHub Actions, browser, server, PostgreSQL, migration, deployment or real-data operation was run. This closes one source-level stale-bootstrap continuation only. WP-0.4 and RC-0.3 remain open; CRM remains unmounted and the product remains INTERNAL_ONLY / NOT_RELEASE_READY.
