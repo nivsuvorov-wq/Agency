@@ -1016,3 +1016,7 @@ Repaired truncated `listPage()` and restored standalone `count()` in `real-estat
 ## 36. Primary lead-list request sequencing (2026-12-12)
 
 `loadCrmLeads()` now snapshots groupBy and offset and uses a monotonically increasing sequence so an older request cannot replace a newer lead list or pagination state. Static regression test authored, NOT_RUN; runtime/browser acceptance NOT_VERIFIED.
+
+## 37. Finance overview request sequencing (2026-12-12)
+
+`loadCrmFinanceOverview()` now sequence-guards report range/refresh requests. Older responses cannot overwrite the current finance view or clear its loading state; the current request alone commits its independently settled data groups. Static regression test authored, NOT_RUN; runtime/browser acceptance NOT_VERIFIED.
