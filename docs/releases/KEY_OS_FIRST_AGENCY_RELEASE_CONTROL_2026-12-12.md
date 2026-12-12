@@ -1391,3 +1391,19 @@ A static comparison of the current 36 approved action keys in `authz.mjs` agains
 The two absent direct literals are therefore not missing authorization checks. This closes the static call-graph discrepancy only; it does not prove that the protected runtime is mounted or accepted. The other approved action keys have direct HTTP-source references and are covered by the route-by-route findings above. String comparison is only a navigation aid and not a substitute for route-level tests.
 
 No source or UI changes. No tests, parser, CI, server, database, migrations, browser, deployment or real-data operation was run. RC-0.3 remains partial; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 47.17 RC-0.3 FIELD-05 UI-to-API projection closure trace — 2026-12-12
+
+The current branch was traced end-to-end across `apps/local-admin/public/app.js`, `crm-http.mjs`, `real-estate-catalog-repository.mjs`, `crm-global-search-repository.mjs` and D-05 §10.3.
+
+**Confirmed exposure path:**
+1. The catalogue panel loads developer records for agents as well as managers.
+2. The selected developer detail generically renders every returned field except IDs and audit timestamps. The server developer projection includes `phone` and `email`; both are therefore visible to agents.
+3. The HTTP GET catalogue path does not apply role-specific field masking; the repository accepts active agent/manager principals and uses the same developer SELECT for both.
+4. Global-search developer SQL matches on phone/email, even though its result subtitle omits the values. The UI renders the result row and routes a selected developer to catalogue detail, where the full phone/email projection is rendered. Search matching itself is therefore a discovery side channel.
+
+Manager-only create/edit controls do not mitigate the read exposure.
+
+**Release decision required (FIELD-05 remains OPEN):** owner must explicitly decide agent permission for (a) viewing developer phone/email in catalogue detail, (b) searching by these fields, and (c) opening a global-search match into a detail containing these fields. Do not choose allow or deny/mask by inference. After approval, implement role-specific server-side projection and matching behavior; UI-only hiding is insufficient. Add repository/HTTP positive and negative assertions for agent versus manager.
+
+No source or UI change was made because the owner decision is unresolved. Tests, parser, CI, server, DB, migrations, browser, deployment and real-data operations were not run. CRM remains unmounted; RC-0.3 remains partial and release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
