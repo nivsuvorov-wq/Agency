@@ -1012,3 +1012,7 @@ Repaired truncated `listPage()` and restored standalone `count()` in `real-estat
 ## 35. Real-estate catalogue request sequencing (2026-12-12)
 
 `loadRealEstateCatalog()` now snapshots kind, offset, limit, query, status and project filter and uses a request sequence to prevent stale asynchronous responses from overwriting newer results or clearing a newer request's loading/error state. Responses from dependent developer/project lookups are guarded as well. Leaving the catalogue workspace invalidates pending response commits. Static regression test authored, NOT_RUN; runtime/browser acceptance NOT_VERIFIED.
+
+## 36. Primary lead-list request sequencing (2026-12-12)
+
+`loadCrmLeads()` now snapshots groupBy and offset and uses a monotonically increasing sequence so an older request cannot replace a newer lead list or pagination state. Static regression test authored, NOT_RUN; runtime/browser acceptance NOT_VERIFIED.
