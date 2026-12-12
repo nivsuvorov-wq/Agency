@@ -190,3 +190,22 @@ test('deal lifecycle alignment runs after attachments and replaces existing chec
   assert.match(migration, /DROP CONSTRAINT IF EXISTS key_deal_lifecycle_signed_evidence_ck/);
   assert.ok(migration.indexOf('NOT VALID;') > migration.indexOf('ADD CONSTRAINT key_deal_lifecycle_signed_evidence_ck'));
 });
+
+
+test('signed contract evidence attachment retention follows the final lifecycle schema', async () => {
+  const migrations = await listEventCoreMigrations(path.join(serverRoot, 'sql'));
+  const signedEvidence = migrations.indexOf('056_deal_signed_contract_evidence.sql');
+  const lifecycleAlignment = migrations.indexOf('071_deal_lifecycle_schema_alignment.sql');
+  const retention = migrations.indexOf('072_signed_contract_evidence_attachment_retention.sql');
+  assert.ok(signedEvidence >= 0 && lifecycleAlignment > signedEvidence && retention > lifecycleAlignment);
+
+  const migration = await fs.readFile(path.join(serverRoot, 'sql/072_signed_contract_evidence_attachment_retention.sql'), 'utf8');
+  assert.match(migration, /BEFORE UPDATE OR DELETE ON key_crm_attachments/);
+  assert.match(migration, /e\.evidence_attachment_id=OLD\.id/);
+  assert.match(migration, /signed_contract_evidence_attachment_retention_required/);
+  assert.match(migration, /signed_contract_evidence_attachment_is_locked/);
+  for (const column of ['parent_type','parent_id','storage_key','state','scan_result','sha256_hex','scanned_at','byte_size']) {
+    assert.match(migration, new RegExp('NEW\\.' + column + ' IS DISTINCT FROM'));
+  }
+  assert.doesNotMatch(migration, /evidence_attachment_id IS NOT NULL AND signed_at IS NOT NULL/);
+});
