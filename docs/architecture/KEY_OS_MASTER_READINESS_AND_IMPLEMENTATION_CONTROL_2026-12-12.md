@@ -1137,3 +1137,12 @@ Evidence:
 - crm-ui-request-sequence.test.mjs commit 91bfc233a5fe90bec13adcf83d21d2c22e16b960.
 
 Status: SOURCE_PRESENT / STATICALLY_REFETCHED / REGRESSION_TEST_AUTHORED_NOT_RUN. No test command, syntax check, Actions, browser, server, database, migration or deployment was run. This closes one stale-bootstrap continuation only; WP-0.4 and RC-0.3 remain open, and product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+ 
+### WP-0.4u — BFF proxy source-integrity restoration
+
+The active feature branch contained a corrupted Local Admin BFF proxy file: repeated createEventCoreAuthProxy declarations and route fragments interleaved with function bodies (1,425,409 bytes / 20,610 lines; 84 export declarations). Restored the validated single-definition proxy implementation, then reapplied the feature-branch contract additions required by existing regression coverage: activation/password-reset public completion, employee provisioning and credential issuance protected by session+CSRF, assignment GET/POST, attachment upload-intent/completion. MFA and unapproved attachment/automation mutations remain blocked.
+
+Evidence: source commit ede5351f6ed2c532cd5ca3f812c18d3e634612c5; blob d1a4bb71cc8c13d71c1550f00c5ebbb5640e1989. Re-fetched source is 18,960 bytes / 268 lines with one proxy export, one CRM route table and 79 explicit route entries. Existing proxy regression tests were preserved.
+
+Status: SOURCE_RESTORED / STRUCTURALLY_REFETCHED / TESTS_NOT_RUN. No runtime, syntax, Actions, browser, database, migration or deployment verification performed. WP-0.4 and RC-0.3 remain open; INTERNAL_ONLY / NOT_RELEASE_READY.
