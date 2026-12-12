@@ -326,6 +326,31 @@ export function createFinanceReadModel(pool, {
                AND m.compensation_month >= date_trunc('month',$1::date)
                AND m.compensation_month < date_trunc('month',$2::date) + interval '1 month'
              GROUP BY m.agent_id,u.display_name,m.currency,date_trunc('month',m.compensation_month)
+           ), cash_by_movement_month AS (
+             SELECT COALESCE(m.agent_id, original.agent_id) AS agent_id,
+                    u.display_name AS agent_name, m.currency,
+                    date_trunc('month',m.movement_date)::date AS month,
+                    COALESCE(sum(m.amount) FILTER (
+                      WHERE m.movement_type='agent_payout' AND m.direction='outflow'
+                        AND m.reconciliation_status='reconciled'),0) AS cash_paid_out,
+                    COALESCE(sum(m.amount) FILTER (
+                      WHERE original.movement_type='agent_payout' AND m.direction='inflow'
+                        AND m.reconciliation_status='reconciled'),0) AS cash_returned,
+                    COALESCE(sum(m.amount) FILTER (
+                      WHERE m.movement_type='agent_payout' AND m.direction='outflow'
+                        AND m.reconciliation_status='unreconciled'),0) AS pending_cash_out,
+                    COALESCE(sum(m.amount) FILTER (
+                      WHERE original.movement_type='agent_payout' AND m.direction='inflow'
+                        AND m.reconciliation_status='unreconciled'),0) AS pending_cash_return
+             FROM key_finance_movements m
+             LEFT JOIN key_finance_movements original
+               ON original.id=m.reversal_of_id AND original.movement_type='agent_payout'
+             JOIN key_users u ON u.id=COALESCE(m.agent_id,original.agent_id)
+             WHERE (m.movement_type='agent_payout' OR original.id IS NOT NULL)
+               AND m.movement_date >= $1::date
+               AND m.movement_date < ($2::date + interval '1 day')
+             GROUP BY COALESCE(m.agent_id,original.agent_id),u.display_name,m.currency,
+                      date_trunc('month',m.movement_date)
            ), combined AS (
              SELECT COALESCE(e.agent_id,p.agent_id) AS agent_id,
                     COALESCE(e.agent_name,p.agent_name) AS agent_name,
@@ -337,12 +362,30 @@ export function createFinanceReadModel(pool, {
                     COALESCE(p.pending_paid,0)::numeric AS pending_paid
              FROM earned e FULL OUTER JOIN paid p
                ON p.agent_id=e.agent_id AND p.currency=e.currency AND p.month=e.month
+           ), monthly AS (
+             SELECT COALESCE(c.agent_id,cm.agent_id) AS agent_id,
+                    COALESCE(c.agent_name,cm.agent_name) AS agent_name,
+                    COALESCE(c.currency,cm.currency) AS currency,
+                    COALESCE(c.month,cm.month) AS month,
+                    COALESCE(c.earned,0)::numeric AS earned,
+                    COALESCE(c.paid_total,0)::numeric AS paid_total,
+                    COALESCE(c.reconciled_paid,0)::numeric AS reconciled_paid,
+                    COALESCE(c.pending_paid,0)::numeric AS pending_paid,
+                    COALESCE(cm.cash_paid_out,0)::numeric AS cash_paid_out,
+                    COALESCE(cm.cash_returned,0)::numeric AS cash_returned,
+                    COALESCE(cm.pending_cash_out,0)::numeric AS pending_cash_out,
+                    COALESCE(cm.pending_cash_return,0)::numeric AS pending_cash_return
+             FROM combined c FULL OUTER JOIN cash_by_movement_month cm
+               ON cm.agent_id=c.agent_id AND cm.currency=c.currency AND cm.month=c.month
            )
            SELECT agent_id,agent_name,currency,month,
                   earned::text AS earned,paid_total::text AS paid_total,
                   reconciled_paid::text AS reconciled_paid,pending_paid::text AS pending_paid,
+                  cash_paid_out::text AS cash_paid_out,cash_returned::text AS cash_returned,
+                  pending_cash_out::text AS pending_cash_out,
+                  pending_cash_return::text AS pending_cash_return,
                   (earned-paid_total)::text AS net_due
-           FROM combined
+           FROM monthly
            WHERE month >= date_trunc('month',$1::date)
              AND month < date_trunc('month',$2::date) + interval '1 month'
            ORDER BY month DESC,agent_name,currency`,
