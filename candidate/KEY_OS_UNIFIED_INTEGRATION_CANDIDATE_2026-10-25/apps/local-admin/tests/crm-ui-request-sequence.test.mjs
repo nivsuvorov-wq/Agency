@@ -248,3 +248,27 @@ test('finance writes are serialized and overview refresh cannot clear an active 
   assert.match(overview, /state\.loading=false;renderCrmWorkspace\(\)/);
   assert.doesNotMatch(overview, /state\.loading=false;state\.saving=false/);
 });
+
+
+test('finance overview never mixes stale projections into a partially successful refresh', () => {
+  const loader = sourceFunction('loadCrmFinanceOverview', 'async function loadMoreCrmFinance');
+  const renderStart = appSource.indexOf('function renderCrmFinancePanel()');
+  const renderEnd = appSource.indexOf('\nasync function createBuyerNoShowRecontactTask', renderStart);
+  const render = appSource.slice(renderStart, renderEnd);
+  assert.notEqual(renderStart, -1);
+  assert.ok(renderEnd > renderStart);
+  assert.match(loader, /state\.loadedSections=\{\};state\.truncation=\{\};state\.report=null;state\.deals=\[\];state\.unreconciled=\[\];state\.expenses=\[\];state\.compensation=\[\];state\.compensationPayouts=\[\];state\.compensationSummary=\[\];state\.compensationTotals=\[\]/);
+  assert.match(loader, /if\(result\.status==='rejected'\)\{state\.partialErrors\[key\]=[\s\S]*?return;\}state\.loadedSections\[key\]=true/);
+  assert.match(loader, /state\.error=state\.partialErrors\.report\?'Финансовый обзор недоступен:/);
+  assert.doesNotMatch(loader, /Отображаются последние успешно загруженные данные/);
+  assert.match(render, /hasFinanceData=Object\.values\(state\.loadedSections\|\|\{\}\)\.some\(Boolean\)/);
+  assert.match(render, /Неуспешные наборы не отображаются, чтобы не смешивать данные разных загрузок/);
+  assert.match(render, /Очередь сверки не загружена/);
+  assert.match(render, /Реестр расходов не загружен/);
+  assert.match(render, /Реестр вознаграждений не загружен/);
+  assert.match(render, /История выплат не загружена/);
+  assert.match(render, /Сводка движений не загружена/);
+  assert.match(render, /Помесячная ведомость не загружена/);
+  assert.match(render, /Список сделок не загружен/);
+  assert.match(render, /dealsUnavailable\?'disabled':''/);
+});
