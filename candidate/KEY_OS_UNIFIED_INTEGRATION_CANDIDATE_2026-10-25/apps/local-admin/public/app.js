@@ -3316,6 +3316,20 @@ document.addEventListener('click', async event => {
     if(crmState.analyticsTab==='sales'&&!crmState.salesAnalytics.report)loadCrmSalesAnalytics();
     loadCrmOperations();if(crmState.user?.role==='manager')loadCrmWorkflowAutomation();return;
   }
+  const utmReviewFill=event.target.closest('[data-utm-review-fill]');
+  if(utmReviewFill){
+    const item=crmState.marketingAnalytics.utmObservations[Number(utmReviewFill.dataset.utmReviewFill)];
+    const form=document.querySelector('[data-marketing-utm-mapping-form]');
+    if(item&&form){
+      form.elements.utmSource.value=item.utm_source||'';
+      form.elements.utmMedium.value=item.utm_medium||'';
+      form.elements.utmCampaign.value=item.utm_campaign||'';
+      form.elements.effectiveFrom.value=item.first_seen_at?String(item.first_seen_at).slice(0,10):crmState.marketingAnalytics.from;
+      form.scrollIntoView({behavior:'smooth',block:'center'});
+      form.elements.campaignId.focus();
+    }
+    return;
+  }
   const marketingRange=event.target.closest('[data-marketing-range]');if(marketingRange){loadCrmMarketingAnalytics(Number(marketingRange.dataset.marketingRange));return;}
   if(event.target.closest('[data-marketing-refresh]')){loadCrmMarketingAnalytics();return;}
   if(event.target.closest('[data-notifications-toggle]')){crmState.notifications.open=!crmState.notifications.open;renderCrmWorkspace();if(crmState.notifications.open)loadCrmNotifications();return;}
@@ -3989,6 +4003,34 @@ document.addEventListener('submit', async event => {
     const button=expensePaymentForm.querySelector('button[type="submit"]');if(!beginCrmFinanceWrite(expensePaymentForm))return;
     try{await crmRequest('/api/crm/finance/expenses/'+encodeURIComponent(expensePaymentForm.dataset.expenseId)+'/payments',{method:'POST',body:data});toast('Оплата расхода записана как несверенная.');await refreshCrmFinanceAfterMutation();}
     catch(error){toast(error.message,'error');}finally{endCrmFinanceWrite(expensePaymentForm);}return;
+  }
+  const campaignForm=event.target.closest('[data-marketing-campaign-form]');
+  if(campaignForm){
+    event.preventDefault();
+    const data=Object.fromEntries(new FormData(campaignForm).entries());
+    data.idempotencyKey=crypto.randomUUID();
+    const button=campaignForm.querySelector('button[type="submit"]');
+    const state=crmState.marketingAnalytics;state.saving=true;button.disabled=true;
+    try{
+      await crmRequest('/api/crm/marketing/campaigns',{method:'POST',body:data});
+      toast('Кампания создана.');campaignForm.reset();await loadCrmMarketingAnalytics();
+    }catch(error){toast(error.message,'error');}
+    finally{state.saving=false;if(button.isConnected)button.disabled=false;renderCrmWorkspace();}
+    return;
+  }
+  const utmMappingForm=event.target.closest('[data-marketing-utm-mapping-form]');
+  if(utmMappingForm){
+    event.preventDefault();
+    const data=Object.fromEntries(new FormData(utmMappingForm).entries());
+    data.idempotencyKey=crypto.randomUUID();
+    const button=utmMappingForm.querySelector('button[type="submit"]');
+    const state=crmState.marketingAnalytics;state.saving=true;button.disabled=true;
+    try{
+      await crmRequest('/api/crm/marketing/campaigns/utm-mappings',{method:'POST',body:data});
+      toast('UTM-связка подтверждена.');utmMappingForm.reset();await loadCrmMarketingAnalytics();
+    }catch(error){toast(error.message,'error');}
+    finally{state.saving=false;if(button.isConnected)button.disabled=false;renderCrmWorkspace();}
+    return;
   }
   const spendForm=event.target.closest('[data-marketing-spend-form]');
   if(spendForm){
