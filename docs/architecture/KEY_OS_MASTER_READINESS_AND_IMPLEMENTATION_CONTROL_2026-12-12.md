@@ -849,3 +849,25 @@ These tests have not been executed. No claim of passing integration or live prov
 
 MFA remains deferred. Password minimum remains 12 characters for every role. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
+
+## 47.48 WP-0.4 — password-only authentication UI and BFF lifecycle routing — 2026-12-12
+
+Aligned the existing Local Admin authentication surface with the owner-approved first slice: password-only, minimum 12 characters for every role, MFA deferred.
+
+**Frontend**
+- Removed the obsolete TOTP enrollment and verification panels and all MFA calls from `public/auth-ui.js`.
+- Login now expects a direct successful password-auth response; it does not accept or initiate an MFA challenge.
+- Added activation/password-reset form handling. The page reads the one-time token from the URL fragment, immediately removes the fragment from browser history/address bar, keeps the token only in page memory, and submits it in the JSON body. No localStorage/sessionStorage persistence.
+- Preserved the existing auth card and application shell; no CRM layout redesign.
+- Local Admin serves `/activate` and `/password-reset` through the existing index page.
+
+**BFF and Event Core HTTP**
+- BFF allowlist now includes public activation/reset completion and manager/admin activation/reset issuance routes. Issuance requires session cookie + CSRF; public completion does not require an existing session.
+- Event Core HTTP server has optional dispatch for completion and issuance handlers, with bounded JSON request bodies.
+- Removed the dormant MFA route dispatch and MFA handler dependency from the Event Core HTTP server itself. MFA remains unavailable in this slice.
+
+**Verification status**
+- Confirmed by fetching the saved branch blobs that the updated auth UI, index markup, Local Admin BFF proxy and Local Admin server contain no MFA/TOTP references. This is a source inspection, not browser acceptance.
+- BFF route tests were added/extended but have not been executed. No browser run, full Node suite, real email send, live HTTP server, database transaction, migration, GitHub Actions or deployment was performed.
+- Activation/reset endpoints remain unavailable in runtime until server composition supplies the credential repository, approved distributed rate limiter, and configured email provider. The frontend and route plumbing are ready to connect, not yet live.
+
