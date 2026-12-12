@@ -126,7 +126,7 @@ async function revokeUserSessions(client, actorId, userId, request, eventType) {
   return result.rowCount;
 }
 async function hashPassword(password, hasher, passwordPolicy, purpose, context = {}) {
-  if (typeof password !== 'string' || password.length === 0) throw invalid('password');
+  if (typeof password !== 'string' || password.length === 0 || Buffer.byteLength(password, 'utf8') > 1024) throw invalid('password');
   let accepted = false;
   try { accepted = (await passwordPolicy(password, Object.freeze({ purpose, ...context }))) === true; }
   catch { accepted = false; }
