@@ -4076,13 +4076,15 @@ document.addEventListener('submit', async event => {
   button.disabled = true; errorNode.textContent = '';
   try {
     const idempotencyKey = form.dataset.idempotencyKey || (form.dataset.idempotencyKey = crypto.randomUUID());
+    const occurredAt = form.dataset.occurredAt || (form.dataset.occurredAt = new Date().toISOString());
     await crmRequest('/api/crm/leads/' + encodeURIComponent(form.dataset.leadId) + '/interactions', {
       method: 'POST',
       body: { idempotencyKey, channel: data.get('channel'), direction: data.get('direction'),
-        occurredAt: new Date().toISOString(), outcome: data.get('outcome'), notes: data.get('notes'),
+        occurredAt, outcome: data.get('outcome'), notes: data.get('notes'),
         nextTask: { title: data.get('taskTitle'), dueAt: dueAt.toISOString(), priority: 'normal' } }
     });
     delete form.dataset.idempotencyKey;
+    delete form.dataset.occurredAt;
     toast('Взаимодействие и следующая задача сохранены атомарно.');
     await loadCrmWorkspace();
   } catch (error) { errorNode.textContent = error.message; }
