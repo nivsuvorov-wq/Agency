@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const DECIMAL = /^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,6})?$/;
 const CURRENCY = /^[A-Z]{3}$/;
@@ -37,6 +39,11 @@ function money(value, field = 'amount') {
     : value;
   if (typeof normalized !== 'string' || !DECIMAL.test(normalized) ||
       /^0(?:\.0{1,6})?$/.test(normalized)) throw invalid(field);
+  return normalized;
+}
+function nonNegativeMoney(value, field = 'amount') {
+  const normalized = typeof value === 'number' && Number.isFinite(value) ? String(value) : value;
+  if (typeof normalized !== 'string' || !DECIMAL.test(normalized)) throw invalid(field);
   return normalized;
 }
 function currency(value) {
@@ -493,12 +500,142 @@ export function createFinanceRepository(pool, {
       });
     },
 
+    async createAccount(command = {}) {
+      const actorId = uuid(command.actorId, 'actor_id');
+      const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 200);
+      const accountRef = text(command.accountRef, 'account_ref', 120);
+      const displayName = text(command.displayName, 'display_name', 160);
+      const moneyCurrency = currency(command.currency);
+      const openingBalance = nonNegativeMoney(command.openingBalance, 'opening_balance');
+      const openingBalanceDate = date(command.openingBalanceDate, 'opening_balance_date');
+      const openingBalanceEvidenceRef = text(command.openingBalanceEvidenceRef, 'opening_balance_evidence_ref', 300);
+
+      return withTransaction(pool, async client => {
+        await lockCommand(client, actorId, idempotencyKey, 'finance-account-open');
+        const actor = await lockActor(client, actorId);
+        await authorize(authorizeRecordMovement, {
+          actor: { id: actor.id, role: actor.role },
+          purpose: 'account_opening',
+          account: { accountRef, currency: moneyCurrency, openingBalance }
+        });
+        const prior = await client.query(
+          'SELECT id, account_ref, display_name, currency, opening_balance::text AS opening_balance, opening_balance_date, opening_balance_evidence_ref FROM key_finance_accounts WHERE created_by=$1 AND idempotency_key=$2',
+          [actorId, idempotencyKey]
+        );
+        if (prior.rowCount) {
+          const row = prior.rows[0];
+          if (!payloadEqual({
+            account_ref: row.account_ref, display_name: row.display_name, currency: row.currency,
+            opening_balance: String(row.opening_balance),
+            opening_balance_date: row.opening_balance_date?.toISOString?.().slice(0,10) ?? row.opening_balance_date,
+            opening_balance_evidence_ref: row.opening_balance_evidence_ref
+          }, {
+            account_ref: accountRef, display_name: displayName, currency: moneyCurrency,
+            opening_balance: openingBalance, opening_balance_date: openingBalanceDate,
+            opening_balance_evidence_ref: openingBalanceEvidenceRef
+          })) throw conflict();
+          return { duplicate: true, accountId: row.id, accountRef };
+        }
+        const inserted = await client.query(
+          `INSERT INTO key_finance_accounts
+             (account_ref, display_name, currency, opening_balance, opening_balance_date,
+              opening_balance_evidence_ref, created_by, idempotency_key)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+           RETURNING id`,
+          [accountRef, displayName, moneyCurrency, openingBalance, openingBalanceDate,
+            openingBalanceEvidenceRef, actorId, idempotencyKey]
+        );
+        return { duplicate: false, accountId: inserted.rows[0].id, accountRef };
+      });
+    },
+
+    async recordInternalTransfer(command = {}) {
+      const actorId = uuid(command.actorId, 'actor_id');
+      const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 180);
+      const transferGroupId = command.transferGroupId == null ? randomUUID() : uuid(command.transferGroupId, 'transfer_group_id');
+      const movementDate = date(command.movementDate, 'movement_date');
+      const amount = money(command.amount);
+      const moneyCurrency = currency(command.currency);
+      const sourceAccountRef = text(command.sourceAccountRef, 'source_account_ref', 120);
+      const destinationAccountRef = text(command.destinationAccountRef, 'destination_account_ref', 120);
+      const purpose = command.purpose == null ? '' :
+        (typeof command.purpose === 'string' && command.purpose.length <= 2000 ? command.purpose : (() => { throw invalid('purpose'); })());
+      if (sourceAccountRef === destinationAccountRef) throw invalid('transfer_accounts_must_differ');
+      const outflowKey = idempotencyKey + ':out';
+      const inflowKey = idempotencyKey + ':in';
+
+      return withTransaction(pool, async client => {
+        await lockCommand(client, actorId, idempotencyKey, 'finance-internal-transfer');
+        const actor = await lockActor(client, actorId);
+        const accounts = await client.query(
+          `SELECT account_ref, currency
+           FROM key_finance_accounts
+           WHERE account_ref = ANY($1::text[])
+           ORDER BY account_ref
+           FOR UPDATE`,
+          [[sourceAccountRef, destinationAccountRef]]
+        );
+        if (accounts.rowCount !== 2) throw invalid('transfer_account');
+        if (accounts.rows.some(account => account.currency !== moneyCurrency)) {
+          throw invalid('transfer_currency_mismatch');
+        }
+        await authorize(authorizeRecordMovement, {
+          actor: { id: actor.id, role: actor.role },
+          purpose: 'internal_transfer',
+          transfer: { sourceAccountRef, destinationAccountRef, amount, currency: moneyCurrency }
+        });
+        const prior = await client.query(
+          'SELECT id, movement_date, movement_type, direction, amount::text AS amount, currency, transfer_group_id, account_ref, purpose, idempotency_key FROM key_finance_movements WHERE created_by=$1 AND idempotency_key = ANY($2::text[]) ORDER BY direction',
+          [actorId, [outflowKey, inflowKey]]
+        );
+        if (prior.rowCount) {
+          if (prior.rowCount !== 2) throw conflict();
+          const byDirection = Object.fromEntries(prior.rows.map(row => [row.direction, row]));
+          const out = byDirection.outflow, incoming = byDirection.inflow;
+          const same = out && incoming &&
+            out.movement_type === 'internal_transfer' && incoming.movement_type === 'internal_transfer' &&
+            out.transfer_group_id === transferGroupId && incoming.transfer_group_id === transferGroupId &&
+            String(out.amount) === amount && String(incoming.amount) === amount &&
+            out.currency === moneyCurrency && incoming.currency === moneyCurrency &&
+            (out.movement_date?.toISOString?.().slice(0,10) ?? out.movement_date) === movementDate &&
+            (incoming.movement_date?.toISOString?.().slice(0,10) ?? incoming.movement_date) === movementDate &&
+            out.account_ref === sourceAccountRef && incoming.account_ref === destinationAccountRef &&
+            out.purpose === purpose && incoming.purpose === purpose;
+          if (!same) throw conflict();
+          return { duplicate: true, transferGroupId, outflowMovementId: out.id, inflowMovementId: incoming.id };
+        }
+        const outflow = await client.query(
+          `INSERT INTO key_finance_movements
+             (movement_date, movement_type, direction, amount, currency, transfer_group_id,
+              counterparty_ref, purpose, account_ref, created_by, idempotency_key)
+           VALUES ($1,'internal_transfer','outflow',$2,$3,$4,$5,$6,$7,$8,$9)
+           RETURNING id`,
+          [movementDate, amount, moneyCurrency, transferGroupId, destinationAccountRef,
+            purpose, sourceAccountRef, actorId, outflowKey]
+        );
+        const inflow = await client.query(
+          `INSERT INTO key_finance_movements
+             (movement_date, movement_type, direction, amount, currency, transfer_group_id,
+              counterparty_ref, purpose, account_ref, created_by, idempotency_key)
+           VALUES ($1,'internal_transfer','inflow',$2,$3,$4,$5,$6,$7,$8,$9)
+           RETURNING id`,
+          [movementDate, amount, moneyCurrency, transferGroupId, sourceAccountRef,
+            purpose, destinationAccountRef, actorId, inflowKey]
+        );
+        return {
+          duplicate: false, transferGroupId,
+          outflowMovementId: outflow.rows[0].id, inflowMovementId: inflow.rows[0].id
+        };
+      });
+    },
+
     async recordMovement(command = {}) {
       const actorId = uuid(command.actorId, 'actor_id');
       const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 200);
       const movementDate = date(command.movementDate, 'movement_date');
       const movementType = command.movementType;
       if (!MOVEMENT_TYPES.has(movementType)) throw invalid('movement_type');
+      if (movementType === 'internal_transfer') throw invalid('internal_transfer_requires_pair_command');
       const direction = directionFor(movementType, command.direction);
       const amount = money(command.amount);
       const moneyCurrency = currency(command.currency);
