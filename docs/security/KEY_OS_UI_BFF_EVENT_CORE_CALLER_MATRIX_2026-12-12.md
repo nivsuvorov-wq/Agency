@@ -164,3 +164,55 @@ The catalogue UI reads developers, projects and properties through `GET /api/crm
 Developer phone/email are returned by the repository and rendered in the generic detail projection for both agents and managers. The FIELD-05 visibility policy remains unresolved and is not changed by this audit. A dedicated manager contact-detail endpoint remains an open UX/API decision.
 
 A truncated catalogue `listPage()` and missing standalone `count()` method were repaired. Repository snapshot/filter-parity tests and added contact-scope regression tests are authored but NOT_RUN. No browser/runtime acceptance is implied.
+
+## 5. Post-gate current-source refresh — 2026-12-12
+
+The matrix above contains historical source hashes and must be read as an earlier static snapshot. A fresh scan after the UI-gate change used these current blobs:
+
+| Component | Current source SHA |
+|---|---|
+| Local Admin `public/app.js` | `b6fa2f1e0505280409aeb64d395db8197740b0e9` |
+| Local Admin `tests/crm-ui-request-sequence.test.mjs` | `d0fa61598e4e8d3fe916b37a627cfb8bfe6f4e59` |
+| BFF `event-core-auth-proxy.mjs` | `85db45d0991d0ec46b70d62d3af606958597826e` |
+| Event Core `crm-http.mjs` | `c5741b31dabedcffa7544f43c8fe8885432b32e1` |
+| Event Core active `server.mjs` | `fa1c628c6ddf0252d1530e1fcecb08eaad9f623f` |
+
+A current textual scan found **125 actual `crmRequest(` invocations** in `app.js` (excluding the helper declaration) and one canonical BFF `CRM_ROUTES` table with **76 route-pattern entries**. This refresh supersedes the older source hashes, route-entry count and callsite line numbers above.
+
+### Mutation route disposition
+
+**Still admitted by BFF and represented by Event Core handlers:**
+- Lead create and manager lead-detail update; both use exact lead named actions and strict payload validation.
+- Lead interaction/follow-up; `interaction.record_and_followup` and assigned-lead repository scope.
+- Calendar event create/update, attendance/correction, attendee response, recontact task and per-property feedback; exact calendar/interaction actions and repository state/participant checks.
+- Task status completion/cancellation; exact task-scoped action and immutable ordinary transition graph.
+- Deal lifecycle and deal document-register commands; signed-contract confirmation and document-item operations use their approved deal action boundaries.
+- Finance commission/expense/movement/reconciliation/compensation/evidence commands; manager-only named actions and repository transaction checks.
+
+**Not admitted as mutation methods by the current BFF and gated in the UI:**
+- Assignment/reassignment.
+- Saved-view create/update/delete/default.
+- Buyer requirement and shortlist writes.
+- Lead-to-deal booking.
+- Catalogue create/update.
+- Attachment upload-intent/completion/review/delete.
+- Automation definition/policy writes and run.
+- Notification mark-read.
+- KPI-plan and marketing-spend writes.
+- Metadata schema/relation, field-presentation, page-layout/widget configuration, custom-value and generic record-detail writes.
+
+The BFF remains a route/method containment layer, not a substitute for Event Core authorization. Event Core's active `server.mjs` intentionally mounts ingress/voice only and leaves employee-auth/CRM handlers unmounted. Thus even the BFF-admitted CRM routes are not a live CRM surface in the current candidate configuration.
+
+### UI event-path check
+
+The assignment/reassignment controls are disabled by the central gate. Their legacy delegated handler listens to `change` and attempts `GET /api/crm/leads/:id/assignment` before the POST. The assignment subroute is intentionally absent from the BFF. A capture-phase `change` guard was added so a synthetic/programmatic event cannot reach the old handler. The same source regression test verifies that the guard precedes the delegated listener.
+
+The direct presigned-storage `PUT` in the UI is only reached after the gated attachment upload-intent form; it is not an independent CRM write surface. Auth bootstrap's `GET /api/crm/me` is conditional on `authProxyEnabled`; it is a session/bootstrap probe, while the active Event Core server intentionally leaves that route unmounted. The local demo API is disabled when the auth proxy is configured.
+
+**Disposition:** no other active UI control was found in this static pass that can invoke an intentionally unapproved write handler through ordinary interaction. The assignment event bypass is source-corrected. Original UI screens, forms and handlers remain in place.
+
+Commits:
+- UI change-event guard: `8ff78d8e0668ee16b826b22454cb3319e72e90a0`
+- UI regression test source: `3d049304c6037baa0496fc75cf904d3395d6d6bd`
+
+Tests and syntax checking are NOT_RUN. No CI, server, database, migrations, browser, deployment or real-data operation was performed. This section is static source evidence only and does not close the full route × role × record × field × action/read-policy matrix or runtime acceptance.
