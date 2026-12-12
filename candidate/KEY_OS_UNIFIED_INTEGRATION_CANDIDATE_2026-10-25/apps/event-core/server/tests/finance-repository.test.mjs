@@ -493,7 +493,7 @@ test('account opening is audited, policy-gated and idempotent', async () => {
           if (sql.includes('INSERT INTO key_finance_accounts')) {
             prior = {
               id: movementId, account_ref: params[0], display_name: params[1],
-              currency: params[2], opening_balance: params[3],
+              currency: params[2], opening_balance: '0.000000',
               opening_balance_date: params[4], opening_balance_evidence_ref: params[5]
             };
             inserted.push(params);
@@ -554,7 +554,7 @@ test('internal transfer records an exact pair atomically and returns an idempote
             const row = {
               id: direction === 'outflow' ? movementId : dealId,
               movement_date: params[0], movement_type: 'internal_transfer',
-              direction, amount: params[1], currency: params[2],
+              direction, amount: '100.000000', currency: params[2],
               transfer_group_id: params[3],
               account_ref: direction === 'outflow' ? params[6] : params[6],
               purpose: params[5], idempotency_key: params[8]
@@ -585,5 +585,6 @@ test('internal transfer records an exact pair atomically and returns an idempote
   assert.equal(rows[1].transfer_group_id, result.transferGroupId);
   const retry = await repo.recordInternalTransfer(command);
   assert.equal(retry.duplicate, true);
+  assert.equal(retry.transferGroupId, result.transferGroupId);
   assert.equal(rows.length, 2);
 });
