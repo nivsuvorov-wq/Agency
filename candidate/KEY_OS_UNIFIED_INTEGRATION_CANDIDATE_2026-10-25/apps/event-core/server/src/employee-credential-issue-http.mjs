@@ -118,7 +118,7 @@ export function createEmployeeCredentialIssueHttpHandler({
             userId,
             purpose,
             token: issued.token,
-            requestId: request.requestId + ':delivery-failed'
+            requestId: request.requestId.slice(0, 180) + ':delivery-failed'
           });
         } catch { /* fail closed; never expose or log the token */ }
       }
