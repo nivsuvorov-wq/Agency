@@ -1008,3 +1008,11 @@ Mutation routes that remain unapproved by D-05 §10.2:
 - This does not invalidate saved-view metadata reads or recipient-scoped notification list reads; read visibility and mutation authority are separate.
 
 No source/UI changes or new grants. No tests run; candidate CRM remains unmounted.
+### 30.13 RC-0.3 delegated named-action call-graph closure
+
+The current 36-key action map was compared against direct action literals in `crm-http.mjs`. Two approved keys are intentionally enforced through injected repository callbacks rather than direct HTTP calls:
+
+- `lead.reassign`: `first-slice-crm-runtime.mjs` composes `assignmentRuntime`; `lead-assignment-repository.mjs` determines assign vs reassign from locked state and calls the required authorization callback within the transaction.
+- `deal.contract.confirm_signed`: runtime injects `authorizeConfirmSigned`; `deal-lifecycle-repository.mjs` requires manager role and callback approval scoped to the deal before the transition.
+
+These are not missing HTTP checks; authorization is delegated to the transaction-owning repository/runtime seam. The source remains fail-closed when the callback is missing or denies. This static call-graph trace does not prove runtime composition or acceptance. No source/UI changes; tests not run.
