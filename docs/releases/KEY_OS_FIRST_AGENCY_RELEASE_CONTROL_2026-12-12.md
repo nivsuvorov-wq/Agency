@@ -1257,3 +1257,7 @@ The extended pass additionally identifies missing named-action checks in candida
 ### 47.2 Full-surface mutation inventory extension
 
 RC-0.3 source review now covers attachment, catalogue, task/contact detail, saved-view, relation/schema, widget/layout/custom-field, workflow, notification, KPI, marketing spend and deal-create mutation families in addition to the earlier gaps. The finance expense-payment branch reuses `finance.movement.record` and needs an owner-approved semantic decision. Manager gates and repository checks remain valuable independent controls but do not by themselves close the named-capability policy. See Security Inventory §18.6–18.8 for route families and the required closure record.
+
+### 47.3 RC-0.3 capability decision register
+
+The extended mutation inventory is now translated into a proposed named-action taxonomy in Security Inventory §18.9. This closes the naming/discovery portion of RC-0.3, not the authorization gate. Every proposed action/role pair remains NOT_APPROVED; `authz.mjs` was not changed and no new grants are active. Next closure step is owner approval of actor roles/resource semantics, followed by wiring the approved checks and authoring route-wide negative tests. The finance expense-payment route's reuse of `finance.movement.record` is explicitly flagged for a separate least-privilege decision.
