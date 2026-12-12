@@ -1597,3 +1597,14 @@ Corrected the rule:
 Repository commit: f8cb0a816adba9eb278e71518f113a527219aefa; repository test commit: 4d0f8a1064f25fc2b13f3d1880e3bded877f87a0; read-model commit: 46665153e3ec8b659d73fb1a275fe86d4355b3bd; read-model test commit: f8337e77affd244d00e39b35fd1c4cb49c3f298e; Finance UI commit: 51f0a4a924d38b9a2f00777d961be695717f0a24.
 
 Tests AUTHORED / NOT_RUN. No GitHub Actions, unit tests, PostgreSQL, browser, API runtime or deployment executed. This is a static source correction; actual reconciliation, pending-refund contention and UI behavior remain unverified.
+
+
+### WP-0.4au — align monthly agent earnings with allocation ownership — 2026-12-12
+
+A focused follow-up to WP-0.4at found that the monthly earned CTE selected the immutable allocation owner (a.agent_id) but grouped by the booking-agent column (d.booking_agent_id). This relied on the current deal/allocation invariant instead of consistently using the authoritative allocation owner.
+
+Changed the monthly aggregation GROUP BY to a.agent_id, matching the selected agent and the per-deal/lifetime compensation projections. Added a source-contract regression that locks monthly attribution to the allocation owner.
+
+Read-model commit: f8543c785fca4bdd5024c372cbc9398b2481ae96; test commit: 0719cd4a2a8cd684e1369e58b9890b1c38166428.
+
+Test AUTHORED / NOT_RUN. No unit tests, GitHub Actions, PostgreSQL, browser, API runtime or deployment executed.
