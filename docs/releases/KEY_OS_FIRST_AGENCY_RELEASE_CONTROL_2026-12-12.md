@@ -1702,7 +1702,7 @@ Supersedes the attendance/response open item recorded in §47.36. The calendar r
 
 **Current source SHAs:**
 - Local Admin `app.js`: `81fd76ff0442b5fe36fff0744768b9f31796db56`; UI sequence test `cc31ab5bc8eaa357796ac08bf5b80b1457271ec2`.
-- Event Core calendar repository `72e21232824229de9f28309d98b7ccbfa3f81d4a`; migration 074 `41c8e67ef6e3ca78a1424cf4d63726288323c4f9`.
+- Event Core calendar repository `72e21232824229de9f28309d98b7ccbfa3f81d4a`; migration 074 `19c3725477c487f8de41119d96e696bd7365c7ae`.
 - Calendar source contract test `bcca87297bd638d643087c5e459502c627494a91`; PostgreSQL assertion module `5f5d24a3bdf5d5a22cdd68ff0742f94a3a51fe3e`; PostgreSQL acceptance wiring `fa0437955c024a1cebea9d66bef45018915e026e`.
 - BFF unchanged `85db45d0991d0ec46b70d62d3af606958597826e`; HTTP handler unchanged from §47.36 `dcff3d4d1c77a57a4b163a167d93ad294c9f5db7`.
 
