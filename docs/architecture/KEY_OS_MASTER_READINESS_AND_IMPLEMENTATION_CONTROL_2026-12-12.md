@@ -1099,3 +1099,23 @@ Static inspection of `loadCrmObjectRecord` found that opening a deal sets `lifec
 - GitHub re-fetch verification is performed after this documentation commit. Static source checks are not runtime acceptance.
 - Regression test is `AUTHORED_NOT_RUN`. No local tests, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
 - Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
+
+
+## 47.64 WP-0.4 — reject empty CRM record-detail responses — 2026-12-12
+
+Static inspection of `loadCrmObjectRecord` found that a successful HTTP response with a missing or non-object `item` was silently accepted as `state.detail=null`. The loader then continued bootstrapping attachments, layout, widgets, and related sources as though a valid record had been loaded, leaving the UI without a meaningful record-level error.
+
+**Implementation**
+- Validate the response item immediately after the current-request guard.
+- Treat a missing or non-object item as an unavailable record and route it through the existing guarded error path.
+- Preserve the existing stale-request behavior and deal lifecycle loading cleanup.
+- Add a focused static regression assertion for response validation and the guarded error state.
+
+**Source commits**
+- UI fix: `15f6f6164b32fd483ece36e2a3760ca43449193a`
+- Regression assertion: `716b5ff96e7444a72d5d1d1cd965ae65483ae371`
+
+**Verification**
+- GitHub re-fetch verification is performed after this documentation commit. Static source checks are not runtime acceptance.
+- Regression test is `AUTHORED_NOT_RUN`. No local tests, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
+- Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
