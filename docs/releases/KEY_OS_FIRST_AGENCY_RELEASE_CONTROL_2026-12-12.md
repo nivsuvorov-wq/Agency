@@ -1011,3 +1011,21 @@ Source commit: `884365b4096de437fb25b3c38ebd2dfc2b7f7130`.
 Static UI contract test commits: `93b149e282808715008b1763e0335604a7621e8a`, `bd3138fb610fb2f8ef690facd2659793984e4c4c`.
 
 This is a bounded UI source correction only. It does not authorize mounting/using routes whose owner-comment stop condition remains unreconciled, nor does it close the canonical decision-record/issue reconciliation or PostgreSQL acceptance. Test and browser execution remain NOT_RUN. No CI, PostgreSQL, migration, deployment or real-data operation was run. Release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 33. RC-0.3 canonical task-policy reconciliation — 2026-12-12
+
+**Status:** OWNER POLICY DECISIONS RECONCILED / ISSUES UPDATED / ROUTE AND RUNTIME ACCEPTANCE OPEN.
+
+The stale policy contradictions in the architecture decision register, D-05 policy and Issues #34/#47/#48 are reconciled. The authoritative first-slice rules are:
+
+1. Task status: current assignee only; `open → completed` and `open → cancelled`; both terminal in the ordinary command; same-state no-op; no generic reopen/restore/cross-transition; no manager override.
+2. Handoff recipient: active employee with authoritative role `agent` at transaction-time revalidation; no manager/admin/operations exception; recipient may differ from new lead owner.
+3. Reassignment: manager chooses each open-task recipient individually; no automatic bulk transfer; lead and task changes are atomic; unchanged eligible current executor is a no-op.
+
+Updated canonical records:
+- Architecture decision register commit `a48a93ccc12677e28437d2f604e94516cb5b28da`.
+- D-05 policy commit `b87431e241df61cb4f783e99d5bbd99e6c0a5f8a`.
+- Issue #34, #47 and #48 bodies each now carry superseding owner-decision addenda; issues remain open for implementation/acceptance rather than policy selection.
+
+The previous section 32 statement that canonical policy reconciliation remained open is superseded by this section. The per-task UI correction is source-level only. Do not mount routes: D-03/D-04/D-05 production composition, actual HTTP acceptance, handoff-preview field approval, history/idempotency/audit retention, external `responsible_id` compatibility, full migration-chain and PostgreSQL acceptance remain open. No tests, CI, browser, PostgreSQL, migration, deployment or real-data operation was run in this step. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
