@@ -2095,10 +2095,12 @@ async function loadMoreCrmFinance(collection) {
     payouts:'/api/crm/finance/agent-compensation'
   };
   if(!page||!routes[collection]||!page.hasMore||page.loading)return;
+  const overviewSequence=state.requestSequence;
   page.loading=true;renderCrmWorkspace();
   try{
     const offset=page.offset+page.limit;
     const value=await crmRequest(routes[collection]+'?limit='+page.limit+'&offset='+offset);
+    if(state.requestSequence!==overviewSequence||state.pagination?.[collection]!==page||crmState.workspaceTab!=='finance')return;
     if(collection==='deals')state.deals=[...state.deals,...(value.items||[])];
     if(collection==='unreconciled')state.unreconciled=[...state.unreconciled,...(value.items||[])];
     if(collection==='expenses')state.expenses=[...state.expenses,...(value.items||[])];
@@ -2107,11 +2109,20 @@ async function loadMoreCrmFinance(collection) {
     page.offset=offset;
     page.hasMore=collection==='payouts'?value.payoutsHasMore===true:value.hasMore===true;
     state.truncation[collection]=page.hasMore;
-  }catch(error){toast('Не удалось загрузить следующую страницу: '+error.message,'error');}
-  finally{page.loading=false;renderCrmWorkspace();}
+  }catch(error){
+    if(state.requestSequence===overviewSequence&&state.pagination?.[collection]===page)toast('Не удалось загрузить следующую страницу: '+error.message,'error');
+  }finally{
+    if(state.pagination?.[collection]===page){
+      page.loading=false;
+      if(crmState.workspaceTab==='finance')renderCrmWorkspace();
+    }
+  }
 }
+let crmMarketingAnalyticsRequestSequence = 0;
 async function loadCrmMarketingAnalytics(rangeDays=crmState.marketingAnalytics.rangeDays) {
   const state=crmState.marketingAnalytics;
+  const requestSequence=++crmMarketingAnalyticsRequestSequence;
+  const isCurrentLoad=()=>requestSequence===crmMarketingAnalyticsRequestSequence&&crmState.workspaceTab==='marketing';
   state.rangeDays=rangeDays; syncCrmSectionUrlState(); state.loading=true; state.error='';
   const end=new Date(); const start=new Date(end);
   start.setUTCDate(start.getUTCDate()-rangeDays+1);
@@ -2120,9 +2131,10 @@ async function loadCrmMarketingAnalytics(rangeDays=crmState.marketingAnalytics.r
   try {
     const params=new URLSearchParams({from:state.from,to:state.to});
     const response=await crmRequest('/api/crm/analytics/marketing?'+params.toString());
+    if(!isCurrentLoad())return;
     state.report=response.report||null;
-  } catch(error) { state.error=error.message; }
-  finally { state.loading=false; renderCrmWorkspace(); }
+  } catch(error) { if(isCurrentLoad())state.error=error.message; }
+  finally { if(isCurrentLoad()){state.loading=false;renderCrmWorkspace();} }
 }
 function renderCrmMarketingAnalyticsPanel() {
   const state=crmState.marketingAnalytics,report=state.report,summary=report?.summary||{};
