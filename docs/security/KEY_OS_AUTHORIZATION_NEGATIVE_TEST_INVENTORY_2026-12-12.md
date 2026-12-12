@@ -1007,3 +1007,7 @@ Proxy negative tests cover each blocked method and assert that only the retained
 D-05 §3/§4 and §10.1 distinguish approved capability policy from implemented HTTP route availability. The manager assignment/reassignment repository command is owner-approved, but the current candidate HTTP route is explicitly recorded as blocked pending route implementation/acceptance. The BFF now retains only the assignment read route and rejects assignment POST with 405. The interaction record-and-follow-up action is owner-approved for an assigned agent, but D-05 records its HTTP route as absent; the BFF interaction POST route is therefore removed and returns 404. Manager lead creation/detail updates and approved calendar operations are untouched.
 
 Proxy assertions cover retained assignment read and blocked assignment/interaction writes. Tests are authored but NOT RUN; no route activation, UI, server, database, migration or deployment change.
+
+### 18.29 correction — assignment subroute is wholly unavailable
+
+Final BFF re-fetch confirms the nested `/api/crm/leads/:id/assignment` route is absent, not read-enabled. Both GET and POST are denied before upstream forwarding (the POST may be rejected by the enclosing route-method guard as 405). Interaction POST is also absent. The positive test is therefore the general lead read; no assignment subroute is claimed available.
