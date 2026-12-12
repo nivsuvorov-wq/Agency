@@ -1631,3 +1631,16 @@ Changes:
 - Added source-contract regressions for monthly reserve attribution, lifetime totals and UI disclosure.
 
 Tests AUTHORED / NOT_RUN. No GitHub Actions, unit tests, PostgreSQL, browser, API runtime, migration apply or deployment executed. SQL behavior, month-boundary semantics and alignment with live data remain unverified at runtime.
+
+
+### Finance policy decision — immutable recorded movements — 2026-12-12
+
+Accepted business rule: a recorded financial movement is an immutable fact. It is never returned, reversed, cancelled, deleted, edited, or rewritten in place. Reconciliation is the only permitted one-way state transition and only confirms the original movement with evidence and audit attribution.
+
+A later real cash movement in the opposite direction is a new independent movement on its actual date/account/direction; it does not reduce or rewrite the earlier movement. An erroneous record may only be addressed by a separately designed append-only correction workflow; no such workflow is authorized implicitly. No automatic agent debt/receivable is created.
+
+This decision supersedes the reversal-oriented assumptions embedded in WP-0.4aq, WP-0.4ar, and the return/refund reserve logic in WP-0.4at through WP-0.4aw. Those entries describe legacy implementation, not accepted business requirements. The next implementation work package must align repository commands, SQL schema/triggers, read models, UI and tests with this policy. In particular, legacy `reversal_of_id`, payout/expense reversal calculations, and refund-based rewriting/reservation of prior movements require coordinated removal or reclassification. Do not apply migrations or rewrite historical records until the migration strategy and treatment of any existing data are explicitly designed.
+
+Policy document: `docs/finance/KEY_OS_IMMUTABLE_FINANCIAL_MOVEMENT_POLICY.md`.
+
+No application code, schema, or existing data was changed in this policy-decision step. No tests, GitHub Actions, PostgreSQL, browser, API runtime, migration apply, or deployment were run.
