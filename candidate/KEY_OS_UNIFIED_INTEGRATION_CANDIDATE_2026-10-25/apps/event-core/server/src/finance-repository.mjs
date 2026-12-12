@@ -497,6 +497,31 @@ export function createFinanceRepository(pool, {
       });
     },
 
+    async recordAgentPayoutReversal(command = {}) {
+      const originalMovementId = uuid(command.originalMovementId, 'original_movement_id');
+      const result = await pool.query(
+        "SELECT id, deal_id, movement_type, direction, currency FROM key_finance_movements WHERE id=$1",
+        [originalMovementId]
+      );
+      const original = result.rows[0];
+      if (!original || original.movement_type !== 'agent_payout' || original.direction !== 'outflow' || !original.deal_id) {
+        throw invalid('agent_payout_original');
+      }
+      return this.recordMovement({
+        actorId: command.actorId,
+        idempotencyKey: command.idempotencyKey,
+        movementDate: command.movementDate,
+        amount: command.amount,
+        currency: original.currency,
+        dealId: original.deal_id,
+        reversalOfId: original.id,
+        movementType: 'other_inflow',
+        direction: 'inflow',
+        counterpartyRef: command.counterpartyRef,
+        purpose: command.purpose
+      });
+    },
+
     async reconcileMovement(command = {}) {
       const actorId = uuid(command.actorId, 'actor_id');
       const movementId = uuid(command.movementId, 'movement_id');
