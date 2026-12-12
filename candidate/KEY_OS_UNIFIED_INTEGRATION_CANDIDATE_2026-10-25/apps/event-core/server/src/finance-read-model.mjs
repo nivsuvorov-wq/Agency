@@ -258,6 +258,7 @@ export function createFinanceReadModel(pool, {
                   u.display_name AS agent_name, c.name AS contact_name,
                   m.movement_date, COALESCE(m.compensation_month, original.compensation_month) AS compensation_month,
                   m.movement_type, m.reversal_of_id, m.amount::text AS amount, m.currency,
+                  GREATEST(m.amount-COALESCE((SELECT sum(r.amount) FROM key_finance_movements r WHERE r.reversal_of_id=m.id),0),0)::text AS reversible_amount,
                   m.counterparty_ref, m.reconciliation_status, m.evidence_ref
            FROM key_finance_movements m
            LEFT JOIN key_finance_movements original
