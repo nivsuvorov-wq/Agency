@@ -634,6 +634,7 @@ test('finance movement history preserves date and active filters across initial 
   assert.match(appSource, /if\s*\(typeof value === 'string' && value\.trim\(\)\) params\.set\(key, value\.trim\(\)\)/);
   assert.match(appSource, /crmRequest\(crmFinanceMovementHistoryUrl\(state,100,0\)\)/);
   assert.match(appSource, /collection==='movements'\?crmFinanceMovementHistoryUrl\(state,page\.limit,offset\)/);
-  assert.match(appSource, /state\.movementFilters\[key\]=key==='currency'\?movementFilter\.value\.trim\(\)\.toUpperCase\(\):movementFilter\.value;loadCrmFinanceOverview\(state\.rangeDays\)/);
+  assert.match(appSource, /key==='currency'&&value&&!\/\^\[A-Z\]\{3\}\$\//);
+  assert.match(appSource, /state\.movementFilters\[key\]=value;loadCrmFinanceOverview\(state\.rangeDays\)/);
   assert.match(appSource, /if\(collection==='movements'\)state\.movements=\[\.\.\.state\.movements,\.\.\.\(value\.items\|\|\[\]\)\]/);
 });
