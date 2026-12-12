@@ -1047,3 +1047,13 @@ The calendar create form generates a fresh UUID inside each submit handler. The 
 The event/attendee/property/audit/reminder writes are transactional within one attempt, but a retry after an unknown response can create duplicate events and reminders. This is a P1 reliability gap, not a permission gap; calendar.event.create remains the named action gate.
 
 Before runtime acceptance, add persistent actor-scoped idempotency with payload fingerprint, replay of the original event, conflict on changed payload, and atomic commit with event, attendee/property links, audit and reminders. UI must preserve the same key across retries and rotate only after definitive completion/new intentional create. Add concurrency, replay, changed-payload, rollback and actor-isolation tests. No source change until the command ledger/schema and migration-chain contract are designed together; do not mistake audit requestId for idempotency.
+
+### 30.17 RC-0.3 attachment mutation action trace
+
+Current candidate route trace:
+- POST /api/crm/attachments/upload-intents → mutation-integrity verification → repository createUploadIntent; no named action check. Repository allows current-scope agent writes for lead/contact/deal parents; property writes manager-only.
+- POST /api/crm/attachments/:id/complete → mutation-integrity verification → repository completeUpload; no named action check; parent write scope and upload state are rechecked.
+- POST /api/crm/attachments/:id/review → mutation-integrity verification → repository review; repository is manager-only and state-checked, but no named action check.
+- DELETE /api/crm/attachments/:id → mutation-integrity verification → repository delete; parent write scope and signed-contract/commission-evidence reference guards apply, but no named action check.
+
+D-05 has no approved generic attachment upload/complete/review/delete capabilities. The repository's role and record-scope constraints are defense-in-depth, not substitutes for named permission. Keep these candidate mutations unmounted until exact owner-approved actions/actors/scopes are defined; then add HTTP denial-before-repository tests. No source/UI change and no tests/runtime operations.
