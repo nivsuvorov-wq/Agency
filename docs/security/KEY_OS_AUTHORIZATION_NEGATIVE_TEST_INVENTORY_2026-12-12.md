@@ -163,3 +163,48 @@ Re-fetched from active branch `feature/key-os-phase2-won-milestone-ui`:
 4. Keep all test execution and browser/runtime acceptance NOT_RUN under the existing restrictions.
 
 No source code changed. No tests, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run.
+
+
+## 8. P0 source/governance mismatches: assignment handoff and task status — 2026-12-12
+
+Static trace found that two operations explicitly held behind owner decisions in Issues #47 and #48 are already composed into the active Event Core runtime and HTTP surface.
+
+### 8.1 Per-task lead reassignment handoff — Issue #48 / owner-approved Issue #34 invariants
+
+**Source path:**
+`Local Admin app.js → BFF explicit CRM route → crm-http assignment handler → first-slice-crm-runtime assignmentRuntime → lead-assignment-repository`.
+
+Evidence:
+- UI `app.js` blob `36512927986af9112a7d62f71a73630362921d2d`, around lines 3304–3334: on reassignment it maps every preview task to `newAssigneeId: targetAgentId`. There is no separate per-task recipient selector. Thus all open tasks are automatically routed to the new lead owner.
+- BFF `event-core-auth-proxy.mjs` blob `b703583de24cfcb597e0994c64f333fb75816c71` explicitly allows GET/POST `/api/crm/leads/:id/assignment`.
+- HTTP `crm-http.mjs` blob `d2983036be63e98eae65f2454ea2733db8db58d9` mounts GET preview and POST assignment, accepts the `taskHandoffs` map and passes it to `assignmentRuntime`.
+- Runtime `first-slice-crm-runtime.mjs` blob `6fe89bfd083bc60a65a36158eef16c5981ad1f31` injects `isEligibleTaskRecipient: recipient.active === true && recipient.role === 'agent'` — exactly Option A from Issue #48, which Issue #48 labels recommended but NOT APPROVED.
+- Server `server.mjs` blob `b6b4eb3979ea02dfc36f91c4b6ecf7445e054ce8` creates `createFirstSliceCrmRuntime({ pool, authRuntime, ... })` and passes `crmRuntime.handleCrmRequest` to the HTTP server. This is active composition, not an isolated factory.
+- Assignment repository `lead-assignment-repository.mjs` blob `94e4455a323ec41448ad283c4e312408a7197abf` validates exact open-task membership and recipient policy transactionally, but the policy itself is supplied by the runtime. Its nearby comment claiming the command is not wired to HTTP routes is stale relative to the current server/HTTP composition.
+
+**Policy mismatch:** Issue #34 explicitly requires the manager to choose each open-task recipient individually; a task recipient may differ from the new lead owner. Current UI forces all recipients to equal `targetAgentId`. Issue #48 explicitly says not to implement or mount the handoff command until eligible-recipient policy is decided; current server mounts it and injects the unapproved active-agent-only recommendation.
+
+**Disposition:** P0 / BLOCKS ACCEPTANCE. Do not treat this route as policy-approved or production-ready. No source fix is made in this audit. Before enabling it, owner must decide recipient eligibility; UI must support an independent recipient choice for every open task; HTTP/repository must preserve exact task map, version and atomicity invariants. Until then keep the handoff capability unavailable in any release candidate.
+
+### 8.2 Task status mutation — Issue #47
+
+Evidence:
+- BFF `event-core-auth-proxy.mjs` blob `b703583de24cfcb597e0994c64f333fb75816c71` allows PATCH `/api/crm/tasks/:id/status`.
+- HTTP `crm-http.mjs` blob `d2983036be63e98eae65f2454ea2733db8db58d9`, around lines 1789–1820, mounts GET task detail and PATCH status; PATCH rejects `open`, requires mutation verification and named `task.status.complete` or `task.status.cancel`, then calls the repository.
+- Runtime `first-slice-crm-runtime.mjs` blob `6fe89bfd083bc60a65a36158eef16c5981ad1f31` injects `statusTransitionPolicy: async () => true`.
+- Task repository `task-scope-repository.mjs` blob `e5378364fd7cff677066da76ece7d2cdbaee6bd1` separately hard-codes agent/current-assignee scope and `open → completed|cancelled`; the injected callback therefore does not represent an owner-reviewed transition policy.
+- Issue #47 remains OPEN and explicitly says no task-status mutation route should be mounted until transition rules and per-transition permissions are decided.
+
+**Policy mismatch:** a proposed conservative transition graph has been composed as if approved. The named action keys do not close the missing owner decision about reversibility, correction, cancellation terminality or required completion evidence.
+
+**Disposition:** P0 / BLOCKS ACCEPTANCE. Keep task status mutation unavailable until Issue #47 is decided and the runtime receives the exact approved transition policy. No source fix is made in this audit.
+
+### 8.3 Required corrective sequence (not authorized as code change)
+
+1. Owner decides Issue #48 recipient eligibility and Issue #47 transition graph.
+2. Implement the per-task recipient picker so each open task can be retained or assigned to a different eligible recipient, independent of lead owner.
+3. Remove any policy injection that merely encodes an unapproved recommendation; inject only the recorded owner decision.
+4. Ensure prohibited operations are not mounted/exposed while the corresponding decision is open.
+5. Add route + repository + PostgreSQL concurrency/rollback tests for the approved behavior; execution remains subject to explicit environment authorization.
+
+**No tests, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run.**
