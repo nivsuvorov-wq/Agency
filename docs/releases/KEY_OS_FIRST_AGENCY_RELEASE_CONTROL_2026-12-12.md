@@ -1274,3 +1274,11 @@ A targeted trace corrected the classification of three action paths:
 - Lead assignment's isolated repository proof enforces `lead.assign` / `lead.reassign` transactionally, but the canonical first-slice runtime does not compose that repository/runtime into the CRM handler. The active server remains ingress + voice; assignment is not live.
 
 This corrects the earlier handler-only inventory. It does not close actual HTTP/DB acceptance or authorize route mounting. See Security Inventory §18.11 and Route matrix §30.5.
+
+### 47.6 RC-0.3 lead-read capability enforcement
+
+Closed a concrete D-05 source gap: lead list and single-lead detail now invoke the exact owner-approved named read capability before repository access (`lead.read.assigned` for agents; `lead.read.agency` for managers). Missing policy, wrong capability, unknown role and policy failure fail closed. Existing SQL record scopes remain independently required.
+
+Source commit: `90d8c8fadd3821620c851b6edd7f9dead0be4103`.
+Test-source commit: `44646898c4727c1fe4cc528a3a58a176a356375e`.
+Tests were authored but NOT RUN. No UI, active server composition, database, migration or deployment changes. RC-0.3 remains partial pending remaining route/action/field negative coverage and later actual acceptance.
