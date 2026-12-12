@@ -36,6 +36,15 @@ test('calendar update replays before optimistic-version rejection and rejects ch
   assert.match(update, /return \{\.\.\.prior,duplicate:true\}/);
 });
 
+test('calendar attendance and attendee response replay original results before state/version checks', () => {
+  const attendance = repository.slice(repository.indexOf('async recordAttendance(principal,eventId,input)'), repository.indexOf('async respond(principal,eventId,input)'));
+  const response = repository.slice(repository.indexOf('async respond(principal,eventId,input)'), repository.indexOf('\\n\\n });', repository.indexOf('async respond(principal,eventId,input)')));
+  assert.ok(attendance.indexOf("findPriorCommand(client,principal,requestId,'attendance',payloadHash,eventId)") < attendance.indexOf("old.version!==input.expectedVersion"));
+  assert.match(attendance, /storeCommandResult\(client,principal,requestId,'attendance',eventId,payloadHash/);
+  assert.ok(response.indexOf("findPriorCommand(client,principal,requestId,'response',payloadHash,eventId)") < response.indexOf("event.rows[0].status!=='scheduled'"));
+  assert.match(response, /storeCommandResult\(client,principal,requestId,'response',eventId,payloadHash,result\)/);
+});
+
 test('HTTP returns 200 for a replayed calendar create instead of a second 201 creation', () => {
   assert.match(http, /calendarEventRepository\.create\(principal,body\);return json\(item\?\.duplicate\?200:201,\{item\}\)/);
 });
