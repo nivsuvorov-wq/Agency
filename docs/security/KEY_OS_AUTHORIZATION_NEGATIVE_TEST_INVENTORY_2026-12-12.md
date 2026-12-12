@@ -714,3 +714,15 @@ The following names are proposed to make the outstanding routes explicit and tes
 Additional decisions remain open for buyer requirement/shortlist editing: proposed names are `buyer_requirement.update`, `buyer_shortlist.add`, and `buyer_shortlist.update`; candidate roles are current assigned lead agent and manager, subject to owner approval and repository resource checks.
 
 **Approval rule:** only promote an action/role pair into `KEY_OS_FIRST_SLICE_ACTION_POLICY` after the owner confirms the exact actor set and resource semantics. In particular, do not treat an existing manager-only handler check as blanket approval for new action grants.
+
+### 18.10 Owner-decision reconciliation against D-05
+
+The proposed capability taxonomy in §18.9 has been checked against the owner-approved D-05 policy (§9) and the current `authz.mjs` map.
+
+**Already owner-approved / existing named action keys:** lead create/update/assignment/reassignment; interaction + follow-up; task complete/cancel; calendar event operations; deal contract-signed and deal document-item operations; finance read and the listed finance commands. Keep their precise role/resource constraints; do not broaden them.
+
+**Not owner-approved for first-slice protected runtime:** attachment upload/complete/review/delete; catalogue writes; task/contact detail edits; saved-view mutations/defaults; relation record/schema writes; widget/layout/custom-field schema writes; custom record-value edits; workflow create/update/policy/run; notification mark-read; KPI plan creation; marketing spend creation; deal creation; buyer requirement/shortlist writes; separate expense-payment capability. Manager-only repository or HTTP checks do not constitute owner approval for a new D-05 action.
+
+**Separate unresolved blockers:** FIELD-05 developer phone/email projection; Issues #49/#50 buyer lifecycle and exchange claim/preview. Preserve these as unresolved; do not infer an outcome from adjacent permissions.
+
+This reconciliation changes documentation only. No action grants, source behavior, route mounting, tests, CI or runtime state changed.
