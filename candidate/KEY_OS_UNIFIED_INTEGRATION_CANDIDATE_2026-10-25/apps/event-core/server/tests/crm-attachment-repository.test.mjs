@@ -25,6 +25,10 @@ function fixture(role='agent',currentAssigneeId=userId,assignedPropertyId=proper
    calls.push({sql,values});
    if(['BEGIN','COMMIT','ROLLBACK'].includes(sql))return {rowCount:0,rows:[]};
    if(sql.includes('pg_advisory_xact_lock'))return {rowCount:0,rows:[]};
+   if(sql.includes("FROM key_crm_attachments WHERE id=$1::uuid AND state<>'deleted' FOR UPDATE")){
+    return {rowCount:1,rows:[{id:attachmentId,parent_type:attachmentParentType,parent_id:attachmentParentId,state:'available'}]};
+   }
+   if(sql.includes('INSERT INTO key_crm_attachment_audit'))return {rowCount:1,rows:[]};
    if(sql.includes('FROM key_crm_attachments WHERE id=$1::uuid FOR SHARE')){
     return {rowCount:1,rows:[{id:attachmentId,parent_type:attachmentParentType,parent_id:attachmentParentId,state:'available'}]};
    }
