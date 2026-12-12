@@ -12,7 +12,7 @@ test('marketing analytics groups first-response metrics by canonical source and 
   sources:[{source:'Avito',channel:'web',leads:2,leads_with_booking:1,leads_with_completed_deal:1,leads_with_cancelled_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,average_lead_to_booking_hours:18,median_lead_to_booking_hours:18,average_booking_to_completion_hours:72,median_booking_to_completion_hours:72,leads_with_first_response:1,average_first_response_hours:1.5,median_first_response_hours:1.5}],
   campaigns:[{utm_source:'avito',utm_medium:'cpc',utm_campaign:'winter',leads:2,leads_with_booking:1,leads_with_completed_deal:1,leads_with_cancelled_booking:1,bookings:2,completed_deals:1,cancelled_bookings:1,booking_cancellation_rate_percent:50,booking_completion_rate_percent:50,average_lead_to_booking_hours:18,median_lead_to_booking_hours:18,average_booking_to_completion_hours:72,median_booking_to_completion_hours:72}],spend_rows:[],
   spend_reconciliation:[{campaign_id:'campaign-1',campaign_name:'Winter',currency:'RUB',total_spend:'12000.00',entries:2,allocated_to_expense:'9000.00',unallocated_recorded_spend:'3000.00',expense_allocation_status:'partially_allocated',campaign_attributed_leads:1,match_status:'explicit_utm_mapping'}],
-  campaign_deal_completeness:[{campaign_id:'campaign-1',campaign_name:'Winter',canonical_deals:3,deals_with_reconciled_receipt_in_period:2,deals_without_reconciled_receipt_in_period:1,receipt_deals_missing_agent_allocation:1}],campaign_spend_coverage:[{campaign_id:'campaign-1',campaign_name:'Winter',leads:5,spend_entries:0,recorded_spend:'0',expense_allocations:0,spend_coverage_status:'no_spend_entries'}],unassigned_marketing_spend:[{currency:'RUB',entries:2,recorded_spend:'5000.00'}],unattributed_direct_expenses:[{currency:'RUB',expenses:1,deals:1,accrued_amount:'7000.00'}],canonical_campaign_financials:[{campaign_id:'campaign-1',campaign_name:'Winter',currency:'RUB',reconciled_commission_receipts:'500000.00',reconciled_receipt_movements:2,deals_with_reconciled_receipts:1,accrued_direct_deal_costs:'25000.00',accrued_direct_expense_count:1,deals_with_accrued_direct_costs:1,derived_agent_commission_share:'100000.00',deals_with_agent_allocation:1,agent_share_status:'complete',accounting_basis:'cash_receipts_and_accrued_cost_components_separate;not_profit_or_romi',allocated_marketing_spend:'15000.00',accrued_allocated_marketing_cost:'15000.00',reconciled_allocated_marketing_cash_cost:'12000.00',unreconciled_allocated_payment_amount:'1000.00',allocated_expense_count:1,overpaid_expense_count:0,marketing_cost_reconciliation_status:'unreconciled_payment_present'}]
+  campaign_performance_rows:[{campaign_id:'campaign-1',campaign_name:'Winter',currency:'RUB',leads:20,leads_with_booking:8,leads_with_completed_deal:4,bookings:10,completed_deals:5,lead_to_booking_percent:'40.0',lead_to_completed_deal_percent:'20.0',booking_to_completed_deal_percent:'50.0',recorded_marketing_spend:'12000.00',allocated_to_expense:'9000.00',unallocated_recorded_spend:'3000.00',reconciled_marketing_cash_cost:'7000.00',unreconciled_marketing_payment_amount:'1000.00',reconciled_commission_receipts:'500000.00',accrued_direct_deal_costs:'25000.00',derived_agent_commission_share:'100000.00',recorded_spend_per_lead:'600.00',reconciled_cash_cost_per_lead:'350.00',spend_evidence_status:'spend_partially_unallocated',budget_status:'not_available_no_campaign_budget_register',campaign_budget:null,contribution_margin_status:'not_calculated',romi_status:'not_calculated'}],campaign_deal_completeness:[{campaign_id:'campaign-1',campaign_name:'Winter',canonical_deals:3,deals_with_reconciled_receipt_in_period:2,deals_without_reconciled_receipt_in_period:1,receipt_deals_missing_agent_allocation:1}],campaign_spend_coverage:[{campaign_id:'campaign-1',campaign_name:'Winter',leads:5,spend_entries:0,recorded_spend:'0',expense_allocations:0,spend_coverage_status:'no_spend_entries'}],unassigned_marketing_spend:[{currency:'RUB',entries:2,recorded_spend:'5000.00'}],unattributed_direct_expenses:[{currency:'RUB',expenses:1,deals:1,accrued_amount:'7000.00'}],canonical_campaign_financials:[{campaign_id:'campaign-1',campaign_name:'Winter',currency:'RUB',reconciled_commission_receipts:'500000.00',reconciled_receipt_movements:2,deals_with_reconciled_receipts:1,accrued_direct_deal_costs:'25000.00',accrued_direct_expense_count:1,deals_with_accrued_direct_costs:1,derived_agent_commission_share:'100000.00',deals_with_agent_allocation:1,agent_share_status:'complete',accounting_basis:'cash_receipts_and_accrued_cost_components_separate;not_profit_or_romi',allocated_marketing_spend:'15000.00',accrued_allocated_marketing_cost:'15000.00',reconciled_allocated_marketing_cash_cost:'12000.00',unreconciled_allocated_payment_amount:'1000.00',allocated_expense_count:1,overpaid_expense_count:0,marketing_cost_reconciliation_status:'unreconciled_payment_present'}]
  }]};}};
  const result=await createCrmMarketingAnalyticsRepository(pool).getMarketingAnalytics(manager,period);
  assert.match(captured.sql,/first_responses AS/);
@@ -60,6 +60,11 @@ test('marketing analytics groups first-response metrics by canonical source and 
  assert.equal(result.canonicalCampaignFinancials[0].unreconciled_allocated_payment_amount,'1000.00');
  assert.equal(result.canonicalCampaignFinancials[0].marketing_cost_reconciliation_status,'unreconciled_payment_present');
  assert.equal(result.campaignDealCompleteness[0].deals_without_reconciled_receipt_in_period,1);
+ assert.equal(result.campaignPerformanceRows[0].lead_to_booking_percent,'40.0');
+ assert.equal(result.campaignPerformanceRows[0].recorded_spend_per_lead,'600.00');
+ assert.equal(result.campaignPerformanceRows[0].reconciled_cash_cost_per_lead,'350.00');
+ assert.equal(result.campaignPerformanceRows[0].campaign_budget,null);
+ assert.equal(result.campaignPerformanceRows[0].romi_status,'not_calculated');
  assert.equal(result.campaignDealCompleteness[0].receipt_deals_missing_agent_allocation,1);
  assert.equal(result.campaignSpendCoverage[0].spend_coverage_status,'no_spend_entries');
  assert.equal(result.unassignedMarketingSpend[0].recorded_spend,'5000.00');
@@ -98,6 +103,13 @@ test('campaign lead attribution and spend reconciliation use reviewed campaign I
  assert.match(captured.sql,/key_finance_agent_commission_allocations/);
  assert.match(captured.sql,/missing_agent_allocations/);
  assert.match(captured.sql,/canonical_campaign_financials/);
+ assert.match(captured.sql,/campaign_performance_keys AS/);
+ assert.match(captured.sql,/campaign_performance_rows AS/);
+ assert.match(captured.sql,/lead_to_booking_percent/);
+ assert.match(captured.sql,/recorded_spend_per_lead/);
+ assert.match(captured.sql,/reconciled_cash_cost_per_lead/);
+ assert.match(captured.sql,/not_available_no_campaign_budget_register/);
+ assert.match(captured.sql,/contribution_margin_status/);
  assert.match(captured.sql,/campaign_deal_completeness AS/);
  assert.match(captured.sql,/deals_without_reconciled_receipt_in_period/);
  assert.match(captured.sql,/receipt_deals_missing_agent_allocation/);
@@ -132,6 +144,7 @@ test('campaign lead attribution and spend reconciliation use reviewed campaign I
  assert.doesNotMatch(captured.sql,/source_match\.source=spend\.source/i);
  assert.ok(Array.isArray(result.canonicalCampaigns));
  assert.ok(Array.isArray(result.campaignDealCompleteness));
+ assert.ok(Array.isArray(result.campaignPerformanceRows));
  assert.ok(Array.isArray(result.campaignSpendCoverage));
  assert.ok(Array.isArray(result.unassignedMarketingSpend));
  assert.ok(Array.isArray(result.unattributedDirectExpenses));
@@ -154,6 +167,7 @@ test('campaign financial components remain separated and do not claim profit or 
  assert.equal(result.romi.status,'not_calculated');
  assert.ok(Array.isArray(result.canonicalCampaignFinancials));
  assert.deepEqual(result.campaignDealCompleteness,[]);
+ assert.deepEqual(result.campaignPerformanceRows,[]);
  assert.deepEqual(result.campaignSpendCoverage,[]);
  assert.deepEqual(result.unassignedMarketingSpend,[]);
  assert.deepEqual(result.unattributedDirectExpenses,[]);
