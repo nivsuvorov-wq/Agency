@@ -123,7 +123,7 @@ test("view model does not present a partial receivable sum as a complete total w
     registers: {
       deals: [deal("d1"), deal("d2", { deal_id: "d2" })],
       movements: [
-        movement("m1", "2026-11-10", "commission_refund", 1000, { deal_id: "d2" })
+        movement("m1", "2026-11-10", "commission_receipt", 1000, { deal_id: "d2", currency: "USD" })
       ],
       expenses: []
     },
