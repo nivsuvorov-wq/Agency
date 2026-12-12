@@ -42,12 +42,14 @@ test('HTTP returns 200 for a replayed calendar create instead of a second 201 cr
 
 test('calendar UI retains the same key for an identical retry and clears it only after success', () => {
   assert.match(ui, /const crmCommandRetryKeys = new WeakMap\(\)/);
-  assert.match(ui, /function crmCommandRequestId\(element, payload\)/);
+  assert.match(ui, /async function crmCommandRequestId\(element, payload, scope\)/);
   assert.match(ui, /if \(previous\?\.fingerprint === fingerprint\) return previous\.requestId/);
-  assert.match(ui, /crmCommandRequestId\(calendarForm,command\)/);
-  assert.match(ui, /crmCommandRequestId\(form,command\)/);
-  assert.match(ui, /crmCommandRequestId\(completeShowingButton,command\)/);
-  assert.match(ui, /crmCommandRequestId\(editCalendarEvent,command\)/);
+  assert.match(ui, /window\.crypto\?\.subtle/);
+  assert.match(ui, /window\.sessionStorage\.getItem\(storageKey\)/);
+  assert.match(ui, /await crmCommandRequestId\(calendarForm,command,'calendar-create'\)/);
+  assert.match(ui, /await crmCommandRequestId\(form,command,'calendar-update:'\+item\.id\)/);
+  assert.match(ui, /await crmCommandRequestId\(completeShowingButton,command,'calendar-update:'\+eventId\)/);
+  assert.match(ui, /await crmCommandRequestId\(editCalendarEvent,command,'calendar-update:'\+item\.id\)/);
   assert.match(ui, /crmClearCommandRequestId\(calendarForm\)/);
   assert.match(ui, /crmClearCommandRequestId\(form\)/);
 });
