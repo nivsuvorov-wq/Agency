@@ -78,7 +78,7 @@ function readCredentialContext() {
   const params = new URLSearchParams(location.hash.slice(1));
   const token = params.get('token');
   history.replaceState(null, '', location.pathname + location.search);
-  if (params.size !== 1 || typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+  if (Array.from(params.keys()).length !== 1 || typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
     return { purpose, token: null };
   }
   return { purpose, token };
