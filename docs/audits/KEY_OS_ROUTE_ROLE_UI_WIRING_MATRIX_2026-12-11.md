@@ -1128,3 +1128,21 @@ The exact interaction POST entry is present in the active CRM route allowlist an
 ## 30.25 RC-0.3 calendar named-action negative test coverage — 2026-12-12
 
 Added HTTP regression test source for calendar event create, update and manager attendance correction. The tests cover missing/denied action callbacks, resource-bound update/attendance actions, additional assignment and completion permissions, and denial before repository access. This strengthens source-level proof only; tests were not run. Calendar create/update retry-safety and runtime acceptance remain open.
+
+## 30.26 RC-0.3 task, calendar and interaction UI/BFF/Event Core wiring — 2026-12-12
+
+Static reconciliation of the active candidate UI, BFF route allowlist and Event Core HTTP branches:
+
+| UI operation | UI request | BFF | Event Core gate / repository |
+|---|---|---|---|
+| Agent task list/detail | GET /api/crm/tasks[/:id] | GET list + detail allowlisted | task.read.visible; task repository rechecks assignee/current linked-lead owner |
+| Complete/cancel task | PATCH /api/crm/tasks/:id/status | PATCH status only | Request-integrity check + task.status.complete or task.status.cancel scoped to task; reopen rejected; repository owns transition |
+| Record interaction + follow-up | POST /api/crm/leads/:id/interactions | POST restored and allowlisted | Request-integrity check + interaction.record_and_followup scoped to assigned lead; transactional repository command |
+| Calendar aggregate | GET /api/crm/calendar | GET allowlisted with constrained query | Repository/principal scope; no new named read capability inferred |
+| Calendar create/update | POST /api/crm/calendar/events; PATCH /api/crm/calendar/events/:id | Exact POST/PATCH patterns allowlisted | Existing create/update actions; update additionally requires assignment or terminal-transition action when those fields change |
+| Attendance/response/recontact | POST matching event subroutes | Exact POST patterns allowlisted | Existing attendance/correction, response and recontact named actions plus repository state/participant checks |
+| Property feedback | GET event property-feedback; POST lead/event/property feedback | Exact GET/POST patterns allowlisted | Repository event/lead/property scope and feedback idempotency |
+
+No route mismatch was found for these operation families. Task UI controls are agent-only and expose only completed/cancelled transitions; Event Core rejects reopening. Interaction form keeps its idempotency key across retry. Calendar create/update still have the separately recorded P1 retry/idempotency gap in §30.16/§30.24; do not treat audit requestId or optimistic version as replay idempotency.
+
+This matrix is static source proof only. The protected CRM surface remains globally disabled. Tests are authored but not run; no live runtime, browser, database, migration, CI or deployment acceptance is claimed. No UI structure or source route was changed in this audit.
