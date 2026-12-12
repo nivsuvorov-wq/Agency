@@ -1758,3 +1758,18 @@ The two non-literal path expressions were resolved rather than left as unknown:
 The wrapper is the only authenticated CRM transport used by these callsites. The separately traced direct object-storage PUT remains downstream of the gated upload-intent flow; the legacy demo helper is opt-in and not part of the authenticated CRM path. This is static source tracing, not live forwarding proof.
 
 **Status:** `STATICALLY_TRACED`; exact dynamic caller expressions resolved. No parser/test command, CI/Actions, server, database, migration, browser, deployment or real-data operation was run. The active Event Core server still does not mount CRM/auth. RC-0.3 remains open for per-route payload/response and full route × role × record × field × action/read-policy closure.
+
+
+## 47.41 RC-0.3 correction — calendar attendance and attendee-response replay are already implemented in current source
+
+A fresh current-ref inspection supersedes the residual note in §47.36/§47.40 that attendance and attendee-response replay semantics were still outstanding. The current source already extends migration 074 and the shared actor-scoped ledger to all four command types: `create`, `update`, `attendance`, and `response`.
+
+Current evidence:
+- `crm-calendar-event-repository.mjs` blob `72e21232824229de9f28309d98b7ccbfa3f81d4a`: attendance and response compute canonical payload hashes, lock the actor/request key, check command type/resource/hash, replay the original result before stale-version or event-state checks, and persist the result in the same transaction as the mutation/audit.
+- `074_calendar_event_command_idempotency.sql` blob `19c3725477c487f8de41119d96e696bd7365c7ae`: command type constraint explicitly includes all four operations; actor/request primary key and immutable update/delete trigger apply to all.
+- `crm-calendar-event-idempotency.test.mjs` blob `bcca87297bd638d643087c5e459502c627494a91`: static contract checks attendance and response replay ordering and result persistence.
+- `calendar-event-idempotency-postgres-assertions.mjs` blob `5f5d24a3bdf5d5a22cdd68ff0742f94a3a51fe3e`: disposable-PostgreSQL assertions cover concurrent attendance and response replay, changed-payload conflict, one audit event, and rollback atomicity for both commands.
+- `postgres-acceptance.mjs` blob `fa0437955c024a1cebea9d66bef45018915e026e`: imports the assertion module, applies migration 074 in the isolated showing-feedback schema and invokes the full calendar idempotency assertion.
+- Local Admin `crm-ui-request-sequence.test.mjs` blob `cc31ab5bc8eaa357796ac08bf5b80b1457271ec2` asserts that attendance/response controls retain their request IDs and clear them only after success.
+
+**Correct status:** `SOURCE_PRESENT / STATICALLY_TRACED / ACCEPTANCE_AUTHORED_NOT_RUN`. No test, parser, CI/Actions, PostgreSQL, migration, server, browser or deployment operation was run. Do not retain attendance/response idempotency as an open source gap; their execution and runtime acceptance remain open. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
