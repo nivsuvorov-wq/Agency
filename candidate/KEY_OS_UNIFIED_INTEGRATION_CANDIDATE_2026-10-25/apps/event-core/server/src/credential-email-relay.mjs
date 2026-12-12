@@ -1,4 +1,4 @@
-const EMAIL = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function httpsUrl(value, field) {
   let parsed;
@@ -62,7 +62,7 @@ export function createCredentialEmailRelay({ endpoint, bearerToken, publicAppOri
       '',
       'Ссылка действует до: ' + expiry.toISOString() + '.',
       'Если вы не ожидали это письмо, обратитесь к администратору.'
-    ].join('\\n');
+    ].join('\n');
 
     const response = await fetchImpl(relayUrl, {
       method: 'POST',
