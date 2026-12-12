@@ -21,3 +21,18 @@ test('lead list loader snapshots pagination inputs and ignores stale responses',
     'stale responses must not replace the current lead list');
   assert.match(appSource, /let crmLeadListLoadSequence = 0/);
 });
+
+test('lead reassignment requires an independent active-agent recipient choice for every open task', () => {
+  const start = appSource.indexOf("const reassignSelect = event.target.closest('[data-crm-reassign]')");
+  const end = appSource.indexOf("const select = event.target.closest('[data-crm-assign]')", start);
+  assert.notEqual(start, -1, 'reassignment handler must exist');
+  assert.notEqual(end, -1, 'initial assignment handler must follow reassignment handler');
+  const handler = appSource.slice(start, end);
+  assert.match(handler, /const eligibleAgents = Array\.isArray\(crmState\.agents\)/);
+  assert.match(handler, /for \(const \[index, task\] of tasks\.entries\(\)\)/);
+  assert.match(handler, /window\.prompt\(/);
+  assert.match(handler, /newAssigneeId: eligibleAgents\[choiceIndex\]\.id/);
+  assert.match(handler, /taskHandoffs\s*$/m);
+  assert.doesNotMatch(handler, /newAssigneeId:\s*targetAgentId/);
+  assert.match(appSource, /employeeDirectoryRepository\.listAssignableAgents/);
+});
