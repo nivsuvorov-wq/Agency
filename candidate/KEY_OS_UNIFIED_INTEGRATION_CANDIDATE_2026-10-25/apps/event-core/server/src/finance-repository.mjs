@@ -875,7 +875,7 @@ export function createFinanceRepository(pool, {
                  WHEN movement_type='commission_refund' THEN -amount
                  ELSE 0 END) FILTER (WHERE reconciliation_status='reconciled'), 0), 0)
                  * $2::numeric / 100 AS earned,
-               COALESCE(sum(amount) FILTER (WHERE movement_type='commission_refund' AND reconciliation_status='unreconciled), 0) * $2::numeric / 100 AS pending_refund_reserve,
+               COALESCE(sum(amount) FILTER (WHERE movement_type='commission_refund' AND reconciliation_status='unreconciled'), 0) * $2::numeric / 100 AS pending_refund_reserve,
                COALESCE(sum(CASE
                  WHEN movement_type='agent_payout' THEN amount
                  WHEN reversal_of_id IS NOT NULL AND reconciliation_status='reconciled'
