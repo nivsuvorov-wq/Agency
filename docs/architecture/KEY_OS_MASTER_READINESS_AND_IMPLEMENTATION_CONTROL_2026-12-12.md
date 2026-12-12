@@ -1339,3 +1339,6 @@ Migration 077 is authored but NOT_APPLIED. API/BFF source and regression tests a
 
 Candidate migration 078 adds stable internal campaign identity and provider/account-scoped external IDs, plus nullable `campaign_id` on new marketing spend records. Spend repository/API and analytics include the explicit ID while preserving raw labels. Historical spend rows are not remapped. UTM-to-campaign attribution, campaign registry UI/CRUD and campaign-level financial ROI remain open. Migration NOT_APPLIED; tests AUTHORED / NOT_RUN; runtime not activated.
 
+
+Campaign registry API is wired in the isolated Event Core candidate and authenticated Local Admin BFF. Campaign creation is manager-only, idempotent and audited. Spend registration can explicitly reference a campaign UUID, and analytics returns that ID alongside raw spend labels. No UTM auto-resolution, lead attribution, historical backfill or ROMI calculation was introduced. Source-level only; migration NOT_APPLIED; tests AUTHORED / NOT_RUN.
+
