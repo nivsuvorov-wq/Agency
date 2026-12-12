@@ -65,9 +65,10 @@ function assertPolicies(authorize, isEligibleTaskRecipient) {
 }
 
 /**
- * Canonical Event Core manager assignment/handoff command. Both authorization
- * and task-recipient eligibility are mandatory injected policies; no recipient
- * role policy is selected here. The command is not wired to HTTP routes.
+ * Canonical, transport-agnostic Event Core manager assignment/handoff command.
+ * Both authorization and task-recipient eligibility are mandatory injected
+ * policies; no recipient role policy is selected here. HTTP exposure is owned
+ * by createCrmHttpHandler through the trusted runtime adapter below.
  */
 export function createLeadAssignmentRepository(pool, { authorize, isEligibleTaskRecipient } = {}) {
   const workflowOutbox = createWorkflowTriggerOutboxRepository();
@@ -363,7 +364,8 @@ export function createLeadAssignmentRepository(pool, { authorize, isEligibleTask
 /**
  * Compose manager assignment commands with the trusted Event Core principal
  * resolver and named D-05 action policy. Recipient eligibility remains a
- * mandatory injected owner-policy seam; this factory adds no HTTP route.
+ * mandatory injected owner-policy seam. This adapter does not register routes;
+ * createCrmHttpHandler explicitly maps its preview and mutation methods.
  */
 export function createLeadAssignmentRuntime({ pool, authRuntime, isEligibleTaskRecipient } = {}) {
   if (!authRuntime ||
