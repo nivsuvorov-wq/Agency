@@ -15,6 +15,8 @@ import { createEmployeeProvisionHttpHandler } from './employee-provision-http.mj
 import { createCredentialEmailRelay } from './credential-email-relay.mjs';
 import { createPwnedPasswordRangeChecker } from './pwned-password-range-checker.mjs';
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
+import { createAttachmentStorageFromEnv } from './attachment-storage-runtime.mjs';
+import { createAttachmentScannerFromEnv } from './attachment-scanner-runtime.mjs';
 
 const required = ['DATABASE_URL', 'FORM_WEBHOOK_SECRET', 'INTERNAL_API_TOKEN'];
 const missing = required.filter((k) => !process.env[k]);
@@ -39,6 +41,7 @@ let credentialRuntime = null;
 let credentialCompletionHandler = null;
 let credentialIssueHandler = null;
 let employeeProvisionHandler = null;
+let attachmentStorageClose = null;
 if (authConfig) {
   const resolveTrustedClientKey = request => {
     const address = request?.remoteAddress;
@@ -107,7 +110,17 @@ if (authConfig) {
       deliverCredentialLink
     });
   }
-  crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime });
+  const attachmentStorageRuntime = await createAttachmentStorageFromEnv(process.env);
+  attachmentStorageClose = typeof attachmentStorageRuntime.close === 'function'
+    ? attachmentStorageRuntime.close
+    : null;
+  const attachmentStorage = attachmentStorageRuntime.storage || attachmentStorageRuntime;
+  const attachmentScanner = createAttachmentScannerFromEnv(process.env, {
+    storageEnabled: attachmentStorage.enabled === true
+  });
+  crmRuntime = createFirstSliceCrmRuntime({
+    pool, authRuntime, attachmentStorage, attachmentScanner
+  });
 }
 
 const server = createKeyHttpServer({
@@ -131,6 +144,7 @@ server.listen(port, host, () => console.log(
 ));
 const shutdown = async () => {
   server.close();
+  await attachmentStorageClose?.();
   await pool.end();
   process.exit(0);
 };
