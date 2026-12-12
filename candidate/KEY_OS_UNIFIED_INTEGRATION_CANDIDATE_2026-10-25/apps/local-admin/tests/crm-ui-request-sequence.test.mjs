@@ -167,6 +167,19 @@ test('finance pagination suppresses stale errors after leaving the finance works
   assert.match(loader, /if\(crmState\.workspaceTab==='finance'\)renderCrmWorkspace\(\)/);
 });
 
+test('closing the showing edit modal invalidates its pending property-picker response', () => {
+  const closeStart = appSource.indexOf('function closeShowingEditModal()');
+  const closeEnd = appSource.indexOf('\\n}', closeStart) + 2;
+  assert.ok(closeStart >= 0 && closeEnd > closeStart);
+  const close = appSource.slice(closeStart, closeEnd);
+  assert.match(close, /picker\\.sequence\\+=1/);
+  assert.match(close, /picker\\.loading=false/);
+  const loader = sourceFunction('loadPropertyPicker', 'function localDateTimeValue');
+  assert.match(loader, /const sequence=\\+\\+picker\\.sequence/);
+  assert.match(loader, /if\\(sequence!==picker\\.sequence\\)return/);
+  assert.match(loader, /finally\\{if\\(sequence===picker\\.sequence\\)\\{picker\\.loading=false/);
+});
+
 test('leaving calendar view invalidates its pending collection read', () => {
   const handler = appSource.slice(appSource.indexOf("const viewButton = event.target.closest('[data-crm-view]')"), appSource.indexOf("if (event.target.closest('[data-crm-save-view]')", appSource.indexOf("const viewButton = event.target.closest('[data-crm-view]')")));
   assert.match(handler, /crmState\.leadView !== 'calendar'[\s\S]*?crmState\.calendar\.requestSequence \+= 1; crmState\.calendar\.loading = false/);
