@@ -1,5 +1,5 @@
 const TYPES = new Set([
-  "commission_receipt", "commission_refund", "agent_payout", "expense_payment",
+  "commission_receipt", "agent_payout", "expense_payment",
   "tax_payment", "owner_distribution", "internal_transfer", "other_inflow", "other_outflow"
 ]);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -43,18 +43,16 @@ export function calculateCashSummary({ movements = [], from = null, to = null, o
   const unverified = period.filter((m) => m.reconciliationStatus !== "reconciled");
   const total = (type) => sum(rows.filter((m) => m.type === type).map((m) => m.amount));
   const receipts = total("commission_receipt");
-  const refunds = total("commission_refund");
   const inflows = sum([receipts, total("other_inflow")]);
   const outflows = sum([
-    refunds, total("agent_payout"), total("expense_payment"), total("tax_payment"),
+    total("agent_payout"), total("expense_payment"), total("tax_payment"),
     total("owner_distribution"), total("other_outflow")
   ]);
   const netMovement = sum([inflows, -outflows]);
   const hasData = openingBalance !== null || rows.some((m) => m.type !== "internal_transfer");
   return {
     hasConfirmedData: hasData, currency, openingBalance,
-    grossCommissionReceipts: receipts, commissionRefunds: refunds,
-    netCommissionReceipts: sum([receipts, -refunds]),
+    grossCommissionReceipts: receipts,
     agentPayouts: total("agent_payout"), paidExpenses: total("expense_payment"),
     taxPayments: total("tax_payment"), ownerDistributions: total("owner_distribution"),
     internalTransfersExcluded: total("internal_transfer"), netCashMovement: netMovement,
@@ -177,27 +175,24 @@ export function calculateDealLedger({ deals = [], movements = [], asOf = null } 
   const rows = deals.map((d) => {
     const linked = rowsInScope.filter((m) => m.dealId === d.dealId);
     const receipts = sum(linked.filter((m) => m.type === "commission_receipt").map((m) => m.amount));
-    const refunds = sum(linked.filter((m) => m.type === "commission_refund").map((m) => m.amount));
-    const net = sum([receipts, -refunds]);
+    const net = receipts;
     const basis = d.expectedCommissionConfirmed === true && Array.isArray(d.evidenceRefs) && d.evidenceRefs.length > 0;
     const currencyMismatch = linked.some((m) => m.currency !== (d.currency || "RUB"));
-    const refundReview = refunds > 0;
-    const receivable = basis && !currencyMismatch && !refundReview ? Math.max(0, round(d.expectedCommission - net)) : null;
-    const overReceived = basis && !currencyMismatch && !refundReview ? Math.max(0, round(net - d.expectedCommission)) : null;
+    const receivable = basis && !currencyMismatch ? Math.max(0, round(d.expectedCommission - net)) : null;
+    const overReceived = basis && !currencyMismatch ? Math.max(0, round(net - d.expectedCommission)) : null;
     let status = "basis_unconfirmed";
     if (basis && currencyMismatch) status = "currency_review";
-    else if (basis && refundReview) status = "refund_review";
     else if (basis && overReceived > 0) status = "over_received_review";
     else if (basis && receivable > 0) status = "awaiting_receipt";
     else if (basis) status = "settled";
     return {
       dealId: d.dealId, agentId: d.agentId || null, currency: d.currency || "RUB",
       expectedCommission: basis ? d.expectedCommission : null, grossReceipts: receipts,
-      refunds, netReceived: net, receivable, overReceived, status
+      netReceived: net, receivable, overReceived, status
     };
   });
   const unallocatedMovements = rowsInScope.filter((m) =>
-    ["commission_receipt", "commission_refund"].includes(m.type) && (!m.dealId || !ids.has(m.dealId))
+    m.type === "commission_receipt" && (!m.dealId || !ids.has(m.dealId))
   );
   const unreconciledMovements = movements.filter((m) => m.reconciliationStatus !== "reconciled" && (!asOf || m.date <= asOf));
   return {
@@ -230,7 +225,7 @@ export function calculateAgentMonthlyCompensation({ agent, deals = [], movements
   const unverified = movements.filter((m) => m.reconciliationStatus !== "reconciled" && m.date.slice(0, 7) === month);
   for (const m of unverified) {
     const d = m.dealId ? dealMap.get(m.dealId) : null;
-    const unallocatedCommission = ["commission_receipt", "commission_refund"].includes(m.type) && (!m.dealId || !d);
+    const unallocatedCommission = m.type === "commission_receipt" && (!m.dealId || !d);
     const unallocatedAgentPayout = m.type === "agent_payout" && (!m.agentId || !MONTH.test(m.compensationMonth || ""));
     if (unallocatedCommission || unallocatedAgentPayout || (d && d.agentId === agent.agentId) || (m.type === "agent_payout" && m.agentId === agent.agentId)) {
       review.push(m.movementId + ": unreconciled or unallocated movement");
@@ -246,13 +241,11 @@ export function calculateAgentMonthlyCompensation({ agent, deals = [], movements
     const lifetime = all.filter((m) => m.dealId === id);
     const dealReceipts = sum(lifetime.filter((m) => m.type === "commission_receipt").map((m) => m.amount));
     const monthReceipts = sum(monthRows.filter((m) => m.dealId === id && m.type === "commission_receipt").map((m) => m.amount));
-    const refunds = sum(lifetime.filter((m) => m.type === "commission_refund").map((m) => m.amount));
     const basis = d.expectedCommissionConfirmed === true && Array.isArray(d.evidenceRefs) && d.evidenceRefs.length > 0;
     if (!basis) review.push(id + ": commission basis/evidence not confirmed");
     if (lifetime.some((m) => m.currency !== (d.currency || "RUB"))) review.push(id + ": currency mismatch");
-    if (refunds > 0) review.push(id + ": commission refund requires review");
     if (basis && Math.abs(dealReceipts - d.expectedCommission) > 0.01) review.push(id + ": partial or mismatched receipt");
-    if (basis && Math.abs(dealReceipts - monthReceipts) <= 0.01 && refunds === 0) {
+    if (basis && Math.abs(dealReceipts - monthReceipts) <= 0.01) {
       let deductions = 0;
       for (const x of (d.directDeductions || [])) {
         if (typeof x.amount !== "number" || !Number.isFinite(x.amount) || x.amount <= 0) throw new TypeError("invalid direct deduction");
