@@ -1079,3 +1079,12 @@ Commits:
 - `f1baeeee9167a91f80df6b2eb88336171f0f0242` — index title and access-state copy.
 
 **Verification boundary:** GitHub source fetch and static text review only. No syntax check, tests, browser, server, CI, database, migrations, deployment or network probe was run. Auth-enabled behavior and actual browser presentation remain unverified. Do not reconnect auth/CRM routes as part of this UI correction. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 37. RC-0.3 P0 local-admin legacy demo bootstrap isolation — 2026-12-12
+
+The legacy demo's static DOM event wiring, mutation handlers, hash navigation, initial view selection and `/api/runtime`-based `loadAll()` bootstrap in `apps/local-admin/public/app.js` are now guarded by an explicit opt-in condition: `document.documentElement.dataset.legacyDemo === 'enabled'`. The current `index.html` does not set that attribute, so the legacy demo is disabled by default. Shared utility functions and the authenticated CRM workspace implementation remain available; the CRM `keyos:authenticated` listener and its workspace handlers remain outside the legacy guard.
+
+Source commit: `85a1b5d6cddf6cec1779ab6f9ab208015cb8ab3b`.
+
+This is source-level isolation, not deletion of legacy code or proof of browser behavior. Do not set the opt-in attribute for the current candidate. Static GitHub re-fetch confirmed both guard boundaries, the legacy navigation/bootstrap placement inside the guards and the CRM auth listener outside them. No syntax check, tests, browser, server, CI, database, migrations or deployment were run. Auth/CRM routes remain unmounted; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
