@@ -176,9 +176,15 @@ campaign_deal_completeness AS (
      WHERE r.deal_id=cd.deal_id AND r.movement_type='commission_receipt'
        AND r.direction='inflow' AND r.reconciliation_status='reconciled'
        AND r.movement_date >= $1::date AND r.movement_date <= $2::date
-   ) AND NOT EXISTS (
-     SELECT 1 FROM key_finance_agent_commission_allocations a
-     WHERE a.deal_id=cd.deal_id
+   ) AND EXISTS (
+     SELECT 1 FROM key_finance_movements r
+     WHERE r.deal_id=cd.deal_id AND r.movement_type='commission_receipt'
+       AND r.direction='inflow' AND r.reconciliation_status='reconciled'
+       AND r.movement_date >= $1::date AND r.movement_date <= $2::date
+       AND NOT EXISTS (
+         SELECT 1 FROM key_finance_agent_commission_allocations a
+         WHERE a.deal_id=cd.deal_id AND a.currency=r.currency
+       )
    ))::int AS receipt_deals_missing_agent_allocation
  FROM canonical_campaign_deals cd
  GROUP BY cd.campaign_id,cd.campaign_name
