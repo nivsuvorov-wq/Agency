@@ -146,6 +146,68 @@ export function createFinanceReadModel(pool, {
       });
     },
 
+    async getCfoSnapshot(query = {}) {
+      const actorId = uuid(query.actorId, 'actor_id');
+      const fromDate = isoDate(query.fromDate, 'from_date');
+      const toDate = isoDate(query.toDate, 'to_date');
+      const asOfDate = isoDate(query.asOfDate, 'as_of_date');
+      const currency = query.currency;
+      if (!fromDate || !toDate || !asOfDate || fromDate > toDate || asOfDate < toDate) throw invalid('date_range');
+      if (typeof currency !== 'string' || !/^[A-Z]{3}$/.test(currency)) throw invalid('currency');
+      const maxRows = 20000;
+      return withReadSnapshot(pool, async client => {
+        const actor = await activeActor(client, actorId);
+        await authorize(authorizeReadFinance, { actor: { id: actor.id, role: actor.role }, purpose: 'cfo_register_snapshot', fromDate, toDate, asOfDate, currency });
+        const generated = await client.query(`SELECT to_char(transaction_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS generated_at`);
+        const agents = await client.query(
+          `SELECT u.id AS agent_id, u.display_name, u.active, u.role AS current_role
+           FROM key_users u
+           WHERE u.role='agent'
+              OR EXISTS (SELECT 1 FROM key_finance_agent_commission_allocations a WHERE a.agent_id=u.id)
+              OR EXISTS (SELECT 1 FROM key_finance_movements m WHERE m.agent_id=u.id AND m.movement_type='agent_payout')
+           ORDER BY u.display_name NULLS LAST, u.id LIMIT $1`, [maxRows + 1]);
+        const deals = await client.query(
+          `SELECT d.id AS deal_id, COALESCE(a.agent_id,d.booking_agent_id) AS agent_id,
+                  b.deal_type, b.currency, b.expected_commission::float8 AS expected_commission,
+                  (b.expected_commission_confirmed AND COALESCE(ev.evidence_valid,false)) AS expected_commission_confirmed,
+                  COALESCE(b.evidence_refs, ARRAY[]::text[]) AS evidence_refs,
+                  d.booked_at::date AS booking_date, b.ddu_date, b.act_date
+           FROM key_deals d
+           LEFT JOIN key_finance_commission_bases b ON b.deal_id=d.id
+           LEFT JOIN key_finance_agent_commission_allocations a ON a.deal_id=d.id
+           LEFT JOIN LATERAL (
+             SELECT EXISTS(
+               SELECT 1 FROM key_finance_commission_basis_evidence e
+               JOIN key_crm_attachments attachment ON attachment.id=e.attachment_id
+               WHERE e.commission_basis_id=b.id
+                 AND NOT EXISTS (SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                   WHERE revoked.commission_basis_id=e.commission_basis_id AND revoked.attachment_id=e.attachment_id)
+                 AND attachment.parent_type='deal' AND attachment.parent_id=d.id
+                 AND attachment.state='available' AND attachment.scan_result='clean'
+                 AND attachment.sha256_hex IS NOT NULL AND attachment.scanned_at IS NOT NULL
+             ) AS evidence_valid
+           ) ev ON true
+           ORDER BY d.booked_at, d.id LIMIT $1`, [maxRows + 1]);
+        const movements = await client.query(
+          `SELECT id AS movement_id, movement_date AS date, movement_type AS type, amount::float8 AS amount,
+                  currency, deal_id, expense_id, agent_id,
+                  CASE WHEN compensation_month IS NULL THEN NULL ELSE to_char(compensation_month,'YYYY-MM') END AS compensation_month,
+                  counterparty_ref AS counterparty, purpose, account_ref, evidence_ref, reconciliation_status, reconciled_by
+           FROM key_finance_movements ORDER BY movement_date, id LIMIT $1`, [maxRows + 1]);
+        const expenses = await client.query(
+          `SELECT id AS expense_id, status, amount::float8 AS amount, currency, category, incurred_date, planned_date,
+                  due_date, cost_type, cost_class, deal_id, counterparty_ref AS counterparty,
+                  description, approved_by, evidence_ref
+           FROM key_finance_expenses ORDER BY COALESCE(incurred_date,planned_date), id LIMIT $1`, [maxRows + 1]);
+        if ([agents.rows,deals.rows,movements.rows,expenses.rows].some(rows => rows.length > maxRows)) return Object.freeze({ tooLarge: true, maxRows });
+        return Object.freeze({ tooLarge: false, snapshot: Object.freeze({
+          schema_version: 1, generated_at: generated.rows[0].generated_at, from: fromDate, to: toDate,
+          as_of: asOfDate, currency, opening_balance: null,
+          registers: Object.freeze({ agents: agents.rows, deals: deals.rows, movements: movements.rows, expenses: expenses.rows })
+        }) });
+      });
+    },
+
     async listAgents(query = {}) {
       const actorId = uuid(query.actorId, 'actor_id');
       const limit = page(query.limit, 100, 200);
