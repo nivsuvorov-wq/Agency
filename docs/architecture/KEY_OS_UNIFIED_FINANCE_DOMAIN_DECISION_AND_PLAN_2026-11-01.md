@@ -231,6 +231,16 @@ The November 1 sections above are a historical baseline, not a statement of the 
 
 This is source-level implementation on an internal feature branch, **not proof of deployed availability or accepted end-to-end operation**. Do not rewrite the historical November baseline; use this section for current branch status.
 
-The current overview still has important limits: no opening cash balance, no verified cash balance, unreconciled movements are not bank-confirmed, commission basis totals are an all-deals snapshot rather than period-filtered revenue, and this is not statutory P&L/tax/accounting. Finance remains a separate bounded context and must not be joined into general Sales/Marketing Widget Aggregation without an explicit permission-preserving design.
+The current overview still has important limits: migration 061 and repository primitives now define evidence-backed account opening baselines and atomic paired internal transfers, but there is still no verified/live cash balance or available-balance calculation. Unreconciled movements are not bank-confirmed; commission basis totals are an all-deals snapshot rather than period-filtered revenue; this is not statutory P&L/tax/accounting. The new account/transfer source slice is internal-only and has not been runtime- or PostgreSQL-accepted. Finance remains a separate bounded context and must not be joined into general Sales/Marketing Widget Aggregation without an explicit permission-preserving design.
 
 See `docs/research/KEY_OS_MANAGEMENT_ANALYTICS_INTEGRATION_AUDIT_2026-12-12.md` for cross-domain cohort, attribution, KPI and ROMI boundaries.
+
+
+### 13. Finance account opening and paired transfer foundation (2026-12-12)
+
+- Added migration `061_finance_accounts_transfers.sql`: immutable account register with one-time non-negative opening balance and mandatory evidence reference; account opening is appended to the shared audit ledger.
+- Added `createAccount` repository command with actor-scoped idempotency and injected `authorizeRecordMovement` policy.
+- Added `recordInternalTransfer`: one transaction inserts exactly two equal-amount/same-currency rows with opposite directions and distinct account references; account rows are locked in deterministic order; retries preserve the generated transfer group.
+- Single-row `recordMovement` now rejects `internal_transfer`; migration validates paired groups with a deferred constraint trigger and rejects malformed pre-existing groups during migration.
+- Added repository unit contracts and synthetic PostgreSQL acceptance assertions; migration is included in the disposable acceptance runner.
+- No account listing, verified balance or available-balance calculation is introduced. Unreconciled transfers remain unconfirmed. No route is mounted; no tests, Actions, PostgreSQL, browser or deployment were run. Finance remains INTERNAL_ONLY / NOT PRODUCTION APPROVED.
