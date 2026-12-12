@@ -46,7 +46,32 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    : "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND l.responsible_user_id=$2::uuid";
   else {
    if(write&&principal.role!=='manager')throw denied();
-   sql="SELECT p.id FROM key_properties p WHERE p.id=$1::uuid";
+   sql=principal.role==='manager'
+    ? "SELECT p.id FROM key_properties p WHERE p.id=$1::uuid"
+    : `SELECT p.id FROM key_properties p
+       WHERE p.id=$1::uuid AND (
+        EXISTS(
+         SELECT 1 FROM key_deals d
+         JOIN key_leads l ON l.lead_id=d.lead_id
+         WHERE d.property_id=p.id AND l.responsible_user_id=$2::uuid
+        )
+        OR EXISTS(
+         SELECT 1 FROM key_calendar_event_properties ep
+         JOIN key_calendar_events e ON e.id=ep.event_id
+         JOIN key_leads l ON l.lead_id=e.lead_id
+         WHERE ep.property_id=p.id
+          AND e.event_purpose='showing'
+          AND e.status IN ('scheduled','completed')
+          AND (
+           l.responsible_user_id=$2::uuid
+           OR e.responsible_agent_id=$2::uuid
+           OR EXISTS(
+            SELECT 1 FROM key_calendar_event_attendees ea
+            WHERE ea.event_id=e.id AND ea.user_id=$2::uuid
+           )
+          )
+        )
+       )`;
   }
   const result=await client.query(sql,values);
   if(!result.rowCount)throw notFound();
