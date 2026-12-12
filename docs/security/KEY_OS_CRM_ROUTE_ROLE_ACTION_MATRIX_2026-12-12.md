@@ -129,3 +129,33 @@ Admitted writes remain the explicit first-slice set: manager lead create/details
 Lead create/details, ordinary interaction, and deal-document retry keys have been aligned with repository replay contracts (see route/wiring matrix §30.31 and caller matrix §6). Calendar create/update remain a separate retry-safety gap.
 
 Static only. No tests, syntax check, CI, server, database, migration, browser or deployment acceptance. Owner decisions in §3 and the full route × method × role × action/read-policy × field projection closure remain open.
+
+
+## 6. Current candidate disposition — superseding the initial route inventory (2026-12-12)
+
+The route table in §2 describes Event Core handler capability, not current BFF exposure. The current BFF is the 249-line canonical module with 76 explicit route patterns; the current UI has 125 actual `crmRequest` callsites. The following disposition supersedes any older row that suggests an operation is currently admitted merely because an Event Core handler exists:
+
+**Admitted at the BFF boundary (still not live because the active Event Core server is unmounted):**
+- Manager lead create and lead-details update.
+- Assigned-agent interaction/follow-up.
+- Calendar event create/update, attendance/correction, attendee response, recontact task and per-property feedback.
+- Assigned-task status completion/cancellation.
+- Deal lifecycle and deal document-register reads/writes.
+- Manager finance read/write commands covered by existing named actions.
+- Approved read-only paths for leads, contacts, tasks, calendar, catalogue, saved-view reads, metadata reads, attachments list/download, analytics/reporting and other currently listed GET families, subject to the still-open owner read-policy gates below.
+
+**Blocked at the BFF boundary and gated in place in the preserved UI:**
+- Lead assignment/reassignment (Event Core handler and assignment runtime factory exist, but no BFF assignment pattern; GET preview and POST commit cannot be forwarded).
+- Buyer requirement and shortlist writes; lead-to-deal booking.
+- Saved-view create/update/default/delete; catalogue create/update.
+- Attachment upload-intent, completion, review mutation and delete.
+- Automation definition/policy writes and run; notification mark-read; KPI-plan and marketing-spend writes.
+- Metadata schema/relation, field-presentation, page-layout/widget configuration, custom-value and generic record-detail writes.
+
+The BFF proxy regression tests now assert that assignment GET/POST and attachment review POST return 404 without upstream calls; approved contact/attachment read paths remain forwarded. Tests are authored, NOT_RUN.
+
+**Owner policy/read decisions still open:** FIELD-04 dedicated manager contact endpoint UX; FIELD-05 developer phone/email visibility to agents; attachment deletion by a non-uploader; free-text notes/description handling; manager analytics/KPI/reporting read scope; calendar read policy; buyer-matching read/write action policy and shortlist transition graph; Issue #49 lead lifecycle and Issue #50 exchange behavior. Do not invent actions or expose new methods while these remain open.
+
+**Runtime boundary:** `server.mjs` deliberately mounts ingress/voice only. No CRM or employee-auth route is live through the active entrypoint. This remains a source-composition fact pending actual-server negative acceptance; BFF admission is not proof of reachability.
+
+Source snapshot: BFF blob `85db45d0991d0ec46b70d62d3af606958597826e`; UI blob `81fd76ff0442b5fe36fff0744768b9f31796db56`; Event Core HTTP blob `dcff3d4d1c77a57a4b163a167d93ad294c9f5db7`; active server blob must be read from current branch rather than this document's historical hash. Static only; no tests, syntax check, CI/Actions, PostgreSQL, server, browser, deployment or network probe was run.
