@@ -125,7 +125,15 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
       VALUES($1::uuid,'deal.lifecycle_changed','deal',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
      [principal.userId,dealId,JSON.stringify({status:fromStatus}),JSON.stringify({status:toStatus,noteChanged:!!note,...(toStatus==='contract_signed'?{evidenceAttachmentId,signedAt}:{})}),idempotencyKey]);
     await client.query('COMMIT');return {duplicate:false,event};
-   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+   }catch(error){
+    let discardClientError=null;
+    try{await client.query('ROLLBACK');}
+    catch(rollbackError){
+     // Do not return a connection with an unknown transaction state to the pool.
+     discardClientError=rollbackError;
+    }
+    throw error;
+   }finally{client.release(discardClientError);}
   }
  });
 }
