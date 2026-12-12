@@ -1911,3 +1911,8 @@ Campaign finance analytics now links campaign spend allocations to canonical exp
 
 Spend reconciliation now surfaces allocated-to-expense and unallocated recorded spend with explicit coverage status, so a campaign spend record is not mistaken for a fully linked or paid cost.
 
+
+### WP-0.4bl — financial attribution completeness diagnostics (source-level)
+
+Added read-only period-scoped diagnostics for canonical campaign deals without reconciled commission receipts in the period, receipt deals missing matching-currency agent allocation, campaigns without spend entries or with incomplete expense allocation, spend entries without canonical campaign IDs, and accrued direct-deal expenses in the cohort without reviewed campaign mapping. Missing evidence is reported, not converted into debt, payment failure or inferred attribution. Tests AUTHORED / NOT_RUN.
+
