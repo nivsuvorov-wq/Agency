@@ -1,4 +1,5 @@
 import { Pool } from 'pg';
+import { createHash } from 'node:crypto';
 import { createIngressHandler } from './adapter.mjs';
 import { createVoiceTranscriptionHandler, getVoicePrincipal, VOICE_TRANSCRIPTION_MAX_BYTES } from './voice-transcription.mjs';
 import { createKeyHttpServer } from './http-server.mjs';
@@ -6,6 +7,10 @@ import { createLeadRepository } from './repository.mjs';
 import { assertSafeVoiceProxyBinding } from './runtime-safety.mjs';
 import { readEmployeeAuthConfig } from './employee-auth-config.mjs';
 import { createEmployeeLoginRuntime } from './employee-login-runtime.mjs';
+import { createEmployeeCredentialRuntime } from './employee-credential-runtime.mjs';
+import { createEmployeeCredentialAuthorizationPolicies } from './employee-credential-authorization.mjs';
+import { createEmployeeCredentialPublicHttpHandler } from './employee-credential-public-http.mjs';
+import { createPwnedPasswordRangeChecker } from './pwned-password-range-checker.mjs';
 import { createFirstSliceCrmRuntime } from './first-slice-crm-runtime.mjs';
 
 const required = ['DATABASE_URL', 'FORM_WEBHOOK_SECRET', 'INTERNAL_API_TOKEN'];
@@ -27,7 +32,14 @@ const voiceTranscription = createVoiceTranscriptionHandler();
 const authConfig = readEmployeeAuthConfig(process.env);
 let authRuntime = null;
 let crmRuntime = null;
+let credentialRuntime = null;
+let credentialCompletionHandler = null;
 if (authConfig) {
+  const resolveTrustedClientKey = request => {
+    const address = request?.remoteAddress;
+    if (typeof address !== 'string' || !address.trim()) throw new Error('trusted_socket_peer_unavailable');
+    return address;
+  };
   authRuntime = await createEmployeeLoginRuntime({
     pool,
     argon2Parameters: authConfig.argon2Parameters,
@@ -36,12 +48,28 @@ if (authConfig) {
     allowedOrigins: authConfig.allowedOrigins,
     maxLoginBodyBytes: authConfig.maxLoginBodyBytes,
     // Use the socket peer only. Never trust X-Forwarded-For or another client header.
-    resolveTrustedClientKey: request => {
-      const address = request?.remoteAddress;
-      if (typeof address !== 'string' || !address.trim()) {
-        throw new Error('trusted_socket_peer_unavailable');
-      }
-      return address;
+    resolveTrustedClientKey
+  });
+  credentialRuntime = createEmployeeCredentialRuntime({
+    pool,
+    argon2Parameters: authConfig.argon2Parameters,
+    isCommonOrCompromised: createPwnedPasswordRangeChecker({ timeoutMs: 4000 }),
+    authorizationPolicies: createEmployeeCredentialAuthorizationPolicies({
+      authorizeAction: authRuntime.authorizeAction
+    })
+  });
+  credentialCompletionHandler = createEmployeeCredentialPublicHttpHandler({
+    credentialRepository: credentialRuntime.credentialRepository,
+    allowedOrigins: authConfig.allowedOrigins,
+    maxBodyBytes: authConfig.maxCredentialCompletionBodyBytes,
+    consumeRateLimit: async request => {
+      const token = request?.body?.token;
+      if (typeof token !== 'string' || !token) return false;
+      const subject = createHash('sha256').update(token, 'utf8').digest('hex');
+      return authRuntime.rateLimiter.consume({
+        username: subject,
+        clientKey: resolveTrustedClientKey(request)
+      });
     }
   });
   crmRuntime = createFirstSliceCrmRuntime({ pool, authRuntime });
@@ -56,7 +84,9 @@ const server = createKeyHttpServer({
   crmHandler: crmRuntime?.handleCrmRequest ?? null,
   employeeLoginHandler: authRuntime?.handleLoginRequest ?? null,
   employeeLogoutHandler: authRuntime?.handleLogoutRequest ?? null,
-  loginMaxBodyBytes: authConfig?.maxLoginBodyBytes
+  employeeCredentialCompletionHandler: credentialCompletionHandler,
+  loginMaxBodyBytes: authConfig?.maxLoginBodyBytes,
+  credentialCompletionMaxBodyBytes: authConfig?.maxCredentialCompletionBodyBytes
 });
 const port = Number(process.env.PORT || 8787);
 server.listen(port, host, () => console.log(
