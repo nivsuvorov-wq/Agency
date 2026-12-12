@@ -455,3 +455,136 @@ test('partial payout reversals are serialized on the original movement and reser
   assert.match(schema, /FROM key_finance_movements\s+WHERE id = NEW\.reversal_of_id\s+FOR UPDATE/);
   assert.match(schema, /SELECT COALESCE\(sum\(amount\), 0\)[\s\S]*?WHERE reversal_of_id = original\.id/);
 });
+
+
+test('account opening validates non-negative baseline and evidence before DB access', async () => {
+  const repo = repository();
+  const valid = {
+    actorId, idempotencyKey: 'account-open-1', accountRef: 'bank-main',
+    displayName: 'Основной расчётный счёт', currency: 'RUB',
+    openingBalance: '0.00', openingBalanceDate: '2026-12-01',
+    openingBalanceEvidenceRef: 'statement-2026-12-01'
+  };
+  for (const patch of [
+    { openingBalance: '-1' },
+    { openingBalance: '1.0000001' },
+    { openingBalanceDate: '2026-02-30' },
+    { openingBalanceEvidenceRef: ' ' },
+    { currency: 'руб' }
+  ]) {
+    await assert.rejects(repo.createAccount({ ...valid, ...patch }),
+      error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR');
+  }
+});
+
+test('account opening is audited, policy-gated and idempotent', async () => {
+  const inserted = [];
+  let prior = null;
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params) {
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_accounts WHERE created_by=$1')) {
+            return { rows: prior ? [prior] : [], rowCount: prior ? 1 : 0 };
+          }
+          if (sql.includes('INSERT INTO key_finance_accounts')) {
+            prior = {
+              id: movementId, account_ref: params[0], display_name: params[1],
+              currency: params[2], opening_balance: params[3],
+              opening_balance_date: params[4], opening_balance_evidence_ref: params[5]
+            };
+            inserted.push(params);
+            return { rows: [{ id: movementId }], rowCount: 1 };
+          }
+          throw new Error('unexpected_query: ' + sql);
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool);
+  const command = {
+    actorId, idempotencyKey: 'account-open-1', accountRef: 'bank-main',
+    displayName: 'Основной расчётный счёт', currency: 'RUB',
+    openingBalance: '0.00', openingBalanceDate: '2026-12-01',
+    openingBalanceEvidenceRef: 'statement-2026-12-01'
+  };
+  assert.deepEqual(await repo.createAccount(command),
+    { duplicate: false, accountId: movementId, accountRef: 'bank-main' });
+  assert.deepEqual(await repo.createAccount(command),
+    { duplicate: true, accountId: movementId, accountRef: 'bank-main' });
+  assert.equal(inserted.length, 1);
+});
+
+test('internal transfer rejects single-row movement command', async () => {
+  const repo = repository();
+  await assert.rejects(repo.recordMovement({
+    actorId, idempotencyKey: 'single-transfer', movementDate: '2026-12-01',
+    movementType: 'internal_transfer', direction: 'outflow',
+    amount: '100.00', currency: 'RUB', transferGroupId: movementId
+  }), error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR' &&
+    error.message === 'invalid_internal_transfer_requires_pair_command');
+});
+
+test('internal transfer records an exact pair atomically and returns an idempotent retry', async () => {
+  const transferGroupId = '00000000-0000-4000-8000-000000000010';
+  const sourceAccountRef = 'bank-main', destinationAccountRef = 'cash-desk';
+  const rows = [];
+  const queries = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params) {
+          queries.push({ sql, params });
+          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_accounts')) return {
+            rows: [{ account_ref: 'bank-main', currency: 'RUB' }, { account_ref: 'cash-desk', currency: 'RUB' }],
+            rowCount: 2
+          };
+          if (sql.includes('FROM key_finance_movements WHERE created_by=$1')) {
+            const found = rows.filter(row => params[1].includes(row.idempotency_key));
+            return { rows: found, rowCount: found.length };
+          }
+          if (sql.includes('INSERT INTO key_finance_movements')) {
+            const direction = sql.includes("'outflow'") ? 'outflow' : 'inflow';
+            const row = {
+              id: direction === 'outflow' ? movementId : dealId,
+              movement_date: params[0], movement_type: 'internal_transfer',
+              direction, amount: params[1], currency: params[2],
+              transfer_group_id: params[3],
+              account_ref: direction === 'outflow' ? params[6] : params[6],
+              purpose: params[5], idempotency_key: params[8]
+            };
+            // The account_ref position is parameter 6 for both paired inserts.
+            rows.push(row);
+            return { rows: [{ id: row.id }], rowCount: 1 };
+          }
+          throw new Error('unexpected_query: ' + sql);
+        },
+        release() {}
+      };
+    }
+  };
+  const repo = repository(pool);
+  const command = {
+    actorId, idempotencyKey: 'cash-transfer-1', transferGroupId,
+    movementDate: '2026-12-01', amount: '100.00', currency: 'RUB',
+    sourceAccountRef, destinationAccountRef, purpose: 'Перемещение между счетами'
+  };
+  const result = await repo.recordInternalTransfer(command);
+  assert.equal(result.duplicate, false);
+  assert.equal(rows.length, 2);
+  assert.ok(queries.some(item => item.sql === 'COMMIT'));
+  assert.equal(rows.filter(row => row.direction === 'outflow').length, 1);
+  assert.equal(rows.filter(row => row.direction === 'inflow').length, 1);
+  assert.equal(rows[0].transfer_group_id, transferGroupId);
+  assert.equal(rows[1].transfer_group_id, transferGroupId);
+  const retry = await repo.recordInternalTransfer(command);
+  assert.equal(retry.duplicate, true);
+  assert.equal(rows.length, 2);
+});
