@@ -1197,3 +1197,28 @@ test('notification list and mark-read delegate to the principal-scoped repositor
   assert.equal((await denied({ method: 'POST', url: '/api/crm/notifications', body: { notificationKey: 'n-1' } })).status, 403);
   assert.equal((await handler({ method: 'DELETE', url: '/api/crm/notifications' })).status, 405);
 });
+
+
+test('finance deals endpoint validates and forwards bounded pagination to the read model', async () => {
+  const calls = [];
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const handler = createCrmHttpHandler({
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    financeReadModel: {
+      async listDeals(query) {
+        calls.push(query);
+        return { items: [{ deal_id: 'deal-1' }], limit: query.limit, offset: query.offset, hasMore: true };
+      }
+    }
+  });
+  const response = await handler({ method: 'GET', url: '/api/crm/finance/deals?limit=50&offset=200' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.items, [{ deal_id: 'deal-1' }]);
+  assert.equal(response.body.hasMore, true);
+  assert.deepEqual(calls, [{ actorId: otherId, limit: 50, offset: 200 }]);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/finance/deals?limit=201' })).status, 400);
+  assert.equal((await handler({ method: 'GET', url: '/api/crm/finance/deals?cursor=abc' })).status, 400);
+  assert.equal((await handler({ method: 'POST', url: '/api/crm/finance/deals' })).status, 405);
+});
