@@ -31,15 +31,6 @@ export async function assertCalendarEventCommandIdempotency(client,pool){
  assert.equal(concurrentCreates[0].id,concurrentCreates[1].id,'concurrent same-key create must return the same event');
  assert.equal(concurrentCreates.filter(item=>item.duplicate===true).length,1,'one concurrent caller must observe a replay');
  const eventId=concurrentCreates[0].id;
- const storedCreate=await client.query(
-  `SELECT count(*)::int AS events FROM key_calendar_events WHERE id=$1::uuid;
-   SELECT count(*)::int AS commands FROM key_calendar_event_command_idempotency WHERE actor_id=$2::uuid AND request_id=$3;
-   SELECT count(*)::int AS audits FROM key_audit_events WHERE actor_id=$2::uuid AND request_id=$3;
-   SELECT count(*)::int AS reminders FROM key_background_jobs WHERE correlation_id=$1::uuid AND job_type='calendar.meeting_reminder.v1'`,
-  [eventId,agentId,requestId]);
- assert.equal(storedCreate[0]?.rows?.[0]?.events ?? 1,1);
- // node-postgres returns only the final result for a multi-statement query; assert the
- // durable command/audit/reminder rows independently below.
  const ledger=await client.query(
   'SELECT resource_id,payload_hash,result FROM key_calendar_event_command_idempotency WHERE actor_id=$1::uuid AND request_id=$2',
   [agentId,requestId]);
