@@ -52,7 +52,8 @@ export function createCrmMarketingCampaignRepository(pool){
         COALESCE(NULLIF(btrim(l.raw_metadata->>'utm_campaign'),''),NULLIF(btrim(l.raw_metadata#>>'{utm,campaign}'),'')) AS utm_campaign,
         count(*)::int AS lead_count,min(l.received_at) AS first_seen_at,max(l.received_at) AS last_seen_at
       FROM key_leads l
-      WHERE l.received_at >= $1::date AND l.received_at < ($2::date + 1)
+      WHERE l.received_at >= ($1::date::timestamp AT TIME ZONE 'UTC')
+        AND l.received_at < (($2::date + 1)::timestamp AT TIME ZONE 'UTC')
       GROUP BY 1,2,3
     )
     SELECT o.utm_source,o.utm_medium,o.utm_campaign,o.lead_count,o.first_seen_at,o.last_seen_at,
