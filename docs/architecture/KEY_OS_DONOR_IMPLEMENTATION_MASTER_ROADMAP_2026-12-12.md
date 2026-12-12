@@ -1831,3 +1831,13 @@ The monthly compensation kernel correctly attributes an agent payout to its decl
 - The canonical agent record is an existing KEY OS user with the agent identity supplied by a trusted export. Snapshot parsing does not query the database, create users, or infer guarantee eligibility.
 - This closes the missing snapshot-contract path for passing the agent register into the CFO view-model. It does **not** create a production financial read API or a live source: repository evidence still shows no active backend read endpoint/export and no production persistence integration for the CFO registers. A separate owner-approved finance read-source decision and implementation remain required.
 - Tests: `AUTHORED / NOT_RUN`; no Actions, local tests, DB, browser, migration, server or deployment.
+
+
+### WP-0.4be — expose canonical agent identities through a finance-scoped read path — 2026-12-13
+
+- Added `financeReadModel.listAgents()` using the canonical Event Core `key_users.id`; it includes current agent-role users and historical payees referenced by commission allocations or agent-payout movements, including inactive/former-role accounts.
+- Added read-only `GET /api/crm/finance/agents`, guarded by the same manager-only `finance.read` permission as other finance reads, with bounded pagination and strict query allowlist.
+- Added source-level regression tests for historical payee retention, canonical ID lookup, read-only route, and fail-closed permission.
+- No second agent directory, new user fields, guarantee eligibility inference, finance writes, or movement mutations.
+- This is an isolated Event Core candidate route. The active server remains gated by the authenticated runtime/security release controls; no route was enabled or deployed.
+- Tests: `AUTHORED / NOT_RUN`; no Actions, local tests, PostgreSQL, browser, migration or deployment.
