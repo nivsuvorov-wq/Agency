@@ -108,6 +108,16 @@ test('leaving CRM record and object workspaces invalidates their in-flight list 
   assert.match(invalidation, /workspaceTab==='objects'&&nextSection!=='objects'[\s\S]*?crmObjectRecordsLoadSequence\+=1;[\s\S]*?crmObjectRecordLoadSequence\+=1/);
 });
 
+test('record widget refresh converts rejected data-source loads into an error state', () => {
+  const loader = sourceFunction('refreshKeyOsRecordWidget', 'let crmRelatedLeadOpenSequence');
+  assert.match(loader, /try\s*\{\s*const result=await keyOsWidgetDataSources\.load/);
+  assert.match(loader, /catch\(error\)/);
+  assert.match(loader, /if\(!isCurrent\(\)\)return/);
+  assert.match(loader, /state\.widgetStates\[widgetKey\]=\{status:'error',message:error\?\.message/);
+  assert.match(loader, /if\(source==='lifecycle'\)state\.lifecycleLoading=false/);
+  assert.match(loader, /renderCrmWorkspace\(\)/);
+});
+
 test('switching record clears previous deal documents and attachments before the next record request resolves', () => {
   const loader = sourceFunction('loadCrmObjectRecord', 'async function refreshKeyOsRecordWidget');
   assert.match(loader, /state\.objectKey=objectKey;state\.selectedId=recordId;state\.detail=null/);
