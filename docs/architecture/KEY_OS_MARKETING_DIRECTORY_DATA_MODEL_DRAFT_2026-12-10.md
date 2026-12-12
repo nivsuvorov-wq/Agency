@@ -236,3 +236,10 @@ The owner approved the need for a stable internal campaign ID so campaign report
 
 This is deliberately not the full directory/review workflow. UTM-to-campaign resolution, historical remapping, alias namespaces, attribution rules and reviewer permissions remain unapproved. No campaign-level CAC/ROMI is enabled by this identity foundation. Migration 078 is authored but NOT_APPLIED.
 
+
+### 12.1 Source-level registry and explicit spend association
+
+The candidate Event Core implementation now includes a manager-only campaign registry repository and authenticated `GET/POST /api/crm/marketing/campaigns` route, passed through the Local Admin authenticated BFF. Campaign creation is idempotent and audited; provider identifiers must be supplied as a complete provider/account/external-ID tuple. Provider/account/external-ID uniqueness is enforced by the database. Registry listing returns bounded aggregate spend-entry counts without exposing lead PII.
+
+The spend creation API accepts optional `campaignId`; the server stores it as an explicit FK and includes it in spend list/analytics aggregates. It never infers this ID from the free-text campaign field. Historical rows remain unassigned. The campaign registry is intentionally not an alias/review system and currently does not resolve lead UTM values.
+
