@@ -120,6 +120,10 @@ DECLARE
   max_currency text;
   min_account text;
   max_account text;
+  distinct_dates integer;
+  distinct_actors integer;
+  distinct_purposes integer;
+  linked_accounts boolean;
 BEGIN
   transfer_id := COALESCE(NEW.transfer_group_id, OLD.transfer_group_id);
   IF transfer_id IS NULL THEN RETURN NULL; END IF;
@@ -127,14 +131,33 @@ BEGIN
          count(*) FILTER (WHERE direction='inflow')::integer,
          count(*) FILTER (WHERE direction='outflow')::integer,
          min(amount), max(amount), min(currency), max(currency),
-         min(account_ref), max(account_ref)
+         min(account_ref), max(account_ref),
+         count(DISTINCT movement_date)::integer,
+         count(DISTINCT created_by)::integer,
+         count(DISTINCT purpose)::integer
     INTO transfer_count, inflow_count, outflow_count,
-         min_amount, max_amount, min_currency, max_currency, min_account, max_account
+         min_amount, max_amount, min_currency, max_currency, min_account, max_account,
+         distinct_dates, distinct_actors, distinct_purposes
   FROM key_finance_movements
   WHERE movement_type='internal_transfer' AND transfer_group_id=transfer_id;
+  SELECT EXISTS (
+    SELECT 1
+    FROM key_finance_movements outflow
+    JOIN key_finance_movements inflow
+      ON inflow.transfer_group_id=outflow.transfer_group_id
+     AND inflow.movement_type='internal_transfer'
+     AND inflow.direction='inflow'
+    WHERE outflow.transfer_group_id=transfer_id
+      AND outflow.movement_type='internal_transfer'
+      AND outflow.direction='outflow'
+      AND outflow.counterparty_ref=inflow.account_ref
+      AND inflow.counterparty_ref=outflow.account_ref
+  ) INTO linked_accounts;
   IF transfer_count <> 2 OR inflow_count <> 1 OR outflow_count <> 1
      OR min_amount <> max_amount OR min_currency <> max_currency
-     OR min_account IS NULL OR min_account = max_account THEN
+     OR min_account IS NULL OR min_account = max_account
+     OR distinct_dates <> 1 OR distinct_actors <> 1 OR distinct_purposes <> 1
+     OR linked_accounts IS NOT TRUE THEN
     RAISE EXCEPTION 'internal_transfer_must_be_an_exact_opposite_pair'
       USING ERRCODE='23514';
   END IF;
