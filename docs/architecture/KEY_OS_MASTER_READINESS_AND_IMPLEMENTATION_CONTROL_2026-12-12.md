@@ -757,3 +757,22 @@ The previous active-server gap is now addressed at source level. The existing HT
 - `KEY_OS_AUTH_ENABLED` must remain unset/false until Argon2 parameters are benchmarked and approved, rate/session values and secrets are provisioned, migration history is reconciled, activation/reset delivery is available, route × role × record authorization is accepted, and disposable-PostgreSQL plus actual HTTP/browser acceptance is complete.
 - This closes the source-level gap “auth/CRM factories exist but the active server has no conditional composition path.” It does not certify operational readiness or close RC-0.3/WP-0.4. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
+
+## 47.44 RC-0.3 — remove deferred MFA routes from the browser BFF — 2026-12-12
+
+The owner-approved first-slice policy is password-only. The Event Core server composition already omitted MFA, but the Local Admin BFF still allowlisted three MFA endpoints and Local Admin still classified them as auth routes. This mismatch has been removed.
+
+- `event-core-auth-proxy.mjs` now allowlists only `POST /api/auth/login` and `POST /api/auth/logout`.
+- Local Admin `server.mjs` now forwards only those two auth routes; MFA paths do not enter the upstream proxy path.
+- Proxy test now verifies password login preserves the HTTPS Origin rewrite and secure cookie, and that `POST /api/auth/mfa/verify` returns 404 without an upstream call.
+- Removed the obsolete MFA challenge fixture from the login-service dependency test. Updated the first-manager bootstrap success message to the password-only policy; bootstrap itself remains disabled until the required common/compromised-password checker is selected and wired.
+
+**Current source SHAs**
+- BFF proxy: `33c6e948da7a404cd8b16139232a1fed413c3ff3`
+- Local Admin server: `1b362c1522b86ecf837adac6486fe7994ada31a8`
+- BFF proxy test: `60b4d9603c91fbde945b446341dbb91500f3cfb5`
+- Login-service test: `5a1af4ddf14ec0ea61bf70f97a64682cff610906`
+- First-manager bootstrap script: `958969590d53ba7a68f8f162cb8c991f859ddb35`
+
+**Verification:** source re-fetched and static route/test changes inspected. The BFF proxy suite and login-service suite remain `AUTHORED_NOT_RUN`; no GitHub Actions were started. This does not implement activation/reset HTTP routes or select a password-compromise checker. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
