@@ -189,3 +189,53 @@ test('runtime action authorizer validates custom policy shape and snapshots it i
   roles.push('manager');
   assert.equal(await authorize({ userId, role: 'manager', active: true }, 'example.action'), false);
 });
+
+test('extended CRM mutation capabilities remain denied until separately owner-approved', async () => {
+  const authorize = createFirstSliceActionAuthorizer();
+  const principals = [
+    { userId, role: 'agent', active: true },
+    { userId, role: 'manager', active: true },
+    { userId, role: 'admin', active: true },
+    { userId, role: 'operations', active: true }
+  ];
+  const unapprovedActions = [
+    'attachment.upload',
+    'attachment.upload.complete',
+    'attachment.review',
+    'attachment.delete',
+    'catalog.item.create',
+    'catalog.item.update',
+    'task.details.update',
+    'contact.details.update',
+    'saved_view.create',
+    'saved_view.update',
+    'saved_view.default.set',
+    'saved_view.delete',
+    'relation.record.add',
+    'relation.record.remove',
+    'metadata.relation.create',
+    'metadata.relation.delete',
+    'metadata.widget.configure',
+    'metadata.page_layout.configure',
+    'metadata.field.configure',
+    'metadata.field.create',
+    'record.custom_value.update',
+    'workflow.create',
+    'workflow.update',
+    'workflow.policy.update',
+    'workflow.run',
+    'notification.mark_read',
+    'kpi.plan.create',
+    'marketing.spend.record',
+    'deal.create',
+    'buyer_requirement.update',
+    'buyer_shortlist.add',
+    'buyer_shortlist.update',
+    'finance.expense.payment.record'
+  ];
+  for (const principal of principals) {
+    for (const action of unapprovedActions) {
+      assert.equal(await authorize(principal, action), false, principal.role + ' must not receive unapproved action ' + action);
+    }
+  }
+});
