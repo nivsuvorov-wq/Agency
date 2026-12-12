@@ -1038,3 +1038,23 @@ Static CRM UI review found that the delegated widget-config `PUT` handler applie
 - Re-fetch verification is recorded after the documentation commit below; source presence is not runtime acceptance.
 - Regression test is `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
 - Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
+
+
+## 47.61 WP-0.4 — ignore stale widget-configuration reload completions — 2026-12-12
+
+Static review of the widget `reload-config` action found that its asynchronous GET response unconditionally replaced the widget configuration and version in the shared record-browser state. A response arriving after record navigation or after a newer reload could therefore overwrite the currently relevant widget state. Its error toast could also surface in the wrong record context.
+
+**Implementation**
+- Capture the original object key and selected record ID before starting the reload.
+- Add a monotonically increasing load sequence per widget instance, so only the newest reload can apply.
+- Guard successful configuration/version updates, error notifications, and button re-enablement against the current workspace, object, record, and request sequence.
+- Add a focused static regression assertion covering stale success, stale error, and overlapping reload behavior.
+
+**Source commits**
+- UI fix: `4f5b1cb71240e4b6938e3c5f28b2f2856c831830`
+- Regression assertion: `9479cc729d028e17a24f99eb7061145ba28ffff1`
+
+**Verification**
+- Re-fetch verification is recorded after the documentation commit below; source presence is not runtime acceptance.
+- Regression test is `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
+- Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
