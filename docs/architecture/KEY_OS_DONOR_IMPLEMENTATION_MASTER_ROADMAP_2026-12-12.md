@@ -1357,3 +1357,15 @@ Continued the Local Admin stale-response audit and found two additional races:
 - Attachment review-queue refreshes could resolve out of order or commit after leaving the documents workspace. Added a request sequence and documents-workspace ownership guard for result/error/loading/render commits.
 
 Added two source-contract cases to `apps/local-admin/tests/crm-ui-request-sequence.test.mjs`. App source and fixture are to be re-read after write; tests AUTHORED / NOT_RUN. No CI, test runner, browser, API runtime, PostgreSQL, migration apply or deployment executed. The detail-item loader, same-parent attachment refreshes and remaining CRM loaders remain candidates for further static review; WP-0.4 is not closed.
+
+
+### WP-0.4v — attachment/document detail races and workspace read invalidation — 2026-12-12
+
+Continued static review of Local Admin read paths:
+- Deal attachment list refreshes now use a request sequence and capture the active record-load generation. A response is committed only while the same attachment-state object, deal, object workspace and record generation remain active. Stale errors and detached state objects are ignored; loading/render cleanup is limited to the owning request/state.
+- Document-item detail reads now use per-item request sequences and require the same active deal, object workspace and record-load generation before updating detail cache or surfacing an error.
+- Document-item list reads now also validate object type, active workspace and record-load generation, not only the deal ID.
+- Object metadata refreshes now use a request sequence so older manual reloads cannot overwrite newer metadata or clear the newer loading state.
+- `invalidateCrmWorkspaceReadRequests()` now invalidates in-flight lead-list/timeline reads when leaving the records workspace and object-list/detail reads when leaving the objects workspace. This complements per-request guards and prevents hidden stale responses from committing after navigation.
+
+Added five additional source-contract tests to `apps/local-admin/tests/crm-ui-request-sequence.test.mjs` (10 tests total in that fixture), covering attachment refresh ownership, document detail generation, document list object/workspace scope, metadata reload sequencing and workspace invalidation. App and test files were re-read from GitHub after writes. Commits: app `b3cb39416940ae95c9a5963cc0623503e2dbb8c6` (attachment/document loaders), app `071c4d09d0de9bc68fc499f2b678d29ce3273a4b` (metadata and workspace invalidation), tests `e298f776578047f85318bc0c8210b215aafc51c0` and `9d6ff6065f44701709f593bf03b3cd6afa3948e3`. Tests AUTHORED / NOT_RUN. No CI, test runner, browser, API runtime, PostgreSQL, migration apply or deployment executed. WP-0.4 remains open; remaining read-loader audit and full runtime acceptance are outstanding.
