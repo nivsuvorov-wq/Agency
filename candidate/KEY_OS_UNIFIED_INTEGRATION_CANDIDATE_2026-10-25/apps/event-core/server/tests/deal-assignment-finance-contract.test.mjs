@@ -50,7 +50,7 @@ test('commission allocation and payout remain bound to the booking agent after r
   assert.match(allocation, /SELECT d\.id, d\.booking_agent_id/);
   assert.match(allocation, /\[deal\.booking_agent_id\]/);
   assert.match(allocation, /row\.agent_id !== deal\.booking_agent_id/);
-  assert.match(allocation, /\[dealId, deal\.booking_agent_id, ratePercent/);
+  assert.match(allocation, /\[dealId, deal\.booking_agent_id, deal\.currency, ratePercent/);
   assert.match(allocationSchema, /deal_agent IS DISTINCT FROM NEW\.agent_id/);
   assert.match(allocationSchema, /BEFORE INSERT ON key_finance_agent_commission_allocations/);
   assert.match(movement, /agentAllocation\.agent_id !== agentId/);
