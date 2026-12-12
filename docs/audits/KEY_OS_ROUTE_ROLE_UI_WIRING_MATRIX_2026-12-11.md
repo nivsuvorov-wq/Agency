@@ -1327,6 +1327,6 @@ The current BFF allowlist was compared against the Local Admin proxy tests. Two 
 
 The proxy tests now assert 404/no upstream call for both assignment methods and for attachment review POST with or without CSRF. They retain positive forwarding checks for contact search, attachment list and manager review-queue GET, with query validation intact.
 
-Final test file: `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs`; commit `5642c03a8c543626e4227fd37b58cbfce7e195db`; blob SHA `cf15ae1bb593b3cefc0f56903f7a82cdb7e5cde`.
+Final test file: `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs`; commit `5642c03a8c543626e4227fd37b58cbfce7e195db`; blob SHA `cf15ae1bb593b3cefc3b0e3de35a989a383766bb`.
 
 Status: `SOURCE_RECONCILED / TEST_AUTHORED_NOT_RUN`. No test, syntax check, CI/Actions, server, database, migration, browser, deployment or real-data operation was run. This does not enable the blocked operations or close RC-0.3.
