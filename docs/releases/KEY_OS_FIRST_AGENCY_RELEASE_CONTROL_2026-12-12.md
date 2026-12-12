@@ -1029,3 +1029,22 @@ Updated canonical records:
 - Issue #34, #47 and #48 bodies each now carry superseding owner-decision addenda; issues remain open for implementation/acceptance rather than policy selection.
 
 The previous section 32 statement that canonical policy reconciliation remained open is superseded by this section. The per-task UI correction is source-level only. Do not mount routes: D-03/D-04/D-05 production composition, actual HTTP acceptance, handoff-preview field approval, history/idempotency/audit retention, external `responsible_id` compatibility, full migration-chain and PostgreSQL acceptance remain open. No tests, CI, browser, PostgreSQL, migration, deployment or real-data operation was run in this step. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 34. RC-0.3 P0 active-server route-mount contradiction — 2026-12-12
+
+**Status:** STATIC SOURCE FINDING / CONTAINMENT DECISION REQUIRED / NO RUNTIME EXPOSURE CLAIM.
+
+The current candidate entrypoint `apps/event-core/server/src/server.mjs` composes the employee-auth runtime and CRM runtime and passes login, MFA, logout and CRM handlers to `createKeyHttpServer`. It then calls `server.listen` and logs that employee login + CRM API are mounted. The HTTP server forwards `/api/crm/*` to the CRM handler. This conflicts with the owner-approved stop condition repeated in this Release Control: protected CRM routes must remain unmounted until actual-server security acceptance and deployment boundary approval.
+
+The source uses Node's plain `http` server. HOST defaults to `127.0.0.1` but can be overridden by environment. No evidence in this static review establishes actual TLS termination, trusted proxy/header stripping, firewall/listener reachability or whether a process is running. Therefore record this as **source-level route composition**, not a claim of externally reachable production exposure.
+
+Related issue #46 has been updated with the same evidence and a containment decision request. Before any route acceptance:
+- reconcile active server composition with the unmounted-route release gate;
+- verify actual deployment host/TLS/proxy/network boundary;
+- audit the complete CRM route surface and named action/resource/field scope;
+- run approved actual-server positive/negative HTTP tests only in the explicitly authorized disposable environment.
+
+Additional D-03 configuration gap: runtime config requires explicit operational values for password hashing, login rate limits, idle/absolute session expiry, MFA encryption/TOTP and allowed origins, but numeric session lifetime values remain an owner decision. Credential creation/reset requires an injected password policy; the repository intentionally does not choose minimum length. The earlier owner package recorded 12 characters; a later 15-character agent / 12-character manager-admin refinement remains unapproved. No value is inferred.
+
+**No code change was made.** No server, tests, CI, PostgreSQL, migrations, browser, deployment or network probe was run. Because handler mounting is application-code behavior and current owner direction says routes must remain unmounted pending acceptance, the next application change requires explicit authorization. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
