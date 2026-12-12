@@ -172,3 +172,16 @@ test('leaving calendar view invalidates its pending collection read', () => {
   assert.match(handler, /crmState\.leadView !== 'calendar'[\s\S]*?crmState\.calendar\.requestSequence \+= 1; crmState\.calendar\.loading = false/);
   assert.match(handler, /crmState\.leadView === 'calendar'\) loadCrmCalendar\(\)/);
 });
+
+
+test('finance evidence detail commits only the latest request for the selected deal in the finance workspace', () => {
+  const start = appSource.indexOf('let crmDealFinanceEvidenceRequestSequence=0;');
+  const end = appSource.indexOf("\n});", start) + 4;
+  assert.notEqual(start, -1);
+  assert.ok(end > start);
+  const handler = appSource.slice(start, end);
+  assert.match(handler, /requestSequence=\+\+crmDealFinanceEvidenceRequestSequence/);
+  assert.match(handler, /requestSequence===crmDealFinanceEvidenceRequestSequence&&state\.selectedDealFinanceId===dealId&&crmState\.workspaceTab==='finance'/);
+  assert.match(handler, /catch\(error\)\{if\(isCurrentLoad\(\)\)state\.dealFinanceError/);
+  assert.match(handler, /finally\{if\(isCurrentLoad\(\)\)\{state\.dealFinanceLoading=false;renderCrmWorkspace\(\);\}\}/);
+});
