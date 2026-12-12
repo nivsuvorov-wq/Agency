@@ -666,6 +666,7 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false,pushUrl=false}
     } else if(pushUrl) writeCrmObjectUrlState();
   }catch(error){if(isCurrentLoad())state.error=error.message;}
   finally{if(isCurrentLoad()){state.loading=false;renderCrmWorkspace();}}
+  return {loadSequence,selectedId:state.selectedId};
 }
 let crmRecordAttachmentsRequestSequence=0;
 async function loadCrmRecordAttachments(parentId,{render=true}={}) {
@@ -808,13 +809,16 @@ async function openCrmRelatedLead(leadId) {
     loadCrmRelations();
   } catch(error) { if(isCurrentLoad())toast(error.message,'error'); }
 }
+let crmRelatedObjectOpenSequence=0;
 async function openCrmRelatedObject(objectKey, recordId) {
   if (!recordId) return;
+  const openSequence=++crmRelatedObjectOpenSequence;
   if(crmState.workspaceTab==='records')crmState.leadWorkspaceCache=snapshotCrmLeadWorkspaceState();
   if(objectKey==='leads'){openCrmRelatedLead(recordId);return;}
   if (!CRM_OBJECT_LABELS[objectKey]) return;
   crmState.workspaceTab = 'objects';
-  await loadCrmObjectRecords(objectKey);
+  const collection=await loadCrmObjectRecords(objectKey);
+  if(openSequence!==crmRelatedObjectOpenSequence||!collection||collection.loadSequence!==crmObjectRecordsLoadSequence||crmState.workspaceTab!=='objects'||crmState.recordBrowser.objectKey!==objectKey||crmState.recordBrowser.selectedId!==collection.selectedId)return;
   await loadCrmObjectRecord(objectKey,recordId);
 }
 function renderCrmDealAttachmentsPanel(selected) {
