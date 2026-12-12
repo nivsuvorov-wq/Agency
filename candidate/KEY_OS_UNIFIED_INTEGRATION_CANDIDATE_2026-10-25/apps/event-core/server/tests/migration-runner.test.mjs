@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  assertMigrationChecksum,
+  assertMigrationExecutionAllowed,
+  listEventCoreMigrations,
+  normalizeMigrationSql,
+  sha256Text
+} from '../scripts/migrate-event-core.mjs';
+
+test('migration checksum is stable and rejects changed or untrusted history', () => {
+  const checksum = sha256Text('SELECT 1;');
+  assert.match(checksum, /^[a-f0-9]{64}$/);
+  assert.doesNotThrow(() => assertMigrationChecksum('001_init.sql', checksum, checksum));
+  assert.throws(() => assertMigrationChecksum('001_init.sql', null, checksum), /checksum_missing_or_invalid/);
+  assert.throws(() => assertMigrationChecksum('001_init.sql', '0'.repeat(64), checksum), /checksum_mismatch/);
+});
+
+test('migration normalization removes only standalone transaction wrappers', () => {
+  const source = `BEGIN;
+CREATE TABLE sample(id uuid);
+DO $$
+BEGIN
+  PERFORM 1;
+END;
+$$;
+COMMIT;
+`;
+  const normalized = normalizeMigrationSql(source);
+  assert.doesNotMatch(normalized, /^\s*BEGIN;\s*$/im);
+  assert.doesNotMatch(normalized, /^\s*COMMIT;\s*$/im);
+  assert.match(normalized, /DO \$\$\s*\nBEGIN\s*\n  PERFORM 1;/);
+  assert.throws(() => normalizeMigrationSql('ROLLBACK;'), /unsupported_transaction_control/);
+  assert.throws(() => normalizeMigrationSql('CREATE INDEX CONCURRENTLY sample_idx ON sample(id);'), /non_transactional_migration_statement/);
+});
+
+test('migration discovery sorts by numeric prefix and excludes preflight scripts', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'key-event-migrations-'));
+  try {
+    for (const name of [
+      '010_later.sql', '002_second.sql', '002_first.sql',
+      '003_manual_preflight.sql', 'preflight_inventory.sql', 'README.md'
+    ]) await fs.writeFile(path.join(directory, name), '-- fixture');
+    assert.deepEqual(await listEventCoreMigrations(directory), [
+      '002_first.sql', '002_second.sql', '010_later.sql'
+    ]);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('migration runner fails closed without explicit target and credentials', () => {
+  assert.throws(() => assertMigrationExecutionAllowed({}), /ALLOW_MIGRATIONS/);
+  assert.throws(() => assertMigrationExecutionAllowed({
+    KEY_EVENT_CORE_ALLOW_MIGRATIONS: '1', DATABASE_URL: 'postgres://localhost/db'
+  }), /MIGRATION_TARGET/);
+  assert.throws(() => assertMigrationExecutionAllowed({
+    KEY_EVENT_CORE_ALLOW_MIGRATIONS: '1',
+    KEY_EVENT_CORE_MIGRATION_TARGET: 'production',
+    DATABASE_URL: 'postgres://localhost/db'
+  }), /production_is_not_supported/);
+  assert.throws(() => assertMigrationExecutionAllowed({
+    KEY_EVENT_CORE_ALLOW_MIGRATIONS: '1',
+    KEY_EVENT_CORE_MIGRATION_TARGET: 'disposable'
+  }), /DATABASE_URL_required/);
+  assert.equal(assertMigrationExecutionAllowed({
+    KEY_EVENT_CORE_ALLOW_MIGRATIONS: '1',
+    KEY_EVENT_CORE_MIGRATION_TARGET: 'disposable',
+    DATABASE_URL: 'postgres://localhost/db'
+  }), true);
+});
