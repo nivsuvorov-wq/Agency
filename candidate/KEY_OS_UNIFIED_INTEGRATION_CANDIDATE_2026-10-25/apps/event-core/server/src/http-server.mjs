@@ -60,11 +60,12 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
       const isLogoutRoute = url.pathname === '/api/auth/logout';
       const isCredentialIssueRoute = /^\\/api\\/auth\\/employees\\/[0-9a-f-]{36}\\/(?:activation-link|password-reset-link)$/.test(url.pathname);
       const isCredentialCompletionRoute = url.pathname === '/api/auth/activate' || url.pathname === '/api/auth/password-reset';
-      const requestBodyLimit = isCredentialCompletionRoute && employeeCredentialCompletionHandler
-        ? credentialCompletionMaxBodyBytes
-        : (isCredentialIssueRoute && employeeCredentialIssueHandler ? 0 : (url.pathname === '/api/auth/login' && employeeLoginHandler
-        ? loginMaxBodyBytes
-        : (isMfaRoute && employeeMfaHandler ? mfaMaxBodyBytes : (isLogoutRoute && employeeLogoutHandler ? logoutMaxBodyBytes : 256 * 1024)));
+      let requestBodyLimit = 256 * 1024;
+      if (isCredentialCompletionRoute && employeeCredentialCompletionHandler) requestBodyLimit = credentialCompletionMaxBodyBytes;
+      else if (isCredentialIssueRoute && employeeCredentialIssueHandler) requestBodyLimit = 0;
+      else if (url.pathname === '/api/auth/login' && employeeLoginHandler) requestBodyLimit = loginMaxBodyBytes;
+      else if (isMfaRoute && employeeMfaHandler) requestBodyLimit = mfaMaxBodyBytes;
+      else if (isLogoutRoute && employeeLogoutHandler) requestBodyLimit = logoutMaxBodyBytes;
       const chunks = [];
       let size = 0;
       for await (const chunk of req) {
