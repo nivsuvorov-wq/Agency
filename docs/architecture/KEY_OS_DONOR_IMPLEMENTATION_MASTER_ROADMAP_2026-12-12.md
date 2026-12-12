@@ -1768,3 +1768,24 @@ A focused review of the monthly agent-compensation kernel found an ambiguous cas
 - Tests are `AUTHORED / NOT_RUN`. No local test command, syntax check, GitHub Actions, PostgreSQL, browser, migration apply, server start or deployment was run.
 - No historical financial movements or database schema were changed.
 - Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
+
+
+### WP-0.4bb — add an as-of cumulative agent compensation balance — 2026-12-12
+
+The monthly compensation kernel correctly attributes an agent payout to its declared `compensationMonth`, but there was no dedicated cumulative balance function to present accruals and later actual payments together over an explicit reporting range.
+
+**Implementation**
+- Added `calculateAgentCompensationBalance` with mandatory `fromMonth` and `throughMonth` bounds.
+- It calculates each month's accrual using the existing monthly compensation rules, then applies confirmed agent-payout movements by their `compensationMonth` only when the actual payout date is on or before the through-month cutoff.
+- The result reports month rows, total accrued, total paid and remaining outstanding. It does not rewrite a prior month's accrual or mutate any financial movement.
+- A payout exceeding that month's accrued amount, a currency mismatch, or an unresolved monthly calculation makes the cumulative result `review_required` rather than silently netting or hiding the difference.
+- Added regression coverage for a December payout allocated to November, exclusion of a payout dated after the as-of month, and overpayment requiring review.
+
+**Source commits**
+- Kernel: `d2b25118c5ab28bf9205ec6cbaf06e3fad7d13f9`
+- Kernel regression tests: `de1627dec05d116b7a7c61349eb7bb83bcfb454c`
+
+**Scope and verification**
+- This is a calculation-kernel capability; the CFO UI/read-model wiring is not yet implemented.
+- Tests are `AUTHORED / NOT_RUN`. No local test command, syntax check, GitHub Actions, PostgreSQL, browser, migration apply, server start or deployment was run.
+- Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
