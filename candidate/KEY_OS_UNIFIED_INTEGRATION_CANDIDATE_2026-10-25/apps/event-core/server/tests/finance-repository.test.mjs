@@ -530,7 +530,6 @@ test('internal transfer rejects single-row movement command', async () => {
 });
 
 test('internal transfer records an exact pair atomically and returns an idempotent retry', async () => {
-  const transferGroupId = '00000000-0000-4000-8000-000000000010';
   const sourceAccountRef = 'bank-main', destinationAccountRef = 'cash-desk';
   const rows = [];
   const queries = [];
@@ -572,7 +571,7 @@ test('internal transfer records an exact pair atomically and returns an idempote
   };
   const repo = repository(pool);
   const command = {
-    actorId, idempotencyKey: 'cash-transfer-1', transferGroupId,
+    actorId, idempotencyKey: 'cash-transfer-1',
     movementDate: '2026-12-01', amount: '100.00', currency: 'RUB',
     sourceAccountRef, destinationAccountRef, purpose: 'Перемещение между счетами'
   };
@@ -582,8 +581,8 @@ test('internal transfer records an exact pair atomically and returns an idempote
   assert.ok(queries.some(item => item.sql === 'COMMIT'));
   assert.equal(rows.filter(row => row.direction === 'outflow').length, 1);
   assert.equal(rows.filter(row => row.direction === 'inflow').length, 1);
-  assert.equal(rows[0].transfer_group_id, transferGroupId);
-  assert.equal(rows[1].transfer_group_id, transferGroupId);
+  assert.equal(rows[0].transfer_group_id, result.transferGroupId);
+  assert.equal(rows[1].transfer_group_id, result.transferGroupId);
   const retry = await repo.recordInternalTransfer(command);
   assert.equal(retry.duplicate, true);
   assert.equal(rows.length, 2);
