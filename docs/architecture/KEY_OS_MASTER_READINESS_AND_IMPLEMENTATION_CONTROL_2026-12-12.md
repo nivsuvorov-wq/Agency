@@ -752,7 +752,8 @@ The previous active-server gap is now addressed at source level. The existing HT
 - login handler source comment: `ad97d597ce04a6e2d74f12be20b0190440155442`
 
 **Verification boundary**
-- Tests are `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, database migration, server start, browser acceptance, deployment or real-data operation was performed.
+- The isolated `employee-auth-config.test.mjs` passed locally **4/4** against the exact committed source and test blobs (`employee-auth-config.mjs` `de828298c0d9ddc9e11903a755b2190f5222cd5b`; test `843a90b2abb82f60b3490b3c35a9cbda622d00ad`). Exact-blob `node --check` passed for `employee-auth-config.mjs` and `server.mjs` (`04bd258849342d9d217c51efe3b3f39297c588bb`).
+- `server-wiring.test.mjs` and broader Event Core tests remain `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, database migration, server start, browser acceptance, deployment or real-data operation was performed.
 - `KEY_OS_AUTH_ENABLED` must remain unset/false until Argon2 parameters are benchmarked and approved, rate/session values and secrets are provisioned, migration history is reconciled, activation/reset delivery is available, route × role × record authorization is accepted, and disposable-PostgreSQL plus actual HTTP/browser acceptance is complete.
 - This closes the source-level gap “auth/CRM factories exist but the active server has no conditional composition path.” It does not certify operational readiness or close RC-0.3/WP-0.4. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
