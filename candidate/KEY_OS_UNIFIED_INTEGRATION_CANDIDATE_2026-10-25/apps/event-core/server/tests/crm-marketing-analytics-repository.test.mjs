@@ -42,16 +42,11 @@ test('marketing analytics groups first-response metrics by canonical source and 
  assert.match(captured.sql,/spend_reconciliation/);
  assert.match(captured.sql,/SELECT campaign_id,source,channel,campaign,currency/);
  assert.match(captured.sql,/spend\.campaign_id/);
- assert.match(captured.sql,/source_channel_only/);
- assert.match(captured.sql,/utm_campaign_only/);
- assert.match(captured.sql,/exact_source_channel_and_utm_campaign/);
- assert.match(captured.sql,/LEFT JOIN source_rows source_match/);
- assert.match(captured.sql,/LEFT JOIN campaign_rows campaign_match/);
  assert.equal(result.spendReconciliation[0].match_status,'explicit_utm_mapping');
  assert.equal(result.spendReconciliation[0].campaign_attributed_leads,1);
  assert.equal(result.spendReconciliation[0].campaign_id,'campaign-1');
  assert.equal(result.spendBasis,'recorded_marketing_spend_not_reconciled_cash');
- assert.deepEqual(result.romi,{status:'not_calculated',value:null,reason:'Marketing spend is not yet linked to canonical expense obligations, reconciled bank movements and attributed contribution margin.'});
+ assert.deepEqual(result.romi,{status:'not_calculated',value:null,reason:'Campaign association requires an explicit reviewed exact-UTM mapping; contribution margin and reconciled marketing cash costs are not yet available for ROMI.'});
  assert.match(captured.sql,/booking_cancellation_rate_percent/);
  assert.match(captured.sql,/booking_completion_rate_percent/);
 });
