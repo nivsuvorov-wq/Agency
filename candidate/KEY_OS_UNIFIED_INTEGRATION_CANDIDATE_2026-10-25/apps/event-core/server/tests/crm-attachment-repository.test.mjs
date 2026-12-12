@@ -82,11 +82,11 @@ test('former booking agent can list and download deal attachments but cannot upl
  assert.equal(former.downloadUrlCalls,1);
  await assert.rejects(
   former.repository.createUploadIntent(principal,{parentType:'deal',parentId:dealId,filename:'evidence.pdf',mediaType:'application/pdf',byteSize:100,idempotencyKey:'former-agent-upload-1'}),
-  error=>error?.status===403
+  error=>error?.status===404
  );
  await assert.rejects(
   former.repository.delete(principal,attachmentId),
-  error=>error?.status===403
+  error=>error?.status===404
  );
 });
 test('manager attachment list preserves the existing review and audit metadata projection',async()=>{
