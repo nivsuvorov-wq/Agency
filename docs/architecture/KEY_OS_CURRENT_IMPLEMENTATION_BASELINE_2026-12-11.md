@@ -1000,3 +1000,11 @@ The auth UI now preserves CSRF continuity across page reloads without localStora
 The previous section 32 finance note and the finance read-model audit's section 4 described capped lists without next-page loading. That source gap is now implemented: manager finance deal picker, unreconciled queue, expenses, compensation rows and payout history use bounded offset pagination with one-row lookahead and collection-specific `hasMore`. Event Core validates/forwards deal-picker pagination; BFF permits only `limit` and `offset`; UI appends pages and offers load-more controls. Compensation and payout lists have independent offsets while sharing their existing endpoint.
 
 Tests were authored for read-model pagination/lookahead, HTTP query validation and BFF query forwarding/rejection; NOT_RUN. Status is `SOURCE_WIRED / CONTRACT_TESTS_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED / BROWSER_ACCEPTANCE_NOT_RUN`. This does not establish stable pagination during concurrent writes, full data-volume performance, or browser acceptance. No CI, test runner, PostgreSQL, migration apply or deployment was run.
+
+## 34. Contact and catalogue response projections; catalogue read repair (2026-12-12)
+
+Generic contact record list/detail returns `id,name,phone,email,created_at,updated_at`. Agent scope is limited to contacts connected to currently assigned leads; manager generic-record scope is agency-wide for an active manager. The contact-leads widget has a 100-row repository cap and displays at most its configured number (default 10), without continuation; it is a summary, not complete lead history.
+
+Catalogue reads allow agent/manager and writes remain manager-only. BFF and Event Core query allowlists match. Catalogue page reads use one read-only REPEATABLE READ snapshot for items and total. Developer phone/email are returned and rendered to agents as well as managers; FIELD-05 visibility remains unresolved and unchanged. Lot-level property picker labels status as informational; KEY OS does not reserve or mutate developer inventory.
+
+Repaired truncated `listPage()` and restored standalone `count()` in `real-estate-catalog-repository.mjs`. Added agent/manager contact scope and projection regression tests. Tests remain NOT_RUN; runtime/browser/PostgreSQL/CI/deployment remain NOT_VERIFIED.
