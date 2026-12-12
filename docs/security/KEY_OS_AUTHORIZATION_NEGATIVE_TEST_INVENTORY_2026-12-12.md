@@ -357,3 +357,23 @@ The malformed orphaned duplicate tail in `apps/local-admin/src/event-core-auth-p
 Application commit: `11da5e73be7fab6d426942e372b481303848a085` (includes the module repair and finance route entries).
 
 **Validation boundary:** source was re-fetched after the commit and the canonical route entries/export count were inspected. No parser/syntax command, unit test, CI, application startup or browser check was run. Therefore this is a source-level repair, not a runtime-confirmed fix. Re-run a syntax check and BFF route tests before treating the blocker as closed.
+
+
+## 13. P1 metadata field-definition projection repair — 2026-12-12
+
+**Status:** `SOURCE_REPAIR_COMMITTED / TESTS_NOT_EXECUTED`.
+
+`createObjectFieldMetadataRepository.listObjects()` now applies role visibility before constructing the response:
+- agents receive only fields whose `settings.agentVisible` is not explicitly `false`;
+- managers receive only fields whose `settings.managerVisible` is not explicitly `false`;
+- the list endpoint omits the internal `settings` object from every returned field definition.
+
+The manager-only `getObject()` path retains its full field presentation settings for configuration workflows. Custom-field value reads/writes and their assignment/visibility controls were not changed.
+
+Added a focused repository test covering agent/manager visibility and absence of `settings` in the list response. Test source is committed but was not executed.
+
+Application commits:
+- `94ba82591ab1db420fba0bf0fb454553133ba849` — repository projection;
+- `0585f989579659c139a04d4a044405443a8d2371` — negative tests.
+
+**Validation boundary:** source and test files were committed through GitHub and inspected statically. No test, syntax check, CI, PostgreSQL, migration, browser, deployment or runtime command was run. Treat this as a source-level repair pending test execution and API-level acceptance.
