@@ -153,6 +153,8 @@ test('core agency workspace routes are explicitly allowlisted with query and CSR
   assert.equal((await get('/api/crm/contacts?q=synthetic&role=manager')).status, 400);
   assert.equal((await get('/api/crm/saved-views?defaults=1&objectKey=leads')).status, 200);
   assert.equal((await get('/api/crm/catalog/properties?limit=50&offset=100&projectId='+leadId+'&status=available')).status, 200);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/catalog/properties', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { name: 'Blocked candidate write' } })).status, 404);
+  assert.equal((await proxy({ method: 'PATCH', url: '/api/crm/catalog/developers/' + leadId, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { name: 'Blocked candidate update' } })).status, 404);
   assert.equal((await get('/api/crm/leads/' + leadId + '/buyer-matching')).status, 200);
   const bookingUrl = '/api/crm/leads/' + leadId + '/deals';
   const bookingBody = { idempotencyKey: 'booking-test', bookingAgentId: leadId, bookedAt: '2026-12-11T12:00:00.000Z' };
