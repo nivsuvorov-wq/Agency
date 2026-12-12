@@ -992,3 +992,22 @@ Test commits:
 - a1bcea6604aeab3ec8ff71f1263c8adf482cd32b, 4ff648305014590f2c8dfd329782cea09e81a5b1, 30256abc972c140d179f5125ab055dc9fda5580e — attachments.
 
 **Verification boundary:** static source review only. No tests, CI, syntax check, PostgreSQL, migrations, browser, deployment or real-data operation was run. FIELD-03 is closed as a policy/source item only; runtime acceptance remains open and product remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+
+## 32. RC-0.3 P0 reassignment UI: independent per-task recipient selection — 2026-12-12
+
+**Status:** UI SOURCE CORRECTION COMMITTED / STATIC TEST AUTHORED_NOT_RUN / CANONICAL POLICY RECONCILIATION AND ROUTE ACCEPTANCE OPEN.
+
+The manager reassignment flow previously set every open task's `newAssigneeId` to the new lead owner. This contradicted the Issue #34 owner-approved rule that the manager explicitly chooses each open task's recipient individually and that task executor is independent of lead owner.
+
+The UI now:
+- uses the manager-visible active-agent directory returned by `GET /api/crm/agents?limit=100`;
+- asks for a separate recipient choice for every open task, showing the task, current executor and new lead owner;
+- preselects the current executor when it remains in the eligible active-agent list;
+- aborts the entire reassignment if any task choice is cancelled or invalid;
+- submits the original task ID, expected executor and expected task version from the assignment preview, with only the recipient changed according to the manager's choice.
+
+Source commit: `884365b4096de437fb25b3c38ebd2dfc2b7f7130`.
+Static UI contract test commits: `93b149e282808715008b1763e0335604a7621e8a`, `bd3138fb610fb2f8ef690facd2659793984e4c4c`.
+
+This is a bounded UI source correction only. It does not authorize mounting/using routes whose owner-comment stop condition remains unreconciled, nor does it close the canonical decision-record/issue reconciliation or PostgreSQL acceptance. Test and browser execution remain NOT_RUN. No CI, PostgreSQL, migration, deployment or real-data operation was run. Release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
