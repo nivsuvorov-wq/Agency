@@ -79,7 +79,14 @@ export function createRealEstateCatalogRepository(pool){
    const client=await pool.connect();
    try{
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
-    const itemsResult=await client.query('SELECT '+select+' FROM '+spec.table+filters.whereSql+' ORDER BY '+spec.order+' DESC NULLS LAST LIMIT 
+    const itemsResult=await client.query('SELECT '+select+' FROM '+spec.table+filters.whereSql+' ORDER BY '+spec.order+' DESC NULLS LAST LIMIT $'+(values.length-1)+' OFFSET $'+values.length,values);
+    const countResult=await client.query('SELECT COUNT(*)::int AS total FROM '+spec.table+filters.whereSql,filters.values);
+    await client.query('COMMIT');
+    return {items:itemsResult.rows,total:Number(countResult.rows[0]?.total||0)};
+   }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}
+   finally{client.release();}
+  },
+  async count(principal,kind,{query='',projectId=null,status=null}={}){
    validate(principal);const spec=SPECS[kind];
    if(!spec)throw invalid('invalid_catalog_query');
    const filters=buildCatalogFilters(kind,{query,projectId,status});
