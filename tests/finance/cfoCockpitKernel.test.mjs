@@ -15,12 +15,12 @@ const deal = (dealId, agentId = "a1", extra = {}) => ({
   expectedCommissionConfirmed: true, evidenceRefs: ["evidence-" + dealId], ...extra
 });
 
-test("cash summary separates receipts/refunds and excludes internal transfers", () => {
+test("cash summary treats each inflow and outflow independently and excludes internal transfers", () => {
   const r = calculateCashSummary({
     openingBalance: 1000, from: "2026-11-01", to: "2026-11-30",
     movements: [
       movement("m1", "2026-11-02", "commission_receipt", 500),
-      movement("m2", "2026-11-03", "commission_refund", 100),
+      movement("m2", "2026-11-03", "other_outflow", 100),
       movement("m3", "2026-11-04", "agent_payout", 50),
       movement("m4", "2026-11-05", "expense_payment", 150),
       movement("m5", "2026-11-06", "tax_payment", 20),
@@ -28,8 +28,6 @@ test("cash summary separates receipts/refunds and excludes internal transfers", 
     ]
   });
   assert.equal(r.grossCommissionReceipts, 500);
-  assert.equal(r.commissionRefunds, 100);
-  assert.equal(r.netCommissionReceipts, 400);
   assert.equal(r.internalTransfersExcluded, 300);
   assert.equal(r.netCashMovement, 180);
   assert.equal(r.closingBalance, 1180);
@@ -91,16 +89,18 @@ test("deal ledger blocks receivable on currency mismatch", () => {
   assert.equal(r.rows[0].receivable, null);
 });
 
-test("deal ledger flags refunds for manual review", () => {
+test("deal ledger does not net independent outflows against recorded commission receipts", () => {
   const r = calculateDealLedger({
     deals: [deal("d1")],
     movements: [
       movement("m1", "2026-11-01", "commission_receipt", 1000, { dealId: "d1" }),
-      movement("m2", "2026-11-02", "commission_refund", 100, { dealId: "d1" })
+      movement("m2", "2026-11-02", "other_outflow", 100, { dealId: "d1" })
     ]
   });
-  assert.equal(r.rows[0].status, "refund_review");
-  assert.equal(r.rows[0].receivable, null);
+  assert.equal(r.rows[0].status, "settled");
+  assert.equal(r.rows[0].grossReceipts, 1000);
+  assert.equal(r.rows[0].netReceived, 1000);
+  assert.equal(r.rows[0].receivable, 0);
 });
 
 test("one fully paid standard deal uses 30 percent and pays on the 15th next month", () => {
@@ -186,17 +186,17 @@ test("agent payout with an unknown agent is blocked for review", () => {
   assert.equal(r.payable, null);
 });
 
-test("refund blocks automatic agent payout pending a reversal rule", () => {
+test("independent later outflow does not reduce agent compensation from a recorded receipt", () => {
   const r = calculateAgentMonthlyCompensation({
     agent: { agentId: "a1" }, deals: [deal("d1")],
     movements: [
       movement("m1", "2026-11-10", "commission_receipt", 1000, { dealId: "d1" }),
-      movement("m2", "2026-11-20", "commission_refund", 100, { dealId: "d1" })
+      movement("m2", "2026-11-20", "other_outflow", 100, { dealId: "d1" })
     ],
     month: "2026-11"
   });
-  assert.equal(r.status, "review_required");
-  assert.equal(r.payable, null);
+  assert.equal(r.status, "calculated");
+  assert.equal(r.payable, 300);
 });
 
 test("only approved, evidenced direct deductions reduce agent base", () => {
