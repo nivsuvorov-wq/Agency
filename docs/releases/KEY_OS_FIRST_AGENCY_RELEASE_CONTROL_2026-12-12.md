@@ -1481,3 +1481,23 @@ Commits:
 - Proxy tests: 577752a0f79a7597ac811e43fefef881d11bebef
 
 This is a narrow least-privilege containment; no UI or Event Core repository behavior changed. The protected CRM surface remains globally disabled. Tests are authored but NOT RUN; no CI/server/DB/migration/browser/deployment/real-data operations.
+
+## 47.25 RC-0.3 BFF containment of unresolved mutation families — 2026-12-12
+
+Applied a narrow allowlist change in candidate event-core-auth-proxy.mjs. The following D-05-unapproved writes are no longer forwarded:
+- buyer-matching requirements PUT, shortlist POST/PATCH and lead-to-deal booking POST;
+- saved-view POST/PATCH/PUT/DELETE;
+- attachment upload-intent POST, completion POST, review POST and DELETE;
+- automation policy PUT, workflow POST/PUT and automation run POST;
+- notification mark-read POST;
+- KPI plan POST and marketing spend POST.
+
+Read paths remain: buyer matching/suggestions GET, saved views GET, attachment list/download/review queue GET, automation GET, notifications GET, KPI GET and marketing-spend GET. Existing approved deal document-register and finance mutation routes were preserved. Catalogue writes remain separately blocked under §47.24.
+
+Proxy tests updated/added to prove blocked operations return route-not-found and are not forwarded, while read routes still forward. The route table and tests were re-fetched after edits; a malformed buyer-suggestions regex introduced during editing was corrected and the final source line re-read.
+
+Commits:
+- BFF allowlist changes: 454f5997b00b0a9fa353fd0b1f8685aebc668cf2, follow-up route syntax correction 01fa92b9b80405ab5cc32b576f18959272c1c29a
+- Proxy tests: 71ea578deaca6611388070eee67f9ef0d0b0c7b0, additional automation test and KPI assertion correction 3f4ff15e9fe771a04651d9a5f29593a5dc0e9668
+
+Tests are authored but NOT RUN. No CI/server/DB/migration/browser/deployment/real-data operations. UI unchanged; CRM remains globally disabled; release remains INTERNAL_ONLY / NOT_RELEASE_READY.
