@@ -1123,19 +1123,28 @@ function renderCrmCalendar() {
   const createForm = '<form class="crm-calendar-create" data-crm-calendar-create><strong>Новая встреча или показ</strong><label>Заявка<select name="leadId" required><option value="">Выберите заявку</option>' + leadOptions + '</select></label><label>Тип события<select name="eventPurpose"><option value="meeting">Встреча</option><option value="showing">Показ недвижимости</option></select></label><div class="crm-calendar-property-picker"><strong>Квартиры и лоты для показа</strong><p class="crm-hint">Выберите минимум один конкретный лот. Рекомендуется добавить альтернативы из нескольких ЖК — система сгруппирует их по жилым комплексам.</p>'+propertyPicker+'</div>' + (manager ? '<label>Ответственный агент<select name="responsibleAgentId"><option value="">Автоматически по ответственному за заявку</option>' + attendeeOptions + '</select></label>' : '') + '<label>Название<input name="title" maxlength="200" required placeholder="Показ квартиры"></label><div class="crm-calendar-create-times"><label>Начало<input type="datetime-local" name="startsAt" required></label><label>Окончание<input type="datetime-local" name="endsAt" required></label></div><label>Место<input name="location" maxlength="500" placeholder="Адрес или ссылка"></label><label>Описание<textarea name="description" maxlength="4000" rows="2"></textarea></label><label>Участники<select name="attendeeIds" multiple size="3">' + attendeeOptions + '</select></label><button type="submit" class="primary-button">Создать событие</button></form>';
   return '<section class="crm-calendar-panel"><header class="crm-calendar-toolbar"><div><h3>' + esc(monthLabel) + '</h3><p>' + visibleItems.length + ' событий в выбранном периоде' + (state.hasMore ? ' · загружена часть, есть следующие страницы' : ' · все страницы загружены') + '</p></div><div class="crm-calendar-navigation"><button type="button" class="outline-button" data-crm-calendar-nav="prev" aria-label="Предыдущий месяц">‹</button><button type="button" class="outline-button" data-crm-calendar-nav="today">Сегодня</button><button type="button" class="outline-button" data-crm-calendar-nav="next" aria-label="Следующий месяц">›</button></div>' + viewSelector + assigneeFilter + eventTypeFilter + '</header>' + createForm + (state.error ? '<p class="crm-error">' + esc(state.error) + '</p>' : '') + (state.loading ? '<p class="crm-hint">Обновляем календарь…</p>' : '') + '<div class="crm-calendar-grid"><div class="crm-calendar-days '+(state.view==='day'?'crm-calendar-days-day':'')+'">' + weekdays + days + '</div></div>' + (state.hasMore ? '<div class="crm-calendar-pagination"><button type="button" class="outline-button" data-calendar-load-more ' + (state.loading ? 'disabled' : '') + '>Загрузить ещё 100 событий</button></div>' : '') + '</section>';
 }
+let crmSavedLeadViewsRequestSequence=0;
 async function loadSavedLeadViews() {
+  const requestSequence=++crmSavedLeadViewsRequestSequence,userId=String(crmState.user?.id||'');
+  const isCurrentLoad=()=>requestSequence===crmSavedLeadViewsRequestSequence&&String(crmState.user?.id||'')===userId;
   crmState.savedViewsLoading = true; crmState.savedViewsError = '';
   try {
     const response = await crmRequest('/api/crm/saved-views?objectKey=leads');
+    if(!isCurrentLoad())return;
+    const defaults=await crmRequest('/api/crm/saved-views?defaults=1&objectKey=leads');
+    if(!isCurrentLoad())return;
     crmState.savedLeadViews = Array.isArray(response.items) ? response.items : [];
-    crmState.leadViewDefaults = await crmRequest('/api/crm/saved-views?defaults=1&objectKey=leads');
+    crmState.leadViewDefaults = defaults;
   } catch(error) {
+    if(!isCurrentLoad())return;
     crmState.savedViewsError = error.message;
     const networkFailure = error instanceof TypeError || /Failed to fetch|NetworkError|Load failed|network/i.test(error.message);
     crmState.error = networkFailure
       ? 'Нет соединения с сервером. Сохранённые представления и текущий контекст сохранены; повторите загрузку после восстановления связи.'
       : 'Не удалось загрузить сохранённые представления: ' + error.message;
-  } finally { crmState.savedViewsLoading = false; renderCrmWorkspace(); }
+  } finally {
+    if(isCurrentLoad()){crmState.savedViewsLoading = false;renderCrmWorkspace();}
+  }
 }
 async function saveCurrentLeadView() {
   const name = window.prompt('Название представления');
@@ -1380,7 +1389,10 @@ function syncCrmSectionUrlState(){
 function invalidateCrmWorkspaceReadRequests(nextSection){
   if(crmState.workspaceTab==='records'&&nextSection!=='records'){
     crmLeadListLoadSequence+=1;
-    crmTimelineRequestSequence+=1;
+    crmTimelineRequestSequence+=1;crmState.timeline.loading=false;
+    crmRelationsRequestSequence+=1;crmState.relations.loading=false;
+    buyerMatchingRequestSequence+=1;crmState.buyerMatching.loading=false;
+    crmState.calendar.requestSequence+=1;crmState.calendar.loading=false;
   }
   if(crmState.workspaceTab==='objects'&&nextSection!=='objects'){
     crmObjectRecordsLoadSequence+=1;
