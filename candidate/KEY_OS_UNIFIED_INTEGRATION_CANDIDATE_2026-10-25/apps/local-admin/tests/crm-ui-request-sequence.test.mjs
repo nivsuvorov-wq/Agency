@@ -174,16 +174,22 @@ test('leaving calendar view invalidates its pending collection read', () => {
 });
 
 
-test('finance evidence detail commits only the latest request for the selected deal in the finance workspace', () => {
-  const start = appSource.indexOf('let crmDealFinanceEvidenceRequestSequence=0;');
-  const end = appSource.indexOf("\n});", start) + 4;
-  assert.notEqual(start, -1);
-  assert.ok(end > start);
-  const handler = appSource.slice(start, end);
-  assert.match(handler, /requestSequence=\+\+crmDealFinanceEvidenceRequestSequence/);
-  assert.match(handler, /requestSequence===crmDealFinanceEvidenceRequestSequence&&state\.selectedDealFinanceId===dealId&&crmState\.workspaceTab==='finance'/);
-  assert.match(handler, /catch\(error\)\{if\(isCurrentLoad\(\)\)state\.dealFinanceError/);
-  assert.match(handler, /finally\{if\(isCurrentLoad\(\)\)\{state\.dealFinanceLoading=false;renderCrmWorkspace\(\);\}\}/);
+test('finance evidence detail commits only the latest request and all refresh paths reuse its guard', () => {
+  const helperStart = appSource.indexOf('async function loadCrmDealFinanceEvidence(dealId');
+  const helperEnd = appSource.indexOf("\ndocument.addEventListener('click',async event=>", helperStart);
+  assert.notEqual(helperStart, -1);
+  assert.ok(helperEnd > helperStart);
+  const helper = appSource.slice(helperStart, helperEnd);
+  assert.match(helper, /requestSequence=\+\+crmDealFinanceEvidenceRequestSequence/);
+  assert.match(helper, /requestSequence===crmDealFinanceEvidenceRequestSequence&&state\.selectedDealFinanceId===dealId&&crmState\.workspaceTab==='finance'/);
+  assert.match(helper, /catch\(error\)\{if\(isCurrentLoad\(\)\)state\.dealFinanceError/);
+  assert.match(helper, /finally\{if\(isCurrentLoad\(\)\)\{state\.dealFinanceLoading=false;renderCrmWorkspace\(\);\}\}/);
+  const handlerStart = appSource.indexOf("const loadEvidence=event.target.closest('[data-finance-evidence-load]')");
+  const handlerEnd = appSource.indexOf("\n});", handlerStart) + 4;
+  const handler = appSource.slice(handlerStart, handlerEnd);
+  assert.match(handler, /await loadCrmDealFinanceEvidence\(dealId,\{select:true\}\)/);
+  assert.equal((appSource.match(/await loadCrmDealFinanceEvidence\(dealId\);/g)||[]).length, 2);
+  assert.doesNotMatch(appSource, /const response=await crmRequest\('\/api\/crm\/finance\/deals\/'\+encodeURIComponent\(dealId\)\);\s*crmState\.finance\.dealFinance=response\.item\|\|null/);
 });
 
 
