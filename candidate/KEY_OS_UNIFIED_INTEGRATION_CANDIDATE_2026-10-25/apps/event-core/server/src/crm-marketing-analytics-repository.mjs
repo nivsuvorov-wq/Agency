@@ -146,7 +146,8 @@ canonical_campaign_rows AS (
 ),
 summary AS (
  SELECT count(*)::int AS leads,
-   count(*) FILTER(WHERE c.utm_source IS NOT NULL OR c.utm_medium IS NOT NULL OR c.utm_campaign IS NOT NULL)::int AS utm_attributed_leads,
+   count(*) FILTER(WHERE c.utm_source IS NOT NULL OR c.utm_medium IS NOT NULL OR c.utm_campaign IS NOT NULL)::int AS utm_observed_leads,
+   count(*) FILTER(WHERE c.utm_source IS NOT NULL OR c.utm_medium IS NOT NULL OR c.utm_campaign IS NOT NULL)::int AS utm_attributed_leads, -- legacy compatibility alias; counts observations, not reviewed attribution
    count(*) FILTER(WHERE o.bookings>0)::int AS leads_with_booking,
    COALESCE(sum(o.bookings),0)::int AS bookings,
    COALESCE(sum(o.completed_deals),0)::int AS completed_deals,
@@ -199,7 +200,7 @@ export function createCrmMarketingAnalyticsRepository(pool){
    const row=result.rows[0]||{};
    return Object.freeze({
     from:fromDate,to:toDate,
-    summary:row.summary||{leads:0,utm_attributed_leads:0,leads_with_booking:0,bookings:0,completed_deals:0,cancelled_bookings:0,leads_with_cancelled_booking:0,booking_cancellation_rate_percent:null,booking_completion_rate_percent:null},
+    summary:row.summary||{leads:0,utm_observed_leads:0,utm_attributed_leads:0,leads_with_booking:0,bookings:0,completed_deals:0,cancelled_bookings:0,leads_with_cancelled_booking:0,booking_cancellation_rate_percent:null,booking_completion_rate_percent:null},
     sources:Array.isArray(row.sources)?row.sources:[],
     campaigns:Array.isArray(row.campaigns)?row.campaigns:[],
     canonicalCampaigns:Array.isArray(row.canonical_campaigns)?row.canonical_campaigns:[],
