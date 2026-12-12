@@ -208,3 +208,16 @@ Evidence:
 5. Add route + repository + PostgreSQL concurrency/rollback tests for the approved behavior; execution remains subject to explicit environment authorization.
 
 **No tests, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run.**
+
+
+### 8.4 Decision-record reconciliation correction — 2026-12-12
+
+The issue-comment history was fetched after the initial section 8 write. The following owner comments materially refine the status above:
+
+- Issue #47: owner comment at 2026-11-01 12:59 explicitly approves `open → completed` and `open → cancelled`, both terminal for the ordinary command, current assignee only, same-state no-op, no generic reopen/restore, and a separate future correction action. The later 19:42 owner comment says the D-05 policy document records these as OWNER-APPROVED but the issue remains open pending reconciliation/acceptance.
+- Issue #48: owner comment at 2026-11-01 12:59 explicitly accepts Option A (active agents only). The later 19:42 owner comment says the issue body and D-05 decision record conflict, the issue remains open, and routes remain disabled pending reconciliation.
+- Issue #34 owner-approved invariant remains unambiguous: manager individually selects the recipient of every open task; task recipient may differ from new lead owner.
+
+Therefore, the task transition graph and active-agent-only recipient rule have explicit owner-acceptance comments, but their canonical decision/issue status is not reconciled. The current source's repository transition guard matches the Issue #47 decision comment; the runtime callback returning true does not bypass that hard repository guard. The current runtime/HTTP route mounting still conflicts with the later owner comments' stated route gate. The UI's forced `newAssigneeId = targetAgentId` remains a direct violation of Issue #34 regardless of the recipient-role decision.
+
+This subsection supersedes any wording in sections 7.2 and 8 that says the owner has made no decision at all. Status should be tracked as `OWNER_DECISION_COMMENT_PRESENT / CANONICAL_RECONCILIATION_REQUIRED / ROUTE_ACCEPTANCE_OPEN`, not simply `UNDECIDED`.
