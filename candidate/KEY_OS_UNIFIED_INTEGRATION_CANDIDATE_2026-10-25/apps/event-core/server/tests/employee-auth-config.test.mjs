@@ -18,7 +18,9 @@ const valid = {
   AUTH_SESSION_IDLE_TIMEOUT_SECONDS: '3600',
   AUTH_SESSION_ABSOLUTE_LIFETIME_SECONDS: '43200',
   AUTH_ALLOWED_ORIGINS: 'https://agency.example',
-  AUTH_LOGIN_MAX_BODY_BYTES: '4096'
+  AUTH_LOGIN_MAX_BODY_BYTES: '4096',
+  AUTH_CREDENTIAL_COMPLETION_MAX_BODY_BYTES: '4096',
+  AUTH_CREDENTIAL_TOKEN_TTL_SECONDS: '1800'
 };
 
 test('employee auth is disabled by default and requires an explicit opt-in', () => {
@@ -42,6 +44,8 @@ test('enabled auth config returns only explicit validated values', () => {
   });
   assert.deepEqual(config.allowedOrigins, ['https://agency.example']);
   assert.equal(config.maxLoginBodyBytes, 4096);
+  assert.equal(config.maxCredentialCompletionBodyBytes, 4096);
+  assert.equal(config.credentialTokenTtlSeconds, 1800);
 });
 
 test('enabled auth fails closed when any required value is missing', () => {
