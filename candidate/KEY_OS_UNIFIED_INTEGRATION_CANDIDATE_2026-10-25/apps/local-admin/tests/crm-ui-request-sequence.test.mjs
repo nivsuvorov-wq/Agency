@@ -629,9 +629,9 @@ test('page-layout persistence is enabled only through its versioned and record-s
 
 
 test('finance movement history preserves date and active filters across initial load and pagination', () => {
-  assert.match(appSource, /movements:\[\],movementFilters:\{type:'',direction:'',currency:'',status:''\}/);
+  assert.match(appSource, /movements:\s*\[\],\s*movementFilters:\s*\{\s*type:'',\s*direction:'',\s*currency:'',\s*status:''\s*\}/);
   assert.match(appSource, /function crmFinanceMovementHistoryUrl\(state, limit, offset\)/);
-  assert.match(appSource, /if\(typeof value === 'string' && value\.trim\(\)\) params\.set\(key, value\.trim\(\)\)/);
+  assert.match(appSource, /if\s*\(typeof value === 'string' && value\.trim\(\)\) params\.set\(key, value\.trim\(\)\)/);
   assert.match(appSource, /crmRequest\(crmFinanceMovementHistoryUrl\(state,100,0\)\)/);
   assert.match(appSource, /collection==='movements'\?crmFinanceMovementHistoryUrl\(state,page\.limit,offset\)/);
   assert.match(appSource, /state\.movementFilters\[key\]=key==='currency'\?movementFilter\.value\.trim\(\)\.toUpperCase\(\):movementFilter\.value;loadCrmFinanceOverview\(state\.rangeDays\)/);
