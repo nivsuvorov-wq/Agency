@@ -282,3 +282,14 @@ The campaign performance read model joins funnel, recorded marketing spend, expl
 
 No canonical campaign-budget register was found in the inspected schema; budget is therefore null with an explicit unavailable status, never zero. Contribution margin and ROMI remain not calculated pending approved recognition policy, complete cost coverage and attribution model. No profitability claim may be derived by simply netting the displayed cash receipts and accrued cost components.
 
+
+### 7.12. Management margin and ROMI policy gate
+
+The proposed recognition and margin methodology is documented in [KEY OS Management Margin and ROMI Policy Draft](KEY_OS_MANAGEMENT_MARGIN_AND_ROMI_POLICY_DRAFT_2026-12-13.md). It is DRAFT / NOT APPROVED. Until owner approval and accounting/legal review, no contribution margin, management operating profit or ROMI value may be calculated or presented as a trusted result.
+
+The model must distinguish expected commission, earned commission supported by a documented contractual recognition event, reconciled commission cash receipt, accrued expense, reconciled expense payment and agent compensation accrual/payment. Current reconciled receipts are cash facts and are not automatically earned revenue for P&L. Current accrued direct costs and derived agent shares are components, not a complete contribution margin.
+
+Proposed contribution-before-marketing = earned commission − eligible accrued direct deal costs − accrued agent compensation, with duplicate deductions prohibited. Proposed campaign contribution after marketing additionally deducts recognized marketing expense explicitly allocated to that campaign. Company overhead remains separate until an approved allocation driver exists. ROMI requires approved campaign attribution, complete cost allocation, period/cohort maturity rules and nonzero recognized marketing cost. Missing prerequisites produce not_calculated with reasons, never a zero or an inferred result.
+
+The draft does not change the approved agent commercial compensation policy, immutable movement rules, or the bank-only payment execution boundary. Legacy documents that describe returns/reversals are superseded by the owner's explicit rule: posted financial movements are immutable; later real outflows are separate movements and no refund/reversal workflow is introduced.
+
