@@ -157,3 +157,11 @@
 - `guarantee_eligible` принимается только как явный boolean, но не выводится из даты регистрации автоматически. Его бизнес-значение не меняет расчёт до отдельного утверждения и реализации гарантийной политики.
 - Пустой массив или отсутствие реестра означает, что накопительный баланс недоступен; нельзя подставлять тестовых агентов или синтетические суммы.
 - Реестр должен быть получен из доверенного backend/export и передан в `financeRegisters`. Snapshot parser остаётся валидатором в памяти, не является загрузчиком, хранилищем или API.
+
+
+## Canonical agent directory read path
+- Finance agent identities are sourced from `key_users.id`, not a second CFO-side directory.
+- The finance read model includes current `role='agent'` users and historical payees referenced by agent commission allocations or `agent_payout` movements. This preserves old compensation history when a user's current role changes or account becomes inactive.
+- The new read-only endpoint `GET /api/crm/finance/agents` is manager-only under the existing `finance.read` permission and supports bounded pagination. It returns stable `agent_id`, display name, active flag and current role; it does not create or mutate users.
+- The endpoint does not assert guarantee eligibility and does not infer a compensation currency. The CFO adapter's existing currency fallback remains a display/calculation default, not a persisted employee attribute; multi-currency or missing-allocation cases must remain subject to CFO review.
+- This route is part of the isolated Event Core candidate and remains unavailable until the approved authenticated runtime is enabled and accepted. It is not a production connection or permission to expose the endpoint through an unauthenticated server.
