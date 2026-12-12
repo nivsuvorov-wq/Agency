@@ -1773,3 +1773,19 @@ Current evidence:
 - Local Admin `crm-ui-request-sequence.test.mjs` blob `cc31ab5bc8eaa357796ac08bf5b80b1457271ec2` asserts that attendance/response controls retain their request IDs and clear them only after success.
 
 **Correct status:** `SOURCE_PRESENT / STATICALLY_TRACED / ACCEPTANCE_AUTHORED_NOT_RUN`. No test, parser, CI/Actions, PostgreSQL, migration, server, browser or deployment operation was run. Do not retain attendance/response idempotency as an open source gap; their execution and runtime acceptance remain open. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 47.42 RC-0.3 BFF canonical-path alias rejection — 2026-12-12
+
+A proxy-boundary review identified a URL-normalization edge case: WHATWG URL parsing can normalize encoded dot-segments or backslashes before the BFF route allowlist sees the pathname. A request textually targeting an unapproved path could therefore be normalized into a different allowlisted route before matching.
+
+Added a raw-path/canonical-path equality check immediately after same-origin/hash validation and before CRM route resolution. The BFF now returns 404 when the raw request path differs from the normalized `target.pathname`; ordinary canonical paths and their existing query allowlists are unchanged. Added proxy regression coverage for encoded dot-segment aliasing, encoded slash, trailing slash and backslash aliases, asserting 404 and zero upstream calls.
+
+Current source evidence:
+- BFF `event-core-auth-proxy.mjs`: blob `a981c2b34b364061c9ea8ac351509ea022461fbb`.
+- Proxy test `event-core-auth-proxy.test.mjs`: blob `90d5e784e677fe10b8c5afc64ebd612fc1f478fa`.
+- Source commits on the active feature branch: `26197e2cfb62b3d59d346ed5a914d175b7ae9a32` and `0b53c7cfb4a7955a35414cceb2de08232dcb51bd`.
+
+**Verification boundary:** a draft validation PR targeting the feature branch triggered Local Admin and full source-tree workflows. Both attempts completed as failures before any job steps were exposed; step lists were empty and log downloads returned no log blob. Re-running the failed jobs produced the same result. This is not a test assertion failure and does not prove a pass. Tests remain `AUTHORED_NOT_RUN`; syntax/runtime behavior remains unverified. The draft PR was closed after the exact source changes were applied to the active feature branch. No merge to `main`, server activation, database, migration, browser, deployment or real-data operation occurred.
+
+This is a narrow BFF hardening correction. It does not close RC-0.3's full route × role × record × field/action matrix or the runtime acceptance gate. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
