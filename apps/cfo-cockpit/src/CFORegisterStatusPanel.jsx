@@ -73,7 +73,7 @@ export default function CFORegisterStatusPanel({ registers = null, from, to, asO
                 <p className="mt-2 text-xs text-amber-200">Нет подтверждённых оснований комиссии. Сумма комиссии и дебиторка не рассчитываются.</p>
               )}
               {v.deals.confirmedExpectedCommission !== null && metric("Подтверждённая комиссия", v.deals.confirmedExpectedCommission)}
-              {v.deals.hasConfirmedReceipts && metric("Получено net по сделкам", v.deals.netCommissionReceivedToDate)}
+              {v.deals.hasConfirmedReceipts && metric("Получено по сделкам", v.deals.commissionReceivedToDate)}
               {v.deals.receivableTotal !== null
                 ? metric("Дебиторка по проверенным сделкам", v.deals.receivableTotal)
                 : <p className="py-2 text-xs text-amber-200">Дебиторка не рассчитана: нет подтверждённой базы либо есть сделки на проверке.</p>}
