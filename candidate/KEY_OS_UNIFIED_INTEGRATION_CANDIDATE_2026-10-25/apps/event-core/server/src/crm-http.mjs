@@ -1829,6 +1829,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       if (error?.status === 404) return fail(404, 'not_found');
       if (error?.status === 400) return fail(400, error.message || 'invalid_request');
       if (error?.status === 400) return fail(400, error.message || 'invalid_request');
+      if (error?.code === 'KEY_FINANCE_VALIDATION_ERROR') return fail(400, 'invalid_finance_request');
       if (error?.status === 422) return fail(422, error.message || 'invalid_custom_field');
       if (error?.status === 409) return fail(409, error.message || 'conflict');
       if (error?.code === '23505' && error?.constraint === 'key_interactions_one_event_reaction_uq') return fail(409, 'showing_reaction_already_recorded');
