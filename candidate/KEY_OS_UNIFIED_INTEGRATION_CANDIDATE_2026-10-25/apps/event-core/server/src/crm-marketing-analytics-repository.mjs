@@ -319,6 +319,7 @@ export function createCrmMarketingAnalyticsRepository(pool){
     spendRows:Array.isArray(row.spend_rows)?row.spend_rows:[],
     spendReconciliation:Array.isArray(row.spend_reconciliation)?row.spend_reconciliation:[],
     spendBasis:'recorded_marketing_spend_not_reconciled_cash',
+    marketingCashBasis:'reconciled_expense_payments_allocated_pro_rata_to_campaign_spend_expense_allocations',
     romi:{status:'not_calculated',value:null,reason:'Campaign financial components are shown separately: reconciled commission cash receipts, accrued direct deal costs, derived agent commission share and campaign-allocated reconciled marketing cash cost. Contribution-margin policy and complete cost attribution are not yet established; ROMI remains not_calculated.'}
    });
   }
