@@ -1253,3 +1253,7 @@ No permission names or grants were invented and no source behavior changed. The 
 ### 47.1 Extended mutation-path findings
 
 The extended pass additionally identifies missing named-action checks in candidate handler branches for deal creation, marketing-spend creation, workflow run, notification mark-read and KPI-plan creation. Recontact-task creation and property-feedback do have named action checks. These remain static source findings only; they do not imply route activation or runtime reachability.
+
+### 47.2 Full-surface mutation inventory extension
+
+RC-0.3 source review now covers attachment, catalogue, task/contact detail, saved-view, relation/schema, widget/layout/custom-field, workflow, notification, KPI, marketing spend and deal-create mutation families in addition to the earlier gaps. The finance expense-payment branch reuses `finance.movement.record` and needs an owner-approved semantic decision. Manager gates and repository checks remain valuable independent controls but do not by themselves close the named-capability policy. See Security Inventory §18.6–18.8 for route families and the required closure record.
