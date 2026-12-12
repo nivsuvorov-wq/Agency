@@ -1,5 +1,6 @@
 const AUTH_ROUTES = new Map([
   ['/api/auth/login', new Set(['POST'])],
+  ['/api/auth/logout', new Set(['POST'])],
   ['/api/auth/mfa/enrollment/start', new Set(['POST'])],
   ['/api/auth/mfa/enrollment/confirm', new Set(['POST'])],
   ['/api/auth/mfa/verify', new Set(['POST'])]
@@ -191,6 +192,13 @@ export function createEventCoreAuthProxy({
     }
     const mutating = method !== 'GET';
     const csrf = request.headers?.['x-csrf-token'];
+    const protectedLogout = target.pathname === '/api/auth/logout';
+    if (protectedLogout && (typeof cookie !== 'string' || !cookie || cookie.length > 8192)) {
+      return { status: 401, body: { error: 'unauthorized' }, headers: {} };
+    }
+    if (protectedLogout && (typeof csrf !== 'string' || !SAFE_TOKEN.test(csrf))) {
+      return { status: 403, body: { error: 'mutation_request_rejected' }, headers: {} };
+    }
     if (isCrm && mutating && (typeof csrf !== 'string' || !SAFE_TOKEN.test(csrf))) {
       return { status: 403, body: { error: 'mutation_request_rejected' }, headers: {} };
     }
