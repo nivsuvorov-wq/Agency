@@ -400,6 +400,20 @@ export function createFinanceReadModel(pool, {
              SELECT d.booking_agent_id AS agent_id, u.display_name AS agent_name,
                     a.currency, date_trunc('month', m.movement_date)::date AS month,
                     a.deal_id, a.rate_percent,
+                    EXISTS(
+                      SELECT 1
+                      FROM key_finance_commission_basis_evidence e
+                      JOIN key_crm_attachments attachment ON attachment.id=e.attachment_id
+                      WHERE e.commission_basis_id=b.id
+                        AND NOT EXISTS (
+                          SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                          WHERE revoked.commission_basis_id=e.commission_basis_id
+                            AND revoked.attachment_id=e.attachment_id
+                        )
+                        AND attachment.parent_type='deal' AND attachment.parent_id=d.id
+                        AND attachment.state='available' AND attachment.scan_result='clean'
+                        AND attachment.sha256_hex IS NOT NULL AND attachment.scanned_at IS NOT NULL
+                    ) AS evidence_valid,
                     sum(CASE WHEN m.movement_type='commission_receipt' THEN m.amount
                              WHEN m.movement_type='commission_refund' THEN -m.amount ELSE 0 END) AS net_received
              FROM key_finance_movements m
@@ -415,7 +429,8 @@ export function createFinanceReadModel(pool, {
              GROUP BY d.booking_agent_id,u.display_name,a.currency,date_trunc('month',m.movement_date),a.deal_id,a.rate_percent
            ), earned AS (
              SELECT agent_id,agent_name,currency,month,
-                    sum(net_received*rate_percent/100) AS earned
+                    sum(net_received*rate_percent/100) AS earned,
+                    sum(CASE WHEN evidence_valid THEN net_received*rate_percent/100 ELSE 0 END) AS payable_earned
              FROM earned_per_deal
              GROUP BY agent_id,agent_name,currency,month
            ), paid AS (
@@ -465,6 +480,7 @@ export function createFinanceReadModel(pool, {
                     COALESCE(e.currency,p.currency) AS currency,
                     COALESCE(e.month,p.month) AS month,
                     COALESCE(e.earned,0)::numeric AS earned,
+                    COALESCE(e.payable_earned,0)::numeric AS payable_earned,
                     COALESCE(p.paid_total,0)::numeric AS paid_total,
                     COALESCE(p.reconciled_paid,0)::numeric AS reconciled_paid,
                     COALESCE(p.pending_paid,0)::numeric AS pending_paid
@@ -476,6 +492,7 @@ export function createFinanceReadModel(pool, {
                     COALESCE(c.currency,cm.currency) AS currency,
                     COALESCE(c.month,cm.month) AS month,
                     COALESCE(c.earned,0)::numeric AS earned,
+                    COALESCE(c.payable_earned,0)::numeric AS payable_earned,
                     COALESCE(c.paid_total,0)::numeric AS paid_total,
                     COALESCE(c.reconciled_paid,0)::numeric AS reconciled_paid,
                     COALESCE(c.pending_paid,0)::numeric AS pending_paid,
@@ -492,7 +509,8 @@ export function createFinanceReadModel(pool, {
                   cash_paid_out::text AS cash_paid_out,cash_returned::text AS cash_returned,
                   pending_cash_out::text AS pending_cash_out,
                   pending_cash_return::text AS pending_cash_return,
-                  (earned-paid_total)::text AS net_due
+                  (earned-paid_total)::text AS net_due,
+                  GREATEST(payable_earned-paid_total,0)::text AS payable_due
            FROM monthly
            WHERE month >= date_trunc('month',$1::date)
              AND month < date_trunc('month',$2::date) + interval '1 month'
