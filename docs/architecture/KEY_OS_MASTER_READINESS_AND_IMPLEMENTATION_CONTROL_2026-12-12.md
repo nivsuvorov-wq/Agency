@@ -1370,3 +1370,8 @@ Spend reconciliation reports allocated and unallocated recorded spend separately
 
 Source-level read model now exposes campaign/deal financial completeness diagnostics and unassigned spend/direct-cost evidence. These are period-scoped gaps only: no inferred receivable, agent debt, payment failure, or automatic campaign assignment. Tests AUTHORED / NOT_RUN; no migration/runtime/deployment.
 
+
+### WP-0.4bm — campaign performance status
+
+Unified campaign/currency performance read model is authored with funnel, spend, reconciled cash, commission and cost components. Currency aggregation is prohibited; budget remains unavailable/null; contribution margin and ROMI remain not calculated. Tests AUTHORED / NOT_RUN. No runtime, migration, database or deployment activity.
+
