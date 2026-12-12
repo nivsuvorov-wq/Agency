@@ -174,3 +174,56 @@
 - Opening balance is null; no opening cash balance is fabricated. Collections exceeding 20,000 rows fail closed with HTTP 413.
 - Deals without a commission basis have null type/currency and no expected commission. References to such deals are retained without creating fictitious commission basis.
 - This is a read-only path and does not mutate financial movements.
+
+## 7. Управленческий финансовый контур KEY OS — границы ответственности
+
+KEY OS Finance is a management-accounting, reconciliation and analytics read/control system. It is not a payment system, bank client, payment gateway or authority over bank accounts.
+
+- All real transfers, payouts, card payments, cash withdrawals and bank-account operations are executed outside KEY OS in the relevant bank/payment institution.
+- KEY OS must not initiate, approve, schedule, sign, transmit or execute a bank payment. No bank-write credentials or payment-initiation API belongs in this product scope.
+- KEY OS records/imports bank statement facts and evidence, matches them to deals, expenses and obligations, and exposes discrepancies for human review.
+- A planned obligation or a calculated payable is not a payment. A payment is factual only when supported by an imported bank statement row or another approved primary cash document and reconciled by an authorized person.
+- Importing a bank statement is data ingestion, not payment execution. The original source row/reference and import batch identity must be retained for idempotency and audit.
+- Reconciliation may confirm a previously imported movement; it must not alter its amount, date, currency, direction, account or source identity. Financial movement immutability rules remain binding.
+
+### 7.1 Separate operational facts
+
+1. Obligation/accrual — an amount the agency owes or expects to incur, supported by its business basis.
+2. Bank cash movement — an actual incoming/outgoing movement evidenced by a bank statement or approved primary cash document.
+3. Settlement state — derived from the sum of linked, reconciled movements; never manually asserted as paid.
+4. Management result — period revenue/cost recognition under an explicitly approved management policy. It is not the same as cash flow.
+5. Forecast/budget — planned amounts, always visually and computationally separate from actuals.
+
+A single expense may be settled by multiple partial bank movements. A single bank movement may not be silently split or assigned to multiple obligations without an explicit allocation record and audit trail. Unmatched and unreconciled records remain visible as exceptions.
+
+### 7.2 Management reports and calculation boundaries
+
+- Cash Flow (ДДС): based on actual bank/cash movements, grouped by date, account, currency and management cash-flow article. Only reconciled movements contribute to confirmed cash totals. Unreconciled movements are displayed separately. Internal transfers are excluded from consolidated inflows/outflows and must be paired.
+- Management P&L: must use accrual/recognition dates and approved recognition rules, not simply bank payment dates. Commission basis, signed/completed deal milestones, direct deal costs, agent compensation and overhead are distinct inputs. Until a management revenue-recognition policy and complete expense coverage are approved, P&L profit remains unavailable; cash movement must not be relabelled as profit.
+- Receivables/payables: derived from evidenced obligations and actual linked settlements, with overdue and partial-settlement states. Forecasts are not liabilities and calculations are not payment instructions.
+- Opening/closing cash: only calculable per account and currency from a confirmed opening balance plus reconciled bank movements for the full interval. A missing opening balance is null/unknown, never zero.
+- Currency: no cross-currency totals, margin, ROI or P&L without an approved dated FX source and conversion policy.
+
+### 7.3 Marketing cost and end-to-end attribution
+
+Marketing reporting must connect the following chain through stable identifiers, not amount/name guesses:
+
+ad platform/account and campaign → recorded marketing cost → lead/source touchpoints → lead → client → deal → commission basis → received agency commission → direct deal costs and agent compensation.
+
+Required distinctions:
+- A manually recorded marketing-spend entry is a management spend record, not proof of a bank payment.
+- Actual marketing cash outflow is a reconciled bank movement linked to the corresponding expense obligation.
+- Marketing expense recognition follows its incurred/consumption period under the approved management policy; payment timing remains in ДДС.
+- Each cost record should have an optional canonical expense ID, source, channel, campaign ID/name, vendor/platform, service period, currency, evidence reference and allocation method. The canonical expense register remains the obligation source of truth; do not create a second competing payable ledger.
+- Campaign attribution must preserve raw UTM/referrer/source data and stable campaign IDs where available. Missing UTM is unattributed, not guessed.
+- Attribution model (first touch, last non-direct, or multi-touch) and lookback window must be explicit, versioned and visible in every report. Never silently mix models.
+- Leads, bookings, signed/completed deals, cash receipts and contribution margin are separate funnel outcomes. A booking is not realized revenue.
+- Report marketing spend, cost per lead, cost per qualified lead, cost per booking, cost per completed deal, received commission, direct costs, contribution margin and payback by source/channel/campaign where data quality supports it.
+- ROMI must use attributed contribution margin, not raw commission receipts or lead counts: (attributed contribution margin − recognized marketing cost) / recognized marketing cost. If the agency has not approved a contribution-margin and attribution policy, ROMI is not_calculated with an explicit reason.
+- Spend with no reliable campaign mapping, leads without source, deals with unresolved lead linkage, delayed commission receipts and currencies that cannot be compared must be surfaced as coverage/quality gaps, not silently allocated.
+
+The existing key_marketing_spend_entries ledger is append-only and useful as a recorded spend source, but its source/channel/campaign text matching to lead UTM is provisional reconciliation only. It does not currently prove payment, expense recognition, unique campaign identity or revenue attribution. It must not be presented as audited ROI/ROMI or as reconciled bank cash.
+
+### 7.4 Explicitly prohibited finance behavior
+
+No payment initiation, payout execution, payment scheduling, bank credential storage, mutation of a posted movement, refund/reversal of a posted movement, inferred cash payment, automatic debt creation from a calculation, or silent correction of a historical record. A real subsequent cash outflow is a separate independently evidenced movement. Any future correction workflow requires a separate owner-approved append-only design.
