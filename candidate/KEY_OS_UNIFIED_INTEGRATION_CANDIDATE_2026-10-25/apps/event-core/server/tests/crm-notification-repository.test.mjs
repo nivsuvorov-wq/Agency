@@ -33,7 +33,7 @@ test('notification list binds agent identity to personal and assignment-derived 
   assert.match(by("a.event_type='task.reassigned'").sql, /a\.after_state->>'assignedTo'=\$1 OR a\.before_state->>'assignedTo'=\$1/);
   assert.deepEqual(by("n.recipient_id=$1::uuid").params, [agentId, 37]);
   assert.deepEqual(by("x.user_id=$1::uuid").params, [agentId, 37]);
-  assert.deepEqual(by("WHERE actor_id=$1::uuid").params, [agentId]);
+  assert.deepEqual(by("SELECT notification_key FROM key_notification_receipts").params, [agentId]);
   assert.deepEqual(by("t.assigned_to=$1::uuid").params, [agentId, 37]);
   assert.deepEqual(by("($2::boolean=true OR t.assigned_to=$1::uuid)").params, [agentId, false, 37]);
   assert.deepEqual(by("($2::boolean=true OR l.responsible_user_id=$1::uuid)").params, [agentId, false, 37]);
@@ -50,7 +50,7 @@ test('manager list enables only the explicit team-wide notification predicates',
   assert.deepEqual(by("($2::boolean=true OR l.responsible_user_id=$1::uuid)").params, [managerId, true, 25]);
   assert.deepEqual(by("($2::boolean=true OR e.responsible_agent_id=$1::uuid)").params, [managerId, true, 25]);
   assert.ok(calls.some(call => call.sql.includes("a.event_type='task.status_changed'") && call.sql.includes("u.role='agent'")));
-  assert.deepEqual(by("WHERE actor_id=$1::uuid").params, [managerId]);
+  assert.deepEqual(by("SELECT notification_key FROM key_notification_receipts").params, [managerId]);
 });
 
 test('markRead stores receipts under the authenticated actor, never a caller-selected actor', async () => {
