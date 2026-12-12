@@ -39,6 +39,7 @@ test('relay rejects invalid recipients, token shapes and non-HTTPS endpoints bef
   let calls = 0;
   const fetchImpl = async () => { calls += 1; return { ok: true }; };
   assert.throws(() => createCredentialEmailRelay({ ...config, endpoint: 'http://relay.example.test', fetchImpl }), /invalid_credential_mail_relay_url/);
+  assert.throws(() => createCredentialEmailRelay({ ...config, endpoint: 'https://relay.example.test/send?token=secret', fetchImpl }), /invalid_credential_mail_relay_url/);
   const deliver = createCredentialEmailRelay({ ...config, fetchImpl });
   await assert.rejects(deliver({ ...command, recipientEmail: 'not-an-email' }), /credential_delivery_recipient_unavailable/);
   await assert.rejects(deliver({ ...command, token: 'bad' }), /credential_delivery_token_invalid/);
