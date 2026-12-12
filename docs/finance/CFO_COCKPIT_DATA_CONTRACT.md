@@ -50,9 +50,11 @@
 | `reconciled_by` | string/null | Внутренний ID проверившего |
 
 Типы:
-- `commission_receipt`, `commission_refund`;
+- `commission_receipt`;
 - `agent_payout`, `expense_payment`, `tax_payment`, `owner_distribution`;
 - `internal_transfer`, `other_inflow`, `other_outflow`.
+
+`commission_refund` is a retired legacy type and must not be used for new records. A later real outflow is recorded as an independent `other_outflow` with its actual date and evidence; it never reduces a prior commission receipt or agent payout. Legacy rows remain visible for historical review.
 
 Неизвестный тип или неизвестный статус сверки отклоняется. Неразнесённая операция остаётся в исключениях; нельзя назначать ей сделку/расход/агента по похожей сумме.
 
