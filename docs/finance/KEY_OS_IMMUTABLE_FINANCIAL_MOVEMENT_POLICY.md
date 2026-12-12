@@ -28,6 +28,6 @@ Two different events must not be conflated:
 
 ## Implementation boundary
 
-This policy is accepted, but existing code and migrations still contain legacy reversal/refund behavior. They must be aligned in a dedicated implementation work package across repository commands, schema constraints/triggers, read models, UI labels and calculations, source-contract tests, and roadmap documentation.
+This policy is accepted and WP-0.4ax has implemented the first alignment across repository commands, schema triggers, read models, Local Admin, CFO Cockpit, and source-contract/database acceptance assertions. Historical rows and the original base migration remain unchanged. Remaining legacy references are archival documentation/schema metadata only; runtime acceptance and historical-data inventory remain outstanding.
 
-Do not apply migrations, rewrite historical records, or claim runtime correctness as part of the policy decision. Existing reversal-related tests and SQL acceptance assertions must be reviewed and replaced only alongside the corresponding implementation changes.
+Do not apply migrations, rewrite historical records, or claim runtime correctness as part of the policy decision. Reversal-oriented tests and SQL acceptance assertions have been replaced with immutable-movement assertions. They are authored but have not been run.
