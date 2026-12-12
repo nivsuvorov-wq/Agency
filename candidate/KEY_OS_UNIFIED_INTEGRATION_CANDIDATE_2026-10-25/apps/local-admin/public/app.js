@@ -659,7 +659,7 @@ async function loadCrmObjectRecords(objectKey,{preserveView=false,pushUrl=false}
       try { await loadCrmObjectRecord(objectKey,selectedRecordId,{pushUrl}); }
       catch { /* Scoped record endpoint controls whether a deep-linked record is visible. */ }
     } else if(pushUrl) writeCrmObjectUrlState();
-  }catch(error){state.error=error.message;}
+  }catch(error){if(isCurrentLoad())state.error=error.message;}
   finally{if(isCurrentLoad()){state.loading=false;renderCrmWorkspace();}}
 }
 let crmRecordAttachmentsRequestSequence=0;
@@ -2695,21 +2695,24 @@ function resetSavedLeadViewContext() {
 async function loadCrmLeads(viewId = '', { append = false } = {}) {
   const loadSequence=++crmLeadListLoadSequence;
   const offset=append?crmState.leadOffset+50:0;
-  const groupBy=crmState.leadGroupBy;
+  const groupBy=crmState.leadGroupBy,requestedViewId=String(viewId||''),workspaceAtStart=crmState.workspaceTab;
+  const isCurrentLoad=()=>loadSequence===crmLeadListLoadSequence&&crmState.workspaceTab===workspaceAtStart&&crmState.leadGroupBy===groupBy&&(crmState.serverViewActive?String(crmState.selectedSavedViewId||'')===requestedViewId:requestedViewId==='');
   const params=new URLSearchParams({limit:'50'});
-  if(viewId)params.set('viewId',viewId);
+  if(requestedViewId)params.set('viewId',requestedViewId);
   if(groupBy)params.set('groupBy',groupBy);
   if(offset)params.set('offset',String(offset));
-  const response=await crmRequest('/api/crm/leads?'+params.toString());
-  if(loadSequence!==crmLeadListLoadSequence)return;
-  const items=Array.isArray(response.items)?response.items:[];
-  crmState.leads=append?[...crmState.leads,...items]:items;
-  crmState.leadOffset=offset;
-  crmState.leadTotal=Number.isInteger(response.total)?response.total:crmState.leads.length;
-  if(!crmState.leads.some(item=>item.lead_id===crmState.selectedLeadId)){
-    crmState.selectedLeadId=crmState.leads[0]?.lead_id||null;
-  }
-  renderCrmWorkspace();
+  try{
+    const response=await crmRequest('/api/crm/leads?'+params.toString());
+    if(!isCurrentLoad())return;
+    const items=Array.isArray(response.items)?response.items:[];
+    crmState.leads=append?[...crmState.leads,...items]:items;
+    crmState.leadOffset=offset;
+    crmState.leadTotal=Number.isInteger(response.total)?response.total:crmState.leads.length;
+    if(!crmState.leads.some(item=>item.lead_id===crmState.selectedLeadId)){
+      crmState.selectedLeadId=crmState.leads[0]?.lead_id||null;
+    }
+    renderCrmWorkspace();
+  }catch(error){if(isCurrentLoad())throw error;}
 }
 let crmWorkspaceAuthRequested = false;
 async function loadCrmWorkspace() {
