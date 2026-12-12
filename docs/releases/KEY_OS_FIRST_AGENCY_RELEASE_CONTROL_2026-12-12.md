@@ -1202,3 +1202,27 @@ Traced Finance UI routes through BFF, Event Core handlers, read models, command 
 Detailed evidence is in Route matrix §27. Active candidate server remains ingress + voice; CRM/auth remain deliberately unmounted. No tests, CI, database, migrations, browser, deployment or real financial operations were run. RC-0.3 remains partial; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
 Next: reconcile these source-level gaps in the ordered roadmap and finish the remaining negative role × record × field inventory; do not activate runtime ahead of the security gate.
+
+## 45. RC-0.3 authorization inventory reconciliation — 2026-12-12
+
+**Status:** `CURRENT-SOURCE RECONCILED / POLICY DECISIONS UPDATED / REMAINING ACTION AND FIELD GATES OPEN / NO RUNTIME ACCEPTANCE`.
+
+Rechecked the security inventory against current candidate source and owner decision records. Corrected stale security statements:
+- FIELD-02 property attachment scope is implemented: agent reads only through current assigned deal/showing work; manager reads agency-wide; agent writes denied.
+- FIELD-03 former booking-agent access is implemented as read-only for the specific booked deal and its deal-owned lifecycle/document/attachment history.
+- Issue #47 task status graph is owner-approved and hard-enforced in the repository.
+- Issues #34/#48 task handoff recipient policy is owner-approved; active agents only, manager chooses each task recipient individually, recipient may differ from new lead owner.
+- Metadata field definitions are role-filtered; BFF canonical route array is repaired and includes the missing finance paths; calendar attendee response has a named action.
+
+**Remaining authorization decisions/gaps:**
+1. Buyer requirement and shortlist mutations have manager/current-owner repository scope but no dedicated named action gate in the HTTP handler. Decide exact action grants before runtime acceptance.
+2. FIELD-05 developer phone/email projection remains unresolved.
+3. Issue #49 lead lifecycle and exchange policy remains unapproved; do not infer status/stage mutations.
+4. Native PII/free-text projection needs complete role × object × field assertions.
+5. Confirm single-agency database boundary or implement tenant isolation before shared-database multi-agency deployment.
+
+The current candidate server still composes ingress + voice only. The first-slice CRM/auth runtime remains deliberately unmounted. Dormant policy callbacks are not active route exposure.
+
+Detailed corrections are in Security Inventory §16 and Route matrix §28. No tests, parser, CI, server, database, migrations, browser, deployment or network probe was run. Existing test source is not evidence of current-candidate passing status. RC-0.3 remains partial; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+Next: close the remaining owner/policy decisions and native-field projection inventory, then continue RC-0.3 route/action negative coverage in roadmap order. No runtime activation until the security gate is separately accepted.
