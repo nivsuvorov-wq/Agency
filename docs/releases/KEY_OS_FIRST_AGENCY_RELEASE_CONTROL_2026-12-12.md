@@ -1543,3 +1543,15 @@ Tests authored but NOT RUN. No server, DB, migration, CI, browser, deployment or
 ### 47.28 correction — final verified interaction route commit
 
 The final BFF source re-fetch confirms the interaction POST allowlist entry is restored and syntactically complete; the assignment route remains absent. Final BFF repair commit: `72e17f20ea6adcee3e1193f9bd7b66615ab019e6`. Proxy test commit: `ed913de9b4d27f751f38fff212b035c412a882c8`. Current verified BFF SHA: `4fc64e3362689644421322236bbceea5bf411ee4`; test SHA: `4b42f5c8eeff9f8bf59518a755400069e9892bfc`.
+
+## 47.29 RC-0.3 calendar mutation action negative-test source coverage — 2026-12-12
+
+Added focused `crm-http.test.mjs` coverage for:
+- `calendar.event.create`: missing authorizer/denied action fail before repository; exact action allows create.
+- `calendar.event.update` plus `calendar.event.assign` when changing responsible agent; assignment denial blocks repository.
+- Additional `calendar.event.complete` requirement for completed status; missing transition action blocks repository.
+- Manager attendance correction: both `calendar.event.attendance.record` and `calendar.event.attendance.correct` are required; denial of either blocks repository.
+
+Commits: `da240e378d39e48f39cbc74e94d71c7d42fa646f`, `9ca13fb55717d03aa0e63dfb2e35f460d9ce71df`. Final test source SHA `9abed60f90e4c3335ce5b4c4be22b9319fc62c3d`.
+
+Tests are AUTHORED_NOT_RUN. This does not resolve the separate calendar create/update idempotency gap or authorize runtime activation. No Event Core handler/UI/database/migration/server/CI/browser/deployment changes.
