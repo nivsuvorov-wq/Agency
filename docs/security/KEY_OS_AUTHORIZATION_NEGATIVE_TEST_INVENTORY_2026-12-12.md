@@ -752,3 +752,20 @@ Commits:
 - `44646898c4727c1fe4cc528a3a58a176a356375e` — test source.
 
 Tests were authored but NOT RUN. This is a source-level authorization fix only; CRM remains unmounted and release remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+### 18.13 Named read-action enforcement for contact and task routes
+
+D-05 §2 already defines `contact.read.via_assigned_lead` (agent only, contact reachable through an assigned lead) and `task.read.visible` (agent only, task assignee OR current owner of linked lead). The policy map previously omitted these keys and the corresponding HTTP GET branches relied only on repository predicates.
+
+Implemented:
+- Added both already-approved capabilities to `KEY_OS_FIRST_SLICE_ACTION_POLICY`, restricted to `agent`.
+- `GET /api/crm/contacts/:id` now requires `contact.read.via_assigned_lead` scoped to the linked lead ID before contact repository access.
+- `GET /api/crm/tasks` and `GET /api/crm/tasks/:id` now require `task.read.visible`; detail additionally passes the task resource ID.
+- Missing policy, wrong role, denial or policy exception fails closed before repository access. Repository SQL predicates remain mandatory and continue to enforce linked-lead/current-owner and assignee scope.
+
+Commits:
+- `1afc37ba96be550b6c946c3f8eea90ebb6abe1c5` — approved policy keys.
+- `1b1bd35f5888bcbf130518f9a7d671a1fc79d2b8` — HTTP enforcement.
+- `46e1494056be0ebb6a3b5feef3b954bad0cb2f91` — test source.
+
+Tests were authored but NOT RUN. No active-server mounting or runtime acceptance implied.
