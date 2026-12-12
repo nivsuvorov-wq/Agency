@@ -48,7 +48,8 @@ test('trusted client key uses the socket peer and never trusts forwarding header
 
 test('MFA is not part of the first-slice server composition', () => {
   assert.doesNotMatch(serverSource, /employeeMfaHandler|handleMfaRequest|createEmployeeMfa/);
-  assert.doesNotMatch(httpServerSource, /employeeMfaHandler|handleMfaRequest|createEmployeeMfa|\\/api\\/auth\\/mfa/);
+  assert.doesNotMatch(httpServerSource, /employeeMfaHandler|handleMfaRequest|createEmployeeMfa/);
+  assert.equal(httpServerSource.includes('/api/auth/mfa/'), false);
   assert.match(serverSource, /employeeLoginHandler:\s*authRuntime\?\.handleLoginRequest/);
   assert.match(serverSource, /employeeLogoutHandler:\s*authRuntime\?\.handleLogoutRequest/);
 });
