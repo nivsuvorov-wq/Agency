@@ -443,4 +443,16 @@ Commission basis evidence is append-only:
 
 Relevant schema migrations are `067_commission_basis_attachment_evidence.sql`, `068_commission_evidence_attachment_retention.sql`, `069_commission_evidence_revocation.sql` and `070_commission_evidence_replacement.sql`. They live in `server/sql/`. Event Core has a dedicated guarded runner at `scripts/migrate-event-core.mjs`, exposed as `npm run migrate:db`. It reads only numbered SQL files in `server/sql/`, sorts by numeric prefix and filename, and excludes all `preflight` scripts. It uses the separate `key_event_core_schema_migrations` history table, a session advisory lock, SHA-256 verification, and one transaction per migration that includes the history insert. Standalone `BEGIN;`/`COMMIT;` wrappers are removed before execution so the runner owns the transaction; PL/pgSQL blocks are preserved. The runner fails closed unless `KEY_EVENT_CORE_ALLOW_MIGRATIONS=1`, `KEY_EVENT_CORE_MIGRATION_TARGET=disposable|staging`, and `DATABASE_URL` are supplied; production targets are deliberately unsupported. Use a reviewed disposable database first. Data-sensitive migrations stop until the operator has run the matching read-only preflight at the correct point in the sequence, resolved its findings, and included the exact preflight filename in `KEY_EVENT_CORE_PREFLIGHTS_CONFIRMED` (comma-separated when acknowledging multiple completed preflights). The gated pairs are `002_phone_key_normalization.sql` → `002_phone_key_normalization_preflight.sql`, `004_responsible_user_fk.sql` → `004_responsible_user_preflight.sql`, `007_phone_key_ru_normalization.sql` → `007_phone_key_ru_normalization_preflight.sql`, and `009_relational_integrity_constraints.sql` → `009_relational_integrity_preflight.sql`. `preflight_lead_lifecycle_inventory.sql` is a separate read-only planning report and is never auto-executed. Do not infer that a migration is applied from its presence in Git. Migration history and PostgreSQL acceptance have not been inspected or executed in this work cycle.
 
+Example operator sequence (replace the URL with a disposable database connection; never paste credentials into source control):
+
+```bash
+KEY_EVENT_CORE_ALLOW_MIGRATIONS=1 KEY_EVENT_CORE_MIGRATION_TARGET=disposable DATABASE_URL="$DATABASE_URL" npm run migrate:db
+# When the runner stops at a gate, execute the named read-only report manually:
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/002_phone_key_normalization_preflight.sql
+# Review and resolve collisions, then acknowledge that exact report and resume:
+KEY_EVENT_CORE_ALLOW_MIGRATIONS=1 KEY_EVENT_CORE_MIGRATION_TARGET=disposable KEY_EVENT_CORE_PREFLIGHTS_CONFIRMED=002_phone_key_normalization_preflight.sql DATABASE_URL="$DATABASE_URL" npm run migrate:db
+```
+
+Repeat the same review/acknowledgement cycle for the 004, 007 and 009 reports when the runner reaches those gates. Acknowledgement is an operator attestation, not an automated proof that findings were resolved; keep the preflight output and review record with the deployment change.
+
 Tests for repository commands, read-model projections and HTTP contracts are authored in `tests/finance-repository.test.mjs`, `tests/finance-read-model.test.mjs` and `tests/crm-http.test.mjs`. They have not been executed in this work cycle. No CI, PostgreSQL, browser or live HTTP acceptance is claimed.
