@@ -56,7 +56,7 @@ export function createEmployeeProvisionHttpHandler({
         error: error?.status === 503 ? 'authentication_temporarily_unavailable' : 'unauthorized'
       });
     }
-    if (!principal || principal.active !== true || principal.role !== 'manager' || !UUID.test(principal.userId || '')) {
+    if (!principal || principal.active !== true || principal.role !== 'admin' || !UUID.test(principal.userId || '')) {
       return response(403, { error: 'forbidden' });
     }
     let intact = false;
