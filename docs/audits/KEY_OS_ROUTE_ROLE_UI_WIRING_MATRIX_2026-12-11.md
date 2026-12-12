@@ -910,3 +910,9 @@ Reviewed current candidate repository SELECT projections and corresponding CRM H
 **Important correction:** tenant isolation is not an unresolved product gate. Owner decision D-02 explicitly fixes the product to one agency / one legal entity and rejects multi-tenancy. Keep cross-agent record isolation as acceptance; do not introduce organization_id/membership infrastructure.
 
 Open decisions: developer contact classification; free-text content/retention policy; route-family raw-response negative assertions. Exact evidence and field-by-field matrix are in Security Inventory §17. This remains source review only; no test or runtime acceptance was executed.
+
+### 30. RC-0.3 mutation-to-action authorization gap review — 2026-12-12
+
+Static comparison of `crm-http.mjs` with `KEY_OS_FIRST_SLICE_ACTION_POLICY` confirms explicit named-action checks for lead create/update/assignment, interactions, calendar, task status, deal document actions and finance mutations. The reviewed buyer-matching/shortlist, saved-view, metadata/schema/relation/widget configuration, workflow automation and KPI-plan mutation branches do not call the named action authorizer, although request-integrity checks and selected role/repository controls are present.
+
+Do not treat request-integrity verification as authorization. These are candidate-runtime source gaps, not live route findings: CRM/auth remains unmounted in active `server.mjs`. Exact family list and required remediation sequence are in Security Inventory §18. Issues #49 and #50 remain open; lifecycle/exchange actions must not be activated by inference.
