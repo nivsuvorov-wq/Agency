@@ -60,7 +60,7 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
       const isEmployeeProvisionRoute = url.pathname === '/api/auth/employees';
       const isCredentialCompletionRoute = url.pathname === '/api/auth/activate' || url.pathname === '/api/auth/password-reset';
       let requestBodyLimit = 256 * 1024;
-      if (isEmployeeProvisionRoute && employeeProvisionHandler) requestBodyLimit = 4096;
+      if (isEmployeeProvisionRoute) requestBodyLimit = 4096;
       else if (isCredentialCompletionRoute && employeeCredentialCompletionHandler) requestBodyLimit = credentialCompletionMaxBodyBytes;
       else if (isCredentialIssueRoute && employeeCredentialIssueHandler) requestBodyLimit = 2;
       else if (url.pathname === '/api/auth/login' && employeeLoginHandler) requestBodyLimit = loginMaxBodyBytes;
