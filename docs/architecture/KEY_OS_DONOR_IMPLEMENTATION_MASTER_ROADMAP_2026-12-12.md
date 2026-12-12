@@ -1507,3 +1507,8 @@ Added a source-contract regression in `apps/local-admin/tests/finance-overview-r
 ### WP-0.4am — disclose the account-balance snapshot date — 2026-12-12
 
 The balances endpoint returns an explicit `asOfDate` (defaulting to the current server date), but the Finance panel did not show which date its confirmed/pending figures represented. Added the returned snapshot date to the account-balance panel heading so managers can distinguish the balance snapshot from the selected movement/report period. Added a source-contract regression for the visible date label. App commit: `5fa4d72b0a525fd26f52137fa46d8d0ad6729481`; test commits: `cbbf4965b7c142a77cbb86cfcc7cc0dc6ca48fd1`, `04762de6016e6bd3ced6fef9751878c542fa2eee`. Test AUTHORED / NOT_RUN. No CI, test runner, browser, API runtime, PostgreSQL or deployment executed.
+
+
+### WP-0.4an — separate period movement activity from account cash position — 2026-12-12
+
+The Finance workspace already loaded the account-balance read model separately from the date-range movement summary. The latter is grouped by currency, direction and reconciliation status, but its heading alone could be mistaken for an account cash-position figure. Renamed the section to “Движения денег за период”, displayed the selected period, and added explicit scope text: this is a period activity register, not an account balance; unreconciled and unallocated operations do not establish cash held in registered accounts; currencies are not added together. Added a source-contract regression. App commit: `5587495ded4eb418ef74929999763382e76456db`; test commit: `22b2a3a84df09ce3907ba76e5494c7201970b954`. Test AUTHORED / NOT_RUN. No CI, test runner, browser, API runtime, PostgreSQL or deployment executed.
