@@ -916,3 +916,7 @@ Open decisions: developer contact classification; free-text content/retention po
 Static comparison of `crm-http.mjs` with `KEY_OS_FIRST_SLICE_ACTION_POLICY` confirms explicit named-action checks for lead create/update/assignment, interactions, calendar, task status, deal document actions and finance mutations. The reviewed buyer-matching/shortlist, saved-view, metadata/schema/relation/widget configuration, workflow automation and KPI-plan mutation branches do not call the named action authorizer, although request-integrity checks and selected role/repository controls are present.
 
 Do not treat request-integrity verification as authorization. These are candidate-runtime source gaps, not live route findings: CRM/auth remains unmounted in active `server.mjs`. Exact family list and required remediation sequence are in Security Inventory §18. Issues #49 and #50 remain open; lifecycle/exchange actions must not be activated by inference.
+
+### 30.1 Extended mutation-path pass
+
+The extended handler review adds missing named-action checks for deal creation, marketing-spend creation, workflow run, notification mark-read and KPI-plan creation. These sit alongside the buyer matching/shortlist, saved-view, metadata/schema/relation/widget and workflow configuration gaps already recorded in §30. The recontact-task and property-feedback branches do call named action authorization. Exact route families and caveats are in Security Inventory §18.5.
