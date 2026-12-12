@@ -7,6 +7,7 @@ const evidenceMigration = await readFile(new URL('../sql/067_commission_basis_at
 const retentionMigration = await readFile(new URL('../sql/068_commission_evidence_attachment_retention.sql', import.meta.url), 'utf8');
 const revocationMigration = await readFile(new URL('../sql/069_commission_evidence_revocation.sql', import.meta.url), 'utf8');
 const replacementMigration = await readFile(new URL('../sql/070_commission_evidence_replacement.sql', import.meta.url), 'utf8');
+const campaignIdentityMigration = await readFile(new URL('../sql/078_marketing_campaign_identity.sql', import.meta.url), 'utf8');
 const immutableMovementsMigration = await readFile(new URL('../sql/076_immutable_financial_movements.sql', import.meta.url), 'utf8');
 
 test('Finance persistence is bounded to canonical CRM deal/user IDs and exact numeric money fields', () => {
@@ -92,4 +93,16 @@ test('commission evidence revocation and replacement preserve append-only histor
   assert.match(replacementMigration, /ADD COLUMN IF NOT EXISTS idempotency_key text/i);
   assert.match(replacementMigration, /CREATE UNIQUE INDEX IF NOT EXISTS key_finance_commission_basis_evidence_link_idempotency_uq/i);
   assert.match(replacementMigration, /COALESCE\(NEW\.link_request_id,basis_request_id\)/i);
+});
+
+test('marketing campaigns have stable internal IDs and provider/account-scoped external identities',()=>{
+ assert.match(campaignIdentityMigration,/CREATE TABLE IF NOT EXISTS key_marketing_campaigns/i);
+ assert.match(campaignIdentityMigration,/id uuid PRIMARY KEY DEFAULT gen_random_uuid\(\)/i);
+ assert.match(campaignIdentityMigration,/CREATE TABLE IF NOT EXISTS key_marketing_campaign_external_ids/i);
+ assert.match(campaignIdentityMigration,/UNIQUE\(provider,provider_account_key,external_campaign_id\)/i);
+ assert.match(campaignIdentityMigration,/ADD COLUMN IF NOT EXISTS campaign_id uuid REFERENCES key_marketing_campaigns\(id\)/i);
+ assert.match(campaignIdentityMigration,/BEFORE UPDATE OR DELETE ON key_marketing_campaigns/i);
+ assert.match(campaignIdentityMigration,/BEFORE UPDATE OR DELETE ON key_marketing_campaign_external_ids/i);
+ assert.doesNotMatch(campaignIdentityMigration,/UPDATE key_marketing_spend_entries/i);
+ assert.doesNotMatch(campaignIdentityMigration,/utm_campaign.*REFERENCES key_marketing_campaigns/is);
 });
