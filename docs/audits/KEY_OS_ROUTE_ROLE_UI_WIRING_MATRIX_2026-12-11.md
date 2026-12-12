@@ -924,3 +924,7 @@ The extended handler review adds missing named-action checks for deal creation, 
 ### 30.2 Full-surface mutation inventory extension
 
 The extended source pass identified further candidate mutation families without distinct named-action checks: attachment upload/complete/review/delete; catalogue create/update; task/contact detail edits; saved views; relation records and relation schema; widget/page-layout/custom-field configuration and custom values; workflow configuration and execution; notification mark-read; KPI plans; marketing spend; deal creation. The finance expense-payment route currently checks `finance.movement.record`, which requires a semantic least-privilege decision. Some routes have manager-role gates or repository scope checks; those controls are not substitutes for explicit capability policy. Exact table and closure criteria are in Security Inventory §18.6–18.8.
+
+### 30.3 Proposed named-action taxonomy and approval boundary
+
+Security Inventory §18.9 now proposes stable capability names for every outstanding mutation family, with candidate role decisions explicitly marked NOT APPROVED. This is a design register only: no grants were added to `authz.mjs`. Buyer requirement/shortlist mutations are tracked separately from generic lead editing. The finance expense-payment action is proposed as distinct from `finance.movement.record`.
