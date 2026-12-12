@@ -1789,3 +1789,8 @@ Current source evidence:
 **Verification boundary:** a draft validation PR targeting the feature branch triggered Local Admin and full source-tree workflows. Both attempts completed as failures before any job steps were exposed; step lists were empty and log downloads returned no log blob. Re-running the failed jobs produced the same result. This is not a test assertion failure and does not prove a pass. Tests remain `AUTHORED_NOT_RUN`; syntax/runtime behavior remains unverified. The draft PR was closed after the exact source changes were applied to the active feature branch. No merge to `main`, server activation, database, migration, browser, deployment or real-data operation occurred.
 
 This is a narrow BFF hardening correction. It does not close RC-0.3's full route × role × record × field/action matrix or the runtime acceptance gate. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+### 47.42 verification addendum — push-triggered Local Admin workflow also fails before steps
+
+After the BFF and proxy-test commits were applied directly to the active feature branch, the new push trigger ran Local Admin workflow runs `48984504318` (BFF commit `26197e2cfb62b3d59d346ed5a914d175b7ae9a32`) and `48984514913` (test commit `0b53c7cfb4a7955a35414cceb2de08232dcb51bd`). Both completed as `failure`; the workflow-job records expose `steps: null`, and log downloads do not return a log blob. The earlier PR-triggered Local Admin and source-tree workflow attempts behaved the same way. This confirms the failure is occurring before an observable test step across both trigger types. No pass/fail assertion result is available. Do not mark the suite executed successfully or attribute the failure to application code without runner logs.
