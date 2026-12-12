@@ -776,3 +776,26 @@ The owner-approved first-slice policy is password-only. The Event Core server co
 
 **Verification:** source re-fetched and static route/test changes inspected. The BFF proxy suite and login-service suite remain `AUTHORED_NOT_RUN`; no GitHub Actions were started. This does not implement activation/reset HTTP routes or select a password-compromise checker. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
+
+## 47.45 RC-0.3 — privacy-preserving compromised-password screening for bootstrap — 2026-12-12
+
+The first-manager bootstrap previously stopped unconditionally because its common/compromised-password checker was a hard-coded placeholder. Replaced that placeholder with a concrete Pwned Passwords range adapter and wired it into the local-only bootstrap command.
+
+**Implementation**
+- Added `apps/event-core/server/src/pwned-password-range-checker.mjs`.
+- SHA-1 is calculated locally. The adapter sends only the first five hexadecimal characters to `api.pwnedpasswords.com/range/{prefix}`; the raw password and full digest are never sent. It requests padded responses, rejects redirects, bounds response size, validates every response line and uses a four-second abort timeout.
+- The existing password policy still enforces 12 Unicode code points for all four roles. A compromised match, malformed response, HTTP error, network failure or timeout fails closed.
+- `scripts/bootstrap-first-manager.mjs` now injects this checker into the existing password policy and into `bootstrapFirstManager`. The bootstrap remains local-only, interactive, requires explicit database confirmation, and does not open a DB connection before password collection/confirmation and policy validation.
+
+**Source SHAs**
+- Range checker: `4811ee6e0d4dff386f0bad35b38193030f693297`
+- Range-checker tests: `520c4ca5fc9f6d50774ff0b4cb17070ec9ae68c4`
+- Bootstrap script: `4db26d3fd7553334ad3fb6bc0663caa81ded15ce`
+
+**Verification**
+- Range-checker test suite: **4/4 passed** in an isolated Node test directory using the same implementation and test cases; `node --check` passed for the isolated checker source.
+- This was not a full repository checkout/test run. The bootstrap integration, Argon2 native package, PostgreSQL transaction, actual Pwned Passwords network call and first-manager creation were not executed. No GitHub Actions or migrations were run.
+- External dependency: bootstrap now requires outbound HTTPS access to `api.pwnedpasswords.com`; unavailable service intentionally blocks bootstrap. This provider choice is recorded for owner review before production use.
+
+This removes the unconditional checker placeholder from the local bootstrap path, but does not implement employee activation/reset delivery or admin-issued token HTTP routes. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
