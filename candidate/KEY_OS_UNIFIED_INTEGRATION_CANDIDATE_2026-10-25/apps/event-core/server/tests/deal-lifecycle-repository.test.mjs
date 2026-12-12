@@ -123,6 +123,6 @@ test('transaction repositories discard clients when rollback fails', () => {
   for (const file of files) {
     const source = readFileSync(new URL(file, root), 'utf8');
     assert.match(source, /client\\.release\\(discardClientError\\)/, file + ' must discard a client after rollback failure');
-    assert.match(source, /catch\\(rollbackError\\)/, file + ' must detect rollback failure');
+    assert.match(source, /catch\\s*\\(rollbackError\\)/, file + ' must detect rollback failure');
   }
 });
