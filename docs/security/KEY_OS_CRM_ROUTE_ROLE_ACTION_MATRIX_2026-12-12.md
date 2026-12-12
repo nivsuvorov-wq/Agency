@@ -108,3 +108,24 @@ Agent response projection was narrowed in `crm-attachment-repository.mjs` blob `
 - Repaired the truncated catalogue `listPage()`/missing `count()` implementation. Existing snapshot and filter-parity tests remain NOT_RUN. Added contact scope/projection regression tests, NOT_RUN.
 
 No new authorization policy was introduced. Runtime, PostgreSQL and browser acceptance remain NOT_RUN.
+
+## 5. Current Local Admin/BFF reconciliation — 2026-12-12
+
+Current source snapshot:
+- Local Admin `public/app.js`: `fd167c022060b47b02866779bcb640f6e6750e34`.
+- Local Admin BFF `event-core-auth-proxy.mjs`: `85db45d0991d0ec46b70d62d3af606958597826e`.
+- Event Core `crm-http.mjs`: `c5741b31dabedcffa7544f43c8fe8885432b32e1`.
+- Event Core `authz.mjs`: `5a2d4169a6c97d1a164fbfcc1ca1ebcca83c7555`.
+- Event Core active `server.mjs`: `fa1c628c6ddf0252d1530e1fcecb08eaad9f623f`.
+
+Fresh UI scan: 125 actual `crmRequest(` invocations; current BFF CRM allowlist: 76 route-pattern entries. This replaces the earlier 85-pattern count and stale source hashes above.
+
+Important distinction: Event Core `crm-http.mjs` still contains the assignment preview/commit handler, but the current Local Admin BFF has no `/api/crm/leads/:id/assignment` entry. Therefore neither GET preview nor POST commit can be forwarded through the BFF. The legacy UI select is disabled by the central gate, and a capture-phase `change` guard now stops synthetic/programmatic changes before the old delegated handler. Do not add the assignment route to the BFF as part of this release slice.
+
+Unapproved write methods remain excluded by BFF route/method policy and their UI controls/forms are gated: saved views, buyer requirements/shortlists, lead-to-deal booking, catalogue writes, attachment upload/review, automation writes/run, notification read-state, KPI/marketing spend, metadata schema/relations, layout/widget configuration and generic record/custom-field writes.
+
+Admitted writes remain the explicit first-slice set: manager lead create/details; scoped lead interaction/follow-up; calendar create/update/attendance/response/recontact/property feedback; task status; deal lifecycle/document register; and finance operations. Their handler/repository action, role and scope boundaries remain separately recorded in the source matrix. Event Core's active `server.mjs` still does not mount CRM or employee-auth, so these routes are not a live runtime surface.
+
+Lead create/details, ordinary interaction, and deal-document retry keys have been aligned with repository replay contracts (see route/wiring matrix §30.31 and caller matrix §6). Calendar create/update remain a separate retry-safety gap.
+
+Static only. No tests, syntax check, CI, server, database, migration, browser or deployment acceptance. Owner decisions in §3 and the full route × method × role × action/read-policy × field projection closure remain open.
