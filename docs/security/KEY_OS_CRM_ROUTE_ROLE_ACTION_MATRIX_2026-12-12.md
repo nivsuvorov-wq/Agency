@@ -98,3 +98,13 @@ No implementation change should be made for these six items until policy is appr
 ### Attachment list projection follow-up
 
 Agent response projection was narrowed in `crm-attachment-repository.mjs` blob `5804a083739d8691b0a0efe1fa964d850577adc9`. Actionable feedback remains visible; internal reviewer/uploader/verification identifiers are not selected for agents. The new repository test is authored but NOT_RUN.
+
+### Contact and real-estate catalogue read projection follow-up — 2026-12-12
+
+- `GET /api/crm/records/contacts` and `GET /api/crm/records/contacts/:id`: fixed contact projection (`id,name,phone,email,created_at,updated_at)); agent scope is through a currently assigned lead; manager scope is an active-manager agency predicate.
+- `GET /api/crm/contacts/:id/leads`: agent current-assignment scope / manager agency scope; current repository cap is 100 with no continuation token. The contact page widget shows a configured subset (default 10), so this is a summary and must not be presented as complete lead history.
+- `GET /api/crm/catalog/{developers,projects,properties}`: agent and manager reads; manager-only writes. Developer phone/email are in the returned projection and rendered by the UI for both roles. FIELD-05 remains an explicit product-owner decision; no field masking change was made.
+- Property list/detail projections are catalogue data only; the picker presents lot-level properties, includes project name, and treats status as reference information. It does not book, reserve, or mutate the developer's inventory.
+- Repaired the truncated catalogue `listPage()`/missing `count()` implementation. Existing snapshot and filter-parity tests remain NOT_RUN. Added contact scope/projection regression tests, NOT_RUN.
+
+No new authorization policy was introduced. Runtime, PostgreSQL and browser acceptance remain NOT_RUN.
