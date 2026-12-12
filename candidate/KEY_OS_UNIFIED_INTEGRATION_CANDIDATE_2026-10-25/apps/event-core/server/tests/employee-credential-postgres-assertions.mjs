@@ -24,12 +24,13 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
     authorizeDeactivateEmployee: allow
   });
 
+  const employeeEmail = 'credential-agent-' + managerId + '@example.test';
   const provision = {
     actorId: managerId,
     username: 'new.agent',
     displayName: 'New Agent',
     role: 'agent',
-    email: null,
+    email: employeeEmail,
     idempotencyKey: 'pg-employee-provision-1',
     requestId: 'pg-employee-provision-request-1'
   };
@@ -45,14 +46,14 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
      WHERE u.id=$1`,
     [employeeId]
   );
-  assert.equal(identity.rows[0].email, null, 'work email is optional');
+  assert.equal(identity.rows[0].email, employeeEmail, 'invitation requires a deliverable employee email');
   assert.equal(identity.rows[0].active, true);
   assert.equal(identity.rows[0].username, 'new.agent');
   assert.equal(identity.rows[0].password_hash, null, 'no default password is created');
   assert.equal(identity.rows[0].activated_at, null);
 
   const activation = await repo.issueActivationToken({
-    actorId: adminId, userId: employeeId,
+    actorId: managerId, userId: employeeId,
     expiresAt: new Date(Date.now() + 3600000), requestId: 'pg-activation-issue-1'
   });
   const storedActivation = await client.query(
