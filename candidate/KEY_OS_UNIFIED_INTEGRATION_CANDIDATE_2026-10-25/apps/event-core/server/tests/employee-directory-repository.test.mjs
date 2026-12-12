@@ -14,7 +14,7 @@ test('returns only active agents and minimal directory fields', async () => {
   assert.equal(rows.length, 1);
   assert.match(query.sql, /agent\.role='agent' AND agent\.active=true/);
   assert.match(query.sql, /manager\.role='manager' AND manager\.active=true/);
-  assert.match(query.sql, /credential\\.activated_at/);
+  assert.equal(query.sql.includes('credential.activated_at'), true);
   assert.deepEqual(query.values, [manager.userId, 100]);
 });
 
