@@ -1290,6 +1290,6 @@ Direct `fetch(` callsites are limited to four source lines:
 - The internal fetch inside `crmRequest()` itself.
 - Signed object-storage `PUT` to the upload-intent URL; upload-intent and completion API commands themselves use `crmRequest()`.
 
-No additional direct fetch/XHR/sendBeacon CRM API path was found in the current `app.js` scan. The three non-literal `crmRequest` callsites are a conditional saved-view create/update path, a collection path selected from the fixed route map, and the helper declaration; they require callsite-by-callsite route resolution rather than counting only literal string prefixes.
+No additional direct fetch/XHR/sendBeacon CRM API path was found in the current `app.js` scan. Two actual `crmRequest` callsites use non-literal route expressions: a conditional saved-view create/update path and a collection path selected from the fixed route map. The third non-literal textual occurrence is the helper declaration. The two dynamic callers require callsite-by-callsite route resolution rather than counting only literal string prefixes.
 
 This is a static transport inventory, not proof of successful runtime forwarding. BFF method/query allowlist, Event Core named actions, record scope and repository checks remain separate gates. The active Event Core server still does not mount CRM/auth. No tests, syntax check, CI, server, database, migration, browser or deployment was run.
