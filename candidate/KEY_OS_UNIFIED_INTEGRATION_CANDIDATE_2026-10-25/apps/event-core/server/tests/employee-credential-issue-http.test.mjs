@@ -18,11 +18,11 @@ function setup(overrides = {}) {
   const credentialRepository = {
     async issueActivationToken(command) {
       calls.push(['issue-activation', command]);
-      return { token, userId, purpose: 'activation', expiresAt: new Date('2026-12-13T00:00:00Z') };
+      return { token, userId, recipientEmail: 'agent@example.test', purpose: 'activation', expiresAt: new Date('2026-12-13T00:00:00Z') };
     },
     async issuePasswordResetToken(command) {
       calls.push(['issue-reset', command]);
-      return { token, userId, purpose: 'password_reset', expiresAt: new Date('2026-12-13T00:00:00Z') };
+      return { token, userId, recipientEmail: 'agent@example.test', purpose: 'password_reset', expiresAt: new Date('2026-12-13T00:00:00Z') };
     },
     async revokeIssuedOneTimeToken(command) { calls.push(['revoke', command]); return { revoked: true }; }
   };
@@ -48,6 +48,7 @@ test('manager issuance delivers token server-side and never returns it to browse
   assert.equal(calls[0][0], 'issue-activation');
   assert.equal(calls[1][0], 'deliver');
   assert.equal(calls[1][1].token, token);
+  assert.equal(calls[1][1].recipientEmail, 'agent@example.test');
 });
 
 test('password reset uses its separate action and repository operation', async () => {
