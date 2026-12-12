@@ -266,11 +266,18 @@ Neither route is present in the first, active `CRM_ROUTES` array (BFF blob above
 
 **Disposition:** P1 / NAMED-ACTION COVERAGE GAP, not a demonstrated cross-user write: repository attendee scope is present. Decide whether attendee response is a distinct capability; if yes, add its named action and enforce it in HTTP. Preserve the repository attendee check regardless.
 
-### 9.5 Property attachment read remains broader than assigned-work scope
+### 9.5 Property attachment read is restricted to assigned work — FIELD-02
 
-The UI attachment list calls `GET /api/crm/attachments?parentType=property&parentId=...` (app.js blob `36512927986af9112a7d62f71a73630362921d2d`, around line 673). BFF admits the route. Event Core delegates to `crm-attachment-repository.mjs`, blob `52aad98904c5f2a4881caf89c4a9e12e90a23fcd`. In `authorizeParent`, lead/contact/deal parents are scoped through the agent's current assigned lead, but property parents use only `SELECT p.id FROM key_properties p WHERE p.id=$1::uuid`; no assignment, project relationship or work-scope check is applied for reads. Property writes remain manager-only.
+**Owner policy approved 2026-12-12:** agents may read property attachments only when the property is connected to their current assigned work. General catalogue visibility does not grant attachment visibility. Managers retain agency-wide read access; property attachment writes remain manager-only.
 
-**Disposition:** P1 / FIELD-02 OWNER POLICY REQUIRED. Until the owner clarifies whether property attachments are shared catalogue collateral or assigned-work material, do not widen access or assume all agents may read every property's attachments. Negative tests must include a known property outside the agent's assigned work.
+Implementation in `crm-attachment-repository.mjs` now applies the following server-side parent scope for agent reads:
+- A canonical booked deal links the property to a lead currently assigned to the acting agent (`key_deals.property_id` + `key_leads.responsible_user_id`).
+- An explicitly linked showing links the property to work assigned through the showing's lead owner, responsible agent, or attendee (`key_calendar_event_properties`, `key_calendar_events`, and `key_calendar_event_attendees`). Only scheduled/completed showing events qualify; cancelled events do not.
+- A property outside both relationships resolves as not found, avoiding disclosure of its existence. Agent property writes continue to fail closed.
+
+Regression coverage was added for assigned-deal access, assigned-showing access, out-of-scope property denial, manager-wide reads, and agent write denial in `crm-attachment-repository.test.mjs`.
+
+**Evidence boundary:** source and test changes are committed; tests are authored but NOT_RUN. No CI, PostgreSQL, migration, browser, deployment or real-data operation was run.
 
 ### 9.6 RC-0.3 consequence
 
