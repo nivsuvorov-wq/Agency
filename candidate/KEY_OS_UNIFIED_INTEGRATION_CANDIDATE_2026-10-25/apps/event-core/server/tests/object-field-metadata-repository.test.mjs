@@ -13,7 +13,7 @@ test('custom field writes hold the lead assignment lock through commit', () => {
 
   const begin = method.indexOf("await client.query('BEGIN')");
   const assignmentLock = method.indexOf('AND responsible_user_id=$2::uuid FOR SHARE');
-  const managerRecordLock = method.indexOf('FOR SHARE');
+  const managerRecordLock = method.indexOf('`SELECT 1 FROM "${tableName}" WHERE "${primaryKey}"=$1::uuid FOR SHARE`');
   const write = method.indexOf('INSERT INTO key_custom_field_values');
   const commit = method.indexOf("await client.query('COMMIT')");
 
