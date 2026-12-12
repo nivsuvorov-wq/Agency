@@ -908,3 +908,16 @@ Re-fetched current `crm-http.mjs`, `first-slice-crm-runtime.mjs`, `buyer-matchin
 **Disposition:** no source change. Keep buyer matching and deal-create routes out of the protected runtime until owner approves action keys, roles, scopes and read projections, then add HTTP negative tests proving denial before repository access. Do not treat successful repository isolation as permission to expose the route.
 
 No tests run; no active server, DB, migration, browser, deployment or real-data operation. CRM remains unmounted.
+
+### 18.22 RC-0.3 calendar event creation retry/idempotency proof
+
+The exact UI → BFF → HTTP → repository path was re-fetched.
+
+- Calendar create UI (app.js, create-form submit handler) generates requestId: crypto.randomUUID() immediately in each submit call. Unlike several other commands, the value is not retained in form/state for an ambiguous-response retry; a second submit generates a different request ID.
+- BFF admits POST /api/crm/calendar/events and forwards the body. Event Core validates that requestId is a non-empty string and passes it to the repository.
+- crm-calendar-event-repository.mjs uses that value only in the key_audit_events.request_id column. It does not claim/insert an actor-scoped idempotency record, check a prior result, or return the original event on replay.
+- The create transaction inserts the event, attendees, property links, audit event and meeting reminders. The transaction is atomic for one attempt, but retry after an ambiguous response can create a second event and duplicate reminders.
+
+**Disposition:** confirmed P1 reliability gap, not an authorization bypass. The approved calendar.event.create named action remains enforced. Before runtime acceptance, implement actor-scoped idempotency with canonical payload fingerprint and replay of the original event result; changed-payload reuse must conflict. Persist the same client key across retries until a definitive response, then rotate it for a new intentional event. The idempotency claim, event, attendees/properties, audit and reminder enqueue must commit atomically. Add concurrent same-key, retry-after-commit, changed-payload conflict, rollback-on-audit/reminder-failure and different-actor isolation tests. No source change is made in this trace because the persistent command record/schema contract must be designed with the migration chain rather than adding an in-memory or audit-only approximation.
+
+No tests run; no server, DB, migration, browser, deployment or real-data operation. CRM remains unmounted.
