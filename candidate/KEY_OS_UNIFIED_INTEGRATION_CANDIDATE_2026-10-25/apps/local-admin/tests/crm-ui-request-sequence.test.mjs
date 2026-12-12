@@ -89,3 +89,21 @@ test('document list loader also invalidates work when the active record changes 
   assert.match(loader, /state\.objectKey==='deals'&&state\.selectedId===dealId&&crmState\.workspaceTab==='objects'/);
   assert.match(loader, /recordLoadSequence===crmObjectRecordLoadSequence/);
 });
+
+test('object metadata refresh ignores stale responses and errors from an earlier request', () => {
+  const loader = sourceFunction('loadObjectMetadata', 'let crmSalesAnalyticsRequestSequence=0;');
+  assert.match(loader, /requestSequence=\+\+crmObjectMetadataRequestSequence/);
+  assert.match(loader, /if\(requestSequence!==crmObjectMetadataRequestSequence\)return/);
+  assert.match(loader, /if\(requestSequence===crmObjectMetadataRequestSequence\)crmState\.metadata\.error/);
+  assert.match(loader, /if\(requestSequence===crmObjectMetadataRequestSequence\)[\s\S]*?crmState\.metadata\.loading = false/);
+});
+
+test('leaving CRM record and object workspaces invalidates their in-flight list and detail reads', () => {
+  const start = appSource.indexOf('function invalidateCrmWorkspaceReadRequests(nextSection)');
+  const end = appSource.indexOf('\nfunction restoreCrmSectionUrlState', start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const invalidation = appSource.slice(start, end);
+  assert.match(invalidation, /workspaceTab==='records'&&nextSection!=='records'[\s\S]*?crmLeadListLoadSequence\+=1;[\s\S]*?crmTimelineRequestSequence\+=1/);
+  assert.match(invalidation, /workspaceTab==='objects'&&nextSection!=='objects'[\s\S]*?crmObjectRecordsLoadSequence\+=1;[\s\S]*?crmObjectRecordLoadSequence\+=1/);
+});
