@@ -1562,3 +1562,19 @@ A small consistency hardening was still worthwhile: the compensation register an
 Added source-contract tests for both read projections and schema tests preserving the single-allocation and immutable-deal invariants.
 
 Commits: read model `05616bb514d197c919d612ae40d4bb9d2edcde65`; read-model test `62a86907b4942cf50503f065b708a47a43f6f11c`; schema test `117f3e392e4e50465da05d4130f1ecccd8d8bc58`. Tests AUTHORED / NOT_RUN. No GitHub Actions, unit tests, PostgreSQL, browser, API runtime or deployment executed.
+
+
+### WP-0.4at — reconcile developer commission refunds independently from prior agent payouts — 2026-12-12
+
+Static review found that reconcileMovement rejected a valid, reconciled developer commission refund whenever the agent's already-recorded payouts exceeded the reduced commission share. This coupled the agency's actual cash refund to the agent's historical payout and could prevent recording a real bank movement.
+
+Corrected the rule:
+- Commission refunds are now limited by the agency's reconciled commission receipts, not by whether the agent has already been paid.
+- All registered commission refunds, including other pending refunds, reserve capacity against reconciled receipts. The deal row and allocation row remain locked while the refund is reconciled.
+- If a refund reduces the agent's earned share below amounts already paid, KEY OS keeps the historical payout intact and treats the difference as an informational advance; no automatic agent receivable/debt is created.
+- The per-deal compensation read model now exposes advance_amount separately from available, and the Finance UI displays an explicit “Аванс агенту” column.
+- Added focused source-contract regressions for refund capacity and advance visibility.
+
+Repository commit: f8cb0a816adba9eb278e71518f113a527219aefa; repository test commit: 4d0f8a1064f25fc2b13f3d1880e3bded877f87a0; read-model commit: 46665153e3ec8b659d73fb1a275fe86d4355b3bd; read-model test commit: f8337e77affd244d00e39b35fd1c4cb49c3f298e; Finance UI commit: 51f0a4a924d38b9a2f00777d961be695717f0a24.
+
+Tests AUTHORED / NOT_RUN. No GitHub Actions, unit tests, PostgreSQL, browser, API runtime or deployment executed. This is a static source correction; actual reconciliation, pending-refund contention and UI behavior remain unverified.
