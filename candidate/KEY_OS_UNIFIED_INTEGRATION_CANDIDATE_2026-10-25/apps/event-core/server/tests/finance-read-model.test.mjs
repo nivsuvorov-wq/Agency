@@ -442,3 +442,31 @@ test('lifetime agent compensation totals distinguish historical outstanding from
   assert.match(summary, /AS outstanding/);
   assert.match(summary, /AS payable_outstanding/);
 });
+
+
+test('agent directory reads canonical key_users identities and retains historical payees', async () => {
+  const calls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params) {
+          calls.push({ sql, params });
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_users u')) return { rows: [{ agent_id: dealId, display_name: 'Agent', active: false, current_role: 'manager' }], rowCount: 1 };
+          if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const model = createFinanceReadModel(pool, policies);
+  const result = await model.listAgents({ actorId, limit: 50, offset: 0 });
+  assert.equal(result.items[0].agent_id, dealId);
+  assert.equal(result.items[0].active, false);
+  const query = calls.find(call => call.sql.includes('FROM key_users u'))?.sql || '';
+  assert.match(query, /u\.role='agent'/);
+  assert.match(query, /key_finance_agent_commission_allocations/);
+  assert.match(query, /movement_type='agent_payout'/);
+  assert.equal(calls.at(-1).sql, 'COMMIT');
+});
