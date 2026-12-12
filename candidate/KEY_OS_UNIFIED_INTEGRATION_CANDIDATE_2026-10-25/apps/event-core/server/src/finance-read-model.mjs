@@ -300,7 +300,7 @@ export function createFinanceReadModel(pool, {
                FROM key_finance_commission_basis_evidence e
                JOIN key_crm_attachments attachment ON attachment.id=e.attachment_id
                JOIN key_finance_commission_bases basis ON basis.id=e.commission_basis_id
-               WHERE basis.deal_id=d.id
+               WHERE basis.deal_id=d.id AND basis.expected_commission_confirmed=true
                  AND attachment.parent_type='deal' AND attachment.parent_id=d.id
                  AND attachment.state='available' AND attachment.scan_result='clean'
                  AND attachment.sha256_hex IS NOT NULL AND attachment.scanned_at IS NOT NULL
