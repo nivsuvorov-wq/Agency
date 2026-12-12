@@ -129,6 +129,7 @@ export function createFinanceReadModel(pool, {
     async listDeals(query = {}) {
       const actorId = uuid(query.actorId, 'actor_id');
       const limit = page(query.limit, 100, 200);
+      const offset = page(query.offset, 0, 100000);
       return withReadSnapshot(pool, async client => {
         const actor = await activeActor(client, actorId);
         await authorize(authorizeReadFinance, {
@@ -148,10 +149,10 @@ export function createFinanceReadModel(pool, {
            JOIN key_users u ON u.id=d.booking_agent_id
            LEFT JOIN key_finance_commission_bases b ON b.deal_id=d.id
            ORDER BY d.booked_at DESC, d.id DESC
-           LIMIT $1`,
-          [limit]
+           LIMIT $1 OFFSET $2`,
+          [limit + 1, offset]
         );
-        return Object.freeze({ items: result.rows, limit });
+        return Object.freeze({ items: result.rows.slice(0, limit), limit, offset, hasMore: result.rows.length > limit });
       });
     },
 
@@ -245,8 +246,8 @@ export function createFinanceReadModel(pool, {
            LIMIT $1 OFFSET $2`,
           [limit, offset]
         );
-        const payouts = await client.query("SELECT m.id, m.deal_id, m.agent_id, u.display_name AS agent_name, c.name AS contact_name, m.movement_date, m.compensation_month, m.amount::text AS amount, m.currency, m.counterparty_ref, m.reconciliation_status, m.evidence_ref FROM key_finance_movements m JOIN key_users u ON u.id=m.agent_id JOIN key_deals d ON d.id=m.deal_id JOIN key_contacts c ON c.id=d.contact_id WHERE m.movement_type='agent_payout' ORDER BY m.movement_date DESC, m.id DESC LIMIT 200");
-        return Object.freeze({ items: result.rows, payouts: payouts.rows, limit, offset });
+        const payouts = await client.query("SELECT m.id, m.deal_id, m.agent_id, u.display_name AS agent_name, c.name AS contact_name, m.movement_date, m.compensation_month, m.amount::text AS amount, m.currency, m.counterparty_ref, m.reconciliation_status, m.evidence_ref FROM key_finance_movements m JOIN key_users u ON u.id=m.agent_id JOIN key_deals d ON d.id=m.deal_id JOIN key_contacts c ON c.id=d.contact_id WHERE m.movement_type='agent_payout' ORDER BY m.movement_date DESC, m.id DESC LIMIT $1 OFFSET $2", [limit + 1, offset]);
+        return Object.freeze({ items: result.rows.slice(0, limit), payouts: payouts.rows.slice(0, limit), limit, offset, hasMore: result.rows.length > limit, payoutsHasMore: payouts.rows.length > limit });
       });
     },
 
@@ -382,9 +383,9 @@ export function createFinanceReadModel(pool, {
            WHERE ($1::text IS NULL OR e.status=$1)
            ORDER BY COALESCE(e.due_date, e.incurred_date, e.planned_date) DESC, e.created_at DESC
            LIMIT $2 OFFSET $3`,
-          [status, limit, offset]
+          [status, limit + 1, offset]
         );
-        return Object.freeze({ items: result.rows, limit, offset });
+        return Object.freeze({ items: result.rows.slice(0, limit), limit, offset, hasMore: result.rows.length > limit });
       });
     },
 
@@ -406,9 +407,9 @@ export function createFinanceReadModel(pool, {
            WHERE reconciliation_status='unreconciled'
            ORDER BY movement_date ASC, id ASC
            LIMIT $1 OFFSET $2`,
-          [limit, offset]
+          [limit + 1, offset]
         );
-        return Object.freeze({ items: result.rows, limit, offset });
+        return Object.freeze({ items: result.rows.slice(0, limit), limit, offset, hasMore: result.rows.length > limit });
       });
     }
   });
