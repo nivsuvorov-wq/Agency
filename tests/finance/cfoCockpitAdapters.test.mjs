@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  mapAgentRecord,
   mapDealRecord,
   mapMovementRecord,
   mapExpenseRecord,
@@ -193,4 +194,16 @@ test("register adapter rejects broken links but permits explicitly unallocated c
     }]
   });
   assert.equal(valid.movements[0].dealId, null);
+});
+
+
+test("agent adapter maps the canonical agent identity and compensation settings", () => {
+  assert.deepEqual(mapAgentRecord({
+    agent_id: "a1", display_name: "Agent One", currency: "RUB", guarantee_eligible: true
+  }), {
+    agentId: "a1", displayName: "Agent One", currency: "RUB", guaranteeEligible: true
+  });
+  assert.throws(() => mapAgentRecord({ agent_id: "a1", guarantee_eligible: "yes" }), /must be boolean/);
+  const mapped = mapFinanceRegisters({ agents: [{ agent_id: "a1" }] });
+  assert.equal(mapped.agents[0].currency, "RUB");
 });
