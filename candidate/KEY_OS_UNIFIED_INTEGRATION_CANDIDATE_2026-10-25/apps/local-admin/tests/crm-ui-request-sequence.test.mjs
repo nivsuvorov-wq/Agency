@@ -608,3 +608,21 @@ test('workspace bootstrap stops when a newer browser route supersedes an awaited
   assert.ok(bootstrap.includes('catch {\n          if (!isCurrentBootstrap()) return;'));
   assert.ok((bootstrap.match(/if \(!isCurrentBootstrap\(\)\) return;/g) || []).length >= 10);
 });
+
+
+test('page-layout persistence is enabled only through its versioned and record-scoped save handler', () => {
+  const gateStart = appSource.indexOf('const CRM_UNAPPROVED_WRITE_GATES = Object.freeze([');
+  const gateEnd = appSource.indexOf('function crmUnavailableWriteTarget', gateStart);
+  const gates = appSource.slice(gateStart, gateEnd);
+  const start = appSource.indexOf("else if(action==='save')", appSource.indexOf("const pageLayoutControl="));
+  const end = appSource.indexOf("renderCrmWorkspace();return;", start);
+  const handler = appSource.slice(start, end);
+  assert.ok(gateStart >= 0 && gateEnd > gateStart);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(gates, /data-page-layout-action="save"/);
+  assert.match(handler, /if\(state\.pageLayoutSaving\)/);
+  assert.match(handler, /const objectKey=state\.objectKey,recordId=state\.selectedId/);
+  assert.match(handler, /state\.selectedId===recordId&&state\.pageLayoutRequestSequence===sequence/);
+  assert.match(handler, /expectedVersion:state\.pageLayoutVersion/);
+  assert.match(handler, /finally\{if\(state\.pageLayoutRequestSequence===sequence\)\{state\.pageLayoutSaving=false/);
+});
