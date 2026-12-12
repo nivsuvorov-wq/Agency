@@ -1879,3 +1879,8 @@ Implemented at source level in the isolated Event Core integration candidate:
 
 This bridge does not create a second payable register and does not execute payments. Migration is not applied; endpoint is not activated/deployed; tests remain AUTHORED / NOT_RUN.
 
+
+### Stable campaign identity foundation
+
+Candidate migration 078 defines a stable internal campaign UUID, provider/account-scoped external identifiers, and an optional campaign reference on marketing spend entries. Spend creation accepts an explicit campaign ID; spend analytics exposes that ID alongside the untouched raw labels. Existing rows are not backfilled. This is identity groundwork only: no lead/UTM mapping or campaign revenue attribution is implied. Migration NOT_APPLIED; runtime/tests NOT_RUN.
+
