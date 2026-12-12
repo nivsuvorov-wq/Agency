@@ -385,3 +385,26 @@ Current source snapshot:
 No method/query or top-level response-envelope mismatch was found for these four read paths. This does **not** close the lead security scope: repository-level checks for timeline and relations, field projection, assignment changes, and role × owner × action negative cases still require separate source tracing and approved runtime negative tests. The UI's lead list consumes offset pagination; the server also returns `nextBefore`, but the current UI caller does not use it. This is not a mismatch because offset pagination is explicitly supported.
 
 **Verification boundary:** static inspection of the three source snapshots only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or network probe was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 17. RC-0.3 contract slice: lead interaction + follow-up task mutation
+
+**Status:** `STATICALLY_TRACED / BFF_METHOD_AND_UI_BODY_SHAPE_MATCH / ROLE_SCOPE_RUNTIME_ACCEPTANCE_OPEN`.
+
+Source snapshot remains:
+- UI `app.js`: `eb619290d54f682f529780f1fb6b2d9c93b79424`.
+- BFF `event-core-auth-proxy.mjs`: `7f34356ef23bf123764fa50c8633279c6b2acea3`.
+- Event Core `crm-http.mjs`: `00dc89fd4bc8b84c7d0645666e8a6cba4f39495b`.
+
+The UI uses `POST /api/crm/leads/:leadId/interactions` from the showing-feedback flow and the lead interaction form. The BFF route accepts POST only and no query parameters. Event Core independently accepts POST only, validates the lead UUID, and rejects mutation if request-integrity verification or the named action `interaction.record_and_followup` is unavailable or denied.
+
+The Event Core body allowlist is:
+- top-level: `idempotencyKey, channel, direction, occurredAt, outcome, notes, nextTask, calendarEventId`;
+- `nextTask`: `title, description, dueAt, priority`.
+
+The inspected UI callers send the required idempotency key, channel, direction, occurred-at timestamp and `nextTask.title/dueAt/priority`. The showing-feedback caller additionally sends `calendarEventId` and an outcome; both are allowed and the handler validates the outcome against the supported showing reactions. The ordinary interaction form sends no calendar event ID and uses the assigned-lead read as its record-scope check.
+
+For ordinary interactions, Event Core reads the assigned lead before mutation and passes its contact ID into the interaction/task repository. The handler comment states that the repository repeats ownership validation under a row lock before committing. For calendar-linked feedback, the handler instead requires a supported showing reaction and passes the calendar event ID to the repository. This is a meaningful authorization boundary and must be retained in negative tests; static inspection does not prove the repository's complete transaction behavior.
+
+**Disposition:** no BFF method/query mismatch or obvious UI-to-handler top-level body-key mismatch found in the inspected callers. Keep repository transaction, action-policy role matrix, manager/agent behavior and idempotency outcomes open for the role/scope trace and runtime acceptance.
+
+**Verification boundary:** source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or network probe was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
