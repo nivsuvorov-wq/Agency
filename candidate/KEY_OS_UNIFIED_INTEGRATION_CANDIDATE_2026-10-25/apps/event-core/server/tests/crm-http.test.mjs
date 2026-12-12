@@ -1883,7 +1883,7 @@ test('reviewed UTM observations and mapping decisions use guarded campaign endpo
   taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
   verifyMutationRequest:async()=>true,
   marketingCampaignRepository:{
-   async listObservedUtm(p,range){calls.push(['observations',range]);return[];},
+   async listObservedUtm(p,range){calls.push(['observations',range]);return{items:[],hasMore:false};},
    async listUtmMappings(){return[];},
    async createUtmMapping(p,body){calls.push(['mapping',body]);return{duplicate:false,item:{id:'mapping-1'}};}
   }
