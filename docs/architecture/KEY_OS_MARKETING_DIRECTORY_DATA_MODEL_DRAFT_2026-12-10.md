@@ -273,3 +273,8 @@ The finance read model now reports campaign/currency marketing cost components f
 
 Campaign spend reconciliation includes `allocated_to_expense`, `unallocated_recorded_spend` and an explicit expense-allocation coverage status. This exposes gaps between recorded marketing spend and canonical expense obligations; it must not be interpreted as cash settlement.
 
+
+### 12.5 Financial attribution completeness response
+
+The analytics read model adds `campaignDealCompleteness`, `campaignSpendCoverage`, `unassignedMarketingSpend` and `unattributedDirectExpenses`. These report period-scoped gaps between reviewed campaign/deal cohorts, reconciled commission receipts, currency-matched agent allocations, recorded spend and canonical expense allocations. "No reconciled receipt in period" is not a receivable or proof of non-payment. Unassigned spend and unattributed direct costs are surfaced, never guessed into a campaign. These diagnostics do not create agent debt or mutate financial history.
+
