@@ -53,6 +53,7 @@ test('new financial movements cannot be represented as reversals or commission r
   assert.match(immutableMovementsMigration, /commission_refund is retired/);
   assert.match(immutableMovementsMigration, /new movement must begin unreconciled at version one/);
   assert.match(immutableMovementsMigration, /Legacy-only field retained for historical rows/);
+  assert.match(immutableMovementsMigration, /financial records cannot be deleted or reversed; recorded facts remain immutable/);
 });
 
 test('finance changes append to shared audit and cannot be deleted or silently rewritten', () => {
