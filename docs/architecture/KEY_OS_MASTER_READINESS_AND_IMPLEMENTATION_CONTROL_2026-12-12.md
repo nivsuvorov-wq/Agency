@@ -939,3 +939,22 @@ Static UI request-sequence review found a stale continuation in the initial auth
 - Both updated files were re-fetched from the active branch after the commits; the guard and regression assertion are present.
 - Regression test is `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
 - Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; this closes one source-level stale-UI continuation only and does not complete WP-0.4 or RC-0.3.
+
+## 47.56 WP-0.4 — prevent stale related-object navigation from overriding a newer CRM selection — 2026-12-12
+
+A further asynchronous continuation was identified in `openCrmRelatedObject`. The function awaited the target object's collection load and then unconditionally opened the related record. If another object navigation, workspace transition, or record selection superseded that operation while the collection request was pending, the old continuation could reopen the stale related record.
+
+**Implementation**
+- `loadCrmObjectRecords` now returns its load sequence and the selected record ID produced by that collection load.
+- `openCrmRelatedObject` now uses a monotonic open sequence and, after the await, verifies that the related-object operation is still newest, its collection sequence remains current, the workspace and object are unchanged, and the selected record still matches the collection result.
+- The requested related record is opened only after all guards pass.
+- Added a focused static regression test for stale collection loads and intervening record selection.
+
+**Source commits**
+- UI fix: `121817a884bd5f018e465adc06ba0eb42d8ca251`
+- Regression assertion: `efa1f261ad08983fa42a23c4bcee1d1ca741e5f4`
+
+**Verification**
+- Updated application and test files were re-fetched from the active branch; the return value, guards and regression assertion are present.
+- Regression test is `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
+- Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; this closes one additional source-level stale-navigation continuation only and does not complete WP-0.4 or RC-0.3.
