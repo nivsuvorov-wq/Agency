@@ -1008,3 +1008,7 @@ Generic contact record list/detail returns `id,name,phone,email,created_at,updat
 Catalogue reads allow agent/manager and writes remain manager-only. BFF and Event Core query allowlists match. Catalogue page reads use one read-only REPEATABLE READ snapshot for items and total. Developer phone/email are returned and rendered to agents as well as managers; FIELD-05 visibility remains unresolved and unchanged. Lot-level property picker labels status as informational; KEY OS does not reserve or mutate developer inventory.
 
 Repaired truncated `listPage()` and restored standalone `count()` in `real-estate-catalog-repository.mjs`. Added agent/manager contact scope and projection regression tests. Tests remain NOT_RUN; runtime/browser/PostgreSQL/CI/deployment remain NOT_VERIFIED.
+
+## 35. Real-estate catalogue request sequencing (2026-12-12)
+
+`loadRealEstateCatalog()` now snapshots kind, offset, limit, query, status and project filter and uses a request sequence to prevent stale asynchronous responses from overwriting newer results or clearing a newer request's loading/error state. Responses from dependent developer/project lookups are guarded as well. Leaving the catalogue workspace invalidates pending response commits. Static regression test authored, NOT_RUN; runtime/browser acceptance NOT_VERIFIED.
