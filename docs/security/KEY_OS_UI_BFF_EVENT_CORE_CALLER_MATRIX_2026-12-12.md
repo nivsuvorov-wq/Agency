@@ -258,3 +258,15 @@ Only four `fetch(` source lines exist: the legacy local-demo request helper (beh
 Two actual `crmRequest` callers use non-literal route expressions and must be resolved from their fixed route map/conditional branches; the third non-literal textual occurrence is the helper declaration. They are not evidence of an unbounded path. This scan does not establish actual server reachability or browser behavior.
 
 No test, syntax check, CI, server, database, migration, browser or deployment was run. CRM remains unmounted.
+
+## 9. Calendar attendance and attendee-response caller replay contract — 2026-12-12
+
+Existing BFF route/method entries remain unchanged:
+- `POST /api/crm/calendar/events/:id/attendance`.
+- `POST /api/crm/calendar/events/:id/response`.
+
+Event Core continues to require mutation-integrity verification and the named action `calendar.event.attendance.record` (plus manager correction action when applicable) or `calendar.event.respond`. Repository scope remains responsible-agent-only for agent attendance and attendee-membership-only for response.
+
+Both operations now use the migration-074 actor/request ledger shared with create/update. Attendance replay precedes state/correction/version rejection after scope checks. Response replay precedes scheduled-state rejection after attendee membership checks. Original results are stored and replayed; changed payload reuse conflicts. State, audit and replay record commit atomically.
+
+Local Admin attendee-response and attendance controls use the session-persistent payload-bound request-key helper. Tests are authored and wired into PostgreSQL acceptance; not run. See Release Control §47.37. CRM remains unmounted.
