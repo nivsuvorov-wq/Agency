@@ -25,7 +25,7 @@ function dependencies(overrides = {}) {
   };
   const handler = createEmployeeProvisionHttpHandler({
     credentialRepository,
-    resolvePrincipal: async () => ({ userId: actorId, role: 'manager', active: true }),
+    resolvePrincipal: async () => ({ userId: actorId, role: 'admin', active: true }),
     authorizeAction: async (_principal, action) => action === 'auth.employee.provision',
     verifyMutationRequest: async () => true,
     consumeRateLimit: async () => true,
@@ -67,8 +67,8 @@ test('rejects manager requests with a non-agent role before provisioning', async
   assert.equal(calls.length, 0);
 });
 
-test('rejects unauthorized principal without provisioning', async () => {
-  const { handler, calls } = dependencies({ resolvePrincipal: async () => ({ userId: actorId, role: 'agent', active: true }) });
+test('rejects manager principal because owner policy reserves provisioning for administrators', async () => {
+  const { handler, calls } = dependencies({ resolvePrincipal: async () => ({ userId: actorId, role: 'manager', active: true }) });
   const result = await handler(request());
   assert.equal(result.status, 403);
   assert.equal(calls.length, 0);
