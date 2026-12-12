@@ -4289,7 +4289,9 @@ document.addEventListener('submit',async event=>{
   if(!attachmentId){toast('Выберите файл для привязки.','error');return;}
   button.disabled=true;
   try{
-   await crmRequest('/api/crm/deals/'+encodeURIComponent(linkForm.dataset.dealId)+'/document-items/'+encodeURIComponent(linkForm.dataset.itemId)+'/attachments',{method:'POST',body:{attachmentId,idempotencyKey:crypto.randomUUID()}});
+   const idempotencyKey=linkForm.dataset.idempotencyKey||(linkForm.dataset.idempotencyKey=crypto.randomUUID());
+   await crmRequest('/api/crm/deals/'+encodeURIComponent(linkForm.dataset.dealId)+'/document-items/'+encodeURIComponent(linkForm.dataset.itemId)+'/attachments',{method:'POST',body:{attachmentId,idempotencyKey}});
+   delete linkForm.dataset.idempotencyKey;
    toast('Файл привязан к требованию.');await Promise.all([loadCrmDealDocumentItems(linkForm.dataset.dealId),loadCrmRecordAttachments(linkForm.dataset.dealId,{render:false})]);renderCrmWorkspace();
   }catch(error){toast(error.message,'error');button.disabled=false;}
  }
@@ -4302,7 +4304,9 @@ document.addEventListener('click',async event=>{
  const dealId=crmState.recordBrowser.selectedId,itemId=action.dataset.dealDocumentTransition,toStatus=action.dataset.toStatus;
  action.disabled=true;
  try{
-  await crmRequest('/api/crm/deals/'+encodeURIComponent(dealId)+'/document-items/'+encodeURIComponent(itemId)+'/transitions',{method:'POST',body:{toStatus,expectedVersion:Number(action.dataset.version),idempotencyKey:crypto.randomUUID()}});
+  const idempotencyKey=action.dataset.idempotencyKey||(action.dataset.idempotencyKey=crypto.randomUUID());
+  await crmRequest('/api/crm/deals/'+encodeURIComponent(dealId)+'/document-items/'+encodeURIComponent(itemId)+'/transitions',{method:'POST',body:{toStatus,expectedVersion:Number(action.dataset.version),idempotencyKey}});
+  delete action.dataset.idempotencyKey;
   toast('Статус документа обновлён.');await loadCrmDealDocumentItems(dealId);renderCrmWorkspace();
  }catch(error){toast(error.message,'error');action.disabled=false;}
 });
