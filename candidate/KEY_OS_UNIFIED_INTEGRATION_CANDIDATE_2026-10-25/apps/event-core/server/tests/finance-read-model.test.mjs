@@ -128,3 +128,82 @@ test('unreconciled queue returns bounded pagination and only unreconciled facts'
   assert.equal(result.items.length, 1);
   assert.deepEqual(captured.params, [25, 50]);
 });
+
+
+test('finance deal picker uses stable offset pagination and explicit hasMore lookahead', async () => {
+  const calls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params) {
+          calls.push({ sql, params });
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals d')) return { rows: [{ deal_id: 'a' }, { deal_id: 'b' }, { deal_id: 'c' }], rowCount: 3 };
+          if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const model = createFinanceReadModel(pool, policies);
+  const result = await model.listDeals({ actorId, limit: 2, offset: 10 });
+  assert.deepEqual(result.items, [{ deal_id: 'a' }, { deal_id: 'b' }]);
+  assert.equal(result.hasMore, true);
+  assert.equal(result.offset, 10);
+  assert.deepEqual(calls.find(x => x.sql.includes('FROM key_deals d')).params, [3, 10]);
+});
+
+test('finance expense and reconciliation pages expose hasMore without leaking lookahead rows', async () => {
+  const calls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params) {
+          calls.push({ sql, params });
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_expenses e')) return { rows: [{ id: 'e1' }, { id: 'e2' }, { id: 'e3' }], rowCount: 3 };
+          if (sql.includes("WHERE reconciliation_status='unreconciled'")) return { rows: [{ id: 'm1' }, { id: 'm2' }, { id: 'm3' }], rowCount: 3 };
+          if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const model = createFinanceReadModel(pool, policies);
+  const expenses = await model.listExpenses({ actorId, limit: 2, offset: 4 });
+  const queue = await model.listUnreconciledMovements({ actorId, limit: 2, offset: 6 });
+  assert.deepEqual(expenses.items, [{ id: 'e1' }, { id: 'e2' }]);
+  assert.equal(expenses.hasMore, true);
+  assert.deepEqual(queue.items, [{ id: 'm1' }, { id: 'm2' }]);
+  assert.equal(queue.hasMore, true);
+  assert.deepEqual(calls.find(x => x.sql.includes('FROM key_finance_expenses e')).params, [null, 3, 4]);
+  assert.deepEqual(calls.find(x => x.sql.includes("WHERE reconciliation_status='unreconciled'")).params, [3, 6]);
+});
+
+test('agent compensation and payout registers paginate independently with lookahead rows', async () => {
+  const calls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params) {
+          calls.push({ sql, params });
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_deals d')) return { rows: [{ deal_id: 'd1' }, { deal_id: 'd2' }, { deal_id: 'd3' }], rowCount: 3 };
+          if (sql.includes("WHERE m.movement_type='agent_payout'")) return { rows: [{ id: 'p1' }], rowCount: 1 };
+          if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const model = createFinanceReadModel(pool, policies);
+  const result = await model.listAgentCompensation({ actorId, limit: 2, offset: 8 });
+  assert.deepEqual(result.items, [{ deal_id: 'd1' }, { deal_id: 'd2' }]);
+  assert.equal(result.hasMore, true);
+  assert.deepEqual(result.payouts, [{ id: 'p1' }]);
+  assert.equal(result.payoutsHasMore, false);
+  assert.deepEqual(calls.filter(x => x.sql.includes('LIMIT $1 OFFSET $2')).map(x => x.params), [[3, 8], [3, 8]]);
+});
