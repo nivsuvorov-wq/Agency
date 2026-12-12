@@ -1708,25 +1708,35 @@ function renderCrmTimeline() {
     (timeline.error ? '<p class="crm-form-error">' + esc(timeline.error) + '</p>' : '') +
     (timeline.hasMore ? '<button type="button" class="outline-button" data-crm-timeline-more ' + (timeline.loading ? 'disabled' : '') + '>Загрузить ещё</button>' : '') + '</div>';
 }
+let crmTimelineRequestSequence = 0;
 async function loadCrmTimeline({ append = false } = {}) {
   const leadId = crmState.selectedLeadId;
-  if (!leadId || crmState.timeline.loading) return;
-  if (!append) crmState.timeline = { leadId, items: [], loading: true, error: '', nextCursor: null, hasMore: false };
-  else crmState.timeline.loading = true;
+  if (!leadId || (append && (crmState.timeline.loading || crmState.timeline.leadId !== leadId))) return;
+  const requestSequence = ++crmTimelineRequestSequence;
+  if (!append) crmState.timeline = { leadId, items: [], loading: true, error: '', nextCursor: null, hasMore: false, requestSequence };
+  else {
+    crmState.timeline.loading = true;
+    crmState.timeline.requestSequence = requestSequence;
+  }
   renderCrmWorkspace();
   try {
     const cursor = append ? crmState.timeline.nextCursor : null;
     const query = new URLSearchParams({ limit: '50' });
     if (cursor) query.set('before', cursor);
     const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/timeline?' + query.toString());
-    if (crmState.selectedLeadId !== leadId) return;
+    if (crmState.selectedLeadId !== leadId || crmTimelineRequestSequence !== requestSequence) return;
     crmState.timeline.items = append ? [...crmState.timeline.items, ...(result.items || [])] : (result.items || []);
     crmState.timeline.nextCursor = result.nextCursor || null;
     crmState.timeline.hasMore = result.hasMore === true;
   } catch (error) {
-    if (crmState.selectedLeadId === leadId) crmState.timeline.error = error.message;
+    if (crmState.selectedLeadId === leadId && crmTimelineRequestSequence === requestSequence) {
+      crmState.timeline.error = error.message;
+    }
   } finally {
-    if (crmState.selectedLeadId === leadId) { crmState.timeline.loading = false; renderCrmWorkspace(); }
+    if (crmTimelineRequestSequence === requestSequence) {
+      crmState.timeline.loading = false;
+      if (crmState.selectedLeadId === leadId) renderCrmWorkspace();
+    }
   }
 }
 function renderCrmRelations() {
