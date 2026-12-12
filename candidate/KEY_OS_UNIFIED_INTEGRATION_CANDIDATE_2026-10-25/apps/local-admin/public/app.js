@@ -781,10 +781,15 @@ async function refreshKeyOsRecordWidget(widgetKey){
   if(source==='lifecycle')state.lifecycleLoading=false;
   renderCrmWorkspace();
 }
+let crmRelatedLeadOpenSequence = 0;
 async function openCrmRelatedLead(leadId) {
+  const requestSequence=++crmRelatedLeadOpenSequence;
+  const workspaceAtStart=crmState.workspaceTab,objectKeyAtStart=crmState.recordBrowser.objectKey,recordIdAtStart=crmState.recordBrowser.selectedId,selectedLeadAtStart=crmState.selectedLeadId,recordTabAtStart=crmState.recordTab,leadViewAtStart=crmState.leadView;
+  const isCurrentLoad=()=>requestSequence===crmRelatedLeadOpenSequence&&crmState.workspaceTab===workspaceAtStart&&crmState.recordBrowser.objectKey===objectKeyAtStart&&crmState.recordBrowser.selectedId===recordIdAtStart&&crmState.selectedLeadId===selectedLeadAtStart&&crmState.recordTab===recordTabAtStart&&crmState.leadView===leadViewAtStart;
   try {
     if(crmState.workspaceTab==='objects'&&CRM_OBJECT_LABELS[crmState.recordBrowser.objectKey])crmState.recordBrowserCache[crmState.recordBrowser.objectKey]=snapshotCrmObjectWorkspaceState(crmState.recordBrowser);
     const response = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId));
+    if(!isCurrentLoad())return;
     const lead = response.item;
     if (!lead) throw new Error('Лид не найден или недоступен.');
     if (!crmState.leads.some(item => item.lead_id === leadId)) crmState.leads.unshift(lead);
@@ -796,7 +801,7 @@ async function openCrmRelatedLead(leadId) {
     writeCrmWorkspaceUrlState();
     renderCrmWorkspace();
     loadCrmRelations();
-  } catch(error) { toast(error.message,'error'); }
+  } catch(error) { if(isCurrentLoad())toast(error.message,'error'); }
 }
 async function openCrmRelatedObject(objectKey, recordId) {
   if (!recordId) return;
