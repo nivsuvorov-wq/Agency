@@ -81,9 +81,7 @@
               }
             },
             "required": [
-              "deal_id",
-              "deal_type",
-              "currency"
+              "deal_id"
             ]
           }
         },
