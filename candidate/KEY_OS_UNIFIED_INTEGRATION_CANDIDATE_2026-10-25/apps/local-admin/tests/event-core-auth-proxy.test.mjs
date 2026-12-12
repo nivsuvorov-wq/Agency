@@ -475,50 +475,35 @@ test('employee logout is allowlisted only with session cookie and CSRF token', a
   assert.equal(calls.length, 1);
 });
 
-test('CRM relation metadata and record-link routes are explicit and CSRF protected', async () => {
+test('unapproved CRM metadata schema and relation mutations are blocked while relation reads remain available', async () => {
   const calls = [];
   const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
     calls.push({ url: String(url), options });
-    return new Response(JSON.stringify({ items: [], item: {}, removed: true }), { status: 200 });
+    return new Response(JSON.stringify({ items: [], item: {} }), { status: 200 });
   }});
   const headers = { cookie: sessionCookie, 'x-csrf-token': csrfToken };
   const relationId = '323e4567-e89b-42d3-a456-426614174000';
   const sourceId = '423e4567-e89b-42d3-a456-426614174000';
   const targetId = '523e4567-e89b-42d3-a456-426614174000';
-
-  assert.equal((await proxy({
-    method: 'POST', url: '/api/crm/metadata/objects/leads/relations', headers,
-    body: { targetObjectKey: 'contacts', relationType: 'one_to_many' }
-  })).status, 200);
-  assert.equal((await proxy({
-    method: 'DELETE', url: '/api/crm/metadata/relations/' + relationId, headers, body: {}
-  })).status, 200);
+  const writes = [
+    ['POST', '/api/crm/metadata/objects/leads/relations'],
+    ['DELETE', '/api/crm/metadata/relations/' + relationId],
+    ['POST', '/api/crm/metadata/relations/' + relationId + '/records'],
+    ['DELETE', '/api/crm/metadata/relations/' + relationId + '/records/' + sourceId + '/' + targetId],
+    ['POST', '/api/crm/metadata/objects/leads/fields'],
+    ['PATCH', '/api/crm/metadata/objects/leads/fields/custom_field'],
+    ['PATCH', '/api/crm/metadata/objects/leads/records/' + sourceId + '/values'],
+    ['PUT', '/api/crm/metadata/objects/leads/page-layout'],
+    ['PUT', '/api/crm/metadata/objects/leads/widgets/summary/instances/default/config'],
+    ['PATCH', '/api/crm/records/leads/' + sourceId + '/details']
+  ];
+  for (const [method, url] of writes) {
+    assert.equal((await proxy({ method, url, headers, body: {} })).status, 404, method + ' ' + url);
+  }
   assert.equal((await proxy({
     method: 'GET', url: '/api/crm/metadata/relations/' + relationId + '/records?sourceRecordId=' + sourceId,
     headers: { cookie: sessionCookie }
   })).status, 200);
-  assert.equal((await proxy({
-    method: 'POST', url: '/api/crm/metadata/relations/' + relationId + '/records', headers,
-    body: { sourceRecordId: sourceId, targetRecordId: targetId }
-  })).status, 200);
-  assert.equal((await proxy({
-    method: 'DELETE', url: '/api/crm/metadata/relations/' + relationId + '/records/' + sourceId + '/' + targetId,
-    headers, body: {}
-  })).status, 200);
-
-  assert.equal((await proxy({
-    method: 'POST', url: '/api/crm/metadata/objects/leads/relations',
-    headers: { cookie: sessionCookie }, body: {}
-  })).status, 403);
-  assert.equal((await proxy({
-    method: 'GET', url: '/api/crm/metadata/relations/' + relationId + '/records?sourceRecordId=' + sourceId + '&sourceRecordId=' + targetId,
-    headers: { cookie: sessionCookie }
-  })).status, 400);
-  assert.equal((await proxy({
-    method: 'POST', url: '/api/crm/metadata/relations/' + relationId + '/records/' + sourceId + '/' + targetId,
-    headers, body: {}
-  })).status, 405);
-  assert.equal(calls.length, 5);
-  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/metadata/objects/leads/relations');
-  assert.equal(calls[3].options.headers['x-csrf-token'], csrfToken);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/metadata/relations/' + relationId + '/records?sourceRecordId=' + sourceId);
 });
