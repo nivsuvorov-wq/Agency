@@ -144,6 +144,77 @@ canonical_campaign_rows AS (
  JOIN key_marketing_campaigns mc ON mc.id=m.campaign_id
  GROUP BY m.campaign_id,mc.display_name
 ),
+canonical_campaign_deals AS (
+ SELECT DISTINCT m.campaign_id,mc.display_name AS campaign_name,d.id AS deal_id
+ FROM cohort c
+ JOIN key_marketing_campaign_utm_mappings m
+   ON m.utm_source=c.utm_source AND m.utm_medium=c.utm_medium
+  AND m.utm_campaign=c.utm_campaign
+  AND c.received_at >= (m.effective_from::timestamp AT TIME ZONE 'UTC')
+ JOIN key_marketing_campaigns mc ON mc.id=m.campaign_id
+ JOIN key_deals d ON d.lead_id=c.lead_id
+),
+campaign_receipts AS (
+ SELECT cd.campaign_id,m.currency,
+   sum(m.amount)::numeric(24,6)::text AS reconciled_commission_receipts,
+   count(*)::int AS reconciled_receipt_movements,
+   count(DISTINCT m.deal_id)::int AS deals_with_reconciled_receipts
+ FROM canonical_campaign_deals cd
+ JOIN key_finance_movements m ON m.deal_id=cd.deal_id
+ WHERE m.movement_type='commission_receipt' AND m.direction='inflow'
+   AND m.reconciliation_status='reconciled'
+   AND m.movement_date >= $1::date AND m.movement_date <= $2::date
+ GROUP BY cd.campaign_id,m.currency
+),
+campaign_direct_costs AS (
+ SELECT cd.campaign_id,e.currency,
+   sum(e.amount)::numeric(24,6)::text AS accrued_direct_deal_costs,
+   count(*)::int AS accrued_direct_expense_count,
+   count(DISTINCT e.deal_id)::int AS deals_with_accrued_direct_costs
+ FROM canonical_campaign_deals cd
+ JOIN key_finance_expenses e ON e.deal_id=cd.deal_id
+ WHERE e.cost_class='direct_deal_cost' AND e.status='accrued'
+   AND e.incurred_date >= $1::date AND e.incurred_date <= $2::date
+ GROUP BY cd.campaign_id,e.currency
+),
+campaign_agent_shares AS (
+ SELECT cd.campaign_id,m.currency,
+   sum(m.amount*a.rate_percent/100)::numeric(24,6)::text AS derived_agent_commission_share,
+   count(DISTINCT m.deal_id)::int AS deals_with_agent_allocation
+ FROM canonical_campaign_deals cd
+ JOIN key_finance_movements m ON m.deal_id=cd.deal_id
+   AND m.movement_type='commission_receipt' AND m.direction='inflow'
+   AND m.reconciliation_status='reconciled'
+   AND m.movement_date >= $1::date AND m.movement_date <= $2::date
+ JOIN key_finance_agent_commission_allocations a ON a.deal_id=m.deal_id
+   AND a.currency=m.currency
+ GROUP BY cd.campaign_id,m.currency
+),
+campaign_finance_keys AS (
+ SELECT campaign_id,currency FROM campaign_receipts
+ UNION SELECT campaign_id,currency FROM campaign_direct_costs
+ UNION SELECT campaign_id,currency FROM campaign_agent_shares
+),
+canonical_campaign_financial_rows AS (
+ SELECT k.campaign_id,mc.display_name AS campaign_name,k.currency,
+   COALESCE(r.reconciled_commission_receipts,'0') AS reconciled_commission_receipts,
+   COALESCE(r.reconciled_receipt_movements,0)::int AS reconciled_receipt_movements,
+   COALESCE(r.deals_with_reconciled_receipts,0)::int AS deals_with_reconciled_receipts,
+   COALESCE(e.accrued_direct_deal_costs,'0') AS accrued_direct_deal_costs,
+   COALESCE(e.accrued_direct_expense_count,0)::int AS accrued_direct_expense_count,
+   COALESCE(e.deals_with_accrued_direct_costs,0)::int AS deals_with_accrued_direct_costs,
+   COALESCE(a.derived_agent_commission_share,'0') AS derived_agent_commission_share,
+   COALESCE(a.deals_with_agent_allocation,0)::int AS deals_with_agent_allocation,
+   CASE WHEN COALESCE(r.deals_with_reconciled_receipts,0)=0 THEN 'not_applicable'
+        WHEN COALESCE(a.deals_with_agent_allocation,0)=r.deals_with_reconciled_receipts THEN 'complete'
+        ELSE 'missing_agent_allocations' END AS agent_share_status,
+   'cash_receipts_and_accrued_direct_costs_separate;not_profit_or_romi'::text AS accounting_basis
+ FROM campaign_finance_keys k
+ JOIN key_marketing_campaigns mc ON mc.id=k.campaign_id
+ LEFT JOIN campaign_receipts r ON r.campaign_id=k.campaign_id AND r.currency=k.currency
+ LEFT JOIN campaign_direct_costs e ON e.campaign_id=k.campaign_id AND e.currency=k.currency
+ LEFT JOIN campaign_agent_shares a ON a.campaign_id=k.campaign_id AND a.currency=k.currency
+),
 summary AS (
  SELECT count(*)::int AS leads,
    count(*) FILTER(WHERE c.utm_source IS NOT NULL OR c.utm_medium IS NOT NULL OR c.utm_campaign IS NOT NULL)::int AS utm_observed_leads,
@@ -161,6 +232,7 @@ SELECT (SELECT row_to_json(summary) FROM summary) AS summary,
  COALESCE((SELECT json_agg(source_rows ORDER BY leads DESC,source,channel) FROM source_rows),'[]'::json) AS sources,
  COALESCE((SELECT json_agg(campaign_rows ORDER BY leads DESC,utm_campaign NULLS LAST) FROM campaign_rows),'[]'::json) AS campaigns,
  COALESCE((SELECT json_agg(canonical_campaign_rows ORDER BY leads DESC,campaign_name) FROM canonical_campaign_rows),'[]'::json) AS canonical_campaigns,
+ COALESCE((SELECT json_agg(canonical_campaign_financial_rows ORDER BY campaign_name,currency) FROM canonical_campaign_financial_rows),'[]'::json) AS canonical_campaign_financials,
  COALESCE((SELECT json_agg(spend_rows ORDER BY total_spend DESC,source,channel,currency) FROM (
    SELECT campaign_id,source,channel,campaign,currency,sum(amount)::numeric(18,2)::text AS total_spend,count(*)::int AS entries
    FROM key_marketing_spend_entries CROSS JOIN bounds
@@ -207,10 +279,11 @@ export function createCrmMarketingAnalyticsRepository(pool){
     sources:Array.isArray(row.sources)?row.sources:[],
     campaigns:Array.isArray(row.campaigns)?row.campaigns:[],
     canonicalCampaigns:Array.isArray(row.canonical_campaigns)?row.canonical_campaigns:[],
+    canonicalCampaignFinancials:Array.isArray(row.canonical_campaign_financials)?row.canonical_campaign_financials:[],
     spendRows:Array.isArray(row.spend_rows)?row.spend_rows:[],
     spendReconciliation:Array.isArray(row.spend_reconciliation)?row.spend_reconciliation:[],
     spendBasis:'recorded_marketing_spend_not_reconciled_cash',
-    romi:{status:'not_calculated',value:null,reason:'Campaign association requires an explicit reviewed exact-UTM mapping; contribution margin and reconciled marketing cash costs are not yet available for ROMI.'}
+    romi:{status:'not_calculated',value:null,reason:'Campaign financial components are shown separately: reconciled commission cash receipts, accrued direct deal costs and derived agent commission share. Contribution-margin policy and reconciled marketing cash cost allocation are not yet established; ROMI remains not_calculated.'}
    });
   }
  });
