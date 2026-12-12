@@ -240,8 +240,16 @@ fetch('/api/runtime', { cache: 'no-store' })
         clearCsrfCookie();
       }
     } else {
-      auth$('#authScreen').hidden = true;
-      document.querySelector('.app-shell')?.removeAttribute('hidden');
+      // Fail closed while protected auth/CRM handlers are intentionally unmounted.
+      auth$('#authScreen').hidden = false;
+      document.querySelector('.app-shell')?.setAttribute('hidden', '');
+      showAuthStep(
+        'login',
+        'Авторизация временно отключена',
+        'Защищённые маршруты Event Core намеренно отключены до завершения security acceptance.'
+      );
+      auth$('#loginForm').hidden = true;
+      auth$('#authError').textContent = 'Рабочее пространство недоступно. Демонстрационный режим не запускается.';
     }
   })
   .catch(() => {
