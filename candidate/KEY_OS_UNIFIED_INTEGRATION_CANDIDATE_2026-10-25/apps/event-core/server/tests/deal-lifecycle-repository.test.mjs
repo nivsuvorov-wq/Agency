@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createDealLifecycleRepository, DEAL_LIFECYCLE_STATUSES, DEAL_LIFECYCLE_TRANSITIONS } from '../src/deal-lifecycle-repository.mjs';
 
 const manager = {
@@ -108,4 +109,20 @@ test('deal lifecycle history access follows the current lead assignee after reas
     await repository.list({ userId: currentAgent, role: 'agent', active: true }, dealId),
     []
   );
+});
+
+
+test('transaction repositories discard clients when rollback fails', () => {
+  const root = new URL('../src/', import.meta.url);
+  const files = [
+    'deal-repository.mjs',
+    'deal-lifecycle-repository.mjs',
+    'deal-document-register-repository.mjs',
+    'crm-attachment-repository.mjs'
+  ];
+  for (const file of files) {
+    const source = readFileSync(new URL(file, root), 'utf8');
+    assert.match(source, /client\\.release\\(discardClientError\\)/, file + ' must discard a client after rollback failure');
+    assert.match(source, /catch\\(rollbackError\\)/, file + ' must detect rollback failure');
+  }
 });
