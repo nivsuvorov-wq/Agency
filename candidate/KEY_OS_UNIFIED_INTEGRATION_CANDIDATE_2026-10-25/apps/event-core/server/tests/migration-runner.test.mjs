@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   assertMigrationChecksum,
+  assertKnownMigrationHistory,
   assertFreshBootstrapState,
   assertPreflightConfirmed,
   assertMigrationExecutionAllowed,
@@ -107,6 +108,18 @@ test('data-sensitive migrations require exact manual preflight acknowledgement',
   ), true);
 });
 
+
+test('migration runner refuses history entries whose migration files disappeared or were renamed', () => {
+  assert.equal(assertKnownMigrationHistory(
+    ['001_init.sql', '002_phone_key_normalization.sql'],
+    ['001_init.sql', '002_phone_key_normalization.sql', '003_next.sql']
+  ), true);
+  assert.throws(() => assertKnownMigrationHistory(
+    ['001_init.sql', '031_removed_alignment.sql'],
+    ['001_init.sql', '071_deal_lifecycle_schema_alignment.sql']
+  ), /migration_history_contains_unknown_files:031_removed_alignment.sql/);
+  assert.throws(() => assertKnownMigrationHistory(null, []), /migration_history_filenames_invalid/);
+});
 
 test('migration runner refuses implicit adoption of an existing schema without history', () => {
   assert.equal(assertFreshBootstrapState({ appliedCount: 0, existingDomainTables: [] }), true);
