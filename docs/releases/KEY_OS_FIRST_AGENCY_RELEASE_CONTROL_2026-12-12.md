@@ -755,7 +755,7 @@ The first-agency role × object × record-scope × field matrix has been consoli
 - Agent lead reads are limited by current `responsible_user_id`; manager lead reads are agency-wide, including unassigned leads.
 - Agent contact reads require a contact linked to a currently assigned lead; manager contact search and generic-record reads are agency-scoped.
 - Agent task visibility is current executor OR current linked-lead owner; task status mutation is narrower and requires current assignee. The task transition graph remains owner-unapproved (Issue #47).
-- Agent deal reads follow current lead owner; manager reads are agency-scoped. Booking-agent identity does not independently grant former-owner access; FIELD-03 remains open.
+- Agent deal reads follow current lead owner OR immutable booking_agent_id for that specific deal. Former booking agents receive read-only deal detail, lifecycle history, document register and deal attachments; no restored lead/contact/interaction/task access and no deal/document/attachment mutations. Managers retain agency-wide reads.
 - Agent attachment reads for lead/contact/deal parents follow current record scope. Property attachment reads follow FIELD-02: current assigned lead via booked deal, or explicit assigned showing; managers retain agency-wide reads. Attachment writes/review are manager-only.
 - Catalogue reads are available to active agent/manager; writes are manager-only. Developer phone/email are returned and rendered to agents; FIELD-05 remains an explicit owner decision.
 - Per-property showing feedback is restricted to the responsible agent. Finance actions are manager-only.
@@ -763,7 +763,6 @@ The first-agency role × object × record-scope × field matrix has been consoli
 
 ### Owner decisions still open
 
-- FIELD-03 historical booking-agent access after lead reassignment.
 - FIELD-04 whether a dedicated manager contact-detail endpoint is needed (UX/API decision).
 - FIELD-05 developer phone/email visibility for agents.
 - Issue #47 task status transition graph and correction permissions.
@@ -960,3 +959,36 @@ Owner approved assigned-work-only access for agents. General catalogue visibilit
 - Security inventory records the approved policy and negative cases.
 
 **Verification boundary:** static source inspection only. No tests, CI, syntax check, PostgreSQL, migrations, browser, deployment or real-data operation was run. FIELD-02 is closed as a source/policy item only; runtime acceptance remains open and product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 31. RC-0.3 FIELD-03 former booking-agent read-only deal access — 2026-12-12
+
+**Status:** OWNER POLICY APPROVED / SOURCE FIX COMMITTED / TESTS NOT_RUN / RUNTIME ACCEPTANCE OPEN.
+
+Owner approved this boundary: the agent whose immutable booking_agent_id is recorded on a deal retains read-only access to that deal and its own history after lead reassignment. This does not grant access to the lead, contact, interactions, general timeline, or tasks outside the existing executor-OR-current-owner rule. Current lead owner and manager access is unchanged.
+
+Implementation:
+- deal-scope-repository.mjs: added getDealById with current-owner OR booking-agent scope; lead-linked deal listing remains current-owner-only.
+- crm-http.mjs and BFF: added GET /api/crm/deals/:dealId only.
+- deal-lifecycle-repository.mjs: former booking agent may list history; both transition code paths require write scope and deny the former agent.
+- deal-document-register-repository.mjs: former booking agent may list/detail; create, transition and attachment-link operations require current-owner write scope.
+- crm-attachment-repository.mjs: former booking agent may list/download attachments on their deal; upload, completion, review and delete remain denied.
+
+Regression coverage added for deal-scope repository, HTTP direct-read route, lifecycle read/write separation, document register read/write separation and attachment list/download/write separation. Tests have not been executed.
+
+Application commits:
+- 8f6d8aaa32bf244d12822684b713ddbb5747a7fc, 59d7a49e3fdfce24d24695b3084e8d8fff6c2970 — lifecycle read/write scope;
+- 20a78cb59f22f35d5af13b151ffd141e9efd72c5 — document register read/write scope;
+- 5dcaeb7fe2c12e7ece3b9778063101de2bcda3b9 — deal attachment read scope;
+- d5ce7c3945e3d7e41a11e2a1be493131fbd211e4 — direct deal lookup;
+- 509399ef05fd780531bd9a30d952880056ccb9c1 — HTTP GET route;
+- 95699ce74155cbedb8d346bcb1f0d31f23db243e — BFF allowlist.
+
+Test commits:
+- a7aa65c443685f8f338e67b4408e0faec265532a — deal scope;
+- f1f253dd97a24ed7fb284bf60ecf9276368b8fd1 — HTTP route;
+- 900863b842368886a194e3705edfb9f50a39a117 — lifecycle;
+- 2726cd95e4eeb2977ba244ee085f9a79232c8cbb — document register;
+- a1bcea6604aeab3ec8ff71f1263c8adf482cd32b, 4ff648305014590f2c8dfd329782cea09e81a5b1, 30256abc972c140d179f5125ab055dc9fda5580e — attachments.
+
+**Verification boundary:** static source review only. No tests, CI, syntax check, PostgreSQL, migrations, browser, deployment or real-data operation was run. FIELD-03 is closed as a policy/source item only; runtime acceptance remains open and product remains INTERNAL_ONLY / NOT_RELEASE_READY.
