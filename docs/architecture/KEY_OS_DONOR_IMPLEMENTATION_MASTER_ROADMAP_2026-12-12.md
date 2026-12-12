@@ -1841,3 +1841,13 @@ The monthly compensation kernel correctly attributes an agent payout to its decl
 - No second agent directory, new user fields, guarantee eligibility inference, finance writes, or movement mutations.
 - This is an isolated Event Core candidate route. The active server remains gated by the authenticated runtime/security release controls; no route was enabled or deployed.
 - Tests: `AUTHORED / NOT_RUN`; no Actions, local tests, PostgreSQL, browser, migration or deployment.
+
+
+### WP-0.4bf — unified CFO register snapshot endpoint — 2026-12-13
+
+- Added `financeReadModel.getCfoSnapshot()`: agents, all deals, all financial movements and all expenses are read inside one `REPEATABLE READ READ ONLY` transaction.
+- Added manager-only `GET /api/crm/finance/cfo-snapshot` and Local Admin authenticated BFF allowlist; strict query allowlist requires from/to/asOf/currency.
+- Snapshot v1 returns one transaction timestamp and complete collections; opening balance remains null. Each collection is capped at 20,000 rows; overflow returns HTTP 413 rather than silently truncating totals.
+- Deals without a commission basis are represented with null type/currency and no commission amount. Snapshot parser preserves references to such deals without inventing a basis.
+- Guarantee eligibility remains false unless explicitly supplied; no guarantee policy or user attributes are inferred.
+- Tests: `AUTHORED / NOT_RUN`; no Actions, PostgreSQL, browser, migration apply, server start or deployment.
