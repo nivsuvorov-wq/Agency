@@ -2649,6 +2649,7 @@ window.addEventListener('popstate', () => {
     return;
   }
   if(route.workspace==='objects'&&route.objectKey){
+    invalidateCrmWorkspaceReadRequests('objects');
     crmState.workspaceTab='objects';
     const historyObjectState=historyUiState?.object?.objectKey===route.objectKey?historyUiState.object:null;
     if(historyObjectState)restoreCrmObjectWorkspaceState(crmState.recordBrowser,historyObjectState);
@@ -2659,6 +2660,7 @@ window.addEventListener('popstate', () => {
     }).catch(error=>{crmState.recordBrowser.error=error.message;renderCrmWorkspace();});
     return;
   }
+  invalidateCrmWorkspaceReadRequests('records');
   crmState.workspaceTab='records';
   restoreCrmWorkspaceUrlState({preserveSession:true});
   loadCrmLeads(crmState.serverViewActive?crmState.selectedSavedViewId:'').then(async()=>{
@@ -2828,7 +2830,7 @@ document.addEventListener('click', async event => {
   const relatedObject = event.target.closest('[data-crm-related-object]');
   if (relatedObject) { openCrmRelatedObject(relatedObject.dataset.crmRelatedObject,relatedObject.dataset.crmRelatedId); return; }
   const objectTab = event.target.closest('[data-crm-object-tab]');
-  if (objectTab) { crmState.workspaceTab='objects';loadCrmObjectRecords(objectTab.dataset.crmObjectTab,{pushUrl:true});return; }
+  if (objectTab) { invalidateCrmWorkspaceReadRequests('objects');crmState.workspaceTab='objects';loadCrmObjectRecords(objectTab.dataset.crmObjectTab,{pushUrl:true});return; }
   const objectRecord = event.target.closest('[data-crm-object-record]');
   if (objectRecord) { loadCrmObjectRecord(crmState.recordBrowser.objectKey,objectRecord.dataset.crmObjectRecord,{pushUrl:true}); return; }
   if (event.target.closest('[data-crm-metadata-toggle]')) {
