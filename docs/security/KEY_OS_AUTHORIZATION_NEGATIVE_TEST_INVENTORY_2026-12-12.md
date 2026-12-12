@@ -467,3 +467,15 @@ Other bounded D-03/D-04 findings:
 - Session cookie and CSRF verifier source use the approved host-only Secure/HttpOnly/SameSite=Lax cookie and exact HTTPS Origin + session-bound synchronizer token pattern.
 
 **Status:** source composition is a P0 containment/reconciliation blocker. No code change, server start, tests, CI, database, migration, browser, deployment or network probe was performed. Obtain explicit owner authorization before changing active handler mounting.
+
+
+
+## 8.8 Owner-authorized active-server containment — 2026-12-12
+
+The owner explicitly authorized removal of protected handler mounting pending actual-server security acceptance. In `apps/event-core/server/src/server.mjs`, the entrypoint no longer initializes `createEmployeeLoginRuntime` or `createFirstSliceCrmRuntime`, and no longer passes login, MFA, logout or CRM handlers to `createKeyHttpServer`. CRM-only attachment scanner/storage setup and its shutdown hook were removed from the active entrypoint. The underlying feature implementations remain in the candidate and are not deleted.
+
+The entrypoint retains ingress and voice composition only. Its startup message now states that CRM and employee-auth routes are intentionally unmounted pending security acceptance.
+
+Source commit: `4a0edeeaf12ab39a28c8a0e553fc5033549e6287`.
+
+**Evidence boundary:** static source inspection only. No test, syntax check, CI, server, database, migration, browser, deployment or network probe was run. The source change does not establish actual runtime absence until approved actual-server HTTP negative acceptance is performed. Release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
