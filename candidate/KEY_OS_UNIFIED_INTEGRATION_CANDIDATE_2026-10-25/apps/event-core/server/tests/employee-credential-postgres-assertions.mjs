@@ -96,7 +96,7 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
   });
   const beforeReset = await sessions.issueSession({ userId: employeeId, requestId: 'pg-auth-session-before-reset' });
   const reset = await repo.issuePasswordResetToken({
-    actorId: adminId, userId: employeeId,
+    actorId: managerId, userId: employeeId,
     expiresAt: new Date(Date.now() + 3600000), requestId: 'pg-password-reset-issue-1'
   });
   const resetResult = await repo.completePasswordReset({
@@ -112,11 +112,11 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
 
   const afterReset = await sessions.issueSession({ userId: employeeId, requestId: 'pg-auth-session-before-offboard' });
   const pendingReset = await repo.issuePasswordResetToken({
-    actorId: adminId, userId: employeeId,
+    actorId: managerId, userId: employeeId,
     expiresAt: new Date(Date.now() + 3600000), requestId: 'pg-password-reset-issue-2'
   });
   const offboarded = await repo.deactivateEmployee({
-    actorId: adminId, userId: employeeId, requestId: 'pg-employee-offboard-1'
+    actorId: managerId, userId: employeeId, requestId: 'pg-employee-offboard-1'
   });
   assert.equal(offboarded.deactivated, true);
   assert.equal(offboarded.revokedSessions, 1);
