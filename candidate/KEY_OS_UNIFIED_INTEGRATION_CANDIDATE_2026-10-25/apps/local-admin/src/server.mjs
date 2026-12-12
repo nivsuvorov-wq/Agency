@@ -133,7 +133,7 @@ const server = http.createServer(async (req, res) => {
       if (!['http:', 'https:'].includes(origin.protocol) || !allowedHosts.has(origin.hostname.toLowerCase()) || origin.port !== String(port)) return send(res, 403, { error: 'origin_not_allowed' });
     }
     if (url.pathname.startsWith('/api/')) {
-      const authRoute = ['/api/auth/login', '/api/auth/logout', '/api/auth/activate', '/api/auth/password-reset'].includes(url.pathname) || /^\\/api\\/auth\\/employees\\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\/(?:activation-link|password-reset-link)$/.test(url.pathname);
+      const authRoute = ['/api/auth/login', '/api/auth/logout', '/api/auth/activate', '/api/auth/password-reset'].includes(url.pathname) || /^\/api\/auth\/employees\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/(?:activation-link|password-reset-link)$/.test(url.pathname);
       // The BFF proxy enforces the explicit route/method/query allowlist. Route all CRM paths here
       // so approved routes do not fall through to the disabled demo API.
       const crmRoute = url.pathname.startsWith('/api/crm/');
