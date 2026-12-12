@@ -73,7 +73,7 @@ const CRM_ROUTES = [
   { pattern: /^\/api\/crm\/automation\/notifications$/, methods: new Set(['GET']), query: new Set() },
   { pattern: /^\/api\/crm\/notifications$/, methods: new Set(['GET','POST']), query: new Set(['limit']) },
   { pattern: /^\/api\/crm\/finance\/overview$/, methods: new Set(['GET']), query: new Set(['from','to']) },
-  { pattern: /^\/api\/crm\/finance\/deals$/, methods: new Set(['GET']), query: new Set() },
+  { pattern: /^\/api\/crm\/finance\/deals$/, methods: new Set(['GET']), query: new Set(['limit','offset']) },
   { pattern: /^\/api\/crm\/finance\/unreconciled-movements$/, methods: new Set(['GET']), query: new Set(['limit','offset']) },
   { pattern: /^\/api\/crm\/finance\/expenses$/, methods: new Set(['GET','POST']), query: new Set(['status','limit','offset']) },
   { pattern: new RegExp('^/api/crm/finance/expenses/(' + CRM_UUID + ')/payments$'), methods: new Set(['POST']), query: new Set() },
