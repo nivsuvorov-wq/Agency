@@ -172,7 +172,9 @@ export const KEY_OS_FIRST_SLICE_ACTION_POLICY = Object.freeze({
   'finance.agent_compensation.refund': Object.freeze(['manager']),
   'finance.expense.record': Object.freeze(['manager']),
   'finance.movement.record': Object.freeze(['manager']),
-  'finance.movement.reconcile': Object.freeze(['manager'])
+  'finance.movement.reconcile': Object.freeze(['manager']),
+  'auth.employee.activation.issue': Object.freeze(['manager', 'admin']),
+  'auth.employee.password_reset.issue': Object.freeze(['manager', 'admin'])
 });
 
 
