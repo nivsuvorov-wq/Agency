@@ -1106,3 +1106,7 @@ Corresponding GET/list/detail/report routes remain. Approved deal document-regis
 ## 30.22 RC-0.3 metadata mutation route containment — 2026-12-12
 
 Candidate BFF route reconciliation against D-05 §10.2: unapproved metadata relation schema changes, relation record link/unlink, custom-field schema writes, custom record-value PATCH, page-layout/widget configuration PUT and generic custom-record details PATCH are no longer allowlisted. The specific relation-record GET is preserved. The approved lead detail route remains separate and unchanged. Negative proxy assertions were added; not executed. This is BFF containment, not Event Core authorization acceptance.
+
+## 30.23 RC-0.3 lead mutation route availability reconciliation — 2026-12-12
+
+The candidate BFF had admitted lead assignment POST and interaction POST despite D-05's explicit route-availability notes: assignment/reassignment HTTP route remains blocked, and interaction HTTP route is absent. Removed assignment POST while retaining its read route; removed interaction POST. This does not revoke the underlying owner-approved capabilities; it prevents BFF forwarding before the corresponding HTTP route implementation and acceptance exist. Lead collection POST and lead detail PATCH remain unchanged under approved manager capabilities.
