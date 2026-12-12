@@ -70,6 +70,19 @@ export async function listEventCoreMigrations(directory = migrationDirectory) {
     });
 }
 
+export function assertKnownMigrationHistory(recordedFilenames, currentFilenames) {
+  if (!Array.isArray(recordedFilenames) || !recordedFilenames.every(name => typeof name === 'string') ||
+      !Array.isArray(currentFilenames) || !currentFilenames.every(name => typeof name === 'string')) {
+    throw new TypeError('migration_history_filenames_invalid');
+  }
+  const current = new Set(currentFilenames);
+  const unknown = recordedFilenames.filter(name => !current.has(name));
+  if (unknown.length) {
+    throw new Error('migration_history_contains_unknown_files:' + unknown.sort().join(','));
+  }
+  return true;
+}
+
 export function assertFreshBootstrapState({ appliedCount, existingDomainTables }) {
   if (!Number.isInteger(appliedCount) || appliedCount < 0 || !Array.isArray(existingDomainTables)) {
     throw new TypeError('migration_history_state_invalid');
@@ -117,6 +130,8 @@ async function applyMigrations({ pool, directory = migrationDirectory, logger = 
     `);
     assertFreshBootstrapState(historyState.rows[0]);
     const files = await listEventCoreMigrations(directory);
+    const recordedHistory = await client.query(`SELECT filename FROM ${historyTable}`);
+    assertKnownMigrationHistory(recordedHistory.rows.map(row => row.filename), files);
     const preflight = (await fs.readdir(directory)).filter(name => /preflight/i.test(name)).sort();
     for (const filename of files) {
       const sql = await fs.readFile(path.join(directory, filename), 'utf8');
