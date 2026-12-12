@@ -144,22 +144,19 @@ export async function assertFinanceCore(client, dealFixture) {
     error => error?.code === '55000'
   );
 
-  const refundOne = await client.query(
-    "INSERT INTO key_finance_movements (movement_date, movement_type, direction, amount, currency, deal_id, reversal_of_id, created_by, idempotency_key) VALUES (CURRENT_DATE, 'commission_refund', 'outflow', 200000, 'RUB', $1, $2, $3, 'finance-movement-refund-1') RETURNING id",
-    [dealId, receiptId, actorId]
-  );
-  const refundTwo = await client.query(
-    "INSERT INTO key_finance_movements (movement_date, movement_type, direction, amount, currency, deal_id, reversal_of_id, created_by, idempotency_key) VALUES (CURRENT_DATE, 'commission_refund', 'outflow', 300000, 'RUB', $1, $2, $3, 'finance-movement-refund-2') RETURNING id",
-    [dealId, receiptId, actorId]
-  );
-  assert.ok(refundOne.rows[0].id);
-  assert.ok(refundTwo.rows[0].id);
   await assert.rejects(
     client.query(
-      "INSERT INTO key_finance_movements (movement_date, movement_type, direction, amount, currency, deal_id, reversal_of_id, created_by, idempotency_key) VALUES (CURRENT_DATE, 'commission_refund', 'outflow', 1, 'RUB', $1, $2, $3, 'finance-movement-refund-excess')",
+      "INSERT INTO key_finance_movements (movement_date, movement_type, direction, amount, currency, deal_id, created_by, idempotency_key) VALUES (CURRENT_DATE, 'commission_refund', 'outflow', 200000, 'RUB', $1, $2, 'finance-movement-retired-refund')",
+      [dealId, actorId]
+    ),
+    error => error?.code === '55000'
+  );
+  await assert.rejects(
+    client.query(
+      "INSERT INTO key_finance_movements (movement_date, movement_type, direction, amount, currency, deal_id, reversal_of_id, created_by, idempotency_key) VALUES (CURRENT_DATE, 'other_inflow', 'inflow', 1, 'RUB', $1, $2, $3, 'finance-movement-retired-reversal')",
       [dealId, receiptId, actorId]
     ),
-    error => error?.code === '23514'
+    error => error?.code === '55000'
   );
 
   const payout = await client.query(
