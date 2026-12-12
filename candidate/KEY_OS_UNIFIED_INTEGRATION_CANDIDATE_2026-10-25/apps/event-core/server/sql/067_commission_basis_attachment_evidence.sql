@@ -6,8 +6,8 @@ ALTER TABLE key_finance_commission_bases
   ADD CONSTRAINT key_finance_commission_basis_must_be_confirmed_ck
   CHECK (expected_commission_confirmed = true) NOT VALID;
 
--- Normalize the lifecycle evidence FK introduced by the earlier alignment migration.
--- Migration 056 uses this stable name; remove only the duplicate auto-generated FK.
+-- Normalize the lifecycle evidence FK introduced by migration 056.
+-- Remove only the duplicate auto-generated FK before retaining the stable named FK.
 ALTER TABLE key_deal_lifecycle_events
   DROP CONSTRAINT IF EXISTS key_deal_lifecycle_events_evidence_attachment_id_fkey;
 
