@@ -261,3 +261,43 @@ test('payout balances subtract only reconciled partial reversals in monthly and 
   assert.match(lifetime, /m\.reconciliation_status='unreconciled'/);
   assert.match(source, /WHERE original\.movement_type='agent_payout' AND m\.direction='inflow'/);
 });
+
+
+
+test('movement register validates filters before access and returns stable bounded pagination', async () => {
+  const calls = [];
+  let connects = 0;
+  const pool = {
+    async connect() {
+      connects += 1;
+      return {
+        async query(sql, params) {
+          calls.push({ sql, params });
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_movements m')) return { rows: [{ id: 'm1' }, { id: 'm2' }, { id: 'm3' }], rowCount: 3 };
+          if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          throw new Error('unexpected_query');
+        },
+        release() {}
+      };
+    }
+  };
+  const model = createFinanceReadModel(pool, policies);
+  await assert.rejects(model.listMovements({ actorId, fromDate: '2026-02-30' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR');
+  await assert.rejects(model.listMovements({ actorId, direction: 'sideways' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR');
+  await assert.rejects(model.listMovements({ actorId, currency: 'usd' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR');
+  assert.equal(connects, 0);
+  const result = await model.listMovements({
+    actorId, fromDate: '2026-11-01', toDate: '2026-11-30',
+    movementType: 'commission_refund', direction: 'outflow',
+    currency: 'RUB', reconciliationStatus: 'reconciled', limit: 2, offset: 4
+  });
+  assert.deepEqual(result.items, [{ id: 'm1' }, { id: 'm2' }]);
+  assert.equal(result.hasMore, true);
+  assert.deepEqual(calls.find(x => x.sql.includes('FROM key_finance_movements m')).params,
+    ['2026-11-01', '2026-11-30', 'commission_refund', 'outflow', 'RUB', 'reconciled', null, 3, 4]);
+  assert.match(calls.find(x => x.sql.includes('FROM key_finance_movements m')).sql, /ORDER BY m\.movement_date DESC, m\.id DESC/);
+});
