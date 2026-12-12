@@ -1330,3 +1330,12 @@ The proxy tests now assert 404/no upstream call for both assignment methods and 
 Final test file: `candidate/KEY_OS_UNIFIED_INTEGRATION_CANDIDATE_2026-10-25/apps/local-admin/tests/event-core-auth-proxy.test.mjs`; commit `5642c03a8c543626e4227fd37b58cbfce7e195db`; blob SHA `cf15ae1bb593b3cefc3b0e3de35a989a383766bb`.
 
 Status: `SOURCE_RECONCILED / TEST_AUTHORED_NOT_RUN`. No test, syntax check, CI/Actions, server, database, migration, browser, deployment or real-data operation was run. This does not enable the blocked operations or close RC-0.3.
+
+
+## 30.36 RC-0.3 active-server composition wording corrected (2026-12-12)
+
+The current `server.mjs` does not import or mount `createFirstSliceCrmRuntime` or the employee-auth runtime. It mounts the legacy ingress and voice handlers only and explicitly logs that CRM/auth routes are unmounted pending acceptance. The factories and route handlers are source-present and can be traced in isolation; BFF allowlisting does not make them active-server reachable.
+
+Corrected stale module-header comments in `authz.mjs` and `first-slice-crm-runtime.mjs` so they no longer claim active mounting. Commits: `463ec7002580461f28a507ebdea38ba8c4aa00b3` and `0bf98c98eb2e63a8d39c9ca44a9f9a8ca7bde0b4`.
+
+No runtime behavior or UI was changed. Status remains `SOURCE_PRESENT / NOT_MOUNTED / NOT_RUNTIME_ACCEPTED`. No tests, syntax check, CI/Actions, server, database, migration, browser, deployment or real-data operation was run.
