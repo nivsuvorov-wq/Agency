@@ -977,3 +977,22 @@ Static review of the CRM `popstate` handler found that its object-route continua
 - Updated application and test files were re-fetched from the active branch; route guards and the regression assertion are present.
 - Regression test is `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
 - Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; this closes one additional source-level stale-history continuation only and does not complete WP-0.4 or RC-0.3.
+
+## 47.58 WP-0.4 — handle rejected record-widget refresh requests — 2026-12-12
+
+Static review found that `refreshKeyOsRecordWidget` awaited the widget data-source loader without a rejection handler. A rejected request could escape as an unhandled promise rejection and leave the widget's visible state stuck at `loading`.
+
+**Implementation**
+- The refresh now catches rejected data-source loads and, if the record/widget request is still current, publishes a widget-local `error` state with the failure message.
+- Stale failures remain ignored using the existing record/object/widget sequence guard.
+- The lifecycle loading indicator is cleared on either fulfilled or rejected current requests.
+- Added a focused static regression assertion.
+
+**Source commits**
+- UI fix: `b351d9f3972bc7a8b2ebbcdbf5ce6fb4b636cbb5`
+- Regression assertion: `c196ba6fefb4b2510bfd33bba7c6da6d439fc02f`
+
+**Verification**
+- Application and test files are re-fetched from the active branch after the commits; the catch path and regression assertion are present.
+- Regression test is `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
+- Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; this closes one widget-refresh failure-handling gap only and does not complete WP-0.4 or RC-0.3.
