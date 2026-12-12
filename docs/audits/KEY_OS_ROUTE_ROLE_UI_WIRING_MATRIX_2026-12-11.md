@@ -1124,3 +1124,7 @@ A P1 reliability gap blocks acceptance of calendar event create/update as retry-
 ### 30.24 correction — interaction BFF route restored
 
 The exact interaction POST entry is present in the active CRM route allowlist and matches the implemented Event Core handler. The route requires the approved `interaction.record_and_followup` action and repository lead scope. Assignment remains blocked.
+
+## 30.25 RC-0.3 calendar named-action negative test coverage — 2026-12-12
+
+Added HTTP regression test source for calendar event create, update and manager attendance correction. The tests cover missing/denied action callbacks, resource-bound update/attendance actions, additional assignment and completion permissions, and denial before repository access. This strengthens source-level proof only; tests were not run. Calendar create/update retry-safety and runtime acceptance remain open.
