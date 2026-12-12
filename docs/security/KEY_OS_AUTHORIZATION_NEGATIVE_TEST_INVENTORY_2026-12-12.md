@@ -419,3 +419,15 @@ Source implementation:
 Regression coverage added in deal-scope-repository.test.mjs, crm-http.test.mjs, deal-lifecycle-repository.test.mjs, deal-document-register-repository.test.mjs, and crm-attachment-repository.test.mjs. Tests are authored but NOT_RUN.
 
 **Evidence boundary:** static source inspection only. No tests, syntax check, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run.
+
+
+## 8.5 UI correction: independent task-recipient selection — 2026-12-12
+
+The lead reassignment UI no longer derives every open task recipient from the new lead owner. It now obtains the manager-visible assignable-agent list (the Event Core `/api/crm/agents` route delegates to `listAssignableAgents`, which is the active-agent-only directory) and requires a separate explicit selection for each task. The current executor is identified in each prompt and preselected when present in the eligible list; the new lead owner is marked separately. The submitted `taskHandoffs` preserves each task ID, expected executor and task version from the preview, while only `newAssigneeId` comes from the manager's per-task choice. Cancelling any prompt aborts the whole reassignment before POST.
+
+- UI source: `apps/local-admin/public/app.js`.
+- Static UI contract: `apps/local-admin/tests/lead-list-request-sequence.test.mjs`.
+- Source commit: `884365b4096de437fb25b3c38ebd2dfc2b7f7130`.
+- Test commits: `93b149e282808715008b1763e0335604a7621e8a`, `bd3138fb610fb2f8ef690facd2659793984e4c4c`.
+
+**Scope boundary:** this repairs the UI's violation of the Issue #34 per-task choice invariant. It does not reconcile the canonical decision records/issues or satisfy the still-open route-acceptance gate identified in section 8.4. No backend transaction contract was changed. The new static test is AUTHORED / NOT_RUN; no browser, unit test, CI, PostgreSQL, migration, deployment or runtime operation was run.
