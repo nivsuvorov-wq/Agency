@@ -155,3 +155,35 @@ test("view model exposes legacy refund rows as historical cash outflows, not una
   assert.equal(vm.dataQuality.unallocatedCommissionMovementCount, 0);
   assert.equal(vm.dataQuality.legacyCommissionRefundCount, 1);
 });
+
+
+test("view model exposes the complete reconciled cash-flow breakdown", () => {
+  const vm = calculateCfoCockpitViewModel({
+    registers: {
+      deals: [],
+      movements: [
+        movement("m1", "2026-11-02", "commission_receipt", 500),
+        movement("m2", "2026-11-03", "other_inflow", 70),
+        movement("m3", "2026-11-04", "agent_payout", 50, { agent_id: "a1", compensation_month: "2026-11" }),
+        movement("m4", "2026-11-05", "expense_payment", 100, { expense_id: "e1" }),
+        movement("m5", "2026-11-06", "tax_payment", 20),
+        movement("m6", "2026-11-07", "owner_distribution", 30),
+        movement("m7", "2026-11-08", "other_outflow", 40),
+        movement("m8", "2026-11-09", "internal_transfer", 200, { direction: "outflow" })
+      ],
+      expenses: [expense("e1")]
+    },
+    from: "2026-11-01", to: "2026-11-30", openingBalance: 1000
+  });
+  assert.equal(vm.cash.grossCommissionReceipts, 500);
+  assert.equal(vm.cash.otherInflows, 70);
+  assert.equal(vm.cash.agentPayouts, 50);
+  assert.equal(vm.cash.paidExpenses, 100);
+  assert.equal(vm.cash.taxPayments, 20);
+  assert.equal(vm.cash.ownerDistributions, 30);
+  assert.equal(vm.cash.otherOutflows, 40);
+  assert.equal(vm.cash.internalTransfersExcluded, 200);
+  assert.equal(vm.cash.openingBalance, 1000);
+  assert.equal(vm.cash.netCashMovement, 330);
+  assert.equal(vm.cash.closingBalance, 1330);
+});
