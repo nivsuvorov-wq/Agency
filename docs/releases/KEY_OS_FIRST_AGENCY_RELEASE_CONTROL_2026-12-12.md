@@ -1291,3 +1291,9 @@ Closed two further D-05 source gaps using existing owner-approved capabilities o
 Both actions are agent-only. Missing policy or denied role fails before repository access; repository SQL scope remains independently required.
 
 Commits: `1afc37b` (policy), `1b1bd35` (HTTP), `46e1494` (test source). Tests not run; no route mounting or runtime acceptance.
+
+### 47.8 RC-0.3 finance read action enforcement
+
+Closed the finance GET action gap using the existing owner-approved `finance.read` capability. All finance read-model routes now check this named capability (manager-only) before repository access. No new capability was invented; finance write actions remain separate.
+
+Commits: `1ab9da2`, `c5c6f71`; test source `b901177`. Tests not run. RC-0.3 remains open.
