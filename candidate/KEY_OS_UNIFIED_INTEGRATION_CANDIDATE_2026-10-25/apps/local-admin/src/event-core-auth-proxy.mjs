@@ -164,7 +164,7 @@ export function createEventCoreAuthProxy({
     }
 
     const method = String(request.method || 'GET').toUpperCase();
-    const credentialIssueRoute = /^\\/api\\/auth\\/employees\\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\/(?:activation-link|password-reset-link)$/.test(target.pathname);
+    const credentialIssueRoute = /^\/api\/auth\/employees\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/(?:activation-link|password-reset-link)$/.test(target.pathname);
     const authMethods = AUTH_ROUTES.get(target.pathname) || (credentialIssueRoute ? new Set(['POST']) : null);
     const crmMatch = resolveCrmRoute(target.pathname, method);
     if (authMethods && target.search) {
