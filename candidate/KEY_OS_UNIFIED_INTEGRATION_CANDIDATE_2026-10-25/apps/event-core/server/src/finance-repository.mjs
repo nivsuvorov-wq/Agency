@@ -761,6 +761,27 @@ export function createFinanceRepository(pool, {
           if (agentAllocation.currency !== moneyCurrency) throw invalid('agent_payout_currency');
 
         }
+        if (reversalOriginal?.movement_type === 'expense_payment') {
+          if (reversalOriginal.direction !== 'outflow' ||
+              reversalOriginal.reconciliation_status !== 'reconciled' ||
+              movementType !== 'other_inflow' || direction !== 'inflow' ||
+              !expenseId || expenseId !== reversalOriginal.expense_id ||
+              dealId !== reversalOriginal.deal_id ||
+              moneyCurrency !== reversalOriginal.currency) {
+            throw invalid('expense_payment_reversal_requires_reconciled_original');
+          }
+          // Reserve the original payment's reversal capacity, including pending
+          // reversals. The original movement is locked above to serialize races.
+          const reversalCapacity = await client.query(
+            `SELECT COALESCE(sum(amount), 0)::numeric + $2::numeric <= $3::numeric AS within_limit
+             FROM key_finance_movements
+             WHERE reversal_of_id=$1`,
+            [reversalOriginal.id, amount, reversalOriginal.amount]
+          );
+          if (reversalCapacity.rows[0]?.within_limit !== true) {
+            throw invalid('expense_payment_reversal_exceeds_remaining');
+          }
+        }
         if (reversalOriginal?.movement_type === 'agent_payout') {
           if (reversalOriginal.direction !== 'outflow' ||
               reversalOriginal.reconciliation_status !== 'reconciled' ||
