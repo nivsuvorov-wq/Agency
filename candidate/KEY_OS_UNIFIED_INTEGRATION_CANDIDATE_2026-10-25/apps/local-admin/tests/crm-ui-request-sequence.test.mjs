@@ -116,3 +116,21 @@ test('switching record clears previous deal documents and attachments before the
   assert.ok(loader.indexOf('state.documentItems=[]') < loader.indexOf("crmRequest('/api/crm/records/'"));
   assert.ok(loader.indexOf("crmState.recordAttachments={") < loader.indexOf("crmRequest('/api/crm/records/'"));
 });
+
+test('lead list pagination commits only for the same workspace, grouping and saved view', () => {
+  const loader = sourceFunction('loadCrmLeads', 'let crmWorkspaceAuthRequested');
+  assert.match(loader, /workspaceAtStart=crmState\.workspaceTab/);
+  assert.match(loader, /crmState\.workspaceTab===workspaceAtStart/);
+  assert.match(loader, /crmState\.leadGroupBy===groupBy/);
+  assert.match(loader, /crmState\.serverViewActive\?String\(crmState\.selectedSavedViewId\|\|''\)===requestedViewId/);
+  assert.match(loader, /const offset=append\?crmState\.leadOffset\+50:0/);
+  assert.match(loader, /if\(!isCurrentLoad\(\)\)return/);
+  assert.match(loader, /catch\(error\)\{if\(isCurrentLoad\(\)\)throw error;\}/);
+});
+
+test('object collection loader does not publish an error after its object or workspace becomes stale', () => {
+  const loader = sourceFunction('loadCrmObjectRecords', 'let crmRecordAttachmentsRequestSequence=0;');
+  assert.match(loader, /const isCurrentLoad=\(\)=>loadSequence===crmObjectRecordsLoadSequence&&state\.objectKey===objectKey&&crmState\.workspaceTab==='objects'/);
+  assert.match(loader, /catch\(error\)\{if\(isCurrentLoad\(\)\)state\.error=error\.message;\}/);
+  assert.match(loader, /finally\{if\(isCurrentLoad\(\)\)\{state\.loading=false/);
+});
