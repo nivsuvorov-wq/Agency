@@ -128,7 +128,7 @@ campaign_rows AS (
  GROUP BY c.utm_source,c.utm_medium,c.utm_campaign,cct.average_booking_to_completion_hours,cct.median_booking_to_completion_hours
 ),
 canonical_campaign_rows AS (
- SELECT m.campaign_id,mc.display_name AS campaign_name,
+ SELECT m.campaign_id,mc.display_name AS campaign_name,'exact_reviewed_utm_tuple'::text AS mapping_basis,
    count(*)::int AS leads,
    count(*) FILTER(WHERE o.bookings>0)::int AS leads_with_booking,
    count(*) FILTER(WHERE o.completed_deals>0)::int AS leads_with_completed_deal,
@@ -140,7 +140,7 @@ canonical_campaign_rows AS (
  JOIN outcomes o USING(lead_id)
  JOIN key_marketing_campaign_utm_mappings m
    ON m.utm_source=c.utm_source AND m.utm_medium=c.utm_medium
-  AND m.utm_campaign=c.utm_campaign AND c.received_at>=m.effective_from
+  AND m.utm_campaign=c.utm_campaign AND c.received_at >= (m.effective_from::timestamp AT TIME ZONE 'UTC')
  JOIN key_marketing_campaigns mc ON mc.id=m.campaign_id
  GROUP BY m.campaign_id,mc.display_name
 ),
