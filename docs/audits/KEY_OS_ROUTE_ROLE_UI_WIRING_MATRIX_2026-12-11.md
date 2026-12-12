@@ -1028,3 +1028,14 @@ Current UI-to-repository trace confirms the developer contact exposure:
 D-05 §10.3 leaves FIELD-05 unresolved. No source/UI change is safe until owner decides separately whether agent access includes (1) display in catalogue detail, (2) matching/search by phone/email, and (3) navigation from global search to those fields. Once decided, enforce at server projection and search-query layers, not by hiding UI only. Add HTTP/repository assertions for both roles. Preserve current UI structure.
 
 No source/UI changes; tests not run. CRM remains unmounted.
+
+### 30.15 RC-0.3 buyer matching / deal booking action trace
+
+Verified candidate composition and HTTP route behavior:
+- `first-slice-crm-runtime.mjs` composes and injects buyer-matching repository into the CRM handler.
+- Suggestions GET and buyer-requirement GET have no named-action authorization. Requirement PUT and shortlist POST/PATCH verify request integrity but have no named-action authorization.
+- Repository row locks, lead scoping and audit writes are integrity controls, not permission grants. D-05 §10.2 leaves requirement/shortlist mutations unapproved and has no buyer-matching capability keys.
+- Lead-to-deal POST has a manager role check and request-integrity check, but no approved `deal.create` action. The repository enforces current lead-owner booking-agent consistency transactionally; this is not a substitute for named HTTP permission.
+- Issues #49 and #50 remain OPEN with unresolved lifecycle, exchange preview, claimant, manager preview, and task behavior decisions. Their current issue bodies still state decision/design only and prohibit source/schema/route activation.
+
+Keep these paths unmounted. Do not invent action keys or alter role grants. After owner approval, add exact action checks before repository calls and negative HTTP tests that prove denied calls do not reach the repository. No source/UI changes; tests not run.
