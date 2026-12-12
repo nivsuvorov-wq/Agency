@@ -436,3 +436,30 @@ test("legacy refund currency does not rewrite commission basis or block agent co
   assert.equal(compensation.status, "calculated");
   assert.equal(compensation.payable, 300);
 });
+
+
+test("cash summary exposes every cash-flow component without counting internal transfers in net movement", () => {
+  const r = calculateCashSummary({
+    openingBalance: 1000,
+    movements: [
+      movement("m1", "2026-11-02", "commission_receipt", 500),
+      movement("m2", "2026-11-03", "other_inflow", 70),
+      movement("m3", "2026-11-04", "agent_payout", 50),
+      movement("m4", "2026-11-05", "expense_payment", 100),
+      movement("m5", "2026-11-06", "tax_payment", 20),
+      movement("m6", "2026-11-07", "owner_distribution", 30),
+      movement("m7", "2026-11-08", "other_outflow", 40),
+      movement("m8", "2026-11-09", "internal_transfer", 200)
+    ]
+  });
+  assert.equal(r.grossCommissionReceipts, 500);
+  assert.equal(r.otherInflows, 70);
+  assert.equal(r.agentPayouts, 50);
+  assert.equal(r.paidExpenses, 100);
+  assert.equal(r.taxPayments, 20);
+  assert.equal(r.ownerDistributions, 30);
+  assert.equal(r.otherOutflows, 40);
+  assert.equal(r.internalTransfersExcluded, 200);
+  assert.equal(r.netCashMovement, 330);
+  assert.equal(r.closingBalance, 1330);
+});
