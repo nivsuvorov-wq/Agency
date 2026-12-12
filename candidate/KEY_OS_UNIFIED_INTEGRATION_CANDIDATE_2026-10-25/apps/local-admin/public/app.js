@@ -1763,19 +1763,26 @@ function renderCrmRelations() {
     (state.error ? '<p class="crm-form-error">' + esc(state.error) + '</p>' : '') +
     '</div>';
 }
+let crmRelationsRequestSequence = 0;
 async function loadCrmRelations() {
   const leadId = crmState.selectedLeadId;
-  if (!leadId || crmState.relations.loading) return;
-  crmState.relations = { leadId, item: null, loading: true, error: '' };
+  if (!leadId) return;
+  const requestSequence = ++crmRelationsRequestSequence;
+  crmState.relations = { leadId, item: null, loading: true, error: '', requestSequence };
   renderCrmWorkspace();
   try {
     const result = await crmRequest('/api/crm/leads/' + encodeURIComponent(leadId) + '/relations');
-    if (crmState.selectedLeadId !== leadId) return;
+    if (crmState.selectedLeadId !== leadId || crmRelationsRequestSequence !== requestSequence) return;
     crmState.relations.item = result.item || null;
   } catch (error) {
-    if (crmState.selectedLeadId === leadId) crmState.relations.error = error.message;
+    if (crmState.selectedLeadId === leadId && crmRelationsRequestSequence === requestSequence) {
+      crmState.relations.error = error.message;
+    }
   } finally {
-    if (crmState.selectedLeadId === leadId) { crmState.relations.loading = false; renderCrmWorkspace(); }
+    if (crmRelationsRequestSequence === requestSequence) {
+      crmState.relations.loading = false;
+      if (crmState.selectedLeadId === leadId) renderCrmWorkspace();
+    }
   }
 }
 
