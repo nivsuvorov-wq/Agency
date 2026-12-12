@@ -506,3 +506,47 @@ Static source re-fetch confirmed the guarded blocks and CRM listener separation.
 Removed the legacy demo global mutable state object and four demo-only formatting/status declarations from `app.js`. Shared escaping, date formatting, toast and request helpers were retained because the CRM workspace uses them; CRM state is held in `crmState`. Dormant legacy demo function declarations remain guarded and the legacy opt-in must not be enabled. This is source cleanup, not runtime verification.
 
 Source commit: `1db5b2bd4c05ab1109a396763c55608a4ca2122d`. No tests, syntax check, browser, server, CI, DB, migration or deployment were run. Protected routes remain unmounted; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 16. Consolidated authorization inventory correction — current candidate recheck 2026-12-12
+
+This section supersedes stale rows and statements in §§7–8 where later owner decisions or committed source repairs changed the state. It is a source reconciliation, not runtime acceptance.
+
+### 16.1 Current source snapshot
+
+| Source | Current branch blob | Rechecked fact |
+|---|---|---|
+| `server.mjs` | `fa1c628c6ddf0252d1530e1fcecb08eaad9f623f` | Only ingress + voice handlers are composed; employee-auth and CRM handlers are intentionally unmounted. |
+| `authz.mjs` | `9a5d8e415cf4af3db005d2b70868ad46eb7cdbd1` | Explicit grants include manager-only lead assign/reassign, agent+manager calendar attendee response, and agent-only task complete/cancel; absent grants deny. |
+| `first-slice-crm-runtime.mjs` | `6fe89bfd083bc60a65a36158eef16c5981ad1f31` | Dormant composition still injects active-agent-only task recipient eligibility and a permissive task status callback; these are not active server routes. |
+| `crm-http.mjs` | `00dc89fd4bc8b84c7d0645666e8a6cba4f39495b` | Protected route handlers exist in source; they are not mounted by active `server.mjs`. |
+| BFF `event-core-auth-proxy.mjs` | `7f34356ef23bf123764fa50c8633279c6b2acea3` | One canonical allowlist includes the previously missing finance unreconciled-movement and commission-evidence add/revoke paths. |
+| `crm-attachment-repository.mjs` | `a6416cce63aa179b3a1bd31d10fd8fc029f14fa7` | Property attachment agent reads are scoped to current assigned deal/showing work; manager reads remain agency-wide; agent property writes denied. |
+| `deal-scope-repository.mjs` | `82d31b21655e5ea45f113dc71e46ff122ecab21c` | Current lead owner and immutable booking agent can read the specific deal; former booking agent remains read-only. |
+| `real-estate-catalog-repository.mjs` | `c376490ead77a2efac9e43942d55dbd8eaca36f4` | Active agent/manager reads; manager-only writes. Developer phone/email remain in the agent-visible catalogue projection pending FIELD-05 decision. |
+| `object-field-metadata-repository.mjs` | `54b908a87b6b4d91ae2cdf9bd0a6f69e7ca21d92` | Object-list field definitions are role-filtered and omit internal settings; manager object-detail retains configuration settings. Agent custom values remain lead-only/current-owner/visible-field scoped. |
+| `buyer-matching-repository.mjs` | `0df9f6e01b89e136d6aaec6e7d6aa10a57fb16fa` | Requirement/shortlist writes are transactional and manager/current-lead-owner scoped, but named action policy is not wired at the HTTP layer. |
+
+### 16.2 Resolved or superseded entries
+
+- **FIELD-02 property attachments:** resolved by owner policy and server-side repository scope. Agents can read property attachments only when the property is connected to their current assigned work through an eligible deal or showing. Out-of-scope property reads/downloads fail closed; manager reads remain agency-wide; agent writes remain denied. This supersedes §7 row 123 and §7.2 FIELD-02 wording.
+- **FIELD-03 former booking agent:** resolved by owner policy and source implementation. Former booking agent may read only the booked deal and its deal-owned lifecycle/document/attachment history; cannot mutate the deal, lifecycle, document items or attachments. This supersedes §7.2 FIELD-03 and §7 row 119/122 where they implied current-owner-only access.
+- **Issue #47 task status graph:** policy decision is closed: current assignee only; `open → completed|cancelled`; terminal states cannot be reopened/cross-transitioned by ordinary command; same-state no-op; no manager override. Repository enforces the graph and shared task version. The route remains unmounted pending D-03/D-04/D-05 acceptance. This supersedes §7.2 Issue #47 “not owner-approved” wording.
+- **Issue #48 handoff recipient eligibility:** policy decision is closed: active KEY OS agents only, revalidated inside the transaction; manager explicitly selects each open-task recipient independently of new lead owner; all changes atomic. UI per-task selection is committed. The route remains unmounted pending D-03/D-04/D-05 acceptance. This supersedes §7.2 Issue #48 “undecided” wording.
+- **P0 BFF module integrity:** the malformed orphaned duplicate tail was removed; one canonical export/route array remains. Finance unreconciled-movement and commission-evidence routes are now in that active allowlist. Source repair only; no parser/startup/test execution was performed.
+- **Metadata definition projection:** agent/manager role visibility is now enforced in the repository response; the list no longer returns the internal settings object. This supersedes the unfiltered-definition leak in §9.3. Test source exists but remains NOT_RUN.
+- **Calendar attendee response:** HTTP now requires `calendar.event.respond`; the action is granted to active agents/managers and the repository still independently requires attendee membership and scheduled event state. This supersedes §9.4. Tests remain NOT_RUN.
+
+### 16.3 Still-open authorization/policy gates
+
+1. **FIELD-05 developer contact projection:** catalogue returns developer phone/email to agents. Owner decision on whether these are shared business contacts or manager-only/internal remains open. Do not mask or expose differently without that decision.
+2. **Buyer matching action policy:** `PUT buyer-matching`, `POST shortlist`, and `PATCH shortlist item` have manager/current-owner repository checks, but no dedicated named `authorizeAction` capability at the HTTP layer. Owner must decide whether these are explicit capabilities and which roles may invoke them. Preserve repository scope even after adding action checks.
+3. **Lead lifecycle / exchange:** Issue #49 remains open. The proposed status/stage graph, pause/close/complete/reopen permissions, completion evidence, working calendar and exchange-claim visibility remain unapproved. No lifecycle mutation should be introduced by inference.
+4. **Native field projection:** custom-field visibility is enforced, but the native PII/free-text projection matrix across lead, contact, task, interaction, deal, catalogue and attachment responses still needs explicit classification and negative assertions.
+5. **Tenant boundary:** inspected manager analytics/catalogue/metadata paths rely on a single-agency database boundary. If multi-agency shared-database operation is in scope, explicit tenant isolation remains a P0 architecture gate.
+6. **Action matrix completeness:** finish mapping every mutation route to named action plus independent repository scope; buyer matching is a confirmed gap. Existing route-family parity sections do not replace this negative authorization matrix.
+
+### 16.4 Active-server and verification boundary
+
+The current active `server.mjs` is confirmed to compose ingress and voice only. The dormant first-slice runtime still contains the assignment/task policy callbacks described above, but this does not expose them through the active entrypoint. Do not restore employee-auth or CRM mounting during this source inventory.
+
+No test, parser, CI, server, database, migration, browser, deployment or network probe was run in this recheck. Existing test source and historical CI records do not establish that the current candidate passes. Release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
