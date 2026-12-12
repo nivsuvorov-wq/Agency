@@ -422,9 +422,15 @@ export function createFinanceRepository(pool, {
         if (movementType === 'expense_payment') {
           const capacity = await client.query(
             `SELECT amount,
-                    COALESCE((SELECT sum(amount) FROM key_finance_movements
-                              WHERE expense_id=$1 AND movement_type='expense_payment'
-                                AND direction='outflow'), 0)::numeric AS paid_total,
+                    COALESCE((SELECT sum(CASE
+                              WHEN m.movement_type='expense_payment' AND m.direction='outflow' THEN m.amount
+                              WHEN m.reversal_of_id IS NOT NULL AND m.reconciliation_status='reconciled'
+                                AND EXISTS (SELECT 1 FROM key_finance_movements original
+                                            WHERE original.id=m.reversal_of_id
+                                              AND original.movement_type='expense_payment')
+                                THEN -m.amount
+                              ELSE 0 END)
+                            FROM key_finance_movements m WHERE m.expense_id=$1), 0)::numeric AS paid_total,
                     COALESCE((SELECT sum(amount) FROM key_finance_movements
                               WHERE expense_id=$1 AND movement_type='expense_payment'
                                 AND direction='outflow'), 0)::numeric + $2::numeric <= amount AS within_limit
@@ -442,7 +448,14 @@ export function createFinanceRepository(pool, {
                  WHEN movement_type='commission_refund' THEN -amount
                  ELSE 0 END) FILTER (WHERE reconciliation_status='reconciled'), 0), 0)
                  * $2::numeric / 100 AS earned,
-               COALESCE(sum(amount) FILTER (WHERE movement_type='agent_payout'), 0) AS paid,
+               COALESCE(sum(CASE
+                 WHEN movement_type='agent_payout' THEN amount
+                 WHEN reversal_of_id IS NOT NULL AND reconciliation_status='reconciled'
+                   AND EXISTS (SELECT 1 FROM key_finance_movements original
+                               WHERE original.id=key_finance_movements.reversal_of_id
+                                 AND original.movement_type='agent_payout')
+                   THEN -amount
+                 ELSE 0 END), 0) AS paid,
                (GREATEST(COALESCE(sum(CASE
                  WHEN movement_type='commission_receipt' THEN amount
                  WHEN movement_type='commission_refund' THEN -amount
@@ -496,7 +509,14 @@ export function createFinanceRepository(pool, {
               `SELECT
                  COALESCE(sum(amount) FILTER (WHERE movement_type='commission_receipt' AND reconciliation_status='reconciled'), 0)::numeric AS receipts,
                  COALESCE(sum(amount) FILTER (WHERE movement_type='commission_refund' AND reconciliation_status='reconciled'), 0)::numeric AS refunds,
-                 COALESCE(sum(amount) FILTER (WHERE movement_type='agent_payout'), 0)::numeric AS paid,
+                 COALESCE(sum(CASE
+                   WHEN movement_type='agent_payout' THEN amount
+                   WHEN reversal_of_id IS NOT NULL AND reconciliation_status='reconciled'
+                     AND EXISTS (SELECT 1 FROM key_finance_movements original
+                                 WHERE original.id=key_finance_movements.reversal_of_id
+                                   AND original.movement_type='agent_payout')
+                     THEN -amount
+                   ELSE 0 END), 0)::numeric AS paid,
                  COALESCE(sum(amount) FILTER (WHERE movement_type='commission_receipt' AND reconciliation_status='reconciled'), 0)::numeric
                    - COALESCE(sum(amount) FILTER (WHERE movement_type='commission_refund' AND reconciliation_status='reconciled'), 0)::numeric
                    - $3::numeric AS net_after_refund
