@@ -44,13 +44,15 @@ const SELECT=`SELECT e.id,e.deal_id,e.actor_id,e.from_status,e.to_status,e.note,
                JOIN key_users u ON u.id=e.actor_id`;
 export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}={}){
  if(!pool||typeof pool.connect!=='function'||typeof pool.query!=='function')throw new TypeError('transaction_capable_pool_required');
- async function assertDealScope(client,principal,dealId,{lock=false}={}){
+ async function assertDealScope(client,principal,dealId,{lock=false,write=false}={}){
   const result=await client.query(
-   `SELECT d.id,d.lead_id,d.property_id,l.responsible_user_id
+   `SELECT d.id,d.lead_id,d.property_id,d.booking_agent_id,l.responsible_user_id
     FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id
     WHERE d.id=$1::uuid ${lock?'FOR UPDATE OF d,l':''}`,[dealId]);
   const deal=result.rows[0];
-  if(!deal||(principal.role==='agent'&&deal.responsible_user_id!==principal.userId))throw denied();
+  const currentOwner=deal?.responsible_user_id===principal.userId;
+  const bookingAgentRead=!write&&deal?.booking_agent_id===principal.userId;
+  if(!deal||(principal.role==='agent'&&!currentOwner&&!bookingAgentRead))throw denied();
   return deal;
  }
  return Object.freeze({
@@ -85,7 +87,7 @@ export function createDealLifecycleRepository(pool,{authorizeConfirmSigned=null}
      if(event.deal_id!==dealId||event.to_status!==toStatus||(event.note??null)!==note||
         (event.evidence_attachment_id??null)!==evidenceAttachmentId||
         (event.signed_at?new Date(event.signed_at).toISOString():null)!==signedAt)throw conflict('idempotency_key_reused_with_different_payload');
-     await assertDealScope(client,principal,dealId,{lock:true});
+     await assertDealScope(client,principal,dealId,{lock:true,write:true});
      if(event.to_status==='contract_signed'){
       if(principal.role!=='manager'||typeof authorizeConfirmSigned!=='function')throw denied();
       let allowed=false;try{allowed=await authorizeConfirmSigned({principal,dealId})===true;}catch{allowed=false;}
