@@ -119,5 +119,5 @@ test('deal lifecycle alignment runs after attachments and replaces existing chec
   const migration = await fs.readFile(path.join(serverRoot, 'sql', '071_deal_lifecycle_schema_alignment.sql'), 'utf8');
   assert.match(migration, /DROP CONSTRAINT IF EXISTS key_deal_lifecycle_to_status_ck/);
   assert.match(migration, /DROP CONSTRAINT IF EXISTS key_deal_lifecycle_signed_evidence_ck/);
-  assert.match(migration, /ADD CONSTRAINT key_deal_lifecycle_signed_evidence_ck[\\s\\S]*?NOT VALID/);
+  assert.ok(migration.indexOf('NOT VALID;') > migration.indexOf('ADD CONSTRAINT key_deal_lifecycle_signed_evidence_ck'));
 });
