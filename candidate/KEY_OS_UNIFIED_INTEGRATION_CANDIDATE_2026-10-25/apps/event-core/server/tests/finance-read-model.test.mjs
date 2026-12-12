@@ -301,3 +301,51 @@ test('movement register validates filters before access and returns stable bound
     ['2026-11-01', '2026-11-30', 'commission_refund', 'outflow', 'RUB', 'reconciled', null, 3, 4]);
   assert.match(calls.find(x => x.sql.includes('FROM key_finance_movements m')).sql, /ORDER BY m\.movement_date DESC, m\.id DESC/);
 });
+
+
+test('account balances keep confirmed and pending movements separate by account and currency', async () => {
+  const calls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params) {
+          calls.push({ sql, params });
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_accounts a')) return { rows: [{
+            id: 'account-1', account_ref: 'bank-main', display_name: 'Main bank', currency: 'RUB',
+            opening_balance: '1000.000000', opening_balance_date: '2026-12-01',
+            opening_balance_evidence_ref: 'statement-1', reconciled_net_movement: '250.000000',
+            confirmed_balance: '1250.000000', pending_inflow: '500.000000',
+            pending_outflow: '100.000000', movement_count: 4
+          }], rowCount: 1 };
+          if (sql.includes('FROM key_finance_movements m')) return { rows: [{
+            currency: 'EUR', reconciled_net_movement: '75.000000',
+            pending_inflow: '20.000000', pending_outflow: '0.000000', movement_count: 2
+          }], rowCount: 1 };
+          if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          throw new Error('unexpected_query: ' + sql);
+        },
+        release() {}
+      };
+    }
+  };
+  const model = createFinanceReadModel(pool, policies);
+  const result = await model.getAccountBalances({ actorId, asOfDate: '2026-12-12' });
+  assert.equal(result.accounts[0].confirmedBalance, '1250.000000');
+  assert.equal(result.accounts[0].pendingInflow, '500.000000');
+  assert.equal(result.accounts[0].pendingOutflow, '100.000000');
+  assert.equal(result.unallocated[0].currency, 'EUR');
+  assert.equal(result.unallocated[0].reconciledNetMovement, '75.000000');
+  assert.deepEqual(calls.filter(call => call.sql.includes('FROM key_finance_accounts a') || call.sql.includes('FROM key_finance_movements m')).map(call => call.params), [['2026-12-12'], ['2026-12-12']]);
+  assert.match(calls.find(call => call.sql.includes('FROM key_finance_accounts a')).sql, /m\.movement_date >= a\.opening_balance_date/);
+  assert.match(calls.find(call => call.sql.includes('FROM key_finance_accounts a')).sql, /confirmed_balance/);
+});
+
+test('account balance read rejects invalid as-of dates before opening a database connection', async () => {
+  let connects = 0;
+  const pool = { async connect() { connects += 1; throw new Error('must_not_connect'); } };
+  const model = createFinanceReadModel(pool, policies);
+  await assert.rejects(model.getAccountBalances({ actorId, asOfDate: '2026-02-30' }),
+    error => error?.code === 'KEY_FINANCE_VALIDATION_ERROR');
+  assert.equal(connects, 0);
+});
