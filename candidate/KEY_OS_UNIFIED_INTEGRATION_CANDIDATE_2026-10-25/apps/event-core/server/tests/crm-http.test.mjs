@@ -1486,11 +1486,12 @@ test('finance deals endpoint validates and forwards bounded pagination to the re
 
 test('calendar event create requires the approved named action before repository mutation', async () => {
   const calls = [];
+  let duplicateReplay = false;
   const base = {
     resolvePrincipal: async () => principal,
     leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
     taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
-    calendarEventRepository: { async create(actor, body) { calls.push([actor.userId, body]); return { id: 'event-created' }; } },
+    calendarEventRepository: { async create(actor, body) { calls.push([actor.userId, body]); return { id: 'event-created', ...(duplicateReplay ? { duplicate: true } : {}) }; } },
     verifyMutationRequest: async () => true
   };
   const request = {
@@ -1512,6 +1513,10 @@ test('calendar event create requires the approved named action before repository
   const response = await allowed(request);
   assert.equal(response.status, 201);
   assert.deepEqual(calls, [[agentId, request.body]]);
+  duplicateReplay = true;
+  const replay = await allowed(request);
+  assert.equal(replay.status, 200, 'a replayed calendar create must not be reported as a fresh creation');
+  assert.equal(calls.length, 2);
 });
 
 test('calendar event update requires update and additional assignment/transition actions', async () => {
