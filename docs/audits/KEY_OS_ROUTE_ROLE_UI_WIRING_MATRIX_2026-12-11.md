@@ -972,3 +972,16 @@ Commits: `1ab9da2`, `c5c6f71`; test source `b901177`. Tests not run.
 Source review confirms generic attachment reads are parent-scoped in the repository before projection: assigned lead/contact; current owner or immutable booking agent for deal; property through current assigned deal/showing. Manager access remains agency-wide. Download repeats authorization under row lock and requires available state. Review queue/review are manager-only and audited. Existing attachment repository tests cover former booking-agent read-only, reassignment, property scope and manager/agent separation.
 
 No generic attachment mutation capability is owner-approved by D-05; no grant was added. Catalogue GET remains active-principal + repository projection; catalogue writes are manager-only. Developer phone/email remain exposed to agents and FIELD-05 unresolved. No source changes; tests not run.
+
+### 30.10 RC-0.3 remaining read-route authorization pass
+
+The route/repository pass distinguishes named D-05 reads from repository-only scope:
+- Named and enforced: lead list/detail, contact detail, task list/detail, finance read.
+- Repository-scoped without an approved named read action: calendar tasks/events, lead timeline, lead-deal list, buyer-matching GET/suggestions, relations, catalogue, attachments, metadata, saved-view metadata, notifications and global search. Preserve their SQL/principal scopes; do not manufacture a capability.
+- Calendar agent scope is assignee/current-lead-owner for tasks and lead-owner/responsible-agent/attendee for events; manager may query agency-wide or a selected active agent.
+- Global search applies agent scoping to CRM leads/contacts/tasks/deals, but developer/project/property branches are not agent-filtered. Developer search includes phone/email; FIELD-05 therefore applies to search as well as catalogue projections.
+- Sales/marketing analytics, dashboard widgets and KPI performance are manager-only in repositories but have no approved D-05 named read key. D-05 §10 leaves broad client-data dashboards undecided. Calendar read similarly has no read key; event mutation keys do not imply read.
+- Saved-view metadata is owner/personal or manager-shared, with team defaults manager-only. Notification list is recipient-scoped plus manager operational/KPI-derived items; mark-read remains an unapproved mutation.
+- Existing HTTP tests do not yet provide a complete missing/wrong/throwing-policy negative matrix for these route families. Add only after the owner policy decisions are recorded.
+
+No capability/grant or source/UI behavior changed. No tests run. CRM remains unmounted in active server.
