@@ -164,3 +164,17 @@ Other unsupported mutation families remain excluded by BFF route/method policy a
 Current lead-create/details, interaction and deal-document retry-key corrections are recorded in route/wiring matrix §30.31 and caller matrix §6. Calendar create/update requestId remains audit correlation only, not idempotency; that P1 remains open.
 
 Static source review only. No tests, syntax check, CI, PostgreSQL, migration, browser, deployment or real-data acceptance. The route × method × role × action/read-policy and response-field matrix remains PARTIAL.
+
+
+## 12. Current scope-policy corrections — 2026-12-12
+
+This section supersedes stale statements in §§3, 5 and 10 about attachment property scope and former booking-agent visibility:
+- FIELD-02 is owner-approved and source-fixed: agent property attachment reads require an eligible booked deal on a currently assigned lead or an eligible non-cancelled scheduled/completed showing linked to the property and the agent as current lead owner, responsible agent or attendee. Managers retain agency-wide read. Agent property writes remain denied.
+- FIELD-03 is owner-approved and source-fixed: immutable former booking agent retains read-only access to that deal, its lifecycle/document register and its own deal attachments after lead reassignment. This does not grant lead/contact/interactions/timeline/tasks access; writes remain current-owner/manager only.
+- FIELD-01 attachment review feedback is resolved: actionable review status/note remain visible to authorized deal users; internal reviewer/uploader/verification identifiers are omitted from agent projection.
+- FIELD-04: manager contact data is already available through agency-scoped generic contact records and lead paths; a dedicated manager-only endpoint remains a UX/API decision, not a missing authorization bypass.
+- FIELD-05 developer phone/email visibility to agents remains open. Attachment deletion by a non-uploader and free-text content/retention policy also remain open.
+
+Current BFF/source/runtime distinction: 76 BFF route patterns and 125 actual UI `crmRequest` callsites are statically traced. Assignment and other unapproved mutation families remain BFF-blocked and UI-gated. The active server still mounts ingress/voice only and leaves employee-auth/CRM unmounted. See Release Control §§47.24, 47.31, 47.37–47.41 and the current native-field classification.
+
+No permission grant or additional field visibility was inferred. Tests are authored but NOT_RUN; no CI/Actions, PostgreSQL, server, browser, migration or deployment acceptance was performed.
