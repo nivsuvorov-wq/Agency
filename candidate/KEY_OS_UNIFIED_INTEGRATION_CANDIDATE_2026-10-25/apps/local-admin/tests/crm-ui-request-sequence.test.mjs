@@ -419,3 +419,20 @@ test('deal document status transition retains its idempotency key across retries
   assert.match(handler, /body:\{toStatus,expectedVersion:Number\(action\.dataset\.version\),idempotencyKey\}/);
   assert.ok(handler.indexOf('delete action.dataset.idempotencyKey') > handler.indexOf("await crmRequest('/api/crm/deals/'"));
 });
+
+test('calendar create and update commands retain keys across identical retries', () => {
+  assert.match(appSource, /const crmCommandRetryKeys = new WeakMap\(\)/);
+  assert.match(appSource, /function crmCommandRequestId\(element, payload\)/);
+  assert.match(appSource, /previous\?\.fingerprint === fingerprint/);
+  assert.match(appSource, /crmCommandRequestId\(calendarForm,command\)/);
+  assert.match(appSource, /crmCommandRequestId\(form,command\)/);
+  assert.match(appSource, /crmCommandRequestId\(completeShowingButton,command\)/);
+  assert.match(appSource, /crmCommandRequestId\(editCalendarEvent,command\)/);
+  assert.match(appSource, /crmClearCommandRequestId\(calendarForm\)/);
+  assert.match(appSource, /crmClearCommandRequestId\(form\)/);
+  const createStart = appSource.indexOf("const calendarForm=event.target.closest('form[data-crm-calendar-create]')");
+  const createEnd = appSource.indexOf("const engineForm=event.target.closest('form[data-workflow-engine-create]')", createStart);
+  const createHandler = appSource.slice(createStart, createEnd);
+  assert.ok(createStart >= 0 && createEnd > createStart);
+  assert.ok(createHandler.indexOf('crmClearCommandRequestId(calendarForm)') > createHandler.indexOf("await crmRequest('/api/crm/calendar/events'"));
+});
