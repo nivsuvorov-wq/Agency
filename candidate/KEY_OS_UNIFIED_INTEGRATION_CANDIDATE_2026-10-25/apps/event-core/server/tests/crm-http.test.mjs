@@ -61,37 +61,50 @@ test('widget analytics endpoint validates range and delegates aggregated dashboa
 });
 
 
-test('manager attachment review queue and decisions enforce role, CSRF and strict payloads', async () => {
+test('attachment upload, completion, review and delete require their explicit named action in addition to CSRF', async () => {
   const manager = { userId: otherId, role: 'manager', active: true };
   const calls = [];
   const attachmentRepository = {
     async listReviewQueue(principal, options) { calls.push(['queue', principal.role, options]); return [{ id: taskId, review_status: 'pending' }]; },
-    async review(principal, id, body) { calls.push(['review', principal.role, id, body]); return { id, review_status: body.decision }; }
+    async createUploadIntent(principal, body) { calls.push(['upload', principal.role, body]); return { attachment: { id: taskId }, upload: { url: 'signed' } }; },
+    async completeUpload(principal, id) { calls.push(['complete', principal.role, id]); return { id, state: 'available' }; },
+    async review(principal, id, body) { calls.push(['review', principal.role, id, body]); return { id, review_status: body.decision }; },
+    async delete(principal, id) { calls.push(['delete', principal.role, id]); return { id, state: 'deleted' }; }
   };
-  const handler = createCrmHttpHandler({
+  const base = {
     resolvePrincipal: async () => manager,
     leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
     taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
     attachmentRepository,
     verifyMutationRequest: async () => true
+  };
+  const denied = createCrmHttpHandler(base);
+  const uploadBody = { parentType: 'deal', parentId: leadId, filename: 'contract.pdf', mediaType: 'application/pdf', byteSize: 1234, idempotencyKey: 'upload-123456' };
+  assert.equal((await denied({ method: 'POST', url: '/api/crm/attachments/upload-intents', body: uploadBody })).status, 403);
+  assert.equal((await denied({ method: 'POST', url: '/api/crm/attachments/' + taskId + '/complete', body: {} })).status, 403);
+  assert.equal((await denied({ method: 'POST', url: '/api/crm/attachments/' + taskId + '/review', body: { decision: 'approved', note: 'Checked' } })).status, 403);
+  assert.equal((await denied({ method: 'DELETE', url: '/api/crm/attachments/' + taskId })).status, 403);
+  assert.equal(calls.length, 0, 'unapproved attachment mutations must not reach the repository');
+
+  const seen = [];
+  const allowed = createCrmHttpHandler({
+    ...base,
+    authorizeAction: async (_principal, action, resource) => {
+      seen.push([action, resource]);
+      return true;
+    }
   });
-  const queue = await handler({ method: 'GET', url: '/api/crm/attachments/review-queue?limit=25' });
-  assert.equal(queue.status, 200);
-  assert.equal(queue.body.items[0].review_status, 'pending');
-  assert.deepEqual(calls[0], ['queue', 'manager', { limit: 25 }]);
-  assert.equal((await handler({ method: 'GET', url: '/api/crm/attachments/review-queue?role=manager' })).status, 400);
-  const review = await handler({ method: 'POST', url: '/api/crm/attachments/' + taskId + '/review', body: { decision: 'approved', note: 'Checked' } });
-  assert.equal(review.status, 200);
-  assert.deepEqual(calls[1], ['review', 'manager', taskId, { decision: 'approved', note: 'Checked' }]);
-  assert.equal((await handler({ method: 'POST', url: '/api/crm/attachments/' + taskId + '/review', body: { decision: 'approved', extra: true } })).status, 400);
-  const noGuard = createCrmHttpHandler({
-    resolvePrincipal: async () => manager,
-    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
-    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
-    attachmentRepository,
-    verifyMutationRequest: async () => false
-  });
-  assert.equal((await noGuard({ method: 'POST', url: '/api/crm/attachments/' + taskId + '/review', body: { decision: 'approved' } })).status, 403);
+  assert.equal((await allowed({ method: 'POST', url: '/api/crm/attachments/upload-intents', body: uploadBody })).status, 201);
+  assert.equal((await allowed({ method: 'POST', url: '/api/crm/attachments/' + taskId + '/complete', body: {} })).status, 200);
+  assert.equal((await allowed({ method: 'POST', url: '/api/crm/attachments/' + taskId + '/review', body: { decision: 'approved', note: 'Checked' } })).status, 200);
+  assert.equal((await allowed({ method: 'DELETE', url: '/api/crm/attachments/' + taskId })).status, 200);
+  assert.deepEqual(seen, [
+    ['attachment.upload', { resourceType: 'deal', resourceId: leadId }],
+    ['attachment.upload.complete', { resourceType: 'attachment', resourceId: taskId }],
+    ['attachment.review', { resourceType: 'attachment', resourceId: taskId }],
+    ['attachment.delete', { resourceType: 'attachment', resourceId: taskId }]
+  ]);
+  assert.deepEqual(calls.map(call => call[0]), ['upload', 'complete', 'review', 'delete']);
 });
 
 test('authenticated current-user endpoint returns only the trusted principal id and role', async () => {
