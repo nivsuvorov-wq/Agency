@@ -1062,3 +1062,20 @@ The active entrypoint continues to compose ingress and voice handlers. Its start
 Source commit: `4a0edeeaf12ab39a28c8a0e553fc5033549e6287`.
 
 **Verification boundary:** updated source was committed through GitHub and inspected statically only. No tests, syntax check, CI, server, database, migrations, browser, deployment or network probe was run. Actual-server negative HTTP acceptance must still confirm protected paths are absent; positive tests for the allowed ingress/voice surface and TLS/proxy/listener boundary evidence remain open. No route is authorized for production. Release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 36. RC-0.3 P0 local-admin fail-closed UI containment — 2026-12-12
+
+**Status:** SOURCE CHANGE COMMITTED / STATIC REVIEW ONLY / AUTH AND CRM ROUTES REMAIN UNMOUNTED.
+
+The local-admin page previously treated `runtime.authProxyEnabled === false` as permission to reveal the legacy local-demo shell and run its `/api/health`, `/api/dashboard`, `/api/leads`, `/api/tasks`, `/api/events` and `/api/audit` loading flow. That fallback contradicted the active-server containment decision: protected employee-auth and CRM handlers are intentionally unmounted, and the UI must not fall back to a demo workspace that resembles an available CRM.
+
+The runtime-disabled branch in `apps/local-admin/public/auth-ui.js` now fails closed: it keeps `.app-shell` hidden, displays an explicit authorization-disabled state, hides the login form and states that the demo mode will not start. The page title and auth footnote in `apps/local-admin/public/index.html` now identify KEY OS and the pending security-acceptance state.
+
+The legacy shell markup and its old event wiring remain in the source as an inert compatibility scaffold. They were not deleted because `app.js` still binds many of those DOM IDs at module evaluation time; removing the nodes without first separating/removing the legacy initialization would introduce a page-load exception. This step therefore prevents accidental display/use but does not complete the legacy-code deletion or prove browser behavior.
+
+Commits:
+- `61a7d3e39ffc21095e94ef3783b7793e3b05a769` — fail-closed runtime-disabled branch;
+- `f1baeeee9167a91f80df6b2eb88336171f0f0242` — index title and access-state copy.
+
+**Verification boundary:** GitHub source fetch and static text review only. No syntax check, tests, browser, server, CI, database, migrations, deployment or network probe was run. Auth-enabled behavior and actual browser presentation remain unverified. Do not reconnect auth/CRM routes as part of this UI correction. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
