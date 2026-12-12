@@ -1432,7 +1432,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         }
         return fail(404,'not_found');
       }
-      const dealDetailMatch = path.match(/^\\/api\\/crm\\/deals\\/([^/]+)$/);
+      const dealDetailMatch = path.match(/^\/api\/crm\/deals\/([^/]+)$/);
       if (dealDetailMatch) {
         if (!UUID.test(dealDetailMatch[1])) return fail(400, 'invalid_resource_id');
         if (method !== 'GET') return fail(405, 'method_not_allowed');
