@@ -1375,3 +1375,8 @@ Source-level read model now exposes campaign/deal financial completeness diagnos
 
 Unified campaign/currency performance read model is authored with funnel, spend, reconciled cash, commission and cost components. Currency aggregation is prohibited; budget remains unavailable/null; contribution margin and ROMI remain not calculated. Tests AUTHORED / NOT_RUN. No runtime, migration, database or deployment activity.
 
+
+### WP-0.4bn — margin/ROMI recognition policy gate
+
+A draft-only management margin and ROMI policy exists at docs/finance/KEY_OS_MANAGEMENT_MARGIN_AND_ROMI_POLICY_DRAFT_2026-12-13.md. Status NOT_APPROVED. It explicitly prevents treating cash receipts as earned P&L revenue, requires eligible accrued direct costs and agent compensation basis, keeps overhead separate absent a governed allocator, and blocks ROMI until attribution/cost coverage/maturity prerequisites are met. No calculation, migration, API or runtime behavior was changed. Owner approval and accounting/legal review remain mandatory.
+
