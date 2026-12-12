@@ -2005,6 +2005,7 @@ async function loadCrmFinanceOverview(rangeDays=crmState.finance.rangeDays) {
   const state=crmState.finance;state.rangeDays=rangeDays;syncCrmSectionUrlState();state.loading=true;state.error='';
   const end=new Date();const start=new Date(end);start.setUTCDate(start.getUTCDate()-rangeDays+1);
   state.from=start.toISOString().slice(0,10);state.to=end.toISOString().slice(0,10);renderCrmWorkspace();
+  try {
   const params=new URLSearchParams({from:state.from,to:state.to});const summaryEnd=new Date();const summaryStart=new Date(Date.UTC(summaryEnd.getUTCFullYear(),summaryEnd.getUTCMonth()-11,1));const summaryParams=new URLSearchParams({from:summaryStart.toISOString().slice(0,10),to:summaryEnd.toISOString().slice(0,10)});
   const pages=state.pagination;
   for(const [key,limit] of Object.entries({deals:200,unreconciled:100,expenses:200,compensation:200,payouts:200}))pages[key]={offset:0,limit,hasMore:false,loading:false};
@@ -2013,6 +2014,7 @@ async function loadCrmFinanceOverview(rangeDays=crmState.finance.rangeDays) {
   results.forEach((result,index)=>{const [key,label]=requests[index];if(result.status==='rejected'){state.partialErrors[key]=label+': '+(result.reason?.message||'ошибка загрузки');return;}const value=result.value;if(key==='report')state.report=value.report||null;else if(key==='deals'){state.deals=Array.isArray(value.items)?value.items:[];pages.deals.hasMore=value.hasMore===true;}else if(key==='unreconciled'){state.unreconciled=Array.isArray(value.items)?value.items:[];pages.unreconciled.hasMore=value.hasMore===true;}else if(key==='expenses'){state.expenses=Array.isArray(value.items)?value.items:[];pages.expenses.hasMore=value.hasMore===true;}else if(key==='compensation'){state.compensation=Array.isArray(value.items)?value.items:[];state.compensationPayouts=Array.isArray(value.payouts)?value.payouts:[];pages.compensation.hasMore=value.hasMore===true;pages.payouts.hasMore=value.payoutsHasMore===true;}else if(key==='summary'){state.compensationSummary=Array.isArray(value.items)?value.items:[];state.compensationTotals=Array.isArray(value.totals)?value.totals:[];}});
   state.truncation={unreconciled:pages.unreconciled.hasMore,expenses:pages.expenses.hasMore,deals:pages.deals.hasMore,compensation:pages.compensation.hasMore,payouts:pages.payouts.hasMore};
   state.error=state.partialErrors.report?'Обзор не обновлён: '+state.partialErrors.report+(state.report?' Отображаются последние успешно загруженные данные.':''):'';
+  } catch(error) { state.error=error.message||'Не удалось загрузить финансовые данные'; }
   finally{state.loading=false;state.saving=false;renderCrmWorkspace();}
 }
 async function loadMoreCrmFinance(collection) {
