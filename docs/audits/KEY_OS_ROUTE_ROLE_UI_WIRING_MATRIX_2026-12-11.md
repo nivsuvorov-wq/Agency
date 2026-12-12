@@ -1016,3 +1016,15 @@ The current 36-key action map was compared against direct action literals in `cr
 - `deal.contract.confirm_signed`: runtime injects `authorizeConfirmSigned`; `deal-lifecycle-repository.mjs` requires manager role and callback approval scoped to the deal before the transition.
 
 These are not missing HTTP checks; authorization is delegated to the transaction-owning repository/runtime seam. The source remains fail-closed when the callback is missing or denies. This static call-graph trace does not prove runtime composition or acceptance. No source/UI changes; tests not run.
+
+### 30.14 RC-0.3 FIELD-05 end-to-end UI/API proof
+
+Current UI-to-repository trace confirms the developer contact exposure:
+- `renderRealEstateCatalogPanel()` fetches developer catalogue for agents and managers. The selected-record detail renders all response fields other than IDs/audit timestamps, so developer `phone` and `email` are visible to agents.
+- `real-estate-catalog-repository.mjs` selects `phone,email` in the developer projection and accepts both active roles. HTTP catalogue GET has no role-specific projection.
+- Global search UI displays title/subtitle. Developer SQL searches phone/email without returning them in subtitle; an agent can nevertheless discover matching developer rows by those fields. Clicking the result loads the full developer detail and displays phone/email.
+- The developer create/edit forms are manager-only; this does not restrict read visibility.
+
+D-05 §10.3 leaves FIELD-05 unresolved. No source/UI change is safe until owner decides separately whether agent access includes (1) display in catalogue detail, (2) matching/search by phone/email, and (3) navigation from global search to those fields. Once decided, enforce at server projection and search-query layers, not by hiding UI only. Add HTTP/repository assertions for both roles. Preserve current UI structure.
+
+No source/UI changes; tests not run. CRM remains unmounted.
