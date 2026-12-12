@@ -57,8 +57,6 @@ export function calculateCfoCockpitViewModel({
     period: { from, to, asOf, currency },
     cash: {
       grossCommissionReceipts: cash.grossCommissionReceipts,
-      commissionRefunds: cash.commissionRefunds,
-      netCommissionReceipts: cash.netCommissionReceipts,
       agentPayouts: cash.agentPayouts,
       paidExpenses: cash.paidExpenses,
       taxPayments: cash.taxPayments,
@@ -70,13 +68,13 @@ export function calculateCfoCockpitViewModel({
     deals: {
       recordCount: deals.rows.length,
       confirmedBasisCount: deals.rows.filter((row) => row.expectedCommission !== null).length,
-      hasConfirmedReceipts: deals.rows.some((row) => row.grossReceipts > 0 || row.refunds > 0),
+      hasConfirmedReceipts: deals.rows.some((row) => row.grossReceipts > 0),
       confirmedExpectedCommission: dealTotalsSafe && deals.rows.some((row) => row.expectedCommission !== null)
         ? deals.rows.reduce((sum, row) => sum + (row.expectedCommission === null ? 0 : row.expectedCommission), 0) : null,
       netCommissionReceivedToDate: dealTotalsSafe && deals.rows.some((row) => row.grossReceipts > 0 || row.refunds > 0)
         ? deals.rows.reduce((sum, row) => sum + row.netReceived, 0) : null,
       receivableTotal: dealTotalsSafe && deals.rows.some((row) => row.expectedCommission !== null) &&
-        !deals.rows.some((row) => ["currency_review", "refund_review", "over_received_review"].includes(row.status))
+        !deals.rows.some((row) => ["currency_review", "over_received_review"].includes(row.status))
         ? deals.receivableTotal : null,
       awaitingReceiptCount: deals.rows.filter((row) => row.status === "awaiting_receipt").length,
       basisUnconfirmedCount: deals.rows.filter((row) => row.status === "basis_unconfirmed").length,
