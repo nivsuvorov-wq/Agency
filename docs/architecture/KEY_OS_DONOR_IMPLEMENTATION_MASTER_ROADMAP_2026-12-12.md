@@ -1851,3 +1851,18 @@ The monthly compensation kernel correctly attributes an agent payout to its decl
 - Deals without a commission basis are represented with null type/currency and no commission amount. Snapshot parser preserves references to such deals without inventing a basis.
 - Guarantee eligibility remains false unless explicitly supplied; no guarantee policy or user attributes are inferred.
 - Tests: `AUTHORED / NOT_RUN`; no Actions, PostgreSQL, browser, migration apply, server start or deployment.
+
+## Finance direction clarification — management accounting, not payment execution
+
+The finance module is an internal management-accounting and analytics control plane. Banking institutions remain the sole execution layer for real payments and transfers. KEY OS may import/read bank statements, preserve source references, reconcile movements to obligations and report actuals; it must not initiate or execute payments, store bank-write credentials, or become a payment gateway.
+
+Priority sequence for finance completion:
+1. Establish bank-statement ingestion and idempotent source-row identity as read-only data import; preserve evidence and human reconciliation.
+2. Keep obligations/accruals, bank cash movements, settlement status, budgets and forecasts as separate concepts.
+3. Deliver confirmed cash-flow reporting per account/currency, with internal transfers excluded and unknown opening balances remaining null.
+4. Approve management revenue/expense recognition rules before presenting management P&L or profit. Do not equate cash movement with profit or claim statutory accounting.
+5. Connect marketing costs to the canonical expense register and actual bank movements; the existing append-only marketing spend ledger is not proof of payment.
+6. Extend source/campaign → lead → deal → commission receipt → direct costs/agent compensation attribution with explicit versioned attribution models and data-quality coverage.
+7. Calculate ROMI only from attributed contribution margin and recognized marketing cost; otherwise show not_calculated and the reason.
+
+Do not create a second payable ledger for marketing or a payment execution subsystem. Detailed invariants are in docs/finance/CFO_COCKPIT_DATA_CONTRACT.md section 7.
