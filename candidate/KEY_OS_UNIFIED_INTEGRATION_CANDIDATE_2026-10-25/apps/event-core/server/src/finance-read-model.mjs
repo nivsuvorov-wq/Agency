@@ -305,7 +305,7 @@ export function createFinanceReadModel(pool, {
           purpose: 'agent_compensation_register'
         });
         const result = await client.query(
-          `SELECT d.id AS deal_id, d.booked_at, d.booking_agent_id AS agent_id,
+          `SELECT d.id AS deal_id, d.booked_at, COALESCE(a.agent_id,d.booking_agent_id) AS agent_id,
                   u.display_name AS agent_name, c.name AS contact_name,
                   b.deal_type, b.currency AS commission_currency,
                   b.expected_commission, b.expected_commission_confirmed,
@@ -318,10 +318,10 @@ export function createFinanceReadModel(pool, {
                   CASE WHEN a.id IS NULL OR NOT COALESCE(ev.evidence_valid,false) THEN '0'
                     ELSE GREATEST(COALESCE(m.net_received, 0) * a.rate_percent / 100 - COALESCE(m.paid_total, 0), 0)::text END AS available
            FROM key_deals d
-           JOIN key_users u ON u.id=d.booking_agent_id
+           LEFT JOIN key_finance_agent_commission_allocations a ON a.deal_id=d.id
+           JOIN key_users u ON u.id=COALESCE(a.agent_id,d.booking_agent_id)
            JOIN key_contacts c ON c.id=d.contact_id
            LEFT JOIN key_finance_commission_bases b ON b.deal_id=d.id
-           LEFT JOIN key_finance_agent_commission_allocations a ON a.deal_id=d.id
            LEFT JOIN LATERAL (
              SELECT EXISTS(
                SELECT 1
@@ -397,7 +397,7 @@ export function createFinanceReadModel(pool, {
         });
         const result = await client.query(
           `WITH earned_per_deal AS (
-             SELECT d.booking_agent_id AS agent_id, u.display_name AS agent_name,
+             SELECT a.agent_id AS agent_id, u.display_name AS agent_name,
                     a.currency, date_trunc('month', m.movement_date)::date AS month,
                     a.deal_id, a.rate_percent,
                     EXISTS(
@@ -419,7 +419,7 @@ export function createFinanceReadModel(pool, {
              FROM key_finance_movements m
              JOIN key_finance_agent_commission_allocations a ON a.deal_id=m.deal_id
              JOIN key_deals d ON d.id=m.deal_id
-             JOIN key_users u ON u.id=d.booking_agent_id
+             JOIN key_users u ON u.id=a.agent_id
              JOIN key_finance_commission_bases b ON b.deal_id=d.id AND b.expected_commission_confirmed=true
              WHERE m.movement_type IN ('commission_receipt','commission_refund')
                AND m.reconciliation_status='reconciled'
