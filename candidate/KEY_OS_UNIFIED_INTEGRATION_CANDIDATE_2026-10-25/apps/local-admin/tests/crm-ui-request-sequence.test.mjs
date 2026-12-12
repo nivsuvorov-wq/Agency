@@ -203,3 +203,36 @@ test('related-lead navigation ignores responses after the originating record or 
   assert.match(loader, /if\(!isCurrentLoad\(\)\)return/);
   assert.match(loader, /catch\(error\)\{if\(isCurrentLoad\(\)\)toast/);
 });
+
+
+test('finance writes are serialized and overview refresh cannot clear an active mutation', () => {
+  const begin = sourceFunction('beginCrmFinanceWrite', 'function endCrmFinanceWrite');
+  const end = sourceFunction('endCrmFinanceWrite', "document.addEventListener('submit'");
+  const overview = sourceFunction('loadCrmFinanceOverview', 'async function loadMoreCrmFinance');
+  assert.match(begin, /state\.activeWrites>0\|\|form\.dataset\.financeSubmitting==='true'/);
+  assert.match(begin, /state\.activeWrites=1;state\.saving=true/);
+  assert.match(begin, /document\.querySelectorAll\('\[data-finance-commission-form\]/);
+  assert.match(end, /state\.activeWrites=Math\.max\(0,\(state\.activeWrites\|\|0\)-1\);state\.saving=state\.activeWrites>0/);
+  assert.match(end, /if\(crmState\.workspaceTab==='finance'\)renderCrmWorkspace\(\)/);
+  assert.doesNotMatch(overview, /state\.saving=false/);
+  for (const [form, marker] of [
+    ['commissionForm', "const receiptForm=event.target.closest"],
+    ['receiptForm', "const reconcileForm=event.target.closest"],
+    ['reconcileForm', "const allocationForm=event.target.closest"],
+    ['allocationForm', "const payoutForm=event.target.closest"],
+    ['payoutForm', "const payoutReversalForm=event.target.closest"],
+    ['payoutReversalForm', "const evidenceAddForm=event.target.closest"],
+    ['evidenceAddForm', "const evidenceRevokeForm=event.target.closest"],
+    ['evidenceRevokeForm', "const expenseForm=event.target.closest"],
+    ['expenseForm', "const expensePaymentForm=event.target.closest"],
+    ['expensePaymentForm', "const spendForm=event.target.closest"]
+  ]) {
+    const start = appSource.indexOf(`const ${form}=event.target.closest`);
+    const finish = appSource.indexOf(marker, start);
+    const branch = appSource.slice(start, finish);
+    assert.match(branch, new RegExp(`beginCrmFinanceWrite\\(\\${form}\\)\\)return`));
+    assert.match(branch, new RegExp(`finally\\{endCrmFinanceWrite\\(\\${form}\\);\\}return;`));
+  }
+  assert.match(overview, /state\.loading=false;renderCrmWorkspace\(\)/);
+  assert.doesNotMatch(overview, /state\.loading=false;state\.saving=false/);
+});
