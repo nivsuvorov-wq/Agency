@@ -27,6 +27,8 @@ test('first-slice auth and CRM are mounted only after explicit validated opt-in 
   assert.match(authConfigSource, /LOGIN_RATE_LIMIT_HMAC_SECRET/);
   assert.match(authConfigSource, /AUTH_SESSION_IDLE_TIMEOUT_SECONDS/);
   assert.match(authConfigSource, /ARGON2_MEMORY_COST_KIB/);
+  assert.match(authConfigSource, /AUTH_CREDENTIAL_COMPLETION_MAX_BODY_BYTES/);
+  assert.match(authConfigSource, /AUTH_CREDENTIAL_TOKEN_TTL_SECONDS/);
   assert.match(httpServerSource, /if \(!crmHandler\) return send\(404, \{ error: 'not_found' \}\)/);
   assert.match(httpServerSource, /if \(!employeeLoginHandler\) return send\(404, \{ error: 'not_found' \}\)/);
   assert.match(httpServerSource, /if \(!employeeLogoutHandler\) return send\(404, \{ error: 'not_found' \}\)/);
@@ -41,6 +43,7 @@ test('trusted client key uses the socket peer and never trusts forwarding header
 
 test('MFA is not part of the first-slice server composition', () => {
   assert.doesNotMatch(serverSource, /employeeMfaHandler|handleMfaRequest|createEmployeeMfa/);
+  assert.doesNotMatch(httpServerSource, /employeeMfaHandler|handleMfaRequest|createEmployeeMfa|\\/api\\/auth\\/mfa/);
   assert.match(serverSource, /employeeLoginHandler:\s*authRuntime\?\.handleLoginRequest/);
   assert.match(serverSource, /employeeLogoutHandler:\s*authRuntime\?\.handleLogoutRequest/);
 });
