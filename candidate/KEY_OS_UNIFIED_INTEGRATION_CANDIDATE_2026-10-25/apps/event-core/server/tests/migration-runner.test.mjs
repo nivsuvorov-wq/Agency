@@ -209,3 +209,24 @@ test('signed contract evidence attachment retention follows the final lifecycle 
   }
   assert.doesNotMatch(migration, /evidence_attachment_id IS NOT NULL AND signed_at IS NOT NULL/);
 });
+
+
+test('signed contract evidence database validation serializes attachment integrity and requires an active manager', async () => {
+  const migrations = await listEventCoreMigrations(path.join(serverRoot, 'sql'));
+  const retention = migrations.indexOf('072_signed_contract_evidence_attachment_retention.sql');
+  const validation = migrations.indexOf('073_signed_contract_evidence_database_validation.sql');
+  assert.ok(retention >= 0 && validation > retention);
+
+  const migration = await fs.readFile(path.join(serverRoot, 'sql/073_signed_contract_evidence_database_validation.sql'), 'utf8');
+  assert.match(migration, /BEFORE INSERT ON key_deal_lifecycle_events/);
+  assert.match(migration, /NEW\.to_status <> 'contract_signed'/);
+  assert.match(migration, /actor_role IS DISTINCT FROM 'manager'/);
+  assert.match(migration, /actor_active IS DISTINCT FROM true/);
+  assert.match(migration, /a\.parent_type='deal'/);
+  assert.match(migration, /a\.parent_id=NEW\.deal_id/);
+  assert.match(migration, /a\.state='available'/);
+  assert.match(migration, /a\.scan_result='clean'/);
+  assert.match(migration, /a\.sha256_hex IS NOT NULL/);
+  assert.match(migration, /a\.scanned_at IS NOT NULL/);
+  assert.match(migration, /FOR SHARE/);
+});
