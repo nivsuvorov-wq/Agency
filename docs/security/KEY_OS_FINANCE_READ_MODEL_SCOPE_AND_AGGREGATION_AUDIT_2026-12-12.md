@@ -98,3 +98,13 @@ The Local Admin finance panel now derives cap indicators for the existing respon
 Changed source: `apps/local-admin/public/app.js` blob `1ba3ae38213b07dd5baf58a32bb1a7002498ea2d`; commit `ad8f827e682979a9eb653b24e86e1cd0565a1e0e`.
 
 This is a visibility/safety improvement, not pagination. At-cap lists can still omit older records, and there is no count/hasMore signal. No automated test was added or run for this UI-only change. No CI, PostgreSQL, browser acceptance, migration or deployment was performed. FIN-READ-UI-02 remains open for actual pagination and safe selection of older deals; FIN-READ-ACCEPT-01 remains NOT_RUN.
+
+## 9. Finance register pagination — source implementation — 2026-12-12
+
+Implemented bounded offset pagination with a one-row lookahead for the manager finance deal picker, unreconciled movement queue, expenses, agent-compensation register and payout history. Read-model responses expose `limit`, `offset`, and collection-specific `hasMore` flags; lookahead rows are removed from returned items. Compensation and payout history have independent continuation flags while sharing the existing endpoint and read snapshot.
+
+Event Core now accepts only unique `limit` and `offset` query keys on `GET /api/crm/finance/deals`, validates integer bounds (limit 1–200; offset 0–100000), and forwards the values to the read model. Local Admin BFF allowlist now permits exactly those two query keys. Finance UI initializes each list at offset zero, appends requested pages, and renders per-list “load more” controls. The deal-picker page is shared by the existing finance forms; no separate search endpoint or deal-finance detail endpoint was introduced.
+
+Regression coverage was authored for stable deal pagination, lookahead-row exclusion, expenses/reconciliation pagination, independent compensation/payout continuation, Event Core query validation/forwarding and BFF allowlist forwarding/rejection. All tests remain **NOT_RUN**. This is source-wired pagination, not runtime-verified behavior. Offset pagination can shift under concurrent inserts/deletes; a stable cursor/count contract remains a future consideration if live data volume or concurrent updates justify it. No CI, test runner, PostgreSQL, browser, migration or deployment acceptance was performed.
+
+**Status:** `SOURCE_WIRED / CONTRACT_TESTS_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED / BROWSER_ACCEPTANCE_NOT_RUN`. FIN-READ-UI-02 is implemented in source; release acceptance remains open.
