@@ -58,14 +58,14 @@ export function createDealDocumentRegisterRepository(pool){
  return Object.freeze({
   async list(principal,dealId){
    validate(principal);if(!UUID.test(dealId||''))throw invalid('invalid_deal_id');
-   const client=await pool.connect();try{await assertDealScope(client,principal,dealId);
+   const client=await pool.connect();let discardClientError=null;try{await assertDealScope(client,principal,dealId);
     const q=await client.query(ITEM_SELECT+` WHERE i.deal_id=$1::uuid ORDER BY i.is_required DESC,i.created_at,i.id`,[dealId]);
     return q.rows;
    }finally{client.release();}
   },
   async detail(principal,dealId,itemId){
    validate(principal);if(!UUID.test(dealId||'')||!UUID.test(itemId||''))throw invalid('invalid_resource_id');
-   const client=await pool.connect();try{await assertItemScope(client,principal,dealId,itemId);
+   const client=await pool.connect();let discardClientError=null;try{await assertItemScope(client,principal,dealId,itemId);
     const [item,events,files]=await Promise.all([
      client.query(ITEM_SELECT+' WHERE i.id=$1::uuid',[itemId]),
      client.query(`SELECT e.*,u.display_name AS actor_name FROM key_deal_document_item_events e JOIN key_users u ON u.id=e.actor_id WHERE e.item_id=$1::uuid ORDER BY e.sequence_no`,[itemId]),
@@ -83,7 +83,7 @@ export function createDealDocumentRegisterRepository(pool){
    if(responsible!==null&&!UUID.test(responsible))throw invalid('invalid_responsible_employee_id');
    const dueAt=timestamp(input.dueAt,'due_at'),idempotencyKey=text(input.idempotencyKey,'idempotency_key',200,{required:true});
    if(idempotencyKey.length<8)throw invalid('invalid_idempotency_key');
-   const client=await pool.connect();try{
+   const client=await pool.connect();let discardClientError=null;try{
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['deal-document-create:'+principal.userId+':'+idempotencyKey]);
     const prior=await client.query(ITEM_SELECT+` WHERE i.created_by=$1::uuid AND i.idempotency_key=$2`,[principal.userId,idempotencyKey]);
@@ -99,7 +99,11 @@ export function createDealDocumentRegisterRepository(pool){
       VALUES($1::uuid,'deal.document_item.created','deal_document_item',$2::uuid,'{}'::jsonb,$3::jsonb,$4,now())`,
       [principal.userId,itemId,JSON.stringify({dealId,title,isRequired:input.isRequired}),idempotencyKey]);
     const q=await client.query(ITEM_SELECT+' WHERE i.id=$1::uuid',[itemId]);await client.query('COMMIT');return {duplicate:false,item:q.rows[0]};
-   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
+   }catch(e){
+    try{await client.query('ROLLBACK');}
+    catch(rollbackError){discardClientError=rollbackError;}
+    throw e;
+   }finally{client.release(discardClientError);}
   },
   async transition(principal,dealId,itemId,input={}){
    validate(principal);if(!UUID.test(dealId||'')||!UUID.test(itemId||''))throw invalid('invalid_resource_id');
@@ -107,7 +111,7 @@ export function createDealDocumentRegisterRepository(pool){
    const note=text(input.note,'note',2000),idempotencyKey=text(input.idempotencyKey,'idempotency_key',200,{required:true});
    if(idempotencyKey.length<8)throw invalid('invalid_idempotency_key');
    const expectedVersion=input.expectedVersion;if(!Number.isInteger(expectedVersion)||expectedVersion<1)throw invalid('invalid_expected_version');
-   const client=await pool.connect();try{
+   const client=await pool.connect();let discardClientError=null;try{
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['deal-document-transition:'+principal.userId+':'+idempotencyKey]);
     const prior=await client.query(`SELECT e.*,i.deal_id FROM key_deal_document_item_events e JOIN key_deal_document_items i ON i.id=e.item_id WHERE e.actor_id=$1::uuid AND e.idempotency_key=$2`,[principal.userId,idempotencyKey]);
@@ -123,12 +127,16 @@ export function createDealDocumentRegisterRepository(pool){
       VALUES($1::uuid,'deal.document_item.status_changed','deal_document_item',$2::uuid,$3::jsonb,$4::jsonb,$5,now())`,
       [principal.userId,itemId,JSON.stringify({status:current.status,version:current.version}),JSON.stringify({status:toStatus,version:expectedVersion+1,note}),idempotencyKey]);
     const q=await client.query(ITEM_SELECT+' WHERE i.id=$1::uuid',[itemId]);await client.query('COMMIT');return {duplicate:false,item:q.rows[0],event:ev.rows[0]};
-   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
+   }catch(e){
+    try{await client.query('ROLLBACK');}
+    catch(rollbackError){discardClientError=rollbackError;}
+    throw e;
+   }finally{client.release(discardClientError);}
   },
   async linkAttachment(principal,dealId,itemId,attachmentId,idempotencyKey){
    validate(principal);if(!UUID.test(dealId||'')||!UUID.test(itemId||'')||!UUID.test(attachmentId||''))throw invalid('invalid_resource_id');
    const key=text(idempotencyKey,'idempotency_key',200,{required:true});if(key.length<8)throw invalid('invalid_idempotency_key');
-   const client=await pool.connect();try{await client.query('BEGIN');await assertItemScope(client,principal,dealId,itemId,{lock:true});
+   const client=await pool.connect();let discardClientError=null;try{await client.query('BEGIN');await assertItemScope(client,principal,dealId,itemId,{lock:true});
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['deal-document-attachment:'+principal.userId+':'+key]);
     const prior=await client.query(`SELECT e.* FROM key_deal_document_item_events e WHERE e.actor_id=$1::uuid AND e.idempotency_key=$2`,[principal.userId,key]);
     if(prior.rowCount){if(prior.rows[0].item_id!==itemId||prior.rows[0].attachment_id!==attachmentId)throw conflict('idempotency_key_reused_with_different_payload');await client.query('COMMIT');return {duplicate:true,event:prior.rows[0]};}
@@ -149,7 +157,11 @@ export function createDealDocumentRegisterRepository(pool){
      VALUES($1::uuid,'deal.document_item.attachment_linked','deal_document_item',$2::uuid,'{}'::jsonb,$3::jsonb,$4,now())`,
      [principal.userId,itemId,JSON.stringify({attachmentId}),key]);
     await client.query('COMMIT');return {duplicate:false,event:ev.rows[0]};
-   }catch(e){await client.query('ROLLBACK').catch(()=>{});throw e;}finally{client.release();}
+   }catch(e){
+    try{await client.query('ROLLBACK');}
+    catch(rollbackError){discardClientError=rollbackError;}
+    throw e;
+   }finally{client.release(discardClientError);}
   }
  });
 }
