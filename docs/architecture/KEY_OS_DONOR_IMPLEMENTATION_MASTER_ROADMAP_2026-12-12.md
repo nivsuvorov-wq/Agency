@@ -1535,3 +1535,17 @@ Static inspection found that `recordAgentPayoutReversal` created the linked infl
 The helper now reads the original payout's `account_ref` and uses it by default for the return. A caller may explicitly supply `accountRef` when the returned funds were deposited into a different registered account. This leaves the account-balance aggregation model unchanged and preserves its single-source attribution rule. Added a focused source-contract assertion for both the selected original account and default/override propagation.
 
 Repository commit: `16bd19704bd1f7e25941488b7c5a26cd55037a76`; test commits: `3802e9a41f3ef2d349f33e8522b6c08dd6b85067`, `4715eed1b1456a2ebcfde26340d02e14fd846085` (assertion regex correction). Test AUTHORED / NOT_RUN. No unit tests, GitHub Actions, PostgreSQL, browser, API runtime or deployment executed. Actual balance restoration remains unverified until the migration/runtime test suite is permitted.
+
+
+### WP-0.4ar — agent payout reversal period attribution — 2026-12-12
+
+Reviewed `listAgentCompensationSummary`, `listAgentCompensation`, and the account-balance attribution path for partial agent payout returns.
+
+Finding: the monthly compensation query intentionally has two separate time axes and the existing SQL keeps them distinct:
+- `paid` groups payouts by the original `compensation_month` and subtracts only reconciled linked returns. This revises the original compensation period once, rather than treating a return as a new payout or moving the obligation into the return month.
+- `cash_by_movement_month` groups by the actual `movement_date`; reconciled return inflows appear as cash returned in the month they arrived. Unreconciled returns remain in the pending-return column.
+- The UI explanatory text already distinguishes period-attributed payouts from actual cash paid/returned by calendar movement month. No SQL or UI behavior change was warranted.
+
+Added a focused source-contract regression test to preserve the distinction and prevent future double-counting or month-shifting regressions.
+
+Test commit: `083ad7333e461b74f2d8d07c6bfe68ed53fb5558`. Test AUTHORED / NOT_RUN. No unit tests, GitHub Actions, PostgreSQL, browser, API runtime or deployment executed. This is a static consistency finding; live dataset behavior remains unverified.
