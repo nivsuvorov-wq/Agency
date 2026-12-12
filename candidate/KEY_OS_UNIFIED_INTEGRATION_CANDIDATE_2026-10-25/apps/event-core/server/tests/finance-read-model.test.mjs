@@ -55,6 +55,37 @@ test('overview is a consistent read-only snapshot and explicitly avoids claiming
   assert.equal(calls.at(-1).sql, 'COMMIT');
 });
 
+test('monthly compensation separates historical earnings from evidence-gated payable balance', async () => {
+  const calls = [];
+  const pool = {
+    async connect() {
+      return {
+        async query(sql, params) {
+          calls.push({ sql, params });
+          if (sql.includes('FROM key_users')) return { rows: [{ id: actorId, role: 'manager', active: true }], rowCount: 1 };
+          if (sql.includes('WITH earned_per_deal AS')) return { rows: [], rowCount: 0 };
+          if (sql.includes('WITH per_deal AS')) return { rows: [], rowCount: 0 };
+          if (['BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [], rowCount: 0 };
+          throw new Error('unexpected_query: ' + sql);
+        },
+        release() {}
+      };
+    }
+  };
+  const model = createFinanceReadModel(pool, policies);
+  await model.listAgentCompensationSummary({
+    actorId, fromDate: '2026-11-01', toDate: '2026-11-30'
+  });
+  const monthlySql = calls.find(x => x.sql.includes('WITH earned_per_deal AS'))?.sql || '';
+  const lifetimeSql = calls.find(x => x.sql.includes('WITH per_deal AS'))?.sql || '';
+  assert.match(monthlySql, /sum\(net_received\*rate_percent\/100\) AS earned/);
+  assert.match(monthlySql, /sum\(CASE WHEN evidence_valid THEN net_received\*rate_percent\/100 ELSE 0 END\) AS payable_earned/);
+  assert.match(monthlySql, /\(earned-paid_total\)::text AS net_due/);
+  assert.match(monthlySql, /GREATEST\(payable_earned-paid_total,0\)::text AS payable_due/);
+  assert.match(lifetimeSql, /sum\(p\.net_received\*p\.rate_percent\/100\)::text AS earned/);
+  assert.match(lifetimeSql, /CASE WHEN p\.evidence_valid THEN p\.net_received\*p\.rate_percent\/100-p\.paid_total ELSE 0 END/);
+});
+
 test('finance read policy failures deny access and roll back the read transaction', async () => {
   const calls = [];
   const pool = {
