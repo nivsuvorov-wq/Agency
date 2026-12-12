@@ -1190,3 +1190,15 @@ Workflow definitions support a fixed registry of audit-event triggers and only t
 Detailed evidence is in Route matrix §26. Active candidate server remains ingress + voice; CRM/auth remain deliberately unmounted. No tests, CI, database, migrations, browser, deployment, scheduled worker or notification delivery was run. RC-0.3 remains partial; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
 Next: finance route family and its action policies, idempotency, evidence, reconciliation and reversal controls; then return to the remaining negative role × record × field cases.
+
+## 44. RC-0.3 Finance route and control trace — 2026-12-12
+
+**Status:** `STATICALLY_TRACED / ROUTE MATRIX §27 ADDED / CORE FINANCE AUDIT TRIGGERS CONFIRMED / EVIDENCE-LINK AUDIT GAP OPEN / NO RUNTIME ACCEPTANCE`.
+
+Traced Finance UI routes through BFF, Event Core handlers, read models, command repository and migration 012. Route/method/query contracts match, including expense-payment route. Finance reads require manager `finance.read`; writes require explicit manager action grants from the trusted authorization runtime. Source invariants cover confirmed commission basis/evidence, booking-agent allocation, expense/payment separation, positive directional cash movements, idempotency, evidence-backed one-way reconciliation and amount-bounded reversals. Migration 012 provides shared audit triggers and delete/truncate protection for commission bases, expenses and movements.
+
+**Specific audit gap:** adding/revoking a commission-basis evidence link writes the association/revocation tables, but no audit trigger or explicit shared-ledger insert for those association decisions was found. The attachment's scan audit is not equivalent to the financial decision to link/revoke evidence. Close this before Finance acceptance.
+
+Detailed evidence is in Route matrix §27. Active candidate server remains ingress + voice; CRM/auth remain deliberately unmounted. No tests, CI, database, migrations, browser, deployment or real financial operations were run. RC-0.3 remains partial; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+Next: reconcile these source-level gaps in the ordered roadmap and finish the remaining negative role × record × field inventory; do not activate runtime ahead of the security gate.
