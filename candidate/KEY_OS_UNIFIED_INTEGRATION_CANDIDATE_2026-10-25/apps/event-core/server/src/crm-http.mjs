@@ -1492,12 +1492,13 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         catch (error) { if (error?.status === 503) throw error; }
         if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
         const body = request?.body;
-        const allowed = ['spendDate','source','channel','campaign','amount','currency','note'];
+        const allowed = ['spendDate','source','channel','campaign','campaignId','amount','currency','note'];
         if (!body || typeof body !== 'object' || Array.isArray(body) ||
             Object.keys(body).some(key => !allowed.includes(key)) ||
             typeof body.spendDate !== 'string' || typeof body.source !== 'string' ||
             (body.channel != null && typeof body.channel !== 'string') ||
             (body.campaign != null && typeof body.campaign !== 'string') ||
+            (body.campaignId != null && typeof body.campaignId !== 'string') ||
             (typeof body.amount !== 'number' && typeof body.amount !== 'string') ||
             (body.currency != null && typeof body.currency !== 'string') ||
             (body.note != null && typeof body.note !== 'string')) return fail(400, 'invalid_spend_payload');
