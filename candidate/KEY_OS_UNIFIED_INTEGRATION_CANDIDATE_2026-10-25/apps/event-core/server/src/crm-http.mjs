@@ -1500,6 +1500,36 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         const result=await marketingCampaignRepository.create(principal,body);
         return json(result.duplicate?200:201,result);
       }
+      if(path==='/api/crm/marketing/campaigns/utm-observations'){
+        if(!marketingCampaignRepository)return fail(404,'not_found');
+        if(method!=='GET')return fail(405,'method_not_allowed');
+        const keys=[...url.searchParams.keys()];
+        if(keys.some(k=>!['from','to'].includes(k))||new Set(keys).size!==keys.length||
+          !url.searchParams.has('from')||!url.searchParams.has('to'))return fail(400,'invalid_query');
+        const items=await marketingCampaignRepository.listObservedUtm(principal,{from:url.searchParams.get('from'),to:url.searchParams.get('to')});
+        return json(200,{items});
+      }
+      if(path==='/api/crm/marketing/campaigns/utm-mappings'){
+        if(!marketingCampaignRepository)return fail(404,'not_found');
+        if(method==='GET'){
+          if(url.search)return fail(400,'invalid_query');
+          const items=await marketingCampaignRepository.listUtmMappings(principal);
+          return json(200,{items});
+        }
+        if(method!=='POST')return fail(405,'method_not_allowed');
+        if(url.search)return fail(400,'invalid_query');
+        if(typeof verifyMutationRequest!=='function')return fail(403,'mutation_protection_not_configured');
+        let mutationAllowed=false;
+        try{mutationAllowed=(await verifyMutationRequest(request,principal))===true;}
+        catch(error){if(error?.status===503)throw error;}
+        if(!mutationAllowed)return fail(403,'mutation_request_rejected');
+        const body=request?.body;
+        const allowed=['campaignId','utmSource','utmMedium','utmCampaign','effectiveFrom','idempotencyKey'];
+        if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k))||
+          allowed.some(k=>typeof body[k]!=='string'))return fail(400,'invalid_marketing_utm_mapping_payload');
+        const result=await marketingCampaignRepository.createUtmMapping(principal,body);
+        return json(result.duplicate?200:201,result);
+      }
       if (path === '/api/crm/marketing/spend') {
         if (!marketingSpendRepository) return fail(404, 'not_found');
         if (method === 'GET') {
