@@ -1088,3 +1088,12 @@ The legacy demo's static DOM event wiring, mutation handlers, hash navigation, i
 Source commit: `85a1b5d6cddf6cec1779ab6f9ab208015cb8ab3b`.
 
 This is source-level isolation, not deletion of legacy code or proof of browser behavior. Do not set the opt-in attribute for the current candidate. Static GitHub re-fetch confirmed both guard boundaries, the legacy navigation/bootstrap placement inside the guards and the CRM auth listener outside them. No syntax check, tests, browser, server, CI, database, migrations or deployment were run. Auth/CRM routes remain unmounted; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 38. RC-0.3 P1 legacy demo global state removal — 2026-12-12
+
+Removed five demo-only top-level declarations from `apps/local-admin/public/app.js`: the legacy mutable `state` object, legacy lead/task status dictionaries, demo initials formatter and demo status-pill renderer. Retained the shared `esc`, `fmtDate`, `toast` and `request` helpers because the authenticated CRM workspace calls them. The CRM uses its own `crmState`; the former global demo state is not part of its data model.
+
+Source commit: `1db5b2bd4c05ab1109a396763c55608a4ca2122d`.
+
+Legacy demo function declarations remain dormant behind the explicit `data-legacy-demo` opt-in guard; the legacy demo is not a supported mode and must not be enabled. Full function deletion remains deferred until the remaining legacy-only call graph and HTML dependencies are isolated. Static text inspection only; no tests, syntax check, browser, server, CI, database, migrations or deployment were run. Release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
