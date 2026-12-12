@@ -1,25 +1,29 @@
 const auth$ = (selector) => document.querySelector(selector);
-let challengeToken = null;
-let challengeType = null;
 let csrfToken = null;
-let enrollmentSecret = null;
+let credentialToken = null;
+let credentialPurpose = null;
 
-async function authRequest(path, body) {
+async function authRequest(path, body, { csrf = false } = {}) {
+  const headers = { 'content-type': 'application/json' };
+  if (csrf) {
+    const token = csrfToken || readCsrfCookie();
+    if (!token) throw new Error('Сессия не подтверждена. Обновите страницу.');
+    headers['x-csrf-token'] = token;
+  }
   const response = await fetch(path, {
-    method: 'POST',
-    cache: 'no-store',
-    credentials: 'same-origin',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body)
+    method: 'POST', cache: 'no-store', credentials: 'same-origin',
+    headers, body: JSON.stringify(body)
   });
   let data;
   try { data = await response.json(); } catch { data = {}; }
-  if (!response.ok && response.status !== 202) {
+  if (!response.ok) {
     const messages = {
       invalid_credentials: 'Логин или пароль неверны.',
       too_many_attempts: 'Слишком много попыток. Подождите перед повторным входом.',
-      invalid_challenge: 'Шаг авторизации истёк. Начните вход заново.',
-      invalid_or_expired_code: 'Код неверен или срок настройки истёк.',
+      password_policy_rejected: 'Пароль должен содержать не менее 12 символов и не входить в список распространённых или скомпрометированных паролей.',
+      invalid_or_expired_link: 'Ссылка недействительна или срок её действия истёк. Запросите новую ссылку у менеджера.',
+      credential_delivery_unavailable: 'Не удалось отправить ссылку. Попробуйте позже.',
+      too_many_requests: 'Слишком много запросов. Подождите и повторите попытку.',
       authentication_temporarily_unavailable: 'Сервис авторизации временно недоступен.'
     };
     throw new Error(messages[data.error] || 'Не удалось выполнить запрос. Попробуйте ещё раз.');
@@ -29,22 +33,12 @@ async function authRequest(path, body) {
 
 function showAuthStep(step, title, description) {
   auth$('#loginForm').hidden = step !== 'login';
-  auth$('#enrollmentPanel').hidden = step !== 'enrollment';
-  auth$('#verifyPanel').hidden = step !== 'verify';
+  auth$('#credentialForm').hidden = step !== 'credential';
   auth$('#authenticatedPanel').hidden = step !== 'authenticated';
-  auth$('#restartLogin').hidden = !['enrollment', 'verify'].includes(step);
+  auth$('#restartLogin').hidden = step !== 'credential';
   auth$('#authTitle').textContent = title;
   auth$('#authDescription').textContent = description;
   auth$('#authError').textContent = '';
-}
-
-function clearPreAuth() {
-  challengeToken = null;
-  challengeType = null;
-  enrollmentSecret = null;
-  auth$('#totpSecret').value = '';
-  auth$('#enrollmentCode').value = '';
-  auth$('#loginCode').value = '';
 }
 
 const CSRF_COOKIE = '__Host-key_os_csrf';
@@ -70,13 +64,32 @@ function clearCsrfCookie() {
   document.cookie = CSRF_COOKIE + '=; Path=/; Max-Age=0; Secure; SameSite=Strict';
 }
 
+function clearCredentialContext() {
+  credentialToken = null;
+  credentialPurpose = null;
+  auth$('#credentialForm').reset();
+}
+
+function readCredentialContext() {
+  const purpose = location.pathname === '/activate'
+    ? 'activation'
+    : (location.pathname === '/password-reset' ? 'password_reset' : null);
+  if (!purpose) return null;
+  const params = new URLSearchParams(location.hash.slice(1));
+  const token = params.get('token');
+  history.replaceState(null, '', location.pathname + location.search);
+  if (params.size !== 1 || typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    return { purpose, token: null };
+  }
+  return { purpose, token };
+}
+
 function showAuthenticated(data) {
   if (typeof data?.csrfToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(data.csrfToken)) {
     throw new Error('Сервис авторизации не выдал корректный CSRF-токен.');
   }
   csrfToken = data.csrfToken;
   writeCsrfCookie(csrfToken);
-  clearPreAuth();
   auth$('#loginForm').reset();
   auth$('#authScreen').hidden = true;
   auth$('#logoutBtn').hidden = false;
@@ -89,17 +102,6 @@ window.KEYOS_AUTH = Object.freeze({
   clear: () => { csrfToken = null; }
 });
 
-async function beginEnrollment() {
-  const result = await authRequest('/api/auth/mfa/enrollment/start', { challengeToken });
-  let uri;
-  try { uri = new URL(result.data.otpauthUri); } catch { throw new Error('Сервис вернул некорректные данные настройки MFA.'); }
-  if (uri.protocol !== 'otpauth:' || uri.hostname !== 'totp') throw new Error('Сервис вернул некорректную ссылку настройки MFA.');
-  enrollmentSecret = uri.searchParams.get('secret');
-  if (!enrollmentSecret || !/^[A-Z2-7]{16,128}$/.test(enrollmentSecret)) throw new Error('Не удалось прочитать секрет настройки MFA.');
-  auth$('#totpSecret').value = enrollmentSecret;
-  showAuthStep('enrollment', 'Защитите учётную запись', 'Пароль принят. Теперь подключите приложение-аутентификатор и подтвердите код.');
-}
-
 async function submitLogin(event) {
   event.preventDefault();
   const button = auth$('#loginSubmit');
@@ -110,51 +112,7 @@ async function submitLogin(event) {
   try {
     const result = await authRequest('/api/auth/login', { username, password });
     auth$('#authPassword').value = '';
-    if (result.status === 202) {
-      challengeToken = result.data.challengeToken;
-      challengeType = result.data.challengeType;
-      if (typeof challengeToken !== 'string' || !['mfa_enrollment', 'mfa_login'].includes(challengeType)) {
-        clearPreAuth();
-        throw new Error('Сервис авторизации вернул некорректный этап входа.');
-      }
-      if (challengeType === 'mfa_enrollment') await beginEnrollment();
-      else showAuthStep('verify', 'Подтвердите вход', 'Введите одноразовый код из приложения-аутентификатора.');
-    } else {
-      showAuthenticated(result.data);
-    }
-  } catch (error) {
-    auth$('#authError').textContent = error.message;
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function confirmEnrollment() {
-  const button = auth$('#confirmEnrollment');
-  const code = auth$('#enrollmentCode').value.trim();
-  if (!/^\d{6,8}$/.test(code)) { auth$('#authError').textContent = 'Введите код из 6 или 8 цифр.'; return; }
-  button.disabled = true;
-  auth$('#authError').textContent = '';
-  try {
-    await authRequest('/api/auth/mfa/enrollment/confirm', { challengeToken, code });
-    clearPreAuth();
-    auth$('#loginForm').reset();
-    showAuthStep('login', 'MFA настроена', 'Теперь войдите ещё раз: пароль и код из приложения подтвердят создание сессии.');
-  } catch (error) {
-    auth$('#authError').textContent = error.message;
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function verifyMfa() {
-  const button = auth$('#verifyMfa');
-  const code = auth$('#loginCode').value.trim();
-  if (!/^\d{6,8}$/.test(code)) { auth$('#authError').textContent = 'Введите код из 6 или 8 цифр.'; return; }
-  button.disabled = true;
-  auth$('#authError').textContent = '';
-  try {
-    const result = await authRequest('/api/auth/mfa/verify', { challengeToken, code });
+    if (result.status !== 200) throw new Error('Сервис вернул неподдерживаемый этап авторизации.');
     showAuthenticated(result.data);
   } catch (error) {
     auth$('#authError').textContent = error.message;
@@ -163,39 +121,54 @@ async function verifyMfa() {
   }
 }
 
+async function submitCredential(event) {
+  event.preventDefault();
+  const button = auth$('#credentialSubmit');
+  const password = auth$('#credentialPassword').value;
+  const confirmation = auth$('#credentialPasswordConfirm').value;
+  if (Array.from(password).length < 12) {
+    auth$('#authError').textContent = 'Минимальная длина пароля — 12 символов.';
+    return;
+  }
+  if (password !== confirmation) {
+    auth$('#authError').textContent = 'Пароли не совпадают.';
+    return;
+  }
+  if (!credentialToken || !credentialPurpose) {
+    auth$('#authError').textContent = 'Ссылка недействительна. Запросите новую у менеджера.';
+    return;
+  }
+  button.disabled = true;
+  auth$('#authError').textContent = '';
+  const path = credentialPurpose === 'activation' ? '/api/auth/activate' : '/api/auth/password-reset';
+  try {
+    await authRequest(path, { token: credentialToken, password });
+    clearCredentialContext();
+    history.replaceState(null, '', '/');
+    showAuthStep('login', 'Пароль сохранён', 'Теперь войдите в KEY OS под своим логином и новым паролем.');
+  } catch (error) {
+    auth$('#authError').textContent = error.message;
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function restartLogin() {
-  clearPreAuth();
-  auth$('#loginForm').reset();
+  clearCredentialContext();
   showAuthStep('login', 'Вход в систему', 'Войдите под своей учётной записью.');
 }
 
 auth$('#loginForm').addEventListener('submit', submitLogin);
-auth$('#confirmEnrollment').addEventListener('click', confirmEnrollment);
-auth$('#verifyMfa').addEventListener('click', verifyMfa);
+auth$('#credentialForm').addEventListener('submit', submitCredential);
 auth$('#restartLogin').addEventListener('click', restartLogin);
+
 async function logout() {
   const button = auth$('#logoutBtn');
   const status = auth$('#logoutStatus');
-  const token = csrfToken;
-  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
-    status.textContent = 'Сессия не подтверждена. Обновите страницу.';
-    return;
-  }
   button.disabled = true;
   status.textContent = '';
   try {
-    const response = await fetch('/api/auth/logout', {
-      method: 'POST',
-      cache: 'no-store',
-      credentials: 'same-origin',
-      headers: { 'content-type': 'application/json', 'x-csrf-token': token },
-      body: '{}'
-    });
-    let data;
-    try { data = await response.json(); } catch { data = {}; }
-    if (!response.ok || data.ok !== true) {
-      throw new Error(data.error || 'Не удалось завершить сеанс.');
-    }
+    await authRequest('/api/auth/logout', {}, { csrf: true });
     csrfToken = null;
     clearCsrfCookie();
     window.location.reload();
@@ -205,56 +178,63 @@ async function logout() {
     button.disabled = false;
   }
 }
-
 auth$('#logoutBtn').addEventListener('click', logout);
 
-auth$('#copySecret').addEventListener('click', async () => {
-  if (!enrollmentSecret) return;
-  try {
-    await navigator.clipboard.writeText(enrollmentSecret);
-    auth$('#authError').textContent = 'Секрет скопирован. Храните его в безопасном месте.';
-  } catch {
-    auth$('#authError').textContent = 'Не удалось скопировать. Выделите секрет и скопируйте вручную.';
+const credentialContext = readCredentialContext();
+if (credentialContext) {
+  auth$('#authScreen').hidden = false;
+  document.querySelector('.app-shell')?.setAttribute('hidden', '');
+  credentialPurpose = credentialContext.purpose;
+  credentialToken = credentialContext.token;
+  if (!credentialToken) {
+    showAuthStep('credential', 'Ссылка недействительна', 'Откройте полную ссылку из письма или запросите новую у менеджера.');
+    auth$('#credentialForm').hidden = true;
+    auth$('#authError').textContent = 'В ссылке отсутствует действительный одноразовый токен.';
+  } else {
+    showAuthStep(
+      'credential',
+      credentialPurpose === 'activation' ? 'Активируйте учётную запись' : 'Сброс пароля',
+      'Придумайте пароль длиной не менее 12 символов. KEY OS проверит его надёжность перед сохранением.'
+    );
   }
-});
-
-fetch('/api/runtime', { cache: 'no-store' })
-  .then(response => response.ok ? response.json() : Promise.reject(new Error('runtime_unavailable')))
-  .then(runtime => {
-    auth$('#logoutBtn').hidden = true;
-    if (runtime.authProxyEnabled) {
-      auth$('#authScreen').hidden = false;
-      document.querySelector('.app-shell')?.setAttribute('hidden', '');
-      showAuthStep('login', 'Вход в систему', 'Войдите под своей учётной записью.');
-      const restoredToken = readCsrfCookie();
-      if (restoredToken) {
-        fetch('/api/crm/me', { cache: 'no-store', credentials: 'same-origin' })
-          .then(response => response.ok ? response.json() : Promise.reject(new Error('session_expired')))
-          .then(() => showAuthenticated({ csrfToken: restoredToken }))
-          .catch(() => {
-            csrfToken = null;
-            clearCsrfCookie();
-            showAuthStep('login', 'Вход в систему', 'Сессия истекла. Войдите снова.');
-          });
+} else {
+  fetch('/api/runtime', { cache: 'no-store' })
+    .then(response => response.ok ? response.json() : Promise.reject(new Error('runtime_unavailable')))
+    .then(runtime => {
+      auth$('#logoutBtn').hidden = true;
+      if (runtime.authProxyEnabled) {
+        auth$('#authScreen').hidden = false;
+        document.querySelector('.app-shell')?.setAttribute('hidden', '');
+        const restoredToken = readCsrfCookie();
+        if (restoredToken) {
+          fetch('/api/crm/me', { cache: 'no-store', credentials: 'same-origin' })
+            .then(response => response.ok ? response.json() : Promise.reject(new Error('session_expired')))
+            .then(() => showAuthenticated({ csrfToken: restoredToken }))
+            .catch(() => {
+              csrfToken = null;
+              clearCsrfCookie();
+              showAuthStep('login', 'Вход в систему', 'Сессия истекла. Войдите снова.');
+            });
+        } else {
+          showAuthStep('login', 'Вход в систему', 'Войдите под своей учётной записью.');
+          clearCsrfCookie();
+        }
       } else {
-        clearCsrfCookie();
+        auth$('#authScreen').hidden = false;
+        document.querySelector('.app-shell')?.setAttribute('hidden', '');
+        showAuthStep(
+          'login',
+          'Авторизация временно отключена',
+          'Защищённые маршруты Event Core намеренно отключены до завершения security acceptance.'
+        );
+        auth$('#loginForm').hidden = true;
+        auth$('#authError').textContent = 'Рабочее пространство недоступно. Демонстрационный режим не запускается.';
       }
-    } else {
-      // Fail closed while protected auth/CRM handlers are intentionally unmounted.
+    })
+    .catch(() => {
+      auth$('#logoutBtn').hidden = true;
       auth$('#authScreen').hidden = false;
-      document.querySelector('.app-shell')?.setAttribute('hidden', '');
-      showAuthStep(
-        'login',
-        'Авторизация временно отключена',
-        'Защищённые маршруты Event Core намеренно отключены до завершения security acceptance.'
-      );
+      showAuthStep('login', 'Авторизация недоступна', 'Не удалось определить режим приложения. Проверьте локальный сервер.');
       auth$('#loginForm').hidden = true;
-      auth$('#authError').textContent = 'Рабочее пространство недоступно. Демонстрационный режим не запускается.';
-    }
-  })
-  .catch(() => {
-    auth$('#logoutBtn').hidden = true;
-    auth$('#authScreen').hidden = false;
-    showAuthStep('login', 'Авторизация недоступна', 'Не удалось определить режим приложения. Проверьте локальный сервер.');
-    auth$('#loginForm').hidden = true;
-  });
+    });
+}
