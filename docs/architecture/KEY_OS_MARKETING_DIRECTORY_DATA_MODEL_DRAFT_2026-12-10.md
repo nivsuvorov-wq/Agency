@@ -260,3 +260,8 @@ This is an observed-UTM campaign association, NOT first-touch, last-touch, last-
 
 The analytics summary exposes `utm_observed_leads`. Legacy `utm_attributed_leads` remains as a compatibility alias only and must not be interpreted as verified campaign attribution. The separate canonical campaign cohort contains only leads matched through an approved exact tuple and its effective date.
 
+
+### 12.3 Campaign finance read model
+
+A separate `canonicalCampaignFinancials` response collection joins approved campaign cohort leads to canonical deals, then reports by campaign and currency: reconciled commission receipt cash in the requested movement-date window, accrued direct-deal expense obligations in the incurred-date window, and derived agent commission share based on the immutable allocation rate and reconciled receipts. Completeness of agent allocations is explicit. These are components, not a profit calculation. Unreconciled receipts are excluded; historical `commission_refund` rows are not netted against receipts. ROMI remains `not_calculated`.
+
