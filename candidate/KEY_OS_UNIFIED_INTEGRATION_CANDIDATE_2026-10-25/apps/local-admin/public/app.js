@@ -2371,10 +2371,23 @@ function renderCrmOperationsPanel(){
  '<h3>Очередь внимания</h3><div class="crm-table-wrap"><table class="crm-table"><thead><tr><th>Задача</th><th>Контакт</th><th>Ответственный</th><th>Срок</th><th>Состояние</th></tr></thead><tbody>'+(tasks||'<tr><td colspan="5">Нет задач с истёкшим сроком или сроком в ближайшие 24 часа.</td></tr>')+'</tbody></table></div>'+
  '<p class="crm-hint">Это операционные сигналы, а не автоматическая оценка качества агента. Показатель «без исходящего контакта» основан только на зарегистрированных взаимодействиях. Нагрузка показана по закреплённым лидам и задачам, без произвольного порога «перегрузки».</p></section>';
 }
+let crmKpiRequestSequence=0;
 async function loadCrmKpi(){
- const s=crmState.kpi;s.loading=true;s.error='';renderCrmWorkspace();
- try{const q=new URLSearchParams({periodMonth:s.periodMonth});const [agents,plans,performance]=await Promise.all([crmRequest('/api/crm/kpi/agents'),crmRequest('/api/crm/kpi/plans?'+q),crmRequest('/api/crm/kpi/performance?'+q)]);s.agents=agents.items||[];s.plans=plans.items||[];s.performance=performance.items||[];}
- catch(e){s.error=e.message;}finally{s.loading=false;renderCrmWorkspace();}
+ const s=crmState.kpi,requestSequence=++crmKpiRequestSequence,periodMonth=s.periodMonth;
+ s.loading=true;s.error='';renderCrmWorkspace();
+ try{
+  const q=new URLSearchParams({periodMonth});
+  const [agents,plans,performance]=await Promise.all([crmRequest('/api/crm/kpi/agents'),crmRequest('/api/crm/kpi/plans?'+q),crmRequest('/api/crm/kpi/performance?'+q)]);
+  if(requestSequence!==crmKpiRequestSequence||s.periodMonth!==periodMonth||crmState.workspaceTab!=='analytics'||crmState.analyticsTab!=='sales')return;
+  s.agents=agents.items||[];s.plans=plans.items||[];s.performance=performance.items||[];
+ }catch(e){
+  if(requestSequence===crmKpiRequestSequence&&s.periodMonth===periodMonth&&crmState.workspaceTab==='analytics'&&crmState.analyticsTab==='sales')s.error=e.message;
+ }finally{
+  if(requestSequence===crmKpiRequestSequence){
+   s.loading=false;
+   if(crmState.workspaceTab==='analytics'&&crmState.analyticsTab==='sales')renderCrmWorkspace();
+  }
+ }
 }
 function renderCrmKpiPanel(){
  const s=crmState.kpi,metrics={leads_received:'Новые лиды',first_responses:'Первые ответы',average_first_response_hours:'Среднее время ответа (ч)',meetings_logged:'Встречи',bookings:'Брони',completed_deals:'Завершённые сделки',completed_tasks:'Выполненные задачи'};
