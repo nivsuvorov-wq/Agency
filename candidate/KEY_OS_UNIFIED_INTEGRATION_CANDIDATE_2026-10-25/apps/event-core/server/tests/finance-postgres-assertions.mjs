@@ -214,4 +214,57 @@ export async function assertFinanceCore(client, dealFixture) {
   );
   assert.equal(rolledBack.rows[0].n, 0,
     'movement insert must roll back when the shared audit ledger cannot be appended');
+
+  const sourceAccount = await client.query(
+    "INSERT INTO key_finance_accounts (account_ref, display_name, currency, opening_balance, opening_balance_date, opening_balance_evidence_ref, created_by, idempotency_key) VALUES ('it-bank-main', 'Synthetic bank account', 'RUB', 100000, CURRENT_DATE, 'synthetic-opening-statement-1', $1, 'finance-account-open-1') RETURNING id",
+    [actorId]
+  );
+  const destinationAccount = await client.query(
+    "INSERT INTO key_finance_accounts (account_ref, display_name, currency, opening_balance, opening_balance_date, opening_balance_evidence_ref, created_by, idempotency_key) VALUES ('it-cash-desk', 'Synthetic cash desk', 'RUB', 0, CURRENT_DATE, 'synthetic-opening-cash-count-1', $1, 'finance-account-open-2') RETURNING id",
+    [actorId]
+  );
+  assert.ok(sourceAccount.rows[0].id);
+  assert.ok(destinationAccount.rows[0].id);
+  const accountAudit = await client.query(
+    "SELECT event_type FROM key_audit_events WHERE entity_type='finance_account' AND entity_id=$1",
+    [sourceAccount.rows[0].id]
+  );
+  assert.equal(accountAudit.rows[0].event_type, 'finance.account.opened');
+  await assert.rejects(
+    client.query("UPDATE key_finance_accounts SET opening_balance=1 WHERE id=$1", [sourceAccount.rows[0].id]),
+    error => error?.code === '55000'
+  );
+
+  const transferGroupId = randomUUID();
+  await client.query(
+    "INSERT INTO key_finance_movements (movement_date, movement_type, direction, amount, currency, transfer_group_id, counterparty_ref, account_ref, created_by, idempotency_key) VALUES (CURRENT_DATE, 'internal_transfer', 'outflow', 2500, 'RUB', $1, 'it-cash-desk', 'it-bank-main', $2, 'finance-transfer-out-1')",
+    [transferGroupId, actorId]
+  );
+  await client.query(
+    "INSERT INTO key_finance_movements (movement_date, movement_type, direction, amount, currency, transfer_group_id, counterparty_ref, account_ref, created_by, idempotency_key) VALUES (CURRENT_DATE, 'internal_transfer', 'inflow', 2500, 'RUB', $1, 'it-bank-main', 'it-cash-desk', $2, 'finance-transfer-in-1')",
+    [transferGroupId, actorId]
+  );
+  const transferPair = await client.query(
+    "SELECT direction, amount::text AS amount, currency, account_ref FROM key_finance_movements WHERE transfer_group_id=$1 ORDER BY direction",
+    [transferGroupId]
+  );
+  assert.equal(transferPair.rowCount, 2);
+  assert.deepEqual(transferPair.rows.map(row => row.direction).sort(), ['inflow', 'outflow']);
+  assert.equal(transferPair.rows[0].amount, '2500.000000');
+  assert.equal(transferPair.rows[1].amount, '2500.000000');
+
+  const invalidTransferGroupId = randomUUID();
+  await client.query('SAVEPOINT incomplete_finance_transfer');
+  await client.query(
+    "INSERT INTO key_finance_movements (movement_date, movement_type, direction, amount, currency, transfer_group_id, account_ref, created_by, idempotency_key) VALUES (CURRENT_DATE, 'internal_transfer', 'outflow', 10, 'RUB', $1, 'it-bank-main', $2, 'finance-transfer-incomplete')",
+    [invalidTransferGroupId, actorId]
+  );
+  await assert.rejects(
+    client.query('SET CONSTRAINTS key_finance_transfer_pair_trigger IMMEDIATE'),
+    error => error?.code === '23514'
+  );
+  await client.query('ROLLBACK TO SAVEPOINT incomplete_finance_transfer');
+  await client.query('RELEASE SAVEPOINT incomplete_finance_transfer');
+  await client.query('SET CONSTRAINTS key_finance_transfer_pair_trigger DEFERRED');
+
 }
