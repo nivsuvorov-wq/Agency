@@ -1062,3 +1062,21 @@ The source-level route audit found an orphaned, incomplete RegExp declaration in
 Added a proxy regression assertion that the approved metadata relation catalogue GET still forwards. Source commit: daccb50acb7499b227b28f2d0c480aa1567c47ab. Test-source commit: c0f2d3cb9590d0e9e031c92f67f67c391dea5fda. Current BFF source SHA: 3fe82c47424435692bd5fdc2fdf7163e8a2329a5; test SHA: 24cade07250e8b7b6493245977122747920a804c.
 
 Tests are AUTHORED_NOT_RUN; no syntax-check command or runtime was executed. This is a narrow static source correction, not proof of BFF startup or CRM reachability. No UI, Event Core handler, permission, database, migration, CI, server, browser, deployment or real-data operation changed.
+
+### 18.34 RC-0.3 full BFF module recovery and UI write-gate inventory — 2026-12-12
+
+Correction to §18.33: the defect was not a single orphan line. The BFF file had grown into a concatenation of repeated/truncated module fragments (11k+ lines, repeated exported proxy declarations and several incomplete route expressions). The one-line removal in §18.33 was therefore only a partial repair and did not restore a usable module.
+
+Recovered the last coherent source baseline (commit fb8061b1374ddca644f768456ebce6aa8eb7d9c4) and rebuilt one complete 249-line module with one CRM_ROUTES array and one createEventCoreAuthProxy export. Reapplied the currently approved route boundary:
+- Preserve task list/detail and task status PATCH; lead interaction POST; calendar create/update/attendance/response/recontact/property-feedback; approved deal document-register/lifecycle and finance operations.
+- Preserve read-only lead timeline, buyer-matching read, saved-view read, catalogue read, custom-record values read, page-layout/widget-config reads, relation reads, attachment reads, automation reads, notification reads and reporting reads.
+- Remove lead assignment, buyer-matching writes/shortlists, lead-to-deal booking, unapproved generic record/metadata writes, attachment upload/complete/review/delete, saved-view mutations, automation policy/workflow/run writes, notification mark-read, KPI plan writes and marketing spend writes. Approved finance and deal-document writes remain.
+- Preserve interaction POST; assignment remains absent.
+
+Source recovery commit: fae68232433dc5ec57a26346d6f601ce6e79adf7. Current BFF SHA: 85db45d0991d0ec46b70d62d3af606958597826e (249 lines; one route array; one proxy export; no incomplete RegExp declaration).
+
+The proxy test source was corrected to reflect the actual resolver contract: a known path with a disallowed method returns 405; a path with no allowlist entry returns 404. Added positive forwarding assertions for lead timeline, custom-record values, page-layout, widget-config and relation-record GETs. Test commit: ece5993b3493d227f24c0f7288a52072fd81882e. Current test SHA: f477847521fddb5d893fab3a9a138e8e6ce5fd8e.
+
+Additional UI finding: app.js still renders controls for owner-unapproved writes (assignment, buyer shortlist/requirements, booking, saved-view changes, catalogue edits, metadata/custom-field changes, attachment upload/review, automation writes/run, notification mark-read, KPI-plan and marketing-spend writes). BFF now blocks these at the boundary, but the controls remain visible in the preserved UI and would return 404/405 after CRM activation. Before enabling CRM, gate these controls in-place with clear unavailable states or obtain the exact owner-approved policy and HTTP enforcement. Do not delete screens or redesign them.
+
+Tests and syntax checking are NOT RUN. Static structure and route text were re-fetched only. No UI, Event Core, database, migration, CI, server, browser, deployment or real-data operation was performed. CRM remains globally disabled.
