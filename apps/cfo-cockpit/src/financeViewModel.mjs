@@ -71,7 +71,7 @@ export function calculateCfoCockpitViewModel({
       hasConfirmedReceipts: deals.rows.some((row) => row.grossReceipts > 0),
       confirmedExpectedCommission: dealTotalsSafe && deals.rows.some((row) => row.expectedCommission !== null)
         ? deals.rows.reduce((sum, row) => sum + (row.expectedCommission === null ? 0 : row.expectedCommission), 0) : null,
-      netCommissionReceivedToDate: dealTotalsSafe && deals.rows.some((row) => row.grossReceipts > 0 || row.refunds > 0)
+      commissionReceivedToDate: dealTotalsSafe && deals.rows.some((row) => row.grossReceipts > 0)
         ? deals.rows.reduce((sum, row) => sum + row.netReceived, 0) : null,
       receivableTotal: dealTotalsSafe && deals.rows.some((row) => row.expectedCommission !== null) &&
         !deals.rows.some((row) => ["currency_review", "over_received_review"].includes(row.status))
@@ -79,7 +79,7 @@ export function calculateCfoCockpitViewModel({
       awaitingReceiptCount: deals.rows.filter((row) => row.status === "awaiting_receipt").length,
       basisUnconfirmedCount: deals.rows.filter((row) => row.status === "basis_unconfirmed").length,
       reviewCount: deals.rows.filter((row) => [
-        "currency_review", "refund_review", "over_received_review"
+        "currency_review", "over_received_review"
       ].includes(row.status)).length
     },
     expenses: {
