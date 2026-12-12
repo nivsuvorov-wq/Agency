@@ -62,3 +62,30 @@ test('attachment review queue loader commits only the latest request while its w
   assert.match(loader, /if\(requestSequence===crmAttachmentReviewQueueRequestSequence&&crmState\.workspaceTab==='documents'\)review\.error/);
   assert.match(loader, /if\(requestSequence===crmAttachmentReviewQueueRequestSequence\)[\s\S]*?review\.loading = false/);
 });
+
+test('attachment list loader ignores out-of-order refreshes and detached record state', () => {
+  const loader = sourceFunction('loadCrmRecordAttachments', 'let crmDealDocumentItemsRequestSequence=0;');
+  assert.match(loader, /requestSequence=\+\+crmRecordAttachmentsRequestSequence/);
+  assert.match(loader, /crmState\.recordAttachments===attachments/);
+  assert.match(loader, /crmState\.recordBrowser\.objectKey==='deals'/);
+  assert.match(loader, /crmState\.recordBrowser\.selectedId===parentId/);
+  assert.match(loader, /crmState\.workspaceTab==='objects'/);
+  assert.match(loader, /recordLoadSequence===crmObjectRecordLoadSequence/);
+  assert.match(loader, /if\(isCurrentLoad\(\)\)attachments\.error/);
+  assert.match(loader, /if\(requestSequence===crmRecordAttachmentsRequestSequence&&crmState\.recordAttachments===attachments\)/);
+});
+
+test('document item detail loader ignores stale item refreshes and results from a previous record view', () => {
+  const loader = sourceFunction('loadCrmDealDocumentItemDetail', 'async function loadCrmObjectRecord');
+  assert.match(loader, /crmDealDocumentDetailRequestSequences=new Map\(\)/);
+  assert.match(loader, /crmDealDocumentDetailRequestSequences\.get\(itemId\)/);
+  assert.match(loader, /state\.objectKey==='deals'&&state\.selectedId===dealId&&crmState\.workspaceTab==='objects'/);
+  assert.match(loader, /recordLoadSequence===crmObjectRecordLoadSequence/);
+  assert.match(loader, /catch\(error\)\{if\(isCurrentLoad\(\)\)toast/);
+});
+
+test('document list loader also invalidates work when the active record changes object or workspace', () => {
+  const loader = sourceFunction('loadCrmDealDocumentItems', 'async function loadCrmDealDocumentItemDetail');
+  assert.match(loader, /state\.objectKey==='deals'&&state\.selectedId===dealId&&crmState\.workspaceTab==='objects'/);
+  assert.match(loader, /recordLoadSequence===crmObjectRecordLoadSequence/);
+});
