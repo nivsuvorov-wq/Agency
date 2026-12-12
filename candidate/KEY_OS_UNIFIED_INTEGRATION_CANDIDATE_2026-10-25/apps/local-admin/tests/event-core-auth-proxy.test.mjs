@@ -414,6 +414,7 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   assert.equal((await get('/api/crm/finance/expenses?limit=200')).status, 200);
   assert.equal((await get('/api/crm/finance/agent-compensation?limit=200')).status, 200);
   assert.equal((await get('/api/crm/finance/agent-compensation/summary?from=2026-12-01&to=2026-12-31')).status, 200);
+  assert.equal((await get('/api/crm/finance/agents?limit=100&offset=0')).status, 200);
 
   assert.equal((await post('/api/crm/finance/expenses')).status, 200);
   assert.equal((await post('/api/crm/finance/expenses/' + leadId + '/payments')).status, 200);
@@ -447,7 +448,7 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   })).status, 405);
   assert.equal((await get('/api/crm/finance/private-admin-export')).status, 404);
 
-  assert.equal(calls.length, 18);
+  assert.equal(calls.length, 19);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/finance/overview?from=2026-12-01&to=2026-12-31');
   assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/finance/deals?limit=100&offset=200');
   assert.equal(calls[3].url, 'http://127.0.0.1:8787/api/crm/finance/deals/' + leadId);
