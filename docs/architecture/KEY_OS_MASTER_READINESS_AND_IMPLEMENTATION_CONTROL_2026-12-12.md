@@ -720,3 +720,13 @@ The same asynchronous race pattern was present in the primary lead list: rapid s
 Static UI audit found a race in the finance overview: changing the reporting range or refreshing while a prior request remained pending could allow the older response to replace the newer report/register pages and clear the newer request's loading state. Added a finance-local request sequence and current-workspace ownership check. Only the latest finance request may apply the six independently settled response groups, set an error, or clear loading/saving state. Added `finance-overview-request-sequence.test.mjs` static regression assertions, NOT_RUN.
 
 **Status:** `SOURCE_WIRED / STATIC_REGRESSION_TEST_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED`. No CI, test runner, browser, PostgreSQL, migration apply or deployment was run. Continue auditing asynchronous loaders and stale-state behavior.
+
+
+### WP-0.4s — showing edit property-picker close race
+
+**Status:** `SOURCE_FIXED / STATIC_REGRESSION_ASSERTION_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED`.
+
+Continued the WP-0.4 asynchronous UI request audit from the existing request-sequence work. Closing the calendar showing-edit modal now increments the property picker's request sequence before clearing its state. A property-search response already in flight is therefore stale and cannot repopulate or alter the closed picker; the loader's existing sequence guard also prevents stale loading/error cleanup. Added a focused static regression assertion to `apps/local-admin/tests/crm-ui-request-sequence.test.mjs`.
+
+Commits: UI `be99a9fbf59008087b1d5907b2a84c0a8d3dc866`; regression assertion `09c68610ab3bd7f6399a6a577f4827e585ad3207`. Both files were re-read from the active branch after the commits. The test is authored but **NOT_RUN**. No GitHub Actions, test runner, browser, PostgreSQL, migration apply or deployment was run.
+
