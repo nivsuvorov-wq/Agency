@@ -958,3 +958,22 @@ A further asynchronous continuation was identified in `openCrmRelatedObject`. Th
 - Updated application and test files were re-fetched from the active branch; the return value, guards and regression assertion are present.
 - Regression test is `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
 - Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; this closes one additional source-level stale-navigation continuation only and does not complete WP-0.4 or RC-0.3.
+
+## 47.57 WP-0.4 — prevent stale browser-history object restoration after a newer CRM route — 2026-12-12
+
+Static review of the CRM `popstate` handler found that its object-route continuation restored the captured history snapshot after awaiting `loadCrmObjectRecords` without confirming that the browser was still on that route. A later navigation could therefore be overwritten by an older history continuation; the old continuation could also surface an obsolete error.
+
+**Implementation**
+- The popstate continuation now checks the returned collection load sequence, active workspace, object key, selected record, and current URL route (including record ID) before restoring history state.
+- It re-checks route and load sequence after history restoration before opening a deep-linked record.
+- Its error handler only publishes an error while the original object route remains active.
+- Added a focused static regression test for stale popstate object restoration.
+
+**Source commits**
+- UI fix: `67681d024654ec20396a1a49a0c1f249ff0ab122`
+- Regression assertion: `1c37c191819110af9618f69c40292875b2200cf0`
+
+**Verification**
+- Updated application and test files were re-fetched from the active branch; route guards and the regression assertion are present.
+- Regression test is `AUTHORED_NOT_RUN`. No local test command, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
+- Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; this closes one additional source-level stale-history continuation only and does not complete WP-0.4 or RC-0.3.
