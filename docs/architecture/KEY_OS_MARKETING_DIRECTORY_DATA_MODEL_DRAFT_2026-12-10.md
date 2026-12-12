@@ -278,3 +278,10 @@ Campaign spend reconciliation includes `allocated_to_expense`, `unallocated_reco
 
 The analytics read model adds `campaignDealCompleteness`, `campaignSpendCoverage`, `unassignedMarketingSpend` and `unattributedDirectExpenses`. These report period-scoped gaps between reviewed campaign/deal cohorts, reconciled commission receipts, currency-matched agent allocations, recorded spend and canonical expense allocations. "No reconciled receipt in period" is not a receivable or proof of non-payment. Unassigned spend and unattributed direct costs are surfaced, never guessed into a campaign. These diagnostics do not create agent debt or mutate financial history.
 
+
+### 12.6 Unified campaign performance response
+
+The API response adds `campaignPerformanceRows`, keyed by canonical campaign and currency, combining reviewed cohort funnel counts/rates with recorded spend, expense allocation coverage, reconciled marketing cash cost, unreconciled payment amount, reconciled commission receipts, accrued direct deal costs, derived agent share, completeness warnings and separately labelled spend-per-lead metrics. Currency rows are not consolidated across currencies. Funnel denominators are campaign-level and may repeat across a campaign's currency rows.
+
+Budget fields remain null with `not_available_no_campaign_budget_register` until a canonical budget model exists. Contribution margin and ROMI remain not calculated until recognition, cost coverage and attribution policies are approved.
+
