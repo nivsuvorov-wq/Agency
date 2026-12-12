@@ -1441,3 +1441,9 @@ The current candidate Event Core exposes attachment upload-intent, upload comple
 D-05 has not approved generic attachment upload-intent, completion, review or delete action keys. These repository constraints do not create an owner-approved action grant. This is a candidate authorization-contract blocker. Keep these mutations out of the active mounted surface until the owner approves exact capability names, actors and resource semantics, then add denial-before-repository HTTP tests. Do not invent action names or silently broaden D-05.
 
 No source/UI change. No tests/CI/server/DB/migration/browser/deployment/real-data operations. CRM remains unmounted; status remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+## 47.21 RC-0.3 correction — attachment writes are BFF-allowlisted
+
+A further BFF source check found that attachment upload-intent, completion, review and delete methods are explicitly present in event-core-auth-proxy.mjs route patterns. They are therefore not individually blocked by the proxy. The current protection is global: the protected CRM/auth-proxy surface is disabled in the active server configuration. Before enabling it, either remove these exact methods from the BFF allowlist or implement owner-approved D-05 named-action checks and negative HTTP tests. Earlier wording that implied these methods were individually unmounted is superseded.
+
+No source change. No tests/runtime operations. CRM remains globally unmounted; release remains INTERNAL_ONLY / NOT_RELEASE_READY.
