@@ -1457,3 +1457,11 @@ Current candidate Event Core handlers apply request-integrity and repository rol
 **Critical boundary:** these methods are not individually blocked by the BFF. The current protection is global disabling of the protected CRM/auth-proxy surface. Before enabling it, remove unapproved methods from CRM_ROUTES or obtain owner approval, enforce exact named actions before repository access, and add negative HTTP tests proving denial before repository calls. Do not describe the BFF allowlist as an authorization layer.
 
 No source/UI changes; no tests, CI, server, DB, migration, browser, deployment or real-data operations. CRM remains globally unmounted; status remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+## 47.23 RC-0.3 correction — document register and finance write routes are D-05 action-gated
+
+Cross-checked D-05 §9, authz.mjs and crm-http.mjs. Deal document-register methods invoke the approved deal.document_item.read/create/attachment.link/transition actions with deal resource scope before repository access. Finance write routes invoke the exact approved manager actions for movement reconcile, expense record, movement record, compensation configure/pay/refund, commission-basis record and evidence add/revoke. The expense-payment path's finance.movement.record usage is consistent with the previously documented owner-approved policy; no new payment capability is inferred.
+
+These methods are not part of the unresolved BFF mutation exposure inventory. This supersedes the provisional “confirm exact keys” note in §47.22. Other unresolved method families remain gated by the global CRM-off boundary pending owner decisions or removal from the proxy allowlist.
+
+No tests/runtime operations; source behavior unchanged.
