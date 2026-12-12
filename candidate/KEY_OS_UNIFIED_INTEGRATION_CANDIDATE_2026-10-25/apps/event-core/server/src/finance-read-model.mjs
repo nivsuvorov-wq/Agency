@@ -608,7 +608,7 @@ export function createFinanceReadModel(pool, {
 
     async getAccountBalances(query = {}) {
       const actorId = uuid(query.actorId, 'actor_id');
-      const asOfDate = isoDate(query.asOfDate, 'as_of_date');
+      const asOfDate = isoDate(query.asOfDate, 'as_of_date') ?? new Date().toISOString().slice(0, 10);
       return withReadSnapshot(pool, async client => {
         const actor = await activeActor(client, actorId);
         await authorize(authorizeReadFinance, { actor: { id: actor.id, role: actor.role }, purpose: 'account_balances', asOfDate });
