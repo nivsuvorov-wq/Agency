@@ -443,3 +443,15 @@ test('monthly agent earnings group by immutable commission allocation owner', ()
   assert.match(monthly, /GROUP BY a\.agent_id,u\.display_name,a\.currency,date_trunc\('month',m\.movement_date\),a\.deal_id,a\.rate_percent/);
   assert.doesNotMatch(monthly, /GROUP BY d\.booking_agent_id,u\.display_name,a\.currency/);
 });
+
+
+test('agent compensation availability reserves pending developer commission refunds without reducing confirmed earnings', () => {
+ const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
+ const start = source.indexOf('async listAgentCompensation');
+ const end = source.indexOf('async listAgentCompensationSummary', start);
+ const register = source.slice(start, end);
+ assert.match(register, /pending_refund_total/);
+ assert.match(register, /pending_refund_reserve/);
+ assert.match(register, /movement_type='commission_refund' AND reconciliation_status='unreconciled'/);
+ assert.match(register, /COALESCE\(m\.net_received, 0\) \* a\.rate_percent \/ 100 - COALESCE\(m\.pending_refund_total, 0\) \* a\.rate_percent \/ 100 - COALESCE\(m\.paid_total, 0\)/);
+});
