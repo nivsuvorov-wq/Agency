@@ -145,3 +145,22 @@ The native field audit is recorded in [KEY_OS_NATIVE_FIELD_DATA_CLASSIFICATION_2
 Material findings: attachment list returns review status, reviewer identity, review timestamp and review note to both agents and managers after parent authorization; property attachment reads currently check only that the property exists, not an agent-specific project/deal scope. These may be intended agency-sharing rules, so no change is made pending owner approval.
 
 Owner decisions: FIELD-01 attachment review metadata visibility; FIELD-02 property attachment sharing scope; FIELD-03 historical booking-agent access after reassignment; FIELD-04 manager contact detail endpoint; FIELD-05 developer phone/email visibility to agents. Full route × method × role × action/read-policy enumeration and exhaustive response-field mapping remain open. Static review only.
+
+## 11. Current caller/BFF alignment refresh — 2026-12-12
+
+Current source snapshot:
+- Local Admin `public/app.js`: `fd167c022060b47b02866779bcb640f6e6750e34`.
+- Local Admin BFF `event-core-auth-proxy.mjs`: `85db45d0991d0ec46b70d62d3af606958597826e`.
+- Event Core `crm-http.mjs`: `c5741b31dabedcffa7544f43c8fe8885432b32e1`.
+- Event Core `authz.mjs`: `5a2d4169a6c97d1a164fbfcc1ca1ebcca83c7555`.
+- Event Core active `server.mjs`: `fa1c628c6ddf0252d1530e1fcecb08eaad9f623f`.
+
+Fresh static inventory: 125 actual UI `crmRequest(` invocations and 76 BFF CRM route-pattern entries. The old 85-entry count in earlier snapshots is stale.
+
+The BFF intentionally excludes the assignment preview/commit route even though its handler remains in `crm-http.mjs`. The UI assignment controls are disabled and their change event is intercepted in capture phase, so the legacy handler cannot issue the unsupported preview GET through ordinary or synthetic UI interaction.
+
+Other unsupported mutation families remain excluded by BFF route/method policy and contained by the UI gates. Approved calendar, interaction, task, deal-document/lifecycle and finance commands remain outside the gate list. Event Core's active server still leaves CRM and employee-auth unmounted; no runtime reachability is implied by source handler presence.
+
+Current lead-create/details, interaction and deal-document retry-key corrections are recorded in route/wiring matrix §30.31 and caller matrix §6. Calendar create/update requestId remains audit correlation only, not idempotency; that P1 remains open.
+
+Static source review only. No tests, syntax check, CI, PostgreSQL, migration, browser, deployment or real-data acceptance. The route × method × role × action/read-policy and response-field matrix remains PARTIAL.
