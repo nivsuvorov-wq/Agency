@@ -354,3 +354,34 @@ The BFF also rejects mutation query strings unless the method is explicitly list
 **Disposition:** no method/query mismatch found for this route. Keep the route in the RC-0.3 matrix as statically matched, not runtime accepted. Continue the same bounded comparison for the remaining route families.
 
 **Verification boundary:** current BFF and HTTP source inspection only. No tests, parser, CI, browser, server, database, migrations or network operation was executed.
+
+## 16. RC-0.3 contract slice: lead list, record read, timeline and relations
+
+**Status:** `STATICALLY_TRACED / METHOD_AND_QUERY_PARITY_CONFIRMED / REPOSITORY_SCOPE_AND_RUNTIME_ACCEPTANCE_OPEN`.
+
+Current source snapshot:
+- UI `app.js`: `eb619290d54f682f529780f1fb6b2d9c93b79424`.
+- BFF `event-core-auth-proxy.mjs`: `7f34356ef23bf123764fa50c8633279c6b2acea3`.
+- Event Core `crm-http.mjs`: `00dc89fd4bc8b84c7d0645666e8a6cba4f39495b`.
+
+### UI caller contracts checked
+
+| UI use | Method and query sent | Event Core response consumed |
+|---|---|---|
+| Initial and paged lead list (`loadCrmLeads`) | GET `/api/crm/leads`; `limit=50`, optional `viewId`, `groupBy`, `offset` | `items`, `total`; UI appends pages using offset. |
+| Open lead by ID | GET `/api/crm/leads/:leadId`; no query | `item`; UI handles unavailable/out-of-scope record as not found. |
+| Lead timeline | GET `/api/crm/leads/:leadId/timeline`; `limit=50`, optional `before` cursor | `items`, `nextCursor`, `hasMore`. |
+| Lead relations | GET `/api/crm/leads/:leadId/relations`; no query | `item`. |
+
+### BFF and Event Core parity
+
+- Lead collection: BFF permits GET/POST and query keys `limit,before,offset,viewId,groupBy`. The UI GET uses only a subset. Event Core independently accepts the same query-key set, rejects duplicate keys, validates limit (1–100), offset (0–10000), cursor format and incompatible cursor + view/offset combinations. The UI's current offset pagination is supported.
+- Lead detail: BFF permits GET with no query. Event Core permits GET only, validates the UUID and selects `getLeadForManager` for manager or `getAssignedLead` for agent; missing or out-of-scope rows return 404.
+- Timeline: BFF permits GET with `limit,before`. Event Core permits only those keys, rejects duplicates, validates limit (1–100) and timeline cursor, then returns `items,hasMore,nextCursor`. UI's `limit=50` and cursor consumption match.
+- Relations: BFF permits GET with no query. Event Core permits GET only, rejects any query string, validates UUID and returns `{item}` or 404.
+
+### Disposition and remaining work
+
+No method/query or top-level response-envelope mismatch was found for these four read paths. This does **not** close the lead security scope: repository-level checks for timeline and relations, field projection, assignment changes, and role × owner × action negative cases still require separate source tracing and approved runtime negative tests. The UI's lead list consumes offset pagination; the server also returns `nextBefore`, but the current UI caller does not use it. This is not a mismatch because offset pagination is explicitly supported.
+
+**Verification boundary:** static inspection of the three source snapshots only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or network probe was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
