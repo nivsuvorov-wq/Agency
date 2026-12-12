@@ -114,19 +114,66 @@ export function createFinanceRepository(pool, {
   authorizeRecordAgentAllocation,
   authorizeRecordExpense,
   authorizeRecordMovement,
-  authorizeReconcileMovement
+  authorizeReconcileMovement,
+  authorizeRevokeCommissionEvidence
 } = {}) {
   if (!pool || typeof pool.connect !== 'function') {
     throw new TypeError('transaction_capable_pool_required');
   }
   for (const policy of [
     authorizeRecordCommissionBasis, authorizeRecordAgentAllocation, authorizeRecordExpense,
-    authorizeRecordMovement, authorizeReconcileMovement
+    authorizeRecordMovement, authorizeReconcileMovement, authorizeRevokeCommissionEvidence
   ]) {
     if (typeof policy !== 'function') throw new TypeError('explicit_finance_policy_required');
   }
 
   return Object.freeze({
+    async revokeCommissionBasisEvidence(command = {}) {
+      const actorId = uuid(command.actorId, 'actor_id');
+      const commissionBasisId = uuid(command.commissionBasisId, 'commission_basis_id');
+      const attachmentId = uuid(command.attachmentId, 'attachment_id');
+      const idempotencyKey = text(command.idempotencyKey, 'idempotency_key', 200);
+      const requestId = text(command.requestId, 'request_id', 200);
+      const reason = text(command.reason, 'reason', 2000);
+      if (reason.length < 10) throw invalid('revocation_reason');
+      return withTransaction(pool, async client => {
+        await lockCommand(client, actorId, idempotencyKey, 'finance-commission-evidence-revoke');
+        const actor = await lockActor(client, actorId);
+        const prior = await client.query(
+          'SELECT commission_basis_id, attachment_id, reason, request_id FROM key_finance_commission_basis_evidence_revocations WHERE revoked_by=$1 AND idempotency_key=$2',
+          [actorId, idempotencyKey]
+        );
+        if (prior.rowCount) {
+          const row = prior.rows[0];
+          if (row.commission_basis_id !== commissionBasisId || row.attachment_id !== attachmentId ||
+              row.reason !== reason || row.request_id !== requestId) throw conflict();
+          return { duplicate: true, commissionBasisId, attachmentId };
+        }
+        const basis = await client.query(
+          'SELECT id, deal_id FROM key_finance_commission_bases WHERE id=$1 FOR UPDATE',
+          [commissionBasisId]
+        );
+        if (!basis.rowCount) throw invalid('commission_basis_id');
+        const link = await client.query(
+          'SELECT 1 FROM key_finance_commission_basis_evidence WHERE commission_basis_id=$1 AND attachment_id=$2 FOR SHARE',
+          [commissionBasisId, attachmentId]
+        );
+        if (!link.rowCount) throw invalid('commission_basis_evidence_link');
+        await authorize(authorizeRevokeCommissionEvidence, {
+          actor: { id: actor.id, role: actor.role },
+          commissionBasis: { id: commissionBasisId, dealId: basis.rows[0].deal_id },
+          attachmentId, reason
+        });
+        await client.query(
+          `INSERT INTO key_finance_commission_basis_evidence_revocations
+             (commission_basis_id,attachment_id,revoked_by,reason,idempotency_key,request_id)
+           VALUES ($1,$2,$3,$4,$5,$6)`,
+          [commissionBasisId, attachmentId, actorId, reason, idempotencyKey, requestId]
+        );
+        return { duplicate: false, commissionBasisId, attachmentId };
+      });
+    },
+
     async recordCommissionBasis(command = {}) {
       const actorId = uuid(command.actorId, 'actor_id');
       const dealId = uuid(command.dealId, 'deal_id');
@@ -378,7 +425,7 @@ export function createFinanceRepository(pool, {
           deal = result.rows[0];
           if (!deal) throw invalid('deal_id');
         }
-        if (['commission_receipt', 'commission_refund'].includes(movementType) && dealId) {
+        if (movementType === 'commission_receipt' && dealId) {
           const basisResult = await client.query(
             `SELECT b.currency, b.expected_commission, b.expected_commission_confirmed,
                     EXISTS(
