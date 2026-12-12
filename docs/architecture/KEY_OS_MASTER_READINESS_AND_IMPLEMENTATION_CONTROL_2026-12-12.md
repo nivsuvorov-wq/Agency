@@ -710,3 +710,9 @@ Added `catalog-ui-request-sequence.test.mjs` static regression assertions for re
 The same asynchronous race pattern was present in the primary lead list: rapid saved-view/group changes or page requests could allow an older response to replace a newer lead list and pagination state. `loadCrmLeads()` now uses a monotonically increasing request sequence, snapshots groupBy and offset at request start, and ignores a response unless it still owns the latest sequence. Added `lead-list-request-sequence.test.mjs` static regression assertions, NOT_RUN.
 
 **Status:** `SOURCE_WIRED / STATIC_REGRESSION_TEST_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED`. No CI, test runner, browser, PostgreSQL, migration apply or deployment was run. Continue auditing other list loaders and their stale-response/error-state contracts.
+
+### WP-0.4r — finance overview range request sequencing — 2026-12-12
+
+Static UI audit found a race in the finance overview: changing the reporting range or refreshing while a prior request remained pending could allow the older response to replace the newer report/register pages and clear the newer request's loading state. Added a finance-local request sequence and current-workspace ownership check. Only the latest finance request may apply the six independently settled response groups, set an error, or clear loading/saving state. Added `finance-overview-request-sequence.test.mjs` static regression assertions, NOT_RUN.
+
+**Status:** `SOURCE_WIRED / STATIC_REGRESSION_TEST_AUTHORED_NOT_RUN / RUNTIME_NOT_VERIFIED`. No CI, test runner, browser, PostgreSQL, migration apply or deployment was run. Continue auditing asynchronous loaders and stale-state behavior.
