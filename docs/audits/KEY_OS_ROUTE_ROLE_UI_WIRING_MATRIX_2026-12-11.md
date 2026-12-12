@@ -865,3 +865,40 @@ The command repository inserts and revokes rows in `key_finance_commission_basis
 The first-slice runtime composes the finance repositories and maps mandatory action policies, but active candidate `server.mjs` remains ingress + voice only under RC-0.3 containment. No finance endpoint is currently live through the active entrypoint.
 
 **Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or real financial operation was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 28. RC-0.3 authorization reconciliation: named actions, owner decisions and active containment
+
+**Status:** `CURRENT-SOURCE-RECONCILED / POLICY DECISIONS PARTLY CLOSED / BUYER-MATCHING ACTION GAP + FIELD-05 + LEAD-LIFECYCLE GATES OPEN / ACTIVE CRM ROUTES UNMOUNTED`.
+
+Rechecked current source against the authorization negative-test inventory and owner decision records.
+
+### Current protected-route boundary
+
+Active candidate `server.mjs` (`fa1c628c6ddf0252d1530e1fcecb08eaad9f623f`) composes ingress and voice only. It does not initialize employee-auth or first-slice CRM runtime and does not pass login/MFA/logout/CRM handlers to the HTTP server. The first-slice runtime remains dormant source capability. Its task status and handoff policy callbacks must not be interpreted as active route exposure.
+
+### Owner decisions now reflected in current policy
+
+- Task status Issue #47: current assignee only; ordinary `open → completed` and `open → cancelled`; terminal cross-transitions/reopen denied; same-state no-op; no manager override. Repository enforces graph and shared task version.
+- Task handoff Issues #34/#48: active agents only, authoritative role revalidated transactionally; manager selects every open-task recipient individually; recipient may differ from new lead owner; all lead/task changes atomic. UI now supports per-task choice.
+- FIELD-02: property attachment reads are limited to property links through current assigned deal/showing work; manager read remains agency-wide; agent property writes denied.
+- FIELD-03: former booking agent has read-only access to the specific booked deal and its deal-owned lifecycle/document/attachment history; no access to the originating lead/contact or mutation rights.
+- Calendar attendee response: HTTP requires `calendar.event.respond`; action policy grants agent/manager, while repository still requires attendee membership and scheduled event.
+- Metadata object list: field definitions are role-filtered and internal settings are omitted from list response.
+
+These decisions/repairs supersede stale wording in Security Inventory §§7–9. Source/test commits are recorded there; no current-candidate test execution is claimed.
+
+### Confirmed remaining action/policy gaps
+
+1. Buyer requirement save (`PUT /api/crm/leads/:id/buyer-matching`), shortlist add (`POST /shortlist`) and shortlist update (`PATCH /shortlist/:itemId`) have transactional manager/current-owner repository checks, but no dedicated named `authorizeAction` gate in `crm-http.mjs`. Owner must decide whether to add explicit action capabilities and their role grants. Do not remove repository scope.
+2. FIELD-05 remains open: catalogue developer phone/email are returned to agents. Owner must classify them as shared business contact details or manager-only/internal.
+3. Issue #49 remains open: lead lifecycle status/stage graph, pause/close/complete/reopen, completion evidence, working calendar and exchange claim/preview scope are not approved. Do not implement lifecycle transitions by inference.
+4. Native PII/free-text projection still needs a complete role × object × field inventory and raw-response negative assertions; custom-field visibility alone is not enough.
+5. Manager analytics/catalogue/metadata SQL has no confirmed agency discriminator in the inspected paths. Shared-database multi-agency deployment requires explicit tenant partitioning and report scoping; single-agency database boundary must be documented if that is the intended deployment model.
+
+### Other source repairs rechecked
+
+The current BFF contains one canonical route array/export and includes finance unreconciled-movement plus commission-evidence add/revoke paths. The current attachment repository applies FIELD-02 property scope. The current deal scope includes immutable booking-agent read-only access. The metadata repository applies role-visible definition projection. These are source facts only; no parser/test/runtime acceptance was executed.
+
+### Acceptance boundary
+
+This reconciliation does not authorize mounting employee-auth or CRM routes. No tests, syntax check, CI, server, database, migrations, browser, deployment or network probe was run. RC-0.3 remains partial; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
