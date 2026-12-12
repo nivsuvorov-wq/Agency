@@ -294,9 +294,9 @@ test('finance routes are explicit, method-scoped, query-scoped and CSRF-protecte
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/finance/overview?from=2026-12-01&to=2026-12-31');
   assert.equal(calls[2].url, 'http://127.0.0.1:8787/api/crm/finance/deals?limit=100&offset=200');
   assert.equal(calls[3].url, 'http://127.0.0.1:8787/api/crm/finance/deals/' + leadId);
-  assert.equal(calls[10].url, 'http://127.0.0.1:8787/api/crm/finance/agent-compensation/payout-reversals');
-  assert.equal(calls[11].url, 'http://127.0.0.1:8787/api/crm/finance/commission-basis-evidence/add');
-  assert.equal(calls[12].url, 'http://127.0.0.1:8787/api/crm/finance/commission-basis-evidence/revoke');
+  assert.equal(calls[12].url, 'http://127.0.0.1:8787/api/crm/finance/agent-compensation/payout-reversals');
+  assert.equal(calls[13].url, 'http://127.0.0.1:8787/api/crm/finance/commission-basis-evidence/add');
+  assert.equal(calls[14].url, 'http://127.0.0.1:8787/api/crm/finance/commission-basis-evidence/revoke');
   assert.equal(calls[17].options.headers['x-csrf-token'], csrfToken);
 });
 
