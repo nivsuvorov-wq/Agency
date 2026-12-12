@@ -3,11 +3,12 @@ import { randomUUID } from 'node:crypto';
 
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' };
 
-export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrincipal, maxAudioBytes, internalApiToken, crmHandler = null, employeeLoginHandler = null, employeeLogoutHandler = null, employeeCredentialIssueHandler = null, employeeCredentialCompletionHandler = null, loginMaxBodyBytes = 4096, logoutMaxBodyBytes = 1024, credentialCompletionMaxBodyBytes = 4096 }) {
+export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrincipal, maxAudioBytes, internalApiToken, crmHandler = null, employeeLoginHandler = null, employeeLogoutHandler = null, employeeCredentialIssueHandler = null, employeeProvisionHandler = null, employeeCredentialCompletionHandler = null, loginMaxBodyBytes = 4096, logoutMaxBodyBytes = 1024, credentialCompletionMaxBodyBytes = 4096 }) {
   if (crmHandler !== null && typeof crmHandler !== 'function') throw new TypeError('crm_handler_must_be_function');
   if (employeeLoginHandler !== null && typeof employeeLoginHandler !== 'function') throw new TypeError('employee_login_handler_must_be_function');
   if (employeeLogoutHandler !== null && typeof employeeLogoutHandler !== 'function') throw new TypeError('employee_logout_handler_must_be_function');
   if (employeeCredentialIssueHandler !== null && typeof employeeCredentialIssueHandler !== 'function') throw new TypeError('employee_credential_issue_handler_must_be_function');
+  if (employeeProvisionHandler !== null && typeof employeeProvisionHandler !== 'function') throw new TypeError('employee_provision_handler_must_be_function');
   if (employeeCredentialCompletionHandler !== null && typeof employeeCredentialCompletionHandler !== 'function') throw new TypeError('employee_credential_completion_handler_must_be_function');
   if (employeeCredentialCompletionHandler !== null && (!Number.isSafeInteger(credentialCompletionMaxBodyBytes) || credentialCompletionMaxBodyBytes < 256 || credentialCompletionMaxBodyBytes > 16384)) throw new TypeError('invalid_credential_completion_body_limit');
   if (employeeLoginHandler !== null && (!Number.isSafeInteger(loginMaxBodyBytes) || loginMaxBodyBytes < 256 || loginMaxBodyBytes > 65536)) throw new TypeError('invalid_login_body_limit');
@@ -58,7 +59,8 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
       const isCredentialIssueRoute = /^\/api\/auth\/employees\/[0-9a-f-]{36}\/(?:activation-link|password-reset-link)$/.test(url.pathname);
       const isCredentialCompletionRoute = url.pathname === '/api/auth/activate' || url.pathname === '/api/auth/password-reset';
       let requestBodyLimit = 256 * 1024;
-      if (isCredentialCompletionRoute && employeeCredentialCompletionHandler) requestBodyLimit = credentialCompletionMaxBodyBytes;
+      if (isEmployeeProvisionRoute && employeeProvisionHandler) requestBodyLimit = 4096;
+      else if (isCredentialCompletionRoute && employeeCredentialCompletionHandler) requestBodyLimit = credentialCompletionMaxBodyBytes;
       else if (isCredentialIssueRoute && employeeCredentialIssueHandler) requestBodyLimit = 2;
       else if (url.pathname === '/api/auth/login' && employeeLoginHandler) requestBodyLimit = loginMaxBodyBytes;
       else if (isLogoutRoute && employeeLogoutHandler) requestBodyLimit = logoutMaxBodyBytes;
@@ -88,6 +90,23 @@ export function createKeyHttpServer({ ingress, voiceTranscription, getVoicePrinc
         try { body = JSON.parse(rawBody); }
         catch { return send(400, { error: 'invalid_json' }); }
         const result = await employeeCredentialCompletionHandler({
+          method: req.method, url: url.pathname + url.search, headers: req.headers,
+          body, bodyBytes: size, requestId: randomUUID(), remoteAddress: req.socket.remoteAddress || null
+        });
+        return send(result.status, result.body, result.headers);
+      }
+      if (isEmployeeProvisionRoute) {
+        if (!employeeProvisionHandler) return send(404, { error: 'not_found' });
+        if (req.method !== 'POST') return send(405, { error: 'method_not_allowed' }, { allow: 'POST' });
+        if (size > 4096) return send(413, { error: 'request_too_large' });
+        const contentType = req.headers['content-type'] || '';
+        if (typeof contentType !== 'string' || contentType.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
+          return send(415, { error: 'json_required' });
+        }
+        let body;
+        try { body = JSON.parse(rawBody); }
+        catch { return send(400, { error: 'invalid_json' }); }
+        const result = await employeeProvisionHandler({
           method: req.method, url: url.pathname + url.search, headers: req.headers,
           body, bodyBytes: size, requestId: randomUUID(), remoteAddress: req.socket.remoteAddress || null
         });
