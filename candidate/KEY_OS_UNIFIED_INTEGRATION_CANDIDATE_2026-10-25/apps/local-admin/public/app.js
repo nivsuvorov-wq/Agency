@@ -368,6 +368,7 @@ async function openShowingEditModal(item){
   }catch(error){error.textContent=error.message;button.disabled=false;}
  });
  await loadPropertyPicker('calendar-edit');
+ if(!backdrop.isConnected||document.querySelector('[data-showing-edit-backdrop]')!==backdrop)return;
  backdrop.querySelector('[data-property-picker-search="calendar-edit"]')?.focus();
 }
 
