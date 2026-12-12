@@ -87,8 +87,9 @@ export function createCrmMarketingCampaignRepository(pool){
   },
   async createUtmMapping(principal,input={}){
    authorize(principal);
-   const campaignId=clean(input.campaignId,'campaign_id',36,{required:true});
-   if(!UUID.test(campaignId))throw invalid('campaign_id');
+   const campaignIdRaw=clean(input.campaignId,'campaign_id',36,{required:true});
+   if(!UUID.test(campaignIdRaw))throw invalid('campaign_id');
+   const campaignId=campaignIdRaw.toLowerCase();
    const utmSource=clean(input.utmSource,'utm_source',200,{required:true});
    const utmMedium=clean(input.utmMedium,'utm_medium',200,{required:true});
    const utmCampaign=clean(input.utmCampaign,'utm_campaign',200,{required:true});
@@ -99,6 +100,7 @@ export function createCrmMarketingCampaignRepository(pool){
     await client.query('BEGIN');
     const actor=await client.query('SELECT id,role,active FROM key_users WHERE id=$1::uuid FOR SHARE',[principal.userId]);
     if(!actor.rowCount||actor.rows[0].role!=='manager'||actor.rows[0].active!==true)throw denied();
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',['marketing:utm-mapping:'+principal.userId+':'+idempotencyKey]);
     const prior=await client.query(`
       SELECT id,campaign_id,utm_source,utm_medium,utm_campaign,effective_from
       FROM key_marketing_campaign_utm_mappings
