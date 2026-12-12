@@ -1342,3 +1342,8 @@ Candidate migration 078 adds stable internal campaign identity and provider/acco
 
 Campaign registry API is wired in the isolated Event Core candidate and authenticated Local Admin BFF. Campaign creation is manager-only, idempotent and audited. Spend registration can explicitly reference a campaign UUID, and analytics returns that ID alongside raw spend labels. No UTM auto-resolution, lead attribution, historical backfill or ROMI calculation was introduced. Source-level only; migration NOT_APPLIED; tests AUTHORED / NOT_RUN.
 
+
+### WP-0.4bi — UTM review mapping status
+
+Source-level candidate implementation includes migration 079, exact complete UTM tuple -> campaign mapping, manager review endpoints, observed-UTM candidate listing, explicit UTC effective date, idempotency and append-only database protection. Analytics exposes canonical campaign cohorts and joins spend to leads by campaign UUID only; no free-text joins remain in spend reconciliation. Existing leads, UTM metadata and financial records are untouched. Not a first/last-touch attribution model. Migration NOT_APPLIED; tests AUTHORED / NOT_RUN; runtime not activated. ROMI remains NOT_CALCULATED.
+
