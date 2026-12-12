@@ -486,3 +486,13 @@ test('CFO snapshot read model is bounded, cumulative and uses one read-only tran
   assert.match(snapshot, /maxRows = 20000/);
   assert.match(snapshot, /tooLarge: true/);
 });
+
+
+test('CFO snapshot agent directory retains historical booking agents with commission bases', () => {
+  const source = readFileSync(new URL('../src/finance-read-model.mjs', import.meta.url), 'utf8');
+  const start = source.indexOf('async getCfoSnapshot');
+  const end = source.indexOf('\n    async listAgents', start);
+  const snapshot = source.slice(start, end);
+  assert.match(snapshot, /JOIN key_finance_commission_bases b ON b\.deal_id=d\.id/);
+  assert.match(snapshot, /d\.booking_agent_id=u\.id/);
+});
