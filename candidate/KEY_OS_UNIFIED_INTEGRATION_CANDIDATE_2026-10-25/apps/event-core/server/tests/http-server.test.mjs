@@ -355,3 +355,39 @@ test('employee provisioning route dispatches bounded JSON to the injected handle
   assert.ok(Number.isSafeInteger(received.bodyBytes));
   assert.equal(typeof received.remoteAddress, 'string');
 });
+
+
+test('employee activation route dispatches bounded JSON to the credential completion handler', async (t) => {
+  let received;
+  const server = createKeyHttpServer({
+    ingress: async () => ({ status: 200, body: { ok: true } }),
+    voiceTranscription: async () => ({ status: 200, body: { text: 'test' } }),
+    getVoicePrincipal: () => ({ id: 'test-user' }),
+    maxAudioBytes: 1024,
+    internalApiToken: 'test-token',
+    employeeCredentialCompletionHandler: async request => {
+      received = request;
+      return { status: 200, body: { ok: true } };
+    },
+    credentialCompletionMaxBodyBytes: 4096
+  });
+  const base = await listen(server);
+  t.after(() => close(server));
+  const payload = { token: 'A'.repeat(43), password: 'a-valid-12-char-password' };
+  const response = await fetch(base + '/api/auth/activate', {
+    method: 'POST',
+    headers: {
+      origin: 'https://crm.example.test',
+      'content-type': 'application/json'
+    },
+    body: JSON.stringify(payload)
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
+  assert.deepEqual(received.body, payload);
+  assert.equal(received.method, 'POST');
+  assert.equal(received.url, '/api/auth/activate');
+  assert.match(received.requestId, /^[0-9a-f-]{36}$/i);
+  assert.equal(received.bodyBytes, Buffer.byteLength(JSON.stringify(payload)));
+  assert.equal(typeof received.remoteAddress, 'string');
+});
