@@ -106,3 +106,66 @@ test('document register denies roles outside the first-slice agent and manager s
   );
   assert.equal(connectCalls, 0);
 });
+
+test('existing document attachment links still reserve their idempotency key', async () => {
+  const attachmentId = '33333333-3333-4333-8333-333333333333';
+  const otherAttachmentId = '44444444-4444-4444-8444-444444444444';
+  const events = [];
+  let eventInsertCount = 0;
+  const client = {
+    async query(sql, values = []) {
+      if (/^(BEGIN|COMMIT|ROLLBACK)$/.test(sql.trim())) return { rows: [], rowCount: 0 };
+      if (sql.includes('SELECT i.* FROM key_deal_document_items')) {
+        return { rows: [{ id: itemId, deal_id: dealId }], rowCount: 1 };
+      }
+      if (sql.includes('SELECT d.id,l.responsible_user_id FROM key_deals')) {
+        return { rows: [{ id: dealId, responsible_user_id: manager.userId }], rowCount: 1 };
+      }
+      if (sql.includes('pg_advisory_xact_lock')) return { rows: [], rowCount: 1 };
+      if (sql.includes('SELECT e.* FROM key_deal_document_item_events')) {
+        const prior = events.find(event => event.actor_id === values[0] && event.idempotency_key === values[1]);
+        return { rows: prior ? [prior] : [], rowCount: prior ? 1 : 0 };
+      }
+      if (sql.includes('SELECT id FROM key_crm_attachments')) {
+        return { rows: [{ id: values[0] }], rowCount: 1 };
+      }
+      if (sql.includes('INSERT INTO key_deal_document_item_attachments')) {
+        return { rows: [], rowCount: 0 };
+      }
+      if (sql.includes('SELECT COALESCE(max(sequence_no)')) {
+        return { rows: [{ n: 2 }], rowCount: 1 };
+      }
+      if (sql.includes('INSERT INTO key_deal_document_item_events')) {
+        eventInsertCount += 1;
+        const event = {
+          id: '55555555-5555-4555-8555-555555555555',
+          item_id: values[0], actor_id: values[2], event_type: values[3],
+          attachment_id: values[7], idempotency_key: values[8]
+        };
+        events.push(event);
+        return { rows: [event], rowCount: 1 };
+      }
+      if (sql.includes('INSERT INTO key_audit_events')) return { rows: [], rowCount: 1 };
+      throw new Error('unexpected_sql: ' + sql);
+    },
+    release() {}
+  };
+  const repository = createDealDocumentRegisterRepository({
+    async query() { throw new Error('pool_query_not_expected'); },
+    async connect() { return client; }
+  });
+
+  const first = await repository.linkAttachment(manager, dealId, itemId, attachmentId, 'document-link-key-01');
+  assert.equal(first.duplicate, true);
+  assert.equal(first.event.attachment_id, attachmentId);
+
+  const retry = await repository.linkAttachment(manager, dealId, itemId, attachmentId, 'document-link-key-01');
+  assert.equal(retry.duplicate, true);
+  assert.equal(eventInsertCount, 1);
+
+  await assert.rejects(
+    repository.linkAttachment(manager, dealId, itemId, otherAttachmentId, 'document-link-key-01'),
+    error => error?.status === 409
+  );
+  assert.equal(eventInsertCount, 1);
+});
