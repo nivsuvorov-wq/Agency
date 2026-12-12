@@ -1433,3 +1433,11 @@ A single attempt is transactional, but an ambiguous network response followed by
 **Required closure before runtime acceptance:** actor-scoped idempotency key + canonical payload hash + stored original result; same-key/same-payload replay returns original event; same-key/changed-payload conflicts; event, attendee/property links, audit, reminders and idempotency record commit atomically. UI retains key across retries and rotates after definitive success or a new intentional form session. Test concurrent replay, retry after commit, changed payload, actor isolation and rollback on each transactional failure. Implement alongside a designed SQL migration and migration-chain inventory; do not add a partial in-memory or audit-only fix.
 
 No source change. No tests/parser/CI/server/DB/migration/browser/deployment/real-data operations. CRM remains unmounted; RC-0.3 remains partial and release remains INTERNAL_ONLY / NOT_RELEASE_READY.
+
+## 47.20 RC-0.3 attachment mutation authorization contract gap — 2026-12-12
+
+The current candidate Event Core exposes attachment upload-intent, upload completion, manager review and delete mutations. Each route verifies mutation request integrity, but none invokes the D-05 named action authorizer. The repository applies additional parent record scope, upload state and role checks: agent writes are possible for eligible lead/contact/deal parents; property writes and review are manager-only; delete checks signed-contract and commission-evidence references.
+
+D-05 has not approved generic attachment upload-intent, completion, review or delete action keys. These repository constraints do not create an owner-approved action grant. This is a candidate authorization-contract blocker. Keep these mutations out of the active mounted surface until the owner approves exact capability names, actors and resource semantics, then add denial-before-repository HTTP tests. Do not invent action names or silently broaden D-05.
+
+No source/UI change. No tests/CI/server/DB/migration/browser/deployment/real-data operations. CRM remains unmounted; status remains INTERNAL_ONLY / NOT_RELEASE_READY.
