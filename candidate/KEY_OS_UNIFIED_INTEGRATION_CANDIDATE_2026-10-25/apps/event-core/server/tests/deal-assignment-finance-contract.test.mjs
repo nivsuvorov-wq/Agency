@@ -131,8 +131,8 @@ test('document and lifecycle read routes are wired through the scoped repositori
   assert.match(http, /dealLifecycleRepository\.list\(principal, dealLifecycleMatch\[1\]/);
   assert.match(http, /deal\.document_item\.read/);
   assert.match(authz, /'deal\.document_item\.read': Object\.freeze\(\['agent', 'manager'\]\)/);
-  assert.match(runtime, /dealDocumentRegisterRepository: createDealDocumentRegisterRepository\(pool\)/);
-  assert.match(runtime, /dealLifecycleRepository: createDealLifecycleRepository\(pool/);
+  assert.match(runtime, /const dealDocumentRegisterRepository = createDealDocumentRegisterRepository\(pool\)/);
+  assert.match(runtime, /const dealLifecycleRepository = createDealLifecycleRepository\(pool/);
   assert.match(proxy, /document-items/);
   assert.match(proxy, /lifecycle/);
 });
