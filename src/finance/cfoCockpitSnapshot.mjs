@@ -58,7 +58,15 @@ export function parseCfoRegisterSnapshot(jsonText, { maxBytes = DEFAULT_MAX_BYTE
   const allowedRegisterKeys = new Set(["agents", "deals", "movements", "expenses"]);
   const unknownRegisterKeys = Object.keys(input.registers).filter((key) => !allowedRegisterKeys.has(key));
   if (unknownRegisterKeys.length) throw new TypeError(`unsupported register collections: ${unknownRegisterKeys.join(", ")}`);
-  const registers = mapFinanceRegisters(input.registers);
+  const registersInput = { ...input.registers, agents: input.registers.agents ?? [], deals: [...(input.registers.deals ?? [])] };
+  const knownDealIds = new Set(registersInput.deals.map((deal) => deal.deal_id));
+  for (const reference of [...(input.registers.movements ?? []).map((movement) => movement.deal_id), ...(input.registers.expenses ?? []).map((expense) => expense.deal_id)]) {
+    if (typeof reference === "string" && reference.trim() && !knownDealIds.has(reference)) {
+      knownDealIds.add(reference);
+      registersInput.deals.push({ deal_id: reference, deal_type: null, currency: null, expected_commission: null, expected_commission_confirmed: false, evidence_refs: [] });
+    }
+  }
+  const registers = mapFinanceRegisters(registersInput);
   return {
     schemaVersion: SNAPSHOT_VERSION,
     generatedAt: input.generated_at,
