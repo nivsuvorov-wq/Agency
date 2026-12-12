@@ -70,9 +70,9 @@ export function createCrmMarketingCampaignRepository(pool){
     WHERE NULLIF(o.utm_source,'') IS NOT NULL AND NULLIF(o.utm_medium,'') IS NOT NULL
       AND NULLIF(o.utm_campaign,'') IS NOT NULL
     ORDER BY (m.id IS NOT NULL),o.lead_count DESC,o.utm_campaign
-    LIMIT 500
+    LIMIT 501
    `,[fromDate,toDate]);
-   return result.rows;
+   return {items:result.rows.slice(0,500),hasMore:result.rows.length>500};
   },
   async listUtmMappings(principal){
    authorize(principal);
