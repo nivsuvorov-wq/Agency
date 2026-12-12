@@ -446,3 +446,42 @@ The active candidate `server.mjs` currently constructs only the ingress and voic
 **Disposition:** caller/body contract is statically consistent, but assignment is an integration blocker, not a completed vertical slice. Before runtime wiring, the owner must approve the role/action policy (`lead.assign`, `lead.reassign`), eligible task-recipient policy and preview field projection; then integrate the repository through the authenticated CRM composition without bypassing the existing fail-closed boundary. Do not silently substitute a permissive policy or expose the spike's preview fields as final UI policy.
 
 **Verification boundary:** source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or network probe was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+## 19. RC-0.3 contract slice: buyer requirements, property suggestions and shortlist
+
+**Status:** `STATICALLY_TRACED / BFF_METHOD_AND_QUERY_PARITY_CONFIRMED / REPOSITORY_POLICY_AND_ACTIVE_RUNTIME_WIRING_OPEN`.
+
+Source snapshot:
+- UI `app.js`: `eb619290d54f682f529780f1fb6b2d9c93b79424`.
+- BFF `event-core-auth-proxy.mjs`: `7f34356ef23bf123764fa50c8633279c6b2acea3`.
+- Event Core `crm-http.mjs`: `00dc89fd4bc8b84c7d0645666e8a6cba4f39495b`.
+- Active candidate `server.mjs`: `fa1c628c6ddf0252d1530e1fcecb08eaad9f623f`.
+
+### UI caller contracts
+
+| UI action | Request | Response consumed |
+|---|---|---|
+| Load buyer requirement and current shortlist | GET `/api/crm/leads/:leadId/buyer-matching` | `{item:{requirement,items}}` |
+| Load catalog suggestions | GET `/api/crm/leads/:leadId/buyer-matching/suggestions?limit=20` | `{matching,items}` |
+| Save buyer requirement | PUT `/api/crm/leads/:leadId/buyer-matching`; requirement form fields plus `requestId` | `{item}` |
+| Add property to shortlist | POST `/api/crm/leads/:leadId/shortlist`; `propertyId,requestId` | result including duplicate outcome |
+| Update shortlist entry | PATCH `/api/crm/leads/:leadId/shortlist/:itemId`; `status,note,requestId` | `{item}` |
+
+The requirement form includes property type and explicitness, city/districts, budget and room/area ranges, payment methods, mortgage preference, desired move-in date, per-criterion importance, status and notes. The UI explicitly labels several catalogue limitations: district is currently free text, some criteria are unsupported, and completeness is not freshness. It distinguishes required criteria from preferences and does not present preference score as purchase probability or affordability evidence.
+
+### BFF and Event Core route parity
+
+- Requirement GET/PUT: BFF allows exactly GET/PUT and no query; Event Core independently rejects query strings, validates the lead UUID, requires mutation-request verification for PUT and delegates persistence to `buyerMatchingRepository.get/save`.
+- Suggestions GET: BFF allows only `limit`; Event Core rejects unknown or duplicate query keys and enforces integer limit 1–50 (default 20). UI's `limit=20` is within bounds.
+- Shortlist collection POST and item PATCH: BFF method allowlists match UI methods. Event Core rejects query strings, requires mutation-request verification, validates the lead UUID, rejects unknown body keys and validates `propertyId` as UUID on add. PATCH allows only `status,position,note,requestId`; POST allows only `propertyId,position,note,requestId`.
+- UI and handler agree on the response envelopes used by these callers.
+
+### Open authorization and integration boundary
+
+The HTTP handler accepts an injected `buyerMatchingRepository`, but the repository implementation and its role/record-scope policy were not located in the inspected source set. Thus this review cannot confirm that agents can only access their assigned leads, that managers have the intended scope, that shortlisted properties are tenant/agency-scoped, or that unavailable properties cannot be newly added under race conditions. Those are repository-level acceptance requirements, not assumptions to infer from the UI.
+
+The active candidate `server.mjs` still mounts only ingress and voice handlers and explicitly reports CRM/employee-auth routes as unmounted pending security acceptance. It does not construct the CRM handler or inject a buyer-matching repository. Therefore the matching tab, requirement save, suggestions and shortlist routes are not reachable through the active candidate server at present.
+
+**Disposition:** no method/query or inspected UI-to-handler payload mismatch found. This is not a working real-estate vertical slice yet. Keep repository authorization, catalogue freshness/availability policy, concurrency/idempotency and active-server composition as explicit blockers. Preserve the existing UI and its caveats; do not hide unsupported criteria or convert an unknown match into a positive match.
+
+**Verification boundary:** static source inspection only. No tests, parser, CI, HTTP request, server, database, migrations, browser, deployment or network probe was executed. Runtime acceptance remains `NOT_RUN`; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
