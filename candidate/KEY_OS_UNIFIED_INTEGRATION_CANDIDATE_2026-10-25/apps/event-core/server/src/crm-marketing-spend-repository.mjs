@@ -43,7 +43,29 @@ export function createCrmMarketingSpendRepository(pool){
     WHERE spend_date >= $1::date AND spend_date < ($2::date + 1)
     GROUP BY currency ORDER BY currency
    `,[start,end]);
-   return {from:start,to:end,items:r.rows,totals:totals.rows};
+   const allocations=await pool.query(`
+    SELECT a.id,a.marketing_spend_id,a.expense_id,a.allocated_amount::text AS allocated_amount,a.currency,
+      a.created_at,e.category,e.status AS expense_status,e.amount::text AS expense_amount,
+      e.incurred_date,e.due_date,
+      COALESCE(pay.paid_amount,0)::numeric(24,6)::text AS reconciled_paid_amount,
+      COALESCE(pay.unreconciled_amount,0)::numeric(24,6)::text AS unreconciled_payment_amount,
+      CASE WHEN COALESCE(pay.paid_amount,0)>=e.amount THEN 'paid'
+           WHEN COALESCE(pay.paid_amount,0)>0 THEN 'partially_paid'
+           ELSE 'not_paid' END AS settlement_status
+    FROM key_marketing_spend_expense_allocations a
+    JOIN key_marketing_spend_entries s ON s.id=a.marketing_spend_id
+    JOIN key_finance_expenses e ON e.id=a.expense_id
+    LEFT JOIN LATERAL (
+      SELECT sum(amount) FILTER(WHERE reconciliation_status='reconciled') AS paid_amount,
+             sum(amount) FILTER(WHERE reconciliation_status='unreconciled') AS unreconciled_amount
+      FROM key_finance_movements
+      WHERE expense_id=e.id AND movement_type='expense_payment' AND direction='outflow'
+    ) pay ON TRUE
+    WHERE s.spend_date >= $1::date AND s.spend_date < ($2::date + 1)
+    ORDER BY s.spend_date DESC,a.created_at DESC
+    LIMIT 2000
+   `,[start,end]);
+   return {from:start,to:end,items:r.rows,totals:totals.rows,expenseAllocations:allocations.rows};
   },
   async allocateToExpense(principal,marketingSpendId,input={}){
    authorize(principal);
