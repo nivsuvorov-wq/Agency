@@ -1484,6 +1484,66 @@ test('finance deals endpoint validates and forwards bounded pagination to the re
 });
 
 
+test('calendar event create requires the approved named action before repository mutation', async () => {
+  const calls = [];
+  const base = {
+    resolvePrincipal: async () => principal,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    calendarEventRepository: { async create(actor, body) { calls.push([actor.userId, body]); return { id: 'event-created' }; } },
+    verifyMutationRequest: async () => true
+  };
+  const request = {
+    method: 'POST',
+    url: '/api/crm/calendar/events',
+    body: { leadId, title: 'Showing', startsAt: '2026-12-13T10:00:00.000Z', endsAt: '2026-12-13T11:00:00.000Z', requestId: 'calendar-create-test' }
+  };
+  assert.equal((await createCrmHttpHandler(base)(request)).status, 403);
+  assert.equal(calls.length, 0, 'missing action authorizer must deny before repository access');
+
+  const denied = createCrmHttpHandler({ ...base, authorizeAction: async (_actor, action) => {
+    assert.equal(action, 'calendar.event.create');
+    return false;
+  } });
+  assert.equal((await denied(request)).status, 403);
+  assert.equal(calls.length, 0, 'denied calendar.event.create must not reach repository');
+
+  const allowed = createCrmHttpHandler({ ...base, authorizeAction: async (_actor, action) => action === 'calendar.event.create' });
+  const response = await allowed(request);
+  assert.equal(response.status, 201);
+  assert.deepEqual(calls, [[agentId, request.body]]);
+});
+
+test('calendar event update requires update and additional assignment/transition actions', async () => {
+  const eventId = '918b0d1e-1234-4234-9234-123456789abc';
+  const calls = [];
+  const base = {
+    resolvePrincipal: async () => principal,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    calendarEventRepository: { async update(actor, id, body) { calls.push([id, body]); return { id, ...body }; } },
+    verifyMutationRequest: async () => true
+  };
+  const request = { method: 'PATCH', url: '/api/crm/calendar/events/' + eventId, body: { responsibleAgentId: otherId, status: 'completed' } };
+  const deniedAssignment = createCrmHttpHandler({ ...base, authorizeAction: async (_actor, action) => action === 'calendar.event.update' });
+  assert.equal((await deniedAssignment(request)).status, 403);
+  assert.equal(calls.length, 0, 'missing calendar.event.assign must deny before repository access');
+
+  const deniedCompletion = createCrmHttpHandler({ ...base, authorizeAction: async (_actor, action) =>
+    action === 'calendar.event.update' || action === 'calendar.event.assign'
+  });
+  assert.equal((await deniedCompletion(request)).status, 403);
+  assert.equal(calls.length, 0, 'missing calendar.event.complete must deny before repository access');
+
+  const allowed = createCrmHttpHandler({ ...base, authorizeAction: async (_actor, action, resource) => {
+    assert.deepEqual(resource, { resourceType: 'calendar_event', resourceId: eventId });
+    return ['calendar.event.update','calendar.event.assign','calendar.event.complete'].includes(action);
+  } });
+  const response = await allowed(request);
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 1);
+});
+
 test('calendar event response requires named action before attendee repository mutation', async () => {
   const eventId = '918b0d1e-1234-4234-9234-123456789abc';
   const calls = [];
