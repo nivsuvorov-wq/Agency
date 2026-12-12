@@ -648,6 +648,11 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (path === '/api/crm/contacts') return fail(method === 'GET' ? 404 : 405, method === 'GET' ? 'not_found' : 'method_not_allowed');
       if (path === '/api/crm/leads' && method === 'GET') {
+        const readAction = principal.role === 'manager' ? 'lead.read.agency' : principal.role === 'agent' ? 'lead.read.assigned' : null;
+        let readAllowed = false;
+        try { readAllowed = Boolean(readAction) && typeof authorizeAction === 'function' && await authorizeAction(principal, readAction) === true; }
+        catch { readAllowed = false; }
+        if (!readAllowed) return fail(403, 'forbidden');
         const allowedKeys = new Set(['limit','before','offset','viewId','groupBy']);
         if ([...url.searchParams.keys()].some(key => !allowedKeys.has(key)) || new Set([...url.searchParams.keys()]).size !== url.searchParams.size) return fail(400, 'invalid_query');
         const limit = parseLimit(url.searchParams.get('limit'));
@@ -1651,6 +1656,11 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       const leadMatch = path.match(/^\/api\/crm\/leads\/([^/]+)$/);
       if (leadMatch && method === 'GET') {
         if (!UUID.test(leadMatch[1])) return fail(400, 'invalid_resource_id');
+        const readAction = principal.role === 'manager' ? 'lead.read.agency' : principal.role === 'agent' ? 'lead.read.assigned' : null;
+        let readAllowed = false;
+        try { readAllowed = Boolean(readAction) && typeof authorizeAction === 'function' && await authorizeAction(principal, readAction) === true; }
+        catch { readAllowed = false; }
+        if (!readAllowed) return fail(403, 'forbidden');
         const item = principal.role === 'manager'
           ? await leadRepository.getLeadForManager(principal, leadMatch[1])
           : await leadRepository.getAssignedLead(principal, leadMatch[1]);
