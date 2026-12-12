@@ -344,3 +344,16 @@ Add owner policy reconciliation for buyer-requirement and shortlist actions to t
 The active BFF allowlist covers the traced automation, KPI, operations, analytics, marketing-spend and metadata presentation paths. The previously documented finance unreconciled-movements and commission-basis evidence add/revoke UI paths remain absent from the active BFF route array. They occur only in the malformed orphaned tail and remain blocked at the BFF boundary until the P0 file is repaired and the routes are added to the canonical array.
 
 No application code changed. No syntax check, tests, CI, PostgreSQL, migrations, browser, deployment or real-data operation was run.
+
+
+## 12. P0 BFF source repair — 2026-12-12
+
+**Status:** `SOURCE_REPAIR_COMMITTED / SYNTAX_AND_RUNTIME_VALIDATION_PENDING`.
+
+The malformed orphaned duplicate tail in `apps/local-admin/src/event-core-auth-proxy.mjs` has been removed. The canonical module now contains one `createEventCoreAuthProxy` export and one active `CRM_ROUTES` array. The two missing finance route families have been added to that canonical array:
+- `GET /api/crm/finance/unreconciled-movements` with `limit` and `offset` query allowlist;
+- `POST /api/crm/finance/commission-basis-evidence/add` and `POST /api/crm/finance/commission-basis-evidence/revoke`.
+
+Application commit: `11da5e73be7fab6d426942e372b481303848a085` (includes the module repair and finance route entries).
+
+**Validation boundary:** source was re-fetched after the commit and the canonical route entries/export count were inspected. No parser/syntax command, unit test, CI, application startup or browser check was run. Therefore this is a source-level repair, not a runtime-confirmed fix. Re-run a syntax check and BFF route tests before treating the blocker as closed.
