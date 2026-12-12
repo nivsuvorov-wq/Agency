@@ -516,6 +516,22 @@ export function createFinanceReadModel(pool, {
         const totals = await client.query(
           `WITH per_deal AS (
              SELECT a.agent_id, a.currency, a.rate_percent,
+                    EXISTS(
+                      SELECT 1
+                      FROM key_finance_commission_bases basis
+                      JOIN key_finance_commission_basis_evidence e ON e.commission_basis_id=basis.id
+                      JOIN key_crm_attachments attachment ON attachment.id=e.attachment_id
+                      WHERE basis.deal_id=a.deal_id
+                        AND basis.expected_commission_confirmed=true
+                        AND NOT EXISTS (
+                          SELECT 1 FROM key_finance_commission_basis_evidence_revocations revoked
+                          WHERE revoked.commission_basis_id=e.commission_basis_id
+                            AND revoked.attachment_id=e.attachment_id
+                        )
+                        AND attachment.parent_type='deal' AND attachment.parent_id=a.deal_id
+                        AND attachment.state='available' AND attachment.scan_result='clean'
+                        AND attachment.sha256_hex IS NOT NULL AND attachment.scanned_at IS NOT NULL
+                    ) AS evidence_valid,
                     GREATEST(COALESCE(sum(CASE
                       WHEN m.movement_type='commission_receipt' THEN m.amount
                       WHEN m.movement_type='commission_refund' THEN -m.amount ELSE 0 END)
@@ -538,11 +554,11 @@ export function createFinanceReadModel(pool, {
              GROUP BY a.agent_id,a.currency,a.rate_percent,a.deal_id
            )
            SELECT p.agent_id,u.display_name AS agent_name,p.currency,
-                  sum(p.net_received*p.rate_percent/100)::text AS earned,
+                  sum(CASE WHEN p.evidence_valid THEN p.net_received*p.rate_percent/100 ELSE 0 END)::text AS earned,
                   sum(p.paid_total)::text AS paid_total,
                   sum(p.reconciled_paid)::text AS reconciled_paid,
                   sum(p.pending_paid)::text AS pending_paid,
-                  sum(p.net_received*p.rate_percent/100-p.paid_total)::text AS outstanding
+                  sum(CASE WHEN p.evidence_valid THEN p.net_received*p.rate_percent/100 ELSE 0 END-p.paid_total)::text AS outstanding
            FROM per_deal p JOIN key_users u ON u.id=p.agent_id
            GROUP BY p.agent_id,u.display_name,p.currency
            ORDER BY u.display_name,p.currency`
