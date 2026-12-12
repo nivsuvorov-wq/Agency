@@ -161,5 +161,5 @@ export async function assertCalendarEventCommandIdempotency(client,pool){
   await client.query(`DROP FUNCTION IF EXISTS ${functionName}()`);
  }
 
- return {eventId,createRequestId:requestId,updateRequestId,concurrentCreateReplays:1,concurrentUpdateReplays:1,rollbackAtomicity:true};
+ return {eventId,createRequestId:requestId,updateRequestId,attendanceRequestId,responseRequestId,concurrentCreateReplays:1,concurrentUpdateReplays:1,concurrentAttendanceReplays:1,concurrentResponseReplays:1,rollbackAtomicity:true};
 }
