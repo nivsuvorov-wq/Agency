@@ -1874,3 +1874,25 @@ test('marketing campaign registry exposes authenticated read and guarded idempot
  assert.equal((await handler({method:'POST',url:'/api/crm/marketing/campaigns?unexpected=1',body})).status,400);
  assert.equal((await handler({method:'DELETE',url:'/api/crm/marketing/campaigns'})).status,405);
 });
+
+test('reviewed UTM observations and mapping decisions use guarded campaign endpoints',async()=>{
+ const manager={userId:otherId,role:'manager',active:true},calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>manager,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  verifyMutationRequest:async()=>true,
+  marketingCampaignRepository:{
+   async listObservedUtm(p,range){calls.push(['observations',range]);return[];},
+   async listUtmMappings(){return[];},
+   async createUtmMapping(p,body){calls.push(['mapping',body]);return{duplicate:false,item:{id:'mapping-1'}};}
+  }
+ });
+ assert.equal((await handler({method:'GET',url:'/api/crm/marketing/campaigns/utm-observations?from=2026-01-01&to=2026-01-31'})).status,200);
+ assert.equal((await handler({method:'GET',url:'/api/crm/marketing/campaigns/utm-mappings'})).status,200);
+ const body={campaignId:'b8b0d1e2-1234-4234-9234-123456789abc',utmSource:'meta',utmMedium:'paid',utmCampaign:'winter',effectiveFrom:'2026-01-01',idempotencyKey:'mapping-1'};
+ assert.equal((await handler({method:'POST',url:'/api/crm/marketing/campaigns/utm-mappings',body})).status,201);
+ assert.equal(calls.find(x=>x[0]==='mapping')[1].utmCampaign,'winter');
+ assert.equal((await handler({method:'POST',url:'/api/crm/marketing/campaigns/utm-mappings?x=1',body})).status,400);
+ assert.equal((await handler({method:'DELETE',url:'/api/crm/marketing/campaigns/utm-mappings'})).status,405);
+});
