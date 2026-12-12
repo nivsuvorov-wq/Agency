@@ -47,7 +47,7 @@ import { createS3CompatibleAttachmentStorage } from './s3-compatible-attachment-
  *
  * Composes the first CRM vertical slice over the canonical Event Core pool.
  * This factory is source-present for isolated integration and acceptance work; the
- * active server entrypoint intentionally does not import or mount it pending the
+ * active server entrypoint imports and mounts it only when employee authentication is explicitly enabled and its complete runtime configuration is validated; default startup leaves it unmounted pending the
  * documented security and release acceptance gates. All record scopes and writes remain
  * in repositories.
  */
