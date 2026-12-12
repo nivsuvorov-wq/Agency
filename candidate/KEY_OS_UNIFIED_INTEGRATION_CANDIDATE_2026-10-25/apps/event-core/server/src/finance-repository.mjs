@@ -138,12 +138,13 @@ export function createFinanceRepository(pool, {
         ? null : money(command.expectedCommission, 'expected_commission');
       const confirmed = command.expectedCommissionConfirmed === true;
       const evidenceRefs = command.evidenceRefs ?? [];
-      if (!Array.isArray(evidenceRefs) || evidenceRefs.length > 20 ||
-          evidenceRefs.some(x => typeof x !== 'string' || !x.trim() || x.trim().length > 300)) {
-        throw invalid('evidence_refs');
+      if (!confirmed || !expectedCommission) throw invalid('commission_basis_must_be_confirmed');
+      if (!Array.isArray(evidenceRefs) || evidenceRefs.length < 1 || evidenceRefs.length > 20 ||
+          evidenceRefs.some(x => typeof x !== 'string' || !UUID.test(x))) {
+        throw invalid('commission_basis_evidence_attachment_ids');
       }
-      const evidence = [...new Set(evidenceRefs.map(x => x.trim()))];
-      if (confirmed && (!expectedCommission || evidence.length === 0)) throw invalid('confirmed_commission_evidence');
+      const evidence = [...new Set(evidenceRefs.map(x => x.toLowerCase()))];
+      if (evidence.length !== evidenceRefs.length) throw invalid('duplicate_commission_basis_evidence');
       const partnerRef = optionalText(command.partnerRef, 'partner_ref', 200);
       const termsRef = optionalText(command.partnerTermsVersionRef, 'partner_terms_version_ref', 200);
       const dduDate = command.dduDate == null ? null : date(command.dduDate, 'ddu_date');
@@ -159,6 +160,17 @@ export function createFinanceRepository(pool, {
         const deal = dealResult.rows[0];
         if (!deal) throw invalid('deal_id');
         await authorize(authorizeRecordCommissionBasis, { actor: { id: actor.id, role: actor.role }, deal: { id: deal.id, leadId: deal.lead_id, bookingAgentId: deal.booking_agent_id }, dealType });
+        const verifiedEvidence = await client.query(
+          `SELECT id FROM key_crm_attachments
+           WHERE id = ANY($1::uuid[]) AND parent_type='deal' AND parent_id=$2::uuid
+             AND state='available' AND scan_result='clean'
+             AND sha256_hex IS NOT NULL AND scanned_at IS NOT NULL
+           FOR SHARE`,
+          [evidence, dealId]
+        );
+        if (verifiedEvidence.rowCount !== evidence.length) {
+          throw invalid('commission_basis_evidence_not_clean_deal_attachment');
+        }
         const prior = await client.query(
           'SELECT * FROM key_finance_commission_bases WHERE created_by=$1 AND idempotency_key=$2',
           [actorId, idempotencyKey]
@@ -195,6 +207,13 @@ export function createFinanceRepository(pool, {
            RETURNING id, deal_id`,
           [dealId, dealType, moneyCurrency, expectedCommission, confirmed, evidence,
             partnerRef, termsRef, dduDate, actDate, actorId, idempotencyKey]
+        );
+        await client.query(
+          `INSERT INTO key_finance_commission_basis_evidence
+             (commission_basis_id, attachment_id, linked_by)
+           SELECT $1::uuid, evidence_id, $3::uuid
+           FROM unnest($2::uuid[]) AS evidence_id`,
+          [inserted.rows[0].id, evidence, actorId]
         );
         return { duplicate: false, commissionBasisId: inserted.rows[0].id, dealId: inserted.rows[0].deal_id };
       });
