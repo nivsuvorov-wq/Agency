@@ -1,5 +1,6 @@
--- Financial evidence must be a manager-approved, clean attachment on the same deal.
--- Once linked, its identity and approval state cannot silently be invalidated.
+-- Financial evidence must be a clean attachment on the same deal.
+-- Once linked, its identity and integrity state cannot silently be invalidated.
+-- Manager revocation is recorded separately in migration 069; internal file review is not required.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION key_finance_commission_basis_evidence_validate()
