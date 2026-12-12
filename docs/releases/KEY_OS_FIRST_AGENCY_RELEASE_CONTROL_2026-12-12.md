@@ -887,3 +887,14 @@ D. Decide whether calendar attendee response requires its own named action and e
 E. Resolve FIELD-02 before changing property attachment read scope; add wrong-property negative coverage.
 
 No application code changed. No tests, CI, syntax check, PostgreSQL, migrations, browser, deployment or real-data operation was run. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+
+## 26. RC-0.3 caller trace: buyer matching action-policy parity — 2026-12-12
+
+The authorization inventory section 10 records the buyer-requirement and shortlist write paths. Their UI and BFF routes are connected to Event Core; mutation integrity is verified and the repository enforces current lead ownership/assignment, transaction and audit. The gap is narrower: these mutation routes do not invoke a named action, and the first-slice action policy has no buyer-requirement/shortlist capabilities.
+
+**Disposition:** P1 / OWNER POLICY RECONCILIATION. Decide whether to model requirement save, shortlist add and shortlist update as explicit named actions, including eligible roles, then enforce the approved actions in the HTTP layer. This is not currently evidence of a cross-lead write or repository scope bypass.
+
+The same trace confirms custom-field value writes have repository-side role, assignment and field-visibility enforcement; the earlier metadata finding is limited to definitions/settings returned by the object-list endpoint.
+
+No application code changed and no tests/runtime operations were run. RC-0.3 remains open; product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
