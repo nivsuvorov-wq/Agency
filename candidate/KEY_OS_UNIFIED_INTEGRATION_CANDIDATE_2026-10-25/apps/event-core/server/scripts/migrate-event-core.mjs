@@ -42,9 +42,15 @@ export function normalizeMigrationSql(sql) {
   // Migration files may be run manually, so several include standalone transaction
   // wrappers. Remove only top-level-looking standalone lines; PL/pgSQL BEGIN blocks
   // have no semicolon and are intentionally preserved.
-  const normalized = sql.replace(/^\s*(?:BEGIN|COMMIT)\s*;\s*(?:--[^\r\n]*)?$/gim, '');
-  if (/^\s*(?:ROLLBACK|SAVEPOINT|RELEASE\s+SAVEPOINT)\b/im.test(normalized)) {
+  const normalized = sql.replace(
+    /^\s*(?:(?:BEGIN|START)\s+(?:TRANSACTION|WORK)|(?:BEGIN|COMMIT|END)\s*;|COMMIT\s+(?:TRANSACTION|WORK))\s*;?\s*(?:--[^\r\n]*)?$/gim,
+    ''
+  );
+  if (/^\s*(?:ROLLBACK|SAVEPOINT|RELEASE\s+SAVEPOINT|PREPARE\s+TRANSACTION)\b/im.test(normalized)) {
     throw new Error('unsupported_transaction_control_in_migration');
+  }
+  if (/^\s*\\[a-z]/im.test(normalized)) {
+    throw new Error('psql_meta_command_not_supported_in_migration');
   }
   if (/\b(?:CREATE|DROP)\s+INDEX\s+CONCURRENTLY\b/i.test(normalized) ||
       /^\s*(?:VACUUM|CREATE\s+DATABASE|ALTER\s+SYSTEM)\b/im.test(normalized)) {
