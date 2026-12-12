@@ -1358,3 +1358,8 @@ The manager review experience is currently API/BFF-only; a Local Admin screen fo
 
 Source-level analytics now exposes campaign-linked reconciled commission receipts, accrued direct-deal expenses and derived agent commission share separately, grouped by currency. Receipts are reconciled-only; direct costs are accrued obligations; agent allocation completeness is surfaced. These values are not contribution margin or profit. No refund netting. ROMI NOT_CALCULATED. Tests AUTHORED / NOT_RUN; runtime not activated.
 
+
+### WP-0.4bk — marketing cash allocation status
+
+Source-level campaign analytics allocates only reconciled expense-payment movements through explicit marketing-spend-to-expense links. It computes the incremental settlement amount within the report period from capped cumulative payment totals; unreconciled movements are separate, and overpayments trigger review instead of inflating marketing cost. No second payable register, no payment rails, no financial record mutation. ROMI remains NOT_CALCULATED. Tests AUTHORED / NOT_RUN; migration/runtime unchanged.
+
