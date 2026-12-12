@@ -1854,3 +1854,23 @@ test('marketing spend POST accepts only an explicit canonical campaign id in add
  assert.equal(calls[0].campaign,'Winter promo');
  assert.equal((await handler({method:'POST',url:'/api/crm/marketing/spend',body:{...body,unapprovedAlias:'avito'}})).status,400);
 });
+
+test('marketing campaign registry exposes authenticated read and guarded idempotent create',async()=>{
+ const manager={userId:otherId,role:'manager',active:true},calls=[];
+ const handler=createCrmHttpHandler({
+  resolvePrincipal:async()=>manager,
+  leadRepository:{async listAssignedLeads(){return[];},async getAssignedLead(){return null;}},
+  taskRepository:{async listAssignedTasks(){return[];},async getAssignedTask(){return null;}},
+  verifyMutationRequest:async()=>true,
+  marketingCampaignRepository:{
+   async list(p){calls.push(['list',p]);return[];},
+   async create(p,body){calls.push(['create',body]);return{duplicate:false,item:{id:'campaign-1'}};}
+  }
+ });
+ const body={displayName:'Winter campaign',description:'Q1',idempotencyKey:'campaign-1',provider:'meta',providerAccountKey:'account-1',externalCampaignId:'cmp-42'};
+ assert.equal((await handler({method:'GET',url:'/api/crm/marketing/campaigns'})).status,200);
+ assert.equal((await handler({method:'POST',url:'/api/crm/marketing/campaigns',body})).status,201);
+ assert.equal(calls.filter(x=>x[0]==='create').length,1);
+ assert.equal((await handler({method:'POST',url:'/api/crm/marketing/campaigns?unexpected=1',body})).status,400);
+ assert.equal((await handler({method:'DELETE',url:'/api/crm/marketing/campaigns'})).status,405);
+});
