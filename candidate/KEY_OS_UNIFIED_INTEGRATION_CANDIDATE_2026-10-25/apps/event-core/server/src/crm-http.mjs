@@ -1029,6 +1029,28 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
         });
         return json(item.duplicate ? 200 : 201, { item });
       }
+      if (path === '/api/crm/finance/agent-compensation/payout-reversals') {
+        if (method !== 'POST') return fail(405, 'method_not_allowed');
+        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (url.search) return fail(400, 'invalid_query');
+        if (!financeRepository || typeof financeRepository.recordAgentPayoutReversal !== 'function') return fail(404, 'not_found');
+        if (typeof verifyMutationRequest !== 'function') return fail(403, 'mutation_protection_not_configured');
+        let mutationAllowed = false;
+        try { mutationAllowed = (await verifyMutationRequest(request, principal)) === true; }
+        catch (error) { if (error?.status === 503) throw error; }
+        if (!mutationAllowed) return fail(403, 'mutation_request_rejected');
+        let actionAllowed = false;
+        try { actionAllowed = typeof authorizeAction === 'function' && await authorizeAction(principal, 'finance.agent_compensation.refund') === true; } catch {}
+        if (!actionAllowed) return fail(403, 'forbidden');
+        const body = request?.body;
+        if (!body || typeof body !== 'object' || Array.isArray(body) ||
+            Object.keys(body).some(key => !['originalMovementId','movementDate','amount','counterpartyRef','purpose','idempotencyKey'].includes(key)) ||
+            ['originalMovementId','movementDate','idempotencyKey'].some(key => typeof body[key] !== 'string') ||
+            (typeof body.amount !== 'string' && typeof body.amount !== 'number') ||
+            ['counterpartyRef','purpose'].some(key => body[key] != null && typeof body[key] !== 'string')) return fail(400, 'invalid_agent_payout_reversal_payload');
+        const item = await financeRepository.recordAgentPayoutReversal({ actorId: principal.userId, ...body });
+        return json(item.duplicate ? 200 : 201, { item });
+      }
       if (path === '/api/crm/finance/deals') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
         if (principal.role !== 'manager') return fail(403, 'forbidden');
