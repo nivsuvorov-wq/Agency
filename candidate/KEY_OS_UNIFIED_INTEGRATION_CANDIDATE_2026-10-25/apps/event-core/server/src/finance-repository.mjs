@@ -550,6 +550,16 @@ export function createFinanceRepository(pool, {
         );
         const movement = result.rows[0];
         if (!movement) throw invalid('movement_id');
+        if (movement.movement_type === 'commission_refund' && movement.deal_id) {
+          // Serialize refund reconciliation per deal. Locking only the individual
+          // movement row would let two partial refunds validate against the same
+          // pre-update receipt total and both pass concurrently.
+          const dealLock = await client.query(
+            'SELECT id FROM key_deals WHERE id=$1 FOR UPDATE',
+            [movement.deal_id]
+          );
+          if (!dealLock.rowCount) throw invalid('deal_id');
+        }
         if (['commission_receipt', 'commission_refund'].includes(movement.movement_type) && movement.deal_id) {
           const allocationResult = await client.query(
             'SELECT agent_id, currency, rate_percent FROM key_finance_agent_commission_allocations WHERE deal_id=$1 FOR UPDATE',
