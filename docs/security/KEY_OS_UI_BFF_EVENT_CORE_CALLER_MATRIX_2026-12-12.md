@@ -234,3 +234,17 @@ The prior §30.26 statement that interaction retry keys were retained was true f
 Calendar create/update remains a separately documented retry-safety gap: requestId is audit-only and the UI rotates it on each submit. Do not infer idempotency from request correlation or optimistic version.
 
 Tests are AUTHORED_NOT_RUN. No parser/syntax check, tests, CI, server, database, migration, browser, deployment or real-data operation was performed.
+
+## 7. Calendar create/update exact caller and replay contract — 2026-12-12
+
+UI callers:
+- Create: `POST /api/crm/calendar/events` from the calendar create form.
+- Update: `PATCH /api/crm/calendar/events/:id` from showing edit, generic meeting edit and showing completion.
+
+BFF allowlist already includes both routes/methods; no BFF change was needed. Event Core checks mutation integrity and the named action `calendar.event.create` or `calendar.event.update`, plus the existing conditional assignment/complete/cancel actions. Repository performs the resource/role/state checks.
+
+Migration 074 adds the append-only actor/request ledger. The repository hashes normalized payloads, serializes request IDs with a transaction advisory lock, returns stored original results for same-key/same-payload retries and rejects changed command/resource/payload with 409. Update replay occurs before expectedVersion rejection. Create returns HTTP 200 for replay, 201 for a new event.
+
+Local Admin retains keys for identical payloads across retries and page refresh (Web Crypto + sessionStorage path); changed payloads receive a new key and successful commands clear the pending key. The sessionStorage value is only the request ID; the key name includes a SHA-256 payload digest, not raw payload data.
+
+Source tests and a PostgreSQL acceptance assertion module are authored and wired into the isolated acceptance schema. Status is `AUTHORED_NOT_RUN`; no syntax/test/CI/DB/migration/browser/server/deployment run occurred. Attendance and attendee-response replay semantics are not covered by this ledger and remain open. CRM remains unmounted.
