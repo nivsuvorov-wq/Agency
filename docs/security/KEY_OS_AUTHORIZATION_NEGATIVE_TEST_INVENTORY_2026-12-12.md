@@ -1040,3 +1040,17 @@ Added focused HTTP test source coverage for three calendar mutation paths:
 Test source commit: `da240e378d39e48f39cbc74e94d71c7d42fa646f` (create/update) and `9ca13fb55717d03aa0e63dfb2e35f460d9ce71df` (attendance). Final test file SHA: `9abed60f90e4c3335ce5b4c4be22b9319fc62c3d`.
 
 Tests are AUTHORED_NOT_RUN. This does not close actual-server acceptance or calendar retry/idempotency. No source handler, UI, database, migration, server, CI, browser or deployment change.
+
+### 18.32 RC-0.3 UI → BFF → Event Core task/calendar/interaction wiring audit — 2026-12-12
+
+Current candidate UI (apps/local-admin/public/app.js), BFF (src/event-core-auth-proxy.mjs), Event Core (server/src/crm-http.mjs) and existing test sources were reconciled.
+
+- Task list/detail: UI requests GET /api/crm/tasks and GET /api/crm/tasks/:id; BFF admits both; Event Core requires task.read.visible and then repository task visibility. UI completion/cancellation controls send PATCH /api/crm/tasks/:id/status; BFF admits only PATCH on the status route; Event Core rejects reopen to open, requires request-integrity verification and exact task.status.complete or task.status.cancel scoped to the task before repository mutation. UI exposes these controls only in the agent task workspace.
+- Lead interaction: UI submits POST /api/crm/leads/:id/interactions; the POST-only BFF entry matches the Event Core handler. Event Core checks request integrity, interaction.record_and_followup scoped to the lead, validates the command and delegates to the transaction-owning repository. The UI retains the interaction idempotency key on the form for retry.
+- Calendar: UI aggregate read uses GET /api/crm/calendar; create uses POST /api/crm/calendar/events; update/complete uses PATCH /api/crm/calendar/events/:id; attendance, response and recontact use their matching POST subroutes; property feedback uses the matching GET and POST routes. Each mutation has an exact BFF allowlist entry and a corresponding Event Core handler/action gate; repository scope, attendee, state and transaction checks remain independent.
+- Calendar aggregate read has repository/principal scoping but no separate named calendar-read capability in the reviewed D-05 map. Do not invent one. It remains behind the globally disabled protected CRM surface pending the existing acceptance gates.
+- No UI→BFF or BFF→HTTP path mismatch was found in these three route families. This is static wiring evidence, not proof of live runtime reachability.
+
+Existing HTTP test source covers task status missing/rejected integrity and missing/denied named action, no-write behavior, reopen rejection and allowed scoped completion. Existing proxy test source covers task-status forwarding and malformed-ID rejection, interaction forwarding, and calendar recontact/property-feedback routes. Calendar create/update/attendance action negative coverage is recorded in §18.31. All test sources remain AUTHORED_NOT_RUN.
+
+No UI, Event Core handler, BFF route, permission map, database, migration or runtime configuration was changed by this audit. CRM remains globally disabled; no tests, CI, server, database, migration, browser, deployment or real-data operation was run.
