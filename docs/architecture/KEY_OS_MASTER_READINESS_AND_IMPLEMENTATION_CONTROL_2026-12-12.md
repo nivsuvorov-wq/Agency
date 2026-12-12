@@ -1119,3 +1119,21 @@ Static inspection of `loadCrmObjectRecord` found that a successful HTTP response
 - GitHub re-fetch verification is performed after this documentation commit. Static source checks are not runtime acceptance.
 - Regression test is `AUTHORED_NOT_RUN`. No local tests, syntax check, GitHub Actions, browser, PostgreSQL, migration, server start or deployment was run.
 - Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`; WP-0.4 and RC-0.3 remain open.
+
+ 
+### WP-0.4t — route-bound authenticated workspace bootstrap
+
+Static UI review found that the outer authenticated workspace bootstrap could continue after browser navigation superseded its original route. Nested list/detail loaders already had request-sequence guards, but the outer bootstrap could still apply late lead/agent/task/metadata state or publish an obsolete error.
+
+Source correction on the active feature branch:
+- Capture the browser URL before the initial identity request and check it after each awaited bootstrap stage.
+- Reset the captured route after intentional history/URL restoration.
+- Guard both success and rejection of the deep-linked lead lookup, and guard subsequent metadata, object collection, analytics, finance and catalogue loads.
+- Suppress obsolete bootstrap errors while retaining the existing nested request guards.
+- No API, permission, write-gate or Event Core server-composition behavior changed.
+
+Evidence:
+- app.js commit 8af8c977d84095be7253ac6921687c6d338d2743.
+- crm-ui-request-sequence.test.mjs commit 91bfc233a5fe90bec13adcf83d21d2c22e16b960.
+
+Status: SOURCE_PRESENT / STATICALLY_REFETCHED / REGRESSION_TEST_AUTHORED_NOT_RUN. No test command, syntax check, Actions, browser, server, database, migration or deployment was run. This closes one stale-bootstrap continuation only; WP-0.4 and RC-0.3 remain open, and product remains INTERNAL_ONLY / NOT_RELEASE_READY.
