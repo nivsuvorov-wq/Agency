@@ -499,3 +499,10 @@ The legacy event wiring in `apps/local-admin/public/app.js`—including test CRU
 Source commit: `85a1b5d6cddf6cec1779ab6f9ab208015cb8ab3b`.
 
 Static source re-fetch confirmed the guarded blocks and CRM listener separation. No tests, syntax check, browser, server, CI, database, migration or deployment were run. This does not delete legacy source, establish browser/runtime behavior or authorize route mounting. Do not enable the legacy demo flag in the candidate.
+
+
+## 8.11 Legacy demo global state removed — 2026-12-12
+
+Removed the legacy demo global mutable state object and four demo-only formatting/status declarations from `app.js`. Shared escaping, date formatting, toast and request helpers were retained because the CRM workspace uses them; CRM state is held in `crmState`. Dormant legacy demo function declarations remain guarded and the legacy opt-in must not be enabled. This is source cleanup, not runtime verification.
+
+Source commit: `1db5b2bd4c05ab1109a396763c55608a4ca2122d`. No tests, syntax check, browser, server, CI, DB, migration or deployment were run. Protected routes remain unmounted; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
