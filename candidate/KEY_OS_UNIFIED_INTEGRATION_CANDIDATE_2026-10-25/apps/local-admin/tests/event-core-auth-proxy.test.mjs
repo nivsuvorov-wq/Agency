@@ -94,15 +94,33 @@ test('CRM mutations require session cookie and in-memory CSRF token', async () =
   assert.deepEqual(JSON.parse(calls[0].options.body), body);
 });
 
-test('assignment routes and task routes are allowlisted; unknown CRM paths are not', async () => {
+test('assignment subroute stays unavailable while scoped contact reads remain allowlisted', async () => {
   let calls = 0;
-  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async () => { calls += 1; return new Response(JSON.stringify({ item: {} }), { status: 200 }); }});
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ items: [] }), { status: 200 });
+  }});
   const assignment = '/api/crm/leads/' + leadId + '/assignment';
-  assert.equal((await proxy({ method: 'GET', url: assignment, headers: { cookie: sessionCookie } })).status, 200);
-  assert.equal((await proxy({ method: 'POST', url: assignment, headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { targetAgentId: leadId, expectedLeadVersion: 1, requestId: 'assign-1' } })).status, 200);
-  assert.equal((await proxy({ method: 'GET', url: '/api/crm/contacts?q=synthetic&limit=20', headers: { cookie: sessionCookie } })).status, 200);
+
+  // Assignment preview and mutation are intentionally absent from the BFF until
+  // the per-task recipient contract and its acceptance gates are complete.
+  assert.equal((await proxy({ method: 'GET', url: assignment, headers: { cookie: sessionCookie } })).status, 404);
+  assert.equal(calls, 0);
+  assert.equal((await proxy({
+    method: 'POST',
+    url: assignment,
+    headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken },
+    body: { targetAgentId: leadId, expectedLeadVersion: 1, requestId: 'assign-1' }
+  })).status, 404);
+  assert.equal(calls, 0);
+
+  assert.equal((await proxy({
+    method: 'GET',
+    url: '/api/crm/contacts?q=synthetic&limit=20',
+    headers: { cookie: sessionCookie }
+  })).status, 200);
   assert.equal((await proxy({ method: 'DELETE', url: assignment, headers: { cookie: sessionCookie } })).status, 404);
-  assert.equal(calls, 2);
+  assert.equal(calls, 1);
 });
 
 test('rejects unknown routes, oversized payloads, redirects and malformed JSON', async () => {
