@@ -1903,3 +1903,8 @@ Remaining WP-0.4bi follow-through: Local Admin review screen and a governed mapp
 
 Marketing analytics now follows approved campaign mapping → lead → canonical deal and reports separate campaign/currency components: reconciled commission receipt cash, accrued direct-deal costs, and derived agent commission share from immutable allocation rates. Missing agent allocations are explicit. No legacy refund netting, no unreconciled receipt inclusion, no profit or ROMI claim. ROMI remains NOT_CALCULATED pending contribution-margin policy and complete reconciled marketing cost allocation. Tests AUTHORED / NOT_RUN.
 
+
+### WP-0.4bk — campaign-allocated marketing cash cost (source-level)
+
+Campaign finance analytics now links campaign spend allocations to canonical expense obligations and reconciled expense-payment movements. It reports recorded allocated spend, accrued allocated cost, period-specific reconciled cash cost allocated pro-rata, unreconciled payment amount separately, and overpayment review status. Period settlement uses the delta of capped cumulative reconciled payments to avoid double counting across reporting periods. No payment execution or mutation. ROMI remains NOT_CALCULATED pending contribution-margin, full cost coverage and attribution policy. Tests AUTHORED / NOT_RUN.
+
