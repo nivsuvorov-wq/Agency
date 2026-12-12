@@ -44,6 +44,11 @@ test('first manager bootstrap creates one manager and an activated Argon2id cred
   const result = await bootstrapFirstManager({
     pool,
     hashPassword: async password => { hashes.push(password); return phc; },
+    passwordPolicy: async (password, context) => {
+      assert.equal(password, input.password);
+      assert.deepEqual(context, { role: 'manager', purpose: 'activation' });
+      return true;
+    },
     input
   });
   assert.deepEqual(result, { userId, username: 'owner.manager', role: 'manager' });
@@ -75,12 +80,16 @@ test('bootstrap refuses to create another manager/admin and rolls back', async (
 test('bootstrap validates password policy, username and Argon2id output before commit', async () => {
   const pool = fakePool();
   await assert.rejects(bootstrapFirstManager({
-    pool, hashPassword: async () => phc, input: { ...input, password: 'short' }
+    pool, hashPassword: async () => phc,
+    passwordPolicy: async () => false,
+    input: { ...input, password: 'short' }
   }), /bootstrap_password_policy_rejected/);
   assert.equal(pool.calls.length, 0);
 
   await assert.rejects(bootstrapFirstManager({
-    pool, hashPassword: async () => 'plaintext', input
+    pool, hashPassword: async () => 'plaintext',
+    passwordPolicy: async () => true,
+    input
   }), /argon2id_hash_output_invalid/);
   assert.equal(pool.committed, false);
 });
@@ -90,4 +99,18 @@ test('bootstrap requires a transaction-capable pool and a real password hasher',
   await assert.rejects(bootstrapFirstManager({
     pool: fakePool(), input
   }), /argon2id_password_hasher_required/);
+  await assert.rejects(bootstrapFirstManager({
+    pool: fakePool(), hashPassword: async () => phc, input
+  }), /employee_password_policy_required/);
+});
+
+test('bootstrap fails closed when the password checker rejects or throws before opening a transaction', async () => {
+  const rejectedPool = fakePool();
+  await assert.rejects(bootstrapFirstManager({
+    pool: rejectedPool,
+    hashPassword: async () => phc,
+    passwordPolicy: async () => { throw new Error('checker_unavailable'); },
+    input
+  }), /bootstrap_password_policy_rejected/);
+  assert.equal(rejectedPool.calls.length, 0);
 });
