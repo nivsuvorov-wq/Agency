@@ -128,6 +128,12 @@ test('lead list pagination commits only for the same workspace, grouping and sav
   assert.match(loader, /catch\(error\)\{if\(isCurrentLoad\(\)\)throw error;\}/);
 });
 
+test('object metadata fallback does not overwrite the next object after a stale metadata failure', () => {
+  const loader = sourceFunction('loadCrmObjectRecords', 'let crmRecordAttachmentsRequestSequence=0;');
+  assert.match(loader, /const metadata=await crmRequest\('\/api\/crm\/metadata\/objects'\);if\(!isCurrentLoad\(\)\)return/);
+  assert.match(loader, /catch\{if\(isCurrentLoad\(\)\)state\.customFields=\[\];\}/);
+});
+
 test('object collection loader does not publish an error after its object or workspace becomes stale', () => {
   const loader = sourceFunction('loadCrmObjectRecords', 'let crmRecordAttachmentsRequestSequence=0;');
   assert.match(loader, /const isCurrentLoad=\(\)=>loadSequence===crmObjectRecordsLoadSequence&&state\.objectKey===objectKey&&crmState\.workspaceTab==='objects'/);
