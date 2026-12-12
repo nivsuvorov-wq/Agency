@@ -1279,6 +1279,66 @@ test('finance evidence, reconciliation and payout routes enforce manager, mutati
   assert.equal(calls.length, 3, 'denied requests must not reach finance repositories');
 });
 
+test('finance validation, permission and idempotency failures retain their HTTP status classes', async () => {
+  const manager = { userId: otherId, role: 'manager', active: true };
+  const common = {
+    resolvePrincipal: async () => manager,
+    leadRepository: { async listAssignedLeads(){return[];}, async getAssignedLead(){return null;} },
+    taskRepository: { async listAssignedTasks(){return[];}, async getAssignedTask(){return null;} },
+    authorizeAction: async () => true,
+    verifyMutationRequest: async () => true
+  };
+  const basisBody = {
+    dealId: leadId, dealType: 'standard', currency: 'RUB',
+    expectedCommission: '100000', expectedCommissionConfirmed: true,
+    evidenceRefs: [contactId], idempotencyKey: 'finance-error-map'
+  };
+  const validationHandler = createCrmHttpHandler({
+    ...common,
+    financeRepository: {
+      async recordCommissionBasis() {
+        throw Object.assign(new Error('invalid_expected_commission'), { code: 'KEY_FINANCE_VALIDATION_ERROR' });
+      }
+    }
+  });
+  const invalid = await validationHandler({
+    method: 'POST', url: '/api/crm/finance/commission-bases', body: basisBody
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.body.error, 'invalid_finance_request');
+
+  const conflictHandler = createCrmHttpHandler({
+    ...common,
+    financeRepository: {
+      async recordCommissionBasis() {
+        throw Object.assign(new Error('idempotency_key_reused'), {
+          code: 'KEY_FINANCE_IDEMPOTENCY_CONFLICT', status: 409
+        });
+      }
+    }
+  });
+  const conflict = await conflictHandler({
+    method: 'POST', url: '/api/crm/finance/commission-bases', body: basisBody
+  });
+  assert.equal(conflict.status, 409);
+
+  const forbiddenHandler = createCrmHttpHandler({
+    ...common,
+    financeReadModel: {
+      async listDeals() {
+        throw Object.assign(new Error('finance_read_forbidden'), {
+          code: 'KEY_FINANCE_PERMISSION_DENIED', status: 403
+        });
+      }
+    }
+  });
+  const forbidden = await forbiddenHandler({
+    method: 'GET', url: '/api/crm/finance/deals'
+  });
+  assert.equal(forbidden.status, 403);
+  assert.equal(forbidden.body.error, 'forbidden');
+});
+
 test('finance deals endpoint validates and forwards bounded pagination to the read model', async () => {
   const calls = [];
   const manager = { userId: otherId, role: 'manager', active: true };
