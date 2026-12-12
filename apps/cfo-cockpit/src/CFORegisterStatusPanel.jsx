@@ -51,9 +51,7 @@ export default function CFORegisterStatusPanel({ registers = null, from, to, asO
           <h3 className="text-xs font-bold text-slate-300">Движение денег</h3>
           {v.cash.hasConfirmedData ? (
             <>
-              {metric("Сверенная комиссия Gross", v.cash.grossCommissionReceipts)}
-              {metric("Сверенные возвраты", v.cash.commissionRefunds)}
-              {metric("Комиссия net", v.cash.netCommissionReceipts)}
+              {metric("Сверенные поступления комиссии", v.cash.grossCommissionReceipts)}
               {metric("Сверенные выплаты агентам", v.cash.agentPayouts)}
               {metric("Сверенные оплаты расходов", v.cash.paidExpenses)}
               {metric("Чистое сверенное движение", v.cash.netCashMovement)}
