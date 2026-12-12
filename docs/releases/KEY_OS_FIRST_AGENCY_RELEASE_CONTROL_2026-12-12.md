@@ -1539,3 +1539,7 @@ Commits:
 - Proxy test: `ed913de9b4d27f751f38fff212b035c412a882c8`
 
 Tests authored but NOT RUN. No server, DB, migration, CI, browser, deployment or real-data operation. CRM remains globally disabled; release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
+### 47.28 correction — final verified interaction route commit
+
+The final BFF source re-fetch confirms the interaction POST allowlist entry is restored and syntactically complete; the assignment route remains absent. Final BFF repair commit: `72e17f20ea6adcee3e1193f9bd7b66615ab019e6`. Proxy test commit: `ed913de9b4d27f751f38fff212b035c412a882c8`. Current verified BFF SHA: `4fc64e3362689644421322236bbceea5bf411ee4`; test SHA: `4b42f5c8eeff9f8bf59518a755400069e9892bfc`.
