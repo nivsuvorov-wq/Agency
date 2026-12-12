@@ -799,3 +799,26 @@ The first-manager bootstrap previously stopped unconditionally because its commo
 
 This removes the unconditional checker placeholder from the local bootstrap path, but does not implement employee activation/reset delivery or admin-issued token HTTP routes. Product remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
 
+
+## 47.46 RC-0.3 — public activation and password-reset HTTP handler boundary — 2026-12-12
+
+Added framework-neutral public completion handlers for:
+- `POST /api/auth/activate`
+- `POST /api/auth/password-reset`
+
+The handler accepts exactly `{ token, password }`, validates exact HTTPS Origin allowlist membership, JSON content type, request ID, body byte count and UTF-8 password byte ceiling. It requires a host-supplied rate-limit function before invoking the repository. It returns generic invalid/expired-link errors, never returns account details, and applies `no-store`, `no-referrer`, and `nosniff` response headers. Repository calls use the existing one-time-token transaction methods, which store token hashes, consume tokens once, update the Argon2id credential and revoke active sessions.
+
+**Source**
+- `apps/event-core/server/src/employee-credential-public-http.mjs`: `0eea24fa161a8837bc58fabf8a3c15a0999dfc34`
+- `apps/event-core/server/tests/employee-credential-public-http.test.mjs`: `d1402cca4f3eff9307e5ce629de4f6d581fffbd3`
+
+**Verification**
+- Six focused handler tests passed in an isolated Node test directory; syntax check passed for the isolated handler source.
+- The full repository test suite and live HTTP server were not run. No migrations, GitHub Actions, or deployments were run.
+
+**Not mounted / remaining blockers**
+- The new handler is deliberately not wired into `http-server.mjs`. Its required rate-limit dependency has no approved distributed implementation yet.
+- Manager-authorized token issuance still needs a delivery adapter and verified recipient-address policy. No email/SMS provider was selected or configured. Raw tokens must never be returned to a browser or logged.
+- Server composition must wire the credential repository and role/action policies only after the above dependencies and runtime configuration are approved.
+- Consequently employee activation/reset is not end-to-end usable, and release remains `INTERNAL_ONLY / NOT_RELEASE_READY`.
+
