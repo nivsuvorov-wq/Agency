@@ -48,6 +48,8 @@ test('marketing analytics groups first-response metrics by canonical source and 
  assert.equal(result.spendReconciliation[0].match_status,'exact_source_channel_and_utm_campaign');
  assert.equal(result.spendReconciliation[0].source_channel_leads,2);
  assert.equal(result.spendReconciliation[0].utm_campaign_leads,1);
+ assert.equal(result.spendBasis,'recorded_marketing_spend_not_reconciled_cash');
+ assert.deepEqual(result.romi,{status:'not_calculated',value:null,reason:'Marketing spend is not yet linked to canonical expense obligations, reconciled bank movements and attributed contribution margin.'});
  assert.match(captured.sql,/booking_cancellation_rate_percent/);
  assert.match(captured.sql,/booking_completion_rate_percent/);
 });
