@@ -30,7 +30,6 @@ CREATE TABLE sample(id uuid);
 DO $$
 BEGIN
   PERFORM 1;
-  assert.match(normalized, /^\s*END;\s*$/im);
 END;
 $$;
 COMMIT;
@@ -39,6 +38,7 @@ COMMIT;
   assert.doesNotMatch(normalized, /^\s*BEGIN;\s*$/im);
   assert.doesNotMatch(normalized, /^\s*COMMIT;\s*$/im);
   assert.match(normalized, /DO \$\$\s*\nBEGIN\s*\n  PERFORM 1;/);
+  assert.match(normalized, /^\s*END;\s*$/im);
   assert.throws(() => normalizeMigrationSql('ROLLBACK;'), /unsupported_transaction_control/);
   assert.throws(() => normalizeMigrationSql("PREPARE TRANSACTION 'tx-1';"), /unsupported_transaction_control/);
   assert.throws(() => normalizeMigrationSql("\\copy sample TO 'out.csv'"), /psql_meta_command_not_supported/);
