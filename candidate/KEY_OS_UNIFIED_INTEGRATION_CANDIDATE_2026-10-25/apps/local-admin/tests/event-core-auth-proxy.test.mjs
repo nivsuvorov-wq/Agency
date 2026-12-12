@@ -223,7 +223,7 @@ test('management analytics reads remain available while unapproved KPI and marke
   assert.equal((await get('/api/crm/kpi/performance?periodMonth=2026-12-01')).status, 200);
   assert.equal((await get('/api/crm/marketing/spend?from=2026-12-01&to=2026-12-31')).status, 200);
   assert.equal((await get('/api/crm/analytics/sales?from=2026-12-01&to=2026-12-31&role=manager')).status, 400);
-  assert.equal((await proxy({ method: 'POST', url: '/api/crm/kpi/plans', headers: { cookie: sessionCookie }, body: { agentId: leadId } })).status, 403);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/kpi/plans', headers: { cookie: sessionCookie }, body: { agentId: leadId } })).status, 404);
   const plan = await proxy({ method: 'POST', url: '/api/crm/kpi/plans', headers: { cookie: sessionCookie, 'x-csrf-token': csrfToken }, body: { agentId: leadId, periodMonth: '2026-12-01', targets: {}, idempotencyKey: 'plan-test' } });
   assert.equal(plan.status, 404);
   const spend = await proxy({
@@ -236,6 +236,25 @@ test('management analytics reads remain available while unapproved KPI and marke
   assert.equal(calls.length, 8);
   assert.equal(calls[0].url, 'http://127.0.0.1:8787/api/crm/analytics/sales?from=2026-12-01&to=2026-12-31');
 });
+
+
+test('automation reads remain allowlisted while unresolved automation writes are blocked', async () => {
+  const calls = [];
+  const proxy = createEventCoreAuthProxy({ ...config, fetchImpl: async (url, options) => {
+    calls.push({ url: String(url), options });
+    return new Response(JSON.stringify({ items: [] }), { status: 200 });
+  }});
+  const headers = { cookie: sessionCookie, 'x-csrf-token': csrfToken };
+  for (const path of ['/api/crm/automation/policies', '/api/crm/automation/preview?limit=20', '/api/crm/automation/workflows', '/api/crm/automation/notifications']) {
+    assert.equal((await proxy({ method: 'GET', url: path, headers: { cookie: sessionCookie } })).status, 200);
+  }
+  assert.equal((await proxy({ method: 'PUT', url: '/api/crm/automation/policies', headers, body: {} })).status, 404);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/automation/workflows', headers, body: {} })).status, 404);
+  assert.equal((await proxy({ method: 'PUT', url: '/api/crm/automation/workflows/' + leadId, headers, body: {} })).status, 404);
+  assert.equal((await proxy({ method: 'POST', url: '/api/crm/automation/run', headers, body: {} })).status, 404);
+  assert.equal(calls.length, 4);
+});
+
 
 test('finance routes are explicit, method-scoped, query-scoped and CSRF-protected', async () => {
   const calls = [];
