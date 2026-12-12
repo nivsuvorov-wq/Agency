@@ -7,11 +7,11 @@ const PHC = '$argon2id$v=19$m=19456,p=1,t=2$c2FsdA$SGFzaA';
 const allow = () => true;
 
 export async function assertEmployeeCredentialLifecycle(client, pool) {
-  const adminId = randomUUID();
+  const managerId = randomUUID();
   await client.query(
     `INSERT INTO key_users (id, email, display_name, role)
-     VALUES ($1,'credential-admin@example.test','Credential Admin','admin')`,
-    [adminId]
+     VALUES ($1,'credential-manager@example.test','Credential Manager','manager')`,
+    [managerId]
   );
 
   const repo = createEmployeeCredentialRepository({
@@ -25,7 +25,7 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
   });
 
   const provision = {
-    actorId: adminId,
+    actorId: managerId,
     username: 'new.agent',
     displayName: 'New Agent',
     role: 'agent',
@@ -129,7 +129,7 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
   );
   assert.equal(revokedToken.rowCount, 1);
   assert.ok(revokedToken.rows[0].revoked_at);
-  assert.equal(revokedToken.rows[0].revoked_by, adminId);
+  assert.equal(revokedToken.rows[0].revoked_by, managerId);
 
   await assert.rejects(
     client.query('UPDATE key_user_credentials SET username=$2 WHERE user_id=$1', [employeeId, 'renamed.agent']),
@@ -149,5 +149,5 @@ export async function assertEmployeeCredentialLifecycle(client, pool) {
     'auth.employee.password_changed', 'auth.employee.deactivated'
   ]) assert.ok(types.has(required), 'missing audit event: ' + required);
 
-  console.log('PASS: employee provisioning, immutable username, one-time activation/reset, hash-only tokens, session revocation and offboarding');
+  console.log('PASS: manager employee provisioning, immutable username, one-time activation/reset, hash-only tokens, session revocation and offboarding');
 }
