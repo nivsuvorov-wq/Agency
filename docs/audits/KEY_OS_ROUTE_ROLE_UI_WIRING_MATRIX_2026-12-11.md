@@ -920,3 +920,7 @@ Do not treat request-integrity verification as authorization. These are candidat
 ### 30.1 Extended mutation-path pass
 
 The extended handler review adds missing named-action checks for deal creation, marketing-spend creation, workflow run, notification mark-read and KPI-plan creation. These sit alongside the buyer matching/shortlist, saved-view, metadata/schema/relation/widget and workflow configuration gaps already recorded in §30. The recontact-task and property-feedback branches do call named action authorization. Exact route families and caveats are in Security Inventory §18.5.
+
+### 30.2 Full-surface mutation inventory extension
+
+The extended source pass identified further candidate mutation families without distinct named-action checks: attachment upload/complete/review/delete; catalogue create/update; task/contact detail edits; saved views; relation records and relation schema; widget/page-layout/custom-field configuration and custom values; workflow configuration and execution; notification mark-read; KPI plans; marketing spend; deal creation. The finance expense-payment route currently checks `finance.movement.record`, which requires a semantic least-privilege decision. Some routes have manager-role gates or repository scope checks; those controls are not substitutes for explicit capability policy. Exact table and closure criteria are in Security Inventory §18.6–18.8.
