@@ -1069,7 +1069,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (path === '/api/crm/finance/deals') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
-        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!await requireFinanceRead()) return fail(403, 'forbidden');
         const keys = [...url.searchParams.keys()];
         if (keys.some(key => !['limit','offset'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
         if (!financeReadModel || typeof financeReadModel.listDeals !== 'function') return fail(404, 'not_found');
@@ -1204,7 +1204,7 @@ export function createCrmHttpHandler({ resolvePrincipal, leadRepository, taskRep
       }
       if (path === '/api/crm/finance/overview') {
         if (method !== 'GET') return fail(405, 'method_not_allowed');
-        if (principal.role !== 'manager') return fail(403, 'forbidden');
+        if (!await requireFinanceRead()) return fail(403, 'forbidden');
         const keys = [...url.searchParams.keys()];
         if (keys.some(key => !['from','to'].includes(key)) || new Set(keys).size !== keys.length) return fail(400, 'invalid_query');
         if (!financeReadModel || typeof financeReadModel.getOverview !== 'function') return fail(404, 'not_found');
