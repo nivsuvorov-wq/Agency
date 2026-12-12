@@ -148,14 +148,25 @@ export async function assertCalendarEventCommandIdempotency(client,pool){
  try{
   await client.query(`CREATE TRIGGER ${triggerName} BEFORE INSERT ON key_calendar_event_command_idempotency
    FOR EACH ROW EXECUTE FUNCTION ${functionName}()`);
-  const rollbackInput={...createInput,title:'Calendar atomic rollback probe',requestId:`calendar-rollback-${randomUUID()}`};
-  await assert.rejects(repository.create(agent,rollbackInput),/injected_calendar_idempotency_failure/);
+  const rollbackCreate={...createInput,title:'Calendar atomic create rollback probe',requestId:`calendar-rollback-create-${randomUUID()}`};
+  await assert.rejects(repository.create(agent,rollbackCreate),/injected_calendar_idempotency_failure/);
+  await assert.rejects(repository.update(agent,eventId,{expectedVersion:2,title:'Calendar atomic update rollback probe',requestId:`calendar-rollback-update-${randomUUID()}`}),/injected_calendar_idempotency_failure/);
+  await assert.rejects(repository.recordAttendance(manager,showing.id,{expectedVersion:3,attendanceResult:'buyer_no_show',correctionReason:'Atomic rollback verification',requestId:`calendar-rollback-attendance-${randomUUID()}`}),/injected_calendar_idempotency_failure/);
+  await assert.rejects(repository.respond(agent,eventId,{response:'declined',requestId:`calendar-rollback-response-${randomUUID()}`}),/injected_calendar_idempotency_failure/);
   const afterRollback=await client.query(`SELECT
    (SELECT count(*)::int FROM key_calendar_events) AS events,
    (SELECT count(*)::int FROM key_audit_events) AS audits,
    (SELECT count(*)::int FROM key_background_jobs) AS jobs`);
   assert.deepEqual(afterRollback.rows[0],beforeRollback.rows[0],
-   'event, audit and reminders must all roll back when the idempotency record cannot commit');
+   'event, attendee response, audit and reminders must all roll back when a replay record cannot commit');
+  const rollbackStates=await client.query(`SELECT
+   (SELECT version FROM key_calendar_events WHERE id=$1::uuid) AS meeting_version,
+   (SELECT attendance_result FROM key_calendar_events WHERE id=$2::uuid) AS showing_attendance,
+   (SELECT response FROM key_calendar_event_attendees WHERE event_id=$1::uuid AND user_id=$3::uuid) AS attendee_response`,
+   [eventId,showing.id,agentId]);
+  assert.equal(rollbackStates.rows[0].meeting_version,2);
+  assert.equal(rollbackStates.rows[0].showing_attendance,'held');
+  assert.equal(rollbackStates.rows[0].attendee_response,'accepted');
  }finally{
   await client.query(`DROP TRIGGER IF EXISTS ${triggerName} ON key_calendar_event_command_idempotency`);
   await client.query(`DROP FUNCTION IF EXISTS ${functionName}()`);
