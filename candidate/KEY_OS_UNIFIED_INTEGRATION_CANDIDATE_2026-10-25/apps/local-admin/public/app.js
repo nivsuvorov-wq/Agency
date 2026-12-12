@@ -3476,14 +3476,14 @@ document.addEventListener('submit', async event => {
     for(const key of ['partnerRef','partnerTermsVersionRef','dduDate','actDate'])if(!data[key])data[key]=null;
     data.idempotencyKey=commissionForm.dataset.idempotencyKey||(commissionForm.dataset.idempotencyKey=crypto.randomUUID());const button=commissionForm.querySelector('button[type="submit"]');if(!beginCrmFinanceWrite(commissionForm))return;
     try{await crmRequest('/api/crm/finance/commission-bases',{method:'POST',body:data});toast('Основание комиссии записано.');await loadCrmFinanceOverview();}
-    catch(error){toast(error.message,'error');}return;
+    catch(error){toast(error.message,'error');}finally{endCrmFinanceWrite(commissionForm);}return;
   }
   const receiptForm=event.target.closest('[data-finance-receipt-form]');
   if(receiptForm){
     event.preventDefault();const data=Object.fromEntries(new FormData(receiptForm).entries());data.idempotencyKey=receiptForm.dataset.idempotencyKey||(receiptForm.dataset.idempotencyKey=crypto.randomUUID());
     const button=receiptForm.querySelector('button[type="submit"]');if(!beginCrmFinanceWrite(receiptForm))return;
     try{await crmRequest('/api/crm/finance/movements',{method:'POST',body:data});toast('Поступление записано как несверенное.');await loadCrmFinanceOverview();}
-    catch(error){toast(error.message,'error');}return;
+    catch(error){toast(error.message,'error');}finally{endCrmFinanceWrite(receiptForm);}return;
   }
 
   const reconcileForm=event.target.closest('[data-finance-reconcile-form]');
@@ -3493,7 +3493,7 @@ document.addEventListener('submit', async event => {
     data.requestId=reconcileForm.dataset.requestId||(reconcileForm.dataset.requestId=crypto.randomUUID());
     const button=reconcileForm.querySelector('button[type="submit"]');if(!beginCrmFinanceWrite(reconcileForm))return;
     try{await crmRequest('/api/crm/finance/movements/reconcile',{method:'POST',body:data});toast('Операция сверена.');await loadCrmFinanceOverview();}
-    catch(error){toast(error.message,'error');}return;
+    catch(error){toast(error.message,'error');}finally{endCrmFinanceWrite(reconcileForm);}return;
   }
   const allocationForm=event.target.closest('[data-finance-agent-allocation-form]');
   if(allocationForm){
@@ -3501,7 +3501,7 @@ document.addEventListener('submit', async event => {
     data.idempotencyKey=allocationForm.dataset.idempotencyKey||(allocationForm.dataset.idempotencyKey=crypto.randomUUID());
     const button=allocationForm.querySelector('button[type="submit"]');if(!beginCrmFinanceWrite(allocationForm))return;
     try{await crmRequest('/api/crm/finance/agent-compensation/allocations',{method:'POST',body:data});toast('Доля агента зафиксирована.');await loadCrmFinanceOverview();}
-    catch(error){toast(error.message,'error');}return;
+    catch(error){toast(error.message,'error');}finally{endCrmFinanceWrite(allocationForm);}return;
   }
   const payoutForm=event.target.closest('[data-finance-agent-payout-form]');
   if(payoutForm){
@@ -3512,7 +3512,7 @@ document.addEventListener('submit', async event => {
     data.idempotencyKey=payoutForm.dataset.idempotencyKey||(payoutForm.dataset.idempotencyKey=crypto.randomUUID());
     const button=payoutForm.querySelector('button[type="submit"]');if(!beginCrmFinanceWrite(payoutForm))return;
     try{await crmRequest('/api/crm/finance/agent-compensation/payouts',{method:'POST',body:data});toast('Выплата агенту записана как несверенная.');await loadCrmFinanceOverview();}
-    catch(error){toast(error.message,'error');}return;
+    catch(error){toast(error.message,'error');}finally{endCrmFinanceWrite(payoutForm);}return;
   }
   const payoutReversalForm=event.target.closest('[data-finance-agent-payout-reversal-form]');
   if(payoutReversalForm){
@@ -3522,7 +3522,7 @@ document.addEventListener('submit', async event => {
     data.idempotencyKey=payoutReversalForm.dataset.idempotencyKey||(payoutReversalForm.dataset.idempotencyKey=crypto.randomUUID());
     const button=payoutReversalForm.querySelector('button[type="submit"]');if(!beginCrmFinanceWrite(payoutReversalForm))return;
     try{await crmRequest('/api/crm/finance/agent-compensation/payout-reversals',{method:'POST',body:data});toast('Возврат выплаты зарегистрирован как несверенное движение.');await loadCrmFinanceOverview();}
-    catch(error){toast(error.message,'error');}return;
+    catch(error){toast(error.message,'error');}finally{endCrmFinanceWrite(payoutReversalForm);}return;
   }
   const evidenceAddForm=event.target.closest('[data-finance-evidence-add-form]');
   if(evidenceAddForm){
@@ -3540,7 +3540,7 @@ document.addEventListener('submit', async event => {
       await loadCrmDealFinanceEvidence(dealId);
       await loadCrmFinanceOverview();
     }catch(error){toast(error.message,'error');renderCrmWorkspace();}
-    return;
+    finally{endCrmFinanceWrite(evidenceAddForm);}return;
   }
   const evidenceRevokeForm=event.target.closest('[data-finance-evidence-revoke-form]');
   if(evidenceRevokeForm){
@@ -3558,7 +3558,7 @@ document.addEventListener('submit', async event => {
       await loadCrmDealFinanceEvidence(dealId);
       await loadCrmFinanceOverview();
     }catch(error){toast(error.message,'error');renderCrmWorkspace();}
-    return;
+    finally{endCrmFinanceWrite(evidenceRevokeForm);}return;
   }
   const expenseForm=event.target.closest('[data-finance-expense-form]');
   if(expenseForm){
@@ -3567,7 +3567,7 @@ document.addEventListener('submit', async event => {
     data.idempotencyKey=expenseForm.dataset.idempotencyKey||(expenseForm.dataset.idempotencyKey=crypto.randomUUID());
     const button=expenseForm.querySelector('button[type="submit"]');if(!beginCrmFinanceWrite(expenseForm))return;
     try{await crmRequest('/api/crm/finance/expenses',{method:'POST',body:data});toast('Расход сохранён.');await loadCrmFinanceOverview();}
-    catch(error){toast(error.message,'error');}return;
+    catch(error){toast(error.message,'error');}finally{endCrmFinanceWrite(expenseForm);}return;
   }
   const expensePaymentForm=event.target.closest('[data-finance-expense-payment-form]');
   if(expensePaymentForm){
@@ -3577,7 +3577,7 @@ document.addEventListener('submit', async event => {
     data.idempotencyKey=expensePaymentForm.dataset.idempotencyKey||(expensePaymentForm.dataset.idempotencyKey=crypto.randomUUID());
     const button=expensePaymentForm.querySelector('button[type="submit"]');if(!beginCrmFinanceWrite(expensePaymentForm))return;
     try{await crmRequest('/api/crm/finance/expenses/'+encodeURIComponent(expensePaymentForm.dataset.expenseId)+'/payments',{method:'POST',body:data});toast('Оплата расхода записана как несверенная.');await loadCrmFinanceOverview();}
-    catch(error){toast(error.message,'error');}return;
+    catch(error){toast(error.message,'error');}finally{endCrmFinanceWrite(expensePaymentForm);}return;
   }
   const spendForm=event.target.closest('[data-marketing-spend-form]');
   if(spendForm){
