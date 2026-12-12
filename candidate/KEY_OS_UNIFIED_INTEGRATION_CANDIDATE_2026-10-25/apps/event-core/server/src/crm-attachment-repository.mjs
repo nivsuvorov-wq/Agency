@@ -43,7 +43,9 @@ export function createCrmAttachmentRepository(pool,{storage,scanner}={}){
    : "SELECT c.id FROM key_contacts c WHERE c.id=$1::uuid AND EXISTS(SELECT 1 FROM key_leads l WHERE l.contact_id=c.id AND l.responsible_user_id=$2::uuid)";
   else if(parentType==='deal')sql=principal.role==='manager'
    ? "SELECT d.id FROM key_deals d WHERE d.id=$1::uuid"
-   : "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND l.responsible_user_id=$2::uuid";
+   : write
+    ? "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND l.responsible_user_id=$2::uuid"
+    : "SELECT d.id FROM key_deals d JOIN key_leads l ON l.lead_id=d.lead_id WHERE d.id=$1::uuid AND (l.responsible_user_id=$2::uuid OR d.booking_agent_id=$2::uuid)";
   else {
    if(write&&principal.role!=='manager')throw denied();
    sql=principal.role==='manager'
