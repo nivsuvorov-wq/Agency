@@ -99,9 +99,19 @@ async function lockCommand(client, actorId, key, namespace) {
     [namespace + ':' + actorId + ':' + key]
   );
 }
+function decimalUnits(value) {
+  const normalized = String(value);
+  if (!DECIMAL.test(normalized)) throw invalid('amount');
+  const [whole, fraction = ''] = normalized.split('.');
+  return BigInt(whole) * 1000000n + BigInt(fraction.padEnd(6, '0'));
+}
+function decimalEqual(left, right) {
+  try { return decimalUnits(left) === decimalUnits(right); } catch { return false; }
+}
 function payloadEqual(actual, expected) {
   return Object.entries(expected).every(([key, value]) => {
     const current = actual[key] ?? null;
+    if (['amount', 'opening_balance'].includes(key)) return decimalEqual(current, value);
     if (Array.isArray(current) || Array.isArray(value)) {
       return Array.isArray(current) && Array.isArray(value) &&
         JSON.stringify(current) === JSON.stringify(value);
@@ -596,14 +606,15 @@ export function createFinanceRepository(pool, {
             out.movement_type === 'internal_transfer' && incoming.movement_type === 'internal_transfer' &&
             out.transfer_group_id === incoming.transfer_group_id &&
             (requestedTransferGroupId == null || out.transfer_group_id === requestedTransferGroupId) &&
-            String(out.amount) === amount && String(incoming.amount) === amount &&
+            decimalEqual(out.amount, amount) && decimalEqual(incoming.amount, amount) &&
             out.currency === moneyCurrency && incoming.currency === moneyCurrency &&
             (out.movement_date?.toISOString?.().slice(0,10) ?? out.movement_date) === movementDate &&
             (incoming.movement_date?.toISOString?.().slice(0,10) ?? incoming.movement_date) === movementDate &&
             out.account_ref === sourceAccountRef && incoming.account_ref === destinationAccountRef &&
+            out.idempotency_key === outflowKey && incoming.idempotency_key === inflowKey &&
             out.purpose === purpose && incoming.purpose === purpose;
           if (!same) throw conflict();
-          return { duplicate: true, transferGroupId, outflowMovementId: out.id, inflowMovementId: incoming.id };
+          return { duplicate: true, transferGroupId: out.transfer_group_id, outflowMovementId: out.id, inflowMovementId: incoming.id };
         }
         const transferGroupId = requestedTransferGroupId ?? randomUUID();
         const outflow = await client.query(
