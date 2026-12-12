@@ -1470,3 +1470,12 @@ Added a source-contract regression covering the evidence selector/load lock, gua
 A follow-up line-by-line audit found that WP-0.4ag rendered the evidence selector and load button as disabled when `state.saving` was true, and guarded the delegated load action, but `beginCrmFinanceWrite()` did not immediately disable those existing DOM controls. Because the write lock did not itself render the workspace, the controls could remain visually interactive until the post-commit refresh. The event guard prevented a second evidence load, and the submitted deal ID was already snapshotted, so this was a lock/UI consistency defect rather than a demonstrated cross-deal write.
 
 `beginCrmFinanceWrite()` now explicitly disables `[data-finance-evidence-deal]` and `[data-finance-evidence-load]` at lock acquisition. `endCrmFinanceWrite()` restores the selector and re-enables the load button only when evidence is not currently loading. The source-contract regression now asserts both lock acquisition and release behavior. App commit: `b8364f54bfccd1fb76ea95f526fd59f03e97a86b`; test commit: `93cf7f63c78212d33daefb08a9521b26c94df90b`. Test AUTHORED / NOT_RUN. No CI, test runner, browser, API runtime, PostgreSQL, migration apply or deployment executed. WP-0.4 remains open.
+
+
+### WP-0.4ai — prevent stale showing-editor focus after modal replacement — 2026-12-12
+
+Static navigation review found one remaining detached-view side effect in `openShowingEditModal()`: after awaiting the property picker, the function unconditionally focused the search input belonging to the original backdrop. If the user closed that modal or opened another showing editor while the request was pending, the property-picker sequence correctly discarded stale data, but the original async opener still attempted to focus its detached DOM node.
+
+The opener now verifies that its backdrop is still connected and is still the active showing-edit backdrop before focusing the search field. This complements the existing picker request-sequence invalidation; it does not change picker data, edit permissions, or server-side authorization.
+
+Added a source-contract regression in `apps/local-admin/tests/crm-ui-request-sequence.test.mjs`. App commit: `cc3f1f221aeca867d8b78c22ced148826bbef541`; test commit: `98b75052ec213bf14ecdda357545c809c5650cbb`. Both files were re-read from GitHub after writes and the expected guard/test were confirmed. Test AUTHORED / NOT_RUN. No test runner, GitHub Actions, browser, API runtime, PostgreSQL, migration apply or deployment executed. WP-0.4 remains open.
