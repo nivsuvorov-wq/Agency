@@ -1265,3 +1265,12 @@ The extended mutation inventory is now translated into a proposed named-action t
 ### 47.4 D-05 owner-policy reconciliation
 
 RC-0.3 now reconciles the proposed mutation taxonomy against the existing owner-approved D-05 decisions. Only already-approved capability keys may proceed toward wiring, and only after D-03/D-04, actual HTTP, repository-scope and negative-test gates. Extended mutation families without explicit owner approval remain blocked/unmounted; no permissions were added. Issues #49/#50 and FIELD-05 remain open dependencies. See D-05 §10 and Security Inventory §18.10.
+
+### 47.5 RC-0.3 delegated-authorization call-graph correction
+
+A targeted trace corrected the classification of three action paths:
+- Deal contract confirmation is protected by the runtime-injected `authorizeConfirmSigned` repository callback using `deal.contract.confirm_signed` and deal resource scope; it is not a missing handler-level action check.
+- Expense payment is authorized as `finance.movement.record` for the forced `expense_payment` outflow. A distinct payment capability is not owner-approved and must not be added without a decision.
+- Lead assignment's isolated repository proof enforces `lead.assign` / `lead.reassign` transactionally, but the canonical first-slice runtime does not compose that repository/runtime into the CRM handler. The active server remains ingress + voice; assignment is not live.
+
+This corrects the earlier handler-only inventory. It does not close actual HTTP/DB acceptance or authorize route mounting. See Security Inventory §18.11 and Route matrix §30.5.
