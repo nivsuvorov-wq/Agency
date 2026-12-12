@@ -264,7 +264,7 @@ Neither route is present in the first, active `CRM_ROUTES` array (BFF blob above
 - `crm-calendar-event-repository.mjs`, blob `134596e275dcf79c604af3c2402943fa56467205`, restricts response to an existing attendee on a scheduled event and writes an audit event.
 - `authz.mjs`, blob `80abced9ad2280e415f18d048cd76a3cec11e706`, has no `calendar.event.respond` grant.
 
-**Disposition:** P1 / NAMED-ACTION COVERAGE GAP, not a demonstrated cross-user write: repository attendee scope is present. Decide whether attendee response is a distinct capability; if yes, add its named action and enforce it in HTTP. Preserve the repository attendee check regardless.
+**Disposition (superseded by current-source verification 2026-12-12):** the current handler now requires `authorizeAction(principal, 'calendar.event.respond', { resourceType: 'calendar_event', resourceId }) === true` after mutation-request verification and before repository access. The current D-05 reconciliation §10.1 lists this already-existing approved action for agent/manager, and the repository independently locks the event, requires scheduled status, verifies the acting user is an attendee, and writes the response audit event. The historical finding is closed at source level; HTTP positive/negative test execution and actual-runtime acceptance remain NOT_RUN.
 
 ### 9.5 Property attachment read is restricted to assigned work — FIELD-02
 
@@ -860,3 +860,15 @@ Targeted source trace completed across `crm-http.mjs`, `buyer-matching-repositor
 The candidate BFF has explicit route patterns for these paths, but the active Event Core server still composes ingress + voice only; employee-auth/CRM handlers remain deliberately unmounted. BFF allowlisting is transport routing, not authorization or proof of a live feature.
 
 No source or UI changes. No tests run. These remain static findings and release gates.
+
+
+### 18.18 RC-0.3 calendar response, saved-view and notification mutation reconciliation
+
+Current-source re-fetch of `crm-http.mjs`, `crm-calendar-event-repository.mjs`, `crm-saved-view-repository.mjs`, `crm-notification-repository.mjs` and D-05 §10 confirms:
+
+- Calendar attendee response `POST /api/crm/calendar/events/:eventId/response` is protected by mutation-request verification and the already-approved `calendar.event.respond` action, resource-bound to the event. Repository independently requires a scheduled event and attendee membership under row lock, then writes an audit event. The old §9.4 missing-action finding is superseded; tests remain NOT_RUN.
+- Saved-view POST/PATCH/PUT-default/DELETE routes verify mutation-request integrity, and repository enforces personal owner/shared manager/team-default manager rules. D-05 §10.2 explicitly lists saved-view create/update/default/delete as NOT APPROVED. No named action is present or may be inferred from role/ownership/CSRF. Keep these writes out of protected runtime composition until owner approves exact action names, actors and resource scopes.
+- Notification mark-read POST verifies mutation-request integrity and recipient-scoped repository mutation, but D-05 §10.2 explicitly lists notification mark-read as NOT APPROVED. No action key is approved. Keep the write unavailable in protected runtime until owner decision and named-action enforcement.
+- These are distinct from notification-list reads and saved-view metadata reads; their existing repository scopes do not authorize mutation.
+
+No source or UI behavior changed; no new capability was invented. No tests, parser, CI, server, database, migrations, browser, deployment or real-data operation was run. Candidate CRM remains unmounted.
